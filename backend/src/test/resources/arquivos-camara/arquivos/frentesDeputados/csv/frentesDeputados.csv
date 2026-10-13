@@ -1,0 +1,7 @@
+"id";"uri";"titulo";"deputado_.id";"deputado_.uri";"deputado_.nome";"deputado_.codTitulo";"deputado_.titulo"
+"80001";"https://dadosabertos.camara.leg.br/api/v2/frentes/80001";"Frente Parlamentar da Educação Integral";"10001";"https://dadosabertos.camara.leg.br/api/v2/deputados/10001";"João Ação";"14";"Coordenador"
+"80001";"https://dadosabertos.camara.leg.br/api/v2/frentes/80001";"Frente Parlamentar da Educação Integral";"10002";"https://dadosabertos.camara.leg.br/api/v2/deputados/10002";"Maria Souza";"1004";"Membro"
+"80001";"https://dadosabertos.camara.leg.br/api/v2/frentes/80001";"Frente Parlamentar da Educação Integral";"10003";"https://dadosabertos.camara.leg.br/api/v2/deputados/10003";"Carlos Lima";"1004";"Membro"
+"80002";"https://dadosabertos.camara.leg.br/api/v2/frentes/80002";"Frente Parlamentar do Saneamento Básico";"10003";"https://dadosabertos.camara.leg.br/api/v2/deputados/10003";"Carlos Lima";"14";"Coordernador"
+"80002";"https://dadosabertos.camara.leg.br/api/v2/frentes/80002";"Frente Parlamentar do Saneamento Básico";"10002";"https://dadosabertos.camara.leg.br/api/v2/deputados/10002";"Maria Souza";"1004";"Membro"
+"80002";"https://dadosabertos.camara.leg.br/api/v2/frentes/80002";"Frente Parlamentar do Saneamento Básico";"10004";"https://dadosabertos.camara.leg.br/api/v2/deputados/10004";"Ana Pereira";"1004";"Membro"

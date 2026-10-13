@@ -1,0 +1,4 @@
+"id";"uri";"titulo";"dataCriacao";"idLegislatura";"telefone";"email";"keywords";"idSituacao";"situacao";"urlWebsite";"urlDocumento";"coordenador_id"
+"80001";"https://dadosabertos.camara.leg.br/api/v2/frentes/80001";"Frente Parlamentar da Educação Integral";"2023-03-15";"57";"(61) 3215-0001";"";"educação";"";"Ativa";"";"https://exemplo.invalid/frente-80001.pdf";"10001"
+"80002";"https://dadosabertos.camara.leg.br/api/v2/frentes/80002";"Frente Parlamentar do Saneamento Básico";"2023-04-20";"57";"";"";"saneamento";"";"Ativa";"";"";"10003"
+"80003";"https://dadosabertos.camara.leg.br/api/v2/frentes/80003";"Frente Parlamentar da Legislatura Anterior";"2019-05-02";"56";"";"";"";"";"Encerrada";"";"";"0"
