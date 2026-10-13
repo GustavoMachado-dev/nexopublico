@@ -1,0 +1,97 @@
+package br.dev.gfmachado.nexopublico.application.service;
+
+import br.dev.gfmachado.nexopublico.application.dto.ResultadoCargaDTO;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.CarregarAnoUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.CarregarCadastrosUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.CarregarDespesasAnoUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.ProcessarFilaSobDemandaUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.RecalcularResumosAnoUsecase;
+import org.springframework.cache.CacheManager;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
+
+/**
+ * Fachada das cargas. Sem @Transactional aqui: cada caso de uso de carga define transações por etapa.
+ * Uma carga por vez, para não haver duas gravando os mesmos dados. Ao terminar, limpa os caches de
+ * leitura, que passariam a mostrar dados antigos.
+ */
+@Service
+public class SincronizacaoService {
+
+    private final CarregarCadastrosUsecase cadastros;
+    private final CarregarAnoUsecase ano;
+    private final CarregarDespesasAnoUsecase despesas;
+    private final RecalcularResumosAnoUsecase resumos;
+    private final ProcessarFilaSobDemandaUsecase fila;
+    private final CacheManager caches;
+    private final ReentrantLock emCarga = new ReentrantLock();
+
+    public SincronizacaoService(CarregarCadastrosUsecase cadastros, CarregarAnoUsecase ano,
+                                CarregarDespesasAnoUsecase despesas, RecalcularResumosAnoUsecase resumos,
+                                ProcessarFilaSobDemandaUsecase fila, CacheManager caches) {
+        this.fila = fila;
+        this.cadastros = cadastros;
+        this.ano = ano;
+        this.despesas = despesas;
+        this.resumos = resumos;
+        this.caches = caches;
+    }
+
+    /** Legislaturas, partidos, deputados, histórico, órgãos e frentes. Pré-requisito das cargas anuais. */
+    public List<ResultadoCargaDTO> carregarCadastros(int legislatura, boolean forcar) {
+        return exclusivo(() -> cadastros.executar(new CarregarCadastrosUsecase.Pedido(legislatura, forcar)));
+    }
+
+    /** Proposições, eventos, votações e despesas do ano, e os resumos se algo mudou. */
+    public List<ResultadoCargaDTO> carregarAno(int ano, boolean forcar) {
+        return exclusivo(() -> this.ano.executar(new CarregarAnoUsecase.Pedido(ano, forcar)));
+    }
+
+    public ResultadoCargaDTO carregarDespesas(int ano) {
+        return exclusivo(() -> despesas.executar(ano));
+    }
+
+    public ResultadoCargaDTO recalcularResumos(int ano) {
+        return exclusivo(() -> resumos.executar(ano));
+    }
+
+    /**
+     * Processa um lote da fila sob demanda. Não usa a trava das cargas em massa: grava itens avulsos, que
+     * não disputam com elas. Limpa os caches só se algo foi gravado.
+     */
+    public int processarFila(int limite) {
+        int concluidos = fila.executar(limite);
+        if (concluidos > 0) limparCaches();
+        return concluidos;
+    }
+
+    public boolean emAndamento() {
+        return emCarga.isLocked();
+    }
+
+    private <T> T exclusivo(Supplier<T> carga) {
+        if (!emCarga.tryLock()) throw new CargaEmAndamentoException();
+        try {
+            return carga.get();
+        } finally {
+            limparCaches();
+            emCarga.unlock();
+        }
+    }
+
+    private void limparCaches() {
+        caches.getCacheNames().forEach(nome -> {
+            var cache = caches.getCache(nome);
+            if (cache != null) cache.clear();
+        });
+    }
+
+    public static class CargaEmAndamentoException extends RuntimeException {
+        public CargaEmAndamentoException() {
+            super("Já existe uma carga em andamento");
+        }
+    }
+}

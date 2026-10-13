@@ -1,0 +1,110 @@
+package br.dev.gfmachado.nexopublico.presentation.validation;
+
+import br.dev.gfmachado.nexopublico.application.service.SincronizacaoService.CargaEmAndamentoException;
+import br.dev.gfmachado.nexopublico.core.exception.DadoEmCargaException;
+import br.dev.gfmachado.nexopublico.core.exception.RecursoNaoEncontradoException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.validation.method.ParameterErrors;
+import org.springframework.validation.method.ParameterValidationResult;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Traduz exceções em respostas Problem Details (RFC 9457). Os erros padrão do Spring MVC (validação,
+ * parâmetro com tipo errado, rota inexistente...) são tratados pela classe base.
+ */
+@RestControllerAdvice
+public class TratamentoErros extends ResponseEntityExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(TratamentoErros.class);
+
+    /** Parâmetros inválidos: diz qual campo falhou e por quê (inclui tipo errado, ex.: ano=abc). */
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException e, HttpHeaders headers,
+                                                                  HttpStatusCode status, WebRequest request) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Parâmetros inválidos");
+        p.setTitle("Requisição inválida");
+        p.setProperty("erros", e.getFieldErrors().stream()
+                .map(f -> Map.of(
+                        "campo", f.getField(),
+                        "valor", String.valueOf(f.getRejectedValue()),
+                        "mensagem", f.isBindingFailure() ? "tipo inválido" : String.valueOf(f.getDefaultMessage())))
+                .toList());
+        return ResponseEntity.badRequest().body(p);
+    }
+
+    /** Validação de parâmetros avulsos (@RequestParam, @PathVariable) e de records, pelo método do controller. */
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException e,
+                                                                            HttpHeaders headers, HttpStatusCode status,
+                                                                            WebRequest request) {
+        List<Map<String, String>> erros = new ArrayList<>();
+        for (ParameterValidationResult r : e.getParameterValidationResults()) {
+            if (r instanceof ParameterErrors pe) {
+                pe.getFieldErrors().forEach(f -> erros.add(Map.of("campo", f.getField(),
+                        "valor", String.valueOf(f.getRejectedValue()),
+                        "mensagem", f.isBindingFailure() ? "tipo inválido" : String.valueOf(f.getDefaultMessage()))));
+            } else {
+                String nome = r.getMethodParameter().getParameterName();
+                r.getResolvableErrors().forEach(erro -> erros.add(Map.of("campo", String.valueOf(nome),
+                        "valor", String.valueOf(r.getArgument()), "mensagem", String.valueOf(erro.getDefaultMessage()))));
+            }
+        }
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Parâmetros inválidos");
+        p.setTitle("Requisição inválida");
+        p.setProperty("erros", erros);
+        return ResponseEntity.badRequest().body(p);
+    }
+
+    @ExceptionHandler(ParametroInvalidoException.class)
+    ProblemDetail parametroInvalido(ParametroInvalidoException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Parâmetros inválidos");
+        p.setTitle("Requisição inválida");
+        p.setProperty("erros", List.of(Map.of("campo", e.campo(), "mensagem", e.getMessage())));
+        return p;
+    }
+
+    @ExceptionHandler(RecursoNaoEncontradoException.class)
+    ProblemDetail naoEncontrado(RecursoNaoEncontradoException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+        p.setTitle("Recurso não encontrado");
+        p.setProperty("recurso", e.recurso());
+        p.setProperty("id", e.id());
+        return p;
+    }
+
+    /** 202: o dado foi pedido à Câmara; o cliente tenta de novo depois do Retry-After. */
+    @ExceptionHandler(DadoEmCargaException.class)
+    ResponseEntity<ProblemDetail> emCarga(DadoEmCargaException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.ACCEPTED, e.getMessage());
+        p.setTitle("Carregando da Câmara");
+        p.setProperty("recurso", e.recurso());
+        p.setProperty("id", e.id());
+        return ResponseEntity.accepted().header("Retry-After", "20").body(p);
+    }
+
+    @ExceptionHandler(CargaEmAndamentoException.class)
+    ProblemDetail cargaEmAndamento(CargaEmAndamentoException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler(RuntimeException.class)
+    ProblemDetail inesperado(RuntimeException e) {
+        log.error("Erro inesperado", e);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno");
+    }
+}
