@@ -37,6 +37,17 @@ class SegurancaIntegracaoTest extends IntegracaoTest {
     }
 
     @Test
+    void documentacaoOpenApiPublica() throws Exception {
+        mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.info.title").value("NexoPúblico API"))
+                // Os records de parâmetros (@ParameterObject) aparecem como query params separados.
+                .andExpect(jsonPath("$.paths['/api/deputados'].get.parameters[*].name").value(hasItem("partido")))
+                .andExpect(jsonPath("$.paths['/admin/cargas'].get.security[0].admin").exists());
+        mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
+    }
+
+    @Test
     void healthPublico() throws Exception {
         mvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())

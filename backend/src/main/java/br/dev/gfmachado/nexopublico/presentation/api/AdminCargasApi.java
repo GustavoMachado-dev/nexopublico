@@ -2,6 +2,9 @@ package br.dev.gfmachado.nexopublico.presentation.api;
 
 import br.dev.gfmachado.nexopublico.presentation.response.ConsultasResponse;
 import br.dev.gfmachado.nexopublico.presentation.response.ResultadoCargaResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,27 +20,30 @@ import java.util.List;
  * As chamadas são síncronas: respondem quando a carga termina. 409 se já houver uma carga em andamento.
  * Ordem para um banco vazio: cadastros da legislatura, depois cada ano.
  */
+@Tag(name = "Admin: cargas", description = "Cargas manuais (HTTP Basic). Síncronas; 409 se já houver uma em andamento.")
+@SecurityRequirement(name = "admin")
 @RequestMapping("/admin/cargas")
 public interface AdminCargasApi {
 
-    /** Legislaturas, partidos, deputados e histórico, órgãos e composição, frentes e membros. */
+    @Operation(summary = "Carregar cadastros",
+            description = "Legislaturas, partidos, deputados e histórico, órgãos e composição, frentes e membros.")
     @PostMapping("/cadastros")
     List<ResultadoCargaResponse> cadastros(@RequestParam(defaultValue = "57") int legislatura,
                                            @RequestParam(defaultValue = "false") boolean forcar);
 
-    /** Proposições, eventos, votações e despesas do ano, e os resumos. */
+    @Operation(summary = "Carregar um ano", description = "Proposições, eventos, votações e despesas do ano, e os resumos.")
     @PostMapping("/anos/{ano}")
     List<ResultadoCargaResponse> ano(@PathVariable int ano, @RequestParam(defaultValue = "false") boolean forcar);
 
-    /** Só as despesas da cota do ano. */
+    @Operation(summary = "Carregar só as despesas da cota do ano")
     @PostMapping("/despesas/{ano}")
     ResultadoCargaResponse despesas(@PathVariable int ano);
 
-    /** Cargas mais recentes registradas em controle.carga (sucesso, falha, linhas). */
+    @Operation(summary = "Cargas recentes", description = "Registradas em controle.carga (sucesso, falha, linhas).")
     @GetMapping
     List<ConsultasResponse.Carga> recentes(@RequestParam(defaultValue = "50") @Min(1) @Max(500) int limite);
 
-    /** Só os resumos de atividade do ano (presença, fidelidade, produção). */
+    @Operation(summary = "Recalcular resumos do ano", description = "Presença, fidelidade, alinhamento e produção.")
     @PostMapping("/resumos/{ano}")
     ResultadoCargaResponse resumos(@PathVariable int ano);
 }

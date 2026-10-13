@@ -15,7 +15,8 @@ import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * /api/** é público e só leitura (GET). /admin/** exige HTTP Basic com o usuário de AdminProperties.
+ * /api/** é público e só leitura (GET), assim como a documentação OpenAPI. /admin/** exige HTTP Basic com o
+ * usuário de AdminProperties.
  * Sem sessão nem cookies, por isso sem CSRF.
  */
 @Configuration
@@ -27,6 +28,7 @@ public class SegurancaConfig {
         return http
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.GET, "/api/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/actuator/health", "/error").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll())

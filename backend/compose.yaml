@@ -1,9 +1,9 @@
 services:
   postgres:
-    image: 'postgres:latest'
+    image: 'postgres:18'
     environment:
-      - 'POSTGRES_DB=mydatabase'
-      - 'POSTGRES_PASSWORD=secret'
-      - 'POSTGRES_USER=myuser'
+      - 'POSTGRES_DB=nexopublico'
+      - 'POSTGRES_PASSWORD=nexopublico'
+      - 'POSTGRES_USER=nexopublico'
     ports:
       - '5432'

@@ -1,2 +1,4 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+# Arquivos de teste servidos como os da Câmara: mesmos bytes em qualquer sistema
+src/test/resources/arquivos-camara/** text eol=lf
