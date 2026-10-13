@@ -5,6 +5,7 @@ import br.dev.gfmachado.nexopublico.infrastructure.camara.CamaraHttpClient;
 import br.dev.gfmachado.nexopublico.infrastructure.camara.dto.DeputadosRaw;
 import br.dev.gfmachado.nexopublico.infrastructure.camara.dto.FrentesRaw;
 import br.dev.gfmachado.nexopublico.infrastructure.camara.dto.LegislaturasRaw;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
@@ -22,8 +23,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Chama a API real da Câmara (precisa de internet).
- * Sobe só os beans da Câmara + Jackson do Boot, sem banco/Testcontainers.
+ * Sobe só os beans da Câmara + Jackson do Boot, sem banco. Fora do mvnw test padrão (tag "camara", ver pom.xml).
  */
+@Tag("camara")
 @SpringBootTest(classes = CamaraClientsTest.Contexto.class)
 class CamaraClientsTest {
 
