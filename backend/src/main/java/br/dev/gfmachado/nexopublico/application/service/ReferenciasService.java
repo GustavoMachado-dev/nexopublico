@@ -1,0 +1,58 @@
+package br.dev.gfmachado.nexopublico.application.service;
+
+import br.dev.gfmachado.nexopublico.application.usecases.cases.referencias.BuscaGlobalUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.referencias.BuscarReferenciasUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.referencias.BuscarSituacaoDadosUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.referencias.ListarCargasUsecase;
+import br.dev.gfmachado.nexopublico.core.model.consulta.ReferenciasConsulta;
+import br.dev.gfmachado.nexopublico.core.port.consulta.ConsultaReferenciasPorta;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@Transactional(readOnly = true, timeout = 10)
+public class ReferenciasService {
+
+    private final BuscarReferenciasUsecase referencias;
+    private final BuscaGlobalUsecase busca;
+    private final BuscarSituacaoDadosUsecase situacao;
+    private final ListarCargasUsecase cargas;
+    private final ConsultaReferenciasPorta porta;
+
+    public ReferenciasService(BuscarReferenciasUsecase referencias, BuscaGlobalUsecase busca,
+                              BuscarSituacaoDadosUsecase situacao, ListarCargasUsecase cargas,
+                              ConsultaReferenciasPorta porta) {
+        this.referencias = referencias;
+        this.busca = busca;
+        this.situacao = situacao;
+        this.cargas = cargas;
+        this.porta = porta;
+    }
+
+    /** Legislatura usada quando a requisição não informa uma. */
+    @Cacheable("legislatura-atual")
+    public int legislaturaAtual() {
+        return porta.legislaturaAtual();
+    }
+
+    @Cacheable("referencias")
+    public ReferenciasConsulta.Referencias referencias(int legislatura) {
+        return referencias.executar(legislatura);
+    }
+
+    public ReferenciasConsulta.BuscaGlobal buscar(String texto, int limite) {
+        return busca.executar(new BuscaGlobalUsecase.Pedido(texto, limite));
+    }
+
+    @Cacheable("situacao-dados")
+    public ReferenciasConsulta.SituacaoDados situacaoDados() {
+        return situacao.executar(null);
+    }
+
+    public List<ReferenciasConsulta.Carga> cargas(int limite) {
+        return cargas.executar(limite);
+    }
+}

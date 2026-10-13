@@ -1,0 +1,162 @@
+package br.dev.gfmachado.nexopublico.repository.adapter.consulta;
+
+import br.dev.gfmachado.nexopublico.core.model.GastoCategoria;
+import br.dev.gfmachado.nexopublico.core.model.Pagina;
+import br.dev.gfmachado.nexopublico.core.model.consulta.GastosConsulta;
+import br.dev.gfmachado.nexopublico.core.port.consulta.ConsultaGastosPorta;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static br.dev.gfmachado.nexopublico.repository.adapter.consulta.ConsultaDeputadosAdapter.vazioParaNull;
+
+@Component
+public class ConsultaGastosAdapter implements ConsultaGastosPorta {
+
+    private static final String FILTRO_MENSAL = """
+             WHERE g.ano = :ano
+               AND (CAST(:mes AS smallint) IS NULL OR g.mes = :mes)
+               AND (CAST(:partido AS text) IS NULL
+                    OR g.partido_id IN (SELECT id FROM core.partido WHERE upper(sigla) = upper(:partido)))
+               AND (CAST(:uf AS text) IS NULL OR g.uf = upper(:uf))
+               AND (CAST(:categoria AS smallint) IS NULL OR g.tipo_despesa_id = :categoria)
+            """;
+
+    private final JdbcClient jdbc;
+
+    public ConsultaGastosAdapter(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public GastosConsulta.Panorama panorama(GastosConsulta.Filtro f, int limiteRanking) {
+        Map<String, Object> p = new HashMap<>();
+        p.put("ano", f.ano());
+        p.put("mes", f.mes());
+        p.put("partido", vazioParaNull(f.partido()));
+        p.put("uf", vazioParaNull(f.uf()));
+        p.put("categoria", f.categoria());
+
+        long[] totais = jdbc.sql("""
+                        SELECT COALESCE(sum(total_liquido), 0), COALESCE(sum(lancamentos), 0), count(DISTINCT deputado_id)
+                          FROM leitura.gasto_mensal g
+                        """ + FILTRO_MENSAL)
+                .params(p).query((rs, i) -> new long[]{rs.getLong(1), rs.getLong(2), rs.getLong(3)}).single();
+
+        List<GastosConsulta.ValorMes> serie = jdbc.sql("""
+                        SELECT g.mes, sum(g.total_liquido) FROM leitura.gasto_mensal g
+                        """ + FILTRO_MENSAL + " GROUP BY g.mes ORDER BY g.mes")
+                .params(p).query((rs, i) -> new GastosConsulta.ValorMes(rs.getInt(1), rs.getLong(2))).list();
+
+        List<GastoCategoria> categorias = jdbc.sql("""
+                        SELECT g.tipo_despesa_id, t.nome, sum(g.total_liquido) AS total, sum(g.lancamentos)
+                          FROM leitura.gasto_mensal g JOIN core.tipo_despesa t ON t.id = g.tipo_despesa_id
+                        """ + FILTRO_MENSAL + " GROUP BY g.tipo_despesa_id, t.nome ORDER BY total DESC")
+                .params(p).query((rs, i) -> new GastoCategoria(rs.getInt(1), rs.getString(2), rs.getLong(3),
+                        rs.getInt(4))).list();
+
+        Map<String, Object> pr = new HashMap<>(p);
+        pr.put("limite", limiteRanking);
+        List<GastosConsulta.GastoDeputado> deputados = jdbc.sql("""
+                        SELECT d.id_camara, d.nome_parlamentar,
+                               (array_agg(pt.sigla ORDER BY g.mes DESC) FILTER (WHERE pt.sigla IS NOT NULL))[1],
+                               (array_agg(g.uf ORDER BY g.mes DESC) FILTER (WHERE g.uf IS NOT NULL))[1],
+                               sum(g.total_liquido) AS total, sum(g.lancamentos)
+                          FROM leitura.gasto_mensal g
+                          JOIN core.deputado d ON d.id = g.deputado_id
+                          LEFT JOIN core.partido pt ON pt.id = g.partido_id
+                        """ + FILTRO_MENSAL + """
+                         GROUP BY d.id_camara, d.nome_parlamentar
+                         ORDER BY total DESC LIMIT :limite
+                        """)
+                .params(pr).query((rs, i) -> new GastosConsulta.GastoDeputado(rs.getInt(1), rs.getString(2),
+                        rs.getString(3), rs.getString(4), rs.getLong(5), rs.getInt(6))).list();
+
+        List<GastosConsulta.GastoPartido> partidos = jdbc.sql("""
+                        SELECT COALESCE(pt.sigla, 'Sem partido'), sum(g.total_liquido) AS total, count(DISTINCT g.deputado_id)
+                          FROM leitura.gasto_mensal g LEFT JOIN core.partido pt ON pt.id = g.partido_id
+                        """ + FILTRO_MENSAL + " GROUP BY 1 ORDER BY total DESC")
+                .params(p).query((rs, i) -> new GastosConsulta.GastoPartido(rs.getString(1), rs.getLong(2),
+                        rs.getInt(3))).list();
+
+        return new GastosConsulta.Panorama(totais[0], totais[1], (int) totais[2], serie, categorias, deputados, partidos);
+    }
+
+    @Override
+    public Pagina<GastosConsulta.Fornecedor> fornecedores(GastosConsulta.FiltroFornecedores f) {
+        Map<String, Object> p = new HashMap<>();
+        p.put("ano", f.ano());
+        p.put("busca", vazioParaNull(f.busca()));
+        p.put("digitos", f.busca() == null ? null : vazioParaNull(f.busca().replaceAll("\\D", "")));
+        p.put("categoria", f.categoria());
+        String agregado = """
+                SELECT d.fornecedor_id, sum(d.valor_liquido) AS total, count(*) AS lancamentos,
+                       count(DISTINCT d.deputado_id) AS deputados
+                  FROM core.despesa d
+                  JOIN core.fornecedor fo ON fo.id = d.fornecedor_id
+                 WHERE d.ano = :ano
+                   AND (CAST(:categoria AS smallint) IS NULL OR d.tipo_despesa_id = :categoria)
+                   AND (CAST(:busca AS text) IS NULL
+                        OR core.normalizar(fo.nome) LIKE '%' || core.normalizar(:busca) || '%'
+                        OR (CAST(:digitos AS text) IS NOT NULL AND length(:digitos) >= 5 AND fo.cnpj_cpf LIKE :digitos || '%'))
+                 GROUP BY d.fornecedor_id
+                """;
+        long total = jdbc.sql("SELECT count(*) FROM (" + agregado + ") x").params(p).query(Long.class).single();
+        p.put("limite", f.tamanho());
+        p.put("deslocamento", f.deslocamento());
+        List<GastosConsulta.Fornecedor> itens = jdbc.sql("SELECT fo.id, fo.nome, fo.cnpj_cpf, a.total, a.lancamentos, "
+                        + "a.deputados FROM (" + agregado + ") a JOIN core.fornecedor fo ON fo.id = a.fornecedor_id "
+                        + "ORDER BY a.total DESC, fo.id LIMIT :limite OFFSET :deslocamento")
+                .params(p).query((rs, i) -> new GastosConsulta.Fornecedor(rs.getInt(1), rs.getString(2),
+                        rs.getString(3), rs.getLong(4), rs.getInt(5), rs.getInt(6))).list();
+        return new Pagina<>(itens, f.pagina(), f.tamanho(), total);
+    }
+
+    @Override
+    public Optional<GastosConsulta.FornecedorDetalhe> fornecedor(int id, int ano) {
+        Optional<String[]> dados = jdbc.sql("SELECT nome, cnpj_cpf FROM core.fornecedor WHERE id = :id").param("id", id)
+                .query((rs, i) -> new String[]{rs.getString(1), rs.getString(2)}).optional();
+        if (dados.isEmpty()) return Optional.empty();
+
+        long[] totais = jdbc.sql("""
+                        SELECT COALESCE(sum(valor_liquido), 0), count(*) FROM core.despesa
+                         WHERE ano = :ano AND fornecedor_id = :id
+                        """)
+                .param("ano", ano).param("id", id).query((rs, i) -> new long[]{rs.getLong(1), rs.getLong(2)}).single();
+        List<GastosConsulta.GastoDeputado> porDeputado = jdbc.sql("""
+                        SELECT dp.id_camara, dp.nome_parlamentar,
+                               (array_agg(pt.sigla ORDER BY d.mes DESC) FILTER (WHERE pt.sigla IS NOT NULL))[1],
+                               (array_agg(d.uf ORDER BY d.mes DESC) FILTER (WHERE d.uf IS NOT NULL))[1],
+                               sum(d.valor_liquido) AS total, count(*)
+                          FROM core.despesa d
+                          JOIN core.deputado dp ON dp.id = d.deputado_id
+                          LEFT JOIN core.partido pt ON pt.id = d.partido_id
+                         WHERE d.ano = :ano AND d.fornecedor_id = :id
+                         GROUP BY dp.id_camara, dp.nome_parlamentar ORDER BY total DESC LIMIT 100
+                        """)
+                .param("ano", ano).param("id", id)
+                .query((rs, i) -> new GastosConsulta.GastoDeputado(rs.getInt(1), rs.getString(2), rs.getString(3),
+                        rs.getString(4), rs.getLong(5), rs.getInt(6))).list();
+        List<GastosConsulta.ValorMes> serie = jdbc.sql("""
+                        SELECT mes, sum(valor_liquido) FROM core.despesa WHERE ano = :ano AND fornecedor_id = :id
+                         GROUP BY mes ORDER BY mes
+                        """)
+                .param("ano", ano).param("id", id)
+                .query((rs, i) -> new GastosConsulta.ValorMes(rs.getInt(1), rs.getLong(2))).list();
+        List<GastoCategoria> categorias = jdbc.sql("""
+                        SELECT d.tipo_despesa_id, t.nome, sum(d.valor_liquido) AS total, count(*)
+                          FROM core.despesa d JOIN core.tipo_despesa t ON t.id = d.tipo_despesa_id
+                         WHERE d.ano = :ano AND d.fornecedor_id = :id
+                         GROUP BY d.tipo_despesa_id, t.nome ORDER BY total DESC
+                        """)
+                .param("ano", ano).param("id", id)
+                .query((rs, i) -> new GastoCategoria(rs.getInt(1), rs.getString(2), rs.getLong(3), rs.getInt(4)))
+                .list();
+        return Optional.of(new GastosConsulta.FornecedorDetalhe(id, dados.get()[0], dados.get()[1], ano, totais[0],
+                (int) totais[1], porDeputado, serie, categorias));
+    }
+}
