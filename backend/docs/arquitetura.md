@@ -39,10 +39,11 @@ O projeto é também a vitrine técnica de um desenvolvedor backend. Por isso:
 |---|---|
 | Arquitetura em camadas com dependências controladas | Seções 3 e 4 deste documento |
 | Integração com API externa | `infrastructure/camara`: DTOs dos 79 endpoints, clients, testes contra a API real |
-| Ingestão de dados em volume | Carga dos arquivos anuais + sincronização diária (Spring Batch) |
+| Ingestão de dados em volume | Arquivos anuais da Câmara via `COPY` + scripts SQL; recarga diária do ano corrente, pulada pelo hash quando nada mudou (seção 4.2) |
 | Modelagem para consulta | Esquemas `controle` / `core` / `leitura`, chaves inteiras, partições, resumos |
 | Processamento numérico | Matriz de votos em memória (proximidade, fidelidade, coesão) |
-| API pública segura | Validação, limite de requisições, timeouts, paginação limitada |
+| API pública segura | Validação, limite de requisições, timeouts, paginação limitada, documentação OpenAPI |
+| Testes de integração | Postgres real embutido e arquivos da Câmara servidos localmente: API e ingestão testadas sem Docker nem internet (seção 7) |
 
 ---
 
@@ -69,6 +70,7 @@ O projeto é também a vitrine técnica de um desenvolvedor backend. Por isso:
 ```
 br.dev.gfmachado.nexopublico
 ├── presentation            Adaptadores de entrada (HTTP e agendamentos)
+│   ├── agendamento         Cargas agendadas e consumidor da fila sob demanda
 │   ├── api                 Interfaces dos endpoints: rotas + documentação OpenAPI
 │   ├── controller          Implementações das interfaces de api
 │   ├── mapping             Conversões HTTP: Request→DTO e ResultadoDTO→Response
@@ -94,12 +96,10 @@ br.dev.gfmachado.nexopublico
 │   └── adapter             Implementações das portas do core
 └── infrastructure          Integrações externas e configuração técnica
     ├── camara              Clients e DTOs Raw da API da Câmara (camara/arquivo: arquivos anuais em massa)
-    └── seguranca           Spring Security: /api público (GET), /admin com autenticação
+    ├── cache               Cache em memória das leituras caras (limpo ao fim de cada carga)
+    ├── documentacao        Cabeçalho do OpenAPI (springdoc): /swagger-ui.html e /v3/api-docs
+    └── seguranca           Spring Security: /api público (GET), /admin com autenticação; limite por IP
 ```
-
-> Os subpacotes de `core` e `repository` e os casos de uso por funcionalidade ainda não existem; esta é a
-> estrutura-alvo. Os arquivos vazios em `usecases/contracts` (`IDeputadosUsecase` etc., um por seção da
-> Câmara) são anteriores a esta decisão e devem ser substituídos pelo contrato genérico da seção 3.3.
 
 ### 3.2 Regra de dependência
 
@@ -127,15 +127,18 @@ O `application` enxerga o banco **somente pelas portas do `core`**; o Spring inj
 
 #### presentation/api
 
-Interface por funcionalidade com as rotas, os parâmetros e a documentação OpenAPI. Não tem lógica.
+Interface por funcionalidade com as rotas, os parâmetros e a documentação OpenAPI (springdoc gera o
+Swagger UI a partir delas). Não tem lógica. `@ParameterObject` faz cada campo do `Request` aparecer como
+um query param na documentação.
 
 ```java
+@Tag(name = "Deputados")
 @RequestMapping("/api/deputados")
 public interface DeputadosApi {
 
-    @Operation(summary = "Gastos da cota parlamentar de um deputado")
+    @Operation(summary = "Gastos da cota parlamentar")
     @GetMapping("/{id}/gastos")
-    GastosDeputadoResponse gastos(@PathVariable long id, @Valid GastosDeputadoRequest request);
+    GastosDeputadoResponse gastos(@PathVariable int id, @Valid @ParameterObject GastosDeputadoRequest request);
 }
 ```
 
@@ -275,8 +278,9 @@ convertê-las direto no modelo de leitura do `core`, sem carregar a entidade int
 
 #### infrastructure/camara
 
-Já implementado: `CamaraConfig`, `CamaraHttpClient`, um client por seção da API e os DTOs `*Raw`. Só é
-usado pelos casos de uso de **sincronização**.
+`CamaraConfig`, `CamaraHttpClient`, um client por seção da API e os DTOs `*Raw`; em `camara/arquivo`, o
+download dos arquivos em massa (com retomada e SHA-256) e a leitura do arquivo da cota. Só é usado pelos
+casos de uso de **sincronização**.
 
 ### 3.4 Convenções de nomes
 
@@ -355,54 +359,71 @@ Regras do fluxo de leitura:
 - Agregados caros vêm das tabelas do esquema `leitura`, prontas; não são recalculados por requisição.
 - Paginação sempre limitada (máximo de 50 itens).
 
-### 4.2 Sincronização: cron ou sob demanda
+### 4.2 Sincronização: arquivos em massa, agendada ou sob demanda
 
-Exemplo: sincronização diária das votações.
+A Câmara publica arquivos em massa (CSV) e regenera todo dia os do ano corrente. Por isso a carga do
+histórico e a sincronização diária são **o mesmo fluxo**: baixar o arquivo, comparar o hash e, se mudou,
+importar. A API só é usada onde não há arquivo ou para um item avulso.
+
+| Dados | Fonte | Quando |
+|---|---|---|
+| Legislaturas e partidos | API | cadastros: semanal (domingo) |
+| Deputados e histórico, órgãos e membros, frentes e membros | arquivos únicos | cadastros: semanal |
+| Proposições (autores, temas, tramitações), eventos (órgãos, presença), votações (votos, orientações, objetos) | arquivos por ano | ano corrente: diário; em janeiro, também o ano anterior |
+| Despesas da cota parlamentar | arquivo anual (zip) | junto com o ano |
+| Proposição pedida que não veio nas cargas | API | fila sob demanda, a cada 15 s |
+
+Exemplo: a carga diária de um arquivo do ano (`CarregarAnoUsecase` repete isto para cada arquivo).
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant J as Agendador (cron)
+    participant J as AgendamentoCargas (cron)
     participant S as SincronizacaoService
-    participant U as SincronizarVotacoesUsecase
-    participant K as VotacoesClient (infrastructure/camara)
-    participant M as VotacoesRawMapper
-    participant P as Portas (repository/adapter)
+    participant U as CarregarArquivoUsecase
+    participant K as ArquivosCamaraClient
+    participant P as Portas (CargaPorta, ImportacaoArquivoPorta)
     participant DB as Postgres
 
-    J->>S: sincronizarVotacoes()
-    S->>U: executar(recurso = votacoes)
-    U->>P: syncEstado.ultimaData("votacoes")
-    U->>P: cargas.iniciar(fonte = API, recurso = votacoes)
-    P->>DB: INSERT controle.carga
-    loop cada página / votação nova
-        U->>K: listar(dataInicio, dataFim) / votos(id) / orientacoes(id)
-        K-->>U: *Raw
-        U->>M: toModelo(raw)
-        M-->>U: Votacao, Voto, Orientacao (ids resolvidos)
-        U->>P: votacoes.salvar(..., cargaId)
-        P->>DB: INSERT/UPSERT core.votacao, core.voto, core.orientacao
+    J->>S: carregarAno(2026)
+    S->>U: executar(VOTACOES, 2026)
+    U->>K: baixar(url)
+    K-->>U: arquivo local + SHA-256
+    U->>P: cargas.hashUltimaConcluida(recurso, url)
+    alt mesmo hash da última carga concluída
+        U-->>S: SEM_MUDANCAS (nada é regravado)
+    else arquivo novo
+        U->>P: cargas.iniciar(ARQUIVO_ANUAL, recurso, url, hash...)
+        P->>DB: INSERT controle.carga (transação própria)
+        U->>P: importacao.importar(recurso, csv)
+        P->>DB: CREATE TEMP TABLE stg + COPY stg FROM STDIN
+        P->>DB: carga/votacoes.sql: INSERT ... SELECT com ids resolvidos em conjunto
+        U->>P: cargas.concluir(lidas, gravadas)
     end
-    U->>P: resumos.recalcular(periodo afetado)
-    P->>DB: REFRESH/UPSERT leitura.*
-    U->>P: cargas.concluir(...) e syncEstado.atualizar(...)
-    P->>DB: UPDATE controle.carga, controle.sync_estado
+    S->>S: despesas do ano; se algo mudou, RecalcularResumosAnoUsecase
+    S->>S: limpa os caches de leitura
 ```
 
 Regras do fluxo de sincronização:
 
 - Toda execução cria uma linha em `controle.carga` (fonte, recurso, origem, versão da API, versão do
   mapeamento, período, hash, contagens, status). As entidades raiz recebem `carga_id`.
-- A conversão `Raw → modelo` resolve URIs e siglas para ids e normaliza tipos.
-- Ao final, recalcula só os resumos do período afetado.
+- **Conversão em conjunto:** nos arquivos, o CSV vai cru para a tabela temporária e o script
+  `resources/carga/{recurso}.sql` converte tudo de uma vez (URI→id com `core.id_da_uri`, sigla→id, texto→tipo).
+  Na API e no arquivo da cota, a conversão é feita em Java pelos `XRawMapper`.
+- Ao final, recalcula só os resumos do ano afetado (`leitura.*`).
 - **Transações por etapa:** o registro em `controle.carga` usa transação própria (`REQUIRES_NEW`), para
   que uma falha fique registrada como `FALHOU`. Cada etapa de gravação (substituir os dados, recalcular
-  resumos) é atômica, e a carga só vira `CONCLUIDA` depois de todas. Uma carga por vez.
+  resumos) é atômica, e a carga só vira `CONCLUIDA` depois de todas.
+- **Uma carga por vez:** `SincronizacaoService` tem uma trava; uma segunda carga recebe 409.
 - **Arquivo igual, carga pulada:** se o SHA-256 do arquivo baixado for igual ao da última carga
-  concluída do mesmo período, nada é regravado.
-- **Sob demanda:** quando uma leitura precisa de algo que não está no banco (ex.: proposição antiga), o
-  caso de uso de leitura registra o pedido em `controle.fila_sob_demanda` e responde que os dados estão
-  sendo carregados. Um consumidor da fila executa o fluxo de sincronização para aquele item.
+  concluída da mesma URL, nada é regravado. O arquivo bruto fica em disco (`nexopublico.arquivos.diretorio-bruto`),
+  fora do banco, para reprocessar sem baixar de novo.
+- **Disparo:** agendado (`AgendamentoCargas`, ligado por `NEXO_AGENDAMENTO=true`) ou manual
+  (`/admin/cargas`, com autenticação).
+- **Sob demanda:** quando alguém abre uma proposição que não está no banco, `BuscarProposicaoUsecase`
+  registra o pedido em `controle.fila_sob_demanda` e a API responde 202 com `Retry-After`. O consumidor
+  (`ProcessamentoFila`) busca a proposição na API da Câmara e grava, com uma carga `SOB_DEMANDA`.
 
 ---
 
@@ -416,9 +437,10 @@ As exceções nascem no `core` (ou no `application`) e são traduzidas em HTTP *
 |---|---|---|
 | Parâmetro inválido | `MethodArgumentNotValidException` / validação | 400 |
 | Recurso inexistente no banco | `RecursoNaoEncontradoException` | 404 |
-| Dado ainda sendo carregado (sob demanda) | `DadoEmCargaException` | 202, com indicação para tentar de novo |
-| Limite de requisições | (filtro de rate limit) | 429 |
-| Consulta excedeu o tempo | timeout do banco | 503 |
+| Dado ainda sendo carregado (sob demanda) | `DadoEmCargaException` | 202, com `Retry-After` |
+| Carga disparada com outra em andamento (`/admin`) | `CargaEmAndamentoException` | 409 |
+| Limite de requisições | (filtro de rate limit) | 429, com `Retry-After` |
+| Consulta excedeu o tempo | `QueryTimeoutException`: o `timeout` da transação de leitura cancela o comando no banco | 503, com `Retry-After` |
 | Erro inesperado | qualquer outra | 500, sem detalhes internos |
 
 ---
@@ -434,4 +456,33 @@ As exceções nascem no `core` (ou no `application`) e são traduzidas em HTTP *
 7. Regras novas em `core/rule`, com teste unitário puro.
 8. Porta em `core/port` (se ainda não existir) e adapter em `repository/adapter`.
 9. Controller implementando a interface.
-10. Testes: unitário do caso de uso (portas simuladas) e de integração do endpoint.
+10. Testes: unitário do caso de uso (portas simuladas) e de integração do endpoint (subclasse de
+    `IntegracaoTest`, seção 7).
+
+---
+
+## 7. Testes e execução local
+
+Nada exige Docker nem internet, exceto os testes marcados como `camara`.
+
+| Tipo | Como | Comando |
+|---|---|---|
+| Unitário | Regras do `core` e casos de uso com portas simuladas | `mvnw test` |
+| Integração | Subclasses de `IntegracaoTest`: a aplicação inteira com MockMvc | `mvnw test` |
+| API real da Câmara | `CamaraClientsTest` (`@Tag("camara")`, precisa de internet) | `mvnw test -Dgroups=camara -DexcludedGroups=` |
+
+Os testes de integração rodam contra um **Postgres 18 de verdade, embutido** (`PostgresEmbutido`, binários
+do zonky baixados pelo Maven, com `pg_trgm` e `unaccent`). Cada contexto do Spring ganha um banco novo, o
+Flyway aplica as migrações e `CargaDeTeste` carrega uma base **fictícia**:
+
+- cadastros, proposições, eventos e votações por SQL (`src/test/resources/fixtures/base.sql`);
+- frentes e despesas pelo **caminho real de ingestão** (download, hash, `COPY`, scripts e resumos),
+  baixando de `ServidorArquivosCamara`, um servidor HTTP local que serve `src/test/resources/arquivos-camara`
+  no lugar dos servidores da Câmara.
+
+Os testes de uma mesma configuração compartilham o contexto e o banco; por isso não alteram a base.
+
+**App local sem Docker:** `mvnw spring-boot:test-run` sobe a aplicação com o Postgres embutido na porta
+55432, com os dados guardados entre execuções em `%TEMP%/nexopublico/pgdata` (`$TMPDIR` fora do Windows).
+Para carregar dados, defina `NEXO_ADMIN_PASSWORD` e chame `/admin/cargas` (cadastros, depois cada ano).
+A documentação da API fica em `/swagger-ui.html`.
