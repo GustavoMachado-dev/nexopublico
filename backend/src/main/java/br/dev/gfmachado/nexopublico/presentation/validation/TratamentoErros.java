@@ -5,11 +5,13 @@ import br.dev.gfmachado.nexopublico.core.exception.DadoEmCargaException;
 import br.dev.gfmachado.nexopublico.core.exception.RecursoNaoEncontradoException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.TransactionTimedOutException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -100,6 +102,19 @@ public class TratamentoErros extends ResponseEntityExceptionHandler {
     @ExceptionHandler(CargaEmAndamentoException.class)
     ProblemDetail cargaEmAndamento(CargaEmAndamentoException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    /**
+     * 503: a consulta passou do timeout da transação de leitura (ver os services). O driver cancela o comando
+     * no banco e o Spring traduz o cancelamento (SQLSTATE 57014) em QueryTimeoutException.
+     */
+    @ExceptionHandler({QueryTimeoutException.class, TransactionTimedOutException.class})
+    ResponseEntity<ProblemDetail> consultaLenta(RuntimeException e) {
+        log.warn("Consulta excedeu o tempo: {}", e.getMessage());
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                "A consulta demorou demais. Tente de novo ou use filtros mais específicos.");
+        p.setTitle("Consulta excedeu o tempo");
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header("Retry-After", "10").body(p);
     }
 
     @ExceptionHandler(RuntimeException.class)

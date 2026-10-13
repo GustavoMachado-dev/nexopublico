@@ -3,10 +3,13 @@ package br.dev.gfmachado.nexopublico.presentation.api;
 import br.dev.gfmachado.nexopublico.presentation.request.ConsultasRequest;
 import br.dev.gfmachado.nexopublico.presentation.response.ConsultasResponse;
 import br.dev.gfmachado.nexopublico.presentation.response.PaginaResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,113 +22,143 @@ public final class ConsultasApi {
 
     private ConsultasApi() {}
 
+    @Tag(name = "Gastos", description = "Cota parlamentar: panorama, fornecedores. Valores em reais.")
     @RequestMapping("/api")
     public interface Gastos {
 
-        /** Panorama da cota parlamentar no ano (ou mês): totais, série, categorias, rankings. */
+        @Operation(summary = "Panorama da cota parlamentar",
+                description = "Totais, série mensal, categorias e rankings do ano (ou mês).")
         @GetMapping("/gastos")
-        ConsultasResponse.PanoramaGastos panorama(@Valid ConsultasRequest.Gastos request);
+        ConsultasResponse.PanoramaGastos panorama(@Valid @ParameterObject ConsultasRequest.Gastos request);
 
-        /** Fornecedores que mais receberam no ano, com busca por nome ou CNPJ/CPF. */
+        @Operation(summary = "Fornecedores", description = "Os que mais receberam no ano, com busca por nome ou CNPJ/CPF.")
         @GetMapping("/fornecedores")
-        PaginaResponse<ConsultasResponse.Fornecedor> fornecedores(@Valid ConsultasRequest.Fornecedores request);
+        PaginaResponse<ConsultasResponse.Fornecedor> fornecedores(@Valid @ParameterObject ConsultasRequest.Fornecedores request);
 
-        /** Detalhe de um fornecedor (id interno): deputados que pagaram, série mensal e categorias. */
+        @Operation(summary = "Detalhe de um fornecedor",
+                description = "Id interno (da lista de fornecedores): deputados que pagaram, série mensal e categorias.")
         @GetMapping("/fornecedores/{id}")
         ConsultasResponse.FornecedorDetalhe fornecedor(@PathVariable int id,
                                                        @RequestParam(required = false) @Min(2008) @Max(2100) Integer ano);
     }
 
+    @Tag(name = "Votações")
     @RequestMapping("/api/votacoes")
     public interface Votacoes {
 
+        @Operation(summary = "Lista de votações", description = "Padrão: últimos 90 dias. Intervalo máximo: 1 ano.")
         @GetMapping
-        PaginaResponse<ConsultasResponse.Votacao> listar(@Valid ConsultasRequest.Votacoes request);
+        PaginaResponse<ConsultasResponse.Votacao> listar(@Valid @ParameterObject ConsultasRequest.Votacoes request);
 
-        /** Detalhe com placar por partido, coesão, orientações, votos e dissidentes. Id ex.: 2313792-92. */
+        @Operation(summary = "Detalhe da votação",
+                description = "Placar por partido, coesão, orientações, votos e dissidentes. Id ex.: 2313792-92.")
         @GetMapping("/{id}")
         ConsultasResponse.VotacaoDetalhe detalhe(@PathVariable @Size(max = 30) String id);
     }
 
+    @Tag(name = "Proposições")
     @RequestMapping("/api/proposicoes")
     public interface Proposicoes {
 
+        @Operation(summary = "Busca de proposições",
+                description = "Texto na ementa, tipo, autor, tema, situação, órgão e tempo parado.")
         @GetMapping
-        PaginaResponse<ConsultasResponse.Proposicao> listar(@Valid ConsultasRequest.Proposicoes request);
+        PaginaResponse<ConsultasResponse.Proposicao> listar(@Valid @ParameterObject ConsultasRequest.Proposicoes request);
 
+        @Operation(summary = "Detalhe da proposição",
+                description = "Autores, temas, tramitação e votações. Se ainda não estiver no banco, é pedida à Câmara "
+                        + "e a resposta é 202 com Retry-After.")
         @GetMapping("/{id}")
         ConsultasResponse.ProposicaoDetalhe detalhe(@PathVariable int id);
     }
 
+    @Tag(name = "Partidos")
     @RequestMapping("/api/partidos")
     public interface Partidos {
 
+        @Operation(summary = "Partidos da legislatura", description = "Bancada, coesão, alinhamento com o governo e gastos.")
         @GetMapping
         List<ConsultasResponse.Partido> listar(@RequestParam(required = false) @Min(1) Integer legislatura);
 
+        @Operation(summary = "Detalhe do partido", description = "Membros, entradas e saídas e bancada ao longo do tempo.")
         @GetMapping("/{id}")
         ConsultasResponse.PartidoDetalhe detalhe(@PathVariable int id,
                                                  @RequestParam(required = false) @Min(1) Integer legislatura);
     }
 
+    @Tag(name = "Órgãos e agenda")
     @RequestMapping("/api")
     public interface Orgaos {
 
+        @Operation(summary = "Órgãos", description = "Comissões e demais órgãos; padrão: só os em funcionamento.")
         @GetMapping("/orgaos")
-        PaginaResponse<ConsultasResponse.Orgao> listar(@Valid ConsultasRequest.Orgaos request);
+        PaginaResponse<ConsultasResponse.Orgao> listar(@Valid @ParameterObject ConsultasRequest.Orgaos request);
 
+        @Operation(summary = "Detalhe do órgão",
+                description = "Membros, reuniões realizadas e canceladas, presença média e proposições paradas.")
         @GetMapping("/orgaos/{id}")
         ConsultasResponse.OrgaoDetalhe detalhe(@PathVariable int id,
                                                @RequestParam(required = false) @Min(2000) @Max(2100) Integer ano);
 
-        /** Agenda: reuniões, sessões e audiências no período (padrão: próximos 7 dias). */
+        @Operation(summary = "Agenda", description = "Reuniões, sessões e audiências no período (padrão: próximos 7 dias).")
         @GetMapping("/eventos")
-        PaginaResponse<ConsultasResponse.Evento> eventos(@Valid ConsultasRequest.Eventos request);
+        PaginaResponse<ConsultasResponse.Evento> eventos(@Valid @ParameterObject ConsultasRequest.Eventos request);
     }
 
+    @Tag(name = "Frentes parlamentares")
     @RequestMapping("/api/frentes")
     public interface Frentes {
 
+        @Operation(summary = "Frentes da legislatura")
         @GetMapping
-        PaginaResponse<ConsultasResponse.Frente> listar(@Valid ConsultasRequest.Frentes request);
+        PaginaResponse<ConsultasResponse.Frente> listar(@Valid @ParameterObject ConsultasRequest.Frentes request);
 
+        @Operation(summary = "Detalhe da frente", description = "Coordenador, membros e membros por partido.")
         @GetMapping("/{id}")
         ConsultasResponse.FrenteDetalhe detalhe(@PathVariable int id);
     }
 
+    @Tag(name = "Análises")
     @RequestMapping("/api/analises")
     public interface Analises {
 
-        /** Mapa 2D de proximidade de voto (escalonamento multidimensional sobre a concordância). */
+        @Operation(summary = "Mapa de proximidade de voto",
+                description = "Escalonamento multidimensional sobre a concordância nas votações do Plenário.")
         @GetMapping("/proximidade")
         ConsultasResponse.MapaProximidade proximidade(@RequestParam(required = false) @Min(1) Integer legislatura);
 
-        /** Pares de frentes com mais membros em comum (índice de Jaccard). */
+        @Operation(summary = "Sobreposição de frentes",
+                description = "Pares de frentes com mais membros em comum (índice de Jaccard).")
         @GetMapping("/frentes")
         List<ConsultasResponse.Sobreposicao> frentes(@RequestParam(required = false) @Min(1) Integer legislatura,
                                                      @RequestParam(defaultValue = "20") @Min(2) int minimoMembros,
                                                      @RequestParam(defaultValue = "30") @Min(1) @Max(200) int limite);
 
-        /** Órgãos onde as proposições ficam mais tempo paradas (passagens encerradas no ano). */
+        @Operation(summary = "Gargalos da tramitação",
+                description = "Órgãos onde as proposições ficam mais tempo paradas (passagens encerradas no ano).")
         @GetMapping("/gargalos")
         List<ConsultasResponse.Gargalo> gargalos(@RequestParam(required = false) @Min(2000) @Max(2100) Integer ano,
                                                  @RequestParam(required = false) @Size(max = 10) List<String> tipo,
                                                  @RequestParam(defaultValue = "20") @Min(1) int minimoPassagens);
     }
 
+    @Tag(name = "Referências")
     @RequestMapping("/api")
     public interface Referencias {
 
-        /** Valores para os filtros: legislaturas, UFs, partidos, temas, categorias, tipos, situações, comissões. */
+        @Operation(summary = "Valores para os filtros",
+                description = "Legislaturas, UFs, partidos, temas, categorias, tipos, situações e comissões.")
         @GetMapping("/referencias")
         ConsultasResponse.Referencias referencias(@RequestParam(required = false) @Min(1) Integer legislatura);
 
-        /** Busca global do cabeçalho. Aceita a identificação de proposições (ex.: "PL 1234/2024"). */
+        @Operation(summary = "Busca global",
+                description = "Deputados, proposições, partidos, órgãos, frentes e fornecedores. Aceita a identificação "
+                        + "de proposições (ex.: \"PL 1234/2024\").")
         @GetMapping("/busca")
         ConsultasResponse.Busca buscar(@RequestParam @Size(max = 100) String q,
                                        @RequestParam(defaultValue = "5") @Min(1) @Max(20) int limite);
 
-        /** Quando cada conjunto de dados foi atualizado e quanto há no banco. */
+        @Operation(summary = "Situação dos dados", description = "Quando cada conjunto foi atualizado e quanto há no banco.")
         @GetMapping("/sobre/dados")
         ConsultasResponse.SituacaoDados situacaoDados();
     }
