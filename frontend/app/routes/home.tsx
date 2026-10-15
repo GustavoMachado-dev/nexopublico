@@ -1,13 +1,238 @@
+import { Suspense } from "react";
+import { Await, Form, Link } from "react-router";
 import type { Route } from "./+types/home";
-import { Welcome } from "../welcome/welcome";
+import { BuscaGlobal } from "~/components/busca-global";
+import { ErroRota } from "~/components/estados";
+import { IconeSeta } from "~/components/icones";
+import { CartaoMetrica, Esqueleto, SeloResultado } from "~/components/ui";
+import { listarDeputados } from "~/server/deputados.server";
+import { buscarPanoramaGastos } from "~/server/gastos.server";
+import { listarProposicoes } from "~/server/proposicoes.server";
+import { anoMaisRecente, referencias } from "~/server/referencias.server";
+import { listarVotacoes } from "~/server/votacoes.server";
+import { data, dataHora, moedaCompacta, moedaInteira, numero, plural } from "~/lib/formato";
+import { seUrlMudou } from "~/lib/revalidacao";
 
-export function meta({}: Route.MetaArgs) {
-  return [
-    { title: "New React Router App" },
-    { name: "description", content: "Welcome to React Router!" },
-  ];
+export async function loader({ request }: Route.LoaderArgs) {
+  const anoGastos = await anoMaisRecente(request, "despesas");
+  const anoProposicoes = await anoMaisRecente(request, "proposicoes");
+
+  // Listas da parte de baixo chegam depois (streaming), com esqueleto enquanto carregam.
+  const votacoesRecentes = listarVotacoes(request, { nominal: true, itens: 4 });
+  const andaram = listarProposicoes(request, { ordenarPor: "ultimaTramitacao", itens: 5 });
+  // Evita "unhandled rejection" se a página for abandonada antes; o erro aparece no <Await>.
+  votacoesRecentes.catch(() => {});
+  andaram.catch(() => {});
+
+  const [gastos, proposicoes, deputados, refs] = await Promise.all([
+    buscarPanoramaGastos(request, { ano: anoGastos }),
+    listarProposicoes(request, { apresentacaoInicio: `${anoProposicoes}-01-01`, itens: 1 }),
+    listarDeputados(request, { emExercicio: true, itens: 1 }),
+    referencias(request),
+  ]);
+
+  return {
+    anoGastos,
+    anoProposicoes,
+    gastos,
+    proposicoesNoAno: proposicoes.total,
+    emExercicio: deputados.total,
+    ufs: refs.ufs,
+    votacoesRecentes,
+    andaram,
+  };
 }
 
-export default function Home() {
-  return <Welcome />;
+export const shouldRevalidate = seUrlMudou;
+
+export default function Home({ loaderData }: Route.ComponentProps) {
+  const { gastos, anoGastos, anoProposicoes } = loaderData;
+  const ultimoMes = gastos.serieMensal.at(-1)?.mes;
+
+  return (
+    <>
+      <title>NexoPúblico — dados da Câmara dos Deputados, explicados</title>
+      <meta
+        name="description"
+        content="Quanto cada deputado gasta, como vota, o que propõe e como os projetos andam, a partir dos dados abertos da Câmara."
+      />
+
+      <section className="mx-auto max-w-3xl pt-4 pb-10 text-center sm:pt-10">
+        <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-5xl">
+          Dados da Câmara dos Deputados, explicados.
+        </h1>
+        <p className="suave mx-auto mt-4 max-w-2xl text-lg text-pretty">
+          Quanto cada deputado gasta, como vota, o que propõe e como os projetos andam, a partir dos dados
+          abertos da Câmara, com a metodologia de cada número à vista.
+        </p>
+        <div className="mx-auto mt-8 max-w-2xl text-left">
+          <BuscaGlobal grande />
+        </div>
+        <Form action="/deputados" method="get" className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
+          <label htmlFor="uf-home" className="font-medium">
+            Encontre o seu deputado:
+          </label>
+          <select id="uf-home" name="uf" required className="campo py-1.5" defaultValue="">
+            <option value="" disabled>
+              Escolha a UF
+            </option>
+            {loaderData.ufs.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.nome}
+              </option>
+            ))}
+          </select>
+          <input type="hidden" name="emExercicio" value="true" />
+          <button type="submit" className="botao-primario py-1.5">
+            Ver deputados
+          </button>
+        </Form>
+      </section>
+
+      <section aria-labelledby="numeros" className="mb-10">
+        <h2 id="numeros" className="sr-only">
+          A Câmara em números
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <CartaoMetrica
+            rotulo={`Gasto da cota em ${anoGastos}`}
+            valor={moedaCompacta(gastos.total)}
+            detalhe={`${moedaInteira(gastos.total)}${ultimoMes && ultimoMes < 12 ? ` · até ${String(ultimoMes).padStart(2, "0")}/${anoGastos}` : ""}`}
+            comparacoes={[{ rotulo: "Média por deputado", valor: moedaCompacta(gastos.mediaPorDeputado) }]}
+            metrica="gasto"
+            periodo={String(anoGastos)}
+          />
+          <Suspense fallback={<CartaoCarregando rotulo="Votações nominais" />}>
+            <Await resolve={loaderData.votacoesRecentes} errorElement={<CartaoCarregando rotulo="Votações nominais" erro />}>
+              {(v) => (
+                <CartaoMetrica
+                  rotulo="Votações nominais"
+                  valor={numero(v.total)}
+                  detalhe="nos últimos 90 dias, em todos os órgãos"
+                />
+              )}
+            </Await>
+          </Suspense>
+          <CartaoMetrica
+            rotulo={`Proposições em ${anoProposicoes}`}
+            valor={numero(loaderData.proposicoesNoAno)}
+            detalhe="PL, PLP, PEC, MPV e PDL apresentados"
+            metrica="proposicoesApresentadas"
+          />
+          <CartaoMetrica rotulo="Deputados em exercício" valor={numero(loaderData.emExercicio)} detalhe="de 513 cadeiras" />
+        </div>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="cartao p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-semibold">Votações recentes</h2>
+            <Link to="/votacoes" className="link text-sm">
+              Todas
+            </Link>
+          </div>
+          <Suspense fallback={<ListaCarregando />}>
+            <Await resolve={loaderData.votacoesRecentes} errorElement={<p className="suave text-sm">Não foi possível carregar.</p>}>
+              {(v) =>
+                v.itens.length === 0 ? (
+                  <p className="suave text-sm">Nenhuma votação nominal nos últimos 90 dias.</p>
+                ) : (
+                  <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {v.itens.map((x) => (
+                      <li key={x.id} className="py-3">
+                        <div className="suave mb-1 flex items-center gap-2 text-xs">
+                          <span className="tabular-nums">{data(x.data)}</span> · {x.orgao}
+                          <SeloResultado aprovada={x.aprovada} />
+                          {x.placar && (
+                            <span className="tabular-nums">
+                              {x.placar.sim ?? 0} sim · {x.placar.nao ?? 0} não
+                            </span>
+                          )}
+                        </div>
+                        <Link to={`/votacoes/${x.id}`} className="line-clamp-2 text-sm hover:underline">
+                          {x.proposicao && <span className="font-medium">{x.proposicao.titulo}: </span>}
+                          {x.descricao}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )
+              }
+            </Await>
+          </Suspense>
+        </section>
+
+        <section className="cartao p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-semibold">Projetos que andaram nos últimos dias</h2>
+            <Link to="/proposicoes?ordenarPor=ultimaTramitacao" className="link text-sm">
+              Todos
+            </Link>
+          </div>
+          <Suspense fallback={<ListaCarregando />}>
+            <Await resolve={loaderData.andaram} errorElement={<p className="suave text-sm">Não foi possível carregar.</p>}>
+              {(p) => (
+                <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {p.itens.map((x) => (
+                    <li key={x.id} className="py-3">
+                      <div className="suave mb-1 text-xs">
+                        <span className="tabular-nums">{dataHora(x.ultimaTramitacao)}</span>
+                        {x.situacao && ` · ${x.situacao}`}
+                        {x.orgaoAtual && ` · ${x.orgaoAtual}`}
+                      </div>
+                      <Link to={`/proposicoes/${x.id}`} className="line-clamp-2 text-sm hover:underline">
+                        <span className="font-medium">{x.titulo}</span> {x.ementa}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Await>
+          </Suspense>
+        </section>
+      </div>
+
+      <Link
+        to="/sobre"
+        className="group mt-10 flex items-center justify-between gap-4 rounded-xl border border-dashed border-destaque-300 bg-destaque-50/60 px-5 py-4 text-sm dark:border-destaque-800 dark:bg-destaque-950/40"
+      >
+        <span>
+          <span className="font-semibold">Projeto de portfólio.</span>{" "}
+          <span className="suave">
+            Backend em Java 21 e Spring Boot 4, Postgres e frontend em React Router.{" "}
+            {plural(gastos.lancamentos, "lançamento", "lançamentos")} de despesa só em {anoGastos}.
+          </span>
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-1 font-medium text-destaque-700 group-hover:underline dark:text-destaque-300">
+          Como foi construído <IconeSeta />
+        </span>
+      </Link>
+    </>
+  );
+}
+
+function CartaoCarregando({ rotulo, erro = false }: { rotulo: string; erro?: boolean }) {
+  return (
+    <div className="cartao p-4">
+      <span className="text-sm font-medium text-slate-600 dark:text-slate-300">{rotulo}</span>
+      {erro ? <p className="suave mt-2 text-sm">Indisponível agora.</p> : <Esqueleto className="mt-2 h-8 w-24" />}
+    </div>
+  );
+}
+
+function ListaCarregando() {
+  return (
+    <div className="space-y-4 py-2" aria-label="Carregando">
+      {[0, 1, 2].map((i) => (
+        <div key={i}>
+          <Esqueleto className="mb-2 h-3 w-40" />
+          <Esqueleto className="h-4 w-full" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  return <ErroRota error={error} />;
 }

@@ -1,0 +1,277 @@
+import type { ReactNode } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import type { Route } from "./+types/comparar";
+import { Avatar } from "~/components/deputado";
+import { ErroRota } from "~/components/estados";
+import { IconeFechar } from "~/components/icones";
+import { SeletorDeputado } from "~/components/seletor-deputado";
+import { ComoCalculamos, CopiarLink, Secao, TituloPagina, ValorIndicador } from "~/components/ui";
+import { buscarGastosDeputado, compararDeputados } from "~/server/deputados.server";
+import { anoMaisRecente } from "~/server/referencias.server";
+import { categoria, moeda, moedaCompacta, nomeDeputado, numero, percentual } from "~/lib/formato";
+import type { ChaveMetrica } from "~/lib/metricas";
+import { seUrlMudou } from "~/lib/revalidacao";
+import { useLinkComParametros } from "~/lib/use-parametros";
+import type { GastosDeputado, Perfil } from "~/types/deputados";
+import { inteiro } from "~/lib/url";
+
+const MAXIMO = 4;
+/** Cores das séries (uma por deputado, nunca de partido). */
+const SERIES = ["bg-serie-1", "bg-serie-2", "bg-serie-3", "bg-serie-4"];
+
+export async function loader({ request }: Route.LoaderArgs) {
+  const busca = new URL(request.url).searchParams;
+  const ids = [...new Set(busca.getAll("ids").map(inteiro).filter((i): i is number => i !== undefined))].slice(0, MAXIMO);
+  if (ids.length < 2) return { ids, comparacao: null, gastos: [], ano: null };
+
+  const ano = await anoMaisRecente(request, "despesas");
+  const [comparacao, ...gastos] = await Promise.all([
+    compararDeputados(request, ids, busca.get("legislatura")),
+    ...ids.map((id) => buscarGastosDeputado(request, id, { ano, itens: 1 })),
+  ]);
+  return { ids, comparacao, gastos, ano };
+}
+
+export const shouldRevalidate = seUrlMudou;
+
+type Linha = {
+  rotulo: string;
+  metrica?: ChaveMetrica;
+  valor: (p: Perfil) => number | null;
+  texto: (p: Perfil) => ReactNode;
+  base?: (p: Perfil) => string | null;
+};
+
+const LINHAS: Linha[] = [
+  { rotulo: "Gasto da cota (legislatura)", metrica: "gasto", valor: (p) => p.metricas.gasto, texto: (p) => moedaCompacta(p.metricas.gasto) },
+  {
+    rotulo: "Presença em votações",
+    metrica: "presencaVotacoes",
+    valor: (p) => p.metricas.presencaVotacoes.percentual,
+    texto: (p) => <ValorIndicador indicador={p.metricas.presencaVotacoes} />,
+  },
+  {
+    rotulo: "Fidelidade partidária",
+    metrica: "fidelidadePartidaria",
+    valor: (p) => p.metricas.fidelidadePartidaria.percentual,
+    texto: (p) => <ValorIndicador indicador={p.metricas.fidelidadePartidaria} />,
+  },
+  {
+    rotulo: "Alinhamento com o governo",
+    metrica: "alinhamentoGoverno",
+    valor: (p) => p.metricas.alinhamentoGoverno.percentual,
+    texto: (p) => <ValorIndicador indicador={p.metricas.alinhamentoGoverno} />,
+  },
+  {
+    rotulo: "Presença em reuniões",
+    metrica: "presencaReunioes",
+    valor: (p) => p.metricas.presencaReunioes.percentual,
+    texto: (p) => <ValorIndicador indicador={p.metricas.presencaReunioes} />,
+  },
+  {
+    rotulo: "Proposições apresentadas",
+    metrica: "proposicoesApresentadas",
+    valor: (p) => p.metricas.proposicoesApresentadas,
+    texto: (p) => numero(p.metricas.proposicoesApresentadas),
+  },
+  {
+    rotulo: "Viraram lei",
+    metrica: "transformacaoLei",
+    valor: (p) => p.metricas.proposicoesTransformadas,
+    texto: (p) => numero(p.metricas.proposicoesTransformadas),
+  },
+  { rotulo: "Frentes parlamentares", valor: (p) => p.frentes, texto: (p) => numero(p.frentes) },
+  { rotulo: "Comissões atuais", valor: (p) => p.comissoesAtuais, texto: (p) => numero(p.comissoesAtuais) },
+];
+
+export default function Comparar({ loaderData }: Route.ComponentProps) {
+  const { ids, comparacao, gastos, ano } = loaderData;
+  const [busca] = useSearchParams();
+  const linkCom = useLinkComParametros();
+  const navigate = useNavigate();
+  const adicionar = (id: number) => navigate(linkCom({ ids: [...ids, id] }), { preventScrollReset: true });
+  const remover = (id: number) => linkCom({ ids: ids.filter((i) => i !== id) });
+
+  // Na ordem da URL (a API pode devolver em outra ordem).
+  const deputados = comparacao
+    ? ids.map((id) => comparacao.deputados.find((d) => d.id === id)).filter((d): d is Perfil => d != null)
+    : [];
+
+  return (
+    <>
+      <title>Comparar deputados — NexoPúblico</title>
+      <TituloPagina
+        titulo="Comparar deputados"
+        descricao="Escolha de 2 a 4 deputados para ver métricas lado a lado, gastos por categoria e quanto votaram igual."
+        voltar={{ href: "/deputados", texto: "Deputados" }}
+        acoes={ids.length >= 2 ? <CopiarLink texto="Copiar link da comparação" /> : undefined}
+      />
+
+      <div className="mb-6 flex flex-wrap items-end gap-4">
+        {ids.length < MAXIMO && <SeletorDeputado aoEscolher={adicionar} excluir={ids} />}
+        {ids.length < 2 && (
+          <p className="suave text-sm">
+            {ids.length === 0 ? "Escolha o primeiro deputado." : "Escolha mais um deputado para comparar."}
+          </p>
+        )}
+      </div>
+
+      {comparacao && deputados.length >= 2 && (
+        <div className="space-y-6">
+          <Secao titulo="Métricas lado a lado" descricao={`${comparacao.legislatura}ª legislatura.`}>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[36rem] text-sm">
+                <thead>
+                  <tr>
+                    <th className="w-56" />
+                    {deputados.map((d, i) => (
+                      <th key={d.id} scope="col" className="px-3 pb-3 text-left align-bottom font-normal">
+                        <div className="flex items-start gap-2">
+                          <Avatar nome={d.nome} urlFoto={d.urlFoto} tamanho="p" />
+                          <div className="min-w-0">
+                            <Link to={`/deputados/${d.id}`} className="link block">
+                              {d.nome}
+                            </Link>
+                            <span className="suave text-xs">
+                              {d.mandatoAtual?.partido}-{d.mandatoAtual?.uf}
+                            </span>
+                            <span className={`ml-2 inline-block size-2.5 rounded-sm ${SERIES[i]}`} aria-hidden="true" />
+                          </div>
+                          <Link to={remover(d.id)} preventScrollReset className="suave ml-auto rounded p-0.5 hover:bg-slate-100 dark:hover:bg-slate-800" title="Remover da comparação">
+                            <IconeFechar className="size-3.5" />
+                            <span className="sr-only">Remover {d.nome}</span>
+                          </Link>
+                        </div>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {LINHAS.map((l) => {
+                    const valores = deputados.map(l.valor);
+                    const maximo = Math.max(...valores.map((v) => v ?? -Infinity));
+                    return (
+                      <tr key={l.rotulo} className="border-t border-slate-100 dark:border-slate-800">
+                        <th scope="row" className="py-2.5 pr-3 text-left font-medium">
+                          <span className="inline-flex items-center gap-1">
+                            {l.rotulo} {l.metrica && <ComoCalculamos metrica={l.metrica} />}
+                          </span>
+                        </th>
+                        {deputados.map((d, i) => (
+                          <td key={d.id} className="px-3 py-2.5 tabular-nums">
+                            <span className={valores[i] === maximo && valores.filter((v) => v === maximo).length === 1 ? "font-semibold" : ""}>
+                              {l.texto(d)}
+                            </span>
+                            {l.base && <span className="suave block text-xs">{l.base(d)}</span>}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="suave mt-2 text-xs">Em negrito, o maior valor de cada linha (maior não quer dizer melhor).</p>
+          </Secao>
+
+          <Secao
+            titulo="Quanto votaram igual"
+            descricao={
+              <span className="inline-flex items-center gap-1">
+                Votações nominais do Plenário em que os dois votaram Sim ou Não. <ComoCalculamos metrica="proximidade" />
+              </span>
+            }
+          >
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {comparacao.concordancia.map((c) => {
+                const a = deputados.find((d) => d.id === c.deputadoA);
+                const b = deputados.find((d) => d.id === c.deputadoB);
+                return (
+                  <li key={`${c.deputadoA}-${c.deputadoB}`} className="rounded-lg border border-slate-100 p-3 dark:border-slate-800">
+                    <div className="text-sm">
+                      {a ? nomeDeputado(a) : c.deputadoA} e {b ? nomeDeputado(b) : c.deputadoB}
+                    </div>
+                    {c.concordancia != null ? (
+                      <>
+                        <div className="mt-1 flex items-baseline gap-2">
+                          <span className="text-2xl font-semibold tabular-nums">{percentual(c.concordancia)}</span>
+                          <span className="suave text-xs">em {numero(c.votacoesEmComum)} votações em comum</span>
+                        </div>
+                        <div className="mt-2 h-2 rounded-full bg-slate-100 dark:bg-slate-800" aria-hidden="true">
+                          <div className="h-full rounded-full bg-destaque-500" style={{ width: `${c.concordancia}%` }} />
+                        </div>
+                      </>
+                    ) : (
+                      <p className="suave mt-1 text-sm">Sem votações em comum no período.</p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </Secao>
+
+          {ano && <GastosAgrupados deputados={deputados} gastos={gastos} ano={ano} />}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Barras agrupadas por categoria: uma barra por deputado, nas maiores categorias somadas. */
+function GastosAgrupados({ deputados, gastos, ano }: { deputados: Perfil[]; gastos: GastosDeputado[]; ano: number }) {
+  const porDeputado = new Map(gastos.map((g) => [g.deputado.id, g]));
+  const totais = new Map<number, { nome: string; total: number }>();
+  for (const g of gastos) {
+    for (const c of g.porCategoria) {
+      const atual = totais.get(c.id) ?? { nome: c.nome, total: 0 };
+      atual.total += c.total;
+      totais.set(c.id, atual);
+    }
+  }
+  const categorias = [...totais.entries()].sort((a, b) => b[1].total - a[1].total).slice(0, 6);
+  const maximo = Math.max(...gastos.flatMap((g) => g.porCategoria.map((c) => c.total)), 1);
+
+  return (
+    <Secao titulo={`Gastos por categoria em ${ano}`} descricao="As seis categorias com mais gasto somando os deputados comparados.">
+      <div className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+        {deputados.map((d, i) => (
+          <span key={d.id} className="flex items-center gap-1.5">
+            <span className={`inline-block size-2.5 rounded-sm ${SERIES[i]}`} aria-hidden="true" />
+            {d.nome}: <span className="font-medium tabular-nums">{moeda(porDeputado.get(d.id)?.resumo.totalLiquido ?? 0)}</span>
+          </span>
+        ))}
+      </div>
+      {categorias.length === 0 ? (
+        <p className="suave text-sm">Nenhum gasto em {ano}.</p>
+      ) : (
+        <ul className="space-y-4">
+          {categorias.map(([id, c]) => (
+            <li key={id}>
+              <div className="mb-1 text-sm font-medium">{categoria(c.nome)}</div>
+              <div className="space-y-1">
+                {deputados.map((d, i) => {
+                  const valor = porDeputado.get(d.id)?.porCategoria.find((x) => x.id === id)?.total ?? 0;
+                  return (
+                    <div key={d.id} className="flex items-center gap-2">
+                      <div className="h-3 flex-1 rounded-sm bg-slate-100 dark:bg-slate-800">
+                        <div className={`h-full rounded-sm ${SERIES[i]}`} style={{ width: `${(valor / maximo) * 100}%` }} />
+                      </div>
+                      <span className="w-40 shrink-0 truncate text-right text-xs tabular-nums">
+                        <span className="sr-only">{d.nome}: </span>
+                        {moeda(valor)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Secao>
+  );
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  return <ErroRota error={error} />;
+}

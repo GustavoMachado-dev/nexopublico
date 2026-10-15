@@ -1,0 +1,190 @@
+import { Link, useSearchParams } from "react-router";
+import type { Route } from "./+types/gastos";
+import { ErroRota, Vazio } from "~/components/estados";
+import { BarraFiltros, CampoSelecao, filtrosAtivos, opcoesSiglas, rotuloDe } from "~/components/filtros";
+import { BarrasHorizontais, ColunasMensais } from "~/components/graficos";
+import { CartaoMetrica, CopiarLink, Ressalva, Secao, TituloPagina } from "~/components/ui";
+import { buscarPanoramaGastos, listarFornecedores } from "~/server/gastos.server";
+import { anoMaisRecente, anosDisponiveis, referencias } from "~/server/referencias.server";
+import { categoria, cnpjCpf, MESES_COMPLETOS, moeda, moedaCompacta, moedaInteira, nomeDeputado, numero, partidoUf } from "~/lib/formato";
+import { seUrlMudou } from "~/lib/revalidacao";
+import { useLinkComParametros } from "~/lib/use-parametros";
+import { inteiro } from "~/lib/url";
+
+export async function loader({ request }: Route.LoaderArgs) {
+  const busca = new URL(request.url).searchParams;
+  const [anoPadrao, anos, refs] = await Promise.all([
+    anoMaisRecente(request, "despesas"),
+    anosDisponiveis(request, "despesas"),
+    referencias(request),
+  ]);
+  const ano = inteiro(busca.get("ano")) ?? anoPadrao;
+  const filtros = {
+    ano,
+    mes: busca.get("mes"),
+    partido: busca.get("partido"),
+    uf: busca.get("uf"),
+    categoria: busca.get("categoria"),
+  };
+  const [panorama, fornecedores] = await Promise.all([
+    buscarPanoramaGastos(request, filtros),
+    listarFornecedores(request, { ano, categoria: filtros.categoria, itens: 10 }),
+  ]);
+  return { panorama, fornecedores, anos, refs };
+}
+
+export const shouldRevalidate = seUrlMudou;
+
+export default function Gastos({ loaderData }: Route.ComponentProps) {
+  const { panorama: p, fornecedores, anos, refs } = loaderData;
+  const [busca] = useSearchParams();
+  const linkCom = useLinkComParametros();
+  const periodo = p.mes ? `${MESES_COMPLETOS[p.mes - 1]} de ${p.ano}` : String(p.ano);
+  const categoriaAtual = inteiro(busca.get("categoria"));
+
+  const opcoesCategoria = refs.categoriasDespesa.map((c) => ({ valor: c.id, texto: categoria(c.nome) }));
+  const opcoesUf = refs.ufs.map((u) => ({ valor: u.id, texto: u.nome }));
+  const opcoesMes = MESES_COMPLETOS.map((m, i) => ({ valor: String(i + 1), texto: m }));
+  const ativos = filtrosAtivos(busca, [
+    { param: "mes", rotulo: "Mês", texto: (v) => rotuloDe(opcoesMes, v) },
+    { param: "partido", rotulo: "Partido" },
+    { param: "uf", rotulo: "UF" },
+    { param: "categoria", rotulo: "Categoria", texto: (v) => rotuloDe(opcoesCategoria, v) },
+  ]);
+  const filtrado = Boolean(busca.get("partido") || busca.get("uf") || busca.get("categoria"));
+
+  return (
+    <>
+      <title>{`Gastos da cota parlamentar em ${periodo} — NexoPúblico`}</title>
+      <TituloPagina
+        titulo="Gastos da cota parlamentar"
+        descricao="A cota paga despesas do mandato: passagens, combustível, divulgação, escritório, alimentação e outras. Valores líquidos, já descontadas as glosas."
+        acoes={
+          <>
+            <Link to="/fornecedores" className="botao">
+              Fornecedores
+            </Link>
+            <CopiarLink />
+          </>
+        }
+      />
+
+      <BarraFiltros ativos={ativos}>
+        <CampoSelecao nome="ano" rotulo="Ano" valor={String(p.ano)} todos={null} opcoes={anos.map((a) => ({ valor: String(a), texto: String(a) }))} />
+        <CampoSelecao nome="mes" rotulo="Mês" valor={busca.get("mes")} todos="Ano inteiro" opcoes={opcoesMes} />
+        <CampoSelecao nome="partido" rotulo="Partido" valor={busca.get("partido")} opcoes={opcoesSiglas(refs.partidos)} />
+        <CampoSelecao nome="uf" rotulo="UF" valor={busca.get("uf")} todos="Todas" opcoes={opcoesUf} />
+        <CampoSelecao nome="categoria" rotulo="Categoria" valor={busca.get("categoria")} todos="Todas" opcoes={opcoesCategoria} className="sm:col-span-2" />
+      </BarraFiltros>
+
+      {p.lancamentos === 0 ? (
+        <Secao>
+          <Vazio />
+        </Secao>
+      ) : (
+        <div className="space-y-6">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <CartaoMetrica rotulo={`Total em ${periodo}`} valor={moedaCompacta(p.total)} detalhe={moedaInteira(p.total)} metrica="gasto" periodo={periodo} />
+            <CartaoMetrica rotulo="Média por deputado" valor={moedaCompacta(p.mediaPorDeputado)} detalhe={`entre ${numero(p.deputados)} deputados com gastos`} />
+            <CartaoMetrica rotulo="Lançamentos" valor={numero(p.lancamentos)} detalhe={`média de ${moeda(p.total / p.lancamentos)}`} />
+            <CartaoMetrica rotulo="Deputados" valor={numero(p.deputados)} detalhe="com ao menos um lançamento" />
+          </div>
+
+          {!p.mes && (
+            <Secao titulo={`Gasto por mês em ${p.ano}`} descricao="Pela data do documento fiscal. Meses recentes podem estar incompletos.">
+              <ColunasMensais serie={p.serieMensal} formatar={moeda} formatarEixo={moedaCompacta} />
+            </Secao>
+          )}
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Secao titulo="Por categoria" descricao="Clique para filtrar a página pela categoria.">
+              <BarrasHorizontais
+                barras={p.porCategoria.slice(0, 12).map((c) => ({
+                  chave: c.id,
+                  rotulo: (
+                    <Link
+                      to={linkCom({ categoria: categoriaAtual === c.id ? null : c.id })}
+                      preventScrollReset
+                      className={categoriaAtual === c.id ? "font-semibold text-destaque-700 dark:text-destaque-300" : "hover:underline"}
+                    >
+                      {categoria(c.nome)}
+                    </Link>
+                  ),
+                  valor: c.total,
+                  texto: moedaCompacta(c.total),
+                }))}
+              />
+            </Secao>
+
+            <Secao titulo="Por partido" descricao="Média por deputado, para não favorecer bancadas grandes.">
+              <BarrasHorizontais
+                cor="bg-slate-500/70 dark:bg-slate-400/60"
+                barras={[...p.porPartido]
+                  .sort((a, b) => b.mediaPorDeputado - a.mediaPorDeputado)
+                  .slice(0, 15)
+                  .map((x) => ({
+                    chave: x.partido,
+                    rotulo: x.partido,
+                    detalhe: `${numero(x.deputados)} dep.`,
+                    valor: x.mediaPorDeputado,
+                    texto: moedaCompacta(x.mediaPorDeputado),
+                  }))}
+              />
+            </Secao>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Secao titulo="Deputados que mais gastaram" descricao={filtrado ? "Com os filtros aplicados." : `Em ${periodo}.`}>
+              <BarrasHorizontais
+                rotuloLargo
+                barras={p.maioresDeputados.slice(0, 15).map((g) => ({
+                  chave: g.deputado.id,
+                  rotulo: nomeDeputado(g.deputado),
+                  href: `/deputados/${g.deputado.id}?ano=${p.ano}`,
+                  detalhe: partidoUf(g.deputado),
+                  valor: g.total,
+                  texto: moedaCompacta(g.total),
+                }))}
+              />
+            </Secao>
+
+            <Secao
+              titulo="Maiores fornecedores"
+              descricao={`Em ${p.ano}${categoriaAtual ? ", na categoria escolhida" : ""}. Inclui companhias aéreas, que recebem as passagens.`}
+              acoes={
+                <Link to={`/fornecedores?ano=${p.ano}${categoriaAtual ? `&categoria=${categoriaAtual}` : ""}`} className="link text-sm">
+                  Todos os fornecedores
+                </Link>
+              }
+            >
+              <ol className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
+                {fornecedores.itens.map((f) => (
+                  <li key={f.id} className="flex items-start justify-between gap-3 py-2">
+                    <div className="min-w-0">
+                      <Link to={`/fornecedores/${f.id}?ano=${p.ano}`} className="link">
+                        {f.nome}
+                      </Link>
+                      <div className="suave text-xs tabular-nums">
+                        {cnpjCpf(f.cnpjCpf)} · pago por {numero(f.deputados)} deputados
+                      </div>
+                    </div>
+                    <span className="shrink-0 font-medium tabular-nums">{moedaCompacta(f.total)}</span>
+                  </li>
+                ))}
+              </ol>
+            </Secao>
+          </div>
+
+          <Ressalva>
+            Lançamentos de lideranças partidárias não entram nos totais por deputado. Partido e UF são os do deputado na data
+            de cada despesa: quem trocou de partido aparece nos dois.
+          </Ressalva>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  return <ErroRota error={error} />;
+}

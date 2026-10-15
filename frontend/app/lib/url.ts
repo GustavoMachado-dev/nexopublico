@@ -1,0 +1,50 @@
+import { data } from "react-router";
+
+/**
+ * Estado na URL: todo filtro, ordenação e página fica nos parâmetros de busca, para o link poder ser
+ * copiado e compartilhado.
+ */
+
+export type Mudancas = Record<string, string | number | boolean | null | undefined | (string | number)[]>;
+
+/**
+ * Aplica as mudanças sobre os parâmetros atuais e devolve o novo "?a=1&b=2" (ou "" se não sobrar nada).
+ * Valor vazio ou nulo remove o parâmetro. Qualquer mudança que não seja de página volta para a página 1.
+ */
+export function comParametros(atual: URLSearchParams, mudancas: Mudancas): string {
+  const novo = new URLSearchParams(atual);
+  for (const [chave, valor] of Object.entries(mudancas)) {
+    novo.delete(chave);
+    for (const v of Array.isArray(valor) ? valor : [valor]) {
+      if (v != null && v !== "" && v !== false) novo.append(chave, String(v));
+    }
+  }
+  if (!("pagina" in mudancas)) novo.delete("pagina");
+  const texto = novo.toString();
+  return texto ? `?${texto}` : "";
+}
+
+/** Só os parâmetros que a API aceita naquele endpoint (repetidos, como tipo=PL&tipo=PEC, são mantidos). */
+export function selecionar(parametros: URLSearchParams, chaves: readonly string[]): URLSearchParams {
+  const saida = new URLSearchParams();
+  for (const chave of chaves) {
+    for (const valor of parametros.getAll(chave)) {
+      if (valor.trim() !== "") saida.append(chave, valor.trim());
+    }
+  }
+  return saida;
+}
+
+/** Inteiro positivo do parâmetro, ou undefined se ausente ou inválido. */
+export function inteiro(valor: string | null | undefined): number | undefined {
+  if (valor == null || valor.trim() === "") return undefined;
+  const n = Number(valor);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+}
+
+/** Id numérico de um parâmetro de rota; 404 se não for um número. */
+export function idDaRota(valor: string | undefined): number {
+  const n = inteiro(valor);
+  if (n === undefined) throw data({ title: "Não encontrado" }, { status: 404 });
+  return n;
+}
