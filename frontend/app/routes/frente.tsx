@@ -1,0 +1,86 @@
+import type { Route } from "./+types/frente";
+import { LinkDeputado } from "~/components/deputado";
+import { ErroRota } from "~/components/estados";
+import { BarrasHorizontais } from "~/components/graficos";
+import { IconeDocumento, IconeExterno } from "~/components/icones";
+import { CartaoMetrica, Secao, Selo, TextoRecolhivel, TituloPagina } from "~/components/ui";
+import { buscarFrente } from "~/server/frentes.server";
+import { data, nomeDeputado, numero, partidoUf } from "~/lib/formato";
+import { seUrlMudou } from "~/lib/revalidacao";
+import { idDaRota } from "~/lib/url";
+
+export async function loader({ request, params }: Route.LoaderArgs) {
+  const id = idDaRota(params.id);
+  return { frente: await buscarFrente(request, id) };
+}
+
+export const shouldRevalidate = seUrlMudou;
+
+export default function FrentePagina({ loaderData }: Route.ComponentProps) {
+  const { frente: f } = loaderData;
+  const membros = [...f.membros].sort(
+    (a, b) =>
+      Number(/membro/i.test(a.cargo ?? "membro")) - Number(/membro/i.test(b.cargo ?? "membro")) ||
+      nomeDeputado(a.deputado).localeCompare(nomeDeputado(b.deputado)),
+  );
+
+  return (
+    <>
+      <title>{`${f.titulo} — NexoPúblico`}</title>
+      <TituloPagina
+        sobretitulo={`Frente parlamentar · ${f.legislatura}ª legislatura`}
+        titulo={f.titulo}
+        voltar={{ href: "/frentes", texto: "Frentes parlamentares" }}
+        acoes={
+          f.urlDocumento ? (
+            <a href={f.urlDocumento} target="_blank" rel="noreferrer" className="botao">
+              <IconeDocumento /> Documento de criação <IconeExterno className="size-3" />
+            </a>
+          ) : undefined
+        }
+      />
+
+      <div className="space-y-6">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <CartaoMetrica rotulo="Deputados membros" valor={numero(f.membros.length)} />
+          <CartaoMetrica
+            rotulo="Coordenação"
+            valor={<span className="text-lg">{f.coordenador ? nomeDeputado(f.coordenador) : "—"}</span>}
+            detalhe={f.coordenador ? partidoUf(f.coordenador) : undefined}
+          />
+          <CartaoMetrica rotulo="Criação" valor={<span className="text-lg">{data(f.criacao)}</span>} detalhe={f.telefone ? `Telefone ${f.telefone}` : undefined} />
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
+          <Secao titulo="Membros por partido" descricao="Partido atual de cada deputado.">
+            <BarrasHorizontais
+              cor="bg-slate-500/70 dark:bg-slate-400/60"
+              barras={f.porPartido.map((p) => ({ chave: p.partido, rotulo: p.partido, valor: p.membros, texto: numero(p.membros) }))}
+            />
+          </Secao>
+
+          <Secao titulo="Membros">
+            <ul className="grid max-h-[40rem] gap-x-6 gap-y-1.5 overflow-y-auto text-sm sm:grid-cols-2">
+              {membros.map((m) => (
+                <li key={m.deputado.id} className="flex items-center justify-between gap-2">
+                  <LinkDeputado deputado={m.deputado} />
+                  {m.cargo && !/membro/i.test(m.cargo) && <Selo tom="destaque">{m.cargo}</Selo>}
+                </li>
+              ))}
+            </ul>
+          </Secao>
+        </div>
+
+        {f.situacao && (
+          <Secao titulo="Histórico do registro" descricao="Como publicado pela Câmara.">
+            <TextoRecolhivel texto={f.situacao} linhas={3} />
+          </Secao>
+        )}
+      </div>
+    </>
+  );
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  return <ErroRota error={error} />;
+}

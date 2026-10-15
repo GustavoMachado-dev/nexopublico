@@ -1,15 +1,129 @@
 @import "tailwindcss";
 
+/* Tema escuro pela classe .dark no <html> (definida antes da pintura pelo script em root.tsx). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol", "Noto Color Emoji";
+
+  /* Destaque: azul, para ações e links. */
+  --color-destaque-50: #eaf4fd;
+  --color-destaque-100: #d2e8fb;
+  --color-destaque-200: #a6d2f6;
+  --color-destaque-300: #71b5ec;
+  --color-destaque-400: #3f93d9;
+  --color-destaque-500: #1f78c4;
+  --color-destaque-600: #1860a0;
+  --color-destaque-700: #184e82;
+  --color-destaque-800: #1b4169;
+  --color-destaque-900: #1a3654;
+  --color-destaque-950: #0e2130;
+
+  /* Votos: cores neutras, sem associação com partidos e sem vermelho/verde. */
+  --color-voto-sim: #2f6bd8;
+  --color-voto-nao: #e07a1f;
+  --color-voto-abstencao: #8b5cc4;
+  --color-voto-obstrucao: #7d8796;
+  --color-voto-outro: #b6bfcc;
+
+  /* Paleta categórica dos gráficos (nenhuma cor representa um partido). */
+  --color-serie-1: #23819c;
+  --color-serie-2: #5b6ee1;
+  --color-serie-3: #c98a1b;
+  --color-serie-4: #9b5aa6;
+  --color-serie-5: #4f8a7b;
+  --color-serie-6: #b0645a;
+  --color-serie-7: #7a8699;
+  --color-serie-8: #8a8f3c;
 }
 
-html,
-body {
-  @apply bg-white dark:bg-gray-950;
+@layer base {
+  html {
+    @apply text-slate-900 antialiased;
+    /* Azul ao branco: a base sobre a qual os cartões em vidro (fundo translúcido + blur) flutuam. */
+    background: linear-gradient(180deg, var(--color-destaque-50) 0%, #f8fbfe 45%, #ffffff 100%) fixed;
+    /* Contorno dos rótulos sobre os gráficos (cor do fundo do gráfico). */
+    --halo: var(--color-slate-50);
+  }
 
-  @media (prefers-color-scheme: dark) {
+  html.dark {
+    @apply text-slate-100;
+    background: linear-gradient(180deg, #0a1826 0%, #0f1b2d 45%, var(--color-slate-950) 100%) fixed;
     color-scheme: dark;
+    --halo: var(--color-slate-950);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-destaque-500);
+    outline-offset: 2px;
+  }
+
+  /* Popovers nativos ("como calculamos"): centralizados, com fundo escurecido. */
+  [popover] {
+    @apply m-auto max-w-lg rounded-xl border border-white/60 bg-white/80 p-0 text-slate-900 shadow-xl backdrop-blur-md dark:border-slate-700/60 dark:bg-slate-900/80 dark:text-slate-100;
+  }
+
+  [popover]::backdrop {
+    background: rgb(15 23 42 / 0.4);
+  }
+}
+
+/* Vidro: translúcido com blur, para flutuar sobre o fundo azul ao branco de html. */
+@utility cartao {
+  @apply rounded-xl border border-white/60 bg-white/70 shadow-xs backdrop-blur-md dark:border-slate-700/50 dark:bg-slate-900/60;
+}
+
+@utility link {
+  @apply font-medium text-destaque-700 underline-offset-2 hover:underline dark:text-destaque-300;
+}
+
+@utility rotulo {
+  @apply text-xs font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400;
+}
+
+@utility suave {
+  @apply text-slate-600 dark:text-slate-400;
+}
+
+@utility campo {
+  @apply rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100;
+}
+
+@utility botao {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-xs hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800;
+}
+
+@utility botao-primario {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-destaque-700 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-destaque-800 dark:bg-destaque-500 dark:text-slate-950 dark:hover:bg-destaque-400;
+}
+
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300;
+}
+
+@utility sr-only-focavel {
+  @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow-lg dark:focus:bg-slate-900;
+}
+
+/* Barra de progresso da navegação. */
+@keyframes progresso {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes aparecer {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pulso {
+  50% {
+    opacity: 0.5;
   }
 }
