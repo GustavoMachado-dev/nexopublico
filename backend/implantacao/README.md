@@ -82,6 +82,15 @@ O backend envia `no-store` em erros, 202 e 429, que portanto não ficam em cache
 
 **Limite na borda (opcional).** Uma regra de *Rate limiting* por IP em `/api/` ou no site inteiro bloqueia excessos antes que cheguem ao servidor. O número de regras e os períodos disponíveis dependem do plano e não foram conferidos para este documento. O limite do backend (120 requisições por minuto, rajada de 40, por IP) vale de qualquer forma.
 
+**Cabeçalhos de segurança.** O Caddy envia em todas as respostas:
+- HSTS (`max-age=31536000`, sem `includeSubDomains` nem `preload`);
+- `nosniff`, `Referrer-Policy` e `Permissions-Policy`;
+- uma CSP que libera só as origens externas usadas (fontes do Google e fotos da Câmara) e proíbe frames, plugins, `<base>` e formulários para outros sites.
+
+A CSP mantém `'unsafe-inline'` em `script-src`, porque os scripts de hidratação do React Router mudam a cada página. Uma CSP estrita exigiria um nonce gerado pelo frontend. Se o Cloudflare também enviar HSTS, deixe só um dos dois ligado.
+
+**Limite de páginas.** Além do limite da API, o servidor do site limita as páginas por visitante: 60 por minuto, rajada de 30, ajustáveis por `NEXO_LIMITE_PAGINAS_POR_MINUTO` e `NEXO_LIMITE_PAGINAS_RAJADA`.
+
 **Faixas de IP.** As faixas em `Caddyfile` e no firewall foram copiadas de https://www.cloudflare.com/ips/. O Cloudflare as altera raramente. Confira antes de implantar e, depois, periodicamente.
 
 ## 4. Variáveis
