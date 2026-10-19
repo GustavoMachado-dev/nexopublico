@@ -14,25 +14,45 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Limite de requisições por IP em /api/** (balde de fichas): cada IP tem até {@code rajada} fichas, que se
  * recompõem a {@code porMinuto} por minuto; sem ficha, a resposta é 429 com Retry-After. Em memória, por
  * instância: suficiente para uma aplicação de portfólio com uma instância.
+ *
+ * O IP de cada requisição vem de uma de três origens:
+ *   1. servidor do site: as páginas chamam a API a partir de um único IP. Com a senha de InternoProperties em
+ *      {@value #CABECALHO_INTERNO}, vale o IP do visitante informado em {@value #CABECALHO_VISITANTE}, e cada
+ *      visitante tem o próprio balde. Sem esse cabeçalho (consultas compartilhadas, guardadas em cache pelo
+ *      site), não há limite. Senha errada: 401.
+ *   2. proxy reverso: o cabeçalho de {@link LimiteProperties#cabecalhoIp()}, quando configurado.
+ *   3. conexão direta: o IP da conexão.
+ * Um cliente comum não consegue escolher o próprio IP: sem a senha, {@value #CABECALHO_VISITANTE} é ignorado.
+ * A senha é conferida aqui, sem passar pelo Spring Security, porque o hash de senha dele (bcrypt) custaria
+ * dezenas de milissegundos em cada chamada das páginas.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @EnableConfigurationProperties(LimiteProperties.class)
 public class LimiteRequisicoesFilter extends OncePerRequestFilter {
 
+    static final String CABECALHO_INTERNO = "X-Nexo-Interno";
+    static final String CABECALHO_VISITANTE = "X-Nexo-Visitante";
+
     private static final int LIMPAR_ACIMA_DE = 10_000;
+    private static final int TAMANHO_MAXIMO_IP = 64;
 
     private final LimiteProperties limite;
+    /** SHA-256 da senha interna, ou null sem senha (o cabeçalho interno é sempre recusado). */
+    private final byte[] senhaInterna;
     private final ConcurrentHashMap<String, Balde> baldes = new ConcurrentHashMap<>();
 
-    public LimiteRequisicoesFilter(LimiteProperties limite) {
+    public LimiteRequisicoesFilter(LimiteProperties limite, InternoProperties interno) {
         this.limite = limite;
+        this.senhaInterna = interno.senha() == null || interno.senha().isBlank() ? null : sha256(interno.senha());
     }
 
     @Override
@@ -43,17 +63,32 @@ public class LimiteRequisicoesFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        String ip;
+        String credencial = request.getHeader(CABECALHO_INTERNO);
+        if (credencial != null) {
+            if (!internoValido(credencial)) {
+                responder(response, HttpStatus.UNAUTHORIZED, """
+                        {"title":"Credencial inválida","status":401,"detail":"A credencial interna não confere."}""");
+                return;
+            }
+            ip = cabecalho(request, CABECALHO_VISITANTE);
+            if (ip == null) {
+                chain.doFilter(request, response);
+                return;
+            }
+        } else {
+            ip = limite.cabecalhoIp().isBlank() ? null : cabecalho(request, limite.cabecalhoIp());
+            if (ip == null) ip = request.getRemoteAddr();
+        }
+
         long agora = System.nanoTime();
         if (baldes.size() > LIMPAR_ACIMA_DE) baldes.values().removeIf(b -> b.cheio(agora, limite));
 
-        Balde balde = baldes.computeIfAbsent(ip(request), k -> new Balde(limite.rajada(), agora));
+        Balde balde = baldes.computeIfAbsent(ip, k -> new Balde(limite.rajada(), agora));
         long esperarSegundos = balde.consumir(agora, limite);
         if (esperarSegundos > 0) {
-            response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setHeader("Retry-After", String.valueOf(esperarSegundos));
-            response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            response.getWriter().write("""
+            responder(response, HttpStatus.TOO_MANY_REQUESTS, """
                     {"title":"Muitas requisições","status":429,"detail":"Muitas pesquisas em pouco tempo. Tente de novo em %d s."}"""
                     .formatted(esperarSegundos));
             return;
@@ -61,12 +96,33 @@ public class LimiteRequisicoesFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    private String ip(HttpServletRequest request) {
-        if (limite.confiarXForwardedFor()) {
-            String encaminhado = request.getHeader("X-Forwarded-For");
-            if (encaminhado != null && !encaminhado.isBlank()) return encaminhado.split(",")[0].strip();
+    private static void responder(HttpServletResponse response, HttpStatus status, String corpo) throws IOException {
+        response.setStatus(status.value());
+        response.setHeader("Cache-Control", "no-store");
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.getWriter().write(corpo);
+    }
+
+    /** Valor do cabeçalho sem espaços nas pontas, cortado no tamanho de um IP; null se ausente ou vazio. */
+    private static String cabecalho(HttpServletRequest request, String nome) {
+        String valor = request.getHeader(nome);
+        if (valor == null || valor.isBlank()) return null;
+        valor = valor.strip();
+        return valor.length() > TAMANHO_MAXIMO_IP ? valor.substring(0, TAMANHO_MAXIMO_IP) : valor;
+    }
+
+    /** Compara os hashes, em tempo constante, para o tempo de resposta não revelar a senha. */
+    private boolean internoValido(String credencial) {
+        return senhaInterna != null && MessageDigest.isEqual(senhaInterna, sha256(credencial));
+    }
+
+    private static byte[] sha256(String texto) {
+        try {
+            return MessageDigest.getInstance("SHA-256").digest(texto.getBytes(StandardCharsets.UTF_8));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
         }
-        return request.getRemoteAddr();
     }
 
     /** Balde de fichas de um IP. */
