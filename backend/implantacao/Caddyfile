@@ -1,0 +1,41 @@
+# Proxy reverso atrás do Cloudflare. O IP do visitante vem de CF-Connecting-IP, mas só quando a conexão chega
+# de um endereço do Cloudflare; de qualquer outro, vale o IP da conexão. O firewall do servidor também deve
+# aceitar a porta 443 só desses endereços.
+#
+# Faixas publicadas em https://www.cloudflare.com/ips/ (conferir antes de implantar; mudam raramente).
+{
+	servers {
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+{$NEXO_DOMINIO} {
+	# Certificado de origem do Cloudflare (ver README.md). Só o Cloudflare confia nele, o que basta: nenhuma
+	# conexão chega ao servidor por outro caminho.
+	tls /certs/origem.pem /certs/origem.key
+
+	encode zstd gzip
+
+	# Rotas do backend que não são públicas: cargas manuais só por túnel SSH (ver compose.yaml).
+	# Dentro de handle: um respond solto seria avaliado depois dos handle (ordem padrão das diretivas do Caddy).
+	@fechado path /admin /admin/* /interno /interno/* /actuator /actuator/*
+	handle @fechado {
+		respond 404
+	}
+
+	# API pública e documentação OpenAPI.
+	@api path /api/* /swagger-ui.html /swagger-ui/* /v3/api-docs /v3/api-docs/*
+	handle @api {
+		reverse_proxy backend:8080 {
+			# Sobrescreve qualquer valor enviado pelo cliente.
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	handle {
+		reverse_proxy frontend:3000 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+}

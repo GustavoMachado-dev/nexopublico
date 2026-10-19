@@ -1,0 +1,101 @@
+# Produção num único servidor: Postgres, backend, frontend e Caddy. Só o Caddy tem porta pública.
+#
+#   visitante → Cloudflare → Caddy ─┬→ frontend (páginas) ─→ backend
+#                                   └→ backend (/api, documentação OpenAPI)
+#
+# Os dois repositórios ficam lado a lado (NEXO_FRONTEND_DIR muda isso). Passo a passo em README.md.
+#
+# O backend guarda em memória o cache das análises, o limite de requisições e o sal das visitas: roda uma
+# única instância, sem réplicas.
+
+name: nexopublico
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nexopublico
+      POSTGRES_USER: nexopublico
+      POSTGRES_PASSWORD: ${NEXO_DB_PASSWORD:?defina NEXO_DB_PASSWORD no .env}
+    # A partir do 18, a imagem guarda os dados em /var/lib/postgresql/<versão>/docker.
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexopublico -d nexopublico"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [interna]
+
+  backend:
+    build: ..
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NEXO_DB_URL: jdbc:postgresql://postgres:5432/nexopublico
+      NEXO_DB_USER: nexopublico
+      NEXO_DB_PASSWORD: ${NEXO_DB_PASSWORD}
+      NEXO_ADMIN_PASSWORD: ${NEXO_ADMIN_PASSWORD:?defina NEXO_ADMIN_PASSWORD no .env}
+      NEXO_INTERNO_SENHA: ${NEXO_INTERNO_SENHA:?defina NEXO_INTERNO_SENHA no .env}
+      # O Caddy sobrescreve este cabeçalho em toda requisição, e o backend não tem porta pública.
+      NEXO_CABECALHO_IP: X-Real-IP
+      NEXO_AGENDAMENTO: ${NEXO_AGENDAMENTO:-true}
+    volumes:
+      - bruto:/dados/bruto
+    # /admin e /interno não passam pelo Caddy. A porta fica só no loopback do servidor, para as cargas manuais
+    # por túnel SSH (ssh -L 8080:localhost:8080 servidor).
+    ports:
+      - "127.0.0.1:8080:8080"
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks: [interna]
+
+  frontend:
+    build: ${NEXO_FRONTEND_DIR:-../../nexopublico-frontend}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      NEXO_API_URL: http://backend:8080
+      NEXO_API_PUBLICA_URL: https://${NEXO_DOMINIO:?defina NEXO_DOMINIO no .env}
+      NEXO_INTERNO_SENHA: ${NEXO_INTERNO_SENHA}
+      NEXO_CABECALHO_IP: X-Real-IP
+      NEXO_REPOSITORIO_URL: ${NEXO_REPOSITORIO_URL:-}
+    mem_limit: 512m
+    networks: [interna]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [frontend]
+    environment:
+      NEXO_DOMINIO: ${NEXO_DOMINIO}
+    # Só 443: o Cloudflare redireciona HTTP para HTTPS na borda e fala com a origem em HTTPS.
+    ports:
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+      - caddy-dados:/data
+      - caddy-config:/config
+    networks: [interna]
+
+networks:
+  interna:
+
+volumes:
+  postgres:
+  bruto:
+  caddy-dados:
+  caddy-config:
