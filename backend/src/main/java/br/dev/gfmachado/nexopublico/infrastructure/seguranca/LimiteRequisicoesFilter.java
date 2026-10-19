@@ -45,6 +45,8 @@ public class LimiteRequisicoesFilter extends OncePerRequestFilter {
 
     static final String CABECALHO_INTERNO = "X-Nexo-Interno";
     static final String CABECALHO_VISITANTE = "X-Nexo-Visitante";
+    /** Atributo da requisição com a chave do cliente (ver EnderecoIp), para limites por cliente nos casos de uso. */
+    public static final String ATRIBUTO_CLIENTE = "nexopublico.cliente";
 
     private static final int LIMPAR_ACIMA_DE = 10_000;
     private static final int TAMANHO_MAXIMO_IP = 64;
@@ -88,7 +90,9 @@ public class LimiteRequisicoesFilter extends OncePerRequestFilter {
             ip = ipDeOrigem(request);
         }
 
-        if (consumir(ip, response)) chain.doFilter(request, response);
+        if (!consumir(ip, response)) return;
+        request.setAttribute(ATRIBUTO_CLIENTE, EnderecoIp.chave(ip));
+        chain.doFilter(request, response);
     }
 
     /** IP de quem fez a requisição: o do proxy reverso, se configurado; senão, o da conexão. */

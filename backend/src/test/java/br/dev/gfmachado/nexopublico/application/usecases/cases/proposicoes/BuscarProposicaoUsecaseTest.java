@@ -1,7 +1,9 @@
 package br.dev.gfmachado.nexopublico.application.usecases.cases.proposicoes;
 
 import br.dev.gfmachado.nexopublico.core.exception.DadoEmCargaException;
+import br.dev.gfmachado.nexopublico.core.exception.LimiteExcedidoException;
 import br.dev.gfmachado.nexopublico.core.exception.RecursoNaoEncontradoException;
+import br.dev.gfmachado.nexopublico.core.exception.ServicoOcupadoException;
 import br.dev.gfmachado.nexopublico.core.model.Pagina;
 import br.dev.gfmachado.nexopublico.core.model.consulta.ProposicoesConsulta;
 import br.dev.gfmachado.nexopublico.core.port.FilaSobDemandaPorta;
@@ -26,13 +28,14 @@ class BuscarProposicaoUsecaseTest {
     private FilaSobDemandaPorta.Solicitacao respostaDaFila = FilaSobDemandaPorta.Solicitacao.ENFILEIRADO;
 
     private final FilaSobDemandaPorta fila = new FilaSobDemandaPorta() {
-        @Override public Solicitacao solicitar(String recurso, String idExterno) {
+        @Override public Solicitacao solicitar(String recurso, String idExterno, int maximoPendentes) {
             solicitados.add(recurso + ":" + idExterno);
             return respostaDaFila;
         }
         @Override public List<Pedido> reservar(int limite) { throw new UnsupportedOperationException(); }
         @Override public void concluir(long pedidoId, int cargaId) { throw new UnsupportedOperationException(); }
         @Override public void falhar(long pedidoId, String erro) { throw new UnsupportedOperationException(); }
+        @Override public int apagarResolvidos(int dias) { throw new UnsupportedOperationException(); }
     };
 
     private final ConsultaProposicoesPorta consultas = new ConsultaProposicoesPorta() {
@@ -44,17 +47,17 @@ class BuscarProposicaoUsecaseTest {
         }
     };
 
-    private final BuscarProposicaoUsecase usecase = new BuscarProposicaoUsecase(consultas, fila);
+    private final BuscarProposicaoUsecase usecase = new BuscarProposicaoUsecase(consultas, fila, new PedidosPorCliente());
 
     @Test
     void noBancoNaoMexeNaFila() {
-        assertThat(usecase.executar(new BuscarProposicaoUsecase.Pedido(2_000_000))).isSameAs(DETALHE);
+        assertThat(usecase.executar(new BuscarProposicaoUsecase.Pedido(2_000_000, "203.0.113.1"))).isSameAs(DETALHE);
         assertThat(solicitados).isEmpty();
     }
 
     @Test
     void foraDoBancoEnfileiraERespondeEmCarga() {
-        assertThatThrownBy(() -> usecase.executar(new BuscarProposicaoUsecase.Pedido(123)))
+        assertThatThrownBy(() -> usecase.executar(new BuscarProposicaoUsecase.Pedido(123, "203.0.113.1")))
                 .isInstanceOf(DadoEmCargaException.class);
         assertThat(solicitados).containsExactly("proposicao:123");
     }
@@ -62,14 +65,47 @@ class BuscarProposicaoUsecaseTest {
     @Test
     void jaNaFilaTambemRespondeEmCarga() {
         respostaDaFila = FilaSobDemandaPorta.Solicitacao.JA_NA_FILA;
-        assertThatThrownBy(() -> usecase.executar(new BuscarProposicaoUsecase.Pedido(123)))
+        assertThatThrownBy(() -> usecase.executar(new BuscarProposicaoUsecase.Pedido(123, "203.0.113.1")))
                 .isInstanceOf(DadoEmCargaException.class);
+    }
+
+    @Test
+    void filaCheiaDa503() {
+        respostaDaFila = FilaSobDemandaPorta.Solicitacao.FILA_CHEIA;
+        assertThatThrownBy(() -> usecase.executar(new BuscarProposicaoUsecase.Pedido(123, "203.0.113.1")))
+                .isInstanceOf(ServicoOcupadoException.class);
+    }
+
+    @Test
+    void clienteTemTetoDePedidosNovosPorHora() {
+        for (int i = 0; i < PedidosPorCliente.MAXIMO_POR_HORA; i++) {
+            int id = 1000 + i;
+            assertThatThrownBy(() -> usecase.executar(new BuscarProposicaoUsecase.Pedido(id, "203.0.113.2")))
+                    .isInstanceOf(DadoEmCargaException.class);
+        }
+        assertThatThrownBy(() -> usecase.executar(new BuscarProposicaoUsecase.Pedido(2000, "203.0.113.2")))
+                .isInstanceOf(LimiteExcedidoException.class);
+        assertThat(solicitados).hasSize(PedidosPorCliente.MAXIMO_POR_HORA);
+
+        // Outro cliente e o detalhe do que já está no banco continuam disponíveis.
+        assertThatThrownBy(() -> usecase.executar(new BuscarProposicaoUsecase.Pedido(2000, "203.0.113.3")))
+                .isInstanceOf(DadoEmCargaException.class);
+        assertThat(usecase.executar(new BuscarProposicaoUsecase.Pedido(2_000_000, "203.0.113.2"))).isSameAs(DETALHE);
+    }
+
+    @Test
+    void pedidoQueJaEstavaNaFilaNaoContaParaOCliente() {
+        respostaDaFila = FilaSobDemandaPorta.Solicitacao.JA_NA_FILA;
+        for (int i = 0; i < PedidosPorCliente.MAXIMO_POR_HORA + 5; i++) {
+            assertThatThrownBy(() -> usecase.executar(new BuscarProposicaoUsecase.Pedido(123, "203.0.113.4")))
+                    .isInstanceOf(DadoEmCargaException.class);
+        }
     }
 
     @Test
     void falhaRecenteViraNaoEncontrado() {
         respostaDaFila = FilaSobDemandaPorta.Solicitacao.FALHOU_RECENTEMENTE;
-        assertThatThrownBy(() -> usecase.executar(new BuscarProposicaoUsecase.Pedido(123)))
+        assertThatThrownBy(() -> usecase.executar(new BuscarProposicaoUsecase.Pedido(123, "203.0.113.1")))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
     }
 }

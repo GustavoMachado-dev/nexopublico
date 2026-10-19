@@ -89,8 +89,8 @@ public final class ConsultasController {
         }
 
         @Override
-        public ConsultasResponse.ProposicaoDetalhe detalhe(int id) {
-            return ConsultasMapper.proposicao(service.detalhe(id));
+        public ConsultasResponse.ProposicaoDetalhe detalhe(int id, String cliente) {
+            return ConsultasMapper.proposicao(service.detalhe(id, cliente));
         }
     }
 

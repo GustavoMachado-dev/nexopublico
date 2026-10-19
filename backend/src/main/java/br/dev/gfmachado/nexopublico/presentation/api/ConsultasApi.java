@@ -1,9 +1,11 @@
 package br.dev.gfmachado.nexopublico.presentation.api;
 
+import br.dev.gfmachado.nexopublico.infrastructure.seguranca.LimiteRequisicoesFilter;
 import br.dev.gfmachado.nexopublico.presentation.request.ConsultasRequest;
 import br.dev.gfmachado.nexopublico.presentation.response.ConsultasResponse;
 import br.dev.gfmachado.nexopublico.presentation.response.PaginaResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -13,6 +15,7 @@ import jakarta.validation.constraints.Size;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -70,7 +73,11 @@ public final class ConsultasApi {
                 description = "Autores, temas, tramitação e votações. Se ainda não estiver no banco, é pedida à Câmara "
                         + "e a resposta é 202 com Retry-After.")
         @GetMapping("/{id}")
-        ConsultasResponse.ProposicaoDetalhe detalhe(@PathVariable int id);
+        ConsultasResponse.ProposicaoDetalhe detalhe(
+                @PathVariable @Min(1) @Max(99_999_999) int id,
+                // Posto pelo filtro de limite (IP do visitante); não é parâmetro da API.
+                @Parameter(hidden = true) @RequestAttribute(name = LimiteRequisicoesFilter.ATRIBUTO_CLIENTE, required = false)
+                String cliente);
     }
 
     @Tag(name = "Partidos")

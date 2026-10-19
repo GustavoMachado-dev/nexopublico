@@ -14,7 +14,7 @@ class ProcessarFilaSobDemandaUsecaseTest {
     private final List<String> eventos = new ArrayList<>();
 
     private final FilaSobDemandaPorta fila = new FilaSobDemandaPorta() {
-        @Override public Solicitacao solicitar(String recurso, String idExterno) { throw new UnsupportedOperationException(); }
+        @Override public Solicitacao solicitar(String recurso, String idExterno, int maximoPendentes) { throw new UnsupportedOperationException(); }
         @Override public List<Pedido> reservar(int limite) {
             eventos.add("reservar " + limite);
             return List.of(new Pedido(1, "proposicao", "10", 1), new Pedido(2, "proposicao", "666", 1),
@@ -22,6 +22,7 @@ class ProcessarFilaSobDemandaUsecaseTest {
         }
         @Override public void concluir(long pedidoId, int cargaId) { eventos.add("concluir " + pedidoId + " carga " + cargaId); }
         @Override public void falhar(long pedidoId, String erro) { eventos.add("falhar " + pedidoId); }
+        @Override public int apagarResolvidos(int dias) { throw new UnsupportedOperationException(); }
     };
 
     /** Carga simulada: devolve 100 + id como id da carga; a proposição 666 não existe na Câmara. */
