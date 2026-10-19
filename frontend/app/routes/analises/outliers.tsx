@@ -18,7 +18,7 @@ import { buscarOutliers, listarLancamentosIncomuns } from "~/server/analises.ser
 import { anoMaisRecente, anosDisponiveis } from "~/server/referencias.server";
 import { comCache } from "~/lib/cache-cliente";
 import { data, decimal, fracao, moeda, moedaCompacta, nomeDeputado, numero, partidoUf } from "~/lib/formato";
-import { inteiro } from "~/lib/url";
+import { inteiro, linkExterno } from "~/lib/url";
 import type { LancamentoIncomum, MetodoOutlier } from "~/types/analises";
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -110,8 +110,8 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
     {
       titulo: "Documento",
       celula: (l) =>
-        l.urlDocumento ? (
-          <a href={l.urlDocumento} target="_blank" rel="noreferrer" className="link">
+        linkExterno(l.urlDocumento) ? (
+          <a href={linkExterno(l.urlDocumento)} target="_blank" rel="noreferrer" className="link">
             {l.numDocumento || "Abrir"}
           </a>
         ) : (

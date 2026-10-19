@@ -19,4 +19,6 @@ COPY ./package.json package-lock.json /app/
 COPY --from=production-dependencies-env /app/node_modules /app/node_modules
 COPY --from=build-env /app/build /app/build
 WORKDIR /app
+# Usuário sem privilégios da imagem oficial; os arquivos copiados continuam de root e só para leitura.
+USER node
 CMD ["npm", "run", "start"]

@@ -7,7 +7,7 @@ import { ComoCalculamos, Secao, Selo, SeloResultado, TituloPagina } from "~/comp
 import { buscarProposicao } from "~/server/proposicoes.server";
 import { data, dataHora, numero } from "~/lib/formato";
 import type { ProposicaoDetalhe } from "~/types/proposicoes";
-import { idDaRota } from "~/lib/url";
+import { idDaRota, linkExterno } from "~/lib/url";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -57,8 +57,8 @@ function Detalhe({ p }: { p: ProposicaoDetalhe }) {
               <IconeMarcador className={acompanhando ? "fill-current" : undefined} />
               {acompanhando ? "Acompanhando" : "Acompanhar"}
             </button>
-            {p.urlInteiroTeor && (
-              <a href={p.urlInteiroTeor} target="_blank" rel="noreferrer" className="botao">
+            {linkExterno(p.urlInteiroTeor) && (
+              <a href={linkExterno(p.urlInteiroTeor)} target="_blank" rel="noreferrer" className="botao">
                 <IconeDocumento /> Inteiro teor <IconeExterno className="size-3" />
               </a>
             )}

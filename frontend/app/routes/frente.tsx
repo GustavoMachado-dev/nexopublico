@@ -6,7 +6,7 @@ import { CartaoMetrica, Secao, Selo, TextoRecolhivel, TituloPagina } from "~/com
 import { buscarFrente } from "~/server/frentes.server";
 import { comCache } from "~/lib/cache-cliente";
 import { data, nomeDeputado, numero, partidoUf } from "~/lib/formato";
-import { idDaRota } from "~/lib/url";
+import { idDaRota, linkExterno } from "~/lib/url";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -31,8 +31,8 @@ export default function FrentePagina({ loaderData }: Route.ComponentProps) {
         titulo={f.titulo}
         voltar={{ href: "/frentes", texto: "Frentes parlamentares" }}
         acoes={
-          f.urlDocumento ? (
-            <a href={f.urlDocumento} target="_blank" rel="noreferrer" className="botao">
+          linkExterno(f.urlDocumento) ? (
+            <a href={linkExterno(f.urlDocumento)} target="_blank" rel="noreferrer" className="botao">
               <IconeDocumento /> Documento de criação <IconeExterno className="size-3" />
             </a>
           ) : undefined

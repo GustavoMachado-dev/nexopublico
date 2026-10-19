@@ -48,3 +48,17 @@ export function idDaRota(valor: string | undefined): number {
   if (n === undefined) throw data({ title: "Não encontrado" }, { status: 404 });
   return n;
 }
+
+/**
+ * Endereço externo vindo dos dados (Câmara), só se for http ou https; senão, undefined e o link não aparece.
+ * O React bloqueia `javascript:`, mas não `data:` nem outros esquemas.
+ */
+export function linkExterno(valor: string | null | undefined): string | undefined {
+  if (!valor) return undefined;
+  try {
+    const url = new URL(valor);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}

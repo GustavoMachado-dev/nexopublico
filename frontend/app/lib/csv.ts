@@ -13,7 +13,10 @@ export function gerarCsv<T>(itens: readonly T[], colunas: readonly ColunaCsv<T>[
 function celula(valor: string | number | boolean | null | undefined): string {
   if (valor == null) return "";
   // Números com vírgula decimal, como o Excel brasileiro espera.
-  const texto = typeof valor === "number" ? String(valor).replace(".", ",") : String(valor);
+  let texto = typeof valor === "number" ? String(valor).replace(".", ",") : String(valor);
+  // Texto que começa com = + - @ (ou tabulação e retorno) a planilha executa como fórmula; o apóstrofo o mantém
+  // como texto. Números negativos não passam aqui: são números, não texto vindo dos dados.
+  if (typeof valor !== "number" && /^[=+\-@\t\r]/.test(texto)) texto = `'${texto}`;
   return /[";\r\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
 }
 

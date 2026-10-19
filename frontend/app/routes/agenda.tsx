@@ -12,6 +12,7 @@ import { data } from "~/lib/formato";
 import type { Evento } from "~/types/orgaos";
 import { useLinkComParametros } from "~/lib/use-parametros";
 import { useReferencias } from "~/lib/use-referencias";
+import { linkExterno } from "~/lib/url";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const busca = new URL(request.url).searchParams;
@@ -129,8 +130,8 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
                       )}
                       <div className="suave mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
                         {e.local && <span>{e.local}</span>}
-                        {e.urlPauta && (
-                          <a href={e.urlPauta} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
+                        {linkExterno(e.urlPauta) && (
+                          <a href={linkExterno(e.urlPauta)} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
                             <IconeDocumento className="size-3.5" /> Pauta <IconeExterno className="size-3" />
                           </a>
                         )}
