@@ -47,7 +47,7 @@ public final class ConsultasRequest {
 
     /** @param busca Nome ou início do CNPJ/CPF. */
     public record Fornecedores(@Min(2008) @Max(2100) Integer ano, @Size(max = 80) String busca, @Min(1) Integer categoria,
-                               @Min(1) Integer pagina, @Min(1) @Max(50) Integer itens) {}
+                               @Min(1) @Max(2000) Integer pagina, @Min(1) @Max(50) Integer itens) {}
 
     /**
      * @param dataInicio Padrão: 90 dias atrás.
