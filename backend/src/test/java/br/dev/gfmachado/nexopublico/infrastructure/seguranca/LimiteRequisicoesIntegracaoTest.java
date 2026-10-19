@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.net.URI;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -62,7 +64,7 @@ class LimiteRequisicoesIntegracaoTest extends IntegracaoTest {
 
     @Test
     void credencialInternaErradaDa401() throws Exception {
-        mvc.perform(get("/api/sobre/dados")
+        mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.12")
                         .header(LimiteRequisicoesFilter.CABECALHO_INTERNO, "errada")
                         .header(LimiteRequisicoesFilter.CABECALHO_VISITANTE, "10.0.0.8"))
                 .andExpect(status().isUnauthorized())
@@ -76,6 +78,30 @@ class LimiteRequisicoesIntegracaoTest extends IntegracaoTest {
             mvc.perform(get("/api/sobre/dados").header(LimiteRequisicoesFilter.CABECALHO_INTERNO, SENHA_INTERNA))
                     .andExpect(status().isOk());
         }
+    }
+
+    @Test
+    void caminhoCodificadoTambemTemLimite() throws Exception {
+        URI codificado = URI.create("/%61pi/sobre/dados");
+        esgotar(get(codificado).header("X-Real-IP", "10.0.0.10"));
+        mvc.perform(get(codificado).header("X-Real-IP", "10.0.0.10")).andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void ipv6DoMesmoPrefixo64DivideOBalde() throws Exception {
+        esgotar(get("/api/sobre/dados").header("X-Real-IP", "2001:db8:a:1::1"));
+        mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "2001:db8:a:1::2")).andExpect(status().isTooManyRequests());
+        mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "2001:db8:a:2::1")).andExpect(status().isOk());
+    }
+
+    @Test
+    void senhaInternaErradaGastaFicha() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.11")
+                    .header(LimiteRequisicoesFilter.CABECALHO_INTERNO, "errada-" + i)).andExpect(status().isUnauthorized());
+        }
+        mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.11")
+                .header(LimiteRequisicoesFilter.CABECALHO_INTERNO, "errada-3")).andExpect(status().isTooManyRequests());
     }
 
     private MockHttpServletRequestBuilder interna(String visitante) {

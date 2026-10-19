@@ -1,5 +1,6 @@
 package br.dev.gfmachado.nexopublico.infrastructure.cache;
 
+import br.dev.gfmachado.nexopublico.infrastructure.seguranca.CaminhoRequisicao;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,7 +41,7 @@ public class CacheHttpFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         // Padrão antes da cadeia: um erro enviado com sendError compromete a resposta e não passa mais por aqui.
         response.setHeader(HttpHeaders.CACHE_CONTROL, NAO_GUARDAR);
-        if (!HttpMethod.GET.matches(request.getMethod()) || !request.getRequestURI().startsWith("/api/")) {
+        if (!HttpMethod.GET.matches(request.getMethod()) || !CaminhoRequisicao.daApi(request)) {
             chain.doFilter(request, response);
             return;
         }
@@ -55,7 +56,7 @@ public class CacheHttpFilter extends OncePerRequestFilter {
 
         // Fraco: a compressão do servidor muda os bytes, mas não o conteúdo.
         String etag = "W/\"" + DigestUtils.md5DigestAsHex(resposta.getContentAsByteArray()) + "\"";
-        resposta.setHeader(HttpHeaders.CACHE_CONTROL, politica(request.getRequestURI()));
+        resposta.setHeader(HttpHeaders.CACHE_CONTROL, politica(CaminhoRequisicao.de(request)));
         resposta.setHeader(HttpHeaders.ETAG, etag);
         if (corresponde(request.getHeader(HttpHeaders.IF_NONE_MATCH), etag)) {
             resposta.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
