@@ -1,5 +1,6 @@
 package br.dev.gfmachado.nexopublico.infrastructure.seguranca;
 
+import br.dev.gfmachado.nexopublico.core.rule.EnderecoIp;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Limite de requisições por IP em /api/** (balde de fichas): cada IP tem até {@code rajada} fichas, que se
@@ -30,6 +32,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *      site), não há limite. Senha errada: 401.
  *   2. proxy reverso: o cabeçalho de {@link LimiteProperties#cabecalhoIp()}, quando configurado.
  *   3. conexão direta: o IP da conexão.
+ * IPv6 conta por prefixo /64 (ver EnderecoIp). A rota é decidida pelo caminho decodificado (ver
+ * CaminhoRequisicao). Uma senha interna errada gasta uma ficha do IP de origem antes do 401.
  * Um cliente comum não consegue escolher o próprio IP: sem a senha, {@value #CABECALHO_VISITANTE} é ignorado.
  * A senha é conferida aqui, sem passar pelo Spring Security, porque o hash de senha dele (bcrypt) custaria
  * dezenas de milissegundos em cada chamada das páginas.
@@ -44,11 +48,13 @@ public class LimiteRequisicoesFilter extends OncePerRequestFilter {
 
     private static final int LIMPAR_ACIMA_DE = 10_000;
     private static final int TAMANHO_MAXIMO_IP = 64;
+    private static final long INTERVALO_LIMPEZA_NANOS = 1_000_000_000L;
 
     private final LimiteProperties limite;
     /** SHA-256 da senha interna, ou null sem senha (o cabeçalho interno é sempre recusado). */
     private final byte[] senhaInterna;
     private final ConcurrentHashMap<String, Balde> baldes = new ConcurrentHashMap<>();
+    private final AtomicLong ultimaLimpeza = new AtomicLong(System.nanoTime());
 
     public LimiteRequisicoesFilter(LimiteProperties limite, InternoProperties interno) {
         this.limite = limite;
@@ -57,7 +63,7 @@ public class LimiteRequisicoesFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !limite.habilitado() || !request.getRequestURI().startsWith("/api/");
+        return !limite.habilitado() || !CaminhoRequisicao.daApi(request);
     }
 
     @Override
@@ -67,6 +73,8 @@ public class LimiteRequisicoesFilter extends OncePerRequestFilter {
         String credencial = request.getHeader(CABECALHO_INTERNO);
         if (credencial != null) {
             if (!internoValido(credencial)) {
+                // A tentativa gasta uma ficha de quem a fez: adivinhar a senha fica sujeito ao mesmo limite.
+                if (!consumir(ipDeOrigem(request), response)) return;
                 responder(response, HttpStatus.UNAUTHORIZED, """
                         {"title":"Credencial inválida","status":401,"detail":"A credencial interna não confere."}""");
                 return;
@@ -77,23 +85,42 @@ public class LimiteRequisicoesFilter extends OncePerRequestFilter {
                 return;
             }
         } else {
-            ip = limite.cabecalhoIp().isBlank() ? null : cabecalho(request, limite.cabecalhoIp());
-            if (ip == null) ip = request.getRemoteAddr();
+            ip = ipDeOrigem(request);
         }
 
+        if (consumir(ip, response)) chain.doFilter(request, response);
+    }
+
+    /** IP de quem fez a requisição: o do proxy reverso, se configurado; senão, o da conexão. */
+    private String ipDeOrigem(HttpServletRequest request) {
+        String ip = limite.cabecalhoIp().isBlank() ? null : cabecalho(request, limite.cabecalhoIp());
+        return ip != null ? ip : request.getRemoteAddr();
+    }
+
+    /** Gasta uma ficha do balde do IP; sem ficha, responde 429 e devolve false. */
+    private boolean consumir(String ip, HttpServletResponse response) throws IOException {
         long agora = System.nanoTime();
-        if (baldes.size() > LIMPAR_ACIMA_DE) baldes.values().removeIf(b -> b.cheio(agora, limite));
+        limparSeNecessario(agora);
 
-        Balde balde = baldes.computeIfAbsent(ip, k -> new Balde(limite.rajada(), agora));
+        Balde balde = baldes.computeIfAbsent(EnderecoIp.chave(ip), k -> new Balde(limite.rajada(), agora));
         long esperarSegundos = balde.consumir(agora, limite);
-        if (esperarSegundos > 0) {
-            response.setHeader("Retry-After", String.valueOf(esperarSegundos));
-            responder(response, HttpStatus.TOO_MANY_REQUESTS, """
-                    {"title":"Muitas requisições","status":429,"detail":"Muitas pesquisas em pouco tempo. Tente de novo em %d s."}"""
-                    .formatted(esperarSegundos));
-            return;
-        }
-        chain.doFilter(request, response);
+        if (esperarSegundos == 0) return true;
+        response.setHeader("Retry-After", String.valueOf(esperarSegundos));
+        responder(response, HttpStatus.TOO_MANY_REQUESTS, """
+                {"title":"Muitas requisições","status":429,"detail":"Muitas pesquisas em pouco tempo. Tente de novo em %d s."}"""
+                .formatted(esperarSegundos));
+        return false;
+    }
+
+    /**
+     * Acima de LIMPAR_ACIMA_DE baldes, remove os cheios (IPs que não voltaram). No máximo uma vez por segundo:
+     * a remoção percorre o mapa inteiro, e fazê-la a cada requisição seria caro justamente sob muitos IPs.
+     */
+    private void limparSeNecessario(long agora) {
+        if (baldes.size() <= LIMPAR_ACIMA_DE) return;
+        long ultima = ultimaLimpeza.get();
+        if (agora - ultima < INTERVALO_LIMPEZA_NANOS || !ultimaLimpeza.compareAndSet(ultima, agora)) return;
+        baldes.values().removeIf(b -> b.cheio(agora, limite));
     }
 
     private static void responder(HttpServletResponse response, HttpStatus status, String corpo) throws IOException {
