@@ -37,6 +37,7 @@ public class CacheConfig {
             Map.entry("sobreposicao-frentes", 100),
             Map.entry("gargalos", 200),
             Map.entry("outliers", 200),
+            Map.entry("valores-categoria", 2),
             Map.entry("gastos-panorama", 500),
             Map.entry("fornecedores", 500));
 

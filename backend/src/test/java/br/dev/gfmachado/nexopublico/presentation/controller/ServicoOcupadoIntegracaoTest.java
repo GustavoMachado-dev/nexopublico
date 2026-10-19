@@ -1,0 +1,33 @@
+package br.dev.gfmachado.nexopublico.presentation.controller;
+
+import br.dev.gfmachado.nexopublico.IntegracaoTest;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.context.TestPropertySource;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Contexto próprio, sem vagas para consultas pesadas: todo cálculo novo de análise dá 503. */
+@TestPropertySource(properties = {"nexopublico.pesadas.simultaneas=0", "nexopublico.pesadas.espera=10ms"})
+class ServicoOcupadoIntegracaoTest extends IntegracaoTest {
+
+    @Test
+    void analiseSemVagaDa503ComRetryAfter() throws Exception {
+        for (String rota : new String[]{"/api/analises/gargalos", "/api/analises/frentes", "/api/analises/proximidade",
+                "/api/analises/outliers", "/api/analises/outliers/lancamentos"}) {
+            mvc.perform(get(rota).param(rota.contains("outliers") || rota.contains("gargalos") ? "ano" : "_", String.valueOf(ANO)))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(header().string("Retry-After", "5"))
+                    .andExpect(header().string("Cache-Control", "no-store"))
+                    .andExpect(jsonPath("$.status").value(503));
+        }
+    }
+
+    @Test
+    void consultasComunsNaoDependemDasVagas() throws Exception {
+        mvc.perform(get("/api/sobre/dados")).andExpect(status().isOk());
+        mvc.perform(get("/api/deputados")).andExpect(status().isOk());
+    }
+}
