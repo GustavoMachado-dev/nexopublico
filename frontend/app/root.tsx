@@ -6,6 +6,7 @@ import { ErroRota } from "./components/estados";
 import { BarraProgresso, Cabecalho, Rodape, SCRIPT_TEMA } from "./components/layout";
 import { config } from "./lib/config.server";
 import { contarVisita } from "./lib/visitas.server";
+import { limitarPaginas, recusarSeLimitado } from "./lib/limite.server";
 import { faltamReferencias } from "./lib/use-referencias";
 import type { Referencias } from "./types/referencias";
 import { AvisoFonte } from "./components/fonte";
@@ -21,8 +22,15 @@ export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
 ];
 
-/** Conta a visita de cada página servida (ver lib/visitas.server.ts). */
-export const middleware: Route.MiddlewareFunction[] = [({ request }, proxima) => contarVisita(request, proxima)];
+/**
+ * Limite de páginas por visitante (lib/limite.server.ts) e contagem da visita de cada página servida
+ * (lib/visitas.server.ts). A recusa (429) é lançada depois da contagem, que só conta respostas 200.
+ */
+export const middleware: Route.MiddlewareFunction[] = [
+  ({ request }, proxima) => limitarPaginas(request, proxima),
+  ({ request }, proxima) => contarVisita(request, proxima),
+  ({ request }) => recusarSeLimitado(request),
+];
 
 /**
  * Dados do rodapé e as referências dos filtros (partidos, UFs, legislaturas...). Vêm uma vez, com o
