@@ -19,11 +19,11 @@ public class VisitaAdapter implements VisitaPorta {
     }
 
     @Override
-    public boolean registrar(LocalDate dia, byte[] hash) {
+    public boolean registrar(LocalDate dia, byte[] hash, boolean aceitarVisitaNova) {
         // Um comando só: o hash novo vira visita; toda chamada é uma página vista. Concorrência resolvida pelas chaves.
         return jdbc.sql("""
                         WITH novo AS (
-                            INSERT INTO controle.visita_hash (dia, hash) VALUES (:dia, :hash)
+                            INSERT INTO controle.visita_hash (dia, hash) SELECT :dia, :hash WHERE :aceitar
                             ON CONFLICT DO NOTHING RETURNING 1
                         ), contagem AS (
                             INSERT INTO leitura.visitas_dia AS v (dia, visitas, paginas)
@@ -34,6 +34,7 @@ public class VisitaAdapter implements VisitaPorta {
                         """)
                 .param("dia", dia)
                 .param("hash", hash)
+                .param("aceitar", aceitarVisitaNova)
                 .query(Boolean.class).single();
     }
 

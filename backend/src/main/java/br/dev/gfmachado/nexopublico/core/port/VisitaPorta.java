@@ -8,11 +8,12 @@ import java.time.LocalDate;
 public interface VisitaPorta {
 
     /**
-     * Conta uma página vista no dia e, se o hash ainda não apareceu nesse dia, uma visita.
+     * Conta uma página vista no dia e, se o hash ainda não apareceu nesse dia e {@code aceitarVisitaNova}, uma
+     * visita.
      *
-     * @return true se foi a primeira página do navegador no dia (contou uma visita).
+     * @return true se contou uma visita.
      */
-    boolean registrar(LocalDate dia, byte[] hash);
+    boolean registrar(LocalDate dia, byte[] hash, boolean aceitarVisitaNova);
 
     Visitas contagens(LocalDate hoje);
 

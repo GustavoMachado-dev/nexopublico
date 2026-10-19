@@ -42,6 +42,19 @@ class VisitasIntegracaoTest extends IntegracaoTest {
     }
 
     @Test
+    void cadaIpSomaNoMaximo30VisitasPorDia() throws Exception {
+        // IP próprio: a contagem por IP fica em memória e dura o contexto inteiro.
+        for (int i = 0; i < 35; i++) {
+            visita("200.9.9.9", FIREFOX.replace("140.0", "140." + i)).andExpect(status().isNoContent());
+        }
+        visita("200.9.9.10", FIREFOX).andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/sobre/visitas"))
+                .andExpect(jsonPath("$.hoje.visitas").value(31))
+                .andExpect(jsonPath("$.hoje.paginas").value(36));
+    }
+
+    @Test
     void periodosSomamAsVisitasDiarias() throws Exception {
         var hoje = Datas.hoje();
         jdbc.sql("INSERT INTO leitura.visitas_dia (dia, visitas, paginas) VALUES (:a, 10, 30), (:b, 5, 9)")
