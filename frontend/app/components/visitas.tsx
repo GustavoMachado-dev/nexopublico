@@ -88,12 +88,17 @@ export function QuadroVisitas({ visitas }: { visitas: Visitas }) {
             </li>
             <li>Acessos automatizados conhecidos (robôs de busca, pré-visualização de links, ferramentas de linha de comando) não contam.</li>
             <li>
-              Tendem a aumentar a contagem: robôs que se apresentam como navegador comum e reinícios do servidor no meio do dia (o sal muda,
-              e quem volta conta outra visita).
+              Cada IP soma no máximo 30 visitas por dia (no IPv6, cada bloco /64). O teto existe porque a contagem pode ser inflada
+              trocando o User-Agent a cada acesso; acima dele, as páginas ainda contam como páginas vistas.
             </li>
             <li>
-              Tendem a reduzi-la: navegadores diferentes atrás do mesmo IP com o mesmo User-Agent (redes corporativas) contam como um só,
-              e páginas reabertas do cache do navegador não chegam ao servidor.
+              Tendem a aumentar a contagem: robôs que se apresentam como navegador comum, quem varia o User-Agent ou o IP para inflar a
+              contagem (até o teto, por IP) e reinícios do servidor no meio do dia (o sal muda, e quem volta conta outra visita).
+            </li>
+            <li>
+              Tendem a reduzi-la: navegadores diferentes atrás do mesmo IP com o mesmo User-Agent (redes corporativas) contam como um só;
+              redes com muitos usuários num mesmo IP (empresas, universidades, operadoras móveis) param de somar visitas no teto; e páginas
+              reabertas do cache do navegador não chegam ao servidor.
             </li>
             {visitas.desde && <li>Contagem iniciada em {data(visitas.desde)}.</li>}
           </ul>

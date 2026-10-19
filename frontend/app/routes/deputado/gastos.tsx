@@ -12,7 +12,7 @@ import { comCache } from "~/lib/cache-cliente";
 import { categoria, cnpjCpf, data, MESES_COMPLETOS, moeda, moedaCompacta, numero, percentual } from "~/lib/formato";
 import { useLinkComParametros } from "~/lib/use-parametros";
 import type { Lancamento } from "~/types/deputados";
-import { idDaRota, inteiro } from "~/lib/url";
+import { idDaRota, inteiro, linkExterno } from "~/lib/url";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -65,8 +65,8 @@ const colunas: Coluna<Lancamento>[] = [
   {
     titulo: "Documento",
     celula: (l) =>
-      l.urlDocumento ? (
-        <a href={l.urlDocumento} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1 text-xs">
+      linkExterno(l.urlDocumento) ? (
+        <a href={linkExterno(l.urlDocumento)} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1 text-xs">
           <IconeDocumento className="size-3.5" /> {l.numDocumento ? `nº ${l.numDocumento}` : "ver nota"}
         </a>
       ) : (
