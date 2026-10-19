@@ -2,7 +2,9 @@ package br.dev.gfmachado.nexopublico.core.model.consulta;
 
 import br.dev.gfmachado.nexopublico.core.model.GastoCategoria;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 /** Modelos de consulta do panorama de gastos e de fornecedores. Valores em centavos. */
 public final class GastosConsulta {
@@ -21,6 +23,23 @@ public final class GastosConsulta {
     public record Panorama(long total, long lancamentos, int deputados, List<ValorMes> serieMensal,
                            List<GastoCategoria> porCategoria, List<GastoDeputado> maioresDeputados,
                            List<GastoPartido> porPartido) {}
+
+    /**
+     * Lançamentos acima do limite da própria categoria (laboratório de outliers).
+     *
+     * @param limites  Por categoria: limite e mediana, em centavos. Categorias fora do mapa não são avaliadas.
+     * @param ordem    "razao" (valor ÷ limite, padrão), "valor" ou "data".
+     */
+    public record FiltroIncomuns(int ano, Map<Integer, long[]> limites, Integer categoria, String ordem, int pagina,
+                                 int tamanho) {
+        public long deslocamento() { return (long) (pagina - 1) * tamanho; }
+    }
+
+    /** @param limite Limite da categoria no critério escolhido; {@code mediana}, a mediana dela (centavos). */
+    public record LancamentoIncomum(int deputadoId, String deputado, String partido, String uf, int categoriaId,
+                                    String categoria, Integer fornecedorId, String fornecedor, String cnpjCpf,
+                                    LocalDate data, String numDocumento, long valor, long limite, long mediana,
+                                    String urlDocumento) {}
 
     public record FiltroFornecedores(int ano, String busca, Integer categoria, int pagina, int tamanho) {
         public long deslocamento() { return (long) (pagina - 1) * tamanho; }

@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -140,6 +141,33 @@ public final class ConsultasApi {
         List<ConsultasResponse.Gargalo> gargalos(@RequestParam(required = false) @Min(2000) @Max(2100) Integer ano,
                                                  @RequestParam(required = false) @Size(max = 10) List<String> tipo,
                                                  @RequestParam(defaultValue = "20") @Min(1) int minimoPassagens);
+
+        @Operation(summary = "Laboratório de outliers da cota",
+                description = "Distribuição dos lançamentos de cada categoria de despesa no ano e o limite a partir do "
+                        + "qual um valor é incomum para a categoria, pelo método escolhido. metodo: MAD (parametro 2.5, "
+                        + "3, 3.5 ou 5), IQR (1.5 ou 3) ou PERCENTIL (95, 99, 99.5 ou 99.9); escala: VALOR ou LOG. "
+                        + "O padrão (MAD 3.5, VALOR) é a regra \"acima do padrão\" do site. Valor incomum não indica "
+                        + "irregularidade. Com categoria, inclui o histograma dela.")
+        @GetMapping("/outliers")
+        ConsultasResponse.LaboratorioOutliers outliers(@RequestParam(required = false) @Min(2000) @Max(2100) Integer ano,
+                                                       @RequestParam(required = false) @Min(1) Integer categoria,
+                                                       @RequestParam(defaultValue = "MAD") String metodo,
+                                                       @RequestParam(required = false) Double parametro,
+                                                       @RequestParam(defaultValue = "VALOR") String escala);
+
+        @Operation(summary = "Lançamentos incomuns",
+                description = "Lançamentos acima do limite da própria categoria, no mesmo critério de /outliers. "
+                        + "ordem: razao (valor ÷ limite, padrão), valor ou data.")
+        @GetMapping("/outliers/lancamentos")
+        PaginaResponse<ConsultasResponse.LancamentoIncomum> lancamentosIncomuns(
+                @RequestParam(required = false) @Min(2000) @Max(2100) Integer ano,
+                @RequestParam(required = false) @Min(1) Integer categoria,
+                @RequestParam(defaultValue = "MAD") String metodo,
+                @RequestParam(required = false) Double parametro,
+                @RequestParam(defaultValue = "VALOR") String escala,
+                @RequestParam(defaultValue = "razao") @Pattern(regexp = "razao|valor|data") String ordem,
+                @RequestParam(required = false) @Min(1) Integer pagina,
+                @RequestParam(required = false) @Min(1) @Max(100) Integer itens);
     }
 
     @Tag(name = "Referências")
@@ -161,5 +189,20 @@ public final class ConsultasApi {
         @Operation(summary = "Situação dos dados", description = "Quando cada conjunto foi atualizado e quanto há no banco.")
         @GetMapping("/sobre/dados")
         ConsultasResponse.SituacaoDados situacaoDados();
+
+        @Operation(summary = "Situação da fonte",
+                description = "Se a API e o portal de arquivos da Câmara respondem (verificados a cada 5 minutos), até "
+                        + "quando vão os dados exibidos e quais arquivos tiveram a carga recusada ou mudaram de formato. "
+                        + "O site responde do banco próprio mesmo com a Câmara fora do ar.")
+        @GetMapping("/sobre/fonte")
+        ConsultasResponse.SituacaoFonte situacaoFonte();
+
+        @Operation(summary = "Visitas ao site",
+                description = "Visitas (navegadores distintos por dia) e páginas vistas de hoje, da semana, do mês e do ano "
+                        + "correntes (horário de Brasília) e o total. Num período maior que um dia, as visitas são a soma "
+                        + "das visitas diárias. Nenhum IP é guardado: o navegador é reconhecido só dentro do dia, por um "
+                        + "hash com sal diário descartado.")
+        @GetMapping("/sobre/visitas")
+        ConsultasResponse.Visitas visitas();
     }
 }

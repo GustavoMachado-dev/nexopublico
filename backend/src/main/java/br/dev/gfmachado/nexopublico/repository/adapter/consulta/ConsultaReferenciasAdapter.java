@@ -12,6 +12,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -146,6 +147,37 @@ public class ConsultaReferenciasAdapter implements ConsultaReferenciasPorta {
                 .query((rs, i) -> new ReferenciasConsulta.Totais(rs.getLong(1), rs.getLong(2), rs.getLong(3),
                         rs.getLong(4), rs.getLong(5), rs.getLong(6))).single();
         return new ReferenciasConsulta.SituacaoDados(cargas, totais);
+    }
+
+    @Override
+    public ReferenciasConsulta.SituacaoCargas situacaoCargas() {
+        OffsetDateTime atualizados = jdbc.sql(
+                        "SELECT max(concluida_em) FROM controle.carga WHERE status = 'CONCLUIDA' AND fonte = 'ARQUIVO_ANUAL'")
+                .query(OffsetDateTime.class).optional().orElse(null);
+        // Por arquivo (recurso + URL), a carga mais recente que terminou: se foi recusada, ou se registrou aviso.
+        List<Map.Entry<String, ReferenciasConsulta.Pendencia>> pendencias = jdbc.sql("""
+                        WITH ultima AS (
+                            SELECT DISTINCT ON (recurso, origem) recurso, origem, referencia_inicio, status, motivo,
+                                   coalesce(erro, aviso) AS mensagem, aviso, coalesce(concluida_em, iniciada_em) AS quando
+                              FROM controle.carga
+                             WHERE fonte = 'ARQUIVO_ANUAL' AND status IN ('CONCLUIDA', 'RECUSADA')
+                             ORDER BY recurso, origem, id DESC
+                        ), boa AS (
+                            SELECT recurso, origem, max(concluida_em) AS em
+                              FROM controle.carga WHERE status = 'CONCLUIDA' GROUP BY recurso, origem
+                        )
+                        SELECT u.status, u.recurso, extract(year FROM u.referencia_inicio)::int, u.quando, u.motivo,
+                               u.mensagem, b.em
+                          FROM ultima u LEFT JOIN boa b USING (recurso, origem)
+                         WHERE u.status = 'RECUSADA' OR u.aviso IS NOT NULL
+                         ORDER BY u.quando DESC
+                        """)
+                .query((rs, i) -> Map.entry(rs.getString(1), new ReferenciasConsulta.Pendencia(rs.getString(2),
+                        inteiroOuNull(rs, 3), rs.getObject(4, OffsetDateTime.class), rs.getString(5), rs.getString(6),
+                        rs.getObject(7, OffsetDateTime.class)))).list();
+        return new ReferenciasConsulta.SituacaoCargas(atualizados,
+                pendencias.stream().filter(p -> p.getKey().equals("RECUSADA")).map(Map.Entry::getValue).toList(),
+                pendencias.stream().filter(p -> p.getKey().equals("CONCLUIDA")).map(Map.Entry::getValue).toList());
     }
 
     @Override

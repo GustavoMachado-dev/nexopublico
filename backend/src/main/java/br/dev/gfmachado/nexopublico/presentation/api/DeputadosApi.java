@@ -70,8 +70,9 @@ public interface DeputadosApi {
                                                    @RequestParam(defaultValue = "false") boolean maisDiferentes);
 
     @Operation(summary = "Comparar deputados",
-            description = "De 2 a 4 deputados: perfis lado a lado e concordância de voto entre eles.")
+            description = "De 2 a 4 deputados: perfis lado a lado, concordância de voto entre eles e, com `ano`, os gastos por categoria de cada um.")
     @GetMapping("/comparar")
     DeputadosResponse.ComparacaoDeputados comparar(@RequestParam @Size(min = 2, max = 4) List<Integer> ids,
-                                                   @RequestParam(required = false) @Min(1) Integer legislatura);
+                                                   @RequestParam(required = false) @Min(1) Integer legislatura,
+                                                   @RequestParam(required = false) @Min(2008) @Max(2100) Integer ano);
 }

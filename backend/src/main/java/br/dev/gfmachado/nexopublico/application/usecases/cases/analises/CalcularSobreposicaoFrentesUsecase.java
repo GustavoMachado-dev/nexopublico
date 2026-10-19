@@ -41,7 +41,8 @@ public class CalcularSobreposicaoFrentesUsecase
                 if (comum == 0) continue;
                 double jaccard = (double) comum / (a.deputados().length + b.deputados().length - comum);
                 pares.add(new AnalisesConsulta.Sobreposicao(new Refs.FrenteRef(a.frenteId(), a.titulo()),
-                        new Refs.FrenteRef(b.frenteId(), b.titulo()), Math.round(jaccard * 1000) / 1000.0, comum));
+                        new Refs.FrenteRef(b.frenteId(), b.titulo()), Math.round(jaccard * 1000) / 1000.0, comum,
+                        a.deputados().length, b.deputados().length));
             }
         }
         pares.sort(Comparator.comparingDouble(AnalisesConsulta.Sobreposicao::jaccard).reversed());

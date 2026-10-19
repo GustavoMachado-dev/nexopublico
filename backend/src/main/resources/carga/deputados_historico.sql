@@ -3,6 +3,10 @@
 -- Colunas: id, uri, dataInicio, dataFim ("2011-02-01 00:00:00.0"), idLegislatura, nome, siglaPartido,
 --          siglaUf, idPartido, condicao, situacao, descricao
 -- Situação e partido vêm vazios em parte das linhas (sobretudo legislaturas antigas).
+-- dataFim nunca vem vazia: no registro mais recente de cada deputado (o vigente), a Câmara grava ali o
+-- instante em que o arquivo foi gerado, não uma data de encerramento real (duas pessoas sem nenhuma
+-- relação podem ter exatamente o mesmo dataFim no último registro). Por isso o vigente é identificado
+-- pelo maior dataInicio do deputado, não pelo valor de dataFim: só ele recebe fim = null.
 
 -- Partidos citados que ainda não existem (ex.: extintos): entram com o mínimo.
 INSERT INTO core.partido (id_camara, sigla, nome, carga_id)
@@ -24,7 +28,9 @@ SELECT d.id,
        NULLIF(s.situacao, ''),
        NULLIF(s.condicao, ''),
        s."dataInicio"::timestamp::date,
-       GREATEST(NULLIF(s."dataFim", '')::timestamp::date, s."dataInicio"::timestamp::date)
+       CASE WHEN row_number() OVER (PARTITION BY s.id ORDER BY s."dataInicio"::timestamp DESC) = 1 THEN NULL
+            ELSE GREATEST(NULLIF(s."dataFim", '')::timestamp::date, s."dataInicio"::timestamp::date)
+       END
   FROM stg s
   JOIN core.deputado d    ON d.id_camara = s.id::integer
   JOIN core.legislatura l ON l.id = s."idLegislatura"::smallint

@@ -60,5 +60,9 @@ public final class DeputadosResponse {
 
     public record ParComparado(int deputadoA, int deputadoB, Double concordancia, int votacoesEmComum) {}
 
-    public record ComparacaoDeputados(int legislatura, List<Perfil> deputados, List<ParComparado> concordancia) {}
+    public record ComparacaoDeputados(int legislatura, List<Perfil> deputados, List<ParComparado> concordancia,
+                                      Integer ano, List<GastosComparados> gastos) {}
+
+    /** Gastos de um deputado comparado no ano, por categoria. */
+    public record GastosComparados(int deputadoId, List<GastosDeputadoResponse.Categoria> porCategoria) {}
 }

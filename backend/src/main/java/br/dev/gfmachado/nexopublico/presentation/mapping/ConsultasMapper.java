@@ -2,7 +2,9 @@ package br.dev.gfmachado.nexopublico.presentation.mapping;
 
 import br.dev.gfmachado.nexopublico.application.dto.consulta.VotacaoAnalisadaDTO;
 import br.dev.gfmachado.nexopublico.core.model.GastoCategoria;
+import br.dev.gfmachado.nexopublico.core.model.Visitas;
 import br.dev.gfmachado.nexopublico.core.model.consulta.AnalisesConsulta;
+import br.dev.gfmachado.nexopublico.core.rule.DeteccaoOutliers;
 import br.dev.gfmachado.nexopublico.core.model.consulta.FrentesConsulta;
 import br.dev.gfmachado.nexopublico.core.model.consulta.GastosConsulta;
 import br.dev.gfmachado.nexopublico.core.model.consulta.OrgaosConsulta;
@@ -21,6 +23,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversoes.diasDesde;
 import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversoes.indicador;
@@ -244,14 +247,107 @@ public final class ConsultasMapper {
 
     public static ConsultasResponse.MapaProximidade mapa(AnalisesConsulta.MapaProximidade m) {
         return new ConsultasResponse.MapaProximidade(m.legislatura(), m.votacoes(), m.deputados(),
-                m.varianciaExplicada(),
+                m.varianciaExplicada(), m.varianciaX(), m.varianciaY(),
                 m.pontos().stream().map(p -> new ConsultasResponse.Ponto(
-                        new Comum.DeputadoRef(p.id(), p.nome(), p.partido(), p.uf()), p.x(), p.y(), p.votacoes())).toList());
+                        new Comum.DeputadoRef(p.id(), p.nome(), p.partido(), p.uf()), p.x(), p.y(), p.votacoes(),
+                        Arrays.stream(p.grupos()).boxed().toList())).toList(),
+                m.agrupamentos().stream().map(a -> new ConsultasResponse.Agrupamento(a.k(), a.silhueta(),
+                        a.grupos().stream().map(g -> new ConsultasResponse.Grupo(g.indice(), g.deputados(),
+                                new Comum.DeputadoRef(g.medoideId(), g.medoideNome(), null, null),
+                                Arrays.stream(g.concordancia()).mapToObj(ConsultasMapper::semNaN).toList())).toList()))
+                        .toList(),
+                m.silhuetas().stream().map(s -> new ConsultasResponse.Silhueta(s.k(), s.valor())).toList(),
+                m.kSugerido(),
+                m.partidos().stream().map(p -> new ConsultasResponse.ConcordanciaPartido(p.partido(), p.deputados(),
+                        semNaN(p.concordanciaInterna()))).toList());
+    }
+
+    /** JSON não tem NaN: concordância sem pares para medir vira null. */
+    private static Double semNaN(double v) {
+        return Double.isNaN(v) ? null : v;
+    }
+
+    public static ConsultasResponse.Visitas visitas(Visitas v) {
+        return new ConsultasResponse.Visitas(periodo(v.hoje()), periodo(v.semana()), periodo(v.mes()), periodo(v.ano()),
+                periodo(v.total()), v.desde());
+    }
+
+    private static ConsultasResponse.PeriodoVisitas periodo(Visitas.Periodo p) {
+        return new ConsultasResponse.PeriodoVisitas(p.inicio(), p.visitas(), p.paginas());
+    }
+
+    public static ConsultasResponse.SituacaoFonte fonte(ReferenciasConsulta.SituacaoFonte f) {
+        return new ConsultasResponse.SituacaoFonte(alvo(f.api()), alvo(f.arquivos()), f.dadosAtualizadosEm(),
+                f.recusas().stream().map(ConsultasMapper::pendencia).toList(),
+                f.avisos().stream().map(ConsultasMapper::pendencia).toList());
+    }
+
+    private static ConsultasResponse.EstadoAlvo alvo(ReferenciasConsulta.EstadoAlvo a) {
+        return new ConsultasResponse.EstadoAlvo(a.estado(), a.desde(), a.verificadoEm(), a.latenciaMs(), a.detalhe(),
+                a.respondeuEm(), a.publicadoEm());
+    }
+
+    private static ConsultasResponse.Pendencia pendencia(ReferenciasConsulta.Pendencia p) {
+        return new ConsultasResponse.Pendencia(p.recurso(), p.referencia(), p.quando(), p.motivo(), p.mensagem(),
+                p.ultimaBoaEm());
+    }
+
+    /** Parâmetros aceitos por método: listas fixas, para o cache do laboratório não crescer sem limite. */
+    static final Map<DeteccaoOutliers.Metodo, List<Double>> PARAMETROS_OUTLIERS = Map.of(
+            DeteccaoOutliers.Metodo.MAD, List.of(2.5, 3.0, 3.5, 5.0),
+            DeteccaoOutliers.Metodo.IQR, List.of(1.5, 3.0),
+            DeteccaoOutliers.Metodo.PERCENTIL, List.of(95.0, 99.0, 99.5, 99.9));
+    private static final Map<DeteccaoOutliers.Metodo, Double> PARAMETRO_PADRAO = Map.of(
+            DeteccaoOutliers.Metodo.MAD, 3.5, DeteccaoOutliers.Metodo.IQR, 1.5, DeteccaoOutliers.Metodo.PERCENTIL, 99.0);
+
+    public static DeteccaoOutliers.Criterio criterio(String metodo, Double parametro, String escala) {
+        DeteccaoOutliers.Metodo m = enumOuErro(DeteccaoOutliers.Metodo.class, "metodo", metodo);
+        DeteccaoOutliers.Escala e = enumOuErro(DeteccaoOutliers.Escala.class, "escala", escala);
+        double p = parametro != null ? parametro : PARAMETRO_PADRAO.get(m);
+        if (!PARAMETROS_OUTLIERS.get(m).contains(p)) {
+            throw new ParametroInvalidoException("parametro", "para " + m + ", use um de " + PARAMETROS_OUTLIERS.get(m));
+        }
+        return new DeteccaoOutliers.Criterio(m, p, e);
+    }
+
+    private static <E extends Enum<E>> E enumOuErro(Class<E> tipo, String campo, String valor) {
+        try {
+            return Enum.valueOf(tipo, valor.toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new ParametroInvalidoException(campo, "use um de " + Arrays.toString(tipo.getEnumConstants()));
+        }
+    }
+
+    public static ConsultasResponse.LaboratorioOutliers outliers(AnalisesConsulta.LaboratorioOutliers l) {
+        return new ConsultasResponse.LaboratorioOutliers(l.ano(),
+                new ConsultasResponse.CriterioOutliers(l.criterio().metodo().name(), l.criterio().parametro(),
+                        l.criterio().escala().name()),
+                l.categoria(), l.lancamentos(), l.avaliados(), l.acima(), reais(l.valorAcima()),
+                l.categorias().stream().map(c -> {
+                    DeteccaoOutliers.Resumo r = c.resumo();
+                    return new ConsultasResponse.CategoriaOutliers(c.id(), c.nome(), r.quantidade(), reais(r.minimo()),
+                            reais(r.q1()), reais(r.mediana()), reais(r.q3()), reais(r.maximo()), reais(r.mad()),
+                            reais(r.limite()), r.acima(), reais(r.valorAcima()),
+                            r.observacao() == null ? null : r.observacao().name());
+                }).toList(),
+                l.histograma().stream().map(f -> new ConsultasResponse.FaixaHistograma(reais(f.inicio()), reais(f.fim()),
+                        f.total(), f.acima())).toList());
+    }
+
+    public static ConsultasResponse.LancamentoIncomum lancamentoIncomum(GastosConsulta.LancamentoIncomum l) {
+        return new ConsultasResponse.LancamentoIncomum(new Comum.DeputadoRef(l.deputadoId(), l.deputado(), l.partido(), l.uf()),
+                l.categoriaId(), l.categoria(), l.fornecedorId(), l.fornecedor(), l.cnpjCpf(), l.data(), l.numDocumento(),
+                reais(l.valor()), reais(l.limite()), reais(l.mediana()), razao(l.valor(), l.limite()),
+                razao(l.valor(), l.mediana()), l.urlDocumento());
+    }
+
+    private static double razao(long valor, long base) {
+        return base <= 0 ? 0 : Math.round(valor * 100.0 / base) / 100.0;
     }
 
     public static ConsultasResponse.Sobreposicao sobreposicao(AnalisesConsulta.Sobreposicao s) {
         return new ConsultasResponse.Sobreposicao(new Comum.FrenteRef(s.a().id(), s.a().titulo()),
-                new Comum.FrenteRef(s.b().id(), s.b().titulo()), s.jaccard(), s.emComum());
+                new Comum.FrenteRef(s.b().id(), s.b().titulo()), s.jaccard(), s.emComum(), s.membrosA(), s.membrosB());
     }
 
     public static ConsultasResponse.Gargalo gargalo(AnalisesConsulta.Gargalo g) {

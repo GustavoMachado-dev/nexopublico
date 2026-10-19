@@ -1,5 +1,7 @@
 package br.dev.gfmachado.nexopublico.infrastructure.camara.arquivo;
 
+import br.dev.gfmachado.nexopublico.core.rule.ValidacaoCarga;
+
 import org.springframework.stereotype.Component;
 
 import java.io.BufferedReader;
@@ -13,6 +15,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.NoSuchElementException;
 import java.util.Spliterator;
 import java.util.Spliterators;
@@ -63,6 +66,8 @@ public class ArquivoCotaClient {
             if (cabecalho == null) throw new IllegalStateException("CSV vazio em " + zip);
             Map<String, Integer> coluna = new HashMap<>();
             for (int i = 0; i < cabecalho.size(); i++) coluna.put(cabecalho.get(i), i);
+            // Antes da primeira linha: com coluna faltando, a carga é recusada sem tocar no banco.
+            ValidacaoCarga.verificarFormato(COLUNAS, cabecalho, Optional.empty());
 
             Iterator<CotaArquivoRaw> linhas = new Iterator<>() {
                 List<String> atual = csv.proximoRegistro();
@@ -114,6 +119,11 @@ public class ArquivoCotaClient {
                 campo(r, coluna, "numParcela"),
                 campo(r, coluna, "urlDocumento"));
     }
+
+    /** Colunas do arquivo da cota que a carga usa (as de {@link #paraRaw}). */
+    static final List<String> COLUNAS = List.of("ideCadastro", "txNomeParlamentar", "sgUF", "sgPartido", "txtDescricao",
+            "txtFornecedor", "txtCNPJCPF", "datEmissao", "txtNumero", "vlrDocumento", "vlrGlosa", "vlrLiquido", "numMes",
+            "numAno", "numParcela", "urlDocumento");
 
     private static String campo(List<String> registro, Map<String, Integer> coluna, String nome) {
         Integer i = coluna.get(nome);

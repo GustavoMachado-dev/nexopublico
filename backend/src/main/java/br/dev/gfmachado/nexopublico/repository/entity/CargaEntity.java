@@ -6,9 +6,12 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 @Entity
 @Table(schema = "controle", name = "carga")
@@ -33,9 +36,17 @@ public class CargaEntity {
     @Column(name = "linhas_lidas") private Integer linhasLidas;
     @Column(name = "linhas_gravadas") private Integer linhasGravadas;
     private String erro;
+    /** FORMATO ou SANIDADE quando o status é RECUSADA. */
+    private String motivo;
+    @JdbcTypeCode(SqlTypes.ARRAY) private List<String> colunas;
+    private String aviso;
 
     public Integer getId() { return id; }
     public byte[] getHashConteudo() { return hashConteudo; }
+    public Short getVersaoMapeamento() { return versaoMapeamento; }
+    public Integer getLinhasLidas() { return linhasLidas; }
+    public Integer getLinhasGravadas() { return linhasGravadas; }
+    public List<String> getColunas() { return colunas; }
 
     public void setFonte(String fonte) { this.fonte = fonte; }
     public void setRecurso(String recurso) { this.recurso = recurso; }
@@ -52,4 +63,7 @@ public class CargaEntity {
     public void setLinhasLidas(Integer linhasLidas) { this.linhasLidas = linhasLidas; }
     public void setLinhasGravadas(Integer linhasGravadas) { this.linhasGravadas = linhasGravadas; }
     public void setErro(String erro) { this.erro = erro; }
+    public void setMotivo(String motivo) { this.motivo = motivo; }
+    public void setColunas(List<String> colunas) { this.colunas = colunas; }
+    public void setAviso(String aviso) { this.aviso = aviso; }
 }

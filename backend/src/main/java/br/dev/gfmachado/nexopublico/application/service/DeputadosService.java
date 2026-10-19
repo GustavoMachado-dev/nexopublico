@@ -85,7 +85,7 @@ public class DeputadosService {
         return semelhantes.executar(new BuscarSemelhantesUsecase.Pedido(id, legislatura, limite, maisDiferentes));
     }
 
-    public ComparacaoDeputadosDTO comparar(List<Integer> ids, int legislatura) {
-        return comparar.executar(new CompararDeputadosUsecase.Pedido(ids, legislatura));
+    public ComparacaoDeputadosDTO comparar(List<Integer> ids, int legislatura, Integer ano) {
+        return comparar.executar(new CompararDeputadosUsecase.Pedido(ids, legislatura, ano));
     }
 }

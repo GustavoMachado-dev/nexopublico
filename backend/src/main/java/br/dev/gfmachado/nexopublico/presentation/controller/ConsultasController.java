@@ -1,18 +1,22 @@
 package br.dev.gfmachado.nexopublico.presentation.controller;
 
 import br.dev.gfmachado.nexopublico.application.service.AnalisesService;
+import br.dev.gfmachado.nexopublico.application.service.FonteService;
 import br.dev.gfmachado.nexopublico.application.service.FrentesService;
 import br.dev.gfmachado.nexopublico.application.service.GastosService;
 import br.dev.gfmachado.nexopublico.application.service.OrgaosService;
 import br.dev.gfmachado.nexopublico.application.service.PartidosService;
 import br.dev.gfmachado.nexopublico.application.service.ProposicoesService;
 import br.dev.gfmachado.nexopublico.application.service.ReferenciasService;
+import br.dev.gfmachado.nexopublico.application.service.VisitasService;
 import br.dev.gfmachado.nexopublico.application.service.VotacoesService;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.analises.ListarLancamentosIncomunsUsecase;
 import br.dev.gfmachado.nexopublico.core.model.consulta.GastosConsulta;
 import br.dev.gfmachado.nexopublico.presentation.api.ConsultasApi;
 import br.dev.gfmachado.nexopublico.presentation.mapping.ConsultasMapper;
 import br.dev.gfmachado.nexopublico.presentation.mapping.Conversoes;
 import br.dev.gfmachado.nexopublico.presentation.mapping.Datas;
+import br.dev.gfmachado.nexopublico.presentation.mapping.Paginacao;
 import br.dev.gfmachado.nexopublico.presentation.request.ConsultasRequest;
 import br.dev.gfmachado.nexopublico.presentation.response.ConsultasResponse;
 import br.dev.gfmachado.nexopublico.presentation.response.PaginaResponse;
@@ -183,6 +187,23 @@ public final class ConsultasController {
         }
 
         @Override
+        public ConsultasResponse.LaboratorioOutliers outliers(Integer ano, Integer categoria, String metodo, Double parametro,
+                                                              String escala) {
+            return ConsultasMapper.outliers(service.outliers(ano != null ? ano : Datas.anoAtual(), categoria,
+                    ConsultasMapper.criterio(metodo, parametro, escala)));
+        }
+
+        @Override
+        public PaginaResponse<ConsultasResponse.LancamentoIncomum> lancamentosIncomuns(
+                Integer ano, Integer categoria, String metodo, Double parametro, String escala, String ordem,
+                Integer pagina, Integer itens) {
+            return Conversoes.pagina(service.lancamentosIncomuns(new ListarLancamentosIncomunsUsecase.Pedido(
+                            ano != null ? ano : Datas.anoAtual(), categoria, ConsultasMapper.criterio(metodo, parametro, escala),
+                            ordem, Paginacao.pagina(pagina), Paginacao.itens(itens))),
+                    ConsultasMapper::lancamentoIncomum);
+        }
+
+        @Override
         public List<ConsultasResponse.Gargalo> gargalos(Integer ano, List<String> tipo, int minimoPassagens) {
             return service.gargalos(ano != null ? ano : Datas.anoAtual(), tipo == null ? List.of() : tipo,
                     minimoPassagens).stream().map(ConsultasMapper::gargalo).toList();
@@ -192,9 +213,13 @@ public final class ConsultasController {
     @RestController
     public static class Referencias implements ConsultasApi.Referencias {
         private final ReferenciasService service;
+        private final FonteService fonte;
+        private final VisitasService visitas;
 
-        public Referencias(ReferenciasService service) {
+        public Referencias(ReferenciasService service, FonteService fonte, VisitasService visitas) {
             this.service = service;
+            this.fonte = fonte;
+            this.visitas = visitas;
         }
 
         @Override
@@ -211,6 +236,16 @@ public final class ConsultasController {
         @Override
         public ConsultasResponse.SituacaoDados situacaoDados() {
             return ConsultasMapper.situacao(service.situacaoDados());
+        }
+
+        @Override
+        public ConsultasResponse.SituacaoFonte situacaoFonte() {
+            return ConsultasMapper.fonte(fonte.situacao());
+        }
+
+        @Override
+        public ConsultasResponse.Visitas visitas() {
+            return ConsultasMapper.visitas(visitas.consultar(Datas.hoje()));
         }
     }
 }

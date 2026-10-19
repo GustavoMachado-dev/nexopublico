@@ -121,14 +121,66 @@ public final class ConsultasResponse {
 
     // ---------------------------------------------------------------- análises
 
-    public record Ponto(Comum.DeputadoRef deputado, double x, double y, int votacoes) {}
+    /** @param grupos Grupo do deputado em cada agrupamento, na ordem de {@code agrupamentos}. */
+    public record Ponto(Comum.DeputadoRef deputado, double x, double y, int votacoes, List<Integer> grupos) {}
 
-    /** @param varianciaExplicada Quanto das diferenças de voto o plano consegue mostrar (0 a 1). */
+    /**
+     * @param varianciaExplicada Quanto das diferenças de voto o plano consegue mostrar (0 a 1).
+     * @param varianciaX         Parte dela mostrada pelo eixo x; {@code varianciaY}, pelo eixo y.
+     * @param silhuetas          Silhueta média de cada número de grupos testado (−1 a 1).
+     * @param kSugerido          Número de grupos com maior silhueta entre os agrupamentos devolvidos.
+     */
     public record MapaProximidade(int legislatura, int votacoes, int deputados, double varianciaExplicada,
-                                  List<Ponto> pontos) {}
+                                  double varianciaX, double varianciaY, List<Ponto> pontos,
+                                  List<Agrupamento> agrupamentos, List<Silhueta> silhuetas, int kSugerido,
+                                  List<ConcordanciaPartido> partidos) {}
 
-    /** @param jaccard Membros em comum ÷ membros das duas frentes juntas (0 a 1). */
-    public record Sobreposicao(Comum.FrenteRef frenteA, Comum.FrenteRef frenteB, double jaccard, int membrosEmComum) {}
+    public record Agrupamento(int k, double silhueta, List<Grupo> grupos) {}
+
+    /**
+     * @param concordancia Concordância média dos membros deste grupo com os de cada grupo, na ordem dos grupos;
+     *                     a posição do próprio grupo é a concordância interna (null se não houver pares).
+     */
+    public record Grupo(int indice, int deputados, Comum.DeputadoRef medoide, List<Double> concordancia) {}
+
+    public record Silhueta(int k, double valor) {}
+
+    public record ConcordanciaPartido(String partido, int deputados, Double concordanciaInterna) {}
+
+    /**
+     * @param jaccard  Membros em comum ÷ membros das duas frentes juntas (0 a 1).
+     * @param membrosA Tamanho da frente A; {@code membrosB}, da frente B.
+     */
+    public record Sobreposicao(Comum.FrenteRef frenteA, Comum.FrenteRef frenteB, double jaccard, int membrosEmComum,
+                               int membrosA, int membrosB) {}
+
+    /**
+     * Laboratório de outliers da cota.
+     *
+     * @param avaliados  Lançamentos das categorias com amostra suficiente (30 ou mais).
+     * @param histograma Faixas em escala logarítmica da categoria escolhida; vazio sem categoria.
+     */
+    public record LaboratorioOutliers(int ano, CriterioOutliers criterio, Integer categoria, int lancamentos, int avaliados,
+                                      int acima, BigDecimal valorAcima, List<CategoriaOutliers> categorias,
+                                      List<FaixaHistograma> histograma) {}
+
+    public record CriterioOutliers(String metodo, double parametro, String escala) {}
+
+    /**
+     * @param limite     Valor a partir do qual (exclusive) o lançamento é incomum na categoria; null se não avaliada.
+     * @param observacao AMOSTRA_PEQUENA (menos de 30 lançamentos, não avaliada) ou MAD_ZERO_USOU_P90.
+     */
+    public record CategoriaOutliers(int id, String nome, int lancamentos, BigDecimal minimo, BigDecimal q1,
+                                    BigDecimal mediana, BigDecimal q3, BigDecimal maximo, BigDecimal mad,
+                                    BigDecimal limite, int acima, BigDecimal valorAcima, String observacao) {}
+
+    public record FaixaHistograma(BigDecimal inicio, BigDecimal fim, int total, int acima) {}
+
+    /** @param vezesLimite Valor ÷ limite da categoria; {@code vezesMediana}, valor ÷ mediana. */
+    public record LancamentoIncomum(Comum.DeputadoRef deputado, int categoriaId, String categoria, Integer fornecedorId,
+                                    String fornecedor, String cnpjCpf, LocalDate data, String numDocumento,
+                                    BigDecimal valor, BigDecimal limite, BigDecimal mediana, double vezesLimite,
+                                    double vezesMediana, String urlDocumento) {}
 
     public record Gargalo(Comum.OrgaoRef orgao, int passagens, double medianaDias, double p90Dias, int paradasAgora) {}
 
@@ -150,6 +202,37 @@ public final class ConsultasResponse {
     public record Totais(long deputados, long proposicoes, long votacoes, long votos, long despesas, long eventos) {}
 
     public record SituacaoDados(List<UltimaCarga> cargas, Totais totais) {}
+
+    /**
+     * @param visitas Navegadores distintos por dia; num período maior, a soma dos dias.
+     * @param paginas Páginas servidas pelo servidor do site.
+     */
+    public record PeriodoVisitas(LocalDate inicio, long visitas, long paginas) {}
+
+    /** @param desde Primeiro dia com contagem. */
+    public record Visitas(PeriodoVisitas hoje, PeriodoVisitas semana, PeriodoVisitas mes, PeriodoVisitas ano,
+                          PeriodoVisitas total, LocalDate desde) {}
+
+    /**
+     * @param dadosAtualizadosEm Última carga concluída: até quando vão os dados exibidos.
+     * @param recusas            Arquivos cuja última carga foi recusada; os dados deles param em {@code ultimaBoaEm}.
+     * @param avisos             Arquivos cuja última carga registrou mudança de cabeçalho, sem impedir a carga.
+     */
+    public record SituacaoFonte(EstadoAlvo api, EstadoAlvo arquivos, OffsetDateTime dadosAtualizadosEm,
+                                List<Pendencia> recusas, List<Pendencia> avisos) {}
+
+    /**
+     * @param estado      ONLINE, LENTA, INSTAVEL, FORA ou SEM_DADOS (nenhuma verificação recente).
+     * @param desde       Início da situação atual.
+     * @param respondeuEm Última resposta no formato esperado.
+     * @param publicadoEm Quando a Câmara publicou os arquivos em massa pela última vez (só em {@code arquivos}).
+     */
+    public record EstadoAlvo(String estado, OffsetDateTime desde, OffsetDateTime verificadoEm, Integer latenciaMs,
+                             String detalhe, OffsetDateTime respondeuEm, OffsetDateTime publicadoEm) {}
+
+    /** @param motivo FORMATO ou SANIDADE nas recusas; null nos avisos. */
+    public record Pendencia(String recurso, Integer ano, OffsetDateTime quando, String motivo, String mensagem,
+                            OffsetDateTime ultimaBoaEm) {}
 
     public record Carga(int id, String fonte, String recurso, String origem, String status, OffsetDateTime iniciadaEm,
                         OffsetDateTime concluidaEm, Integer linhasLidas, Integer linhasGravadas, String erro) {}

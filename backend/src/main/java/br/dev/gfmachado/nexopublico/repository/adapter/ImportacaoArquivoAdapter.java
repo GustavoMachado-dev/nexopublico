@@ -2,6 +2,7 @@ package br.dev.gfmachado.nexopublico.repository.adapter;
 
 import br.dev.gfmachado.nexopublico.core.model.ResultadoImportacao;
 import br.dev.gfmachado.nexopublico.core.port.ImportacaoArquivoPorta;
+import br.dev.gfmachado.nexopublico.core.rule.ValidacaoCarga;
 import org.postgresql.PGConnection;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -20,8 +21,14 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * ELT dos arquivos em massa:
@@ -29,6 +36,10 @@ import java.util.concurrent.ConcurrentHashMap;
  *      (os nomes são os do arquivo, entre aspas: "deputado_.id", "localCamara.nome"...);
  *   2. COPY do restante do arquivo direto para "stg", sem conversão em Java;
  *   3. executa o script resources/carga/{recurso}.sql, que converte e grava em conjunto.
+ *
+ * Antes do COPY, o cabeçalho é validado contra as colunas que o script usa (as referências {@code s."coluna"}
+ * e {@code s.coluna} à área temporária, cujo alias é sempre "s"): a lista sai do próprio script, então não
+ * fica desatualizada. Depois do script e antes do commit, os limites de sanidade de {@link ValidacaoCarga}.
  *
  * Formato do script: comandos separados por linhas "-- @@". O comando precedido por "-- @@ gravadas"
  * fornece a contagem de linhas gravadas. Parâmetros nomeados: :carga e os informados pelo caso de uso.
@@ -45,6 +56,9 @@ public class ImportacaoArquivoAdapter implements ImportacaoArquivoPorta {
     private final DataSource dataSource;
     private final Map<String, List<Comando>> scripts = new ConcurrentHashMap<>();
 
+    /** Referência a uma coluna da área temporária no script: s."nome" ou s.nome. */
+    private static final Pattern COLUNA_STG = Pattern.compile("\\bs\\.(?:\"([^\"]+)\"|([A-Za-z_][A-Za-z0-9_]*))");
+
     public ImportacaoArquivoAdapter(JdbcClient jdbc, DataSource dataSource) {
         this.jdbc = jdbc;
         this.dataSource = dataSource;
@@ -52,11 +66,13 @@ public class ImportacaoArquivoAdapter implements ImportacaoArquivoPorta {
 
     @Override
     @Transactional(timeout = 1800)
-    public ResultadoImportacao importar(String recurso, InputStream csv, Map<String, Object> parametros, int cargaId) {
+    public ResultadoImportacao importar(String recurso, InputStream csv, Map<String, Object> parametros, int cargaId,
+                                        Optional<ValidacaoCarga.Anterior> anterior) {
         List<Comando> comandos = scripts.computeIfAbsent(recurso, ImportacaoArquivoAdapter::carregarScript);
         BufferedReader reader = new BufferedReader(new InputStreamReader(csv, StandardCharsets.UTF_8), 1 << 16);
 
         List<String> colunas = lerCabecalho(reader);
+        String aviso = ValidacaoCarga.verificarFormato(colunasUsadas(comandos), colunas, anterior).orElse(null);
         jdbc.sql("CREATE TEMP TABLE stg (" + String.join(", ", colunas.stream().map(c -> identificador(c) + " text").toList())
                 + ") ON COMMIT DROP").update();
         copiar(reader);
@@ -69,7 +85,24 @@ public class ImportacaoArquivoAdapter implements ImportacaoArquivoPorta {
             int n = jdbc.sql(c.sql()).params(p).update();
             if (c.contaGravadas()) gravadas += n;
         }
-        return new ResultadoImportacao(lidas, gravadas);
+        // Dentro da transação: se recusar, nada do arquivo vale.
+        ValidacaoCarga.verificarSanidade(lidas, gravadas, anterior);
+        return new ResultadoImportacao(lidas, gravadas, colunas, aviso);
+    }
+
+    /** Colunas que o script do recurso exige no arquivo. */
+    static Set<String> colunasExigidas(String recurso) {
+        return colunasUsadas(carregarScript(recurso));
+    }
+
+    /** Colunas da área temporária que o script usa; sem aspas, o Postgres lê o nome em minúsculas. */
+    private static Set<String> colunasUsadas(List<Comando> comandos) {
+        Set<String> colunas = new TreeSet<>();
+        for (Comando c : comandos) {
+            Matcher m = COLUNA_STG.matcher(c.sql());
+            while (m.find()) colunas.add(m.group(1) != null ? m.group(1) : m.group(2).toLowerCase(Locale.ROOT));
+        }
+        return colunas;
     }
 
     private void copiar(BufferedReader reader) {
