@@ -4,6 +4,7 @@ import br.dev.gfmachado.nexopublico.IntegracaoTest;
 import org.junit.jupiter.api.Test;
 
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -43,7 +44,12 @@ class SegurancaIntegracaoTest extends IntegracaoTest {
                 .andExpect(jsonPath("$.info.title").value("NexoPúblico API"))
                 // Os records de parâmetros (@ParameterObject) aparecem como query params separados.
                 .andExpect(jsonPath("$.paths['/api/deputados'].get.parameters[*].name").value(hasItem("partido")))
-                .andExpect(jsonPath("$.paths['/admin/cargas'].get.security[0].admin").exists());
+                // Só o que um visitante pode usar: sem /admin, sem /interno e sem o atributo interno do cliente.
+                .andExpect(jsonPath("$.paths['/admin/cargas']").doesNotExist())
+                .andExpect(jsonPath("$.paths['/admin/cargas/cadastros']").doesNotExist())
+                .andExpect(jsonPath("$.paths['/interno/visitas']").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/proposicoes/{id}'].get.parameters[*].name").value(not(hasItem("cliente"))))
+                .andExpect(jsonPath("$.components.securitySchemes").doesNotExist());
         mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
     }
 
