@@ -24,7 +24,8 @@ public class ProposicoesService {
         return listar.executar(filtro);
     }
 
-    public ProposicoesConsulta.Detalhe detalhe(int id) {
-        return detalhe.executar(new BuscarProposicaoUsecase.Pedido(id));
+    /** @param cliente Chave do IP de quem pediu, para o limite de pedidos à Câmara; null se desconhecido. */
+    public ProposicoesConsulta.Detalhe detalhe(int id, String cliente) {
+        return detalhe.executar(new BuscarProposicaoUsecase.Pedido(id, cliente));
     }
 }

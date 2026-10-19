@@ -2,6 +2,7 @@ package br.dev.gfmachado.nexopublico.presentation.validation;
 
 import br.dev.gfmachado.nexopublico.application.service.SincronizacaoService.CargaEmAndamentoException;
 import br.dev.gfmachado.nexopublico.core.exception.DadoEmCargaException;
+import br.dev.gfmachado.nexopublico.core.exception.LimiteExcedidoException;
 import br.dev.gfmachado.nexopublico.core.exception.RecursoNaoEncontradoException;
 import br.dev.gfmachado.nexopublico.core.exception.ServicoOcupadoException;
 import org.slf4j.Logger;
@@ -118,12 +119,22 @@ public class TratamentoErros extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header("Retry-After", "10").body(p);
     }
 
-    /** 503: as vagas para consultas pesadas estão ocupadas (ver ConsultasPesadas). */
+    /** 503: vagas para consultas pesadas ou fila de pedidos à Câmara cheias. */
     @ExceptionHandler(ServicoOcupadoException.class)
     ResponseEntity<ProblemDetail> ocupado(ServicoOcupadoException e) {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
         p.setTitle("Servidor ocupado");
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header("Retry-After", "5").body(p);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header("Retry-After", String.valueOf(e.segundos())).body(p);
+    }
+
+    /** 429: limite próprio do cliente num caso de uso (ex.: pedidos à Câmara por hora). */
+    @ExceptionHandler(LimiteExcedidoException.class)
+    ResponseEntity<ProblemDetail> limiteExcedido(LimiteExcedidoException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
+        p.setTitle("Limite atingido");
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(e.segundos())).body(p);
     }
 
     @ExceptionHandler(RuntimeException.class)

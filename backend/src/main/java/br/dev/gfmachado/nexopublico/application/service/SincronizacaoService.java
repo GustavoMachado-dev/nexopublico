@@ -4,11 +4,13 @@ import br.dev.gfmachado.nexopublico.application.dto.ResultadoCargaDTO;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.CarregarAnoUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.CarregarCadastrosUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.CarregarDespesasAnoUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.LimparFilaSobDemandaUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.ProcessarFilaSobDemandaUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.RecalcularResumosAnoUsecase;
 import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
@@ -21,18 +23,24 @@ import java.util.function.Supplier;
 @Service
 public class SincronizacaoService {
 
+    /** Caches que leem proposições, tramitações ou o registro das cargas: os afetados pela fila sob demanda. */
+    static final List<String> CACHES_DA_FILA = List.of("gargalos", "situacao-dados");
+
     private final CarregarCadastrosUsecase cadastros;
     private final CarregarAnoUsecase ano;
     private final CarregarDespesasAnoUsecase despesas;
     private final RecalcularResumosAnoUsecase resumos;
     private final ProcessarFilaSobDemandaUsecase fila;
+    private final LimparFilaSobDemandaUsecase limparFila;
     private final CacheManager caches;
     private final ReentrantLock emCarga = new ReentrantLock();
 
     public SincronizacaoService(CarregarCadastrosUsecase cadastros, CarregarAnoUsecase ano,
                                 CarregarDespesasAnoUsecase despesas, RecalcularResumosAnoUsecase resumos,
-                                ProcessarFilaSobDemandaUsecase fila, CacheManager caches) {
+                                ProcessarFilaSobDemandaUsecase fila, LimparFilaSobDemandaUsecase limparFila,
+                                CacheManager caches) {
         this.fila = fila;
+        this.limparFila = limparFila;
         this.cadastros = cadastros;
         this.ano = ano;
         this.despesas = despesas;
@@ -60,12 +68,18 @@ public class SincronizacaoService {
 
     /**
      * Processa um lote da fila sob demanda. Não usa a trava das cargas em massa: grava itens avulsos, que
-     * não disputam com elas. Limpa os caches só se algo foi gravado.
+     * não disputam com elas. Se algo foi gravado, limpa só os caches que leem o que a carga sob demanda grava
+     * (proposição, autores, temas, tramitação e o registro da carga): os demais continuam válidos.
      */
     public int processarFila(int limite) {
         int concluidos = fila.executar(limite);
-        if (concluidos > 0) limparCaches();
+        if (concluidos > 0) limparCaches(CACHES_DA_FILA);
         return concluidos;
+    }
+
+    /** Apaga os pedidos da fila resolvidos há mais de {@code dias}. */
+    public int limparFila(int dias) {
+        return limparFila.executar(dias);
     }
 
     public boolean emAndamento() {
@@ -83,7 +97,11 @@ public class SincronizacaoService {
     }
 
     private void limparCaches() {
-        caches.getCacheNames().forEach(nome -> {
+        limparCaches(caches.getCacheNames());
+    }
+
+    private void limparCaches(Collection<String> nomes) {
+        nomes.forEach(nome -> {
             var cache = caches.getCache(nome);
             if (cache != null) cache.clear();
         });

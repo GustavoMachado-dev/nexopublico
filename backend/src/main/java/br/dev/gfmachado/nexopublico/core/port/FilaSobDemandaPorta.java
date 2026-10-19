@@ -9,12 +9,15 @@ public interface FilaSobDemandaPorta {
         ENFILEIRADO,
         JA_NA_FILA,
         /** Falhou nas últimas 24 h (ex.: não existe na Câmara); não é enfileirado de novo. */
-        FALHOU_RECENTEMENTE
+        FALHOU_RECENTEMENTE,
+        /** Já há {@code maximoPendentes} pedidos esperando; não é enfileirado. */
+        FILA_CHEIA
     }
 
     record Pedido(long id, String recurso, String idExterno, int tentativas) {}
 
-    Solicitacao solicitar(String recurso, String idExterno);
+    /** Enfileira o pedido, se não estiver na fila e houver menos de {@code maximoPendentes} esperando. */
+    Solicitacao solicitar(String recurso, String idExterno, int maximoPendentes);
 
     /** Reserva até {@code limite} pedidos pendentes (marcando-os como PROCESSANDO), sem disputar com outra instância. */
     List<Pedido> reservar(int limite);
@@ -22,4 +25,7 @@ public interface FilaSobDemandaPorta {
     void concluir(long pedidoId, int cargaId);
 
     void falhar(long pedidoId, String erro);
+
+    /** Apaga os pedidos concluídos ou que falharam há mais de {@code dias}; devolve quantos. */
+    int apagarResolvidos(int dias);
 }
