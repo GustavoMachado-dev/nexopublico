@@ -3,6 +3,7 @@ package br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao;
 import br.dev.gfmachado.nexopublico.application.dto.ResultadoCargaDTO;
 import br.dev.gfmachado.nexopublico.application.mapping.CotaRawMapper;
 import br.dev.gfmachado.nexopublico.application.usecases.contracts.Usecase;
+import br.dev.gfmachado.nexopublico.core.exception.CargaRecusadaException;
 import br.dev.gfmachado.nexopublico.core.model.EstatisticaCategoria;
 import br.dev.gfmachado.nexopublico.core.model.LancamentoCota;
 import br.dev.gfmachado.nexopublico.core.model.NovaCarga;
@@ -10,6 +11,7 @@ import br.dev.gfmachado.nexopublico.core.port.CargaPorta;
 import br.dev.gfmachado.nexopublico.core.port.DespesaPorta;
 import br.dev.gfmachado.nexopublico.core.port.ResumoGastosPorta;
 import br.dev.gfmachado.nexopublico.core.rule.AvaliacaoGasto;
+import br.dev.gfmachado.nexopublico.core.rule.ValidacaoCarga;
 import br.dev.gfmachado.nexopublico.infrastructure.camara.arquivo.ArquivoCotaClient;
 import br.dev.gfmachado.nexopublico.infrastructure.camara.arquivo.ArquivosCamaraClient;
 import br.dev.gfmachado.nexopublico.infrastructure.camara.arquivo.ArquivoBaixado;
@@ -72,8 +74,8 @@ public class CarregarDespesasAnoUsecase implements Usecase<Integer, ResultadoCar
             log.warn("Despesas de {}: arquivo indisponível ({})", ano, e.getMessage());
             return ResultadoCargaDTO.indisponivel(RECURSO, ano, Duration.between(inicio, Instant.now()));
         }
-        Optional<byte[]> hashAnterior = cargas.hashUltimaConcluida(RECURSO, baixado.url());
-        if (hashAnterior.isPresent() && Arrays.equals(hashAnterior.get(), baixado.sha256())) {
+        Optional<CargaPorta.UltimaCarga> anterior = cargas.ultimaConcluida(RECURSO, baixado.url());
+        if (anterior.isPresent() && Arrays.equals(anterior.get().hash(), baixado.sha256())) {
             log.info("Despesas de {}: arquivo idêntico à última carga, nada a fazer", ano);
             return ResultadoCargaDTO.semMudancas(RECURSO, ano, Duration.between(inicio, Instant.now()));
         }
@@ -96,7 +98,10 @@ public class CarregarDespesasAnoUsecase implements Usecase<Integer, ResultadoCar
                             if (o.isEmpty()) ignoradas.incrementAndGet();
                             return o.stream();
                         });
-                gravadas = despesas.substituirAno(ano, lancamentos, cargaId);
+                // Antes do commit: se o conversor descartou lançamentos demais, o ano continua como estava.
+                Optional<ValidacaoCarga.Anterior> base = anterior.flatMap(a -> a.paraValidacao(CotaRawMapper.VERSAO));
+                gravadas = despesas.substituirAno(ano, lancamentos, cargaId,
+                        n -> ValidacaoCarga.verificarSanidade(lidas.get(), n, base));
             }
 
             // 4. estatística por categoria, em memória
@@ -113,6 +118,10 @@ public class CarregarDespesasAnoUsecase implements Usecase<Integer, ResultadoCar
             log.info("Despesas de {}: {} lidas, {} gravadas, {} ignoradas em {}", ano, lidas.get(), gravadas,
                     ignoradas.get(), duracao);
             return ResultadoCargaDTO.concluida(cargaId, RECURSO, ano, lidas.get(), gravadas, ignoradas.get(), duracao);
+        } catch (CargaRecusadaException e) {
+            cargas.recusar(cargaId, e.motivo(), e.getMessage());
+            log.warn("Despesas de {}: carga recusada ({}): {}", ano, e.motivo(), e.getMessage());
+            return ResultadoCargaDTO.recusada(cargaId, RECURSO, ano, Duration.between(inicio, Instant.now()), e);
         } catch (RuntimeException e) {
             cargas.falhar(cargaId, e.toString());
             throw e;

@@ -38,11 +38,17 @@ public final class PostgresEmbutido {
     /**
      * App local ({@link TestNexopublicoApplication}): os dados ficam entre execuções, porque a carga de uma
      * legislatura leva minutos. Porta fixa para conectar outras ferramentas (psql, DBeaver).
+     * <p>
+     * Os dados ficam em {@link #DADOS}, não no tmpdir: em muitos Linux o /tmp é um tmpfs, que mora na RAM, é
+     * pequeno demais para vários anos de carga e se perde ao reiniciar. NEXO_DIRETORIO_DADOS muda o local.
      */
     @TestConfiguration(proxyBeanMethods = false)
     public static class Desenvolvimento {
 
-        static final Path DIRETORIO = Path.of(System.getProperty("java.io.tmpdir"), "nexopublico", "pgdata");
+        static final Path DADOS = Path.of(System.getenv().getOrDefault("NEXO_DIRETORIO_DADOS",
+                Path.of(System.getProperty("user.home"), ".local", "share", "nexopublico").toString()));
+        static final Path DIRETORIO = DADOS.resolve("pgdata");
+        static final Path BRUTO = DADOS.resolve("bruto");
         static final int PORTA = 55432;
 
         @Bean(destroyMethod = "close")

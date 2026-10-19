@@ -38,10 +38,15 @@ public class ConsultaAnalisesAdapter implements ConsultaAnalisesPorta {
 
     @Override
     public List<AnalisesConsulta.DeputadoInfo> deputados(int legislatura) {
+        // Inclui quem votou na legislatura sem mandato registrado nela (o histórico da Câmara não traz alguns
+        // suplentes): o nome vem do cadastro, e partido e UF ficam nulos.
         return jdbc.sql("WITH " + CTE_ATUAL + """
                          SELECT d.id_camara, d.nome_parlamentar, p.sigla, a.uf
-                           FROM atual a JOIN core.deputado d ON d.id = a.deputado_id
+                           FROM core.deputado d
+                           LEFT JOIN atual a        ON a.deputado_id = d.id
                            LEFT JOIN core.partido p ON p.id = a.partido_id
+                          WHERE a.deputado_id IS NOT NULL
+                             OR EXISTS (SELECT 1 FROM core.voto v WHERE v.deputado_id = d.id AND v.legislatura_id = :leg)
                         """)
                 .param("leg", legislatura)
                 .query((rs, i) -> new AnalisesConsulta.DeputadoInfo(rs.getInt(1), rs.getString(2), rs.getString(3),

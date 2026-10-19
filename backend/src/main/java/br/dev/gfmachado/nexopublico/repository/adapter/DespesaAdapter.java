@@ -21,6 +21,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntConsumer;
 import java.util.stream.Stream;
 
 /**
@@ -144,7 +145,7 @@ public class DespesaAdapter implements DespesaPorta {
 
     @Override
     @Transactional
-    public int substituirAno(int ano, Stream<LancamentoCota> lancamentos, int cargaId) {
+    public int substituirAno(int ano, Stream<LancamentoCota> lancamentos, int cargaId, IntConsumer antesDeConfirmar) {
         jdbc.sql("""
                 CREATE TEMP TABLE stg_cota (
                     id_camara integer, nome text, uf text, sigla_partido text, categoria text,
@@ -167,10 +168,12 @@ public class DespesaAdapter implements DespesaPorta {
                 SELECT DISTINCT categoria FROM stg_cota
                 ON CONFLICT (nome) DO NOTHING
                 """).update();
+        // Arquivos antigos (2019, 2020) têm lançamentos sem nome do fornecedor: prefere uma linha com nome e,
+        // se o CNPJ nunca vem com nome, usa o próprio documento.
         jdbc.sql("""
                 INSERT INTO core.fornecedor (cnpj_cpf, nome)
-                SELECT DISTINCT ON (cnpj_cpf) cnpj_cpf, fornecedor FROM stg_cota
-                 WHERE cnpj_cpf IS NOT NULL ORDER BY cnpj_cpf
+                SELECT DISTINCT ON (cnpj_cpf) cnpj_cpf, coalesce(fornecedor, cnpj_cpf) FROM stg_cota
+                 WHERE cnpj_cpf IS NOT NULL ORDER BY cnpj_cpf, fornecedor NULLS LAST
                 ON CONFLICT (cnpj_cpf) DO NOTHING
                 """).update();
 
@@ -178,7 +181,7 @@ public class DespesaAdapter implements DespesaPorta {
         jdbc.sql("DELETE FROM core.despesa WHERE ano = :ano").param("ano", ano).update();
 
         // Sigla de partido não é única no tempo: usa o partido mais recente com aquela sigla.
-        return jdbc.sql("""
+        int gravadas = jdbc.sql("""
                 WITH partido_por_sigla AS (
                     SELECT DISTINCT ON (sigla) sigla, id FROM core.partido ORDER BY sigla, id_camara DESC
                 )
@@ -199,6 +202,8 @@ public class DespesaAdapter implements DespesaPorta {
                 .param("carga", cargaId)
                 .param("ano", ano)
                 .update();
+        antesDeConfirmar.accept(gravadas); // pode recusar: a exceção desfaz a troca do ano
+        return gravadas;
     }
 
     private void copiarParaStaging(Stream<LancamentoCota> lancamentos) {

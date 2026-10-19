@@ -25,6 +25,35 @@ public final class ReferenciasConsulta {
 
     public record SituacaoDados(List<UltimaCarga> cargas, Totais totais) {}
 
+    /**
+     * Situação da fonte para o aviso do site.
+     *
+     * @param dadosAtualizadosEm Última carga concluída de qualquer conjunto: até quando vão os dados exibidos.
+     * @param recusas            Arquivos cuja última carga foi recusada (formato ou sanidade).
+     * @param avisos             Arquivos cuja última carga concluída registrou diferença de cabeçalho.
+     */
+    public record SituacaoFonte(EstadoAlvo api, EstadoAlvo arquivos, OffsetDateTime dadosAtualizadosEm,
+                                List<Pendencia> recusas, List<Pendencia> avisos) {}
+
+    /**
+     * @param estado      ONLINE, LENTA, INSTAVEL, FORA ou SEM_DADOS.
+     * @param desde       Início da situação atual.
+     * @param respondeuEm Última verificação bem-sucedida.
+     * @param publicadoEm Quando a Câmara publicou o arquivo de referência (só para os arquivos).
+     */
+    public record EstadoAlvo(String estado, OffsetDateTime desde, OffsetDateTime verificadoEm, Integer latenciaMs,
+                             String detalhe, OffsetDateTime respondeuEm, OffsetDateTime publicadoEm) {}
+
+    /**
+     * @param motivo         FORMATO ou SANIDADE nas recusas; null nos avisos.
+     * @param ultimaBoaEm    Última carga concluída do mesmo arquivo: até quando vão os dados dele no site.
+     */
+    public record Pendencia(String recurso, Integer referencia, OffsetDateTime quando, String motivo, String mensagem,
+                            OffsetDateTime ultimaBoaEm) {}
+
+    /** O que o banco sabe das cargas, para compor {@link SituacaoFonte}. */
+    public record SituacaoCargas(OffsetDateTime dadosAtualizadosEm, List<Pendencia> recusas, List<Pendencia> avisos) {}
+
     public record Carga(int id, String fonte, String recurso, String origem, String status,
                         OffsetDateTime iniciadaEm, OffsetDateTime concluidaEm, Integer linhasLidas,
                         Integer linhasGravadas, String erro) {}

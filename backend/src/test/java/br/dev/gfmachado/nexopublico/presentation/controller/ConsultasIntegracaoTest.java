@@ -162,12 +162,21 @@ class ConsultasIntegracaoTest extends IntegracaoTest {
         mvc.perform(get("/api/analises/proximidade"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.votacoes").value(35))
-                .andExpect(jsonPath("$.pontos", hasSize(5)));
+                .andExpect(jsonPath("$.pontos", hasSize(5)))
+                // 5 deputados: k de 2 a 4 na silhueta; só k = 2 e 3 vão para o mapa, um grupo por ponto em cada
+                .andExpect(jsonPath("$.silhuetas[*].k").value(contains(2, 3, 4)))
+                .andExpect(jsonPath("$.agrupamentos[*].k").value(contains(2, 3)))
+                .andExpect(jsonPath("$.agrupamentos[1].grupos", hasSize(3)))
+                .andExpect(jsonPath("$.pontos[0].grupos", hasSize(2)))
+                .andExpect(jsonPath("$.kSugerido").isNumber())
+                .andExpect(jsonPath("$.varianciaX").isNumber());
 
         mvc.perform(get("/api/analises/frentes").param("minimoMembros", "2"))
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].jaccard").value(0.5))
-                .andExpect(jsonPath("$[0].membrosEmComum").value(2));
+                .andExpect(jsonPath("$[0].membrosEmComum").value(2))
+                .andExpect(jsonPath("$[0].membrosA").isNumber())
+                .andExpect(jsonPath("$[0].membrosB").isNumber());
 
         // PL 200 ficou 66 dias na CEDU; PL 100, 19 dias no Plenário.
         mvc.perform(get("/api/analises/gargalos").param("ano", "2024").param("minimoPassagens", "1"))

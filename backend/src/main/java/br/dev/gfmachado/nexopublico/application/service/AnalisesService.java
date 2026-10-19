@@ -3,7 +3,12 @@ package br.dev.gfmachado.nexopublico.application.service;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.analises.CalcularGargalosUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.analises.CalcularSobreposicaoFrentesUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.analises.GerarMapaProximidadeUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.analises.AnalisarOutliersUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.analises.ListarLancamentosIncomunsUsecase;
+import br.dev.gfmachado.nexopublico.core.model.Pagina;
 import br.dev.gfmachado.nexopublico.core.model.consulta.AnalisesConsulta;
+import br.dev.gfmachado.nexopublico.core.model.consulta.GastosConsulta;
+import br.dev.gfmachado.nexopublico.core.rule.DeteccaoOutliers;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,12 +23,26 @@ public class AnalisesService {
     private final GerarMapaProximidadeUsecase mapa;
     private final CalcularSobreposicaoFrentesUsecase sobreposicao;
     private final CalcularGargalosUsecase gargalos;
+    private final AnalisarOutliersUsecase outliers;
+    private final ListarLancamentosIncomunsUsecase incomuns;
 
     public AnalisesService(GerarMapaProximidadeUsecase mapa, CalcularSobreposicaoFrentesUsecase sobreposicao,
-                           CalcularGargalosUsecase gargalos) {
+                           CalcularGargalosUsecase gargalos, AnalisarOutliersUsecase outliers,
+                           ListarLancamentosIncomunsUsecase incomuns) {
         this.mapa = mapa;
         this.sobreposicao = sobreposicao;
         this.gargalos = gargalos;
+        this.outliers = outliers;
+        this.incomuns = incomuns;
+    }
+
+    /** Em cache no próprio caso de uso (ver {@link AnalisarOutliersUsecase}). */
+    public AnalisesConsulta.LaboratorioOutliers outliers(int ano, Integer categoria, DeteccaoOutliers.Criterio criterio) {
+        return outliers.executar(new AnalisarOutliersUsecase.Pedido(ano, categoria, criterio));
+    }
+
+    public Pagina<GastosConsulta.LancamentoIncomum> lancamentosIncomuns(ListarLancamentosIncomunsUsecase.Pedido pedido) {
+        return incomuns.executar(pedido);
     }
 
     @Cacheable("mapa-proximidade")

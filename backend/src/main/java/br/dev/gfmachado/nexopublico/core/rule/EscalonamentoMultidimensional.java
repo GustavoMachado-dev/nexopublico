@@ -10,11 +10,13 @@ import java.util.Random;
  *   2. os k maiores autovalores λ e autovetores v de B (iteração de potência com deflação)
  *   3. coordenadas = v · √λ
  *
- * Variância explicada = soma dos k autovalores ÷ traço de B (soma de todos os autovalores).
+ * Variância explicada = soma dos k autovalores ÷ traço de B (soma de todos os autovalores); a de cada eixo é o
+ * autovalor dele ÷ traço.
  */
 public final class EscalonamentoMultidimensional {
 
-    public record Resultado(double[][] coordenadas, double varianciaExplicada) {}
+    /** @param variancias Fração da variação representada por cada eixo, na ordem dos eixos. */
+    public record Resultado(double[][] coordenadas, double varianciaExplicada, double[] variancias) {}
 
     private static final int ITERACOES = 500;
     private static final double TOLERANCIA = 1e-10;
@@ -29,6 +31,7 @@ public final class EscalonamentoMultidimensional {
 
         double[][] coords = new double[n][dimensoes];
         double explicada = 0;
+        double[] autovalores = new double[dimensoes];
         Random aleatorio = new Random(42); // determinístico: o mesmo mapa a cada cálculo
         for (int k = 0; k < dimensoes; k++) {
             double[] v = new double[n];
@@ -46,6 +49,7 @@ public final class EscalonamentoMultidimensional {
             }
             if (lambda <= 0) break;
             explicada += lambda;
+            autovalores[k] = lambda;
             double escala = Math.sqrt(lambda);
             for (int i = 0; i < n; i++) coords[i][k] = v[i] * escala;
             // deflação: remove a componente encontrada para achar a próxima
@@ -53,7 +57,9 @@ public final class EscalonamentoMultidimensional {
                 for (int j = 0; j < n; j++) b[i][j] -= lambda * v[i] * v[j];
             }
         }
-        return new Resultado(coords, traco <= 0 ? 0 : explicada / traco);
+        double[] variancias = new double[dimensoes];
+        for (int k = 0; k < dimensoes; k++) variancias[k] = traco <= 0 ? 0 : autovalores[k] / traco;
+        return new Resultado(coords, traco <= 0 ? 0 : explicada / traco, variancias);
     }
 
     static double[][] centralizar(double[][] d) {

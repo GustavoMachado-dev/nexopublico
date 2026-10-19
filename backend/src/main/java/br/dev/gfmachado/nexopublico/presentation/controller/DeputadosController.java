@@ -79,8 +79,8 @@ public class DeputadosController implements DeputadosApi {
     }
 
     @Override
-    public DeputadosResponse.ComparacaoDeputados comparar(List<Integer> ids, Integer legislatura) {
+    public DeputadosResponse.ComparacaoDeputados comparar(List<Integer> ids, Integer legislatura, Integer ano) {
         int leg = legislatura != null ? legislatura : referencias.legislaturaAtual();
-        return DeputadosMapper.comparacao(service.comparar(ids.stream().distinct().toList(), leg));
+        return DeputadosMapper.comparacao(service.comparar(ids.stream().distinct().toList(), leg, ano));
     }
 }

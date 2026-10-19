@@ -14,6 +14,9 @@ public interface ConsultaReferenciasPorta {
 
     ReferenciasConsulta.SituacaoDados situacaoDados();
 
+    /** Última atualização, recusas e avisos das cargas de arquivo. */
+    ReferenciasConsulta.SituacaoCargas situacaoCargas();
+
     List<ReferenciasConsulta.Carga> cargasRecentes(int limite);
 
     /** Legislatura mais recente cadastrada. */

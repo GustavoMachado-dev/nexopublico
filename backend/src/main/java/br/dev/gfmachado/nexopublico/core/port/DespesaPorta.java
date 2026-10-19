@@ -8,6 +8,7 @@ import br.dev.gfmachado.nexopublico.core.model.Pagina;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntConsumer;
 import java.util.stream.Stream;
 
 public interface DespesaPorta {
@@ -26,9 +27,11 @@ public interface DespesaPorta {
      * categorias e fornecedores que ainda não existem e resolve a sigla do partido.
      * Os lançamentos são consumidos em fluxo, sem carregar o ano inteiro na memória.
      *
+     * @param antesDeConfirmar Recebe a quantidade gravada antes do commit; se lançar exceção, a transação é
+     *                         desfeita e o ano continua como estava.
      * @return quantidade de lançamentos gravados.
      */
-    int substituirAno(int ano, Stream<LancamentoCota> lancamentos, int cargaId);
+    int substituirAno(int ano, Stream<LancamentoCota> lancamentos, int cargaId, IntConsumer antesDeConfirmar);
 
     /** Valores líquidos do ano agrupados por categoria (id → valores em centavos). */
     Map<Integer, long[]> valoresPorCategoria(int ano);

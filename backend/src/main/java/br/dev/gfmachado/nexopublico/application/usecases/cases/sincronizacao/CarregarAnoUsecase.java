@@ -43,7 +43,7 @@ public class CarregarAnoUsecase implements Usecase<CarregarAnoUsecase.Pedido, Li
         etapas.add(() -> despesas.executar(pedido.ano()));
 
         List<ResultadoCargaDTO> resultados = new ArrayList<>(EtapasDeCarga.executar(etapas));
-        boolean falhou = resultados.stream().anyMatch(r -> r.situacao() == Situacao.FALHOU);
+        boolean falhou = resultados.stream().anyMatch(r -> r.situacao() == Situacao.FALHOU || r.situacao() == Situacao.RECUSADA);
         boolean mudou = resultados.stream().anyMatch(r -> r.situacao() == Situacao.CONCLUIDA);
         if (!falhou && (mudou || pedido.forcar())) {
             resultados.addAll(EtapasDeCarga.executar(List.of(() -> resumos.executar(pedido.ano()))));

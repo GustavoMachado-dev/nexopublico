@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.function.IntConsumer;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -40,7 +41,7 @@ class BuscarGastosDeputadoUsecaseTest {
         @Override public List<GastoCategoria> totaisPorCategoria(int deputadoId, int ano, Integer mes) {
             return List.of(new GastoCategoria(3, "COMBUSTÍVEIS", 95_000, 2), new GastoCategoria(4, "TELEFONIA", 1_000, 1));
         }
-        @Override public int substituirAno(int ano, Stream<LancamentoCota> l, int cargaId) { throw new UnsupportedOperationException(); }
+        @Override public int substituirAno(int ano, Stream<LancamentoCota> l, int cargaId, IntConsumer v) { throw new UnsupportedOperationException(); }
         @Override public Map<Integer, long[]> valoresPorCategoria(int ano) { throw new UnsupportedOperationException(); }
     };
 

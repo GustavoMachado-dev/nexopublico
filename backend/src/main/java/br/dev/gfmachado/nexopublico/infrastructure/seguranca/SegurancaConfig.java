@@ -16,11 +16,12 @@ import org.springframework.security.web.SecurityFilterChain;
 
 /**
  * /api/** é público e só leitura (GET), assim como a documentação OpenAPI. /admin/** exige HTTP Basic com o
- * usuário de AdminProperties.
+ * usuário de AdminProperties; /interno/** (chamadas do servidor do site, como o registro de visitas), o de
+ * InternoProperties.
  * Sem sessão nem cookies, por isso sem CSRF.
  */
 @Configuration
-@EnableConfigurationProperties(AdminProperties.class)
+@EnableConfigurationProperties({AdminProperties.class, InternoProperties.class})
 public class SegurancaConfig {
 
     @Bean
@@ -31,7 +32,10 @@ public class SegurancaConfig {
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/actuator/health", "/error").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/interno/**").hasRole("INTERNO")
                         .anyRequest().denyAll())
+                // Cache-Control é decidido por CacheHttpFilter, por rota e por status.
+                .headers(h -> h.cacheControl(c -> c.disable()))
                 .httpBasic(Customizer.withDefaults())
                 .csrf(c -> c.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -44,12 +48,18 @@ public class SegurancaConfig {
     }
 
     @Bean
-    UserDetailsService usuarios(AdminProperties admin, PasswordEncoder encoder) {
+    UserDetailsService usuarios(AdminProperties admin, InternoProperties interno, PasswordEncoder encoder) {
         InMemoryUserDetailsManager usuarios = new InMemoryUserDetailsManager();
         if (admin.senha() != null && !admin.senha().isBlank()) {
             usuarios.createUser(User.withUsername(admin.usuario())
                     .password(encoder.encode(admin.senha()))
                     .roles("ADMIN")
+                    .build());
+        }
+        if (interno.senha() != null && !interno.senha().isBlank()) {
+            usuarios.createUser(User.withUsername(interno.usuario())
+                    .password(encoder.encode(interno.senha()))
+                    .roles("INTERNO")
                     .build());
         }
         return usuarios;

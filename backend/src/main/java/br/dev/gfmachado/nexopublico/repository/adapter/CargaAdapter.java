@@ -1,5 +1,6 @@
 package br.dev.gfmachado.nexopublico.repository.adapter;
 
+import br.dev.gfmachado.nexopublico.core.exception.CargaRecusadaException;
 import br.dev.gfmachado.nexopublico.core.model.NovaCarga;
 import br.dev.gfmachado.nexopublico.core.port.CargaPorta;
 import br.dev.gfmachado.nexopublico.repository.entity.CargaEntity;
@@ -9,6 +10,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 
 /** Cada método numa transação própria (REQUIRES_NEW): o registro da carga sobrevive à falha dela. */
@@ -44,11 +46,19 @@ public class CargaAdapter implements CargaPorta {
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void concluir(int cargaId, int linhasLidas, int linhasGravadas) {
+        concluir(cargaId, linhasLidas, linhasGravadas, null, null);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void concluir(int cargaId, int linhasLidas, int linhasGravadas, List<String> colunas, String aviso) {
         CargaEntity c = jpa.getReferenceById(cargaId);
         c.setStatus("CONCLUIDA");
         c.setConcluidaEm(OffsetDateTime.now());
         c.setLinhasLidas(linhasLidas);
         c.setLinhasGravadas(linhasGravadas);
+        c.setColunas(colunas);
+        c.setAviso(aviso);
     }
 
     @Override
@@ -57,13 +67,28 @@ public class CargaAdapter implements CargaPorta {
         CargaEntity c = jpa.getReferenceById(cargaId);
         c.setStatus("FALHOU");
         c.setConcluidaEm(OffsetDateTime.now());
-        c.setErro(erro == null ? null : erro.substring(0, Math.min(erro.length(), TAMANHO_MAXIMO_ERRO)));
+        c.setErro(limitar(erro));
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recusar(int cargaId, CargaRecusadaException.Motivo motivo, String mensagem) {
+        CargaEntity c = jpa.getReferenceById(cargaId);
+        c.setStatus("RECUSADA");
+        c.setMotivo(motivo.name());
+        c.setConcluidaEm(OffsetDateTime.now());
+        c.setErro(limitar(mensagem));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<byte[]> hashUltimaConcluida(String recurso, String origem) {
+    public Optional<UltimaCarga> ultimaConcluida(String recurso, String origem) {
         return jpa.findFirstByRecursoAndOrigemAndStatusOrderByIdDesc(recurso, origem, "CONCLUIDA")
-                .map(CargaEntity::getHashConteudo);
+                .map(c -> new UltimaCarga(c.getHashConteudo(), c.getVersaoMapeamento(), c.getLinhasLidas(),
+                        c.getLinhasGravadas(), c.getColunas()));
+    }
+
+    private static String limitar(String texto) {
+        return texto == null ? null : texto.substring(0, Math.min(texto.length(), TAMANHO_MAXIMO_ERRO));
     }
 }

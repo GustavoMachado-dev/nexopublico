@@ -6,6 +6,7 @@ import br.dev.gfmachado.nexopublico.core.model.consulta.DeputadosConsulta;
 import br.dev.gfmachado.nexopublico.presentation.request.ConsultasRequest;
 import br.dev.gfmachado.nexopublico.presentation.response.Comum;
 import br.dev.gfmachado.nexopublico.presentation.response.DeputadosResponse;
+import br.dev.gfmachado.nexopublico.presentation.response.GastosDeputadoResponse;
 
 import java.time.LocalDate;
 import java.util.Locale;
@@ -102,7 +103,12 @@ public final class DeputadosMapper {
                 c.perfis().stream().map(DeputadosMapper::perfil).toList(),
                 c.pares().stream().map(p -> new DeputadosResponse.ParComparado(p.deputadoA(), p.deputadoB(),
                         p.concordancia() == null ? null : Math.round(p.concordancia() * 1000) / 10.0,
-                        p.votacoesEmComum())).toList());
+                        p.votacoesEmComum())).toList(),
+                c.ano(),
+                c.gastos().stream().map(g -> new DeputadosResponse.GastosComparados(g.idCamara(),
+                        g.porCategoria().stream().map(cat -> new GastosDeputadoResponse.Categoria(
+                                cat.tipoDespesaId(), cat.categoria(), reais(cat.totalLiquido()), cat.lancamentos())).toList()))
+                        .toList());
     }
 
     static String minusculo(String s) {

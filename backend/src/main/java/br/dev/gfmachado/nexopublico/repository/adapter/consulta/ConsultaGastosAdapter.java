@@ -7,6 +7,7 @@ import br.dev.gfmachado.nexopublico.core.port.consulta.ConsultaGastosPorta;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -114,6 +115,63 @@ public class ConsultaGastosAdapter implements ConsultaGastosPorta {
                 .params(p).query((rs, i) -> new GastosConsulta.Fornecedor(rs.getInt(1), rs.getString(2),
                         rs.getString(3), rs.getLong(4), rs.getInt(5), rs.getInt(6))).list();
         return new Pagina<>(itens, f.pagina(), f.tamanho(), total);
+    }
+
+    @Override
+    public Pagina<GastosConsulta.LancamentoIncomum> lancamentosIncomuns(GastosConsulta.FiltroIncomuns f) {
+        List<Integer> categorias = f.limites().keySet().stream()
+                .filter(c -> f.categoria() == null || c.equals(f.categoria())).sorted().toList();
+        if (categorias.isEmpty()) return new Pagina<>(List.of(), f.pagina(), f.tamanho(), 0);
+        Map<String, Object> p = new HashMap<>();
+        p.put("ano", f.ano());
+        p.put("cats", arrayPg(categorias.stream().map(String::valueOf).toList()));
+        p.put("lims", arrayPg(categorias.stream().map(c -> String.valueOf(f.limites().get(c)[0])).toList()));
+        p.put("meds", arrayPg(categorias.stream().map(c -> String.valueOf(f.limites().get(c)[1])).toList()));
+        // Limite e mediana de cada categoria entram como arrays: o lançamento é comparado com os da própria categoria.
+        String acima = """
+                  JOIN unnest(CAST(:cats AS smallint[]), CAST(:lims AS bigint[]), CAST(:meds AS bigint[]))
+                       AS l(tipo, limite, mediana) ON l.tipo = d.tipo_despesa_id AND d.valor_liquido > l.limite
+                """;
+        long total = jdbc.sql("SELECT count(*) FROM core.despesa d" + acima + " WHERE d.ano = :ano")
+                .params(p).query(Long.class).single();
+        String ordem = switch (f.ordem() == null ? "" : f.ordem()) {
+            case "valor" -> "d.valor_liquido DESC";
+            case "data" -> "d.data_documento DESC NULLS LAST";
+            default -> "d.valor_liquido::numeric / l.limite DESC";
+        };
+        p.put("limite", f.tamanho());
+        p.put("deslocamento", f.deslocamento());
+        List<GastosConsulta.LancamentoIncomum> itens = jdbc.sql("""
+                        SELECT dp.id_camara, dp.nome_parlamentar, pt.sigla, d.uf, t.id, t.nome, fo.id, fo.nome,
+                               fo.cnpj_cpf, d.data_documento, d.num_documento, d.valor_liquido, l.limite, l.mediana,
+                               d.url_documento
+                          FROM core.despesa d
+                        """ + acima + """
+                          JOIN core.deputado dp        ON dp.id = d.deputado_id
+                          JOIN core.tipo_despesa t     ON t.id = d.tipo_despesa_id
+                          LEFT JOIN core.partido pt    ON pt.id = d.partido_id
+                          LEFT JOIN core.fornecedor fo ON fo.id = d.fornecedor_id
+                         WHERE d.ano = :ano
+                        """ + " ORDER BY " + ordem + ", d.id LIMIT :limite OFFSET :deslocamento")
+                .params(p)
+                .query((rs, i) -> new GastosConsulta.LancamentoIncomum(rs.getInt(1), rs.getString(2), rs.getString(3),
+                        rs.getString(4), rs.getInt(5), rs.getString(6), (Integer) rs.getObject(7, Integer.class),
+                        rs.getString(8), rs.getString(9), rs.getObject(10, LocalDate.class), rs.getString(11),
+                        rs.getLong(12), rs.getLong(13), rs.getLong(14), rs.getString(15)))
+                .list();
+        return new Pagina<>(itens, f.pagina(), f.tamanho(), total);
+    }
+
+    @Override
+    public Map<Integer, String> categorias() {
+        Map<Integer, String> nomes = new HashMap<>();
+        jdbc.sql("SELECT id, nome FROM core.tipo_despesa").query(rs -> { nomes.put(rs.getInt(1), rs.getString(2)); });
+        return nomes;
+    }
+
+    /** Literal de array do Postgres a partir de números já convertidos em texto (nada vem do usuário). */
+    private static String arrayPg(List<String> numeros) {
+        return "{" + String.join(",", numeros) + "}";
     }
 
     @Override
