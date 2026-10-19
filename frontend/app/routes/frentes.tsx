@@ -1,30 +1,26 @@
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import type { Route } from "./+types/frentes";
-import { ErroRota, Vazio } from "~/components/estados";
-import { BarraFiltros, CampoSelecao, CampoTexto, filtrosAtivos } from "~/components/filtros";
-import { Contagem, ExportarCsv, Paginacao, Tabela, type Coluna } from "~/components/tabela";
-import { Secao, TituloPagina } from "~/components/ui";
+import { BarraFiltros, CampoSelecao, CampoTexto, type DefinicaoFiltro } from "~/components/filtros";
+import { SecaoListagem, type Coluna } from "~/components/tabela";
+import { TituloPagina } from "~/components/ui";
 import { listarFrentes } from "~/server/frentes.server";
-import { referencias } from "~/server/referencias.server";
+import { comCache } from "~/lib/cache-cliente";
 import { numero } from "~/lib/formato";
-import { seUrlMudou } from "~/lib/revalidacao";
+import { useReferencias } from "~/lib/use-referencias";
 import type { Frente } from "~/types/frentes";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const busca = new URL(request.url).searchParams;
-  const [pagina, refs] = await Promise.all([
-    listarFrentes(request, {
-      legislatura: busca.get("legislatura"),
-      busca: busca.get("busca"),
-      pagina: busca.get("pagina"),
-      itens: 30,
-    }),
-    referencias(request),
-  ]);
-  return { pagina, refs };
+  const pagina = await listarFrentes(request, {
+    legislatura: busca.get("legislatura"),
+    busca: busca.get("busca"),
+    pagina: busca.get("pagina"),
+    itens: 30,
+  });
+  return { pagina };
 }
 
-export const shouldRevalidate = seUrlMudou;
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("frentes", args);
 
 const colunas: Coluna<Frente>[] = [
   {
@@ -42,12 +38,12 @@ const colunas: Coluna<Frente>[] = [
 ];
 
 export default function Frentes({ loaderData }: Route.ComponentProps) {
-  const { pagina, refs } = loaderData;
-  const [busca] = useSearchParams();
-  const ativos = filtrosAtivos(busca, [
+  const { pagina } = loaderData;
+  const refs = useReferencias();
+  const filtros: DefinicaoFiltro[] = [
     { param: "busca", rotulo: "Busca" },
     { param: "legislatura", rotulo: "Legislatura", texto: (v) => `${v}ª` },
-  ]);
+  ];
 
   return (
     <>
@@ -61,27 +57,18 @@ export default function Frentes({ loaderData }: Route.ComponentProps) {
           </Link>
         }
       />
-      <BarraFiltros ativos={ativos}>
-        <CampoTexto nome="busca" rotulo="Título" valor={busca.get("busca")} placeholder="Ex.: saúde" className="sm:col-span-2" />
+      <BarraFiltros filtros={filtros}>
+        <CampoTexto nome="busca" rotulo="Título" placeholder="Ex.: saúde" className="sm:col-span-2" />
         <CampoSelecao
           nome="legislatura"
           rotulo="Legislatura"
-          valor={busca.get("legislatura")}
           todos="Atual"
           opcoes={refs.legislaturas.map((l) => ({ valor: String(l.id), texto: `${l.id}ª` }))}
         />
       </BarraFiltros>
-      <Secao
-        titulo={<Contagem total={pagina.total} singular="frente" plural="frentes" />}
-        acoes={<ExportarCsv itens={pagina.itens} colunas={colunas} arquivo="frentes" />}
-      >
-        {pagina.itens.length === 0 ? <Vazio /> : <Tabela itens={pagina.itens} colunas={colunas} chave={(f) => f.id} legenda="Frentes" />}
-        <Paginacao pagina={pagina} />
-      </Secao>
+      <SecaoListagem pagina={pagina} colunas={colunas} chave={(f) => f.id} legenda="Frentes" contagem={["frente", "frentes"]} csv="frentes" />
     </>
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

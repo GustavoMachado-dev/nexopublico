@@ -1,25 +1,25 @@
-import { Form } from "react-router";
 import type { Route } from "./+types/fornecedor";
 import { LinkDeputado } from "~/components/deputado";
-import { ErroRota, Vazio } from "~/components/estados";
+import { Vazio } from "~/components/estados";
 import { BarrasHorizontais, ColunasMensais } from "~/components/graficos";
 import { ExportarCsv, Tabela, type Coluna } from "~/components/tabela";
 import { CartaoMetrica, Secao, TituloPagina } from "~/components/ui";
+import { FiltroRapido, opcoesAnos } from "~/components/filtros";
 import { buscarFornecedor } from "~/server/gastos.server";
 import { anosDisponiveis } from "~/server/referencias.server";
+import { comCache } from "~/lib/cache-cliente";
 import { categoria, cnpjCpf, moeda, moedaCompacta, numero } from "~/lib/formato";
-import { seUrlMudou } from "~/lib/revalidacao";
 import type { GastoDeputado } from "~/types/gastos";
 import { idDaRota } from "~/lib/url";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
   const ano = new URL(request.url).searchParams.get("ano");
-  const [fornecedor, anos] = await Promise.all([buscarFornecedor(request, id, ano), anosDisponiveis(request, "despesas")]);
+  const [fornecedor, anos] = await Promise.all([buscarFornecedor(request, id, ano), anosDisponiveis("despesas")]);
   return { fornecedor, anos };
 }
 
-export const shouldRevalidate = seUrlMudou;
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("fornecedor", args);
 
 /** A API devolve no máximo os 100 deputados que mais pagaram ao fornecedor. */
 const LIMITE_DEPUTADOS = 100;
@@ -44,19 +44,13 @@ export default function FornecedorPagina({ loaderData }: Route.ComponentProps) {
         descricao={`CNPJ/CPF ${cnpjCpf(f.cnpjCpf)}`}
         voltar={{ href: `/fornecedores?ano=${f.ano}`, texto: "Fornecedores" }}
         acoes={
-          <Form method="get" className="flex items-center gap-2 text-sm">
-            <label htmlFor="ano" className="suave">
-              Ano
-            </label>
-            <select id="ano" name="ano" defaultValue={f.ano} className="campo py-1.5" onChange={(e) => e.currentTarget.form?.requestSubmit()}>
-              {anos.map((a) => (
-                <option key={a}>{a}</option>
-              ))}
-            </select>
-            <noscript>
-              <button className="botao">Ver</button>
-            </noscript>
-          </Form>
+          <FiltroRapido
+            nome="ano"
+            rotulo="Ano"
+            valor={String(f.ano)}
+            opcoes={opcoesAnos(anos)}
+            colunas={4}
+          />
         }
       />
 
@@ -101,6 +95,4 @@ export default function FornecedorPagina({ loaderData }: Route.ComponentProps) {
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

@@ -4,7 +4,10 @@ import { baixarCsv, gerarCsv } from "~/lib/csv";
 import { numero } from "~/lib/formato";
 import type { Pagina } from "~/types/comum";
 import { comParametros } from "~/lib/url";
-import { IconeBaixar, IconeOrdem } from "./icones";
+import { Vazio } from "./estados";
+import { Menu } from "./controles";
+import { IconeBaixar, IconeChevron, IconeCopiar, IconeOrdem } from "./icones";
+import { copiarEndereco, Secao } from "./ui";
 
 export type Coluna<T> = {
   titulo: string;
@@ -24,18 +27,7 @@ export type Coluna<T> = {
 
 type Ordenacao = { campo: string | null; ordem: "asc" | "desc" };
 
-/**
- * Tabela de dados: cabeçalhos ordenáveis (o estado fica na URL) e, em telas pequenas, uma lista de
- * cartões com as mesmas informações.
- */
-export function Tabela<T>({
-  itens,
-  colunas,
-  chave,
-  ordenacao,
-  legenda,
-  destacar,
-}: {
+type PropsTabela<T> = {
   itens: readonly T[];
   colunas: readonly Coluna<T>[];
   chave: (item: T, indice: number) => string | number;
@@ -43,7 +35,13 @@ export function Tabela<T>({
   legenda?: string;
   /** Linhas com fundo de destaque neutro (ex.: lançamento acima do padrão). */
   destacar?: (item: T) => boolean;
-}) {
+};
+
+/**
+ * Tabela de dados: cabeçalhos ordenáveis (o estado fica na URL) e, em telas pequenas, uma lista de
+ * cartões com as mesmas informações.
+ */
+export function Tabela<T>({ itens, colunas, chave, ordenacao, legenda, destacar }: PropsTabela<T>) {
   const visiveis = colunas.filter((c) => !c.somenteCsv);
   const principal = visiveis.find((c) => c.principal) ?? visiveis[0];
   const demais = visiveis.filter((c) => c !== principal);
@@ -168,11 +166,11 @@ export function Paginacao({ pagina }: { pagina: Pick<Pagina<unknown>, "pagina" |
           <li>
             {atual > 1 ? (
               <Link to={href(atual - 1)} className="botao" rel="prev">
-                Anterior
+                <IconeChevron lado="esquerda" /> Anterior
               </Link>
             ) : (
               <span className="botao opacity-40" aria-disabled="true">
-                Anterior
+                <IconeChevron lado="esquerda" /> Anterior
               </span>
             )}
           </li>
@@ -195,11 +193,11 @@ export function Paginacao({ pagina }: { pagina: Pick<Pagina<unknown>, "pagina" |
           <li>
             {atual < pagina.totalPaginas ? (
               <Link to={href(atual + 1)} className="botao" rel="next">
-                Próxima
+                Próxima <IconeChevron lado="direita" />
               </Link>
             ) : (
               <span className="botao opacity-40" aria-disabled="true">
-                Próxima
+                Próxima <IconeChevron lado="direita" />
               </span>
             )}
           </li>
@@ -243,11 +241,98 @@ export function ExportarCsv<T>({
   );
 }
 
+/** Ações de uma listagem: exportar a página em CSV e copiar o link da pesquisa. */
+export function AcoesListagem<T>({ itens, colunas, arquivo }: { itens: readonly T[]; colunas: readonly Coluna<T>[]; arquivo: string }) {
+  const exportaveis = colunas.filter((c) => c.csv);
+  return (
+    <Menu
+      itens={[
+        {
+          texto: "Exportar esta página (CSV)",
+          icone: IconeBaixar,
+          desativado: itens.length === 0,
+          aoEscolher: () => {
+            baixarCsv(arquivo, gerarCsv(itens, exportaveis.map((c) => ({ titulo: c.titulo, valor: c.csv! }))));
+            return "CSV baixado";
+          },
+        },
+        {
+          texto: "Copiar link desta pesquisa",
+          icone: IconeCopiar,
+          aoEscolher: async () => ((await copiarEndereco()) ? "Link copiado" : undefined),
+        },
+      ]}
+    />
+  );
+}
+
 /** Contagem de resultados acima da tabela. */
 export function Contagem({ total, singular, plural }: { total: number; singular: string; plural: string }) {
   return (
     <span className="block text-sm font-medium tabular-nums" role="status">
       {numero(total)} {total === 1 ? singular : plural}
     </span>
+  );
+}
+
+type PropsTabelaPaginada<T> = Omit<PropsTabela<T>, "itens"> & {
+  pagina: Pagina<T>;
+  /** Texto do estado vazio; o padrão sugere remover filtros. */
+  vazio?: { titulo?: string; sugestao?: ReactNode };
+};
+
+/** Uma página da API: a tabela (ou o estado vazio) seguida da paginação. */
+export function TabelaPaginada<T>({ pagina, vazio, ...tabela }: PropsTabelaPaginada<T>) {
+  return (
+    <>
+      {pagina.itens.length === 0 ? <Vazio {...vazio} /> : <Tabela itens={pagina.itens} {...tabela} />}
+      <Paginacao pagina={pagina} />
+    </>
+  );
+}
+
+/**
+ * Seção de listagem: contagem, exportação CSV, tabela paginada, conteúdo opcional acima dela (filtros, dicas)
+ * e um rodapé (children).
+ * Sem `titulo`, a contagem é o título da seção; com ele, a contagem vem logo acima da tabela.
+ */
+export function SecaoListagem<T>({
+  titulo,
+  descricao,
+  contagem: [singular, plural],
+  csv,
+  acoes,
+  acima,
+  children,
+  ...tabela
+}: PropsTabelaPaginada<T> & {
+  titulo?: ReactNode;
+  descricao?: ReactNode;
+  contagem: [singular: string, plural: string];
+  /** Nome do arquivo CSV; com ele, a seção ganha o menu "Mais" (exportar e copiar link). */
+  csv?: string;
+  acoes?: ReactNode;
+  acima?: ReactNode;
+  children?: ReactNode;
+}) {
+  const contagem = <Contagem total={tabela.pagina.total} singular={singular} plural={plural} />;
+  return (
+    <Secao
+      titulo={titulo ?? contagem}
+      descricao={descricao}
+      acoes={
+        (csv || acoes) && (
+          <>
+            {acoes}
+            {csv && <AcoesListagem itens={tabela.pagina.itens} colunas={tabela.colunas} arquivo={csv} />}
+          </>
+        )
+      }
+    >
+      {acima}
+      {titulo && <div className="mb-2">{contagem}</div>}
+      <TabelaPaginada {...tabela} />
+      {children}
+    </Secao>
   );
 }

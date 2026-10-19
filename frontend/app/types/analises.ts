@@ -5,11 +5,32 @@ export type MapaProximidade = {
   legislatura: number;
   votacoes: number;
   deputados: number;
+  /** Fração da variação das distâncias que o plano mostra; `varianciaX` e `varianciaY` são a parte de cada eixo. */
   varianciaExplicada: number;
-  pontos: { deputado: DeputadoRef; x: number; y: number; votacoes: number }[];
+  varianciaX: number;
+  varianciaY: number;
+  /** `grupos[i]` é o grupo do deputado em `agrupamentos[i]`. */
+  pontos: { deputado: DeputadoRef; x: number; y: number; votacoes: number; grupos: number[] }[];
+  agrupamentos: Agrupamento[];
+  /** Silhueta média de cada número de grupos testado (inclusive os que não vão para o mapa). */
+  silhuetas: { k: number; valor: number }[];
+  kSugerido: number;
+  partidos: { partido: string; deputados: number; concordanciaInterna: number | null }[];
 };
 
-export type Sobreposicao = { frenteA: FrenteRef; frenteB: FrenteRef; jaccard: number; membrosEmComum: number };
+export type Agrupamento = { k: number; silhueta: number; grupos: GrupoVoto[] };
+
+/** `concordancia[j]`: concordância média com os membros do grupo j; na própria posição, a interna. */
+export type GrupoVoto = { indice: number; deputados: number; medoide: DeputadoRef; concordancia: (number | null)[] };
+
+export type Sobreposicao = {
+  frenteA: FrenteRef;
+  frenteB: FrenteRef;
+  jaccard: number;
+  membrosEmComum: number;
+  membrosA: number;
+  membrosB: number;
+};
 
 export type Gargalo = {
   orgao: OrgaoRef;
@@ -17,4 +38,55 @@ export type Gargalo = {
   medianaDias: number;
   p90Dias: number;
   paradasAgora: number;
+};
+
+/** Laboratório de outliers da cota: cada categoria de despesa é o grupo de comparação dos próprios lançamentos. */
+export type LaboratorioOutliers = {
+  ano: number;
+  criterio: { metodo: MetodoOutlier; parametro: number; escala: EscalaOutlier };
+  categoria: number | null;
+  lancamentos: number;
+  avaliados: number;
+  acima: number;
+  valorAcima: number;
+  categorias: CategoriaOutliers[];
+  /** Faixas em escala logarítmica da categoria escolhida; vazio sem categoria. */
+  histograma: { inicio: number; fim: number; total: number; acima: number }[];
+};
+
+export type MetodoOutlier = "MAD" | "IQR" | "PERCENTIL";
+export type EscalaOutlier = "VALOR" | "LOG";
+
+/** Valores em reais. `limite` é null quando a categoria não foi avaliada (menos de 30 lançamentos). */
+export type CategoriaOutliers = {
+  id: number;
+  nome: string;
+  lancamentos: number;
+  minimo: number;
+  q1: number;
+  mediana: number;
+  q3: number;
+  maximo: number;
+  mad: number;
+  limite: number | null;
+  acima: number;
+  valorAcima: number;
+  observacao: "AMOSTRA_PEQUENA" | "MAD_ZERO_USOU_P90" | null;
+};
+
+export type LancamentoIncomum = {
+  deputado: DeputadoRef;
+  categoriaId: number;
+  categoria: string;
+  fornecedorId: number | null;
+  fornecedor: string | null;
+  cnpjCpf: string | null;
+  data: string | null;
+  numDocumento: string | null;
+  valor: number;
+  limite: number;
+  mediana: number;
+  vezesLimite: number;
+  vezesMediana: number;
+  urlDocumento: string | null;
 };

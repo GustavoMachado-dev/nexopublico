@@ -5,7 +5,11 @@ import "./app.css";
 import { ErroRota } from "./components/estados";
 import { BarraProgresso, Cabecalho, Rodape, SCRIPT_TEMA } from "./components/layout";
 import { config } from "./lib/config.server";
-import { situacaoDados } from "./server/referencias.server";
+import { contarVisita } from "./lib/visitas.server";
+import { faltamReferencias } from "./lib/use-referencias";
+import type { Referencias } from "./types/referencias";
+import { AvisoFonte } from "./components/fonte";
+import { referencias, situacaoDados, situacaoFonte, visitas } from "./server/referencias.server";
 
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -17,26 +21,43 @@ export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
 ];
 
-/** Dados do rodapé. Se a API estiver fora, a página ainda abre (cada rota mostra o próprio erro). */
-export async function loader({ request }: Route.LoaderArgs) {
-  let atualizadoEm: string | null = null;
-  try {
-    const situacao = await situacaoDados(request);
-    atualizadoEm =
-      situacao.cargas
-        .map((c) => c.concluidaEm)
-        .filter((c): c is string => c != null)
-        .sort()
-        .at(-1) ?? null;
-  } catch {
-    // Rodapé sem data; o erro aparece na rota que precisar dos dados.
-  }
-  return { atualizadoEm, repositorio: config.repositorio, apiPublica: config.apiPublica };
+/** Conta a visita de cada página servida (ver lib/visitas.server.ts). */
+export const middleware: Route.MiddlewareFunction[] = [({ request }, proxima) => contarVisita(request, proxima)];
+
+/**
+ * Dados do rodapé e as referências dos filtros (partidos, UFs, legislaturas...). Vêm uma vez, com o
+ * documento, e as páginas leem com `useReferencias`, em vez de cada navegação trazê-las de novo.
+ * Se a API estiver fora, a página ainda abre (cada rota mostra o próprio erro).
+ * A situação da fonte (Câmara no ar? carga recusada?) vai para o aviso do topo e o indicador do rodapé.
+ */
+export async function loader() {
+  const [situacao, refs, fonte, contagem] = await Promise.allSettled([situacaoDados(), referencias(), situacaoFonte(), visitas()]);
+  const atualizadoEm =
+    situacao.status === "fulfilled"
+      ? (situacao.value.cargas
+          .map((c) => c.concluidaEm)
+          .filter((c): c is string => c != null)
+          .sort()
+          .at(-1) ?? null)
+      : null;
+  return {
+    atualizadoEm,
+    referencias: refs.status === "fulfilled" ? semTiposProposicao(refs.value) : null,
+    fonte: fonte.status === "fulfilled" ? fonte.value : null,
+    visitas: contagem.status === "fulfilled" ? contagem.value : null,
+    repositorio: config.repositorio,
+    apiPublica: config.apiPublica,
+  };
 }
 
-/** O rodapé não muda entre páginas: não recarrega a cada navegação. */
+/** Os tipos de proposição não aparecem em nenhum filtro: não vão para o navegador. */
+function semTiposProposicao({ tiposProposicao: _, ...usadas }: Referencias) {
+  return usadas;
+}
+
+/** Não recarrega entre páginas, a não ser que as referências tenham faltado no carregamento. */
 export function shouldRevalidate() {
-  return false;
+  return faltamReferencias();
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -55,9 +76,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <BarraProgresso />
         <Cabecalho />
         <main id="conteudo" className="mx-auto w-full max-w-[1680px] flex-1 px-4 pt-6 sm:pt-8">
+          {dados?.fonte && <AvisoFonte fonte={dados.fonte} />}
           {children}
         </main>
-        <Rodape atualizadoEm={dados?.atualizadoEm ?? null} repositorio={dados?.repositorio ?? null} />
+        <Rodape atualizadoEm={dados?.atualizadoEm ?? null} repositorio={dados?.repositorio ?? null} fonte={dados?.fonte ?? null} visitas={dados?.visitas ?? null} />
         <ScrollRestoration />
         <Scripts />
       </body>

@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/votacao";
+import { Selecao } from "~/components/controles";
 import { LinkDeputado } from "~/components/deputado";
-import { ErroRota } from "~/components/estados";
 import { BarraEmpilhada, BarraIndice, COR_VOTO, corVoto, Legenda, MarcaVoto } from "~/components/graficos";
 import { ComoCalculamos, Ressalva, Secao, SeloResultado, TituloPagina } from "~/components/ui";
 import { buscarVotacao } from "~/server/votacoes.server";
+import { comCache } from "~/lib/cache-cliente";
 import { data, dataHora, indice, nomeDeputado, numero } from "~/lib/formato";
-import { seUrlMudou } from "~/lib/revalidacao";
 import type { VotoIndividual } from "~/types/votacoes";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -15,7 +15,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return { votacao: await buscarVotacao(request, id) };
 }
 
-export const shouldRevalidate = seUrlMudou;
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("votacao", args);
 
 const ORDEM_VOTOS = ["Sim", "Não", "Abstenção", "Obstrução"];
 
@@ -214,12 +214,15 @@ function GradeVotos({ votos }: { votos: VotoIndividual[] }) {
       descricao="Cada quadrado é um deputado, agrupado pelo voto (as cores indicam o voto, nunca o partido). Passe o mouse para ver o nome; clique para abrir o perfil."
       acoes={
         <>
-          <select value={partido} onChange={(e) => setPartido(e.target.value)} className="campo py-1.5" aria-label="Filtrar por partido">
-            <option value="">Todos os partidos</option>
-            {partidos.map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </select>
+          <Selecao
+            rotulo="Filtrar por partido"
+            rotuloVisivel={false}
+            disposicao="linha"
+            todos="Todos os partidos"
+            valor={partido}
+            aoMudar={setPartido}
+            opcoes={partidos.map((p) => ({ valor: p, texto: p }))}
+          />
           <input
             type="search"
             value={nome}
@@ -274,6 +277,4 @@ function indiceVoto(voto: string) {
   return i === -1 ? ORDEM_VOTOS.length : i;
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

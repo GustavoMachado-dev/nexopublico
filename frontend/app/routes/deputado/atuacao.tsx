@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import type { Route } from "./+types/deputado.atuacao";
-import { ErroRota, Vazio } from "~/components/estados";
+import type { Route } from "./+types/atuacao";
+import { Vazio } from "~/components/estados";
 import { CartaoMetrica, Secao, Selo } from "~/components/ui";
 import { buscarAtuacaoDeputado } from "~/server/deputados.server";
+import { comCache } from "~/lib/cache-cliente";
 import { data, numero } from "~/lib/formato";
-import { seUrlMudou } from "~/lib/revalidacao";
 import type { Atuacao } from "~/types/deputados";
 import { idDaRota, inteiro } from "~/lib/url";
 
@@ -15,7 +15,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return { atuacao: await buscarAtuacaoDeputado(request, id, legislatura) };
 }
 
-export const shouldRevalidate = seUrlMudou;
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("deputado/atuacao", args);
 
 /** Cargos de direção primeiro; depois titulares e suplentes. */
 const PESO_CARGO = (cargo: string | null) =>
@@ -103,6 +103,4 @@ function ListaOrgaos({ itens }: { itens: Atuacao["orgaos"] }) {
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

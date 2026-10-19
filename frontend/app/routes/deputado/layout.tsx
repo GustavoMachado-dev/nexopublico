@@ -1,9 +1,9 @@
 import { Suspense } from "react";
-import { Await, Form, Link, Outlet, useLocation, useSearchParams, type ShouldRevalidateFunctionArgs } from "react-router";
-import type { Route } from "./+types/deputado";
+import { Await, Link, Outlet, useLocation, useSearchParams, type ShouldRevalidateFunctionArgs } from "react-router";
+import type { Route } from "./+types/layout";
 import { Avatar } from "~/components/deputado";
-import { ErroRota } from "~/components/estados";
-import { IconeExterno } from "~/components/icones";
+import { IconeAtuacao, IconeExterno, IconeGastos, IconeProposicoes, IconeTrajetoria, IconeVotacoes } from "~/components/icones";
+import { FiltroRapido } from "~/components/filtros";
 import { Abas, CartaoMetrica, Esqueleto, Selo, ValorIndicador, baseIndicador } from "~/components/ui";
 import { buscarDeputado, buscarSemelhantes } from "~/server/deputados.server";
 import { referencias } from "~/server/referencias.server";
@@ -18,7 +18,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   // A lista de semelhantes depende da matriz de votos (pode demorar na primeira vez): chega depois.
   const semelhantes = buscarSemelhantes(request, id, legislatura ?? null, 6);
   semelhantes.catch(() => {});
-  const [perfil, refs] = await Promise.all([buscarDeputado(request, id, legislatura), referencias(request)]);
+  const [perfil, refs] = await Promise.all([buscarDeputado(request, id, legislatura), referencias()]);
 
   // Legislaturas do deputado que existem na base (para o seletor).
   const legislaturas = refs.legislaturas
@@ -103,27 +103,13 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
             Comparar com outro deputado
           </Link>
           {legislaturas.length > 1 && (
-            <Form method="get" action={pathname} className="flex items-center gap-2 text-sm">
-              <label htmlFor="legislatura" className="suave">
-                Legislatura
-              </label>
-              <select
-                id="legislatura"
-                name="legislatura"
-                defaultValue={p.legislatura}
-                className="campo py-1"
-                onChange={(e) => e.currentTarget.form?.requestSubmit()}
-              >
-                {legislaturas.map((l) => (
-                  <option key={l} value={l}>
-                    {l}ª
-                  </option>
-                ))}
-              </select>
-              <noscript>
-                <button className="botao">Ver</button>
-              </noscript>
-            </Form>
+            <FiltroRapido
+              nome="legislatura"
+              rotulo="Legislatura"
+              action={pathname}
+              valor={String(p.legislatura)}
+              opcoes={legislaturas.map((l) => ({ valor: String(l), texto: `${l}ª` }))}
+            />
           )}
         </div>
       </div>
@@ -181,11 +167,11 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
 
       <Abas
         abas={[
-          { href: base + sufixo, titulo: "Gastos", ativa: pathname === base },
-          { href: `${base}/votacoes${sufixo}`, titulo: "Votações", ativa: pathname.endsWith("/votacoes") },
-          { href: `${base}/proposicoes${sufixo}`, titulo: "Proposições", ativa: pathname.endsWith("/proposicoes") },
-          { href: `${base}/atuacao${sufixo}`, titulo: `Atuação`, ativa: pathname.endsWith("/atuacao") },
-          { href: `${base}/trajetoria${sufixo}`, titulo: "Trajetória", ativa: pathname.endsWith("/trajetoria") },
+          { href: base + sufixo, titulo: "Gastos", icone: IconeGastos, ativa: pathname === base },
+          { href: `${base}/votacoes${sufixo}`, titulo: "Votações", icone: IconeVotacoes, ativa: pathname.endsWith("/votacoes") },
+          { href: `${base}/proposicoes${sufixo}`, titulo: "Proposições", icone: IconeProposicoes, ativa: pathname.endsWith("/proposicoes") },
+          { href: `${base}/atuacao${sufixo}`, titulo: "Atuação", icone: IconeAtuacao, ativa: pathname.endsWith("/atuacao") },
+          { href: `${base}/trajetoria${sufixo}`, titulo: "Trajetória", icone: IconeTrajetoria, ativa: pathname.endsWith("/trajetoria") },
         ]}
       />
       <div className="pt-5">
@@ -254,6 +240,4 @@ function nomeRede(url: string) {
   return host;
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary } from "~/lib/rota";

@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import { Link } from "react-router";
 import { DEFINICOES, type ChaveMetrica, type Definicao } from "~/lib/metricas";
 import { numero, percentual } from "~/lib/formato";
@@ -70,7 +70,18 @@ export function Secao({
 
 // ---------------------------------------------------------------- métricas
 
-/** Botão "como calculamos" que abre um painel com a definição, a fonte e as ressalvas. */
+/** Número de resumo dentro de um <dl>: rótulo, valor em destaque e detalhe opcional. */
+export function NumeroResumo({ rotulo, valor, detalhe }: { rotulo: ReactNode; valor: string; detalhe?: ReactNode }) {
+  return (
+    <div>
+      <dt className="suave">{rotulo}</dt>
+      <dd className="text-lg font-semibold tabular-nums">{valor}</dd>
+      {detalhe && <dd className="suave text-xs">{detalhe}</dd>}
+    </div>
+  );
+}
+
+/** Botão "como é calculado" que abre um painel com a definição, a fonte e as ressalvas. */
 export function ComoCalculamos({ metrica, periodo }: { metrica: ChaveMetrica | Definicao; periodo?: string }) {
   const def: Definicao = typeof metrica === "string" ? DEFINICOES[metrica] : metrica;
   const id = useId().replace(/:/g, "");
@@ -80,14 +91,14 @@ export function ComoCalculamos({ metrica, periodo }: { metrica: ChaveMetrica | D
         type="button"
         popoverTarget={`como-${id}`}
         className="rounded-full p-0.5 text-slate-400 hover:text-destaque-600 dark:hover:text-destaque-300"
-        title="Como calculamos"
+        title="Como é calculado"
       >
         <IconeInfo className="size-4" />
-        <span className="sr-only">Como calculamos: {def.titulo}</span>
+        <span className="sr-only">Como é calculado: {def.titulo}</span>
       </button>
       <div id={`como-${id}`} popover="auto" className="w-[min(32rem,calc(100vw-2rem))]">
         <div className="p-5">
-          <div className="rotulo mb-1">Como calculamos</div>
+          <div className="rotulo mb-1">Como é calculado</div>
           <h3 className="text-lg font-semibold">{def.titulo}</h3>
           <p className="mt-2 text-sm leading-relaxed">{def.definicao}</p>
           {periodo && (
@@ -121,7 +132,7 @@ export function ComoCalculamos({ metrica, periodo }: { metrica: ChaveMetrica | D
   );
 }
 
-/** Cartão com valor grande, rótulo, comparação e o "como calculamos". */
+/** Cartão com valor grande, rótulo, comparação e o "como é calculado". */
 export function CartaoMetrica({
   rotulo,
   valor,
@@ -210,6 +221,17 @@ export function SeloResultado({ aprovada }: { aprovada: boolean | null }) {
   return <Selo tom={aprovada ? "destaque" : "neutro"}>{aprovada ? "Aprovada" : "Rejeitada"}</Selo>;
 }
 
+/** Copia o endereço da página; sem acesso à área de transferência, mostra o link para copiar à mão. */
+export async function copiarEndereco(): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    return true;
+  } catch {
+    window.prompt("Copie o link:", window.location.href);
+    return false;
+  }
+}
+
 export function CopiarLink({ texto = "Copiar link desta pesquisa" }: { texto?: string }) {
   const [copiado, setCopiado] = useState(false);
   return (
@@ -217,12 +239,9 @@ export function CopiarLink({ texto = "Copiar link desta pesquisa" }: { texto?: s
       type="button"
       className="botao"
       onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(window.location.href);
+        if (await copiarEndereco()) {
           setCopiado(true);
           setTimeout(() => setCopiado(false), 2000);
-        } catch {
-          window.prompt("Copie o link:", window.location.href);
         }
       }}
     >
@@ -233,7 +252,11 @@ export function CopiarLink({ texto = "Copiar link desta pesquisa" }: { texto?: s
 }
 
 /** Abas como links (cada aba é uma URL própria, então funcionam sem JavaScript e podem ser compartilhadas). */
-export function Abas({ abas }: { abas: { href: string; titulo: string; ativa: boolean }[] }) {
+export function Abas({
+  abas,
+}: {
+  abas: { href: string; titulo: string; ativa: boolean; icone?: ComponentType<SVGProps<SVGSVGElement>> }[];
+}) {
   return (
     <nav aria-label="Abas" className="-mx-4 overflow-x-auto px-4">
       <ul className="flex gap-1 border-b border-slate-200 dark:border-slate-800">
@@ -243,12 +266,13 @@ export function Abas({ abas }: { abas: { href: string; titulo: string; ativa: bo
               to={a.href}
               preventScrollReset
               aria-current={a.ativa ? "page" : undefined}
-              className={`-mb-px inline-block border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap ${
+              className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap ${
                 a.ativa
                   ? "border-destaque-600 text-destaque-800 dark:border-destaque-400 dark:text-destaque-200"
                   : "border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
               }`}
             >
+              {a.icone && <a.icone className={a.ativa ? "" : "opacity-80"} />}
               {a.titulo}
             </Link>
           </li>

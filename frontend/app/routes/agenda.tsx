@@ -1,17 +1,17 @@
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import type { Route } from "./+types/agenda";
-import { ErroRota, Vazio } from "~/components/estados";
-import { BarraFiltros, CampoSelecao, filtrosAtivos } from "~/components/filtros";
+import { Vazio } from "~/components/estados";
+import { BarraFiltros, CampoSelecao, type DefinicaoFiltro } from "~/components/filtros";
 import { IconeDocumento, IconeExterno } from "~/components/icones";
 import { Paginacao } from "~/components/tabela";
 import { Secao, Selo, TextoRecolhivel, TituloPagina } from "~/components/ui";
 import { listarEventos } from "~/server/orgaos.server";
-import { referencias } from "~/server/referencias.server";
+import { comCache } from "~/lib/cache-cliente";
 import { diaDaSemana, hojeEmBrasilia, inicioDaSemana, somarDias, valida } from "~/lib/datas";
 import { data } from "~/lib/formato";
-import { seUrlMudou } from "~/lib/revalidacao";
 import type { Evento } from "~/types/orgaos";
 import { useLinkComParametros } from "~/lib/use-parametros";
+import { useReferencias } from "~/lib/use-referencias";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const busca = new URL(request.url).searchParams;
@@ -19,25 +19,22 @@ export async function loader({ request }: Route.LoaderArgs) {
   const pedida = busca.get("semana");
   const inicio = inicioDaSemana(valida(pedida) ? pedida : hoje);
   const fim = somarDias(inicio, 6);
-  const [eventos, refs] = await Promise.all([
-    listarEventos(request, {
-      dataInicio: inicio,
-      dataFim: fim,
-      orgao: busca.get("orgao"),
-      tipo: busca.get("tipo"),
-      pagina: busca.get("pagina"),
-      itens: 50,
-    }),
-    referencias(request),
-  ]);
-  return { eventos, inicio, fim, hoje, refs };
+  const eventos = await listarEventos(request, {
+    dataInicio: inicio,
+    dataFim: fim,
+    orgao: busca.get("orgao"),
+    tipo: busca.get("tipo"),
+    pagina: busca.get("pagina"),
+    itens: 50,
+  });
+  return { eventos, inicio, fim, hoje };
 }
 
-export const shouldRevalidate = seUrlMudou;
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("agenda", args);
 
 export default function Agenda({ loaderData }: Route.ComponentProps) {
-  const { eventos, inicio, fim, hoje, refs } = loaderData;
-  const [busca] = useSearchParams();
+  const { eventos, inicio, fim, hoje } = loaderData;
+  const refs = useReferencias();
   const linkCom = useLinkComParametros();
   const semanaAtual = inicioDaSemana(hoje);
 
@@ -52,10 +49,10 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
     ...refs.comissoes.map((c) => ({ valor: c.sigla ?? c.id, texto: `${c.sigla} — ${c.nome}` })),
   ];
   const opcoesTipo = refs.tiposEvento.map((t) => ({ valor: t.nome, texto: t.nome }));
-  const ativos = filtrosAtivos(busca, [
+  const filtros: DefinicaoFiltro[] = [
     { param: "orgao", rotulo: "Órgão" },
     { param: "tipo", rotulo: "Tipo" },
-  ]);
+  ];
 
   return (
     <>
@@ -87,9 +84,9 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
         )}
       </div>
 
-      <BarraFiltros ativos={ativos} manter={["semana"]}>
-        <CampoSelecao nome="orgao" rotulo="Órgão" valor={busca.get("orgao")} opcoes={opcoesOrgao} className="sm:col-span-2" />
-        <CampoSelecao nome="tipo" rotulo="Tipo de evento" valor={busca.get("tipo")} opcoes={opcoesTipo} className="sm:col-span-2" />
+      <BarraFiltros filtros={filtros} manter={["semana"]}>
+        <CampoSelecao nome="orgao" rotulo="Órgão" opcoes={opcoesOrgao} className="sm:col-span-2" />
+        <CampoSelecao nome="tipo" rotulo="Tipo de evento" opcoes={opcoesTipo} className="sm:col-span-2" />
       </BarraFiltros>
 
       {eventos.itens.length === 0 ? (
@@ -151,6 +148,4 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

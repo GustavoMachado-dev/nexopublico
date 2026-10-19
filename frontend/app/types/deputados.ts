@@ -101,7 +101,12 @@ export type ComparacaoDeputados = {
   legislatura: number;
   deputados: Perfil[];
   concordancia: { deputadoA: number; deputadoB: number; concordancia: number | null; votacoesEmComum: number }[];
+  /** Ano dos gastos (null se não foi pedido). */
+  ano: number | null;
+  gastos: GastosComparados[];
 };
+
+export type GastosComparados = { deputadoId: number; porCategoria: Categoria[] };
 
 export type GastosDeputado = {
   deputado: { id: number; nome: string };

@@ -1,15 +1,15 @@
 import { Link, useSearchParams } from "react-router";
-import type { Route } from "./+types/deputado.gastos";
-import { ErroRota, Vazio } from "~/components/estados";
-import { BarraFiltros, CampoSelecao, filtrosAtivos } from "~/components/filtros";
+import type { Route } from "./+types/gastos";
+import { Vazio } from "~/components/estados";
+import { BarraFiltros, CampoSelecao, type DefinicaoFiltro, opcoesAnos } from "~/components/filtros";
 import { BarrasHorizontais } from "~/components/graficos";
 import { IconeDocumento } from "~/components/icones";
-import { ExportarCsv, Paginacao, Tabela, type Coluna } from "~/components/tabela";
+import { ExportarCsv, TabelaPaginada, type Coluna } from "~/components/tabela";
 import { CartaoMetrica, ComoCalculamos, Ressalva, Secao, Selo } from "~/components/ui";
 import { buscarGastosDeputado } from "~/server/deputados.server";
 import { anoMaisRecente, anosDisponiveis } from "~/server/referencias.server";
+import { comCache } from "~/lib/cache-cliente";
 import { categoria, cnpjCpf, data, MESES_COMPLETOS, moeda, moedaCompacta, numero, percentual } from "~/lib/formato";
-import { seUrlMudou } from "~/lib/revalidacao";
 import { useLinkComParametros } from "~/lib/use-parametros";
 import type { Lancamento } from "~/types/deputados";
 import { idDaRota, inteiro } from "~/lib/url";
@@ -17,19 +17,22 @@ import { idDaRota, inteiro } from "~/lib/url";
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
   const busca = new URL(request.url).searchParams;
-  const [anoPadrao, anos] = await Promise.all([anoMaisRecente(request, "despesas"), anosDisponiveis(request, "despesas")]);
-  const ano = inteiro(busca.get("ano")) ?? anoPadrao;
-  const gastos = await buscarGastosDeputado(request, id, {
-    ano,
-    mes: busca.get("mes"),
-    categoria: busca.get("categoria"),
-    pagina: busca.get("pagina"),
-    itens: 25,
-  });
+  // Com o ano na URL, a consulta sai sem esperar o ano padrão.
+  const ano = inteiro(busca.get("ano")) ?? (await anoMaisRecente("despesas"));
+  const [gastos, anos] = await Promise.all([
+    buscarGastosDeputado(request, id, {
+      ano,
+      mes: busca.get("mes"),
+      categoria: busca.get("categoria"),
+      pagina: busca.get("pagina"),
+      itens: 25,
+    }),
+    anosDisponiveis("despesas"),
+  ]);
   return { gastos, anos };
 }
 
-export const shouldRevalidate = seUrlMudou;
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("deputado/gastos", args);
 
 const colunas: Coluna<Lancamento>[] = [
   { titulo: "Data", celula: (l) => <span className="tabular-nums">{data(l.data)}</span>, csv: (l) => l.data },
@@ -84,22 +87,23 @@ export default function GastosDoDeputado({ loaderData }: Route.ComponentProps) {
   const relacao = g.resumo.medianaCamaraAnual ? (g.resumo.totalLiquido / g.resumo.medianaCamaraAnual) * 100 : null;
 
   const opcoesMes = MESES_COMPLETOS.map((m, i) => ({ valor: String(i + 1), texto: m }));
-  const ativos = filtrosAtivos(busca, [
+  const filtros: DefinicaoFiltro[] = [
     { param: "mes", rotulo: "Mês", texto: (v) => MESES_COMPLETOS[Number(v) - 1] ?? v },
     { param: "categoria", rotulo: "Categoria", texto: () => (nomeCategoria ? categoria(nomeCategoria) : "selecionada") },
-  ]);
+  ];
 
   return (
     <div className="space-y-5">
-      <BarraFiltros ativos={ativos} manter={["legislatura", "categoria"]}>
+      <BarraFiltros filtros={filtros} manter={["legislatura", "categoria"]}>
         <CampoSelecao
           nome="ano"
           rotulo="Ano"
           valor={String(g.periodo.ano)}
           todos={null}
-          opcoes={anos.map((a) => ({ valor: String(a), texto: String(a) }))}
+          opcoes={opcoesAnos(anos)}
+          colunas={4}
         />
-        <CampoSelecao nome="mes" rotulo="Mês" valor={busca.get("mes")} todos="Ano inteiro" opcoes={opcoesMes} />
+        <CampoSelecao nome="mes" rotulo="Mês" todos="Ano inteiro" opcoes={opcoesMes} />
       </BarraFiltros>
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -170,14 +174,13 @@ export default function GastosDoDeputado({ loaderData }: Route.ComponentProps) {
               <ExportarCsv itens={g.lancamentos.itens} colunas={colunas} arquivo={`gastos-${g.deputado.id}-${g.periodo.ano}`} />
             }
           >
-            <Tabela
-              itens={g.lancamentos.itens}
+            <TabelaPaginada
+              pagina={g.lancamentos}
               colunas={colunas}
               chave={(_, i) => i}
               destacar={(l) => l.acimaDoPadrao}
               legenda="Lançamentos da cota"
             />
-            <Paginacao pagina={g.lancamentos} />
             <Ressalva className="mt-3">
               Valores líquidos (documento menos glosa). Cada lançamento leva ao documento fiscal publicado pela Câmara.
             </Ressalva>
@@ -188,6 +191,4 @@ export default function GastosDoDeputado({ loaderData }: Route.ComponentProps) {
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

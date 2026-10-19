@@ -1,8 +1,8 @@
-import type { Route } from "./+types/deputado.trajetoria";
-import { ErroRota, Vazio } from "~/components/estados";
+import type { Route } from "./+types/trajetoria";
+import { Vazio } from "~/components/estados";
 import { Secao, Selo } from "~/components/ui";
+import { comCache } from "~/lib/cache-cliente";
 import { data } from "~/lib/formato";
-import { seUrlMudou } from "~/lib/revalidacao";
 import { buscarTrajetoriaDeputado } from "~/server/deputados.server";
 import type { Mandato } from "~/types/deputados";
 import { idDaRota } from "~/lib/url";
@@ -12,7 +12,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return { mandatos: await buscarTrajetoriaDeputado(request, id) };
 }
 
-export const shouldRevalidate = seUrlMudou;
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("deputado/trajetoria", args);
 
 type Periodo = Mandato & { mudouDePartido: string | null };
 
@@ -82,6 +82,4 @@ export default function Trajetoria({ loaderData }: Route.ComponentProps) {
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

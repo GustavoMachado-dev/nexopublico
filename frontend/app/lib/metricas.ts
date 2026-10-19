@@ -1,5 +1,5 @@
 /**
- * Definições das métricas, mostradas nos painéis "como calculamos" e na metodologia (Sobre o projeto).
+ * Definições das métricas, mostradas nos painéis "como é calculado" e na metodologia (Sobre o projeto).
  * Mesmas regras do backend (core/rule e scripts de resumo).
  */
 
@@ -46,8 +46,8 @@ export const DEFINICOES = {
       "Orientações de partido só existem no Plenário.",
       "Votações com orientação \"Liberado\" ou sem orientação não entram na conta.",
       "Quando o partido só orienta dentro de um bloco (ex.: \"Bl UniPpPsd...\"), a própria Câmara publica o " +
-        "nome do bloco cortado, sem dizer quais partidos ficaram no trecho truncado. Nesses casos não dá " +
-        "para saber a orientação do partido, e a métrica fica sem dados mesmo em legislaturas com votação " +
+        "nome do bloco cortado, sem dizer quais partidos ficaram no trecho truncado. Nesses casos não é possível " +
+        "identificar a orientação do partido, e a métrica fica sem dados mesmo em legislaturas com votação " +
         "normal — isso afeta mais partidos que raramente orientam sozinhos (ex.: MDB, Republicanos, Podemos, PSDB).",
     ],
   },
@@ -102,7 +102,7 @@ export const DEFINICOES = {
       "mediana da categoria passa de 3,5 vezes a variação típica (z-score robusto, com o desvio absoluto " +
       "mediano). Se a categoria quase não varia, vale o que passar do percentil 90.",
     fonte: COTA,
-    ressalvas: ["Não indica irregularidade: é só um valor incomum para a categoria. Confira o documento original."],
+    ressalvas: ["Indica um valor incomum para a categoria, não uma irregularidade. O documento fiscal original pode ser consultado."],
   },
   tramitacao: {
     titulo: "Tempo de tramitação",
@@ -120,21 +120,82 @@ export const DEFINICOES = {
   mapaProximidade: {
     titulo: "Mapa de proximidade de voto",
     definicao:
-      "Cada ponto é um deputado. A distância entre dois pontos aproxima o quanto eles votam diferente: " +
-      "quem vota parecido fica perto. As posições vêm de um escalonamento multidimensional sobre a " +
-      "concordância nas votações nominais do Plenário.",
+      "Cada ponto é um deputado. A distância entre dois deputados é 1 menos a concordância entre eles nas " +
+      "votações nominais do Plenário (só as votações em que os dois votaram Sim ou Não). Um escalonamento " +
+      "multidimensional clássico (Torgerson) posiciona os pontos num plano de forma que as distâncias no " +
+      "plano aproximem essas distâncias. Os eixos estão na mesma unidade: 0,1 no plano equivale a cerca de " +
+      "10 pontos percentuais de discordância.",
     fonte: VOTACOES,
     ressalvas: [
-      "Os eixos não têm significado próprio (não são \"esquerda\" e \"direita\"); só as distâncias importam.",
+      "Os eixos são as duas direções que mais separam os deputados. Não têm nome nem sentido político " +
+        "pré-definido (não são \"esquerda\" e \"direita\"), e o sinal de cada eixo é arbitrário.",
+      "A porcentagem de cada eixo é a parte da variação das distâncias que ele mostra. O que sobra não " +
+        "aparece no plano: dois pontos próximos podem divergir em votações que o plano não representa.",
       "Deputados que votaram em menos de 10% das votações (mínimo de 20) ficam fora do mapa.",
+    ],
+  },
+  agrupamento: {
+    titulo: "Grupos de voto",
+    definicao:
+      "Algoritmo k-medoides (PAM) aplicado às mesmas distâncias do mapa, não às posições no plano. Cada grupo " +
+      "tem um deputado central (medoide), e cada deputado fica no grupo do medoide de que está mais perto. " +
+      "Os grupos são numerados do maior para o menor.",
+    fonte: VOTACOES,
+    ressalvas: [
+      "Os grupos são estatísticos: saem só dos votos e não usam o partido de ninguém.",
+      "O mapa mostra no máximo 3 grupos, porque acima disso as cores deixam de ser distinguíveis.",
+    ],
+  },
+  silhueta: {
+    titulo: "Silhueta",
+    definicao:
+      "Para cada deputado, compara a distância média até o próprio grupo com a distância média até o grupo " +
+      "vizinho mais próximo: (vizinho − próprio) ÷ o maior dos dois. A silhueta do agrupamento é a média de " +
+      "todos os deputados, de −1 a 1.",
+    fonte: VOTACOES,
+    ressalvas: [
+      "Referência de Kaufman e Rousseeuw: acima de 0,70, estrutura forte; de 0,51 a 0,70, razoável; de 0,26 a 0,50, fraca; " +
+        "até 0,25, sem estrutura relevante.",
+      "O número de grupos sugerido é o de maior silhueta entre os que o mapa consegue mostrar (2 ou 3).",
+    ],
+  },
+  concordanciaInterna: {
+    titulo: "Concordância interna",
+    definicao:
+      "Média da concordância entre todos os pares de deputados de um grupo ou partido, nas votações nominais " +
+      "do Plenário em que os dois votaram Sim ou Não. Entre dois grupos, é a média entre pares com um deputado de cada.",
+    fonte: VOTACOES,
+    ressalvas: [
+      "Pares com menos de 10 votações em comum ficam fora da média.",
+      "Mede votos iguais entre deputados. A coesão (índice de Rice) mede outra coisa: o quanto a bancada se dividiu em cada votação.",
     ],
   },
   sobreposicaoFrentes: {
     titulo: "Sobreposição de frentes",
     definicao:
       "Índice de Jaccard: membros em comum divididos pelos membros das duas frentes juntas. 0 = nenhum " +
-      "membro em comum, 1 = mesmos membros.",
+      "membro em comum, 1 = mesmos membros. Exemplo: frentes de 100 e 80 membros com 60 em comum têm " +
+      "60 ÷ (100 + 80 − 60) = 0,50.",
     fonte: "Frentes parlamentares e seus membros (Dados Abertos da Câmara).",
+    ressalvas: [
+      "\"Da menor na maior\" é a parte dos membros da frente menor que também está na maior. Perto de 100%, a menor está quase contida na maior.",
+      "Entram só frentes com pelo menos 20 membros. Ser membro significa ter assinado a adesão à frente; não mede atuação.",
+    ],
+  },
+  laboratorioOutliers: {
+    titulo: "Laboratório de valores incomuns",
+    definicao:
+      "Cada categoria de despesa é o grupo de comparação dos próprios lançamentos: um valor é incomum quando passa do " +
+      "limite calculado para a categoria no ano. O limite depende do método (MAD, IQR ou percentil), do parâmetro e da " +
+      "escala (valor ou logaritmo) escolhidos. O critério padrão (MAD, 3,5, escala de valor) é o mesmo do selo " +
+      "\"acima do padrão\" usado no resto do site.",
+    fonte: COTA,
+    ressalvas: [
+      "Valor incomum não indica irregularidade: é só um valor raro para a categoria. Confira o documento fiscal original.",
+      "Categorias com menos de 30 lançamentos no ano não são avaliadas.",
+      "Só lançamentos positivos entram; valores negativos são estornos. Só a cauda de cima é avaliada.",
+      "Lançamentos de lideranças partidárias não entram, como no resto do site.",
+    ],
   },
 } satisfies Record<string, Definicao>;
 

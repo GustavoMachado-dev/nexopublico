@@ -1,12 +1,12 @@
-import { Form, Link } from "react-router";
+import { Link } from "react-router";
 import type { Route } from "./+types/orgao";
 import { LinkDeputado } from "~/components/deputado";
-import { ErroRota } from "~/components/estados";
 import { Tabela, type Coluna } from "~/components/tabela";
 import { CartaoMetrica, ComoCalculamos, Secao, Selo, TituloPagina } from "~/components/ui";
+import { FiltroRapido, opcoesAnos } from "~/components/filtros";
 import { buscarOrgao } from "~/server/orgaos.server";
+import { comCache } from "~/lib/cache-cliente";
 import { data, numero, percentual } from "~/lib/formato";
-import { seUrlMudou } from "~/lib/revalidacao";
 import type { OrgaoDetalhe } from "~/types/orgaos";
 import { idDaRota } from "~/lib/url";
 
@@ -18,7 +18,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return { orgao: await buscarOrgao(request, id, ano), anos };
 }
 
-export const shouldRevalidate = seUrlMudou;
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("orgao", args);
 
 type Membro = OrgaoDetalhe["membros"][number];
 
@@ -47,19 +47,13 @@ export default function OrgaoPagina({ loaderData }: Route.ComponentProps) {
         descricao={o.nome}
         voltar={{ href: "/orgaos", texto: "Comissões e órgãos" }}
         acoes={
-          <Form method="get" className="flex items-center gap-2 text-sm">
-            <label htmlFor="ano" className="suave">
-              Ano
-            </label>
-            <select id="ano" name="ano" defaultValue={o.ano} className="campo py-1.5" onChange={(e) => e.currentTarget.form?.requestSubmit()}>
-              {anos.map((a) => (
-                <option key={a}>{a}</option>
-              ))}
-            </select>
-            <noscript>
-              <button className="botao">Ver</button>
-            </noscript>
-          </Form>
+          <FiltroRapido
+            nome="ano"
+            rotulo="Ano"
+            valor={String(o.ano)}
+            opcoes={opcoesAnos(anos)}
+            colunas={4}
+          />
         }
       />
 
@@ -120,6 +114,4 @@ export default function OrgaoPagina({ loaderData }: Route.ComponentProps) {
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

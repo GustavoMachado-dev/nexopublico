@@ -1,31 +1,27 @@
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/votacoes";
-import { ErroRota, Vazio } from "~/components/estados";
-import { BarraFiltros, CampoMarcar, CampoSelecao, CampoTexto, filtrosAtivos } from "~/components/filtros";
-import { Contagem, ExportarCsv, Paginacao, Tabela, type Coluna } from "~/components/tabela";
-import { CopiarLink, Ressalva, Secao, Selo, SeloResultado, TituloPagina } from "~/components/ui";
+import { BarraFiltros, CampoMarcar, CampoPeriodo, CampoSegmentado, CampoSelecao, CampoTexto, type DefinicaoFiltro } from "~/components/filtros";
+import { SecaoListagem, type Coluna } from "~/components/tabela";
+import { Ressalva, Selo, SeloResultado, TituloPagina } from "~/components/ui";
 import { listarVotacoes } from "~/server/votacoes.server";
-import { anosDisponiveis, referencias } from "~/server/referencias.server";
+import { anosDisponiveis } from "~/server/referencias.server";
+import { comCache } from "~/lib/cache-cliente";
 import { data } from "~/lib/formato";
-import { seUrlMudou } from "~/lib/revalidacao";
 import { useLinkComParametros } from "~/lib/use-parametros";
 import type { Votacao } from "~/types/votacoes";
 import { selecionar } from "~/lib/url";
+import { useReferencias } from "~/lib/use-referencias";
 
 const PARAMETROS = ["dataInicio", "dataFim", "orgao", "resultado", "nominal", "apertadas", "busca", "proposicao", "pagina"] as const;
 
 export async function loader({ request }: Route.LoaderArgs) {
   const parametros = selecionar(new URL(request.url).searchParams, PARAMETROS);
   parametros.set("itens", "30");
-  const [pagina, anos, refs] = await Promise.all([
-    listarVotacoes(request, parametros),
-    anosDisponiveis(request, "votacoes"),
-    referencias(request),
-  ]);
-  return { pagina, anos, comissoes: refs.comissoes };
+  const [pagina, anos] = await Promise.all([listarVotacoes(request, parametros), anosDisponiveis("votacoes")]);
+  return { pagina, anos };
 }
 
-export const shouldRevalidate = seUrlMudou;
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("votacoes", args);
 
 const colunas: Coluna<Votacao>[] = [
   { titulo: "Data", celula: (v) => <span className="tabular-nums">{data(v.data)}</span>, csv: (v) => v.data },
@@ -66,11 +62,12 @@ const colunas: Coluna<Votacao>[] = [
 ];
 
 export default function Votacoes({ loaderData }: Route.ComponentProps) {
-  const { pagina, anos, comissoes } = loaderData;
+  const { pagina, anos } = loaderData;
+  const { comissoes } = useReferencias();
   const [busca] = useSearchParams();
   const linkCom = useLinkComParametros();
   const opcoesOrgao = [{ valor: "PLEN", texto: "PLEN — Plenário" }, ...comissoes.map((c) => ({ valor: c.sigla ?? c.id, texto: `${c.sigla} — ${c.nome}` }))];
-  const ativos = filtrosAtivos(busca, [
+  const filtros: DefinicaoFiltro[] = [
     { param: "busca", rotulo: "Texto" },
     { param: "dataInicio", rotulo: "De", texto: data },
     { param: "dataFim", rotulo: "Até", texto: data },
@@ -79,7 +76,7 @@ export default function Votacoes({ loaderData }: Route.ComponentProps) {
     { param: "nominal", rotulo: "Tipo", texto: () => "só nominais" },
     { param: "apertadas", rotulo: "Margem", texto: () => "só apertadas" },
     { param: "proposicao", rotulo: "Proposição" },
-  ]);
+  ];
   const semPeriodo = !busca.get("dataInicio") && !busca.get("dataFim");
 
   return (
@@ -88,7 +85,6 @@ export default function Votacoes({ loaderData }: Route.ComponentProps) {
       <TituloPagina
         titulo="Votações"
         descricao="Votações do Plenário e das comissões. As nominais registram o voto de cada deputado; as simbólicas, só o resultado."
-        acoes={<CopiarLink />}
       />
 
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
@@ -106,40 +102,35 @@ export default function Votacoes({ loaderData }: Route.ComponentProps) {
         })}
       </div>
 
-      <BarraFiltros ativos={ativos}>
-        <CampoTexto nome="busca" rotulo="Texto na descrição" valor={busca.get("busca")} placeholder="Ex.: reforma" className="sm:col-span-2" />
-        <CampoTexto nome="dataInicio" rotulo="De" tipo="date" valor={busca.get("dataInicio")} />
-        <CampoTexto nome="dataFim" rotulo="Até" tipo="date" valor={busca.get("dataFim")} />
-        <CampoSelecao nome="orgao" rotulo="Órgão" valor={busca.get("orgao")} opcoes={opcoesOrgao} />
-        <CampoSelecao
+      <BarraFiltros filtros={filtros}>
+        <CampoTexto nome="busca" rotulo="Texto na descrição" placeholder="Ex.: reforma" className="sm:col-span-2" />
+        <CampoPeriodo nomes={["dataInicio", "dataFim"]} rotulo="Período" vazio="Últimos 90 dias" />
+        <CampoSelecao nome="orgao" rotulo="Órgão" opcoes={opcoesOrgao} />
+        <CampoSegmentado
           nome="resultado"
           rotulo="Resultado"
-          valor={busca.get("resultado")}
           opcoes={[
             { valor: "aprovada", texto: "Aprovada" },
             { valor: "rejeitada", texto: "Rejeitada" },
           ]}
         />
-        <CampoMarcar nome="nominal" rotulo="Só nominais" marcado={busca.get("nominal") === "true"} />
-        <CampoMarcar nome="apertadas" rotulo="Só apertadas (até 10%)" marcado={busca.get("apertadas") === "true"} />
+        <CampoMarcar nome="nominal" rotulo="Só nominais" />
+        <CampoMarcar nome="apertadas" rotulo="Só apertadas (até 10%)" />
       </BarraFiltros>
 
-      <Secao
-        titulo={<Contagem total={pagina.total} singular="votação" plural="votações" />}
-        acoes={<ExportarCsv itens={pagina.itens} colunas={colunas} arquivo="votacoes" />}
+      <SecaoListagem
+        pagina={pagina}
+        colunas={colunas}
+        chave={(v) => v.id}
+        legenda="Votações"
+        contagem={["votação", "votações"]}
+        csv="votacoes"
+        vazio={semPeriodo ? { sugestao: "Nos últimos 90 dias não houve votações com estes filtros. Escolha um ano acima." } : undefined}
       >
-        {pagina.itens.length === 0 ? (
-          <Vazio sugestao={semPeriodo ? "Nos últimos 90 dias não houve votações com estes filtros. Escolha um ano acima." : undefined} />
-        ) : (
-          <Tabela itens={pagina.itens} colunas={colunas} chave={(v) => v.id} legenda="Votações" />
-        )}
-        <Paginacao pagina={pagina} />
         <Ressalva className="mt-3">O intervalo máximo de uma busca é de um ano. “Apertadas” são votações nominais decididas por até 10% dos votos.</Ressalva>
-      </Secao>
+      </SecaoListagem>
     </>
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

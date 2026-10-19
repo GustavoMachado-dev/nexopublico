@@ -142,6 +142,8 @@ export const IconeDocumento = (p: P) => (
   </Icone>
 );
 
+export const IconeProposicoes = IconeDocumento;
+
 export const IconeRelogio = (p: P) => (
   <Icone {...p}>
     <circle cx="12" cy="12" r="9" />
@@ -152,6 +154,141 @@ export const IconeRelogio = (p: P) => (
 export const IconeMarcador = (p: P) => (
   <Icone {...p}>
     <path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z" />
+  </Icone>
+);
+
+// ---------------------------------------------------------------- seções e abas
+
+export const IconeDeputados = (p: P) => (
+  <Icone {...p}>
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+  </Icone>
+);
+
+export const IconeGastos = (p: P) => (
+  <Icone {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M15 9.4A3 3 0 0 0 12.2 8C10.4 8 9 8.9 9 10.1c0 2.9 6 1.3 6 4 0 1.1-1.3 1.9-3.1 1.9A3.2 3.2 0 0 1 9 14.6M12 6v2M12 16v2" />
+  </Icone>
+);
+
+export const IconeVotacoes = (p: P) => (
+  <Icone {...p}>
+    <path d="M4 13h16v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z" />
+    <path d="M8 13V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V13" />
+    <path d="m10 8.5 1.5 1.5L14.5 7" />
+  </Icone>
+);
+
+export const IconePartidos = (p: P) => (
+  <Icone {...p}>
+    <path d="M4 22V3" />
+    <path d="M4 4h13l-2.5 4.5L17 13H4" />
+  </Icone>
+);
+
+export const IconeAgenda = (p: P) => (
+  <Icone {...p}>
+    <rect x="3" y="4" width="18" height="18" rx="2" />
+    <path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01" />
+  </Icone>
+);
+
+export const IconeAnalises = (p: P) => (
+  <Icone {...p}>
+    <path d="M3 3v18h18" />
+    <path d="m7 15 4-4 3 3 6-7" />
+  </Icone>
+);
+
+export const IconeAtuacao = (p: P) => (
+  <Icone {...p}>
+    <rect x="9" y="2" width="6" height="12" rx="3" />
+    <path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8" />
+  </Icone>
+);
+
+export const IconeTrajetoria = (p: P) => (
+  <Icone {...p}>
+    <circle cx="6" cy="19" r="2.5" />
+    <circle cx="18" cy="5" r="2.5" />
+    <path d="M8.5 19h8a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7h8" />
+  </Icone>
+);
+
+/** Proximidade de voto: pontos ligados. */
+export const IconeRede = (p: P) => (
+  <Icone {...p}>
+    <circle cx="5" cy="6" r="2.5" />
+    <circle cx="19" cy="6" r="2.5" />
+    <circle cx="12" cy="18" r="2.5" />
+    <path d="M7.5 6h9M6.3 8.2l4.4 7.6M17.7 8.2l-4.4 7.6" />
+  </Icone>
+);
+
+/** Sobreposição de frentes: camadas. */
+export const IconeCamadas = (p: P) => (
+  <Icone {...p}>
+    <path d="m12 2 10 5-10 5L2 7l10-5Z" />
+    <path d="m2 12 10 5 10-5M2 17l10 5 10-5" />
+  </Icone>
+);
+
+/** Gargalos da tramitação: ampulheta. */
+export const IconeAmpulheta = (p: P) => (
+  <Icone {...p}>
+    <path d="M6 2h12M6 22h12M7 2v4a5 5 0 0 0 10 0V2M7 22v-4a5 5 0 0 1 10 0v4" />
+  </Icone>
+);
+
+// ---------------------------------------------------------------- controles
+
+export const IconeChevron = (p: P & { lado?: "baixo" | "esquerda" | "direita" }) => {
+  const { lado = "baixo", ...resto } = p;
+  const d = { baixo: "m6 9 6 6 6-6", esquerda: "m15 18-6-6 6-6", direita: "m9 18 6-6-6-6" }[lado];
+  return (
+    <Icone {...resto}>
+      <path d={d} />
+    </Icone>
+  );
+};
+
+export const IconeOk = (p: P) => (
+  <Icone {...p}>
+    <path d="M20 6 9 17l-5-5" />
+  </Icone>
+);
+
+export const IconeMais = (p: P) => (
+  <Icone {...p}>
+    <circle cx="5" cy="12" r="1" />
+    <circle cx="12" cy="12" r="1" />
+    <circle cx="19" cy="12" r="1" />
+  </Icone>
+);
+
+export const IconeComparar = (p: P) => (
+  <Icone {...p}>
+    <path d="M16 3h5v5M21 3l-7 7M8 21H3v-5M3 21l7-7" />
+  </Icone>
+);
+
+/** Ordem de lista (barras com seta), para o botão que inverte a ordenação. */
+export const IconeDirecao = (p: P & { direcao: "asc" | "desc" }) => {
+  const { direcao, ...resto } = p;
+  return (
+    <Icone {...resto}>
+      {direcao === "asc" ? <path d="M3 8h8M3 12h6M3 16h4M17 20V4M13 8l4-4 4 4" /> : <path d="M3 8h4M3 12h6M3 16h8M17 4v16M13 16l4 4 4-4" />}
+    </Icone>
+  );
+};
+
+export const IconeLimparFiltros = (p: P) => (
+  <Icone {...p}>
+    <path d="M13.5 13 22 3H2l8 9.5V19l4 2v-5" />
+    <path d="m17 15 5 5M22 15l-5 5" />
   </Icone>
 );
 

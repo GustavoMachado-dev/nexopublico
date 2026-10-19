@@ -1,22 +1,22 @@
-import { Form, Link, useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/partidos";
-import { ErroRota, Vazio } from "~/components/estados";
+import { Vazio } from "~/components/estados";
 import { BarraIndice } from "~/components/graficos";
 import { ExportarCsv, Tabela, type Coluna } from "~/components/tabela";
 import { ComoCalculamos, Secao, TituloPagina, ValorIndicador } from "~/components/ui";
+import { FiltroRapido } from "~/components/filtros";
 import { listarPartidos } from "~/server/partidos.server";
-import { referencias } from "~/server/referencias.server";
+import { comCache } from "~/lib/cache-cliente";
 import { indice, moedaCompacta, numero } from "~/lib/formato";
-import { seUrlMudou } from "~/lib/revalidacao";
+import { useReferencias } from "~/lib/use-referencias";
 import type { Partido } from "~/types/partidos";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const legislatura = new URL(request.url).searchParams.get("legislatura");
-  const [partidos, refs] = await Promise.all([listarPartidos(request, legislatura), referencias(request)]);
-  return { partidos, legislaturas: refs.legislaturas, legislaturaAtual: refs.legislaturaAtual };
+  return { partidos: await listarPartidos(request, legislatura) };
 }
 
-export const shouldRevalidate = seUrlMudou;
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("partidos", args);
 
 /** Poucos itens: a ordenação é feita aqui mesmo, a partir da URL. */
 const ORDENS: Record<string, (p: Partido) => number | string> = {
@@ -69,7 +69,8 @@ const colunas: Coluna<Partido>[] = [
 ];
 
 export default function Partidos({ loaderData }: Route.ComponentProps) {
-  const { partidos, legislaturas, legislaturaAtual } = loaderData;
+  const { partidos } = loaderData;
+  const { legislaturas, legislaturaAtual } = useReferencias();
   const [busca] = useSearchParams();
   const campo = busca.get("ordenarPor") && ORDENS[busca.get("ordenarPor")!] ? busca.get("ordenarPor")! : "bancada";
   const ordem = busca.get("ordem") === "asc" || (!busca.get("ordem") && campo === "sigla") ? "asc" : "desc";
@@ -89,21 +90,12 @@ export default function Partidos({ loaderData }: Route.ComponentProps) {
         titulo="Partidos"
         descricao="Tamanho da bancada, quanto o partido vota unido, alinhamento com o governo e gasto médio da cota por deputado."
         acoes={
-          <Form method="get" className="flex items-center gap-2 text-sm">
-            <label htmlFor="legislatura" className="suave">
-              Legislatura
-            </label>
-            <select id="legislatura" name="legislatura" defaultValue={legislatura} className="campo py-1.5" onChange={(e) => e.currentTarget.form?.requestSubmit()}>
-              {legislaturas.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.id}ª ({l.inicio.slice(0, 4)}–{l.fim?.slice(0, 4)})
-                </option>
-              ))}
-            </select>
-            <noscript>
-              <button className="botao">Ver</button>
-            </noscript>
-          </Form>
+          <FiltroRapido
+            nome="legislatura"
+            rotulo="Legislatura"
+            valor={String(legislatura)}
+            opcoes={legislaturas.map((l) => ({ valor: String(l.id), texto: `${l.id}ª (${l.inicio.slice(0, 4)}–${l.fim?.slice(0, 4) ?? ""})` }))}
+          />
         }
       />
       <Secao
@@ -126,6 +118,4 @@ export default function Partidos({ loaderData }: Route.ComponentProps) {
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

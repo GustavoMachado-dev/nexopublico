@@ -30,3 +30,16 @@ const SEMANA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "qui
 export function diaDaSemana(dia: string): string {
   return SEMANA[new Date(`${dia}T00:00:00Z`).getUTCDay()];
 }
+
+/** Primeiro dia do mês, deslocado `meses` meses (ex.: ("2026-10-17", -1) → "2026-09-01"). */
+export function inicioDoMes(dia: string, meses = 0): string {
+  const [a, m] = dia.split("-").map(Number);
+  return new Date(Date.UTC(a, m - 1 + meses, 1)).toISOString().slice(0, 10);
+}
+
+/** Mesmo dia `meses` meses depois, limitado ao fim do mês (31/01 + 1 mês → 28 ou 29/02). */
+export function somarMeses(dia: string, meses: number): string {
+  const [a, m, d] = dia.split("-").map(Number);
+  const ultimo = new Date(Date.UTC(a, m + meses, 0)).getUTCDate();
+  return new Date(Date.UTC(a, m - 1 + meses, Math.min(d, ultimo))).toISOString().slice(0, 10);
+}

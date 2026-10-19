@@ -1,12 +1,11 @@
 import type { Route } from "./+types/frente";
 import { LinkDeputado } from "~/components/deputado";
-import { ErroRota } from "~/components/estados";
 import { BarrasHorizontais } from "~/components/graficos";
 import { IconeDocumento, IconeExterno } from "~/components/icones";
 import { CartaoMetrica, Secao, Selo, TextoRecolhivel, TituloPagina } from "~/components/ui";
 import { buscarFrente } from "~/server/frentes.server";
+import { comCache } from "~/lib/cache-cliente";
 import { data, nomeDeputado, numero, partidoUf } from "~/lib/formato";
-import { seUrlMudou } from "~/lib/revalidacao";
 import { idDaRota } from "~/lib/url";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -14,7 +13,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return { frente: await buscarFrente(request, id) };
 }
 
-export const shouldRevalidate = seUrlMudou;
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("frente", args);
 
 export default function FrentePagina({ loaderData }: Route.ComponentProps) {
   const { frente: f } = loaderData;
@@ -81,6 +80,4 @@ export default function FrentePagina({ loaderData }: Route.ComponentProps) {
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";
