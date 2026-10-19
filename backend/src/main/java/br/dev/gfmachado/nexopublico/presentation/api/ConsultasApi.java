@@ -79,12 +79,12 @@ public final class ConsultasApi {
 
         @Operation(summary = "Partidos da legislatura", description = "Bancada, coesão, alinhamento com o governo e gastos.")
         @GetMapping
-        List<ConsultasResponse.Partido> listar(@RequestParam(required = false) @Min(1) Integer legislatura);
+        List<ConsultasResponse.Partido> listar(@RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
 
         @Operation(summary = "Detalhe do partido", description = "Membros, entradas e saídas e bancada ao longo do tempo.")
         @GetMapping("/{id}")
         ConsultasResponse.PartidoDetalhe detalhe(@PathVariable int id,
-                                                 @RequestParam(required = false) @Min(1) Integer legislatura);
+                                                 @RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
     }
 
     @Tag(name = "Órgãos e agenda")
@@ -126,21 +126,21 @@ public final class ConsultasApi {
         @Operation(summary = "Mapa de proximidade de voto",
                 description = "Escalonamento multidimensional sobre a concordância nas votações do Plenário.")
         @GetMapping("/proximidade")
-        ConsultasResponse.MapaProximidade proximidade(@RequestParam(required = false) @Min(1) Integer legislatura);
+        ConsultasResponse.MapaProximidade proximidade(@RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
 
         @Operation(summary = "Sobreposição de frentes",
                 description = "Pares de frentes com mais membros em comum (índice de Jaccard).")
         @GetMapping("/frentes")
-        List<ConsultasResponse.Sobreposicao> frentes(@RequestParam(required = false) @Min(1) Integer legislatura,
-                                                     @RequestParam(defaultValue = "20") @Min(2) int minimoMembros,
+        List<ConsultasResponse.Sobreposicao> frentes(@RequestParam(required = false) @Min(1) @Max(99) Integer legislatura,
+                                                     @RequestParam(defaultValue = "20") @Min(2) @Max(513) int minimoMembros,
                                                      @RequestParam(defaultValue = "30") @Min(1) @Max(200) int limite);
 
         @Operation(summary = "Gargalos da tramitação",
                 description = "Órgãos onde as proposições ficam mais tempo paradas (passagens encerradas no ano).")
         @GetMapping("/gargalos")
         List<ConsultasResponse.Gargalo> gargalos(@RequestParam(required = false) @Min(2000) @Max(2100) Integer ano,
-                                                 @RequestParam(required = false) @Size(max = 10) List<String> tipo,
-                                                 @RequestParam(defaultValue = "20") @Min(1) int minimoPassagens);
+                                                 @RequestParam(required = false) @Size(max = 10) List<@Pattern(regexp = "[A-Za-z]{1,10}") String> tipo,
+                                                 @RequestParam(defaultValue = "20") @Min(1) @Max(1000) int minimoPassagens);
 
         @Operation(summary = "Laboratório de outliers da cota",
                 description = "Distribuição dos lançamentos de cada categoria de despesa no ano e o limite a partir do "
@@ -177,7 +177,7 @@ public final class ConsultasApi {
         @Operation(summary = "Valores para os filtros",
                 description = "Legislaturas, UFs, partidos, temas, categorias, tipos, situações e comissões.")
         @GetMapping("/referencias")
-        ConsultasResponse.Referencias referencias(@RequestParam(required = false) @Min(1) Integer legislatura);
+        ConsultasResponse.Referencias referencias(@RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
 
         @Operation(summary = "Busca global",
                 description = "Deputados, proposições, partidos, órgãos, frentes e fornecedores. Aceita a identificação "

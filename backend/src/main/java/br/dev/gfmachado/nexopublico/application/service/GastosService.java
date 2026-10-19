@@ -29,7 +29,8 @@ public class GastosService {
         return panorama.executar(filtro);
     }
 
-    @Cacheable("fornecedores")
+    /** Sem cache quando há busca: o texto é livre, e cada variação seria uma entrada nova. */
+    @Cacheable(value = "fornecedores", condition = "#filtro.busca() == null || #filtro.busca().isBlank()")
     public Pagina<GastosConsulta.Fornecedor> fornecedores(GastosConsulta.FiltroFornecedores filtro) {
         return fornecedores.executar(filtro);
     }

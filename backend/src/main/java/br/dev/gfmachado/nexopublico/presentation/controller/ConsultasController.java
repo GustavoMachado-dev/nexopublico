@@ -189,8 +189,20 @@ public final class ConsultasController {
         @Override
         public ConsultasResponse.LaboratorioOutliers outliers(Integer ano, Integer categoria, String metodo, Double parametro,
                                                               String escala) {
-            return ConsultasMapper.outliers(service.outliers(ano != null ? ano : Datas.anoAtual(), categoria,
+            return ConsultasMapper.outliers(service.outliers(ano != null ? ano : Datas.anoAtual(), categoriaConhecida(categoria),
                     ConsultasMapper.criterio(metodo, parametro, escala)));
+        }
+
+        /**
+         * Categoria fora da lista de referência vira null (sem histograma), como um parâmetro desconhecido em
+         * /outliers: assim cada id inventado não vira uma entrada nova no cache do laboratório.
+         */
+        private Integer categoriaConhecida(Integer categoria) {
+            if (categoria == null) return null;
+            String id = String.valueOf(categoria);
+            boolean conhecida = referencias.referencias(referencias.legislaturaAtual()).categoriasDespesa().stream()
+                    .anyMatch(c -> id.equals(c.id()));
+            return conhecida ? categoria : null;
         }
 
         @Override
