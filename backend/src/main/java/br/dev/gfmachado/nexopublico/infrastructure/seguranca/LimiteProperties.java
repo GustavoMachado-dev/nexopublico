@@ -6,14 +6,17 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 /**
  * Limite de requisições por IP na API pública (prefixo "nexopublico.limite").
  *
- * @param porMinuto             Ritmo sustentado permitido.
- * @param rajada                Requisições seguidas permitidas antes de o ritmo valer (capacidade do balde).
- * @param confiarXForwardedFor  Usar o IP de X-Forwarded-For (só atrás de um proxy confiável).
+ * @param porMinuto   Ritmo sustentado permitido.
+ * @param rajada      Requisições seguidas permitidas antes de o ritmo valer (capacidade do balde).
+ * @param cabecalhoIp Cabeçalho em que o proxy reverso informa o IP do cliente (ex.: X-Real-IP). Vazio: vale o
+ *                    IP da conexão. Só deve ser definido quando o backend é alcançável apenas por esse proxy e
+ *                    o proxy sobrescreve o cabeçalho em toda requisição; caso contrário, o cliente escolhe o
+ *                    próprio IP.
  */
 @ConfigurationProperties("nexopublico.limite")
 public record LimiteProperties(
         @DefaultValue("true") boolean habilitado,
         @DefaultValue("120") int porMinuto,
         @DefaultValue("40") int rajada,
-        @DefaultValue("false") boolean confiarXForwardedFor
+        @DefaultValue("") String cabecalhoIp
 ) {}
