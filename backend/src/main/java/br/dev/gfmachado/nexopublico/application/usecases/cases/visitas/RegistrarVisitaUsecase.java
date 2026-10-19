@@ -10,6 +10,11 @@ import java.time.LocalDate;
 /**
  * Registra uma página vista e, se for a primeira do navegador no dia, uma visita. Acessos automatizados não
  * contam. O IP e o User-Agent só entram no hash e não são guardados.
+ *
+ * Teto: cada IP (IPv6 por /64) soma no máximo {@link SalDiario#MAXIMO_NAVEGADORES_POR_IP} visitas por dia.
+ * Sem ele, um laço trocando o User-Agent somaria uma visita a cada requisição. Acima do teto, a página ainda
+ * conta como página vista. Limitação: vários visitantes atrás do mesmo IP (rede de empresa, universidade,
+ * CGNAT de operadora) acima do teto não são contados como visitas.
  */
 @Component
 public class RegistrarVisitaUsecase implements Usecase<RegistrarVisitaUsecase.Pedido, RegistrarVisitaUsecase.Situacao> {
@@ -32,6 +37,9 @@ public class RegistrarVisitaUsecase implements Usecase<RegistrarVisitaUsecase.Pe
         if (AcessoAutomatizado.eh(pedido.userAgent())) return Situacao.IGNORADA_AUTOMATIZADA;
         SalDiario.Resultado id = sal.identificar(pedido.dia(), pedido.ip() == null ? "" : pedido.ip(), pedido.userAgent());
         if (id.salNovo()) visitas.apagarHashesAntesDe(pedido.dia());
-        return visitas.registrar(pedido.dia(), id.hash()) ? Situacao.VISITA_NOVA : Situacao.PAGINA_VISTA;
+        boolean nova = visitas.registrar(pedido.dia(), id.hash(), sal.abaixoDoTeto(id.chaveIp()));
+        if (!nova) return Situacao.PAGINA_VISTA;
+        sal.contarNavegador(id.chaveIp());
+        return Situacao.VISITA_NOVA;
     }
 }
