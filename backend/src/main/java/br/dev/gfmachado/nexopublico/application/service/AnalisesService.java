@@ -11,13 +11,15 @@ import br.dev.gfmachado.nexopublico.core.model.consulta.GastosConsulta;
 import br.dev.gfmachado.nexopublico.core.rule.DeteccaoOutliers;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/** Análises numéricas: caras de calcular e estáveis entre cargas, por isso em cache. */
+/**
+ * Análises numéricas: caras de calcular e estáveis entre cargas, por isso em cache. Cada cálculo novo passa por
+ * {@link ConsultasPesadas}, que limita quantos rodam ao mesmo tempo e abre a transação (30 s). Uma resposta em
+ * cache não abre transação. sync = true: pedidos iguais simultâneos esperam um único cálculo.
+ */
 @Service
-@Transactional(readOnly = true, timeout = 30)
 public class AnalisesService {
 
     private final GerarMapaProximidadeUsecase mapa;
@@ -25,10 +27,12 @@ public class AnalisesService {
     private final CalcularGargalosUsecase gargalos;
     private final AnalisarOutliersUsecase outliers;
     private final ListarLancamentosIncomunsUsecase incomuns;
+    private final ConsultasPesadas pesadas;
 
     public AnalisesService(GerarMapaProximidadeUsecase mapa, CalcularSobreposicaoFrentesUsecase sobreposicao,
                            CalcularGargalosUsecase gargalos, AnalisarOutliersUsecase outliers,
-                           ListarLancamentosIncomunsUsecase incomuns) {
+                           ListarLancamentosIncomunsUsecase incomuns, ConsultasPesadas pesadas) {
+        this.pesadas = pesadas;
         this.mapa = mapa;
         this.sobreposicao = sobreposicao;
         this.gargalos = gargalos;
@@ -36,27 +40,27 @@ public class AnalisesService {
         this.incomuns = incomuns;
     }
 
-    /** Em cache no próprio caso de uso (ver {@link AnalisarOutliersUsecase}). */
+    /** Em cache no próprio caso de uso; a leitura do banco passa por {@link ValoresPorCategoria}. */
     public AnalisesConsulta.LaboratorioOutliers outliers(int ano, Integer categoria, DeteccaoOutliers.Criterio criterio) {
         return outliers.executar(new AnalisarOutliersUsecase.Pedido(ano, categoria, criterio));
     }
 
     public Pagina<GastosConsulta.LancamentoIncomum> lancamentosIncomuns(ListarLancamentosIncomunsUsecase.Pedido pedido) {
-        return incomuns.executar(pedido);
+        return pesadas.executar(() -> incomuns.executar(pedido));
     }
 
-    @Cacheable("mapa-proximidade")
+    @Cacheable(value = "mapa-proximidade", sync = true)
     public AnalisesConsulta.MapaProximidade mapaProximidade(int legislatura) {
-        return mapa.executar(legislatura);
+        return pesadas.executar(() -> mapa.executar(legislatura));
     }
 
-    @Cacheable("sobreposicao-frentes")
+    @Cacheable(value = "sobreposicao-frentes", sync = true)
     public List<AnalisesConsulta.Sobreposicao> sobreposicaoFrentes(int legislatura, int minimoMembros, int limite) {
-        return sobreposicao.executar(new CalcularSobreposicaoFrentesUsecase.Pedido(legislatura, minimoMembros, limite));
+        return pesadas.executar(() -> sobreposicao.executar(new CalcularSobreposicaoFrentesUsecase.Pedido(legislatura, minimoMembros, limite)));
     }
 
-    @Cacheable("gargalos")
+    @Cacheable(value = "gargalos", sync = true)
     public List<AnalisesConsulta.Gargalo> gargalos(int ano, List<String> tipos, int minimoPassagens) {
-        return gargalos.executar(new CalcularGargalosUsecase.Pedido(ano, tipos, minimoPassagens));
+        return pesadas.executar(() -> gargalos.executar(new CalcularGargalosUsecase.Pedido(ano, tipos, minimoPassagens)));
     }
 }

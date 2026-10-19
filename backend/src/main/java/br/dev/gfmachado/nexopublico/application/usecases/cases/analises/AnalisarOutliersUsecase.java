@@ -2,7 +2,6 @@ package br.dev.gfmachado.nexopublico.application.usecases.cases.analises;
 
 import br.dev.gfmachado.nexopublico.application.usecases.contracts.Usecase;
 import br.dev.gfmachado.nexopublico.core.model.consulta.AnalisesConsulta;
-import br.dev.gfmachado.nexopublico.core.port.DespesaPorta;
 import br.dev.gfmachado.nexopublico.core.port.consulta.ConsultaGastosPorta;
 import br.dev.gfmachado.nexopublico.core.rule.DeteccaoOutliers;
 import org.springframework.cache.annotation.Cacheable;
@@ -27,18 +26,18 @@ public class AnalisarOutliersUsecase implements Usecase<AnalisarOutliersUsecase.
 
     static final int FAIXAS_HISTOGRAMA = 30;
 
-    private final DespesaPorta despesas;
+    private final ValoresPorCategoria valoresPorCategoria;
     private final ConsultaGastosPorta gastos;
 
-    public AnalisarOutliersUsecase(DespesaPorta despesas, ConsultaGastosPorta gastos) {
-        this.despesas = despesas;
+    public AnalisarOutliersUsecase(ValoresPorCategoria valoresPorCategoria, ConsultaGastosPorta gastos) {
+        this.valoresPorCategoria = valoresPorCategoria;
         this.gastos = gastos;
     }
 
     @Override
-    @Cacheable("outliers")
+    @Cacheable(value = "outliers", sync = true)
     public AnalisesConsulta.LaboratorioOutliers executar(Pedido pedido) {
-        Map<Integer, long[]> valores = despesas.valoresPorCategoria(pedido.ano());
+        Map<Integer, long[]> valores = valoresPorCategoria.doAno(pedido.ano());
         Map<Integer, String> nomes = gastos.categorias();
 
         List<AnalisesConsulta.CategoriaOutliers> categorias = valores.entrySet().stream()
