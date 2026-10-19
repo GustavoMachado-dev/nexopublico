@@ -1,24 +1,21 @@
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/gastos";
-import { ErroRota, Vazio } from "~/components/estados";
-import { BarraFiltros, CampoSelecao, filtrosAtivos, opcoesSiglas, rotuloDe } from "~/components/filtros";
+import { Vazio } from "~/components/estados";
+import { BarraFiltros, CampoSelecao, type DefinicaoFiltro, opcoesAnos, opcoesSiglas, rotuloDe } from "~/components/filtros";
 import { BarrasHorizontais, ColunasMensais } from "~/components/graficos";
 import { CartaoMetrica, CopiarLink, Ressalva, Secao, TituloPagina } from "~/components/ui";
 import { buscarPanoramaGastos, listarFornecedores } from "~/server/gastos.server";
-import { anoMaisRecente, anosDisponiveis, referencias } from "~/server/referencias.server";
+import { anoMaisRecente, anosDisponiveis } from "~/server/referencias.server";
+import { comCache } from "~/lib/cache-cliente";
 import { categoria, cnpjCpf, MESES_COMPLETOS, moeda, moedaCompacta, moedaInteira, nomeDeputado, numero, partidoUf } from "~/lib/formato";
-import { seUrlMudou } from "~/lib/revalidacao";
 import { useLinkComParametros } from "~/lib/use-parametros";
 import { inteiro } from "~/lib/url";
+import { useReferencias } from "~/lib/use-referencias";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const busca = new URL(request.url).searchParams;
-  const [anoPadrao, anos, refs] = await Promise.all([
-    anoMaisRecente(request, "despesas"),
-    anosDisponiveis(request, "despesas"),
-    referencias(request),
-  ]);
-  const ano = inteiro(busca.get("ano")) ?? anoPadrao;
+  // Com o ano na URL, as consultas saem sem esperar o ano padrão.
+  const ano = inteiro(busca.get("ano")) ?? (await anoMaisRecente("despesas"));
   const filtros = {
     ano,
     mes: busca.get("mes"),
@@ -26,17 +23,19 @@ export async function loader({ request }: Route.LoaderArgs) {
     uf: busca.get("uf"),
     categoria: busca.get("categoria"),
   };
-  const [panorama, fornecedores] = await Promise.all([
+  const [panorama, fornecedores, anos] = await Promise.all([
     buscarPanoramaGastos(request, filtros),
     listarFornecedores(request, { ano, categoria: filtros.categoria, itens: 10 }),
+    anosDisponiveis("despesas"),
   ]);
-  return { panorama, fornecedores, anos, refs };
+  return { panorama, fornecedores, anos };
 }
 
-export const shouldRevalidate = seUrlMudou;
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("gastos", args);
 
 export default function Gastos({ loaderData }: Route.ComponentProps) {
-  const { panorama: p, fornecedores, anos, refs } = loaderData;
+  const { panorama: p, fornecedores, anos } = loaderData;
+  const refs = useReferencias();
   const [busca] = useSearchParams();
   const linkCom = useLinkComParametros();
   const periodo = p.mes ? `${MESES_COMPLETOS[p.mes - 1]} de ${p.ano}` : String(p.ano);
@@ -45,12 +44,12 @@ export default function Gastos({ loaderData }: Route.ComponentProps) {
   const opcoesCategoria = refs.categoriasDespesa.map((c) => ({ valor: c.id, texto: categoria(c.nome) }));
   const opcoesUf = refs.ufs.map((u) => ({ valor: u.id, texto: u.nome }));
   const opcoesMes = MESES_COMPLETOS.map((m, i) => ({ valor: String(i + 1), texto: m }));
-  const ativos = filtrosAtivos(busca, [
+  const filtros: DefinicaoFiltro[] = [
     { param: "mes", rotulo: "Mês", texto: (v) => rotuloDe(opcoesMes, v) },
     { param: "partido", rotulo: "Partido" },
     { param: "uf", rotulo: "UF" },
     { param: "categoria", rotulo: "Categoria", texto: (v) => rotuloDe(opcoesCategoria, v) },
-  ]);
+  ];
   const filtrado = Boolean(busca.get("partido") || busca.get("uf") || busca.get("categoria"));
 
   return (
@@ -69,12 +68,12 @@ export default function Gastos({ loaderData }: Route.ComponentProps) {
         }
       />
 
-      <BarraFiltros ativos={ativos}>
-        <CampoSelecao nome="ano" rotulo="Ano" valor={String(p.ano)} todos={null} opcoes={anos.map((a) => ({ valor: String(a), texto: String(a) }))} />
-        <CampoSelecao nome="mes" rotulo="Mês" valor={busca.get("mes")} todos="Ano inteiro" opcoes={opcoesMes} />
-        <CampoSelecao nome="partido" rotulo="Partido" valor={busca.get("partido")} opcoes={opcoesSiglas(refs.partidos)} />
-        <CampoSelecao nome="uf" rotulo="UF" valor={busca.get("uf")} todos="Todas" opcoes={opcoesUf} />
-        <CampoSelecao nome="categoria" rotulo="Categoria" valor={busca.get("categoria")} todos="Todas" opcoes={opcoesCategoria} className="sm:col-span-2" />
+      <BarraFiltros filtros={filtros}>
+        <CampoSelecao nome="ano" rotulo="Ano" valor={String(p.ano)} todos={null} opcoes={opcoesAnos(anos)} colunas={4} />
+        <CampoSelecao nome="mes" rotulo="Mês" todos="Ano inteiro" opcoes={opcoesMes} />
+        <CampoSelecao nome="partido" rotulo="Partido" opcoes={opcoesSiglas(refs.partidos)} />
+        <CampoSelecao nome="uf" rotulo="UF" todos="Todas" opcoes={opcoesUf} />
+        <CampoSelecao nome="categoria" rotulo="Categoria" todos="Todas" opcoes={opcoesCategoria} className="sm:col-span-2" />
       </BarraFiltros>
 
       {p.lancamentos === 0 ? (
@@ -185,6 +184,4 @@ export default function Gastos({ loaderData }: Route.ComponentProps) {
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

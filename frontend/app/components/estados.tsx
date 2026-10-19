@@ -1,24 +1,50 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation, useRevalidator } from "react-router";
+import { Link, useLocation, useRevalidator, useSearchParams } from "react-router";
 import { descreverErro } from "~/lib/problema";
-import { IconeAlerta, IconeBusca, IconeRelogio } from "./icones";
+import { IconeAlerta, IconeBusca, IconeLimparFiltros, IconeRelogio } from "./icones";
 
-/** Nenhum resultado para os filtros, com uma sugestão do que fazer. */
+/** Parâmetros que não filtram (paginação, ordem, visão): ficam ao limpar os filtros. */
+const NAO_FILTRAM = ["pagina", "ordenarPor", "ordem", "visao"];
+
+/**
+ * Nenhum resultado, com uma sugestão do que fazer. Com a sugestão padrão (resultado de filtros) e algum
+ * filtro na URL, oferece "Limpar filtros".
+ */
 export function Vazio({
   titulo = "Nenhum resultado para estes filtros",
-  sugestao = "Tente remover algum filtro ou ampliar o período.",
+  sugestao,
   children,
 }: {
   titulo?: string;
   sugestao?: ReactNode;
   children?: ReactNode;
 }) {
+  const [busca] = useSearchParams();
+  const { pathname } = useLocation();
+  const deFiltros = sugestao === undefined;
+  const mantidos = new URLSearchParams([...busca].filter(([k]) => NAO_FILTRAM.includes(k) && k !== "pagina"));
+  const temFiltros = [...busca.keys()].some((k) => !NAO_FILTRAM.includes(k));
+
   return (
-    <div className="flex flex-col items-center px-4 py-12 text-center">
-      <IconeBusca className="mb-3 size-8 text-slate-300 dark:text-slate-600" />
+    <div className="my-2 flex flex-col items-center rounded-xl border border-dashed border-slate-300 px-4 py-10 text-center dark:border-slate-700">
+      <span className="mb-3 grid size-11 place-items-center rounded-full bg-destaque-50 text-destaque-700 dark:bg-destaque-950 dark:text-destaque-300">
+        {deFiltros ? <IconeLimparFiltros className="size-5" /> : <IconeBusca className="size-5" />}
+      </span>
       <p className="font-medium">{titulo}</p>
-      {sugestao && <p className="suave mt-1 max-w-md text-sm">{sugestao}</p>}
-      {children && <div className="mt-4">{children}</div>}
+      {(deFiltros || sugestao) && (
+        <p className="suave mt-1 max-w-md text-sm">
+          {deFiltros ? "Tente remover algum filtro ou ampliar o período." : sugestao}
+        </p>
+      )}
+      {(children || (deFiltros && temFiltros)) && (
+        <div className="mt-4">
+          {children ?? (
+            <Link to={pathname + (mantidos.size ? `?${mantidos}` : "")} preventScrollReset className="botao">
+              Limpar filtros
+            </Link>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -74,6 +100,11 @@ export function ErroRota({ error }: { error: unknown }) {
       </div>
     </div>
   );
+}
+
+/** ErrorBoundary padrão de todas as rotas (reexportado por `~/lib/rota`). */
+export function ErrorBoundary({ error }: { error: unknown }) {
+  return <ErroRota error={error} />;
 }
 
 /** 202 da API: o item foi pedido à Câmara. Recarrega sozinho depois do Retry-After. */

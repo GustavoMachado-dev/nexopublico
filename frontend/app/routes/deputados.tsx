@@ -1,19 +1,17 @@
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/deputados";
-import { Avatar } from "~/components/deputado";
-import { ErroRota, Vazio } from "~/components/estados";
-import { BarraFiltros, CampoMarcar, CampoSelecao, CampoTexto, filtrosAtivos, opcoesSiglas, rotuloDe } from "~/components/filtros";
+import { Avatar, CartaoDeputado } from "~/components/deputado";
+import { Vazio } from "~/components/estados";
+import { Alternancia, BarraFiltros, CampoMarcar, CampoOrdem, CampoSegmentado, CampoSelecao, CampoTexto, opcoesSiglas, rotuloDe, type DefinicaoFiltro } from "~/components/filtros";
 import { IconeGrade, IconeLista } from "~/components/icones";
-import { Contagem, ExportarCsv, Paginacao, Tabela, type Coluna } from "~/components/tabela";
-import { ComoCalculamos, CopiarLink, TituloPagina, ValorIndicador } from "~/components/ui";
-import { CartaoDeputado } from "~/routes/deputados/CartaoDeputado";
+import { AcoesListagem, Contagem, Paginacao, Tabela, type Coluna } from "~/components/tabela";
+import { ComoCalculamos, TituloPagina, ValorIndicador } from "~/components/ui";
 import { listarDeputados } from "~/server/deputados.server";
-import { referencias } from "~/server/referencias.server";
+import { comCache } from "~/lib/cache-cliente";
 import { moedaCompacta, numero } from "~/lib/formato";
-import { seUrlMudou } from "~/lib/revalidacao";
-import { useLinkComParametros } from "~/lib/use-parametros";
 import type { DeputadoListagem } from "~/types/deputados";
 import { selecionar } from "~/lib/url";
+import { useReferencias } from "~/lib/use-referencias";
 
 const PARAMETROS = ["legislatura", "nome", "partido", "uf", "sexo", "emExercicio", "ordenarPor", "ordem", "pagina"] as const;
 
@@ -30,11 +28,10 @@ export async function loader({ request }: Route.LoaderArgs) {
   const busca = new URL(request.url).searchParams;
   const parametros = selecionar(busca, PARAMETROS);
   parametros.set("itens", "24");
-  const [pagina, refs] = await Promise.all([listarDeputados(request, parametros), referencias(request)]);
-  return { pagina, refs };
+  return { pagina: await listarDeputados(request, parametros) };
 }
 
-export const shouldRevalidate = seUrlMudou;
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("deputados", args);
 
 const colunas: Coluna<DeputadoListagem>[] = [
   {
@@ -94,9 +91,9 @@ const colunas: Coluna<DeputadoListagem>[] = [
 ];
 
 export default function Deputados({ loaderData }: Route.ComponentProps) {
-  const { pagina, refs } = loaderData;
+  const { pagina } = loaderData;
+  const refs = useReferencias();
   const [busca] = useSearchParams();
-  const linkCom = useLinkComParametros();
   const visao = busca.get("visao") === "tabela" ? "tabela" : "grade";
   const legislatura = busca.get("legislatura") ?? String(refs.legislaturaAtual);
   const ordenarPor = busca.get("ordenarPor");
@@ -112,14 +109,14 @@ export default function Deputados({ loaderData }: Route.ComponentProps) {
     { valor: "M", texto: "Homens" },
   ];
 
-  const ativos = filtrosAtivos(busca, [
+  const filtros: DefinicaoFiltro[] = [
     { param: "legislatura", rotulo: "Legislatura", texto: (v) => `${v}ª` },
     { param: "nome", rotulo: "Nome" },
     { param: "partido", rotulo: "Partido" },
     { param: "uf", rotulo: "UF" },
     { param: "sexo", rotulo: "Sexo", texto: (v) => rotuloDe(opcoesSexo, v.toUpperCase()) },
     { param: "emExercicio", rotulo: "Situação", texto: () => "em exercício" },
-  ]);
+  ];
 
   return (
     <>
@@ -127,48 +124,36 @@ export default function Deputados({ loaderData }: Route.ComponentProps) {
       <TituloPagina
         titulo="Deputados"
         descricao="Gasto da cota, presença, fidelidade ao partido e alinhamento com o governo de cada deputado na legislatura."
-        acoes={<CopiarLink />}
       />
 
-      <BarraFiltros ativos={ativos} manter={["visao"]}>
-        <CampoTexto nome="nome" rotulo="Nome" valor={busca.get("nome")} placeholder="Ex.: Silva" />
-        <CampoSelecao nome="partido" rotulo="Partido" valor={busca.get("partido")} opcoes={opcoesSiglas(refs.partidos)} />
-        <CampoSelecao nome="uf" rotulo="UF" valor={busca.get("uf")} opcoes={opcoesUf} todos="Todas" />
-        <CampoSelecao nome="sexo" rotulo="Sexo" valor={busca.get("sexo")} opcoes={opcoesSexo} />
+      <BarraFiltros filtros={filtros} manter={["visao"]}>
+        <CampoTexto nome="nome" rotulo="Nome" placeholder="Ex.: Silva" />
+        <CampoSelecao nome="partido" rotulo="Partido" opcoes={opcoesSiglas(refs.partidos)} />
+        <CampoSelecao nome="uf" rotulo="UF" opcoes={opcoesUf} todos="Todas" />
+        <CampoSegmentado nome="sexo" rotulo="Sexo" opcoes={opcoesSexo} />
         <CampoSelecao nome="legislatura" rotulo="Legislatura" valor={legislatura} opcoes={opcoesLegislatura} todos={null} />
-        <CampoMarcar nome="emExercicio" rotulo="Só em exercício" marcado={busca.get("emExercicio") === "true"} />
-        <CampoSelecao nome="ordenarPor" rotulo="Ordenar por" valor={ordenarPor} opcoes={ORDENACOES} todos={null} />
-        <CampoSelecao
-          nome="ordem"
-          rotulo="Ordem"
-          valor={busca.get("ordem")}
-          todos="Padrão"
-          opcoes={[
-            { valor: "desc", texto: "Maior primeiro / Z–A" },
-            { valor: "asc", texto: "Menor primeiro / A–Z" },
-          ]}
-        />
+        <CampoMarcar nome="emExercicio" rotulo="Só em exercício" />
+        <CampoSelecao nome="ordenarPor" rotulo="Ordenar por" valor={ordenarPor ?? "nome"} opcoes={ORDENACOES} todos={null} />
+        <CampoOrdem atual={ordem} alfabetica={!ordenarPor || ordenarPor === "nome"} />
       </BarraFiltros>
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <Contagem total={pagina.total} singular="deputado" plural="deputados" />
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-slate-300 p-0.5 dark:border-slate-700" role="group" aria-label="Visão">
-            {(["grade", "tabela"] as const).map((v) => (
-              <Link
-                key={v}
-                to={linkCom({ visao: v === "grade" ? null : v, pagina: busca.get("pagina") })}
-                preventScrollReset
-                aria-current={visao === v ? "true" : undefined}
-                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm ${
-                  visao === v ? "bg-slate-200 font-medium dark:bg-slate-700" : "suave hover:bg-slate-100 dark:hover:bg-slate-800"
-                }`}
-              >
-                {v === "grade" ? <IconeGrade /> : <IconeLista />} {v === "grade" ? "Cartões" : "Tabela"}
-              </Link>
-            ))}
-          </div>
-          <ExportarCsv itens={pagina.itens} colunas={colunas} arquivo={`deputados-pagina-${pagina.pagina}`} />
+          <Alternancia
+            rotulo="Visão"
+            opcoes={(["grade", "tabela"] as const).map((v) => ({
+              chave: v,
+              texto: (
+                <>
+                  {v === "grade" ? <IconeGrade /> : <IconeLista />} {v === "grade" ? "Cartões" : "Tabela"}
+                </>
+              ),
+              mudancas: { visao: v === "grade" ? null : v, pagina: busca.get("pagina") },
+              ativa: visao === v,
+            }))}
+          />
+          <AcoesListagem itens={pagina.itens} colunas={colunas} arquivo={`deputados-pagina-${pagina.pagina}`} />
         </div>
       </div>
 
@@ -206,6 +191,4 @@ export default function Deputados({ loaderData }: Route.ComponentProps) {
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

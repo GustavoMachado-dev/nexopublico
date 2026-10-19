@@ -2,17 +2,36 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigation } from "react-router";
 import { instante } from "~/lib/formato";
 import { BuscaGlobal } from "./busca-global";
-import { IconeExterno, IconeFechar, IconeGithub, IconeLogo, IconeLua, IconeMenu, IconeSol } from "./icones";
+import {
+  IconeAgenda,
+  IconeAnalises,
+  IconeDeputados,
+  IconeExterno,
+  IconeFechar,
+  IconeGastos,
+  IconeGithub,
+  IconeInfo,
+  IconeLogo,
+  IconeLua,
+  IconeMenu,
+  IconePartidos,
+  IconeProposicoes,
+  IconeSol,
+  IconeVotacoes,
+} from "./icones";
+import { IndicadorFonte } from "./fonte";
+import { ResumoVisitas } from "./visitas";
+import type { SituacaoFonte, Visitas } from "~/types/referencias";
 
 const SECOES = [
-  { href: "/deputados", titulo: "Deputados" },
-  { href: "/gastos", titulo: "Gastos" },
-  { href: "/votacoes", titulo: "Votações" },
-  { href: "/proposicoes", titulo: "Proposições" },
-  { href: "/partidos", titulo: "Partidos" },
-  { href: "/agenda", titulo: "Agenda" },
-  { href: "/analises", titulo: "Análises" },
-  { href: "/sobre", titulo: "Sobre o projeto" },
+  { href: "/deputados", titulo: "Deputados", Icone: IconeDeputados },
+  { href: "/gastos", titulo: "Gastos", Icone: IconeGastos },
+  { href: "/votacoes", titulo: "Votações", Icone: IconeVotacoes },
+  { href: "/proposicoes", titulo: "Proposições", Icone: IconeProposicoes },
+  { href: "/partidos", titulo: "Partidos", Icone: IconePartidos },
+  { href: "/agenda", titulo: "Agenda", Icone: IconeAgenda },
+  { href: "/analises", titulo: "Análises", Icone: IconeAnalises },
+  { href: "/sobre", titulo: "Sobre o projeto", Icone: IconeInfo },
 ];
 
 /** Script que roda antes da pintura: aplica o tema salvo (ou o do sistema) sem piscar. */
@@ -67,7 +86,7 @@ export function Cabecalho() {
   useEffect(() => setMenu(false), [local.pathname, local.search]);
 
   const linkClasse = ({ isActive }: { isActive: boolean }) =>
-    `rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap ${
+    `inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap ${
       isActive
         ? "bg-destaque-50 text-destaque-800 dark:bg-destaque-950 dark:text-destaque-200"
         : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
@@ -87,6 +106,7 @@ export function Cabecalho() {
         <nav aria-label="Seções" className="ml-4 hidden items-center gap-0.5 xl:flex">
           {SECOES.map((s) => (
             <NavLink key={s.href} to={s.href} className={linkClasse}>
+              <s.Icone className="opacity-80" />
               {s.titulo}
             </NavLink>
           ))}
@@ -114,6 +134,7 @@ export function Cabecalho() {
           <nav aria-label="Seções" className="grid grid-cols-2 gap-1 sm:grid-cols-4">
             {SECOES.map((s) => (
               <NavLink key={s.href} to={s.href} className={linkClasse}>
+                <s.Icone className="opacity-80" />
                 {s.titulo}
               </NavLink>
             ))}
@@ -124,7 +145,17 @@ export function Cabecalho() {
   );
 }
 
-export function Rodape({ atualizadoEm, repositorio }: { atualizadoEm: string | null; repositorio: string | null }) {
+export function Rodape({
+  atualizadoEm,
+  repositorio,
+  fonte,
+  visitas,
+}: {
+  atualizadoEm: string | null;
+  repositorio: string | null;
+  fonte: SituacaoFonte | null;
+  visitas: Visitas | null;
+}) {
   return (
     <footer className="mt-16 border-t border-slate-200 bg-white text-sm dark:border-slate-800 dark:bg-slate-900">
       <div className="suave mx-auto flex max-w-[1680px] flex-col gap-2 px-4 py-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
@@ -142,6 +173,8 @@ export function Rodape({ atualizadoEm, repositorio }: { atualizadoEm: string | n
         >
           Fonte: Dados Abertos da Câmara dos Deputados <IconeExterno className="size-3.5" />
         </a>
+        {fonte && <IndicadorFonte fonte={fonte} />}
+        {visitas && <ResumoVisitas visitas={visitas} />}
         <Link to="/sobre#metodologia" className="hover:underline">
           Metodologia
         </Link>

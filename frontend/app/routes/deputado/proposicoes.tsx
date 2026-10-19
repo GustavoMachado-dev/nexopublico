@@ -1,13 +1,12 @@
-import { Link, useRouteLoaderData, useSearchParams } from "react-router";
-import type { Route } from "./+types/deputado.proposicoes";
-import type { loader as deputadoLoader } from "./deputado";
-import { ErroRota, Vazio } from "~/components/estados";
-import { BarraFiltros, CampoMarcar, CampoSelecao, filtrosAtivos } from "~/components/filtros";
-import { Contagem, ExportarCsv, Paginacao, Tabela, type Coluna } from "~/components/tabela";
-import { CartaoMetrica, Secao, Selo } from "~/components/ui";
+import { Link, useRouteLoaderData } from "react-router";
+import type { loader as deputadoLoader } from "./layout";
+import type { Route } from "./+types/proposicoes";
+import { BarraFiltros, CampoMarcar, CampoSelecao, type DefinicaoFiltro } from "~/components/filtros";
+import { SecaoListagem, type Coluna } from "~/components/tabela";
+import { CartaoMetrica, Selo } from "~/components/ui";
 import { listarProposicoesDeputado } from "~/server/deputados.server";
+import { comCache } from "~/lib/cache-cliente";
 import { data, numero, percentual } from "~/lib/formato";
-import { seUrlMudou } from "~/lib/revalidacao";
 import type { Autoria } from "~/types/deputados";
 import { idDaRota } from "~/lib/url";
 
@@ -37,7 +36,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return { autorias };
 }
 
-export const shouldRevalidate = seUrlMudou;
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("deputado/proposicoes", args);
 
 const colunas: Coluna<Autoria>[] = [
   {
@@ -66,13 +65,12 @@ const colunas: Coluna<Autoria>[] = [
 
 export default function ProposicoesDoDeputado({ loaderData, params }: Route.ComponentProps) {
   const { autorias } = loaderData;
-  const perfil = useRouteLoaderData<typeof deputadoLoader>("routes/deputado")?.perfil;
-  const [busca] = useSearchParams();
+  const perfil = useRouteLoaderData<typeof deputadoLoader>("routes/deputado/layout")?.perfil;
   const m = perfil?.metricas;
-  const ativos = filtrosAtivos(busca, [
+  const filtros: DefinicaoFiltro[] = [
     { param: "tipo", rotulo: "Tipo" },
     { param: "proponente", rotulo: "Autoria", texto: () => "só como proponente" },
-  ]);
+  ];
 
   return (
     <div className="space-y-5">
@@ -94,29 +92,25 @@ export default function ProposicoesDoDeputado({ loaderData, params }: Route.Comp
         </div>
       )}
 
-      <Secao
+      <SecaoListagem
         titulo="Autoria"
         descricao="Tudo o que o deputado assinou, incluindo requerimentos, emendas e pareceres."
-        acoes={<ExportarCsv itens={autorias.itens} colunas={colunas} arquivo={`proposicoes-${params.id}`} />}
-      >
-        <BarraFiltros ativos={ativos} manter={["legislatura"]}>
-          <CampoSelecao nome="tipo" rotulo="Tipo" valor={busca.get("tipo")} opcoes={TIPOS} />
-          <CampoMarcar nome="proponente" rotulo="Só como proponente" marcado={busca.get("proponente") === "true"} />
-        </BarraFiltros>
-        <div className="mb-2">
-          <Contagem total={autorias.total} singular="proposição" plural="proposições" />
-        </div>
-        {autorias.itens.length === 0 ? (
-          <Vazio titulo="Nenhuma proposição para estes filtros" />
-        ) : (
-          <Tabela itens={autorias.itens} colunas={colunas} chave={(a) => a.proposicaoId} legenda="Proposições do deputado" />
-        )}
-        <Paginacao pagina={autorias} />
-      </Secao>
+        pagina={autorias}
+        colunas={colunas}
+        chave={(a) => a.proposicaoId}
+        legenda="Proposições do deputado"
+        contagem={["proposição", "proposições"]}
+        csv={`proposicoes-${params.id}`}
+        vazio={{ titulo: "Nenhuma proposição para estes filtros" }}
+        acima={
+          <BarraFiltros filtros={filtros} manter={["legislatura"]}>
+            <CampoSelecao nome="tipo" rotulo="Tipo" opcoes={TIPOS} />
+            <CampoMarcar nome="proponente" rotulo="Só como proponente" />
+          </BarraFiltros>
+        }
+      />
     </div>
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

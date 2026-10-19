@@ -1,12 +1,11 @@
 import { useState } from "react";
 import type { Route } from "./+types/partido";
 import { LinkDeputado } from "~/components/deputado";
-import { ErroRota } from "~/components/estados";
 import { LinhaSerie } from "~/components/graficos";
 import { CartaoMetrica, Secao, Selo, TituloPagina, ValorIndicador, baseIndicador } from "~/components/ui";
 import { buscarPartido } from "~/server/partidos.server";
+import { comCache } from "~/lib/cache-cliente";
 import { data, indice, mesAno, moedaCompacta, numero } from "~/lib/formato";
-import { seUrlMudou } from "~/lib/revalidacao";
 import type { Migracao } from "~/types/partidos";
 import { idDaRota } from "~/lib/url";
 
@@ -16,7 +15,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return { detalhe: await buscarPartido(request, id, legislatura) };
 }
 
-export const shouldRevalidate = seUrlMudou;
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("partido", args);
 
 export default function PartidoPagina({ loaderData }: Route.ComponentProps) {
   const { detalhe: d } = loaderData;
@@ -126,6 +125,4 @@ function ListaMigracoes({ titulo, descricao, itens, prefixo }: { titulo: string;
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

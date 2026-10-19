@@ -35,3 +35,46 @@ export type SituacaoDados = {
     eventos: number;
   };
 };
+
+/** Situação de um alvo da Câmara (API ou portal de arquivos), verificada a cada 5 minutos pelo backend. */
+export type EstadoAlvo = {
+  estado: "ONLINE" | "LENTA" | "INSTAVEL" | "FORA" | "SEM_DADOS";
+  desde: string | null;
+  verificadoEm: string | null;
+  latenciaMs: number | null;
+  detalhe: string | null;
+  respondeuEm: string | null;
+  /** Quando a Câmara publicou os arquivos em massa pela última vez (só nos arquivos). */
+  publicadoEm: string | null;
+};
+
+/** Arquivo com a carga recusada (motivo FORMATO ou SANIDADE) ou com aviso de cabeçalho (motivo null). */
+export type Pendencia = {
+  recurso: string;
+  ano: number | null;
+  quando: string;
+  motivo: "FORMATO" | "SANIDADE" | null;
+  mensagem: string | null;
+  ultimaBoaEm: string | null;
+};
+
+export type SituacaoFonte = {
+  api: EstadoAlvo;
+  arquivos: EstadoAlvo;
+  dadosAtualizadosEm: string | null;
+  recusas: Pendencia[];
+  avisos: Pendencia[];
+};
+
+/** Visitas: navegadores distintos por dia; num período maior, a soma dos dias. Páginas: páginas servidas. */
+export type PeriodoVisitas = { inicio: string | null; visitas: number; paginas: number };
+
+export type Visitas = {
+  hoje: PeriodoVisitas;
+  semana: PeriodoVisitas;
+  mes: PeriodoVisitas;
+  ano: PeriodoVisitas;
+  total: PeriodoVisitas;
+  /** Primeiro dia com contagem. */
+  desde: string | null;
+};

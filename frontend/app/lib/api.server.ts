@@ -1,4 +1,5 @@
 import { data } from "react-router";
+import { config } from "./config.server";
 import type { Problema } from "./problema";
 
 /**
@@ -20,10 +21,8 @@ export type TalvezCarregando<T> =
   | { carregando: false; dados: T }
   | { carregando: true; tentarEmSegundos: number; mensagem: string };
 
-export async function obter<T>(request: Request, caminho: string, parametros?: Parametros): Promise<T> {
-  const resposta = await chamar(request, caminho, parametros);
-  if (resposta.status === 200) return (await resposta.json()) as T;
-  throw await erro(resposta);
+export function obter<T>(request: Request, caminho: string, parametros?: Parametros): Promise<T> {
+  return ler<T>(chamar(request, caminho, parametros));
 }
 
 /** Como {@link obter}, mas devolve o 202 ("pedido à Câmara") em vez de tratá-lo como erro. */
@@ -48,43 +47,55 @@ export async function obterOuAguardar<T>(
 /**
  * Dados que mudam pouco (referências, situação das cargas) ficam em memória por alguns minutos, para
  * não gastar o limite de requisições a cada página.
+ *
+ * A promise é compartilhada entre visitantes, então não usa o sinal de nenhum request: se quem pediu
+ * primeiro sair da página, a consulta continua para os outros que esperam por ela.
  */
 const cache = new Map<string, { expira: number; valor: Promise<unknown> }>();
 
-export function obterComCache<T>(
-  request: Request,
-  caminho: string,
-  ttlSegundos: number,
-  parametros?: Parametros,
-): Promise<T> {
+export function obterComCache<T>(caminho: string, ttlSegundos: number, parametros?: Parametros): Promise<T> {
   const chave = caminho + "?" + montarQuery(parametros);
   const agora = Date.now();
   const atual = cache.get(chave);
   if (atual && atual.expira > agora) return atual.valor as Promise<T>;
 
-  const valor = obter<T>(request, caminho, parametros);
+  const valor = ler<T>(chamar(null, caminho, parametros));
   cache.set(chave, { expira: agora + ttlSegundos * 1000, valor });
-  valor.catch(() => cache.delete(chave));
+  // Só remove a própria entrada: uma falha atrasada não pode apagar a consulta que já a substituiu.
+  valor.catch(() => {
+    if (cache.get(chave)?.valor === valor) cache.delete(chave);
+  });
   return valor;
 }
 
 // ---------------------------------------------------------------- internos
 
-async function chamar(request: Request, caminho: string, parametros?: Parametros): Promise<Response> {
+async function ler<T>(chamada: Promise<Response>): Promise<T> {
+  const resposta = await chamada;
+  if (resposta.status === 200) return (await resposta.json()) as T;
+  throw await erro(resposta);
+}
+
+/** Sem `request` (consultas compartilhadas do cache), só o timeout encerra a chamada. */
+async function chamar(request: Request | null, caminho: string, parametros?: Parametros): Promise<Response> {
   const query = montarQuery(parametros);
   const url = `${BASE}${caminho}${query ? `?${query}` : ""}`;
   const headers: Record<string, string> = { Accept: "application/json" };
-  // Atrás de um proxy, repassa o IP do visitante para o limite de requisições por IP do backend.
-  const encaminhado = request.headers.get("X-Forwarded-For");
-  if (encaminhado) headers["X-Forwarded-For"] = encaminhado;
+  // Com a credencial interna, o backend aplica o limite de requisições ao IP do visitante, e não ao IP deste
+  // servidor (que seria um só balde para todos). Sem visitante (consultas compartilhadas), não há limite.
+  if (config.interno) {
+    headers["X-Nexo-Interno"] = config.interno.senha;
+    const visitante = request ? ipDoVisitante(request) : "";
+    if (visitante) headers["X-Nexo-Visitante"] = visitante;
+  }
 
   try {
     return await fetch(url, {
       headers,
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(TIMEOUT_MS)]),
+      signal: request ? AbortSignal.any([request.signal, AbortSignal.timeout(TIMEOUT_MS)]) : AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (e) {
-    if (request.signal.aborted) throw e;
+    if (request?.signal.aborted) throw e;
     console.error(`[api] falha ao chamar ${url}:`, e);
     const tempo = e instanceof DOMException && e.name === "TimeoutError";
     throw data<Problema>(
@@ -98,6 +109,16 @@ async function chamar(request: Request, caminho: string, parametros?: Parametros
       { status: tempo ? 504 : 502 },
     );
   }
+}
+
+/**
+ * IP do visitante, lido do cabeçalho que o proxy reverso sobrescreve (NEXO_CABECALHO_IP). Sem proxy, o servidor
+ * do React Router não expõe o IP da conexão, e o resultado é vazio. Cabeçalhos que o próprio navegador pode
+ * enviar (como o primeiro IP do X-Forwarded-For) não são usados.
+ */
+export function ipDoVisitante(request: Request): string {
+  if (!config.cabecalhoIp) return "";
+  return (request.headers.get(config.cabecalhoIp) ?? "").trim().slice(0, 64);
 }
 
 export function montarQuery(parametros?: Parametros): string {
@@ -136,4 +157,22 @@ async function lerProblema(resposta: Response): Promise<Problema> {
 function segundos(valor: string | null, padrao: number): number {
   const n = Number(valor);
   return Number.isFinite(n) && n > 0 ? n : padrao;
+}
+
+/**
+ * POST autenticado num endpoint /interno da API (credencial NEXO_INTERNO_*). Curto e sem tratamento de erro:
+ * quem chama decide se espera. Sem credencial configurada, não envia nada.
+ */
+export async function postarInterno(caminho: string, corpo: unknown): Promise<void> {
+  if (!config.interno) return;
+  const { usuario, senha } = config.interno;
+  await fetch(`${BASE}${caminho}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Basic ${Buffer.from(`${usuario}:${senha}`).toString("base64")}`,
+    },
+    body: JSON.stringify(corpo),
+    signal: AbortSignal.timeout(3000),
+  });
 }

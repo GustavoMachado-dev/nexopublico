@@ -4,4 +4,19 @@ export const config = {
   apiPublica: (process.env.NEXO_API_PUBLICA_URL ?? process.env.NEXO_API_URL ?? "http://localhost:8080").replace(/\/$/, ""),
   /** Repositório do projeto (o link some se não estiver definido). */
   repositorio: process.env.NEXO_REPOSITORIO_URL || null,
+  /** Credencial dos endpoints /interno da API (registro de visitas). Sem senha, as visitas não são contadas. */
+  interno: process.env.NEXO_INTERNO_SENHA
+    ? { usuario: process.env.NEXO_INTERNO_USUARIO || "frontend", senha: process.env.NEXO_INTERNO_SENHA }
+    : null,
+  /**
+   * Cabeçalho em que o proxy reverso informa o IP do visitante (ex.: X-Real-IP). É usado no limite de
+   * requisições por visitante e na contagem de visitas. Sem ele, o IP do visitante é desconhecido.
+   */
+  cabecalhoIp: process.env.NEXO_CABECALHO_IP || null,
 };
+
+if (process.env.NODE_ENV === "production" && config.interno && !config.cabecalhoIp) {
+  console.warn(
+    "[config] NEXO_INTERNO_SENHA sem NEXO_CABECALHO_IP: o IP dos visitantes é desconhecido, e as chamadas do site à API ficam sem limite por visitante.",
+  );
+}

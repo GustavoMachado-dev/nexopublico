@@ -66,6 +66,13 @@ export function indice(v: Valor): string {
   return v == null ? AUSENTE : v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+/** Número com casas fixas, com sinal quando negativo: -0.25 → "−0,25". */
+export function decimal(v: Valor, casas = 2): string {
+  if (v == null) return AUSENTE;
+  const texto = Math.abs(v).toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+  return v < 0 && Number(texto.replace(",", ".")) !== 0 ? `−${texto}` : texto;
+}
+
 /** "2024-05-31" ou "2024-05-31T10:00:00" → "31/05/2024", sem conversão de fuso. */
 export function data(iso: string | null | undefined): string {
   if (!iso) return AUSENTE;

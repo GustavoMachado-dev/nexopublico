@@ -2,33 +2,33 @@ import { Suspense } from "react";
 import { Await, Form, Link } from "react-router";
 import type { Route } from "./+types/home";
 import { BuscaGlobal } from "~/components/busca-global";
-import { ErroRota } from "~/components/estados";
+import { Selecao } from "~/components/controles";
 import { IconeSeta } from "~/components/icones";
 import { CartaoMetrica, Esqueleto, SeloResultado } from "~/components/ui";
 import { listarDeputados } from "~/server/deputados.server";
 import { buscarPanoramaGastos } from "~/server/gastos.server";
 import { listarProposicoes } from "~/server/proposicoes.server";
-import { anoMaisRecente, referencias } from "~/server/referencias.server";
+import { anoMaisRecente } from "~/server/referencias.server";
 import { listarVotacoes } from "~/server/votacoes.server";
-import { data, dataHora, moedaCompacta, moedaInteira, numero, plural } from "~/lib/formato";
-import { seUrlMudou } from "~/lib/revalidacao";
+import { data, dataHora, moedaCompacta, moedaInteira, numero } from "~/lib/formato";
+import { useReferencias } from "~/lib/use-referencias";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const anoGastos = await anoMaisRecente(request, "despesas");
-  const anoProposicoes = await anoMaisRecente(request, "proposicoes");
-
-  // Listas da parte de baixo chegam depois (streaming), com esqueleto enquanto carregam.
+  // O que não depende do ano sai antes de esperar por ele. As listas da parte de baixo chegam depois
+  // (streaming), com esqueleto enquanto carregam.
   const votacoesRecentes = listarVotacoes(request, { nominal: true, itens: 4 });
   const andaram = listarProposicoes(request, { ordenarPor: "ultimaTramitacao", itens: 5 });
-  // Evita "unhandled rejection" se a página for abandonada antes; o erro aparece no <Await>.
+  const emExercicio = listarDeputados(request, { emExercicio: true, itens: 1 });
+  // Evita "unhandled rejection" enquanto ainda não foram aguardadas; o erro aparece no <Await> ou no await abaixo.
   votacoesRecentes.catch(() => {});
   andaram.catch(() => {});
+  emExercicio.catch(() => {});
 
-  const [gastos, proposicoes, deputados, refs] = await Promise.all([
+  const [anoGastos, anoProposicoes] = await Promise.all([anoMaisRecente("despesas"), anoMaisRecente("proposicoes")]);
+  const [gastos, proposicoes, deputados] = await Promise.all([
     buscarPanoramaGastos(request, { ano: anoGastos }),
     listarProposicoes(request, { apresentacaoInicio: `${anoProposicoes}-01-01`, itens: 1 }),
-    listarDeputados(request, { emExercicio: true, itens: 1 }),
-    referencias(request),
+    emExercicio,
   ]);
 
   return {
@@ -37,51 +37,47 @@ export async function loader({ request }: Route.LoaderArgs) {
     gastos,
     proposicoesNoAno: proposicoes.total,
     emExercicio: deputados.total,
-    ufs: refs.ufs,
     votacoesRecentes,
     andaram,
   };
 }
 
-export const shouldRevalidate = seUrlMudou;
-
 export default function Home({ loaderData }: Route.ComponentProps) {
   const { gastos, anoGastos, anoProposicoes } = loaderData;
+  const { ufs } = useReferencias();
   const ultimoMes = gastos.serieMensal.at(-1)?.mes;
 
   return (
     <>
-      <title>NexoPúblico — dados da Câmara dos Deputados, explicados</title>
+      <title>NexoPúblico — dados abertos da Câmara dos Deputados</title>
       <meta
         name="description"
-        content="Quanto cada deputado gasta, como vota, o que propõe e como os projetos andam, a partir dos dados abertos da Câmara."
+        content="Despesas da cota parlamentar, votações, proposições e tramitações da Câmara dos Deputados, com a regra de cálculo e a fonte de cada métrica."
       />
 
       <section className="mx-auto max-w-3xl pt-4 pb-10 text-center sm:pt-10">
         <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-5xl">
-          Dados da Câmara dos Deputados, explicados.
+          Dados abertos da Câmara dos Deputados
         </h1>
         <p className="suave mx-auto mt-4 max-w-2xl text-lg text-pretty">
-          Quanto cada deputado gasta, como vota, o que propõe e como os projetos andam, a partir dos dados
-          abertos da Câmara, com a metodologia de cada número à vista.
+          Despesas da cota parlamentar, votações nominais, proposições e tramitações, carregadas dos arquivos
+          públicos da Câmara. Cada métrica informa a regra de cálculo, as ressalvas e a fonte.
         </p>
         <div className="mx-auto mt-8 max-w-2xl text-left">
           <BuscaGlobal grande />
         </div>
         <Form action="/deputados" method="get" className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
-          <label htmlFor="uf-home" className="font-medium">
-            Encontre o seu deputado:
-          </label>
-          <select id="uf-home" name="uf" required className="campo py-1.5" defaultValue="">
-            <option value="" disabled>
-              Escolha a UF
-            </option>
-            {loaderData.ufs.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.nome}
-              </option>
-            ))}
-          </select>
+          <Selecao
+            nome="uf"
+            rotulo="Deputados por UF:"
+            disposicao="linha"
+            todos="Escolha a UF"
+            obrigatorio
+            valor=""
+            // Com JavaScript, escolher já leva à lista; o botão fica para quem navega sem.
+            aoMudar={(uf, form) => uf && form?.requestSubmit()}
+            opcoes={ufs.map((u) => ({ valor: u.id, texto: u.nome }))}
+          />
           <input type="hidden" name="emExercicio" value="true" />
           <button type="submit" className="botao-primario py-1.5">
             Ver deputados
@@ -164,9 +160,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
         <section className="cartao p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">Projetos que andaram nos últimos dias</h2>
+            <h2 className="font-semibold">Proposições com tramitação recente</h2>
             <Link to="/proposicoes?ordenarPor=ultimaTramitacao" className="link text-sm">
-              Todos
+              Todas
             </Link>
           </div>
           <Suspense fallback={<ListaCarregando />}>
@@ -197,14 +193,13 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         className="group mt-10 flex items-center justify-between gap-4 rounded-xl border border-dashed border-destaque-300 bg-destaque-50/60 px-5 py-4 text-sm dark:border-destaque-800 dark:bg-destaque-950/40"
       >
         <span>
-          <span className="font-semibold">Projeto de portfólio.</span>{" "}
+          <span className="font-semibold">Projeto independente, sem vínculo com a Câmara dos Deputados.</span>{" "}
           <span className="suave">
-            Backend em Java 21 e Spring Boot 4, Postgres e frontend em React Router.{" "}
-            {plural(gastos.lancamentos, "lançamento", "lançamentos")} de despesa só em {anoGastos}.
+            Fontes, frequência de atualização, regras de cálculo e limitações dos dados. Código-fonte aberto.
           </span>
         </span>
         <span className="inline-flex shrink-0 items-center gap-1 font-medium text-destaque-700 group-hover:underline dark:text-destaque-300">
-          Como foi construído <IconeSeta />
+          Metodologia e fontes <IconeSeta />
         </span>
       </Link>
     </>
@@ -233,6 +228,4 @@ function ListaCarregando() {
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

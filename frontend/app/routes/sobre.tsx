@@ -2,22 +2,23 @@ import { Fragment } from "react";
 import { useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/sobre";
 import type { loader as rootLoader } from "~/root";
-import { ErroRota } from "~/components/estados";
 import { IconeExterno, IconeGithub } from "~/components/icones";
+import { CartaoFonte } from "~/components/fonte";
+import { QuadroVisitas } from "~/components/visitas";
 import { Secao, TituloPagina } from "~/components/ui";
-import { situacaoDados } from "~/server/referencias.server";
+import { situacaoDados, situacaoFonte, visitas } from "~/server/referencias.server";
 import { instante, numero } from "~/lib/formato";
 import { DEFINICOES, RESSALVAS_GERAIS } from "~/lib/metricas";
-import type { SituacaoDados } from "~/types/referencias";
+import { nomeRecurso } from "~/lib/recursos";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  let situacao: SituacaoDados | null = null;
-  try {
-    situacao = await situacaoDados(request);
-  } catch {
-    // A página continua útil sem a situação dos dados.
-  }
-  return { situacao };
+  // A página continua útil sem a situação dos dados ou da fonte.
+  const [situacao, fonte, contagem] = await Promise.allSettled([situacaoDados(), situacaoFonte(), visitas()]);
+  return {
+    situacao: situacao.status === "fulfilled" ? situacao.value : null,
+    fonte: fonte.status === "fulfilled" ? fonte.value : null,
+    visitas: contagem.status === "fulfilled" ? contagem.value : null,
+  };
 }
 
 const FLUXO = [
@@ -58,7 +59,7 @@ const DECISOES = [
     texto: "Gastos por mês, votos por partido e métricas por deputado ficam em tabelas de resumo, recalculadas a cada carga. As páginas consultam dados já agregados.",
   },
   {
-    titulo: "Camadas com contratos claros",
+    titulo: "Regras fora do framework",
     texto: "Regras como fidelidade, coesão e “acima do padrão” são funções puras no núcleo, sem Spring nem banco, testadas isoladamente.",
   },
   {
@@ -66,8 +67,8 @@ const DECISOES = [
     texto: "Os testes de integração sobem um PostgreSQL embutido e servem arquivos da Câmara localmente: API e ingestão testadas de ponta a ponta, offline.",
   },
   {
-    titulo: "Sob demanda quando falta",
-    texto: "Uma proposição que ainda não está na base é pedida à Câmara por uma fila; a página avisa e tenta de novo sozinha (HTTP 202 + Retry-After).",
+    titulo: "Carga sob demanda",
+    texto: "Uma proposição que ainda não está na base é pedida à Câmara por uma fila; a página informa a espera e consulta de novo (HTTP 202 + Retry-After).",
   },
   {
     titulo: "Estado na URL e no servidor",
@@ -75,27 +76,20 @@ const DECISOES = [
   },
 ];
 
-const NOMES_RECURSOS: Record<string, string> = {
-  deputados: "Deputados",
-  despesas: "Despesas da cota",
-  votacoes: "Votações",
-  votacoes_votos: "Votos",
-  proposicoes: "Proposições",
-  proposicoes_tramitacoes: "Tramitações",
-  eventos: "Eventos",
-  frentes: "Frentes parlamentares",
-  orgaos: "Órgãos",
-  partidos: "Partidos",
-};
+/** Conjuntos que a tabela de atualização mostra (os demais são partes deles). */
+const RECURSOS_EXIBIDOS = new Set([
+  "deputados", "despesas", "votacoes", "votacoes_votos", "proposicoes", "proposicoes_tramitacoes", "eventos", "frentes",
+  "orgaos", "partidos",
+]);
 
 export default function Sobre({ loaderData }: Route.ComponentProps) {
-  const { situacao } = loaderData;
+  const { situacao, fonte, visitas: contagem } = loaderData;
   const raiz = useRouteLoaderData<typeof rootLoader>("root");
   const apiPublica = raiz?.apiPublica;
 
   const ultimas = new Map<string, { anos: number[]; concluidaEm: string | null }>();
   for (const c of situacao?.cargas ?? []) {
-    if (!(c.recurso in NOMES_RECURSOS)) continue;
+    if (!RECURSOS_EXIBIDOS.has(c.recurso)) continue;
     const atual = ultimas.get(c.recurso) ?? { anos: [], concluidaEm: null };
     if (c.ano != null) atual.anos.push(c.ano);
     if (c.concluidaEm && (!atual.concluidaEm || c.concluidaEm > atual.concluidaEm)) atual.concluidaEm = c.concluidaEm;
@@ -106,28 +100,124 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
     <>
       <title>Sobre o projeto — NexoPúblico</title>
       <TituloPagina
-        sobretitulo="Projeto de portfólio"
+        sobretitulo="Projeto independente"
         titulo="Sobre o projeto"
-        descricao="Como o NexoPúblico transforma os dados abertos da Câmara em números que qualquer pessoa entende, e as decisões de engenharia por trás dele."
+        descricao="Origem dos dados, regras de cálculo, limitações conhecidas e arquitetura do NexoPúblico."
       />
 
       <div className="space-y-6">
         <div className="grid gap-6 lg:grid-cols-2">
-          <Secao titulo="O problema">
+          <Secao titulo="Objetivo">
             <p className="text-sm leading-relaxed">
-              A Câmara publica quase tudo: despesas, votos, projetos, presenças. Mas os dados estão espalhados em dezenas de endpoints e
-              arquivos, com identificadores diferentes entre si e milhões de linhas. Saber quanto um deputado gasta em relação aos
-              colegas, ou com quem ele vota, exige cruzar várias fontes.
+              Reunir numa base consultável os dados que a Câmara dos Deputados já publica: despesas da cota parlamentar, votos,
+              proposições, tramitações e presenças. Na origem, esses dados ficam distribuídos em dezenas de endpoints e arquivos
+              anuais, com identificadores diferentes entre si, o que dificulta cruzá-los.
             </p>
           </Secao>
-          <Secao titulo="A solução">
+          <Secao titulo="Critérios">
             <p className="text-sm leading-relaxed">
-              O NexoPúblico carrega os dados da Câmara num banco próprio, calcula métricas com regras explícitas e as apresenta com
-              contexto: cada número tem a mediana da Câmara ao lado, a explicação de como foi calculado e o link para a fonte. A
-              linguagem é neutra e nenhuma cor representa partido.
+              Cada métrica segue uma regra descrita nesta página e é apresentada com a mediana da Câmara como referência, a fonte e
+              as ressalvas. Os textos descrevem o que foi registrado, sem avaliar deputados ou partidos, e nenhuma cor representa
+              partido. O projeto não tem vínculo com a Câmara dos Deputados.
             </p>
           </Secao>
         </div>
+
+        <Secao titulo="Metodologia" descricao="Como cada métrica é calculada." id="metodologia">
+          <dl className="grid gap-x-8 gap-y-5 md:grid-cols-2">
+            {Object.entries(DEFINICOES).map(([chave, d]) => (
+              <div key={chave}>
+                <dt className="font-semibold">{d.titulo}</dt>
+                <dd className="mt-1 text-sm leading-relaxed">{d.definicao}</dd>
+                {"ressalvas" in d && d.ressalvas && (
+                  <dd className="suave mt-1 text-xs">
+                    {(d.ressalvas as string[]).join(" ")}
+                  </dd>
+                )}
+              </div>
+            ))}
+          </dl>
+          <div className="mt-6 rounded-lg bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+            <div className="font-semibold">Ressalvas gerais</div>
+            <ul className="mt-1 list-disc pl-5">
+              {RESSALVAS_GERAIS.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+              <li>Um gasto “acima do padrão” indica um valor incomum para a categoria, não uma irregularidade.</li>
+            </ul>
+          </div>
+        </Secao>
+
+        <Secao
+          id="fonte"
+          titulo="Situação da fonte"
+          descricao="Se a Câmara está respondendo e se alguma atualização foi recusada. Verificado a cada 5 minutos."
+        >
+          {fonte ? <CartaoFonte fonte={fonte} /> : <p className="suave text-sm">A situação da fonte está indisponível agora.</p>}
+        </Secao>
+
+        <Secao id="visitas" titulo="Visitas ao site" descricao="Contadas no servidor, sem cookies e sem guardar IP.">
+          {contagem ? <QuadroVisitas visitas={contagem} /> : <p className="suave text-sm">A contagem de visitas está indisponível agora.</p>}
+        </Secao>
+
+        <Secao
+          titulo="Fontes e atualização dos dados"
+          descricao={
+            <>
+              Todos os dados vêm do portal de{" "}
+              <a href="https://dadosabertos.camara.leg.br/" target="_blank" rel="noreferrer" className="link">
+                Dados Abertos da Câmara dos Deputados
+              </a>
+              .
+            </>
+          }
+        >
+          {situacao ? (
+            <>
+              <dl className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                {(
+                  [
+                    ["Deputados", situacao.totais.deputados],
+                    ["Proposições", situacao.totais.proposicoes],
+                    ["Votações", situacao.totais.votacoes],
+                    ["Votos", situacao.totais.votos],
+                    ["Despesas", situacao.totais.despesas],
+                    ["Eventos", situacao.totais.eventos],
+                  ] as const
+                ).map(([rotulo, valor]) => (
+                  <div key={rotulo} className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
+                    <dt className="suave text-xs">{rotulo}</dt>
+                    <dd className="text-lg font-semibold tabular-nums">{numero(valor)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="suave border-b border-slate-200 text-left dark:border-slate-800">
+                    <th className="py-2 font-medium">Conjunto</th>
+                    <th className="py-2 font-medium">Anos na base</th>
+                    <th className="py-2 text-right font-medium">Última atualização</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...ultimas.entries()].map(([recurso, u]) => (
+                    <tr key={recurso} className="border-b border-slate-100 last:border-0 dark:border-slate-800/70">
+                      <td className="py-2">{nomeRecurso(recurso)}</td>
+                      <td className="py-2 tabular-nums">{u.anos.length ? `${Math.min(...u.anos)}–${Math.max(...u.anos)}` : "cadastro"}</td>
+                      <td className="py-2 text-right tabular-nums">{instante(u.concluidaEm)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          ) : (
+            <p className="suave text-sm">A situação das cargas está indisponível agora.</p>
+          )}
+          <p className="suave mt-4 text-xs">
+            Fora do escopo: Senado, dados eleitorais (TSE) e emendas orçamentárias. Um dado corrigido pela Câmara aparece aqui na próxima
+            carga.
+          </p>
+        </Secao>
 
         <Secao titulo="Arquitetura" descricao="O caminho de um dado, da Câmara até esta página.">
           <ol className="grid gap-2 md:grid-cols-[repeat(11,auto)] md:items-stretch">
@@ -186,95 +276,9 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
             ))}
           </ul>
         </Secao>
-
-        <Secao titulo="Metodologia" descricao="Como cada métrica é calculada." id="metodologia">
-          <dl className="grid gap-x-8 gap-y-5 md:grid-cols-2">
-            {Object.entries(DEFINICOES).map(([chave, d]) => (
-              <div key={chave}>
-                <dt className="font-semibold">{d.titulo}</dt>
-                <dd className="mt-1 text-sm leading-relaxed">{d.definicao}</dd>
-                {"ressalvas" in d && d.ressalvas && (
-                  <dd className="suave mt-1 text-xs">
-                    {(d.ressalvas as string[]).join(" ")}
-                  </dd>
-                )}
-              </div>
-            ))}
-          </dl>
-          <div className="mt-6 rounded-lg bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-            <div className="font-semibold">Ressalvas gerais</div>
-            <ul className="mt-1 list-disc pl-5">
-              {RESSALVAS_GERAIS.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-              <li>Um gasto “acima do padrão” é só um valor incomum para a categoria: não indica irregularidade.</li>
-            </ul>
-          </div>
-        </Secao>
-
-        <Secao
-          titulo="Fontes e atualização dos dados"
-          descricao={
-            <>
-              Todos os dados vêm do portal de{" "}
-              <a href="https://dadosabertos.camara.leg.br/" target="_blank" rel="noreferrer" className="link">
-                Dados Abertos da Câmara dos Deputados
-              </a>
-              .
-            </>
-          }
-        >
-          {situacao ? (
-            <>
-              <dl className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                {(
-                  [
-                    ["Deputados", situacao.totais.deputados],
-                    ["Proposições", situacao.totais.proposicoes],
-                    ["Votações", situacao.totais.votacoes],
-                    ["Votos", situacao.totais.votos],
-                    ["Despesas", situacao.totais.despesas],
-                    ["Eventos", situacao.totais.eventos],
-                  ] as const
-                ).map(([rotulo, valor]) => (
-                  <div key={rotulo} className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-                    <dt className="suave text-xs">{rotulo}</dt>
-                    <dd className="text-lg font-semibold tabular-nums">{numero(valor)}</dd>
-                  </div>
-                ))}
-              </dl>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="suave border-b border-slate-200 text-left dark:border-slate-800">
-                    <th className="py-2 font-medium">Conjunto</th>
-                    <th className="py-2 font-medium">Anos na base</th>
-                    <th className="py-2 text-right font-medium">Última atualização</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...ultimas.entries()].map(([recurso, u]) => (
-                    <tr key={recurso} className="border-b border-slate-100 last:border-0 dark:border-slate-800/70">
-                      <td className="py-2">{NOMES_RECURSOS[recurso]}</td>
-                      <td className="py-2 tabular-nums">{u.anos.length ? `${Math.min(...u.anos)}–${Math.max(...u.anos)}` : "cadastro"}</td>
-                      <td className="py-2 text-right tabular-nums">{instante(u.concluidaEm)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </>
-          ) : (
-            <p className="suave text-sm">A situação das cargas está indisponível agora.</p>
-          )}
-          <p className="suave mt-4 text-xs">
-            Fora do escopo: Senado, dados eleitorais (TSE) e emendas orçamentárias. Um dado corrigido pela Câmara aparece aqui na próxima
-            carga.
-          </p>
-        </Secao>
       </div>
     </>
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary } from "~/lib/rota";

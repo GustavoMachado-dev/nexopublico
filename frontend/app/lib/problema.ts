@@ -35,7 +35,7 @@ export function descreverErro(error: unknown): ErroDescrito {
         return {
           ...base,
           titulo: "Não encontrado",
-          detalhe: p.detail ?? "Esta página não existe ou o item não está na nossa base.",
+          detalhe: p.detail ?? "Esta página não existe ou o item não está nesta base.",
         };
       case 400:
         return {

@@ -26,8 +26,9 @@ export function buscarSemelhantes(request: Request, id: number, legislatura: num
   return obter<Semelhante[]>(request, `/api/deputados/${id}/semelhantes`, { legislatura, limite });
 }
 
-export function compararDeputados(request: Request, ids: number[], legislatura?: string | null) {
-  return obter<ComparacaoDeputados>(request, "/api/deputados/comparar", { ids, legislatura });
+/** Perfis, concordância de voto e, com `ano`, os gastos por categoria de cada deputado, numa chamada só. */
+export function compararDeputados(request: Request, ids: number[], legislatura: string | null, ano: number) {
+  return obter<ComparacaoDeputados>(request, "/api/deputados/comparar", { ids, legislatura, ano });
 }
 
 export function buscarGastosDeputado(

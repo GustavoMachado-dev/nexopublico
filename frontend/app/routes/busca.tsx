@@ -1,10 +1,10 @@
 import { Link } from "react-router";
 import type { Route } from "./+types/busca";
 import { BuscaGlobal } from "~/components/busca-global";
-import { ErroRota, Vazio } from "~/components/estados";
+import { Vazio } from "~/components/estados";
 import { TituloPagina } from "~/components/ui";
+import { comCache } from "~/lib/cache-cliente";
 import { GRUPOS_BUSCA } from "~/lib/busca";
-import { seUrlMudou } from "~/lib/revalidacao";
 import { buscarGlobal } from "~/server/referencias.server";
 import { inteiro } from "~/lib/url";
 
@@ -17,7 +17,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   return { q, busca: await buscarGlobal(request, q, limite) };
 }
 
-export const shouldRevalidate = seUrlMudou;
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("busca", args);
 
 export default function PaginaBusca({ loaderData }: Route.ComponentProps) {
   const { q, busca } = loaderData;
@@ -60,6 +60,4 @@ export default function PaginaBusca({ loaderData }: Route.ComponentProps) {
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

@@ -173,6 +173,41 @@ export function Legenda({ itens, className = "" }: { itens: readonly { cor: stri
   );
 }
 
+/** Legenda de uma escala sequencial (ex.: mapa de calor): faixa de cor com os valores das pontas e do meio. */
+export function EscalaSequencial({
+  rotulo,
+  min,
+  max,
+  cor,
+  formatar,
+}: {
+  rotulo: ReactNode;
+  min: number;
+  max: number;
+  /** Cor para um valor da escala. */
+  cor: (v: number) => string;
+  formatar: (v: number) => string;
+}) {
+  const passos = Array.from({ length: 9 }, (_, i) => min + ((max - min) * i) / 8);
+  return (
+    <figure className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+      <figcaption className="font-medium">{rotulo}</figcaption>
+      <div className="w-48">
+        <div className="flex h-3 overflow-hidden rounded-sm" aria-hidden="true">
+          {passos.map((v) => (
+            <span key={v} className="flex-1" style={{ backgroundColor: cor(v) }} />
+          ))}
+        </div>
+        <div className="suave mt-0.5 flex justify-between tabular-nums">
+          <span>{formatar(min)}</span>
+          <span>{formatar((min + max) / 2)}</span>
+          <span>{formatar(max)}</span>
+        </div>
+      </div>
+    </figure>
+  );
+}
+
 /** Índice de 0 a 1 (ex.: coesão) como barra curta com o valor ao lado. */
 export function BarraIndice({ valor, texto }: { valor: number | null; texto: string }) {
   return (

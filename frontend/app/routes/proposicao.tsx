@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/proposicao";
-import { AguardandoCamara, ErroRota } from "~/components/estados";
+import { AguardandoCamara } from "~/components/estados";
 import { IconeDocumento, IconeExterno, IconeMarcador } from "~/components/icones";
 import { ComoCalculamos, Secao, Selo, SeloResultado, TituloPagina } from "~/components/ui";
 import { buscarProposicao } from "~/server/proposicoes.server";
 import { data, dataHora, numero } from "~/lib/formato";
-import { seUrlMudou } from "~/lib/revalidacao";
 import type { ProposicaoDetalhe } from "~/types/proposicoes";
 import { idDaRota } from "~/lib/url";
 
@@ -15,8 +14,6 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const resultado = await buscarProposicao(request, id);
   return { resultado, tentativa: Date.now() };
 }
-
-export const shouldRevalidate = seUrlMudou;
 
 const TRAMITACOES_INICIAIS = 12;
 
@@ -217,6 +214,4 @@ function Dado({ rotulo, children }: { rotulo: string; children: React.ReactNode 
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

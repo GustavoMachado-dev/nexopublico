@@ -1,18 +1,17 @@
 import type { ReactNode } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate } from "react-router";
 import type { Route } from "./+types/comparar";
 import { Avatar } from "~/components/deputado";
-import { ErroRota } from "~/components/estados";
 import { IconeFechar } from "~/components/icones";
 import { SeletorDeputado } from "~/components/seletor-deputado";
 import { ComoCalculamos, CopiarLink, Secao, TituloPagina, ValorIndicador } from "~/components/ui";
-import { buscarGastosDeputado, compararDeputados } from "~/server/deputados.server";
+import { compararDeputados } from "~/server/deputados.server";
 import { anoMaisRecente } from "~/server/referencias.server";
+import { comCache } from "~/lib/cache-cliente";
 import { categoria, moeda, moedaCompacta, nomeDeputado, numero, percentual } from "~/lib/formato";
 import type { ChaveMetrica } from "~/lib/metricas";
-import { seUrlMudou } from "~/lib/revalidacao";
 import { useLinkComParametros } from "~/lib/use-parametros";
-import type { GastosDeputado, Perfil } from "~/types/deputados";
+import type { GastosComparados, Perfil } from "~/types/deputados";
 import { inteiro } from "~/lib/url";
 
 const MAXIMO = 4;
@@ -22,17 +21,13 @@ const SERIES = ["bg-serie-1", "bg-serie-2", "bg-serie-3", "bg-serie-4"];
 export async function loader({ request }: Route.LoaderArgs) {
   const busca = new URL(request.url).searchParams;
   const ids = [...new Set(busca.getAll("ids").map(inteiro).filter((i): i is number => i !== undefined))].slice(0, MAXIMO);
-  if (ids.length < 2) return { ids, comparacao: null, gastos: [], ano: null };
+  if (ids.length < 2) return { ids, comparacao: null };
 
-  const ano = await anoMaisRecente(request, "despesas");
-  const [comparacao, ...gastos] = await Promise.all([
-    compararDeputados(request, ids, busca.get("legislatura")),
-    ...ids.map((id) => buscarGastosDeputado(request, id, { ano, itens: 1 })),
-  ]);
-  return { ids, comparacao, gastos, ano };
+  const ano = await anoMaisRecente("despesas");
+  return { ids, comparacao: await compararDeputados(request, ids, busca.get("legislatura"), ano) };
 }
 
-export const shouldRevalidate = seUrlMudou;
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("comparar", args);
 
 type Linha = {
   rotulo: string;
@@ -85,8 +80,7 @@ const LINHAS: Linha[] = [
 ];
 
 export default function Comparar({ loaderData }: Route.ComponentProps) {
-  const { ids, comparacao, gastos, ano } = loaderData;
-  const [busca] = useSearchParams();
+  const { ids, comparacao } = loaderData;
   const linkCom = useLinkComParametros();
   const navigate = useNavigate();
   const adicionar = (id: number) => navigate(linkCom({ ids: [...ids, id] }), { preventScrollReset: true });
@@ -210,7 +204,7 @@ export default function Comparar({ loaderData }: Route.ComponentProps) {
             </ul>
           </Secao>
 
-          {ano && <GastosAgrupados deputados={deputados} gastos={gastos} ano={ano} />}
+          {comparacao.ano && <GastosAgrupados deputados={deputados} gastos={comparacao.gastos} ano={comparacao.ano} />}
         </div>
       )}
     </>
@@ -218,8 +212,9 @@ export default function Comparar({ loaderData }: Route.ComponentProps) {
 }
 
 /** Barras agrupadas por categoria: uma barra por deputado, nas maiores categorias somadas. */
-function GastosAgrupados({ deputados, gastos, ano }: { deputados: Perfil[]; gastos: GastosDeputado[]; ano: number }) {
-  const porDeputado = new Map(gastos.map((g) => [g.deputado.id, g]));
+function GastosAgrupados({ deputados, gastos, ano }: { deputados: Perfil[]; gastos: GastosComparados[]; ano: number }) {
+  const porDeputado = new Map(gastos.map((g) => [g.deputadoId, g]));
+  const totalDe = (id: number) => porDeputado.get(id)?.porCategoria.reduce((soma, c) => soma + c.total, 0) ?? 0;
   const totais = new Map<number, { nome: string; total: number }>();
   for (const g of gastos) {
     for (const c of g.porCategoria) {
@@ -237,7 +232,7 @@ function GastosAgrupados({ deputados, gastos, ano }: { deputados: Perfil[]; gast
         {deputados.map((d, i) => (
           <span key={d.id} className="flex items-center gap-1.5">
             <span className={`inline-block size-2.5 rounded-sm ${SERIES[i]}`} aria-hidden="true" />
-            {d.nome}: <span className="font-medium tabular-nums">{moeda(porDeputado.get(d.id)?.resumo.totalLiquido ?? 0)}</span>
+            {d.nome}: <span className="font-medium tabular-nums">{moeda(totalDe(d.id))}</span>
           </span>
         ))}
       </div>
@@ -272,6 +267,4 @@ function GastosAgrupados({ deputados, gastos, ano }: { deputados: Perfil[]; gast
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

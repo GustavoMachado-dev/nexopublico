@@ -1,12 +1,11 @@
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import type { Route } from "./+types/orgaos";
-import { ErroRota, Vazio } from "~/components/estados";
-import { BarraFiltros, CampoSelecao, CampoTexto, filtrosAtivos } from "~/components/filtros";
-import { Contagem, Paginacao, Tabela, type Coluna } from "~/components/tabela";
-import { Secao, TituloPagina } from "~/components/ui";
+import { BarraFiltros, CampoMarcar, CampoTexto, type DefinicaoFiltro } from "~/components/filtros";
+import { SecaoListagem, type Coluna } from "~/components/tabela";
+import { TituloPagina } from "~/components/ui";
 import { listarOrgaos } from "~/server/orgaos.server";
+import { comCache } from "~/lib/cache-cliente";
 import { numero } from "~/lib/formato";
-import { seUrlMudou } from "~/lib/revalidacao";
 import type { Orgao } from "~/types/orgaos";
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -20,7 +19,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   return { pagina };
 }
 
-export const shouldRevalidate = seUrlMudou;
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("orgaos", args);
 
 const colunas: Coluna<Orgao>[] = [
   {
@@ -42,11 +41,10 @@ const colunas: Coluna<Orgao>[] = [
 
 export default function Orgaos({ loaderData }: Route.ComponentProps) {
   const { pagina } = loaderData;
-  const [busca] = useSearchParams();
-  const ativos = filtrosAtivos(busca, [
+  const filtros: DefinicaoFiltro[] = [
     { param: "busca", rotulo: "Busca" },
     { param: "ativos", rotulo: "Situação", texto: (v) => (v === "false" ? "incluindo encerrados" : "só em funcionamento") },
-  ]);
+  ];
 
   return (
     <>
@@ -56,24 +54,13 @@ export default function Orgaos({ loaderData }: Route.ComponentProps) {
         descricao="Comissões permanentes e especiais, CPIs, a Mesa e outros órgãos da Câmara. Por padrão, só os em funcionamento e com membros."
         voltar={{ href: "/agenda", texto: "Agenda" }}
       />
-      <BarraFiltros ativos={ativos}>
-        <CampoTexto nome="busca" rotulo="Sigla ou nome" valor={busca.get("busca")} placeholder="Ex.: CCJC ou saúde" className="sm:col-span-2" />
-        <CampoSelecao
-          nome="ativos"
-          rotulo="Situação"
-          valor={busca.get("ativos")}
-          todos="Em funcionamento"
-          opcoes={[{ valor: "false", texto: "Todos, incluindo encerrados" }]}
-        />
+      <BarraFiltros filtros={filtros}>
+        <CampoTexto nome="busca" rotulo="Sigla ou nome" placeholder="Ex.: CCJC ou saúde" className="sm:col-span-2" />
+        <CampoMarcar nome="ativos" valor="false" rotulo="Incluir encerrados" />
       </BarraFiltros>
-      <Secao titulo={<Contagem total={pagina.total} singular="órgão" plural="órgãos" />}>
-        {pagina.itens.length === 0 ? <Vazio /> : <Tabela itens={pagina.itens} colunas={colunas} chave={(o) => o.id} legenda="Órgãos" />}
-        <Paginacao pagina={pagina} />
-      </Secao>
+      <SecaoListagem pagina={pagina} colunas={colunas} chave={(o) => o.id} legenda="Órgãos" contagem={["órgão", "órgãos"]} />
     </>
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <ErroRota error={error} />;
-}
+export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";
