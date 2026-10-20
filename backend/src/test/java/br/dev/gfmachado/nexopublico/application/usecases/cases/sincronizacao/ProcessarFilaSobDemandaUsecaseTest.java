@@ -14,7 +14,7 @@ class ProcessarFilaSobDemandaUsecaseTest {
     private final List<String> eventos = new ArrayList<>();
 
     private final FilaSobDemandaPorta fila = new FilaSobDemandaPorta() {
-        @Override public Solicitacao solicitar(String recurso, String idExterno, int maximoPendentes) { throw new UnsupportedOperationException(); }
+        @Override public Solicitacao solicitar(String recurso, String idExterno, int maximoPendentes, boolean podeEnfileirar) { throw new UnsupportedOperationException(); }
         @Override public List<Pedido> reservar(int limite) {
             eventos.add("reservar " + limite);
             return List.of(new Pedido(1, "proposicao", "10", 1), new Pedido(2, "proposicao", "666", 1),
