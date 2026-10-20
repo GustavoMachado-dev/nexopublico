@@ -260,6 +260,15 @@
 					</execution>
 				</executions>
 			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<!-- Teto de heap da JVM dos testes: a máquina de desenvolvimento tem 7,6 GB e o kernel
+					     encerrava a JVM sem limite (OOM) quando o VS Code e o navegador estavam abertos. -->
+					<argLine>-Xmx768m</argLine>
+				</configuration>
+			</plugin>
 		</plugins>
 	</build>
 
