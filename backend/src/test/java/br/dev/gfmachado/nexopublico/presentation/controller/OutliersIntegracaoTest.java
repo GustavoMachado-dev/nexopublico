@@ -2,7 +2,11 @@ package br.dev.gfmachado.nexopublico.presentation.controller;
 
 import br.dev.gfmachado.nexopublico.IntegracaoTest;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.caffeine.CaffeineCache;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
@@ -16,6 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * amostras pequenas.
  */
 class OutliersIntegracaoTest extends IntegracaoTest {
+
+    @Autowired CacheManager caches;
 
     @Test
     void categoriasComPoucosLancamentosNaoSaoAvaliadas() throws Exception {
@@ -53,5 +59,21 @@ class OutliersIntegracaoTest extends IntegracaoTest {
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/api/analises/outliers").param("metodo", "media"))
                 .andExpect(status().isBadRequest());
+    }
+
+    /** A lista não tinha cache: cada visita à página ocupava uma das vagas de ConsultasPesadas. */
+    @Test
+    void lancamentosFicamEmCacheComChavesLimitadas() throws Exception {
+        var nativo = ((CaffeineCache) caches.getCache("lancamentos-incomuns")).getNativeCache();
+        nativo.invalidateAll();
+        String rota = "/api/analises/outliers/lancamentos";
+        mvc.perform(get(rota).param("ano", String.valueOf(ANO))).andExpect(status().isOk());
+        mvc.perform(get(rota).param("ano", String.valueOf(ANO))).andExpect(status().isOk());
+        // Categoria fora da lista de referência vira "sem categoria", como em /outliers: mesma chave.
+        mvc.perform(get(rota).param("ano", String.valueOf(ANO)).param("categoria", "999999")).andExpect(status().isOk());
+        nativo.cleanUp();
+        assertThat(nativo.estimatedSize()).isEqualTo(1);
+
+        mvc.perform(get(rota).param("pagina", "2001")).andExpect(status().isBadRequest());
     }
 }

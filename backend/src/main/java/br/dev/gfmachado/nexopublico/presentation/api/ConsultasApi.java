@@ -173,7 +173,7 @@ public final class ConsultasApi {
                 @RequestParam(required = false) Double parametro,
                 @RequestParam(defaultValue = "VALOR") String escala,
                 @RequestParam(defaultValue = "razao") @Pattern(regexp = "razao|valor|data") String ordem,
-                @RequestParam(required = false) @Min(1) Integer pagina,
+                @RequestParam(required = false) @Min(1) @Max(2000) Integer pagina,
                 @RequestParam(required = false) @Min(1) @Max(100) Integer itens);
     }
 

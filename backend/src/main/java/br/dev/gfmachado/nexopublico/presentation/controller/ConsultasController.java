@@ -210,8 +210,8 @@ public final class ConsultasController {
                 Integer ano, Integer categoria, String metodo, Double parametro, String escala, String ordem,
                 Integer pagina, Integer itens) {
             return Conversoes.pagina(service.lancamentosIncomuns(new ListarLancamentosIncomunsUsecase.Pedido(
-                            ano != null ? ano : Datas.anoAtual(), categoria, ConsultasMapper.criterio(metodo, parametro, escala),
-                            ordem, Paginacao.pagina(pagina), Paginacao.itens(itens))),
+                            ano != null ? ano : Datas.anoAtual(), categoriaConhecida(categoria),
+                            ConsultasMapper.criterio(metodo, parametro, escala), ordem, Paginacao.pagina(pagina), Paginacao.itens(itens))),
                     ConsultasMapper::lancamentoIncomum);
         }
 
