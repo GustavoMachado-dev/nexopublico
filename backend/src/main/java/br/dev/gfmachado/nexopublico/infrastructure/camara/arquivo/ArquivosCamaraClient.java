@@ -17,11 +17,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.FileTime;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.util.Comparator;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Baixa os arquivos em massa da Câmara (https://dadosabertos.camara.leg.br/arquivos) para
@@ -31,19 +38,26 @@ import java.util.Optional;
  * O servidor da Câmara encerra conexões longas (~18 s ou ~46 MB), então arquivos grandes nunca chegam
  * numa só requisição. O download é retomado de onde parou com HTTP Range, até {@value #TENTATIVAS}
  * vezes; o If-Range com o ETag garante que, se o arquivo mudar no meio, ele recomeça do zero.
+ *
+ * Proteções: um arquivo maior que {@code tamanhoMaximo} é recusado (pelo Content-Length ou durante a cópia); um
+ * redirecionamento para fora dos hosts configurados é recusado; de cada arquivo ficam só as
+ * {@value #VERSOES_GUARDADAS} versões mais recentes no diretório bruto.
  */
 @Component
 @EnableConfigurationProperties(ArquivoProperties.class)
 public class ArquivosCamaraClient {
 
     static final int TENTATIVAS = 20;
+    static final int VERSOES_GUARDADAS = 2;
     private static final Logger log = LoggerFactory.getLogger(ArquivosCamaraClient.class);
 
     private final ArquivoProperties properties;
     private final HttpClient http;
+    private final Set<String> hostsPermitidos;
 
     public ArquivosCamaraClient(ArquivoProperties properties) {
         this.properties = properties;
+        this.hostsPermitidos = Set.copyOf(List.of(host(properties.urlBase()), host(properties.urlCota().replace("{ano}", "0"))));
         // HTTP/1.1: no HTTP/2 o servidor encerra downloads grandes com RST_STREAM, sem permitir retomada.
         this.http = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
@@ -76,6 +90,7 @@ public class ArquivosCamaraClient {
             String extensao = ponto > 0 ? nome.substring(ponto) : "";
             Path destino = destinoPasta.resolve(base + "-" + HexFormat.of().formatHex(hash, 0, 6) + extensao);
             Files.move(temporario, destino, StandardCopyOption.REPLACE_EXISTING);
+            apagarVersoesAntigas(destinoPasta, base, extensao);
             return new ArquivoBaixado(url, destino, hash);
         } catch (IOException e) {
             apagar(temporario);
@@ -106,6 +121,10 @@ public class ArquivosCamaraClient {
                 continue;
             }
             int status = response.statusCode();
+            if (!hostsPermitidos.contains(host(response.uri().toString()))) {
+                response.body().close();
+                throw new IOException("Download de " + url + " redirecionado para fora da Câmara: " + response.uri());
+            }
 
             if (status == 404) {
                 response.body().close();
@@ -123,10 +142,17 @@ public class ArquivosCamaraClient {
             } else if (total == null) {
                 total = totalDoContentRange(response).orElse(null);
             }
+            long maximo = properties.tamanhoMaximo().toBytes();
+            if (total != null && total > maximo) {
+                response.body().close();
+                throw new IOException("Arquivo " + url + " tem " + total + " bytes, acima do máximo de " + maximo);
+            }
 
             OpenOptions modo = status == 200 ? OpenOptions.SUBSTITUIR : OpenOptions.ACRESCENTAR;
             try (InputStream in = response.body(); OutputStream out = Files.newOutputStream(arquivo, modo.opcoes)) {
-                in.transferTo(out);
+                copiarAte(in, out, maximo - (status == 200 ? 0 : recebidos), url);
+            } catch (TamanhoExcedidoException e) {
+                throw e;
             } catch (IOException e) {
                 recebidos = Files.size(arquivo);
                 if (tentativa >= TENTATIVAS) throw e;
@@ -138,6 +164,46 @@ public class ArquivosCamaraClient {
             if (total == null || recebidos >= total) return;
             if (tentativa >= TENTATIVAS) throw new IOException("Download incompleto: " + recebidos + " de " + total);
         }
+    }
+
+    /** Copia até {@code limite} bytes; um byte além disso interrompe o download (sem Content-Length confiável). */
+    private static void copiarAte(InputStream in, OutputStream out, long limite, String url) throws IOException {
+        byte[] buffer = new byte[1 << 16];
+        long copiados = 0;
+        for (int n; (n = in.read(buffer)) > 0; ) {
+            copiados += n;
+            if (copiados > limite) throw new TamanhoExcedidoException(url);
+            out.write(buffer, 0, n);
+        }
+    }
+
+    /**
+     * Apaga as versões mais antigas do arquivo (mesmo nome, outro hash), mantendo as {@value #VERSOES_GUARDADAS}
+     * mais recentes. Uma falha ao apagar não interrompe a carga.
+     */
+    private static void apagarVersoesAntigas(Path pasta, String base, String extensao) {
+        String padrao = Pattern.quote(base) + "-[0-9a-f]{12}" + Pattern.quote(extensao);
+        try (Stream<Path> arquivos = Files.list(pasta)) {
+            List<Path> versoes = arquivos.filter(a -> a.getFileName().toString().matches(padrao))
+                    .sorted(Comparator.comparing(ArquivosCamaraClient::modificadoEm).reversed())
+                    .toList();
+            versoes.stream().skip(VERSOES_GUARDADAS).forEach(ArquivosCamaraClient::apagar);
+        } catch (IOException | UncheckedIOException e) {
+            log.warn("Não foi possível apagar versões antigas de {} em {}: {}", base, pasta, e.toString());
+        }
+    }
+
+    private static FileTime modificadoEm(Path arquivo) {
+        try {
+            return Files.getLastModifiedTime(arquivo);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static String host(String url) {
+        String host = URI.create(url).getHost();
+        return host == null ? "" : host.toLowerCase(Locale.ROOT);
     }
 
     private HttpResponse<InputStream> enviar(HttpRequest request) throws IOException {
@@ -187,6 +253,13 @@ public class ArquivosCamaraClient {
 
         OpenOptions(StandardOpenOption... opcoes) {
             this.opcoes = opcoes;
+        }
+    }
+
+    /** O arquivo passou do tamanho máximo durante a cópia; não é retomado. */
+    static class TamanhoExcedidoException extends IOException {
+        TamanhoExcedidoException(String url) {
+            super("Arquivo " + url + " passou do tamanho máximo configurado (nexopublico.arquivos.tamanho-maximo)");
         }
     }
 

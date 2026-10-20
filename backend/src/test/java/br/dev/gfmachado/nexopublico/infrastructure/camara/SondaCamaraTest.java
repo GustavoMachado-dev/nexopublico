@@ -2,6 +2,7 @@ package br.dev.gfmachado.nexopublico.infrastructure.camara;
 
 import br.dev.gfmachado.nexopublico.infrastructure.camara.arquivo.ArquivoProperties;
 import org.junit.jupiter.api.Test;
+import org.springframework.util.unit.DataSize;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
@@ -12,7 +13,8 @@ class SondaCamaraTest {
 
     private final SondaCamara sonda = new SondaCamara(
             new CamaraProperties("http://api.invalid", Duration.ofSeconds(1), Duration.ofSeconds(1)),
-            new ArquivoProperties(null, "http://arquivos.invalid", "http://cota.invalid/{ano}", Duration.ofSeconds(1)),
+            new ArquivoProperties(null, "http://arquivos.invalid", "http://cota.invalid/{ano}", Duration.ofSeconds(1),
+                    DataSize.ofGigabytes(1)),
             JsonMapper.builder().build());
 
     @Test
