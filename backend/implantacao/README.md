@@ -98,13 +98,15 @@ A CSP mantém `'unsafe-inline'` em `script-src`, porque os scripts de hidrataç�
 ```sh
 cd /srv/nexopublico/nexopublico-backend/implantacao
 cp .env.exemplo .env
-openssl rand -base64 32   # uma vez para cada senha
+openssl rand -hex 32   # uma vez para cada senha
 ```
 
 | Variável | Uso |
 |---|---|
 | `NEXO_DOMINIO` | domínio público, sem `https://` |
-| `NEXO_DB_PASSWORD` | senha do Postgres |
+| `NEXO_DB_ADMIN_PASSWORD` | superusuário `postgres`: só para manutenção, nunca usado pela aplicação |
+| `NEXO_DB_PASSWORD` | `nexopublico`, dono do banco e dos esquemas: usado só pelas migrações (Flyway) e pelo backup |
+| `NEXO_DB_APP_PASSWORD` | `nexopublico_app`, a conexão da aplicação: lê e grava dados, sem criar nem alterar tabelas |
 | `NEXO_ADMIN_PASSWORD` | senha de `/admin` (usuário `admin`) |
 | `NEXO_INTERNO_SENHA` | credencial entre o frontend e o backend: registro de visitas e limite por visitante |
 | `NEXO_AGENDAMENTO` | cargas automáticas; `true` por padrão |
@@ -124,7 +126,13 @@ docker compose ps                 # backend e postgres devem aparecer como "heal
 docker compose logs -f backend    # migrações do Flyway e início da aplicação
 ```
 
-Na primeira subida, o Flyway cria o esquema no banco vazio.
+Na primeira subida:
+1. O Postgres roda `postgres/01-papeis.sh`, que cria os papéis `nexopublico` e `nexopublico_app`. Esse script só roda com o volume vazio.
+2. O Flyway cria o esquema no banco, conectado como `nexopublico`.
+
+Os dois papéis usados pelo backend não são superusuários. O da aplicação não consegue criar, alterar ou apagar tabelas, nem executar programas pelo banco (`COPY ... PROGRAM`).
+
+Se o volume do banco já existia antes de `01-papeis.sh` (o banco foi criado com `nexopublico` como superusuário), os papéis não são criados sozinhos. Nesse caso, apague o volume e recarregue os dados, ou crie os papéis à mão seguindo o script.
 
 ## 6. Cargas
 

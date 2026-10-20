@@ -14,15 +14,20 @@ services:
   postgres:
     image: postgres:18
     restart: unless-stopped
+    # Três papéis (ver postgres/01-papeis.sh): postgres (superusuário, manutenção), nexopublico (dono, só o
+    # Flyway) e nexopublico_app (a aplicação). Nenhum dos dois usados pelo backend é superusuário.
     environment:
       POSTGRES_DB: nexopublico
-      POSTGRES_USER: nexopublico
-      POSTGRES_PASSWORD: ${NEXO_DB_PASSWORD:?defina NEXO_DB_PASSWORD no .env}
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${NEXO_DB_ADMIN_PASSWORD:?defina NEXO_DB_ADMIN_PASSWORD no .env}
+      NEXO_DB_PASSWORD: ${NEXO_DB_PASSWORD:?defina NEXO_DB_PASSWORD no .env}
+      NEXO_DB_APP_PASSWORD: ${NEXO_DB_APP_PASSWORD:?defina NEXO_DB_APP_PASSWORD no .env}
     # A partir do 18, a imagem guarda os dados em /var/lib/postgresql/<versão>/docker.
     volumes:
       - postgres:/var/lib/postgresql
+      - ./postgres:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U nexopublico -d nexopublico"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d nexopublico"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -36,8 +41,11 @@ services:
         condition: service_healthy
     environment:
       NEXO_DB_URL: jdbc:postgresql://postgres:5432/nexopublico
-      NEXO_DB_USER: nexopublico
-      NEXO_DB_PASSWORD: ${NEXO_DB_PASSWORD}
+      NEXO_DB_USER: nexopublico_app
+      NEXO_DB_PASSWORD: ${NEXO_DB_APP_PASSWORD}
+      # Migrações (Flyway) com o dono do esquema; o resto da aplicação, com nexopublico_app.
+      SPRING_FLYWAY_USER: nexopublico
+      SPRING_FLYWAY_PASSWORD: ${NEXO_DB_PASSWORD}
       NEXO_ADMIN_PASSWORD: ${NEXO_ADMIN_PASSWORD:?defina NEXO_ADMIN_PASSWORD no .env}
       NEXO_INTERNO_SENHA: ${NEXO_INTERNO_SENHA:?defina NEXO_INTERNO_SENHA no .env}
       # O Caddy sobrescreve este cabeçalho em toda requisição, e o backend não tem porta pública.
