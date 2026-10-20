@@ -45,6 +45,7 @@ public class AnalisesService {
         return outliers.executar(new AnalisarOutliersUsecase.Pedido(ano, categoria, criterio));
     }
 
+    @Cacheable(value = "lancamentos-incomuns", sync = true)
     public Pagina<GastosConsulta.LancamentoIncomum> lancamentosIncomuns(ListarLancamentosIncomunsUsecase.Pedido pedido) {
         return pesadas.executar(() -> incomuns.executar(pedido));
     }
