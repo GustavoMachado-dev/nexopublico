@@ -28,8 +28,10 @@ class BuscarProposicaoUsecaseTest {
     private FilaSobDemandaPorta.Solicitacao respostaDaFila = FilaSobDemandaPorta.Solicitacao.ENFILEIRADO;
 
     private final FilaSobDemandaPorta fila = new FilaSobDemandaPorta() {
-        @Override public Solicitacao solicitar(String recurso, String idExterno, int maximoPendentes) {
-            solicitados.add(recurso + ":" + idExterno);
+        // Como o adaptador: sem cota, só o pedido que seria inserido é recusado.
+        @Override public Solicitacao solicitar(String recurso, String idExterno, int maximoPendentes, boolean podeEnfileirar) {
+            if (respostaDaFila == Solicitacao.ENFILEIRADO && !podeEnfileirar) return Solicitacao.SEM_COTA;
+            if (respostaDaFila == Solicitacao.ENFILEIRADO) solicitados.add(recurso + ":" + idExterno);
             return respostaDaFila;
         }
         @Override public List<Pedido> reservar(int limite) { throw new UnsupportedOperationException(); }
@@ -100,6 +102,24 @@ class BuscarProposicaoUsecaseTest {
             assertThatThrownBy(() -> usecase.executar(new BuscarProposicaoUsecase.Pedido(123, "203.0.113.4")))
                     .isInstanceOf(DadoEmCargaException.class);
         }
+    }
+
+    @Test
+    void clienteSemCotaAindaAcompanhaOQueJaEstaNaFila() {
+        for (int i = 0; i < PedidosPorCliente.MAXIMO_POR_HORA; i++) {
+            int id = 3000 + i;
+            assertThatThrownBy(() -> usecase.executar(new BuscarProposicaoUsecase.Pedido(id, "203.0.113.5")))
+                    .isInstanceOf(DadoEmCargaException.class);
+        }
+        assertThatThrownBy(() -> usecase.executar(new BuscarProposicaoUsecase.Pedido(3999, "203.0.113.5")))
+                .isInstanceOf(LimiteExcedidoException.class);
+
+        respostaDaFila = FilaSobDemandaPorta.Solicitacao.JA_NA_FILA;
+        assertThatThrownBy(() -> usecase.executar(new BuscarProposicaoUsecase.Pedido(3000, "203.0.113.5")))
+                .isInstanceOf(DadoEmCargaException.class);
+        respostaDaFila = FilaSobDemandaPorta.Solicitacao.FALHOU_RECENTEMENTE;
+        assertThatThrownBy(() -> usecase.executar(new BuscarProposicaoUsecase.Pedido(3001, "203.0.113.5")))
+                .isInstanceOf(RecursoNaoEncontradoException.class);
     }
 
     @Test

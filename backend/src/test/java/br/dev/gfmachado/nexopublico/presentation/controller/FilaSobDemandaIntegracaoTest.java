@@ -42,6 +42,11 @@ class FilaSobDemandaIntegracaoTest extends IntegracaoTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().string("Retry-After", "600"))
                 .andExpect(header().string("Cache-Control", "no-store"));
+        assertThat(jdbc.sql("SELECT count(*) FROM controle.fila_sob_demanda WHERE id_externo = '770010'")
+                .query(Integer.class).single()).isZero();
+        // Sem cota, um id que já está na fila continua respondendo "em carga" (a página de espera recarrega).
+        mvc.perform(get("/api/proposicoes/{id}", 770_000).requestAttr(LimiteRequisicoesFilter.ATRIBUTO_CLIENTE, "198.51.100.9"))
+                .andExpect(status().isAccepted());
         mvc.perform(get("/api/proposicoes/{id}", 770_010).requestAttr(LimiteRequisicoesFilter.ATRIBUTO_CLIENTE, "198.51.100.10"))
                 .andExpect(status().isAccepted());
     }

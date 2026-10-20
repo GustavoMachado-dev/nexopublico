@@ -17,7 +17,9 @@ import org.springframework.stereotype.Component;
  * sob demanda e a resposta é "em carga" (202); se a busca já falhou nas últimas 24 h, "não encontrado".
  *
  * Tetos da fila: {@value #MAXIMO_PENDENTES} pedidos esperando no total (acima, 503) e
- * {@link PedidosPorCliente#MAXIMO_POR_HORA} pedidos novos por cliente por hora (acima, 429). Com 5 pedidos a cada
+ * {@link PedidosPorCliente#MAXIMO_POR_HORA} pedidos novos por cliente por hora (acima, 429). A cota só é conferida
+ * quando o pedido seria inserido: um id que já está na fila responde "em carga", e um que falhou há pouco,
+ * "não encontrado", mesmo para quem esgotou a cota. Com 5 pedidos a cada
  * 15 s, a fila cheia se esvazia em cerca de 10 minutos.
  *
  * @param cliente Chave do IP de quem pediu (ver EnderecoIp); null quando desconhecido, e então só vale o teto total.
@@ -46,11 +48,8 @@ public class BuscarProposicaoUsecase implements Usecase<BuscarProposicaoUsecase.
     }
 
     private RuntimeException pedirACamara(Pedido pedido) {
-        if (!porCliente.podePedir(pedido.cliente())) {
-            return new LimiteExcedidoException("Limite de " + PedidosPorCliente.MAXIMO_POR_HORA
-                    + " proposições pedidas à Câmara por hora atingido. Tente de novo mais tarde.", 600);
-        }
-        return switch (fila.solicitar(RECURSO, String.valueOf(pedido.id()), MAXIMO_PENDENTES)) {
+        boolean podePedir = porCliente.podePedir(pedido.cliente());
+        return switch (fila.solicitar(RECURSO, String.valueOf(pedido.id()), MAXIMO_PENDENTES, podePedir)) {
             case FALHOU_RECENTEMENTE -> new RecursoNaoEncontradoException("proposição", pedido.id());
             case FILA_CHEIA -> new ServicoOcupadoException(
                     "Há muitas proposições sendo pedidas à Câmara agora. Tente de novo em alguns minutos.", 120);
@@ -59,6 +58,8 @@ public class BuscarProposicaoUsecase implements Usecase<BuscarProposicaoUsecase.
                 yield new DadoEmCargaException("proposição", pedido.id());
             }
             case JA_NA_FILA -> new DadoEmCargaException("proposição", pedido.id());
+            case SEM_COTA -> new LimiteExcedidoException("Limite de " + PedidosPorCliente.MAXIMO_POR_HORA
+                    + " proposições pedidas à Câmara por hora atingido. Tente de novo mais tarde.", 600);
         };
     }
 }

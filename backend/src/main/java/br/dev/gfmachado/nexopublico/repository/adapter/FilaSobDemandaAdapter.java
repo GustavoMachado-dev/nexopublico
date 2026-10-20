@@ -22,7 +22,7 @@ public class FilaSobDemandaAdapter implements FilaSobDemandaPorta {
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public Solicitacao solicitar(String recurso, String idExterno, int maximoPendentes) {
+    public Solicitacao solicitar(String recurso, String idExterno, int maximoPendentes, boolean podeEnfileirar) {
         boolean falhouRecente = jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM controle.fila_sob_demanda
                                         WHERE recurso = :r AND id_externo = :id AND status = 'FALHOU'
@@ -36,6 +36,7 @@ public class FilaSobDemandaAdapter implements FilaSobDemandaPorta {
                         """)
                 .param("r", recurso).param("id", idExterno).query(Boolean.class).single();
         if (naFila) return Solicitacao.JA_NA_FILA;
+        if (!podeEnfileirar) return Solicitacao.SEM_COTA;
         // O teto é conferido no próprio INSERT; dois pedidos simultâneos podem passá-lo em um, o que não importa.
         int inseridos = jdbc.sql("""
                         INSERT INTO controle.fila_sob_demanda (recurso, id_externo)
