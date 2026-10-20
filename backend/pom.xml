@@ -35,6 +35,11 @@
 		<!-- Testes com @Tag("camara") chamam a API real (precisam de internet). Para rodá-los:
 		     mvnw test -Dgroups=camara -DexcludedGroups= -->
 		<excludedGroups>camara</excludedGroups>
+		<!-- Acima das versões do Spring Boot 4.1.1 para corrigir CVEs apontadas pelo trivy em 2026-10-19
+		     (Tomcat 11.0.24: 3 críticas; Jackson 3.1.5 e 2.21.5: altas). Remover quando o Boot trouxer estas ou mais novas. -->
+		<tomcat.version>11.0.25</tomcat.version>
+		<jackson-bom.version>3.1.7</jackson-bom.version>
+		<jackson-2-bom.version>2.21.7</jackson-2-bom.version>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
