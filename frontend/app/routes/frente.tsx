@@ -7,7 +7,8 @@ import { buscarFrente } from "~/server/frentes.server";
 import { comCache } from "~/lib/cache-cliente";
 import { data, nomeDeputado, numero, partidoUf } from "~/lib/formato";
 import { idDaRota, linkExterno } from "~/lib/url";
-import { MetaPagina } from "~/components/compartilhamento";
+import { imagemPrevia, MetaPagina } from "~/components/compartilhamento";
+import { descricaoPrevia, previaFrente } from "~/lib/compartilhamento";
 import { ComoCitar } from "~/components/citacao";
 import { FONTES } from "~/lib/citacao";
 
@@ -20,6 +21,7 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("frente",
 
 export default function FrentePagina({ loaderData }: Route.ComponentProps) {
   const { frente: f } = loaderData;
+  const previa = previaFrente(f);
   const membros = [...f.membros].sort(
     (a, b) =>
       Number(/membro/i.test(a.cargo ?? "membro")) - Number(/membro/i.test(b.cargo ?? "membro")) ||
@@ -28,7 +30,7 @@ export default function FrentePagina({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <MetaPagina titulo={f.titulo} />
+      <MetaPagina titulo={f.titulo} descricao={descricaoPrevia(previa)} imagem={imagemPrevia("frentes", f.id, previa)} />
       <TituloPagina
         sobretitulo={`Frente parlamentar · ${f.legislatura}ª legislatura`}
         titulo={f.titulo}

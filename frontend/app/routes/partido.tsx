@@ -8,7 +8,8 @@ import { comCache } from "~/lib/cache-cliente";
 import { data, indice, mesAno, moedaCompacta, numero } from "~/lib/formato";
 import type { Migracao } from "~/types/partidos";
 import { idDaRota } from "~/lib/url";
-import { MetaPagina } from "~/components/compartilhamento";
+import { imagemPrevia, MetaPagina } from "~/components/compartilhamento";
+import { descricaoPrevia, previaPartido } from "~/lib/compartilhamento";
 import { ComoCitar } from "~/components/citacao";
 import { anosDaLegislatura, FONTES } from "~/lib/citacao";
 import { useReferencias } from "~/lib/use-referencias";
@@ -29,10 +30,15 @@ export default function PartidoPagina({ loaderData }: Route.ComponentProps) {
   const emExercicio = d.membros.filter((m) => m.situacao === "Exercício");
   const outros = d.membros.filter((m) => m.situacao !== "Exercício");
   const periodo = `${d.legislatura}ª legislatura`;
+  const previa = previaPartido(d);
 
   return (
     <>
-      <MetaPagina titulo={`${p.sigla} — ${p.nome}`} />
+      <MetaPagina
+        titulo={`${p.sigla} — ${p.nome}`}
+        descricao={descricaoPrevia(previa)}
+        imagem={imagemPrevia("partidos", p.id, previa, { legislatura: d.legislatura })}
+      />
       <TituloPagina
         sobretitulo={`Partido${d.numeroEleitoral ? ` · número ${d.numeroEleitoral}` : ""} · ${periodo}`}
         titulo={`${p.sigla} — ${p.nome}`}

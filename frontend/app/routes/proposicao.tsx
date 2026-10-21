@@ -8,7 +8,8 @@ import { buscarProposicao } from "~/server/proposicoes.server";
 import { data, dataHora, numero } from "~/lib/formato";
 import type { ProposicaoDetalhe } from "~/types/proposicoes";
 import { idDaRota, linkExterno } from "~/lib/url";
-import { MetaPagina } from "~/components/compartilhamento";
+import { imagemPrevia, MetaPagina } from "~/components/compartilhamento";
+import { previaProposicao } from "~/lib/compartilhamento";
 import { ComoCitar } from "~/components/citacao";
 import { FONTES } from "~/lib/citacao";
 
@@ -42,7 +43,7 @@ function Detalhe({ p }: { p: ProposicaoDetalhe }) {
 
   return (
     <>
-      <MetaPagina titulo={p.titulo} descricao={p.ementa} />
+      <MetaPagina titulo={p.titulo} descricao={p.ementa} imagem={imagemPrevia("proposicoes", p.id, previaProposicao(p))} />
       <TituloPagina
         sobretitulo={p.tipo ?? p.siglaTipo}
         titulo={p.titulo}

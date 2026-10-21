@@ -9,7 +9,8 @@ import { comCache } from "~/lib/cache-cliente";
 import { data, numero, percentual } from "~/lib/formato";
 import type { OrgaoDetalhe } from "~/types/orgaos";
 import { idDaRota } from "~/lib/url";
-import { MetaPagina } from "~/components/compartilhamento";
+import { imagemPrevia, MetaPagina } from "~/components/compartilhamento";
+import { descricaoPrevia, previaOrgao } from "~/lib/compartilhamento";
 import { ComoCitar } from "~/components/citacao";
 import { FONTES } from "~/lib/citacao";
 
@@ -39,11 +40,16 @@ const colunas: Coluna<Membro>[] = [
 
 export default function OrgaoPagina({ loaderData }: Route.ComponentProps) {
   const { orgao: o, anos } = loaderData;
+  const previa = previaOrgao(o);
   const membros = [...o.membros].sort((a, b) => PESO(a.cargo) - PESO(b.cargo) || (a.deputado.nome ?? "").localeCompare(b.deputado.nome ?? ""));
 
   return (
     <>
-      <MetaPagina titulo={`${o.sigla} — ${o.apelido ?? o.nome}`} />
+      <MetaPagina
+        titulo={`${o.sigla} — ${o.apelido ?? o.nome}`}
+        descricao={descricaoPrevia(previa)}
+        imagem={imagemPrevia("orgaos", o.id, previa, { ano: o.ano })}
+      />
       <TituloPagina
         sobretitulo={[o.tipo, o.situacao].filter(Boolean).join(" · ")}
         titulo={o.sigla}

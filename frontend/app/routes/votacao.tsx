@@ -9,7 +9,8 @@ import { buscarVotacao } from "~/server/votacoes.server";
 import { comCache } from "~/lib/cache-cliente";
 import { data, dataHora, indice, nomeDeputado, numero } from "~/lib/formato";
 import type { VotoIndividual } from "~/types/votacoes";
-import { MetaPagina } from "~/components/compartilhamento";
+import { imagemPrevia, MetaPagina } from "~/components/compartilhamento";
+import { descricaoPrevia, previaVotacao } from "~/lib/compartilhamento";
 import { ComoCitar } from "~/components/citacao";
 import { FONTES } from "~/lib/citacao";
 
@@ -24,6 +25,7 @@ const ORDEM_VOTOS = ["Sim", "Não", "Abstenção", "Obstrução"];
 
 export default function VotacaoPagina({ loaderData }: Route.ComponentProps) {
   const { votacao: v } = loaderData;
+  const previa = previaVotacao(v);
   const totais = v.partidos.reduce(
     (t, p) => ({ sim: t.sim + p.sim, nao: t.nao + p.nao, abstencao: t.abstencao + p.abstencao, obstrucao: t.obstrucao + p.obstrucao }),
     { sim: 0, nao: 0, abstencao: 0, obstrucao: 0 },
@@ -36,7 +38,7 @@ export default function VotacaoPagina({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <MetaPagina titulo={`${titulo} — votação de ${data(v.data)}`} />
+      <MetaPagina titulo={`${titulo} — votação de ${data(v.data)}`} descricao={descricaoPrevia(previa)} imagem={imagemPrevia("votacoes", v.id, previa)} />
       <TituloPagina
         sobretitulo={`${v.orgao?.nome ?? "Votação"} · ${dataHora(v.registro ?? v.data)}`}
         titulo={titulo}
