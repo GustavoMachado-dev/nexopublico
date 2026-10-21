@@ -40,7 +40,9 @@ public class CacheConfig {
             Map.entry("lancamentos-incomuns", 500),
             Map.entry("valores-categoria", 2),
             Map.entry("gastos-panorama", 500),
-            Map.entry("fornecedores", 500));
+            Map.entry("fornecedores", 500),
+            Map.entry("indice", 1),
+            Map.entry("indice-pagina", 200));
 
     @Bean
     CacheManager cacheManager() {
