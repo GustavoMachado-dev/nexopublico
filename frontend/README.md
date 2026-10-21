@@ -9,9 +9,9 @@ Site do NexoPúblico em React Router 8 com renderização no servidor. Lê só a
 ```
 app/
 ├── routes/       Páginas (componente + loader). Rotas aninhadas são pastas com layout.tsx; nenhum arquivo
-│                 com ponto no nome.
-├── arquivos/     Rotas de recurso: devolvem um arquivo, sem página (robots.txt; sitemap, imagens de prévia e
-│                 feeds nas próximas fases). Registradas em routes.ts como as páginas.
+│                 com ponto no nome. routes/incorporar/: gráficos para outros sites, sem cabeçalho e rodapé.
+├── arquivos/     Rotas de recurso: devolvem um arquivo, sem página (robots.txt, sitemap, imagens de prévia,
+│                 feeds Atom). Registradas em routes.ts como as páginas.
 ├── components/   Componentes por domínio (deputado.tsx, tabela.tsx, filtros.tsx...).
 ├── lib/          Funções e hooks sem interface. *.server.ts só roda no servidor.
 ├── server/       Chamadas à API por domínio (*.server.ts).
@@ -22,7 +22,9 @@ app/
 
 - **Metadados da página:** toda página usa `MetaPagina` (`components/compartilhamento.tsx`) em vez de
   `<title>` e `<meta>` soltos. Ele acrescenta "— NexoPúblico", a descrição, o endereço canônico (sem
-  parâmetros) ou `noindex`.
+  parâmetros) ou `noindex`, a prévia de compartilhamento (Open Graph) e o feed da página.
+- **Citação:** páginas com dados terminam com `ComoCitar` (`components/citacao.tsx`), que recebe os conjuntos
+  da Câmara usados (`FONTES`, `lib/citacao.ts`) e os valores efetivos dos parâmetros.
 - **Exports comuns das rotas:** `export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";`.
 - **Listagens e filtros:** `SecaoListagem`/`TabelaPaginada` (`components/tabela.tsx`) e os campos de
   `components/filtros.tsx`. Os filtros são formulários GET e funcionam sem JavaScript.
