@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigation } from "react-router";
 import { instante } from "~/lib/formato";
 import { BuscaGlobal } from "./busca-global";
-import { IconeAgenda, IconeAnalises, IconeCamadas, IconeDeputados, IconeExterno, IconeFechar, IconeGastos, IconeGithub, IconeInfo, IconeLogo, IconeLua, IconeMenu, IconePartidos, IconeProposicoes, IconeSol, IconeVotacoes } from "./icones";
+import { IconeAgenda, IconeAnalises, IconeBaixar, IconeCamadas, IconeDeputados, IconeExterno, IconeFechar, IconeGastos, IconeGithub, IconeInfo, IconeLogo, IconeLua, IconeMenu, IconePartidos, IconeProposicoes, IconeSol, IconeVotacoes } from "./icones";
 import { IndicadorFonte } from "./fonte";
 import { ResumoVisitas } from "./visitas";
 import type { SituacaoFonte, Visitas } from "~/types/referencias";
@@ -16,6 +16,7 @@ const SECOES = [
   { href: "/frentes", titulo: "Frentes", Icone: IconeCamadas },
   { href: "/agenda", titulo: "Agenda", Icone: IconeAgenda },
   { href: "/analises", titulo: "Análises", Icone: IconeAnalises },
+  { href: "/dados", titulo: "Downloads", Icone: IconeBaixar },
   { href: "/sobre", titulo: "Sobre o projeto", Icone: IconeInfo },
 ];
 
@@ -88,16 +89,17 @@ export function Cabecalho() {
           <span className="text-lg">NexoPúblico</span>
         </Link>
 
+        {/* Entre xl e 2xl, sem ícones e com a busca mais estreita: as dez seções cabem a partir de 1280 px. */}
         <nav aria-label="Seções" className="ml-4 hidden items-center gap-0.5 xl:flex">
           {SECOES.map((s) => (
             <NavLink key={s.href} to={s.href} className={linkClasse}>
-              <s.Icone className="opacity-80" />
+              <s.Icone className="hidden opacity-80 2xl:inline" />
               {s.titulo}
             </NavLink>
           ))}
         </nav>
 
-        <div className="ml-auto hidden w-64 md:block">{local.pathname !== "/" && <BuscaGlobal />}</div>
+        <div className="ml-auto hidden w-64 md:block xl:w-48 2xl:w-64">{local.pathname !== "/" && <BuscaGlobal />}</div>
         <AlternarTema />
         <button
           type="button"
