@@ -14,6 +14,7 @@ import { useReferencias } from "~/lib/use-referencias";
 import { MetaPagina } from "~/components/compartilhamento";
 import { ComoCitar } from "~/components/citacao";
 import { FONTES } from "~/lib/citacao";
+import { Incorporar } from "~/components/incorporar";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const busca = new URL(request.url).searchParams;
@@ -93,8 +94,12 @@ export default function Gastos({ loaderData }: Route.ComponentProps) {
           </div>
 
           {!p.mes && (
-            <Secao titulo={`Gasto por mês em ${p.ano}`} descricao="Pela data do documento fiscal. Meses recentes podem estar incompletos.">
+            <Secao
+              titulo={`Gasto por mês em ${p.ano}`}
+              descricao="Pelo mês de competência (o mês da cota a que o lançamento pertence; a nota fiscal pode ser de outro mês). Meses recentes podem estar incompletos."
+            >
               <ColunasMensais serie={p.serieMensal} formatar={moeda} formatarEixo={moedaCompacta} />
+              <Incorporar caminho="/incorporar/gastos" efetivos={{ ano: p.ano }} titulo={`Gastos da cota parlamentar por mês em ${p.ano}`} altura={420} />
             </Secao>
           )}
 

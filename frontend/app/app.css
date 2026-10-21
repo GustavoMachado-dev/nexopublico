@@ -63,6 +63,19 @@
     --color-grupo-3: #199e70;
   }
 
+  /* Gráfico incorporado em outro site: sem o fundo do site, e o cartão sólido, porque o vidro translúcido
+     mudaria de cor conforme a página hospedeira. */
+  html.incorporado {
+    background: transparent;
+  }
+  html.incorporado .cartao {
+    background-color: #ffffff;
+    backdrop-filter: none;
+  }
+  html.incorporado.dark .cartao {
+    background-color: var(--color-slate-900);
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-destaque-500);
     outline-offset: 2px;
