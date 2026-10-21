@@ -41,5 +41,9 @@ export default [
   ]),
 
   route("sobre", "routes/sobre.tsx"),
+
+  // Rotas de recurso (devolvem um arquivo, sem página): ficam em app/arquivos/, fora de app/routes/.
+  route("robots.txt", "arquivos/robots.ts"),
+
   route("*", "routes/nao-encontrado.tsx"),
 ] satisfies RouteConfig;

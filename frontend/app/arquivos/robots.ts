@@ -1,4 +1,9 @@
-# NexoPúblico: política de rastreamento
+/*
+ * /robots.txt. Era um arquivo estático em public/; é uma rota porque a linha do sitemap leva o endereço
+ * absoluto do site (NEXO_SITE_URL), que só o servidor conhece.
+ */
+
+const POLITICA = `# NexoPúblico: política de rastreamento
 #
 # Os dados vêm dos Dados Abertos da Câmara dos Deputados (https://dadosabertos.camara.leg.br). Para obter o
 # conjunto completo, use a fonte original ou a API deste site, documentada em /swagger-ui.html, em vez de
@@ -19,3 +24,10 @@ Disallow: /api/
 Disallow: /busca
 Disallow: /*?
 Crawl-delay: 5
+`;
+
+export function loader() {
+  return new Response(POLITICA, {
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=86400" },
+  });
+}
