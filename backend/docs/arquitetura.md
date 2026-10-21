@@ -9,6 +9,8 @@ Documentos relacionados:
 - [`camara-api-er.md`](camara-api-er.md): como a API da Câmara organiza os dados.
 - `relatorio-api-camara-modelagem.pdf`: pesquisa da API e proposta de modelagem.
 - `relatorio-filtros-e-metricas.pdf`: filtros e métricas que a aplicação oferece.
+- [`spec-circulacao.md`](spec-circulacao.md): prévias, citação, sitemap, base para download, gráficos
+  incorporáveis, feeds e origem das visitas.
 
 ---
 
@@ -98,7 +100,8 @@ br.dev.gfmachado.nexopublico
     ├── camara              Clients e DTOs Raw da API da Câmara (camara/arquivo: arquivos anuais em massa)
     ├── cache               Cache em memória das leituras caras (limpo ao fim de cada carga)
     ├── documentacao        Cabeçalho do OpenAPI (springdoc): /swagger-ui.html e /v3/api-docs
-    └── seguranca           Spring Security: /api público (GET), /admin com autenticação; limite por IP
+    ├── exportacao          Arquivos da base para download em disco (publicação atômica)
+    └── seguranca           Spring Security: /api público (GET), /admin e /interno com autenticação; limite por IP
 ```
 
 ### 3.2 Regra de dependência
@@ -276,6 +279,12 @@ ids em conjunto. Exemplo: `DespesaAdapter` grava 232 mil lançamentos em poucos 
 Para listas e pesquisas, o adapter pode consultar **projeções** (só as colunas necessárias) e
 convertê-las direto no modelo de leitura do `core`, sem carregar a entidade inteira.
 
+#### Rotas internas (/interno)
+
+`InternoApi` atende só o servidor do site (HTTP Basic, papel INTERNO), fora da documentação pública:
+registro de visitas e de acessos a arquivos e o índice das páginas de detalhe para o sitemap (10.000 ids por
+página, o que as listagens públicas, limitadas a 50, não permitem).
+
 #### infrastructure/camara
 
 `CamaraConfig`, `CamaraHttpClient`, um client por seção da API e os DTOs `*Raw`; em `camara/arquivo`, o
@@ -425,6 +434,21 @@ Regras do fluxo de sincronização:
   registra o pedido em `controle.fila_sob_demanda` e a API responde 202 com `Retry-After`. O consumidor
   (`ProcessamentoFila`) busca a proposição na API da Câmara e grava, com uma carga `SOB_DEMANDA`.
 
+### 4.3 Base para download
+
+Ao fim de uma carga que gravou dados (`carregarAno`, `carregarDespesas`, `recalcularResumos`), dentro da mesma
+trava, `SincronizacaoService` chama `GerarExportacoesUsecase` para o ano. Para cada conjunto
+(`ConjuntoExportacao`), o `ExportacaoAdapter` executa `resources/exportacao/{conjunto}.sql` com
+`COPY ... TO STDOUT`; o caso de uso comprime com gzip, calcula o SHA-256 do arquivo comprimido, publica por
+rename atômico (`ArmazenamentoExportacaoDisco`), registra em `controle.exportacao` e só então apaga a versão
+anterior. Uma falha num conjunto fica no log e mantém a versão anterior publicada; a carga não é desfeita.
+O dicionário de cada conjunto fica ao lado do SQL (`{conjunto}.json`), e um teste confere que o cabeçalho do CSV
+é igual às colunas do dicionário.
+
+`DadosApi` serve o catálogo, o pacote de dados (Frictionless) e os arquivos. Os arquivos saem direto do disco
+(`Resource`, com Range e ETag = SHA-256) e ficam fora do `CacheHttpFilter`, que guardaria o corpo inteiro em
+memória. Detalhes em [`spec-circulacao.md`](spec-circulacao.md), F4.
+
 ---
 
 ## 5. Erros
@@ -439,7 +463,8 @@ As exceções nascem no `core` (ou no `application`) e são traduzidas em HTTP *
 | Recurso inexistente no banco | `RecursoNaoEncontradoException` | 404 |
 | Dado ainda sendo carregado (sob demanda) | `DadoEmCargaException` | 202, com `Retry-After` |
 | Carga disparada com outra em andamento (`/admin`) | `CargaEmAndamentoException` | 409 |
-| Limite de requisições | (filtro de rate limit) | 429, com `Retry-After` |
+| Limite de requisições | (filtro de rate limit) | 429, com `Retry-After` e `"limite": "requisicoes"` |
+| Cota de um caso de uso (proposições pedidas à Câmara, downloads da base) | `LimiteExcedidoException` | 429, com `Retry-After` e `"limite": "cota"` |
 | Consulta excedeu o tempo | `QueryTimeoutException`: o `timeout` da transação de leitura cancela o comando no banco | 503, com `Retry-After` |
 | Erro inesperado | qualquer outra | 500, sem detalhes internos |
 
