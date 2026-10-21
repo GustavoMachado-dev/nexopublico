@@ -209,9 +209,25 @@ public final class ConsultasResponse {
      */
     public record PeriodoVisitas(LocalDate inicio, long visitas, long paginas) {}
 
-    /** @param desde Primeiro dia com contagem. */
+    /**
+     * @param desde   Primeiro dia com contagem.
+     * @param origens Origem das visitas e acessos a arquivos dos últimos 30 dias.
+     */
     public record Visitas(PeriodoVisitas hoje, PeriodoVisitas semana, PeriodoVisitas mes, PeriodoVisitas ano,
-                          PeriodoVisitas total, LocalDate desde) {}
+                          PeriodoVisitas total, LocalDate desde, OrigensVisitas origens) {}
+
+    /**
+     * @param minimoPorOrigem Origens com menos visitas no período aparecem somadas em "*" (outras).
+     * @param visitas         Por tipo ('pagina' ou 'incorporado') e origem (host do Referer da primeira página
+     *                        do dia; "" = direta ou desconhecida; "*" = outras).
+     * @param arquivos        Requisições por tipo ('imagem', 'sitemap', 'feed', 'download') e detalhe.
+     */
+    public record OrigensVisitas(LocalDate inicio, LocalDate fim, int minimoPorOrigem, List<OrigemVisita> visitas,
+                                 List<AcessoArquivo> arquivos) {}
+
+    public record OrigemVisita(String tipo, String origem, long visitas) {}
+
+    public record AcessoArquivo(String tipo, String detalhe, long requisicoes) {}
 
     /**
      * @param dadosAtualizadosEm Última carga concluída: até quando vão os dados exibidos.

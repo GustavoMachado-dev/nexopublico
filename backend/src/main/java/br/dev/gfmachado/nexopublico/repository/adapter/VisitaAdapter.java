@@ -1,6 +1,8 @@
 package br.dev.gfmachado.nexopublico.repository.adapter;
 
+import br.dev.gfmachado.nexopublico.core.model.OrigensEAcessos;
 import br.dev.gfmachado.nexopublico.core.model.Visitas;
+import br.dev.gfmachado.nexopublico.core.rule.OrigemVisita;
 import br.dev.gfmachado.nexopublico.core.port.VisitaPorta;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -8,6 +10,7 @@ import org.springframework.stereotype.Component;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
+import java.util.List;
 
 @Component
 public class VisitaAdapter implements VisitaPorta {
@@ -66,6 +69,42 @@ public class VisitaAdapter implements VisitaPorta {
                             new Visitas.Periodo(desde, rs.getLong(9), rs.getLong(10)),
                             desde);
                 }).single();
+    }
+
+    @Override
+    public void registrarOrigem(LocalDate dia, String tipo, String origem, int tetoOrigens) {
+        // O teto é conferido no próprio INSERT; duas visitas simultâneas podem passá-lo em uma, o que não importa.
+        jdbc.sql("""
+                        INSERT INTO leitura.origens_dia AS o (dia, tipo, origem, visitas)
+                        SELECT :dia, :tipo,
+                               CASE WHEN :origem IN (:direta, :outras)
+                                      OR EXISTS (SELECT 1 FROM leitura.origens_dia
+                                                  WHERE dia = :dia AND tipo = :tipo AND origem = :origem)
+                                      OR (SELECT count(*) FROM leitura.origens_dia WHERE dia = :dia AND tipo = :tipo) < :teto
+                                    THEN :origem ELSE :outras END,
+                               1
+                        ON CONFLICT (dia, tipo, origem) DO UPDATE SET visitas = o.visitas + 1
+                        """)
+                .param("dia", dia).param("tipo", tipo).param("origem", origem).param("teto", tetoOrigens)
+                .param("direta", OrigemVisita.DIRETA).param("outras", OrigemVisita.OUTRAS)
+                .update();
+    }
+
+    @Override
+    public List<OrigensEAcessos.Origem> origens(LocalDate inicio, LocalDate fim, int minimo) {
+        return jdbc.sql("""
+                        WITH soma AS (
+                            SELECT tipo, origem, sum(visitas) AS visitas FROM leitura.origens_dia
+                             WHERE dia BETWEEN :inicio AND :fim GROUP BY tipo, origem
+                        )
+                        SELECT tipo, CASE WHEN origem <> :direta AND visitas < :minimo THEN :outras ELSE origem END AS o,
+                               sum(visitas)
+                          FROM soma GROUP BY tipo, o ORDER BY tipo, sum(visitas) DESC, o
+                        """)
+                .param("inicio", inicio).param("fim", fim).param("minimo", minimo)
+                .param("direta", OrigemVisita.DIRETA).param("outras", OrigemVisita.OUTRAS)
+                .query((rs, i) -> new OrigensEAcessos.Origem(rs.getString(1), rs.getString(2), rs.getLong(3)))
+                .list();
     }
 
     @Override
