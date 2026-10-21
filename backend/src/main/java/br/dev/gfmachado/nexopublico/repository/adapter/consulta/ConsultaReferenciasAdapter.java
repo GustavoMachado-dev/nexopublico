@@ -133,12 +133,14 @@ public class ConsultaReferenciasAdapter implements ConsultaReferenciasPorta {
     public ReferenciasConsulta.SituacaoDados situacaoDados() {
         List<ReferenciasConsulta.UltimaCarga> cargas = jdbc.sql("""
                         SELECT DISTINCT ON (recurso, referencia_inicio)
-                               recurso, extract(year FROM referencia_inicio)::int, concluida_em, linhas_gravadas
+                               recurso, extract(year FROM referencia_inicio)::int, concluida_em, linhas_gravadas,
+                               id, origem, encode(hash_conteudo, 'hex')
                           FROM controle.carga WHERE status = 'CONCLUIDA'
                          ORDER BY recurso, referencia_inicio, id DESC
                         """)
                 .query((rs, i) -> new ReferenciasConsulta.UltimaCarga(rs.getString(1), inteiroOuNull(rs, 2),
-                        rs.getObject(3, OffsetDateTime.class), inteiroOuNull(rs, 4))).list();
+                        rs.getObject(3, OffsetDateTime.class), inteiroOuNull(rs, 4), rs.getInt(5), rs.getString(6),
+                        rs.getString(7))).list();
         ReferenciasConsulta.Totais totais = jdbc.sql("""
                         SELECT (SELECT count(*) FROM core.deputado), (SELECT count(*) FROM core.proposicao),
                                (SELECT count(*) FROM core.votacao), (SELECT count(*) FROM core.voto),

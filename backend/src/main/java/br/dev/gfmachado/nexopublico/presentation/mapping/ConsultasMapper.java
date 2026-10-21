@@ -388,7 +388,7 @@ public final class ConsultasMapper {
         ReferenciasConsulta.Totais t = s.totais();
         return new ConsultasResponse.SituacaoDados(
                 s.cargas().stream().map(c -> new ConsultasResponse.UltimaCarga(c.recurso(), c.referencia(),
-                        c.concluidaEm(), c.linhas())).toList(),
+                        c.concluidaEm(), c.linhas(), c.cargaId(), c.origem(), c.sha256())).toList(),
                 new ConsultasResponse.Totais(t.deputados(), t.proposicoes(), t.votacoes(), t.votos(), t.despesas(), t.eventos()));
     }
 

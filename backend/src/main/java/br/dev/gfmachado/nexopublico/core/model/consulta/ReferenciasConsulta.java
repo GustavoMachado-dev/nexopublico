@@ -19,7 +19,15 @@ public final class ReferenciasConsulta {
     public record BuscaGlobal(List<Refs.Item> deputados, List<Refs.Item> proposicoes, List<Refs.Item> partidos,
                               List<Refs.Item> orgaos, List<Refs.Item> frentes, List<Refs.Item> fornecedores) {}
 
-    public record UltimaCarga(String recurso, Integer referencia, OffsetDateTime concluidaEm, Integer linhas) {}
+    /**
+     * Última carga concluída de um conjunto (recurso e ano).
+     *
+     * @param cargaId Linha de controle.carga.
+     * @param origem  URL do arquivo da Câmara (ou da API, nas cargas pela API).
+     * @param sha256  SHA-256 do arquivo carregado, em hexadecimal; null nas cargas pela API, que não têm arquivo.
+     */
+    public record UltimaCarga(String recurso, Integer referencia, OffsetDateTime concluidaEm, Integer linhas, int cargaId,
+                              String origem, String sha256) {}
 
     public record Totais(long deputados, long proposicoes, long votacoes, long votos, long despesas, long eventos) {}
 
