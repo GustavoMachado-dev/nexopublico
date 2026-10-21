@@ -8,6 +8,11 @@ export type Problema = {
   erros?: { campo: string; valor?: string; mensagem: string }[];
   /** Segundos do cabeçalho Retry-After (429, 503). */
   retryAfter?: number;
+  /**
+   * Qual limite deu o 429: "paginas" (servidor do site), "requisicoes" (API) ou "cota" (pedidos de um caso de uso,
+   * como proposições pedidas à Câmara por hora). Os três são contados por endereço IP.
+   */
+  limite?: "paginas" | "requisicoes" | "cota";
 };
 
 export type ErroDescrito = {
@@ -16,6 +21,8 @@ export type ErroDescrito = {
   detalhe: string;
   erros: { campo: string; valor?: string; mensagem: string }[];
   tentarEmSegundos?: number;
+  /** Observação mostrada abaixo do detalhe, em texto menor. */
+  nota?: string;
   /** Muitas requisições: a interface mostra um aviso específico, sem tom de erro. */
   limite: boolean;
 };
@@ -44,10 +51,22 @@ export function descreverErro(error: unknown): ErroDescrito {
           detalhe: "Algum filtro tem um valor que a busca não aceita. Corrija ou limpe os filtros.",
         };
       case 429:
+        // A cota tem texto próprio, da API. Os limites de páginas e de requisições ao site têm um texto só: uma
+        // página conta nos dois (uma página e uma ou mais requisições à API), e o visitante não precisa saber qual
+        // deles recusou.
         return {
           ...base,
-          titulo: "Muitas pesquisas em pouco tempo",
-          detalhe: `Aguarde ${p.retryAfter ?? "alguns"} segundos e tente de novo.`,
+          ...(p.limite === "cota"
+            ? { titulo: "Limite de pedidos atingido", detalhe: p.detail ?? "Tente de novo mais tarde." }
+            : {
+                titulo: "Limite de acessos atingido",
+                detalhe:
+                  "O site limita quantas páginas cada endereço IP pode abrir por minuto e quantas consultas essas páginas " +
+                  "fazem aos dados. Este endereço passou de um desses limites. O acesso volta ao fim da contagem abaixo.",
+              }),
+          nota:
+            "O limite é contado por endereço IP, não por pessoa. Redes móveis, universidades, empresas e redes Wi-Fi " +
+            "públicas costumam usar um mesmo IP para várias pessoas; nesse caso, o limite vale para todas juntas.",
         };
       case 503:
         return {
