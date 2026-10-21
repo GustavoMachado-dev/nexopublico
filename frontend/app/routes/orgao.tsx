@@ -10,6 +10,8 @@ import { data, numero, percentual } from "~/lib/formato";
 import type { OrgaoDetalhe } from "~/types/orgaos";
 import { idDaRota } from "~/lib/url";
 import { MetaPagina } from "~/components/compartilhamento";
+import { ComoCitar } from "~/components/citacao";
+import { FONTES } from "~/lib/citacao";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -111,6 +113,7 @@ export default function OrgaoPagina({ loaderData }: Route.ComponentProps) {
           </Secao>
         </div>
       </div>
+      <ComoCitar titulo={`${o.sigla} — ${o.apelido ?? o.nome} em ${o.ano}`} recursos={[...FONTES.orgaos, ...FONTES.eventos]} anos={[o.ano]} efetivos={{ ano: o.ano }} />
     </>
   );
 }

@@ -12,6 +12,9 @@ import { referencias } from "~/server/referencias.server";
 import { comCache } from "~/lib/cache-cliente";
 import { decimal, fracao, indice, nomeDeputado, numero } from "~/lib/formato";
 import { MetaPagina } from "~/components/compartilhamento";
+import { ComoCitar } from "~/components/citacao";
+import { anosDaLegislatura, FONTES } from "~/lib/citacao";
+import { useReferencias } from "~/lib/use-referencias";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const legislatura = new URL(request.url).searchParams.get("legislatura");
@@ -23,6 +26,7 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("analises
 
 export default function Proximidade({ loaderData }: Route.ComponentProps) {
   const { mapa, legislaturas } = loaderData;
+  const referencias = useReferencias();
   const [busca] = useSearchParams();
   const [partido, setPartido] = useState("");
   const [nome, setNome] = useState("");
@@ -278,6 +282,7 @@ export default function Proximidade({ loaderData }: Route.ComponentProps) {
           </div>
         </details>
       </Secao>
+      <ComoCitar titulo={`Mapa de proximidade de voto na ${mapa.legislatura}ª legislatura`} recursos={[...FONTES.votacoes, ...FONTES.deputados]} anos={anosDaLegislatura(referencias.legislaturas, mapa.legislatura)} efetivos={{ legislatura: mapa.legislatura }} />
     </div>
   );
 }

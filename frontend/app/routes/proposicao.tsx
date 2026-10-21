@@ -9,6 +9,8 @@ import { data, dataHora, numero } from "~/lib/formato";
 import type { ProposicaoDetalhe } from "~/types/proposicoes";
 import { idDaRota, linkExterno } from "~/lib/url";
 import { MetaPagina } from "~/components/compartilhamento";
+import { ComoCitar } from "~/components/citacao";
+import { FONTES } from "~/lib/citacao";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -201,6 +203,7 @@ function Detalhe({ p }: { p: ProposicaoDetalhe }) {
           )}
         </aside>
       </div>
+      <ComoCitar titulo={p.titulo} recursos={[...FONTES.proposicoes, ...FONTES.votacoes]} />
     </>
   );
 }

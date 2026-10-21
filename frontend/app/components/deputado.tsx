@@ -1,8 +1,13 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useRouteLoaderData } from "react-router";
+import type { loader as deputadoLoader } from "~/routes/deputado/layout";
+import { anosDaLegislatura, FONTES } from "~/lib/citacao";
 import { moedaCompacta, nomeDeputado, partidoUf } from "~/lib/formato";
+import type { Efetivos } from "~/lib/link-permanente";
+import { useReferencias } from "~/lib/use-referencias";
 import type { DeputadoRef } from "~/types/comum";
 import type { DeputadoListagem } from "~/types/deputados";
+import { ComoCitar } from "./citacao";
 import { Selo, ValorIndicador } from "./ui";
 
 const TAMANHOS = {
@@ -107,5 +112,36 @@ export function CartaoDeputado({ d }: { d: DeputadoListagem }) {
         </div>
       </dl>
     </Link>
+  );
+}
+
+/**
+ * "Como citar" das abas do deputado: o título leva o nome, a legislatura vem do perfil (layout) e os arquivos
+ * anuais são os anos da legislatura, a não ser que a aba informe outros.
+ *
+ * @param assunto  O que a aba mostra ("gastos da cota parlamentar em 2025").
+ * @param anos     Anos dos arquivos; null para todos os anos carregados.
+ */
+export function ComoCitarDeputado({
+  assunto,
+  recursos,
+  anos,
+  efetivos,
+}: {
+  assunto: string;
+  recursos: readonly string[];
+  anos?: readonly number[] | null;
+  efetivos?: Efetivos;
+}) {
+  const perfil = useRouteLoaderData<typeof deputadoLoader>("routes/deputado/layout")?.perfil;
+  const { legislaturas } = useReferencias();
+  if (!perfil) return null;
+  return (
+    <ComoCitar
+      titulo={`${perfil.nome}: ${assunto}`}
+      recursos={[...FONTES.deputados, ...recursos]}
+      anos={anos === null ? undefined : (anos ?? anosDaLegislatura(legislaturas, perfil.legislatura))}
+      efetivos={{ legislatura: perfil.legislatura, ...efetivos }}
+    />
   );
 }

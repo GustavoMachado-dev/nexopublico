@@ -9,6 +9,8 @@ import { comCache } from "~/lib/cache-cliente";
 import { data, numero, percentual } from "~/lib/formato";
 import type { Autoria } from "~/types/deputados";
 import { idDaRota } from "~/lib/url";
+import { FONTES } from "~/lib/citacao";
+import { ComoCitarDeputado } from "~/components/deputado";
 
 /** Tipos mais comuns de autoria de um deputado (a lista completa de tipos tem mais de cem siglas). */
 const TIPOS = [
@@ -109,6 +111,7 @@ export default function ProposicoesDoDeputado({ loaderData, params }: Route.Comp
           </BarraFiltros>
         }
       />
+      <ComoCitarDeputado assunto="proposições de autoria" recursos={FONTES.proposicoes} anos={null} />
     </div>
   );
 }

@@ -11,6 +11,8 @@ import type { Fornecedor } from "~/types/gastos";
 import { inteiro } from "~/lib/url";
 import { useReferencias } from "~/lib/use-referencias";
 import { MetaPagina } from "~/components/compartilhamento";
+import { ComoCitar } from "~/components/citacao";
+import { FONTES } from "~/lib/citacao";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const busca = new URL(request.url).searchParams;
@@ -79,6 +81,7 @@ export default function Fornecedores({ loaderData }: Route.ComponentProps) {
         contagem={["fornecedor", "fornecedores"]}
         csv={`fornecedores-${ano}`}
       />
+      <ComoCitar titulo={`Fornecedores da cota em ${ano}`} recursos={FONTES.despesas} anos={[ano]} efetivos={{ ano }} />
     </>
   );
 }

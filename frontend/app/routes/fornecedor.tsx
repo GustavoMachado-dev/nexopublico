@@ -12,6 +12,8 @@ import { categoria, cnpjCpf, ehCpf, moeda, moedaCompacta, numero } from "~/lib/f
 import type { GastoDeputado } from "~/types/gastos";
 import { idDaRota } from "~/lib/url";
 import { MetaPagina } from "~/components/compartilhamento";
+import { ComoCitar } from "~/components/citacao";
+import { FONTES } from "~/lib/citacao";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -92,6 +94,7 @@ export default function FornecedorPagina({ loaderData }: Route.ComponentProps) {
           </Secao>
         </div>
       )}
+      <ComoCitar titulo={`${f.nome} — fornecedor da cota em ${f.ano}`} recursos={[...FONTES.deputados, ...FONTES.despesas]} anos={[f.ano]} efetivos={{ ano: f.ano }} />
     </>
   );
 }

@@ -8,6 +8,8 @@ import { comCache } from "~/lib/cache-cliente";
 import { data, numero } from "~/lib/formato";
 import type { Atuacao } from "~/types/deputados";
 import { idDaRota, inteiro } from "~/lib/url";
+import { FONTES } from "~/lib/citacao";
+import { ComoCitarDeputado } from "~/components/deputado";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -76,6 +78,7 @@ export default function AtuacaoDoDeputado({ loaderData }: Route.ComponentProps) 
           )}
         </Secao>
       </div>
+      <ComoCitarDeputado assunto={`atuação na ${a.legislatura}ª legislatura`} recursos={[...FONTES.orgaos, ...FONTES.eventos, ...FONTES.frentes, ...FONTES.proposicoes]} efetivos={{ legislatura: a.legislatura }} />
     </div>
   );
 }

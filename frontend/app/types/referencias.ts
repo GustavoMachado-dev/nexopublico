@@ -25,7 +25,16 @@ export type Busca = {
 };
 
 export type SituacaoDados = {
-  cargas: { recurso: string; ano: number | null; concluidaEm: string | null; linhas: number | null }[];
+  /** Última carga concluída de cada conjunto: URL e SHA-256 do arquivo da Câmara (sha256 nulo nas cargas pela API). */
+  cargas: {
+    recurso: string;
+    ano: number | null;
+    concluidaEm: string | null;
+    linhas: number | null;
+    cargaId: number;
+    origem: string | null;
+    sha256: string | null;
+  }[];
   totais: {
     deputados: number;
     proposicoes: number;

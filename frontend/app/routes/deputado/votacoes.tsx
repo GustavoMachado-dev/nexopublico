@@ -10,6 +10,8 @@ import { comCache } from "~/lib/cache-cliente";
 import { data } from "~/lib/formato";
 import type { VotoDeputado } from "~/types/deputados";
 import { idDaRota } from "~/lib/url";
+import { ComoCitarDeputado } from "~/components/deputado";
+import { FONTES } from "~/lib/citacao";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -69,34 +71,37 @@ export default function VotosDoDeputado({ loaderData, params }: Route.ComponentP
   ];
 
   return (
-    <SecaoListagem
-      titulo="Votos nas votações nominais"
-      descricao={
-        <span className="inline-flex flex-wrap items-center gap-1">
-          O voto do deputado ao lado das orientações do partido e do Governo.
-          <ComoCalculamos metrica="fidelidadePartidaria" />
-        </span>
-      }
-      pagina={votos}
-      colunas={colunas}
-      chave={(v) => v.votacaoId}
-      destacar={(v) => v.divergiuDoPartido}
-      legenda="Votos do deputado"
-      contagem={["voto", "votos"]}
-      csv={`votos-${params.id}`}
-      vazio={{ titulo: "Nenhum voto para estes filtros" }}
-      acima={
-        <BarraFiltros filtros={filtros} manter={["legislatura"]}>
-          <CampoSelecao nome="ano" rotulo="Ano" todos="Toda a legislatura" opcoes={opcoesAnos(anos)} />
-          <CampoMarcar nome="divergencias" rotulo="Só onde divergiu do partido" />
-        </BarraFiltros>
-      }
-    >
-      <Ressalva className="mt-3">
-        Orientações de partido e do Governo só existem no Plenário. Votações simbólicas não têm voto individual e não
-        aparecem aqui.
-      </Ressalva>
-    </SecaoListagem>
+    <>
+      <SecaoListagem
+        titulo="Votos nas votações nominais"
+        descricao={
+          <span className="inline-flex flex-wrap items-center gap-1">
+            O voto do deputado ao lado das orientações do partido e do Governo.
+            <ComoCalculamos metrica="fidelidadePartidaria" />
+          </span>
+        }
+        pagina={votos}
+        colunas={colunas}
+        chave={(v) => v.votacaoId}
+        destacar={(v) => v.divergiuDoPartido}
+        legenda="Votos do deputado"
+        contagem={["voto", "votos"]}
+        csv={`votos-${params.id}`}
+        vazio={{ titulo: "Nenhum voto para estes filtros" }}
+        acima={
+          <BarraFiltros filtros={filtros} manter={["legislatura"]}>
+            <CampoSelecao nome="ano" rotulo="Ano" todos="Toda a legislatura" opcoes={opcoesAnos(anos)} />
+            <CampoMarcar nome="divergencias" rotulo="Só onde divergiu do partido" />
+          </BarraFiltros>
+        }
+      >
+        <Ressalva className="mt-3">
+          Orientações de partido e do Governo só existem no Plenário. Votações simbólicas não têm voto individual e não
+          aparecem aqui.
+        </Ressalva>
+      </SecaoListagem>
+      <ComoCitarDeputado assunto="votos em votações nominais" recursos={FONTES.votacoes} />
+    </>
   );
 }
 

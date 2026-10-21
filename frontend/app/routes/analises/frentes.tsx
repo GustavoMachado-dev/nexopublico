@@ -12,6 +12,8 @@ import { fracao, indice, numero, tituloFrente } from "~/lib/formato";
 import type { Sobreposicao } from "~/types/analises";
 import type { FrenteRef } from "~/types/comum";
 import { MetaPagina } from "~/components/compartilhamento";
+import { ComoCitar } from "~/components/citacao";
+import { FONTES } from "~/lib/citacao";
 
 /** Pares pedidos à API: os mais sobrepostos, base da matriz, das barras e da busca. */
 const PARES = 150;
@@ -264,6 +266,7 @@ export default function SobreposicaoFrentes({ loaderData }: Route.ComponentProps
           </Secao>
         </>
       )}
+      <ComoCitar titulo={`Sobreposição de frentes na ${legislatura}ª legislatura`} recursos={FONTES.frentes} efetivos={{ legislatura }} />
     </div>
   );
 }

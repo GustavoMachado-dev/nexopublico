@@ -8,6 +8,7 @@ import { config } from "./lib/config.server";
 import { contarVisita } from "./lib/visitas.server";
 import { limitarPaginas, recusarSeLimitado } from "./lib/limite.server";
 import { faltamReferencias } from "./lib/use-referencias";
+import { hojeEmBrasilia } from "./lib/datas";
 import type { Referencias } from "./types/referencias";
 import { AvisoFonte } from "./components/fonte";
 import { MetaPagina } from "./components/compartilhamento";
@@ -51,6 +52,9 @@ export async function loader() {
       : null;
   return {
     atualizadoEm,
+    // Para a citação das páginas (ComoCitar): de qual arquivo da Câmara vem cada conjunto, e a data da consulta.
+    fontes: situacao.status === "fulfilled" ? situacao.value.cargas : [],
+    hoje: hojeEmBrasilia(),
     referencias: refs.status === "fulfilled" ? semTiposProposicao(refs.value) : null,
     fonte: fonte.status === "fulfilled" ? fonte.value : null,
     visitas: contagem.status === "fulfilled" ? contagem.value : null,

@@ -10,6 +10,8 @@ import { comCache } from "~/lib/cache-cliente";
 import { numero } from "~/lib/formato";
 import { inteiro } from "~/lib/url";
 import { MetaPagina } from "~/components/compartilhamento";
+import { ComoCitar } from "~/components/citacao";
+import { FONTES } from "~/lib/citacao";
 
 const TIPOS = [
   { valor: "PL", texto: "PL" },
@@ -106,6 +108,7 @@ export default function Gargalos({ loaderData }: Route.ComponentProps) {
           </>
         )}
       </Secao>
+      <ComoCitar titulo={`Gargalos da tramitação em ${ano}`} recursos={FONTES.proposicoes} anos={[ano]} efetivos={{ ano }} />
     </>
   );
 }

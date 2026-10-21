@@ -14,6 +14,8 @@ import { useLinkComParametros } from "~/lib/use-parametros";
 import type { GastosComparados, Perfil } from "~/types/deputados";
 import { inteiro } from "~/lib/url";
 import { MetaPagina } from "~/components/compartilhamento";
+import { ComoCitar } from "~/components/citacao";
+import { FONTES } from "~/lib/citacao";
 
 const MAXIMO = 4;
 /** Cores das séries (uma por deputado, nunca de partido). */
@@ -207,6 +209,14 @@ export default function Comparar({ loaderData }: Route.ComponentProps) {
 
           {comparacao.ano && <GastosAgrupados deputados={deputados} gastos={comparacao.gastos} ano={comparacao.ano} />}
         </div>
+      )}
+      {comparacao && (
+        <ComoCitar
+          titulo="Comparação de deputados"
+          recursos={[...FONTES.deputados, ...FONTES.despesas, ...FONTES.votacoes]}
+          anos={comparacao.ano != null ? [comparacao.ano] : undefined}
+          efetivos={{ legislatura: comparacao.legislatura, ano: comparacao.ano }}
+        />
       )}
     </>
   );

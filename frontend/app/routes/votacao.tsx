@@ -10,6 +10,8 @@ import { comCache } from "~/lib/cache-cliente";
 import { data, dataHora, indice, nomeDeputado, numero } from "~/lib/formato";
 import type { VotoIndividual } from "~/types/votacoes";
 import { MetaPagina } from "~/components/compartilhamento";
+import { ComoCitar } from "~/components/citacao";
+import { FONTES } from "~/lib/citacao";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = (params.id ?? "").slice(0, 30);
@@ -187,6 +189,7 @@ export default function VotacaoPagina({ loaderData }: Route.ComponentProps) {
           </Secao>
         )}
       </div>
+      <ComoCitar titulo={`${titulo} — votação de ${data(v.data)}`} recursos={[...FONTES.votacoes, ...FONTES.deputados]} anos={[Number(v.data.slice(0, 4))]} />
     </>
   );
 }
