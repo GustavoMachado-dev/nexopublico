@@ -1,0 +1,103 @@
+{
+  "titulo": "Métricas por deputado e ano",
+  "descricao": "Gasto da cota, presença em votações nominais do Plenário, fidelidade partidária, alinhamento com o governo, presença em reuniões e produção legislativa de cada deputado no ano, com numeradores e denominadores. São os valores que o site soma por legislatura.",
+  "observacoes": [
+    "Presença em votações = votos_registrados / votacoes_em_exercicio. Denominador: votações nominais do Plenário ocorridas em dias em que o deputado estava em exercício.",
+    "Fidelidade partidária = votos_fieis_ao_partido / votos_com_orientacao_partido; alinhamento com o governo = votos_alinhados_ao_governo / votos_com_orientacao_governo. Só entram votações com orientação Sim ou Não; a orientação de blocos é atribuída aos partidos que os compõem.",
+    "Presença em reuniões = presencas_em_reunioes / reunioes_como_membro, nas reuniões dos órgãos de que o deputado era membro.",
+    "Partido e UF são os do último mandato iniciado até 31 de dezembro do ano.",
+    "Um valor incomum não indica irregularidade."
+  ],
+  "campos": [
+    {
+      "nome": "ano",
+      "tipo": "integer",
+      "descricao": "Ano de calendário."
+    },
+    {
+      "nome": "legislatura",
+      "tipo": "integer",
+      "descricao": "Legislatura a que o ano pertence."
+    },
+    {
+      "nome": "deputado_id",
+      "tipo": "integer",
+      "descricao": "Identificador do deputado na Câmara (o mesmo da URL do site e da API da Câmara)."
+    },
+    {
+      "nome": "deputado_nome",
+      "tipo": "string",
+      "descricao": "Nome parlamentar."
+    },
+    {
+      "nome": "partido_fim_do_ano",
+      "tipo": "string",
+      "descricao": "Sigla do partido no último mandato iniciado até o fim do ano; vazio se sem partido."
+    },
+    {
+      "nome": "uf_fim_do_ano",
+      "tipo": "string",
+      "descricao": "UF do mandato."
+    },
+    {
+      "nome": "gasto_liquido_reais",
+      "tipo": "number",
+      "descricao": "Soma do valor líquido (documento menos glosa) dos lançamentos da cota no ano, em reais."
+    },
+    {
+      "nome": "lancamentos",
+      "tipo": "integer",
+      "descricao": "Número de lançamentos da cota no ano."
+    },
+    {
+      "nome": "votacoes_em_exercicio",
+      "tipo": "integer",
+      "descricao": "Votações nominais do Plenário em dias de exercício do mandato."
+    },
+    {
+      "nome": "votos_registrados",
+      "tipo": "integer",
+      "descricao": "Votos registrados nessas votações (qualquer opção)."
+    },
+    {
+      "nome": "votos_com_orientacao_partido",
+      "tipo": "integer",
+      "descricao": "Votos em votações com orientação Sim ou Não do partido (ou do bloco)."
+    },
+    {
+      "nome": "votos_fieis_ao_partido",
+      "tipo": "integer",
+      "descricao": "Desses, votos iguais à orientação."
+    },
+    {
+      "nome": "votos_com_orientacao_governo",
+      "tipo": "integer",
+      "descricao": "Votos em votações com orientação Sim ou Não do Governo."
+    },
+    {
+      "nome": "votos_alinhados_ao_governo",
+      "tipo": "integer",
+      "descricao": "Desses, votos iguais à orientação."
+    },
+    {
+      "nome": "reunioes_como_membro",
+      "tipo": "integer",
+      "descricao": "Reuniões realizadas dos órgãos de que o deputado era membro."
+    },
+    {
+      "nome": "presencas_em_reunioes",
+      "tipo": "integer",
+      "descricao": "Presenças registradas nessas reuniões."
+    },
+    {
+      "nome": "proposicoes_apresentadas",
+      "tipo": "integer",
+      "descricao": "Proposições de autoria do deputado apresentadas no ano."
+    },
+    {
+      "nome": "proposicoes_transformadas",
+      "tipo": "integer",
+      "descricao": "Dessas, as transformadas em norma jurídica."
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "titulo": "Proposições",
+  "descricao": "Proposições do ano (ano do número da proposição) na base do NexoPúblico, com situação, órgão atual, temas e deputados autores.",
+  "observacoes": [
+    "Inclui todos os tipos carregados (projetos, requerimentos, emendas...).",
+    "autores_deputados lista só autores que são deputados, separados por |, na ordem de autoria; autores institucionais (Executivo, comissões) ficam de fora.",
+    "Campos de texto são reproduzidos como a Câmara os publica; alguns começam com = + - ou @. Em planilhas, importe-os como texto para que não sejam interpretados como fórmula."
+  ],
+  "campos": [
+    {
+      "nome": "proposicao_id",
+      "tipo": "integer",
+      "descricao": "Identificador da proposição na Câmara."
+    },
+    {
+      "nome": "tipo",
+      "tipo": "string",
+      "descricao": "Sigla do tipo (PL, PEC, REQ...)."
+    },
+    {
+      "nome": "numero",
+      "tipo": "integer",
+      "descricao": "Número."
+    },
+    {
+      "nome": "ano",
+      "tipo": "integer",
+      "descricao": "Ano do número."
+    },
+    {
+      "nome": "data_apresentacao",
+      "tipo": "datetime",
+      "descricao": "Data e hora da apresentação, como a Câmara registra."
+    },
+    {
+      "nome": "ementa",
+      "tipo": "string",
+      "descricao": "Ementa."
+    },
+    {
+      "nome": "situacao",
+      "tipo": "string",
+      "descricao": "Situação atual."
+    },
+    {
+      "nome": "orgao_atual",
+      "tipo": "string",
+      "descricao": "Sigla do órgão onde a proposição está."
+    },
+    {
+      "nome": "temas",
+      "tipo": "string",
+      "descricao": "Temas atribuídos pela Câmara, separados por |."
+    },
+    {
+      "nome": "autores_deputados",
+      "tipo": "string",
+      "descricao": "Identificadores na Câmara dos deputados autores, separados por |."
+    },
+    {
+      "nome": "url_inteiro_teor",
+      "tipo": "string",
+      "descricao": "Endereço do inteiro teor na Câmara."
+    }
+  ]
+}

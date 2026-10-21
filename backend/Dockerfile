@@ -11,7 +11,7 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -q -B -DskipTests package \
 
 FROM eclipse-temurin:21-jre
 RUN useradd --system --uid 10001 --home-dir /app nexo \
-    && mkdir -p /dados/bruto && chown nexo /dados/bruto
+    && mkdir -p /dados/bruto /dados/exportacao && chown nexo /dados/bruto /dados/exportacao
 WORKDIR /app
 # Uma camada por grupo, da que menos muda (dependências) para a que mais muda (código): rebuilds só trocam a última.
 COPY --from=build /build/extraido/dependencies/ ./
@@ -20,6 +20,7 @@ COPY --from=build /build/extraido/snapshot-dependencies/ ./
 COPY --from=build /build/extraido/application/ ./
 USER nexo
 ENV NEXO_DIRETORIO_BRUTO=/dados/bruto \
+    NEXO_DIRETORIO_EXPORTACAO=/dados/exportacao \
     JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70"
 EXPOSE 8080
 ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]

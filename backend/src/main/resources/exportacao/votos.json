@@ -1,0 +1,44 @@
+{
+  "titulo": "Votos nominais",
+  "descricao": "Voto de cada deputado em cada votação nominal do ano, com o partido na data e a orientação do Governo.",
+  "observacoes": [
+    "A orientação do partido não é repetida aqui porque a Câmara a publica por bancada, e partidos em bloco seguem a orientação do bloco; ela está no conjunto orientacoes."
+  ],
+  "campos": [
+    {
+      "nome": "votacao_id",
+      "tipo": "string",
+      "descricao": "Identificador da votação na Câmara."
+    },
+    {
+      "nome": "data",
+      "tipo": "date",
+      "descricao": "Data da votação."
+    },
+    {
+      "nome": "deputado_id",
+      "tipo": "integer",
+      "descricao": "Identificador do deputado na Câmara."
+    },
+    {
+      "nome": "deputado_nome",
+      "tipo": "string",
+      "descricao": "Nome parlamentar."
+    },
+    {
+      "nome": "partido",
+      "tipo": "string",
+      "descricao": "Sigla do partido do deputado na data da votação."
+    },
+    {
+      "nome": "voto",
+      "tipo": "string",
+      "descricao": "Opção registrada: Sim, Não, Abstenção, Obstrução ou Artigo 17."
+    },
+    {
+      "nome": "orientacao_governo",
+      "tipo": "string",
+      "descricao": "Orientação da liderança do Governo nessa votação; vazio se não houve."
+    }
+  ]
+}

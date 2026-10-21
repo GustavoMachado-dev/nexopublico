@@ -53,6 +53,8 @@ services:
       NEXO_AGENDAMENTO: ${NEXO_AGENDAMENTO:-true}
     volumes:
       - bruto:/dados/bruto
+      # Base para download: os arquivos gerados ao fim das cargas; o registro deles fica no banco.
+      - exportacao:/dados/exportacao
     # /admin e /interno não passam pelo Caddy. A porta fica só no loopback do servidor, para as cargas manuais
     # por túnel SSH (ssh -L 8080:localhost:8080 servidor).
     ports:
@@ -106,5 +108,6 @@ networks:
 volumes:
   postgres:
   bruto:
+  exportacao:
   caddy-dados:
   caddy-config:

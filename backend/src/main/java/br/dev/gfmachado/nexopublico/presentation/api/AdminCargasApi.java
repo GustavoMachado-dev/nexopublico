@@ -1,6 +1,7 @@
 package br.dev.gfmachado.nexopublico.presentation.api;
 
 import br.dev.gfmachado.nexopublico.presentation.response.ConsultasResponse;
+import br.dev.gfmachado.nexopublico.presentation.response.DadosResponse;
 import br.dev.gfmachado.nexopublico.presentation.response.ResultadoCargaResponse;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
@@ -47,4 +48,9 @@ public interface AdminCargasApi {
     @Operation(summary = "Recalcular resumos do ano", description = "Presença, fidelidade, alinhamento e produção.")
     @PostMapping("/resumos/{ano}")
     ResultadoCargaResponse resumos(@PathVariable int ano);
+
+    @Operation(summary = "Gerar a base para download do ano",
+            description = "Regenera os arquivos de todos os conjuntos do ano, sem carregar dados. As cargas já fazem isso.")
+    @PostMapping("/exportacoes/{ano}")
+    List<DadosResponse.Arquivo> exportacoes(@PathVariable int ano);
 }
