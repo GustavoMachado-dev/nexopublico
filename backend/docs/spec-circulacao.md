@@ -196,16 +196,16 @@ O teto é aplicado no `INSERT` (contagem das linhas do dia), como o teto da fila
 
 | Camada | Elemento | Responsabilidade |
 |---|---|---|
-| `core/rule` | `OrigemVisita.normalizar(String referer, String hostDoSite)` | Extrai o host; minúsculas; remove `www.` e porta; valida o formato (rótulos `[a-z0-9-]`, até 253 caracteres); devolve `""` para o próprio site, `null` ou inválido. Sem Spring. |
+| `core/rule` | `OrigemVisita.de(String referer)` | Extrai o host; minúsculas; remove `www.` e porta; valida o formato (rótulos `[a-z0-9-]`, até 253 caracteres); devolve `""` quando falta, não é http(s), é IP literal ou é inválido. Sem Spring. O servidor do site só envia o Referer quando ele aponta para outro site. |
 | `core/rule` | `PlataformaPreVisualizacao.de(String userAgent)` | `whatsapp`, `facebook`, `x`, `linkedin`, `telegram`, `slack`, `discord`, `bluesky`, `google`, `bing` ou `outra`, por padrões fixos de User-Agent (lista no código, com a referência de cada padrão). |
 | `core/port` | `VisitaPorta.registrarOrigem(LocalDate dia, String tipo, String origem, int tetoOrigens)` | Novo método. |
 | `core/port` | `AcessoArquivoPorta.registrar(LocalDate dia, String tipo, String detalhe)` | Nova porta. |
 | `application/usecases/cases/visitas` | `RegistrarVisitaUsecase` | `Pedido` ganha `origem` e `tipo`. Em `VISITA_NOVA`, chama `registrarOrigem`. |
 | `application/usecases/cases/visitas` | `RegistrarAcessoArquivoUsecase` | Valida `tipo` e `detalhe` contra os conjuntos finitos e grava. |
-| `application/usecases/cases/visitas` | `ConsultarVisitasUsecase` | O resultado ganha `origens` (últimos 30 dias, só origens com ≥ 5 visitas no período; o resto somado em "outras") e `acessosArquivos` (últimos 30 dias, por tipo e detalhe). |
+| `application/usecases/cases/visitas` | `ConsultarOrigensUsecase` | Últimos 30 dias: visitas por tipo e origem (origens com menos de 5 visitas somadas em `*`) e requisições por tipo e detalhe. `VisitasService.consultar` devolve `VisitasResultadoDTO` (contagens + origens). |
 | `repository/adapter` | `VisitaAdapter`, `AcessoArquivoAdapter` | `INSERT … ON CONFLICT DO UPDATE SET visitas = visitas + 1`. |
 | `presentation/api` | `InternoApi` | `Visita` ganha `@Size(max = 2048) String referer` e `@Pattern(regexp = "pagina\|incorporado") String tipo`. Novo `POST /interno/acessos` com `{tipo, detalhe}` (204 sempre). |
-| `presentation/response` | resposta de `/api/sobre/visitas` | Campos novos `origens` e `acessosArquivos`. Campos existentes inalterados. |
+| `presentation/response` | resposta de `/api/sobre/visitas` | Campo novo `origens` com `inicio`, `fim`, `minimoPorOrigem`, `visitas` e `arquivos`. Campos existentes inalterados. |
 
 O limiar de 5 visitas por origem na publicação evita expor domínios internos ou de baixa circulação (por
 exemplo, a intranet de uma empresa). Ele vale só para o que é publicado em `/sobre`; o banco guarda todas
@@ -213,9 +213,9 @@ as origens dentro do teto.
 
 ### 3.3 Frontend
 
-- `app/lib/visitas.server.ts`: envia `referer` (o cabeçalho como recebido, cortado em 2048 caracteres) e
-  `tipo` (`incorporado` quando a rota tem `handle.moldura === false`, ver F5). A normalização é do backend
-  (`OrigemVisita`), para a regra ficar em um lugar só.
+- `app/lib/visitas.server.ts`: envia `referer` só quando o host dele difere do host de `NEXO_SITE_URL`
+  (cortado em 2048 caracteres) e `tipo` (`incorporado` nos caminhos `/incorporar/*`, ver F5; o middleware não
+  conhece o `handle` da rota). A normalização é do backend (`OrigemVisita`), para a regra ficar em um lugar só.
 - `app/lib/acessos.server.ts`: `registrarAcesso(tipo, detalhe)`, chamado pelas rotas de `app/arquivos/`
   depois de montar a resposta, sem esperar (`void … .catch(() => {})`), como `contarVisita`.
 - `/sobre`, seção "Visitas ao site": duas tabelas novas, "Origem das visitas (30 dias)" e "Acessos a
