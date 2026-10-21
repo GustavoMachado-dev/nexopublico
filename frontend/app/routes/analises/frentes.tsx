@@ -11,6 +11,7 @@ import { comCache } from "~/lib/cache-cliente";
 import { fracao, indice, numero, tituloFrente } from "~/lib/formato";
 import type { Sobreposicao } from "~/types/analises";
 import type { FrenteRef } from "~/types/comum";
+import { MetaPagina } from "~/components/compartilhamento";
 
 /** Pares pedidos à API: os mais sobrepostos, base da matriz, das barras e da busca. */
 const PARES = 150;
@@ -53,7 +54,7 @@ export default function SobreposicaoFrentes({ loaderData }: Route.ComponentProps
   if (pares.length === 0)
     return (
       <>
-        <title>Sobreposição de frentes — NexoPúblico</title>
+        <MetaPagina titulo="Sobreposição de frentes" />
         <Secao titulo="Sobreposição de frentes" acoes={seletorLegislatura}>
           <Vazio titulo="Sem frentes suficientes para comparar nesta legislatura" sugestao={null} />
         </Secao>
@@ -85,7 +86,7 @@ export default function SobreposicaoFrentes({ loaderData }: Route.ComponentProps
 
   return (
     <div className="space-y-6">
-      <title>Sobreposição de frentes — NexoPúblico</title>
+      <MetaPagina titulo="Sobreposição de frentes" />
       <Secao
         titulo="Sobreposição de frentes"
         descricao={

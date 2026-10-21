@@ -11,6 +11,7 @@ import { buscarMapaProximidade } from "~/server/analises.server";
 import { referencias } from "~/server/referencias.server";
 import { comCache } from "~/lib/cache-cliente";
 import { decimal, fracao, indice, nomeDeputado, numero } from "~/lib/formato";
+import { MetaPagina } from "~/components/compartilhamento";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const legislatura = new URL(request.url).searchParams.get("legislatura");
@@ -32,7 +33,7 @@ export default function Proximidade({ loaderData }: Route.ComponentProps) {
   if (mapa.pontos.length === 0)
     return (
       <>
-        <title>Mapa de proximidade de voto — NexoPúblico</title>
+        <MetaPagina titulo="Mapa de proximidade de voto" />
         <Vazio titulo="Sem votações suficientes nesta legislatura" sugestao={null} />
       </>
     );
@@ -64,7 +65,7 @@ export default function Proximidade({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="space-y-5">
-      <title>Mapa de proximidade de voto — NexoPúblico</title>
+      <MetaPagina titulo="Mapa de proximidade de voto" />
       <Secao
         titulo="Mapa de proximidade de voto"
         descricao={

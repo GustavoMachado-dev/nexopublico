@@ -11,6 +11,7 @@ import { categoria, cnpjCpf, MESES_COMPLETOS, moeda, moedaCompacta, moedaInteira
 import { useLinkComParametros } from "~/lib/use-parametros";
 import { inteiro } from "~/lib/url";
 import { useReferencias } from "~/lib/use-referencias";
+import { MetaPagina } from "~/components/compartilhamento";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const busca = new URL(request.url).searchParams;
@@ -54,7 +55,7 @@ export default function Gastos({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>{`Gastos da cota parlamentar em ${periodo} — NexoPúblico`}</title>
+      <MetaPagina titulo={`Gastos da cota parlamentar em ${periodo}`} />
       <TituloPagina
         titulo="Gastos da cota parlamentar"
         descricao="A cota paga despesas do mandato: passagens, combustível, divulgação, escritório, alimentação e outras. Valores líquidos, já descontadas as glosas."

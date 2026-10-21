@@ -9,6 +9,7 @@ import { data, numero } from "~/lib/formato";
 import type { Proposicao } from "~/types/proposicoes";
 import { selecionar } from "~/lib/url";
 import { useReferencias } from "~/lib/use-referencias";
+import { MetaPagina } from "~/components/compartilhamento";
 
 const PARAMETROS = [
   "q",
@@ -115,7 +116,7 @@ export default function Proposicoes({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>Proposições — NexoPúblico</title>
+      <MetaPagina titulo="Proposições" />
       <TituloPagina
         titulo="Proposições"
         descricao="Projetos de lei, emendas à Constituição, medidas provisórias e demais proposições. Sem tipo escolhido, aparecem só as que podem virar lei."

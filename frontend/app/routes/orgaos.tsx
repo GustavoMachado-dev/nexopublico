@@ -7,6 +7,7 @@ import { listarOrgaos } from "~/server/orgaos.server";
 import { comCache } from "~/lib/cache-cliente";
 import { numero } from "~/lib/formato";
 import type { Orgao } from "~/types/orgaos";
+import { MetaPagina } from "~/components/compartilhamento";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const busca = new URL(request.url).searchParams;
@@ -48,7 +49,7 @@ export default function Orgaos({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>Comissões e órgãos — NexoPúblico</title>
+      <MetaPagina titulo="Comissões e órgãos" />
       <TituloPagina
         titulo="Comissões e órgãos"
         descricao="Comissões permanentes e especiais, CPIs, a Mesa e outros órgãos da Câmara. Por padrão, só os em funcionamento e com membros."

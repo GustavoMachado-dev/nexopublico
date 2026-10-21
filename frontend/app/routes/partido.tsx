@@ -8,6 +8,7 @@ import { comCache } from "~/lib/cache-cliente";
 import { data, indice, mesAno, moedaCompacta, numero } from "~/lib/formato";
 import type { Migracao } from "~/types/partidos";
 import { idDaRota } from "~/lib/url";
+import { MetaPagina } from "~/components/compartilhamento";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -27,7 +28,7 @@ export default function PartidoPagina({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>{`${p.sigla} — ${p.nome} — NexoPúblico`}</title>
+      <MetaPagina titulo={`${p.sigla} — ${p.nome}`} />
       <TituloPagina
         sobretitulo={`Partido${d.numeroEleitoral ? ` · número ${d.numeroEleitoral}` : ""} · ${periodo}`}
         titulo={`${p.sigla} — ${p.nome}`}

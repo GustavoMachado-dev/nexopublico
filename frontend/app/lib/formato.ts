@@ -129,6 +129,11 @@ export function cnpjCpf(v: string | null | undefined): string {
   return v;
 }
 
+/** Documento de pessoa física (CPF, 11 dígitos): a página não é indexada nem tem prévia de compartilhamento. */
+export function ehCpf(v: string | null | undefined): boolean {
+  return (v ?? "").replace(/\D/g, "").length === 11;
+}
+
 /** "1 votação" / "2 votações". */
 export function plural(n: number, singular: string, pluralForma: string): string {
   return `${numero(n)} ${n === 1 ? singular : pluralForma}`;

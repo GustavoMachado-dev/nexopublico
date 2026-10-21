@@ -10,6 +10,7 @@ import { comCache } from "~/lib/cache-cliente";
 import { indice, moedaCompacta, numero } from "~/lib/formato";
 import { useReferencias } from "~/lib/use-referencias";
 import type { Partido } from "~/types/partidos";
+import { MetaPagina } from "~/components/compartilhamento";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const legislatura = new URL(request.url).searchParams.get("legislatura");
@@ -85,7 +86,7 @@ export default function Partidos({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>Partidos — NexoPúblico</title>
+      <MetaPagina titulo="Partidos" />
       <TituloPagina
         titulo="Partidos"
         descricao="Tamanho da bancada, quanto o partido vota unido, alinhamento com o governo e gasto médio da cota por deputado."

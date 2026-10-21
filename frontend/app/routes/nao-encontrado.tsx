@@ -1,6 +1,7 @@
 import { data } from "react-router";
 import type { Route } from "./+types/nao-encontrado";
 import { ErroRota } from "~/components/estados";
+import { MetaPagina } from "~/components/compartilhamento";
 
 /** Qualquer caminho sem rota: responde 404 (também para robôs de busca). */
 export function loader() {
@@ -14,7 +15,7 @@ export default function NaoEncontrado() {
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   return (
     <>
-      <title>Página não encontrada — NexoPúblico</title>
+      <MetaPagina titulo="Página não encontrada" indexar={false} />
       <ErroRota error={error} />
     </>
   );

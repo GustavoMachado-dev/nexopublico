@@ -9,6 +9,7 @@ import { buscarVotacao } from "~/server/votacoes.server";
 import { comCache } from "~/lib/cache-cliente";
 import { data, dataHora, indice, nomeDeputado, numero } from "~/lib/formato";
 import type { VotoIndividual } from "~/types/votacoes";
+import { MetaPagina } from "~/components/compartilhamento";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = (params.id ?? "").slice(0, 30);
@@ -33,7 +34,7 @@ export default function VotacaoPagina({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>{`${titulo} — votação de ${data(v.data)} — NexoPúblico`}</title>
+      <MetaPagina titulo={`${titulo} — votação de ${data(v.data)}`} />
       <TituloPagina
         sobretitulo={`${v.orgao?.nome ?? "Votação"} · ${dataHora(v.registro ?? v.data)}`}
         titulo={titulo}

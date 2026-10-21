@@ -10,6 +10,7 @@ import { referencias } from "~/server/referencias.server";
 import { data, moedaCompacta, nomeDeputado, numero, partidoUf, percentual } from "~/lib/formato";
 import { seMudou } from "~/lib/revalidacao";
 import { idDaRota, inteiro } from "~/lib/url";
+import { MetaPagina } from "~/components/compartilhamento";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -53,8 +54,7 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>{`${p.nome} (${partidoUf({ partido: mandato?.partido ?? null, uf: mandato?.uf ?? null })}) — NexoPúblico`}</title>
-      <meta name="description" content={`Gastos, votos, proposições e atuação de ${p.nome} na ${periodo}.`} />
+      <MetaPagina titulo={`${p.nome} (${partidoUf({ partido: mandato?.partido ?? null, uf: mandato?.uf ?? null })})`} descricao={`Gastos, votos, proposições e atuação de ${p.nome} na ${periodo}.`} />
 
       <div className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-start">
         <Avatar nome={p.nome} urlFoto={p.urlFoto} tamanho="g" />

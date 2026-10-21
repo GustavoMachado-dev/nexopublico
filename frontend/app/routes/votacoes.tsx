@@ -11,6 +11,7 @@ import { useLinkComParametros } from "~/lib/use-parametros";
 import type { Votacao } from "~/types/votacoes";
 import { selecionar } from "~/lib/url";
 import { useReferencias } from "~/lib/use-referencias";
+import { MetaPagina } from "~/components/compartilhamento";
 
 const PARAMETROS = ["dataInicio", "dataFim", "orgao", "resultado", "nominal", "apertadas", "busca", "proposicao", "pagina"] as const;
 
@@ -81,7 +82,7 @@ export default function Votacoes({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>Votações — NexoPúblico</title>
+      <MetaPagina titulo="Votações" />
       <TituloPagina
         titulo="Votações"
         descricao="Votações do Plenário e das comissões. As nominais registram o voto de cada deputado; as simbólicas, só o resultado."

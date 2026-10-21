@@ -20,6 +20,7 @@ import { comCache } from "~/lib/cache-cliente";
 import { data, decimal, fracao, moeda, moedaCompacta, nomeDeputado, numero, partidoUf } from "~/lib/formato";
 import { inteiro, linkExterno } from "~/lib/url";
 import type { LancamentoIncomum, MetodoOutlier } from "~/types/analises";
+import { MetaPagina } from "~/components/compartilhamento";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const busca = new URL(request.url).searchParams;
@@ -123,7 +124,7 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="space-y-6">
-      <title>Laboratório de valores incomuns — NexoPúblico</title>
+      <MetaPagina titulo="Laboratório de valores incomuns" />
       <Secao
         titulo="Laboratório de valores incomuns na cota"
         descricao={

@@ -8,9 +8,10 @@ import { FiltroRapido, opcoesAnos } from "~/components/filtros";
 import { buscarFornecedor } from "~/server/gastos.server";
 import { anosDisponiveis } from "~/server/referencias.server";
 import { comCache } from "~/lib/cache-cliente";
-import { categoria, cnpjCpf, moeda, moedaCompacta, numero } from "~/lib/formato";
+import { categoria, cnpjCpf, ehCpf, moeda, moedaCompacta, numero } from "~/lib/formato";
 import type { GastoDeputado } from "~/types/gastos";
 import { idDaRota } from "~/lib/url";
+import { MetaPagina } from "~/components/compartilhamento";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -37,7 +38,7 @@ export default function FornecedorPagina({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>{`${f.nome} — fornecedor da cota — NexoPúblico`}</title>
+      <MetaPagina titulo={`${f.nome} — fornecedor da cota`} indexar={!ehCpf(f.cnpjCpf)} />
       <TituloPagina
         sobretitulo="Fornecedor da cota parlamentar"
         titulo={f.nome}

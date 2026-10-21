@@ -9,6 +9,7 @@ import { comCache } from "~/lib/cache-cliente";
 import { data, numero, percentual } from "~/lib/formato";
 import type { OrgaoDetalhe } from "~/types/orgaos";
 import { idDaRota } from "~/lib/url";
+import { MetaPagina } from "~/components/compartilhamento";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -40,7 +41,7 @@ export default function OrgaoPagina({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>{`${o.sigla} — ${o.apelido ?? o.nome} — NexoPúblico`}</title>
+      <MetaPagina titulo={`${o.sigla} — ${o.apelido ?? o.nome}`} />
       <TituloPagina
         sobretitulo={[o.tipo, o.situacao].filter(Boolean).join(" · ")}
         titulo={o.sigla}
