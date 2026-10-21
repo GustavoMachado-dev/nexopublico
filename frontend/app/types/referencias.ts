@@ -77,4 +77,17 @@ export type Visitas = {
   total: PeriodoVisitas;
   /** Primeiro dia com contagem. */
   desde: string | null;
+  origens: OrigensVisitas;
+};
+
+/**
+ * Últimos 30 dias. Origem: host do Referer da primeira página do dia de cada navegador; "" = direta ou
+ * desconhecida; "*" = outras (abaixo de minimoPorOrigem no período, ou acima do teto diário de origens).
+ */
+export type OrigensVisitas = {
+  inicio: string;
+  fim: string;
+  minimoPorOrigem: number;
+  visitas: { tipo: "pagina" | "incorporado"; origem: string; visitas: number }[];
+  arquivos: { tipo: "imagem" | "sitemap" | "feed" | "download"; detalhe: string; requisicoes: number }[];
 };
