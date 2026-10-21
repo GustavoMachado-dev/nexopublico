@@ -148,7 +148,16 @@ public class ConsultaReferenciasAdapter implements ConsultaReferenciasPorta {
                         """)
                 .query((rs, i) -> new ReferenciasConsulta.Totais(rs.getLong(1), rs.getLong(2), rs.getLong(3),
                         rs.getLong(4), rs.getLong(5), rs.getLong(6))).single();
-        return new ReferenciasConsulta.SituacaoDados(cargas, totais);
+        ReferenciasConsulta.DatasDaBase datas = jdbc.sql("""
+                        SELECT (SELECT max(data) FROM core.votacao),
+                               (SELECT max(data_hora_inicio)::date FROM core.evento),
+                               (SELECT max(ano) FROM leitura.gasto_mensal),
+                               (SELECT max(extract(year FROM referencia_inicio))::int FROM controle.carga
+                                 WHERE status = 'CONCLUIDA' AND recurso = 'proposicoes_tramitacoes')
+                        """)
+                .query((rs, i) -> new ReferenciasConsulta.DatasDaBase(rs.getObject(1, LocalDate.class),
+                        rs.getObject(2, LocalDate.class), inteiroOuNull(rs, 3), inteiroOuNull(rs, 4))).single();
+        return new ReferenciasConsulta.SituacaoDados(cargas, totais, datas);
     }
 
     @Override

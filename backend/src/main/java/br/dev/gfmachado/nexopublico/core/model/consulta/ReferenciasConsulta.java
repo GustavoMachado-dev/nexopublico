@@ -2,6 +2,7 @@ package br.dev.gfmachado.nexopublico.core.model.consulta;
 
 import br.dev.gfmachado.nexopublico.core.model.Legislatura;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -31,7 +32,18 @@ public final class ReferenciasConsulta {
 
     public record Totais(long deputados, long proposicoes, long votacoes, long votos, long despesas, long eventos) {}
 
-    public record SituacaoDados(List<UltimaCarga> cargas, Totais totais) {}
+    /**
+     * @param datas Dados mais recentes da base, referência dos períodos padrão (ver PeriodoPadrao).
+     */
+    public record SituacaoDados(List<UltimaCarga> cargas, Totais totais, DatasDaBase datas) {}
+
+    /**
+     * Dado mais recente de cada tipo na base; null quando não há nenhum.
+     *
+     * @param anoDespesas    Ano mais recente com despesas carregadas.
+     * @param anoTramitacoes Ano mais recente com tramitações carregadas (análise de gargalos).
+     */
+    public record DatasDaBase(LocalDate ultimaVotacao, LocalDate ultimoEvento, Integer anoDespesas, Integer anoTramitacoes) {}
 
     /**
      * Situação da fonte para o aviso do site.

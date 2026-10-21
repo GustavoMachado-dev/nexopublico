@@ -11,9 +11,6 @@ import br.dev.gfmachado.nexopublico.presentation.response.PaginaResponse;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-import java.time.Clock;
-import java.time.LocalDate;
-import java.time.ZoneId;
 
 /** GastosDeputadoRequest → GastosDeputadoFiltroDTO e GastosDeputadoResultadoDTO → GastosDeputadoResponse. */
 @Component
@@ -21,22 +18,17 @@ public class GastosDeputadoMapper {
 
     static final int PAGINA_PADRAO = 1;
     static final int ITENS_PADRAO = 20;
-    private static final ZoneId BRASILIA = ZoneId.of("America/Sao_Paulo");
 
-    private final Clock clock;
+    private final PeriodosPadrao padrao;
 
-    public GastosDeputadoMapper() {
-        this(Clock.system(BRASILIA));
-    }
-
-    GastosDeputadoMapper(Clock clock) {
-        this.clock = clock;
+    public GastosDeputadoMapper(PeriodosPadrao padrao) {
+        this.padrao = padrao;
     }
 
     public GastosDeputadoFiltroDTO toDto(int idCamara, GastosDeputadoRequest r) {
         return new GastosDeputadoFiltroDTO(
                 idCamara,
-                r.ano() != null ? r.ano() : LocalDate.now(clock).getYear(),
+                r.ano() != null ? r.ano() : padrao.anoDespesas(),
                 r.mes(),
                 r.categoria(),
                 r.pagina() != null ? r.pagina() : PAGINA_PADRAO,

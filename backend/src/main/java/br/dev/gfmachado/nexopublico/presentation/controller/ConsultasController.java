@@ -16,6 +16,7 @@ import br.dev.gfmachado.nexopublico.presentation.api.ConsultasApi;
 import br.dev.gfmachado.nexopublico.presentation.mapping.ConsultasMapper;
 import br.dev.gfmachado.nexopublico.presentation.mapping.Conversoes;
 import br.dev.gfmachado.nexopublico.presentation.mapping.Datas;
+import br.dev.gfmachado.nexopublico.presentation.mapping.PeriodosPadrao;
 import br.dev.gfmachado.nexopublico.presentation.mapping.Paginacao;
 import br.dev.gfmachado.nexopublico.presentation.request.ConsultasRequest;
 import br.dev.gfmachado.nexopublico.presentation.response.ConsultasResponse;
@@ -32,40 +33,44 @@ public final class ConsultasController {
     @RestController
     public static class Gastos implements ConsultasApi.Gastos {
         private final GastosService service;
+        private final PeriodosPadrao padrao;
 
-        public Gastos(GastosService service) {
+        public Gastos(GastosService service, PeriodosPadrao padrao) {
             this.service = service;
+            this.padrao = padrao;
         }
 
         @Override
         public ConsultasResponse.PanoramaGastos panorama(ConsultasRequest.Gastos request) {
-            GastosConsulta.Filtro filtro = ConsultasMapper.filtro(request, Datas.anoAtual());
+            GastosConsulta.Filtro filtro = ConsultasMapper.filtro(request, padrao.anoDespesas());
             return ConsultasMapper.panorama(filtro, service.panorama(filtro));
         }
 
         @Override
         public PaginaResponse<ConsultasResponse.Fornecedor> fornecedores(ConsultasRequest.Fornecedores request) {
-            return Conversoes.pagina(service.fornecedores(ConsultasMapper.filtro(request, Datas.anoAtual())),
+            return Conversoes.pagina(service.fornecedores(ConsultasMapper.filtro(request, padrao.anoDespesas())),
                     ConsultasMapper::fornecedor);
         }
 
         @Override
         public ConsultasResponse.FornecedorDetalhe fornecedor(int id, Integer ano) {
-            return ConsultasMapper.fornecedor(service.fornecedor(id, ano != null ? ano : Datas.anoAtual()));
+            return ConsultasMapper.fornecedor(service.fornecedor(id, ano != null ? ano : padrao.anoDespesas()));
         }
     }
 
     @RestController
     public static class Votacoes implements ConsultasApi.Votacoes {
         private final VotacoesService service;
+        private final PeriodosPadrao padrao;
 
-        public Votacoes(VotacoesService service) {
+        public Votacoes(VotacoesService service, PeriodosPadrao padrao) {
             this.service = service;
+            this.padrao = padrao;
         }
 
         @Override
         public PaginaResponse<ConsultasResponse.Votacao> listar(ConsultasRequest.Votacoes request) {
-            return Conversoes.pagina(service.listar(ConsultasMapper.filtro(request, Datas.hoje())),
+            return Conversoes.pagina(service.listar(ConsultasMapper.filtro(request, padrao.fimVotacoes())),
                     ConsultasMapper::votacao);
         }
 
@@ -120,9 +125,11 @@ public final class ConsultasController {
     @RestController
     public static class Orgaos implements ConsultasApi.Orgaos {
         private final OrgaosService service;
+        private final PeriodosPadrao padrao;
 
-        public Orgaos(OrgaosService service) {
+        public Orgaos(OrgaosService service, PeriodosPadrao padrao) {
             this.service = service;
+            this.padrao = padrao;
         }
 
         @Override
@@ -132,12 +139,12 @@ public final class ConsultasController {
 
         @Override
         public ConsultasResponse.OrgaoDetalhe detalhe(int id, Integer ano) {
-            return ConsultasMapper.orgao(service.detalhe(id, ano != null ? ano : Datas.anoAtual()));
+            return ConsultasMapper.orgao(service.detalhe(id, ano != null ? ano : padrao.anoEventos()));
         }
 
         @Override
         public PaginaResponse<ConsultasResponse.Evento> eventos(ConsultasRequest.Eventos request) {
-            return Conversoes.pagina(service.eventos(ConsultasMapper.filtro(request, Datas.hoje())),
+            return Conversoes.pagina(service.eventos(ConsultasMapper.filtro(request, padrao.inicioAgenda())),
                     ConsultasMapper::evento);
         }
     }
@@ -168,10 +175,12 @@ public final class ConsultasController {
     public static class Analises implements ConsultasApi.Analises {
         private final AnalisesService service;
         private final ReferenciasService referencias;
+        private final PeriodosPadrao padrao;
 
-        public Analises(AnalisesService service, ReferenciasService referencias) {
+        public Analises(AnalisesService service, ReferenciasService referencias, PeriodosPadrao padrao) {
             this.service = service;
             this.referencias = referencias;
+            this.padrao = padrao;
         }
 
         @Override
@@ -189,7 +198,7 @@ public final class ConsultasController {
         @Override
         public ConsultasResponse.LaboratorioOutliers outliers(Integer ano, Integer categoria, String metodo, Double parametro,
                                                               String escala) {
-            return ConsultasMapper.outliers(service.outliers(ano != null ? ano : Datas.anoAtual(), categoriaConhecida(categoria),
+            return ConsultasMapper.outliers(service.outliers(ano != null ? ano : padrao.anoDespesas(), categoriaConhecida(categoria),
                     ConsultasMapper.criterio(metodo, parametro, escala)));
         }
 
@@ -210,14 +219,14 @@ public final class ConsultasController {
                 Integer ano, Integer categoria, String metodo, Double parametro, String escala, String ordem,
                 Integer pagina, Integer itens) {
             return Conversoes.pagina(service.lancamentosIncomuns(new ListarLancamentosIncomunsUsecase.Pedido(
-                            ano != null ? ano : Datas.anoAtual(), categoriaConhecida(categoria),
+                            ano != null ? ano : padrao.anoDespesas(), categoriaConhecida(categoria),
                             ConsultasMapper.criterio(metodo, parametro, escala), ordem, Paginacao.pagina(pagina), Paginacao.itens(itens))),
                     ConsultasMapper::lancamentoIncomum);
         }
 
         @Override
         public List<ConsultasResponse.Gargalo> gargalos(Integer ano, List<String> tipo, int minimoPassagens) {
-            return service.gargalos(ano != null ? ano : Datas.anoAtual(), tipo == null ? List.of() : tipo,
+            return service.gargalos(ano != null ? ano : padrao.anoTramitacoes(), tipo == null ? List.of() : tipo,
                     minimoPassagens).stream().map(ConsultasMapper::gargalo).toList();
         }
     }

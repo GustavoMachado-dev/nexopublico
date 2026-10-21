@@ -7,6 +7,7 @@ import br.dev.gfmachado.nexopublico.core.model.OrigensEAcessos;
 import br.dev.gfmachado.nexopublico.core.model.Visitas;
 import br.dev.gfmachado.nexopublico.core.model.consulta.AnalisesConsulta;
 import br.dev.gfmachado.nexopublico.core.rule.DeteccaoOutliers;
+import br.dev.gfmachado.nexopublico.core.rule.PeriodoPadrao;
 import br.dev.gfmachado.nexopublico.core.model.consulta.FrentesConsulta;
 import br.dev.gfmachado.nexopublico.core.model.consulta.GastosConsulta;
 import br.dev.gfmachado.nexopublico.core.model.consulta.OrgaosConsulta;
@@ -34,8 +35,6 @@ import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversoes.reais
 /** Requests ↔ filtros e modelos de consulta ↔ respostas das demais consultas públicas. */
 public final class ConsultasMapper {
 
-    static final int DIAS_PADRAO_VOTACOES = 90;
-    static final int DIAS_PADRAO_AGENDA = 7;
     static final int INTERVALO_MAXIMO_DIAS = 366;
 
     private ConsultasMapper() {}
@@ -93,9 +92,16 @@ public final class ConsultasMapper {
 
     // ---------------------------------------------------------------- votações
 
-    public static VotacoesConsulta.Filtro filtro(ConsultasRequest.Votacoes r, LocalDate hoje) {
-        LocalDate fim = r.dataFim() != null ? r.dataFim() : hoje;
-        LocalDate inicio = r.dataInicio() != null ? r.dataInicio() : fim.minusDays(DIAS_PADRAO_VOTACOES);
+    /**
+     * @param fimPadrao Fim quando a requisição não informa: a votação mais recente da base (PeriodoPadrao). Sem
+     *                  início, a janela é de {@link PeriodoPadrao#DIAS_VOTACOES} dias, ou de
+     *                  {@link PeriodoPadrao#DIAS_BUSCA} com busca por texto ou proposição.
+     */
+    public static VotacoesConsulta.Filtro filtro(ConsultasRequest.Votacoes r, LocalDate fimPadrao) {
+        LocalDate fim = r.dataFim() != null ? r.dataFim() : fimPadrao;
+        boolean busca = (r.busca() != null && !r.busca().isBlank()) || r.proposicao() != null;
+        LocalDate inicio = r.dataInicio() != null ? r.dataInicio()
+                : fim.minusDays(busca ? PeriodoPadrao.DIAS_BUSCA : PeriodoPadrao.DIAS_VOTACOES);
         validarIntervalo(inicio, fim);
         Boolean aprovada = r.resultado() == null ? null : r.resultado().equals("aprovada");
         return new VotacoesConsulta.Filtro(inicio, fim, r.orgao(), aprovada, r.nominal(),
@@ -199,9 +205,10 @@ public final class ConsultasMapper {
                 Paginacao.pagina(r.pagina()), Paginacao.itens(r.itens()));
     }
 
-    public static OrgaosConsulta.FiltroEventos filtro(ConsultasRequest.Eventos r, LocalDate hoje) {
-        LocalDate inicio = r.dataInicio() != null ? r.dataInicio() : hoje;
-        LocalDate fim = r.dataFim() != null ? r.dataFim() : inicio.plusDays(DIAS_PADRAO_AGENDA);
+    /** @param inicioPadrao Início quando a requisição não informa (PeriodoPadrao.inicioAgenda). */
+    public static OrgaosConsulta.FiltroEventos filtro(ConsultasRequest.Eventos r, LocalDate inicioPadrao) {
+        LocalDate inicio = r.dataInicio() != null ? r.dataInicio() : inicioPadrao;
+        LocalDate fim = r.dataFim() != null ? r.dataFim() : inicio.plusDays(PeriodoPadrao.DIAS_AGENDA);
         validarIntervalo(inicio, fim);
         return new OrgaosConsulta.FiltroEventos(inicio, fim, r.orgao(), r.tipo(), r.situacao(),
                 Paginacao.pagina(r.pagina()), Paginacao.itens(r.itens()));
@@ -389,7 +396,9 @@ public final class ConsultasMapper {
         return new ConsultasResponse.SituacaoDados(
                 s.cargas().stream().map(c -> new ConsultasResponse.UltimaCarga(c.recurso(), c.referencia(),
                         c.concluidaEm(), c.linhas(), c.cargaId(), c.origem(), c.sha256())).toList(),
-                new ConsultasResponse.Totais(t.deputados(), t.proposicoes(), t.votacoes(), t.votos(), t.despesas(), t.eventos()));
+                new ConsultasResponse.Totais(t.deputados(), t.proposicoes(), t.votacoes(), t.votos(), t.despesas(), t.eventos()),
+                new ConsultasResponse.DatasDaBase(s.datas().ultimaVotacao(), s.datas().ultimoEvento(), s.datas().anoDespesas(),
+                        s.datas().anoTramitacoes()));
     }
 
     public static ConsultasResponse.Carga carga(ReferenciasConsulta.Carga c) {

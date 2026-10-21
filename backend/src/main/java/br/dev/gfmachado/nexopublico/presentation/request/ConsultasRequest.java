@@ -50,8 +50,8 @@ public final class ConsultasRequest {
                                @Min(1) @Max(2000) Integer pagina, @Min(1) @Max(50) Integer itens) {}
 
     /**
-     * @param dataInicio Padrão: 90 dias atrás.
-     * @param dataFim    Padrão: hoje. Intervalo máximo: 1 ano.
+     * @param dataInicio Padrão: 90 dias antes do fim (1 ano com busca ou proposição).
+     * @param dataFim    Padrão: a votação mais recente da base, sem passar de hoje. Intervalo máximo: 1 ano.
      * @param orgao      Sigla do órgão (ex.: PLEN).
      * @param resultado  aprovada ou rejeitada.
      * @param apertadas  Só nominais decididas por até 10% dos votos.
@@ -86,7 +86,10 @@ public final class ConsultasRequest {
     public record Orgaos(@Size(max = 80) String busca, @Min(1) Integer tipo, Boolean ativos,
                          @Min(1) Integer pagina, @Min(1) @Max(50) Integer itens) {}
 
-    /** @param dataInicio Padrão: hoje. @param dataFim Padrão: 7 dias depois. Intervalo máximo: 1 ano. */
+    /**
+     * @param dataInicio Padrão: hoje; sem eventos de hoje em diante na base, a segunda-feira da semana do último evento.
+     * @param dataFim    Padrão: 7 dias depois do início. Intervalo máximo: 1 ano.
+     */
     public record Eventos(LocalDate dataInicio, LocalDate dataFim, @Size(max = 30) String orgao, @Size(max = 60) String tipo,
                           @Size(max = 40) String situacao, @Min(1) Integer pagina, @Min(1) @Max(50) Integer itens) {}
 
