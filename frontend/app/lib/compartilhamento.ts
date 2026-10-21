@@ -156,6 +156,10 @@ export const SECOES: Record<string, { titulo: string; texto: string }> = {
   agenda: { titulo: "Agenda da Câmara", texto: "Reuniões, sessões e audiências por semana." },
   frentes: { titulo: "Frentes parlamentares", texto: "Frentes da legislatura, com coordenação e membros." },
   analises: { titulo: "Análises", texto: "Proximidade de voto, sobreposição de frentes, gargalos da tramitação e valores incomuns na cota." },
+  dados: {
+    titulo: "Base para download",
+    texto: "Conjuntos completos em CSV, um arquivo por ano, com dicionário de dados e o hash de verificação de cada arquivo.",
+  },
   sobre: { titulo: "Sobre o projeto", texto: "Origem dos dados, regras de cálculo, limitações conhecidas e arquitetura do NexoPúblico." },
 };
 

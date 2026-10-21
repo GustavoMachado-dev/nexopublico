@@ -40,6 +40,7 @@ export default [
     route("outliers", "routes/analises/outliers.tsx"),
   ]),
 
+  route("dados", "routes/dados.tsx"),
   route("sobre", "routes/sobre.tsx"),
 
   // Rotas de recurso (devolvem um arquivo, sem página): ficam em app/arquivos/, fora de app/routes/.

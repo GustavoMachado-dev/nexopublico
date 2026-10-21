@@ -129,6 +129,14 @@ export function cnpjCpf(v: string | null | undefined): string {
   return v;
 }
 
+/** Tamanho de arquivo: "6,5 MB", "21 kB". */
+export function bytes(n: Valor): string {
+  if (n == null) return AUSENTE;
+  if (n < 1000) return `${n} B`;
+  const [valor, unidade] = n < 1e6 ? [n / 1e3, "kB"] : n < 1e9 ? [n / 1e6, "MB"] : [n / 1e9, "GB"];
+  return `${valor.toLocaleString("pt-BR", { maximumFractionDigits: valor < 10 ? 1 : 0 })} ${unidade}`;
+}
+
 /** Documento de pessoa física (CPF, 11 dígitos): a página não é indexada nem tem prévia de compartilhamento. */
 export function ehCpf(v: string | null | undefined): boolean {
   return (v ?? "").replace(/\D/g, "").length === 11;
