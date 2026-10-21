@@ -1,87 +1,59 @@
-# Welcome to React Router!
+# NexoPúblico — frontend
 
-A modern, production-ready template for building full-stack React applications using React Router.
+Site do NexoPúblico em React Router 8 com renderização no servidor. Lê só a API do próprio projeto
+(`nexopublico-backend`); nenhuma página chama a Câmara. A arquitetura do backend e as especificações estão em
+`nexopublico-backend/docs/`.
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/remix-run/react-router-templates/tree/main/default)
-
-## Features
-
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
-
-## Getting Started
-
-### Installation
-
-Install the dependencies:
-
-```bash
-npm install
-```
-
-### Development
-
-Start the development server with HMR:
-
-```bash
-npm run dev
-```
-
-Your application will be available at `http://localhost:5173`.
-
-## Building for Production
-
-Create a production build:
-
-```bash
-npm run build
-```
-
-## Deployment
-
-### Docker Deployment
-
-To build and run using Docker:
-
-```bash
-docker build -t my-app .
-
-# Run the container
-docker run -p 3000:3000 my-app
-```
-
-The containerized application can be deployed to any platform that supports Docker, including:
-
-- AWS ECS
-- Google Cloud Run
-- Azure Container Apps
-- Digital Ocean App Platform
-- Fly.io
-- Railway
-
-### DIY Deployment
-
-If you're familiar with deploying Node applications, the built-in app server is production-ready.
-
-Make sure to deploy the output of `npm run build`
+## Estrutura
 
 ```
-├── package.json
-├── package-lock.json (or pnpm-lock.yaml, or bun.lockb)
-├── build/
-│   ├── client/    # Static assets
-│   └── server/    # Server-side code
+app/
+├── routes/       Páginas (componente + loader). Rotas aninhadas são pastas com layout.tsx; nenhum arquivo
+│                 com ponto no nome.
+├── arquivos/     Rotas de recurso: devolvem um arquivo, sem página (robots.txt; sitemap, imagens de prévia e
+│                 feeds nas próximas fases). Registradas em routes.ts como as páginas.
+├── components/   Componentes por domínio (deputado.tsx, tabela.tsx, filtros.tsx...).
+├── lib/          Funções e hooks sem interface. *.server.ts só roda no servidor.
+├── server/       Chamadas à API por domínio (*.server.ts).
+└── types/        Tipos das respostas da API, por domínio.
 ```
 
-## Styling
+## Convenções
 
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
+- **Metadados da página:** toda página usa `MetaPagina` (`components/compartilhamento.tsx`) em vez de
+  `<title>` e `<meta>` soltos. Ele acrescenta "— NexoPúblico", a descrição, o endereço canônico (sem
+  parâmetros) ou `noindex`.
+- **Exports comuns das rotas:** `export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";`.
+- **Listagens e filtros:** `SecaoListagem`/`TabelaPaginada` (`components/tabela.tsx`) e os campos de
+  `components/filtros.tsx`. Os filtros são formulários GET e funcionam sem JavaScript.
+- **Link permanente:** `linkPermanente` (`lib/link-permanente.ts`) junta os parâmetros da URL aos valores
+  efetivos que a página usou no lugar dos ausentes (legislatura atual, ano mais recente).
+- **Chamadas à API:** `obter` (em nome do visitante, sujeita ao limite por IP da API) ou `obterComCache`
+  (compartilhada entre visitantes, em memória por alguns minutos).
 
----
+## Comandos
 
-Built with ❤️ using React Router.
+| Comando | Uso |
+|---|---|
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm run build` / `npm start` | Build de produção e servidor |
+| `npm run typecheck` | Tipos das rotas e `tsc` |
+| `npm test` | Testes das funções puras (`app/**/*.test.ts`, Vitest) |
+
+## Variáveis de ambiente
+
+| Variável | Uso | Padrão |
+|---|---|---|
+| `NEXO_API_URL` | Endereço interno da API | `http://localhost:8080` |
+| `NEXO_API_PUBLICA_URL` | Endereço público da API (links do Swagger) | `NEXO_API_URL` |
+| `NEXO_SITE_URL` | Endereço público do site: canônico, prévias, sitemap, feeds, citações | sem: essas partes ficam de fora |
+| `NEXO_CABECALHO_IP` | Cabeçalho com o IP do visitante, escrito pelo proxy (ex.: `X-Real-IP`) | sem: IP desconhecido, sem limites por visitante |
+| `NEXO_INTERNO_USUARIO` / `NEXO_INTERNO_SENHA` | Credencial dos endpoints `/interno` (visitas) e do limite por visitante na API | `frontend` / sem: visitas não contadas |
+| `NEXO_LIMITE_PAGINAS_POR_MINUTO` / `NEXO_LIMITE_PAGINAS_RAJADA` | Limite de páginas por IP | `60` / `30` |
+| `NEXO_API_TIMEOUT_MS` | Tempo máximo de uma chamada à API | `20000` |
+| `NEXO_REPOSITORIO_URL` | Link do repositório no rodapé | sem: link oculto |
+
+## Implantação
+
+Imagem pelo `Dockerfile` (usuário `node`, só dependências de produção). O `compose.yaml` e o `Caddyfile` de
+produção ficam em `nexopublico-backend/implantacao/`.
