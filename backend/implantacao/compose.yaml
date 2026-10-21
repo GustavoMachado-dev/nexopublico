@@ -77,6 +77,7 @@ services:
       PORT: "3000"
       NEXO_API_URL: http://backend:8080
       NEXO_API_PUBLICA_URL: https://${NEXO_DOMINIO:?defina NEXO_DOMINIO no .env}
+      NEXO_SITE_URL: https://${NEXO_DOMINIO}
       NEXO_INTERNO_SENHA: ${NEXO_INTERNO_SENHA}
       NEXO_CABECALHO_IP: X-Real-IP
       NEXO_REPOSITORIO_URL: ${NEXO_REPOSITORIO_URL:-}

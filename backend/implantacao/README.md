@@ -103,7 +103,7 @@ openssl rand -hex 32   # uma vez para cada senha
 
 | Variável | Uso |
 |---|---|
-| `NEXO_DOMINIO` | domínio público, sem `https://` |
+| `NEXO_DOMINIO` | domínio público, sem `https://` (ex.: `nexopub.gfmachado.dev.br`). Vira também `NEXO_SITE_URL` do frontend: endereço canônico, prévias, sitemap, feeds e citações |
 | `NEXO_DB_ADMIN_PASSWORD` | superusuário `postgres`: só para manutenção, nunca usado pela aplicação |
 | `NEXO_DB_PASSWORD` | `nexopublico`, dono do banco e dos esquemas: usado só pelas migrações (Flyway) e pelo backup |
 | `NEXO_DB_APP_PASSWORD` | `nexopublico_app`, a conexão da aplicação: lê e grava dados, sem criar nem alterar tabelas |

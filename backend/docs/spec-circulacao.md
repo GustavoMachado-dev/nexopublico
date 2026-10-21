@@ -110,10 +110,13 @@ Várias páginas têm valores padrão que mudam com o tempo: `/deputados/220593`
 - **Link permanente** = caminho + todos os parâmetros que definem o conteúdo, **com os padrões resolvidos**
   (ex.: `/deputados/220593?legislatura=57`), em ordem alfabética. Usado em citações (F2), incorporações (F5) e
   na prévia (F1, `og:url` não; ver 4.4).
-- Cada página que tem padrões dependentes de data exporta, junto do `loader`, os parâmetros efetivos no
-  próprio `loaderData` (campo `efetivos: Record<string, string>`), calculados no mesmo lugar em que o padrão
-  é aplicado hoje. Nenhuma página recalcula o padrão de outra.
-- Função pura `linkPermanente(siteUrl, caminho, efetivos)` em `app/lib/link-permanente.ts`, com teste.
+- O valor padrão é resolvido em lugares diferentes (no loader, como o ano de `/gastos`, ou no backend, como a
+  legislatura do deputado), mas as respostas já devolvem o valor efetivo (`perfil.legislatura`,
+  `panorama.ano`, `periodo.ano`). Cada página passa esses valores (`efetivos`) aos componentes que montam o
+  link permanente; nenhuma página recalcula um padrão.
+- Função pura `linkPermanente(siteUrl, caminho, atuais, efetivos)` em `app/lib/link-permanente.ts`, com
+  teste: os parâmetros da URL têm precedência, os efetivos preenchem os ausentes, vazios saem, e a ordem é
+  alfabética.
 
 ### 2.5 Metadados de página: um componente, sem `<title>` solto
 
@@ -718,8 +721,8 @@ frontend são repositórios separados; a ordem respeita as dependências.
 | A2 | frontend | `MetaPagina` só com título e descrição; troca dos 25 `<title>`; `noindex` nas páginas de 6.3 | A1 |
 | A3 | frontend | `app/arquivos/` e `robots.ts` (remove `public/robots.txt`) | A1 |
 | A4 | frontend | `contarVisita` só para documento e `.data` (2.3) | A3 |
-| A5 | frontend | `link-permanente.ts` e `efetivos` nos loaders com padrão dependente de data; Vitest configurado | — |
-| A6 | ambos | `arquitetura.md`: `app/arquivos/`, `MetaPagina`, `efetivos` | A2–A5 |
+| A5 | frontend | `link-permanente.ts`; Vitest configurado (os `efetivos` entram com F2 e F5, onde são usados) | — |
+| A6 | ambos | `NEXO_SITE_URL` no `compose.yaml` (a partir de `NEXO_DOMINIO`); convenções do frontend (`app/arquivos/`, `MetaPagina`, link permanente, testes) no `README` do frontend | A2–A5 |
 
 ### Fase B — medição (F0, M)
 
