@@ -207,7 +207,10 @@ public final class ConsultasResponse {
 
     public record Totais(long deputados, long proposicoes, long votacoes, long votos, long despesas, long eventos) {}
 
-    public record SituacaoDados(List<UltimaCarga> cargas, Totais totais) {}
+    /** @param datas Dados mais recentes da base: referência dos períodos padrão das consultas. */
+    public record SituacaoDados(List<UltimaCarga> cargas, Totais totais, DatasDaBase datas) {}
+
+    public record DatasDaBase(LocalDate ultimaVotacao, LocalDate ultimoEvento, Integer anoDespesas, Integer anoTramitacoes) {}
 
     /**
      * @param visitas Navegadores distintos por dia; num período maior, a soma dos dias.

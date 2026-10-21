@@ -50,7 +50,8 @@ public final class ConsultasApi {
     @RequestMapping("/api/votacoes")
     public interface Votacoes {
 
-        @Operation(summary = "Lista de votações", description = "Padrão: últimos 90 dias. Intervalo máximo: 1 ano.")
+        @Operation(summary = "Lista de votações", description = "Sem período: os 90 dias até a votação mais recente da base (1 ano com busca por texto ou "
+                        + "proposição). Intervalo máximo: 1 ano.")
         @GetMapping
         PaginaResponse<ConsultasResponse.Votacao> listar(@Valid @ParameterObject ConsultasRequest.Votacoes request);
 
@@ -108,7 +109,7 @@ public final class ConsultasApi {
         ConsultasResponse.OrgaoDetalhe detalhe(@PathVariable int id,
                                                @RequestParam(required = false) @Min(2000) @Max(2100) Integer ano);
 
-        @Operation(summary = "Agenda", description = "Reuniões, sessões e audiências no período (padrão: próximos 7 dias).")
+        @Operation(summary = "Agenda", description = "Reuniões, sessões e audiências no período (padrão: 7 dias a partir de hoje; sem eventos de hoje em diante, a semana do último evento da base).")
         @GetMapping("/eventos")
         PaginaResponse<ConsultasResponse.Evento> eventos(@Valid @ParameterObject ConsultasRequest.Eventos request);
     }
