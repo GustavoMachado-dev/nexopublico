@@ -4,7 +4,7 @@ import { Vazio } from "~/components/estados";
 import { BarraFiltros, CampoSelecao, type DefinicaoFiltro } from "~/components/filtros";
 import { IconeDocumento, IconeExterno } from "~/components/icones";
 import { Paginacao } from "~/components/tabela";
-import { Secao, Selo, TextoRecolhivel, TituloPagina } from "~/components/ui";
+import { Ressalva, Secao, Selo, TextoRecolhivel, TituloPagina } from "~/components/ui";
 import { listarEventos } from "~/server/orgaos.server";
 import { comCache } from "~/lib/cache-cliente";
 import { diaDaSemana, hojeEmBrasilia, inicioDaSemana, somarDias, valida } from "~/lib/datas";
@@ -14,12 +14,16 @@ import { useLinkComParametros } from "~/lib/use-parametros";
 import { useReferencias } from "~/lib/use-referencias";
 import { linkExterno } from "~/lib/url";
 import { MetaPagina } from "~/components/compartilhamento";
+import { situacaoDados } from "~/server/referencias.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const busca = new URL(request.url).searchParams;
   const hoje = hojeEmBrasilia();
   const pedida = busca.get("semana");
-  const inicio = inicioDaSemana(valida(pedida) ? pedida : hoje);
+  // Sem semana escolhida: a corrente, ou, se a base não tem eventos de hoje em diante, a do último evento.
+  const ultimoEvento = (await situacaoDados().catch(() => null))?.datas.ultimoEvento ?? null;
+  const referencia = ultimoEvento && ultimoEvento < hoje ? ultimoEvento : hoje;
+  const inicio = inicioDaSemana(valida(pedida) ? pedida : referencia);
   const fim = somarDias(inicio, 6);
   const eventos = await listarEventos(request, {
     dataInicio: inicio,
@@ -29,13 +33,13 @@ export async function loader({ request }: Route.LoaderArgs) {
     pagina: busca.get("pagina"),
     itens: 50,
   });
-  return { eventos, inicio, fim, hoje };
+  return { eventos, inicio, fim, hoje, semanaDoUltimoEvento: !valida(pedida) && referencia !== hoje ? ultimoEvento : null };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("agenda", args);
 
 export default function Agenda({ loaderData }: Route.ComponentProps) {
-  const { eventos, inicio, fim, hoje } = loaderData;
+  const { eventos, inicio, fim, hoje, semanaDoUltimoEvento } = loaderData;
   const refs = useReferencias();
   const linkCom = useLinkComParametros();
   const semanaAtual = inicioDaSemana(hoje);
@@ -69,6 +73,12 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
         }
       />
 
+      {semanaDoUltimoEvento && (
+        <Ressalva className="mb-4">
+          A base não tem eventos de hoje em diante. Mostrando a semana do último evento carregado ({data(semanaDoUltimoEvento)}); use as
+          setas para navegar.
+        </Ressalva>
+      )}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Link to={linkCom({ semana: somarDias(inicio, -7) })} className="botao" preventScrollReset>
           ← Semana anterior

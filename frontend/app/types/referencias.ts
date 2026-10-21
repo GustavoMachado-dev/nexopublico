@@ -43,6 +43,8 @@ export type SituacaoDados = {
     despesas: number;
     eventos: number;
   };
+  /** Dados mais recentes da base: referência dos períodos padrão (a API os usa quando a consulta não informa). */
+  datas: { ultimaVotacao: string | null; ultimoEvento: string | null; anoDespesas: number | null; anoTramitacoes: number | null };
 };
 
 /** Situação de um alvo da Câmara (API ou portal de arquivos), verificada a cada 5 minutos pelo backend. */

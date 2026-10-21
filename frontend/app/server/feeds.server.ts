@@ -10,16 +10,17 @@ import type { Pagina } from "~/types/comum";
 import type { Autoria, Perfil, VotoDeputado } from "~/types/deputados";
 import type { Proposicao } from "~/types/proposicoes";
 import type { Votacao } from "~/types/votacoes";
-import { referencias } from "./referencias.server";
+import { referencias, situacaoDados } from "./referencias.server";
 
 const TTL = 900;
 const ITENS = 50;
 
 const resultado = (aprovada: boolean | null) => (aprovada == null ? "sem resultado registrado" : aprovada ? "aprovada" : "rejeitada");
 
-/** As 50 votações mais recentes do Plenário no último ano (o maior intervalo que a API aceita). */
+/** As 50 votações mais recentes do Plenário, no ano que termina na votação mais recente da base. */
 export async function feedVotacoes(site: string): Promise<EntradaAtom[]> {
-  const hoje = hojeEmBrasilia();
+  const ultima = (await situacaoDados().catch(() => null))?.datas.ultimaVotacao;
+  const hoje = ultima && ultima < hojeEmBrasilia() ? ultima : hojeEmBrasilia();
   const pagina = await obterComCache<Pagina<Votacao>>("/api/votacoes", TTL, {
     orgao: "PLEN",
     dataInicio: somarDias(hoje, -364),
