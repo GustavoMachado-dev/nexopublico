@@ -128,11 +128,15 @@ public class TratamentoErros extends ResponseEntityExceptionHandler {
                 .header("Retry-After", String.valueOf(e.segundos())).body(p);
     }
 
-    /** 429: limite próprio do cliente num caso de uso (ex.: pedidos à Câmara por hora). */
+    /**
+     * 429: limite próprio do cliente num caso de uso (ex.: pedidos à Câmara por hora). A propriedade "limite"
+     * distingue este caso ("cota") do limite geral de requisições ("requisicoes", em LimiteRequisicoesFilter).
+     */
     @ExceptionHandler(LimiteExcedidoException.class)
     ResponseEntity<ProblemDetail> limiteExcedido(LimiteExcedidoException e) {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
         p.setTitle("Limite atingido");
+        p.setProperty("limite", "cota");
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header("Retry-After", String.valueOf(e.segundos())).body(p);
     }

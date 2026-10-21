@@ -5,6 +5,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -37,11 +39,15 @@ import java.util.concurrent.atomic.AtomicLong;
  * Um cliente comum não consegue escolher o próprio IP: sem a senha, {@value #CABECALHO_VISITANTE} é ignorado.
  * A senha é conferida aqui, sem passar pelo Spring Security, porque o hash de senha dele (bcrypt) custaria
  * dezenas de milissegundos em cada chamada das páginas.
+ *
+ * A cada hora, o log recebe os totais de requisições e de recusas (ver ResumoPorHora), sem nenhum IP.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @EnableConfigurationProperties(LimiteProperties.class)
 public class LimiteRequisicoesFilter extends OncePerRequestFilter {
+
+    private static final Logger log = LoggerFactory.getLogger(LimiteRequisicoesFilter.class);
 
     static final String CABECALHO_INTERNO = "X-Nexo-Interno";
     static final String CABECALHO_VISITANTE = "X-Nexo-Visitante";
@@ -57,6 +63,7 @@ public class LimiteRequisicoesFilter extends OncePerRequestFilter {
     private final byte[] senhaInterna;
     private final ConcurrentHashMap<String, Balde> baldes = new ConcurrentHashMap<>();
     private final AtomicLong ultimaLimpeza = new AtomicLong(System.nanoTime());
+    private final ResumoPorHora resumo = new ResumoPorHora(LimiteRequisicoesFilter::registrarResumo);
 
     public LimiteRequisicoesFilter(LimiteProperties limite, InternoProperties interno) {
         this.limite = limite;
@@ -72,16 +79,18 @@ public class LimiteRequisicoesFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String ip;
+        boolean site = false;
         String credencial = request.getHeader(CABECALHO_INTERNO);
         if (credencial != null) {
             if (!internoValido(credencial)) {
                 // A tentativa gasta uma ficha de quem a fez: adivinhar a senha fica sujeito ao mesmo limite.
-                if (!consumir(ipDeOrigem(request), response)) return;
+                if (!consumir(ipDeOrigem(request), false, response)) return;
                 responder(response, HttpStatus.UNAUTHORIZED, """
                         {"title":"Credencial inválida","status":401,"detail":"A credencial interna não confere."}""");
                 return;
             }
             ip = cabecalho(request, CABECALHO_VISITANTE);
+            site = true;
             if (ip == null) {
                 chain.doFilter(request, response);
                 return;
@@ -90,7 +99,7 @@ public class LimiteRequisicoesFilter extends OncePerRequestFilter {
             ip = ipDeOrigem(request);
         }
 
-        if (!consumir(ip, response)) return;
+        if (!consumir(ip, site, response)) return;
         request.setAttribute(ATRIBUTO_CLIENTE, EnderecoIp.chave(ip));
         chain.doFilter(request, response);
     }
@@ -101,19 +110,31 @@ public class LimiteRequisicoesFilter extends OncePerRequestFilter {
         return ip != null ? ip : request.getRemoteAddr();
     }
 
-    /** Gasta uma ficha do balde do IP; sem ficha, responde 429 e devolve false. */
-    private boolean consumir(String ip, HttpServletResponse response) throws IOException {
+    /**
+     * Gasta uma ficha do balde do IP; sem ficha, responde 429 e devolve false.
+     * @param site Se a requisição veio do servidor do site em nome de um visitante (só para o resumo por hora).
+     */
+    private boolean consumir(String ip, boolean site, HttpServletResponse response) throws IOException {
         long agora = System.nanoTime();
         limparSeNecessario(agora);
 
-        Balde balde = baldes.computeIfAbsent(EnderecoIp.chave(ip), k -> new Balde(limite.rajada(), agora));
+        String chave = EnderecoIp.chave(ip);
+        Balde balde = baldes.computeIfAbsent(chave, k -> new Balde(limite.rajada(), agora));
         long esperarSegundos = balde.consumir(agora, limite);
+        resumo.registrar(System.currentTimeMillis(), chave, site, esperarSegundos > 0);
         if (esperarSegundos == 0) return true;
         response.setHeader("Retry-After", String.valueOf(esperarSegundos));
         responder(response, HttpStatus.TOO_MANY_REQUESTS, """
-                {"title":"Muitas requisições","status":429,"detail":"Muitas pesquisas em pouco tempo. Tente de novo em %d s."}"""
-                .formatted(esperarSegundos));
+                {"title":"Limite de requisições atingido","status":429,"limite":"requisicoes","detail":"Este endereço IP passou de %d requisições por minuto à API (até %d seguidas). O cabeçalho Retry-After informa quantos segundos esperar."}"""
+                .formatted(limite.porMinuto(), limite.rajada()));
         return false;
+    }
+
+    private static void registrarResumo(ResumoPorHora.Resumo r) {
+        log.info("Limite de requisições: hora={} requisicoes_site={} requisicoes_diretas={} enderecos={}{} "
+                        + "recusadas_site={} recusadas_diretas={} enderecos_recusados={}",
+                r.inicio(), r.requisicoesSite(), r.requisicoesDiretas(), r.enderecos(), r.enderecosCortados() ? "+" : "",
+                r.recusadasSite(), r.recusadasDiretas(), r.enderecosRecusados());
     }
 
     /**
