@@ -197,7 +197,13 @@ public final class ConsultasResponse {
                         List<Comum.Item> partidos, List<Comum.Item> orgaos, List<Comum.Item> frentes,
                         List<Comum.Item> fornecedores) {}
 
-    public record UltimaCarga(String recurso, Integer ano, OffsetDateTime concluidaEm, Integer linhas) {}
+    /**
+     * @param cargaId Identificador da carga no NexoPúblico.
+     * @param origem  URL do arquivo da Câmara que foi carregado (ou da API).
+     * @param sha256  SHA-256 do arquivo carregado, para conferir uma cópia; null nas cargas pela API.
+     */
+    public record UltimaCarga(String recurso, Integer ano, OffsetDateTime concluidaEm, Integer linhas, int cargaId,
+                              String origem, String sha256) {}
 
     public record Totais(long deputados, long proposicoes, long votacoes, long votos, long despesas, long eventos) {}
 

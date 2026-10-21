@@ -5,8 +5,11 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.endsWith;
+import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -208,6 +211,10 @@ class ConsultasIntegracaoTest extends IntegracaoTest {
                 .andExpect(jsonPath("$.totais.votacoes").value(36))
                 .andExpect(jsonPath("$.totais.votos").value(170))
                 .andExpect(jsonPath("$.totais.despesas").value(15))
-                .andExpect(jsonPath("$.cargas[*].recurso").value(hasItem("despesas")));
+                .andExpect(jsonPath("$.cargas[*].recurso").value(hasItem("despesas")))
+                // Despesas passam pelo caminho real de ingestão: arquivo baixado, com URL e hash.
+                .andExpect(jsonPath("$.cargas[?(@.recurso == 'despesas')].origem").value(hasItem(endsWith("Ano-2024.csv.zip"))))
+                .andExpect(jsonPath("$.cargas[?(@.recurso == 'despesas')].sha256").value(hasItem(matchesPattern("[0-9a-f]{64}"))))
+                .andExpect(jsonPath("$.cargas[?(@.recurso == 'despesas')].cargaId").value(hasItem(greaterThan(0))));
     }
 }
