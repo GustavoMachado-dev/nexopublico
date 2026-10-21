@@ -44,6 +44,7 @@ export default [
 
   // Rotas de recurso (devolvem um arquivo, sem página): ficam em app/arquivos/, fora de app/routes/.
   route("robots.txt", "arquivos/robots.ts"),
+  route("imagens/:tipo/:arquivo", "arquivos/imagem.ts"),
 
   route("*", "routes/nao-encontrado.tsx"),
 ] satisfies RouteConfig;

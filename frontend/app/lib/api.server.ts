@@ -50,7 +50,12 @@ export async function obterOuAguardar<T>(
  *
  * A promise é compartilhada entre visitantes, então não usa o sinal de nenhum request: se quem pediu
  * primeiro sair da página, a consulta continua para os outros que esperam por ela.
+ *
+ * Teto de MAXIMO_ENTRADAS: parte das chaves vem de ids da URL (imagens de prévia, feeds, gráficos
+ * incorporados), e sem teto o cache cresceria a cada id novo. Acima dele, saem as expiradas e, se ainda
+ * faltar espaço, as mais antigas.
  */
+const MAXIMO_ENTRADAS = 1000;
 const cache = new Map<string, { expira: number; valor: Promise<unknown> }>();
 
 export function obterComCache<T>(caminho: string, ttlSegundos: number, parametros?: Parametros): Promise<T> {
@@ -60,7 +65,9 @@ export function obterComCache<T>(caminho: string, ttlSegundos: number, parametro
   if (atual && atual.expira > agora) return atual.valor as Promise<T>;
 
   const valor = ler<T>(chamar(null, caminho, parametros));
+  cache.delete(chave); // reinserida no fim: a ordem do Map é a da inserção, e as mais antigas saem primeiro
   cache.set(chave, { expira: agora + ttlSegundos * 1000, valor });
+  if (cache.size > MAXIMO_ENTRADAS) liberarCache(agora);
   // Só remove a própria entrada: uma falha atrasada não pode apagar a consulta que já a substituiu.
   valor.catch(() => {
     if (cache.get(chave)?.valor === valor) cache.delete(chave);
@@ -69,6 +76,14 @@ export function obterComCache<T>(caminho: string, ttlSegundos: number, parametro
 }
 
 // ---------------------------------------------------------------- internos
+
+function liberarCache(agora: number) {
+  for (const [chave, entrada] of cache) if (entrada.expira <= agora) cache.delete(chave);
+  for (const chave of cache.keys()) {
+    if (cache.size <= MAXIMO_ENTRADAS) break;
+    cache.delete(chave);
+  }
+}
 
 async function ler<T>(chamada: Promise<Response>): Promise<T> {
   const resposta = await chamada;
