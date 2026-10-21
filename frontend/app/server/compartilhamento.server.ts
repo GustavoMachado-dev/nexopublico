@@ -23,7 +23,7 @@ import type { OrgaoDetalhe } from "~/types/orgaos";
 import type { PartidoDetalhe } from "~/types/partidos";
 import type { ProposicaoDetalhe } from "~/types/proposicoes";
 import type { VotacaoDetalhe } from "~/types/votacoes";
-import { anosDisponiveis, referencias } from "./referencias.server";
+import { anoValido, legislaturaValida } from "./referencias.server";
 
 const TTL = 600;
 
@@ -85,19 +85,4 @@ export async function previaDoItem(
     // 404, 202 (proposição pedida à Câmara) ou API fora: sem imagem.
     return null;
   }
-}
-
-/** Legislatura da URL, se existe na base; undefined sem parâmetro; false se inválida. */
-async function legislaturaValida(valor: string | null): Promise<number | undefined | false> {
-  if (valor == null || valor === "") return undefined;
-  const n = Number(valor);
-  const { legislaturas } = await referencias();
-  return legislaturas.some((l) => l.id === n) ? n : false;
-}
-
-/** Ano da URL, se há dados dele na base; undefined sem parâmetro; false se inválido. */
-async function anoValido(valor: string | null, recurso: string): Promise<number | undefined | false> {
-  if (valor == null || valor === "") return undefined;
-  const n = Number(valor);
-  return (await anosDisponiveis(recurso)).includes(n) ? n : false;
 }

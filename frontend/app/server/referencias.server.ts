@@ -50,3 +50,18 @@ export async function anosDisponiveis(recurso: string): Promise<number[]> {
     return [new Date().getFullYear()];
   }
 }
+
+/** Legislatura da URL, se existe na base; undefined sem parâmetro; false se inválida. */
+export async function legislaturaValida(valor: string | null): Promise<number | undefined | false> {
+  if (valor == null || valor === "") return undefined;
+  const n = Number(valor);
+  const { legislaturas } = await referencias();
+  return legislaturas.some((l) => l.id === n) ? n : false;
+}
+
+/** Ano da URL, se há dados dele na base; undefined sem parâmetro; false se inválido. */
+export async function anoValido(valor: string | null, recurso: string): Promise<number | undefined | false> {
+  if (valor == null || valor === "") return undefined;
+  const n = Number(valor);
+  return (await anosDisponiveis(recurso)).includes(n) ? n : false;
+}

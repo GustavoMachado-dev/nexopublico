@@ -41,6 +41,13 @@ export default [
   ]),
 
   route("dados", "routes/dados.tsx"),
+
+  // Gráficos para incorporar em outros sites (sem cabeçalho e rodapé; ver routes/incorporar/layout.tsx).
+  route("incorporar", "routes/incorporar/layout.tsx", [
+    route("gastos", "routes/incorporar/gastos.tsx"),
+    route("deputados/:id/gastos", "routes/incorporar/deputado-gastos.tsx"),
+    route("votacoes/:id", "routes/incorporar/votacao.tsx"),
+  ]),
   route("sobre", "routes/sobre.tsx"),
 
   // Rotas de recurso (devolvem um arquivo, sem página): ficam em app/arquivos/, fora de app/routes/.

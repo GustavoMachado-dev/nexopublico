@@ -1,4 +1,4 @@
-import { Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from "react-router";
+import { Links, Meta, Outlet, Scripts, ScrollRestoration, useMatches, useRouteLoaderData } from "react-router";
 
 import type { Route } from "./+types/root";
 import "./app.css";
@@ -74,8 +74,36 @@ export function shouldRevalidate() {
   return faltamReferencias();
 }
 
+/**
+ * Rotas com handle.moldura === false (gráficos incorporados em outros sites) saem sem cabeçalho, rodapé e aviso
+ * da fonte, e com o tema do parâmetro ?tema= quando ele vem (sem ele, o do sistema).
+ */
+function useIncorporado(): { incorporado: boolean; tema: "claro" | "escuro" | null } {
+  const rota = useMatches().find((m) => (m.handle as { moldura?: boolean } | undefined)?.moldura === false);
+  return { incorporado: !!rota, tema: (rota?.loaderData as { tema?: "claro" | "escuro" | null } | undefined)?.tema ?? null };
+}
+
 export function Layout({ children }: { children: React.ReactNode }) {
   const dados = useRouteLoaderData<typeof loader>("root");
+  const { incorporado, tema } = useIncorporado();
+  if (incorporado) {
+    return (
+      <html lang="pt-BR" className={tema === "escuro" ? "incorporado dark" : "incorporado"} suppressHydrationWarning>
+        <head>
+          <meta charSet="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <meta name="color-scheme" content={tema === "escuro" ? "dark" : tema === "claro" ? "light" : "light dark"} />
+          {!tema && <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />}
+          <Meta />
+          <Links />
+        </head>
+        <body className="p-1">
+          {children}
+          <Scripts />
+        </body>
+      </html>
+    );
+  }
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <head>

@@ -14,6 +14,7 @@ import { descricaoPrevia, previaVotacao } from "~/lib/compartilhamento";
 import { ComoCitar } from "~/components/citacao";
 import { FONTES } from "~/lib/citacao";
 import { PlacarVotacao, placarDaVotacao } from "~/components/votacao";
+import { Incorporar } from "~/components/incorporar";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = (params.id ?? "").slice(0, 30);
@@ -46,6 +47,7 @@ export default function VotacaoPagina({ loaderData }: Route.ComponentProps) {
         {placar ? (
           <Secao titulo="Placar">
             <PlacarVotacao placar={placar} />
+            <Incorporar caminho={`/incorporar/votacoes/${v.id}`} titulo={`${titulo} — votação de ${data(v.data)}`} altura={300} />
           </Secao>
         ) : (
           <Secao>

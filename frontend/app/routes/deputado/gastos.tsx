@@ -15,6 +15,7 @@ import type { Lancamento } from "~/types/deputados";
 import { idDaRota, inteiro, linkExterno } from "~/lib/url";
 import { FONTES } from "~/lib/citacao";
 import { ComoCitarDeputado } from "~/components/deputado";
+import { Incorporar } from "~/components/incorporar";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -161,6 +162,12 @@ export default function GastosDoDeputado({ loaderData }: Route.ComponentProps) {
                 valor: c.total,
                 texto: moeda(c.total),
               }))}
+            />
+            <Incorporar
+              caminho={`/incorporar/deputados/${g.deputado.id}/gastos`}
+              efetivos={{ ano: g.periodo.ano }}
+              titulo={`${g.deputado.nome}: gastos da cota por categoria em ${g.periodo.ano}`}
+              altura={180 + 34 * g.porCategoria.length}
             />
           </Secao>
 
