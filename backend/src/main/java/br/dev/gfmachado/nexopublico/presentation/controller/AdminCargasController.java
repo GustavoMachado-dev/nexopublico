@@ -3,6 +3,8 @@ package br.dev.gfmachado.nexopublico.presentation.controller;
 import br.dev.gfmachado.nexopublico.application.service.ReferenciasService;
 import br.dev.gfmachado.nexopublico.application.service.SincronizacaoService;
 import br.dev.gfmachado.nexopublico.presentation.mapping.ConsultasMapper;
+import br.dev.gfmachado.nexopublico.presentation.mapping.DadosMapper;
+import br.dev.gfmachado.nexopublico.presentation.response.DadosResponse;
 import br.dev.gfmachado.nexopublico.presentation.response.ConsultasResponse;
 import br.dev.gfmachado.nexopublico.presentation.api.AdminCargasApi;
 import br.dev.gfmachado.nexopublico.presentation.mapping.ResultadoCargaMapper;
@@ -45,5 +47,10 @@ public class AdminCargasController implements AdminCargasApi {
     @Override
     public ResultadoCargaResponse resumos(int ano) {
         return ResultadoCargaMapper.toResponse(service.recalcularResumos(ano));
+    }
+
+    @Override
+    public List<DadosResponse.Arquivo> exportacoes(int ano) {
+        return service.gerarExportacoes(ano).stream().map(DadosMapper::gerado).toList();
     }
 }

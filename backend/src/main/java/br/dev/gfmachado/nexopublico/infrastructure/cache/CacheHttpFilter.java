@@ -16,6 +16,7 @@ import org.springframework.web.util.ContentCachingResponseWrapper;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.regex.Pattern;
 
 /**
  * Cache HTTP de /api/**. Os dados são públicos e só mudam nas cargas, então um 200 de GET pode ser guardado
@@ -35,13 +36,17 @@ public class CacheHttpFilter extends OncePerRequestFilter {
     /** Situação das cargas: muda enquanto uma carga roda. */
     static final String SITUACAO = "public, max-age=60";
     static final String CONSULTAS = "public, max-age=120, stale-while-revalidate=600";
+    static final Pattern ARQUIVO_DA_BASE = Pattern.compile("/api/dados/[^/]+/[^/]+\\.csv\\.gz");
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         // Padrão antes da cadeia: um erro enviado com sendError compromete a resposta e não passa mais por aqui.
         response.setHeader(HttpHeaders.CACHE_CONTROL, NAO_GUARDAR);
-        if (!HttpMethod.GET.matches(request.getMethod()) || !CaminhoRequisicao.daApi(request)) {
+        // Arquivos da base: o controller define ETag (o SHA-256) e Cache-Control; guardar o corpo para calcular um
+        // ETag carregaria dezenas de MB em memória por download.
+        if (!HttpMethod.GET.matches(request.getMethod()) || !CaminhoRequisicao.daApi(request)
+                || ARQUIVO_DA_BASE.matcher(CaminhoRequisicao.de(request)).matches()) {
             chain.doFilter(request, response);
             return;
         }

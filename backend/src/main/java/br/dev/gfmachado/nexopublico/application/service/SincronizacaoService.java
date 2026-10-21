@@ -1,6 +1,8 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
 import br.dev.gfmachado.nexopublico.application.dto.ResultadoCargaDTO;
+import br.dev.gfmachado.nexopublico.core.model.ConjuntoExportacao;
+import br.dev.gfmachado.nexopublico.core.model.Exportacao;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.CarregarAnoUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.CarregarCadastrosUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.CarregarDespesasAnoUsecase;
@@ -11,6 +13,7 @@ import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
@@ -32,13 +35,15 @@ public class SincronizacaoService {
     private final RecalcularResumosAnoUsecase resumos;
     private final ProcessarFilaSobDemandaUsecase fila;
     private final LimparFilaSobDemandaUsecase limparFila;
+    private final ExportacaoService exportacoes;
     private final CacheManager caches;
     private final ReentrantLock emCarga = new ReentrantLock();
 
     public SincronizacaoService(CarregarCadastrosUsecase cadastros, CarregarAnoUsecase ano,
                                 CarregarDespesasAnoUsecase despesas, RecalcularResumosAnoUsecase resumos,
                                 ProcessarFilaSobDemandaUsecase fila, LimparFilaSobDemandaUsecase limparFila,
-                                CacheManager caches) {
+                                ExportacaoService exportacoes, CacheManager caches) {
+        this.exportacoes = exportacoes;
         this.fila = fila;
         this.limparFila = limparFila;
         this.cadastros = cadastros;
@@ -53,17 +58,41 @@ public class SincronizacaoService {
         return exclusivo(() -> cadastros.executar(new CarregarCadastrosUsecase.Pedido(legislatura, forcar)));
     }
 
-    /** Proposições, eventos, votações e despesas do ano, e os resumos se algo mudou. */
+    /**
+     * Proposições, eventos, votações e despesas do ano, e os resumos se algo mudou. Se alguma carga gravou dados,
+     * regenera os arquivos do ano da base para download.
+     */
     public List<ResultadoCargaDTO> carregarAno(int ano, boolean forcar) {
-        return exclusivo(() -> this.ano.executar(new CarregarAnoUsecase.Pedido(ano, forcar)));
+        return exclusivo(() -> {
+            List<ResultadoCargaDTO> resultados = this.ano.executar(new CarregarAnoUsecase.Pedido(ano, forcar));
+            if (resultados.stream().anyMatch(SincronizacaoService::concluida)) exportacoes.gerar(ano, EnumSet.allOf(ConjuntoExportacao.class));
+            return resultados;
+        });
     }
 
     public ResultadoCargaDTO carregarDespesas(int ano) {
-        return exclusivo(() -> despesas.executar(ano));
+        return exclusivo(() -> {
+            ResultadoCargaDTO r = despesas.executar(ano);
+            if (concluida(r)) exportacoes.gerar(ano, EnumSet.of(ConjuntoExportacao.DESPESAS, ConjuntoExportacao.METRICAS_DEPUTADOS));
+            return r;
+        });
     }
 
     public ResultadoCargaDTO recalcularResumos(int ano) {
-        return exclusivo(() -> resumos.executar(ano));
+        return exclusivo(() -> {
+            ResultadoCargaDTO r = resumos.executar(ano);
+            if (concluida(r)) exportacoes.gerar(ano, EnumSet.of(ConjuntoExportacao.METRICAS_DEPUTADOS));
+            return r;
+        });
+    }
+
+    /** Regenera todos os arquivos do ano da base para download, sem carregar nada. */
+    public List<Exportacao> gerarExportacoes(int ano) {
+        return exclusivo(() -> exportacoes.gerar(ano, EnumSet.allOf(ConjuntoExportacao.class)));
+    }
+
+    private static boolean concluida(ResultadoCargaDTO r) {
+        return r.situacao() == ResultadoCargaDTO.Situacao.CONCLUIDA;
     }
 
     /**

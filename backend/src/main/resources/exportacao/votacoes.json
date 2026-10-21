@@ -1,0 +1,70 @@
+{
+  "titulo": "Votações",
+  "descricao": "Votações da Câmara no ano (data da votação), nominais e simbólicas, com órgão, objeto, resultado e placar registrados.",
+  "observacoes": [
+    "Votações simbólicas não têm voto individual: o placar é zero.",
+    "Campos de texto são reproduzidos como a Câmara os publica; alguns começam com = + - ou @. Em planilhas, importe-os como texto para que não sejam interpretados como fórmula."
+  ],
+  "campos": [
+    {
+      "nome": "votacao_id",
+      "tipo": "string",
+      "descricao": "Identificador da votação na Câmara."
+    },
+    {
+      "nome": "data",
+      "tipo": "date",
+      "descricao": "Data da votação."
+    },
+    {
+      "nome": "data_hora_registro",
+      "tipo": "datetime",
+      "descricao": "Momento do registro da votação."
+    },
+    {
+      "nome": "orgao",
+      "tipo": "string",
+      "descricao": "Sigla do órgão (PLEN = Plenário)."
+    },
+    {
+      "nome": "descricao",
+      "tipo": "string",
+      "descricao": "Descrição da votação, como a Câmara publica."
+    },
+    {
+      "nome": "proposicao_id",
+      "tipo": "integer",
+      "descricao": "Identificador da proposição objeto da votação, quando houver."
+    },
+    {
+      "nome": "proposicao",
+      "tipo": "string",
+      "descricao": "Sigla, número e ano da proposição objeto."
+    },
+    {
+      "nome": "aprovada",
+      "tipo": "boolean",
+      "descricao": "Resultado registrado pela Câmara; vazio quando não registrado."
+    },
+    {
+      "nome": "nominal",
+      "tipo": "boolean",
+      "descricao": "Se houve votação nominal (com voto individual)."
+    },
+    {
+      "nome": "votos_sim",
+      "tipo": "integer",
+      "descricao": "Votos Sim."
+    },
+    {
+      "nome": "votos_nao",
+      "tipo": "integer",
+      "descricao": "Votos Não."
+    },
+    {
+      "nome": "votos_outros",
+      "tipo": "integer",
+      "descricao": "Demais votos registrados, como a Câmara os soma no placar."
+    }
+  ]
+}

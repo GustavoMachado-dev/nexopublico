@@ -1,0 +1,92 @@
+{
+  "titulo": "Despesas da cota parlamentar",
+  "descricao": "Lançamentos da Cota para o Exercício da Atividade Parlamentar no ano de competência, com deputado, categoria, fornecedor e valores.",
+  "observacoes": [
+    "ano e mes são a competência do lançamento na cota; data_documento é a data do documento fiscal, que pode ser de outro mês.",
+    "Lançamentos de lideranças partidárias não têm deputado (deputado_id vazio).",
+    "Documento de fornecedor pessoa física (CPF) sai mascarado: ***.456.789-**.",
+    "Campos de texto são reproduzidos como a Câmara os publica; alguns começam com = + - ou @. Em planilhas, importe-os como texto para que não sejam interpretados como fórmula."
+  ],
+  "campos": [
+    {
+      "nome": "ano",
+      "tipo": "integer",
+      "descricao": "Ano de competência."
+    },
+    {
+      "nome": "mes",
+      "tipo": "integer",
+      "descricao": "Mês de competência (1 a 12)."
+    },
+    {
+      "nome": "data_documento",
+      "tipo": "date",
+      "descricao": "Data do documento fiscal."
+    },
+    {
+      "nome": "deputado_id",
+      "tipo": "integer",
+      "descricao": "Identificador do deputado na Câmara; vazio em lançamentos de lideranças."
+    },
+    {
+      "nome": "deputado_nome",
+      "tipo": "string",
+      "descricao": "Nome parlamentar."
+    },
+    {
+      "nome": "partido",
+      "tipo": "string",
+      "descricao": "Sigla do partido informada no lançamento."
+    },
+    {
+      "nome": "uf",
+      "tipo": "string",
+      "descricao": "UF informada no lançamento."
+    },
+    {
+      "nome": "categoria",
+      "tipo": "string",
+      "descricao": "Categoria da despesa, como a Câmara a nomeia."
+    },
+    {
+      "nome": "fornecedor_documento",
+      "tipo": "string",
+      "descricao": "CNPJ (14 dígitos) ou CPF mascarado do fornecedor."
+    },
+    {
+      "nome": "fornecedor_nome",
+      "tipo": "string",
+      "descricao": "Nome do fornecedor."
+    },
+    {
+      "nome": "num_documento",
+      "tipo": "string",
+      "descricao": "Número do documento fiscal."
+    },
+    {
+      "nome": "parcela",
+      "tipo": "integer",
+      "descricao": "Número da parcela (0 quando não parcelado)."
+    },
+    {
+      "nome": "valor_documento_reais",
+      "tipo": "number",
+      "descricao": "Valor do documento, em reais."
+    },
+    {
+      "nome": "valor_glosa_reais",
+      "tipo": "number",
+      "descricao": "Valor glosado (não reembolsado), em reais."
+    },
+    {
+      "nome": "valor_liquido_reais",
+      "tipo": "number",
+      "descricao": "Valor do documento menos a glosa, em reais."
+    },
+    {
+      "nome": "url_documento",
+      "tipo": "string",
+      "descricao": "Endereço do documento na Câmara, quando publicado."
+    }
+  ]
+}
