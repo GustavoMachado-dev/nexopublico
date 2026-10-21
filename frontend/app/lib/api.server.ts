@@ -175,6 +175,22 @@ function segundos(valor: string | null, padrao: number): number {
 }
 
 /**
+ * GET autenticado num endpoint /interno da API (credencial NEXO_INTERNO_*), como o índice do sitemap. Sem
+ * credencial configurada, falha: quem chama responde 404.
+ */
+export async function obterInterno<T>(caminho: string, parametros?: Parametros): Promise<T> {
+  if (!config.interno) throw new Error("NEXO_INTERNO_SENHA ausente");
+  const { usuario, senha } = config.interno;
+  const query = montarQuery(parametros);
+  return ler<T>(
+    fetch(`${BASE}${caminho}${query ? `?${query}` : ""}`, {
+      headers: { Accept: "application/json", Authorization: `Basic ${Buffer.from(`${usuario}:${senha}`).toString("base64")}` },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    }),
+  );
+}
+
+/**
  * POST autenticado num endpoint /interno da API (credencial NEXO_INTERNO_*). Curto e sem tratamento de erro:
  * quem chama decide se espera. Sem credencial configurada, não envia nada.
  */

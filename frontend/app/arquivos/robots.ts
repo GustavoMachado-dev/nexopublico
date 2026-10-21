@@ -1,3 +1,5 @@
+import { config } from "~/lib/config.server";
+
 /*
  * /robots.txt. Era um arquivo estático em public/; é uma rota porque a linha do sitemap leva o endereço
  * absoluto do site (NEXO_SITE_URL), que só o servidor conhece.
@@ -27,7 +29,8 @@ Crawl-delay: 5
 `;
 
 export function loader() {
-  return new Response(POLITICA, {
+  const sitemap = config.siteUrl ? `\nSitemap: ${config.siteUrl}/sitemap.xml\n` : "";
+  return new Response(POLITICA + sitemap, {
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=86400" },
   });
 }
