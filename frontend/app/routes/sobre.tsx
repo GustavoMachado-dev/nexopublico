@@ -4,7 +4,7 @@ import type { Route } from "./+types/sobre";
 import type { loader as rootLoader } from "~/root";
 import { IconeExterno, IconeGithub } from "~/components/icones";
 import { CartaoFonte } from "~/components/fonte";
-import { QuadroVisitas } from "~/components/visitas";
+import { QuadroOrigens, QuadroVisitas } from "~/components/visitas";
 import { Secao, TituloPagina } from "~/components/ui";
 import { situacaoDados, situacaoFonte, visitas } from "~/server/referencias.server";
 import { instante, numero } from "~/lib/formato";
@@ -160,6 +160,16 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
         <Secao id="visitas" titulo="Visitas ao site" descricao="Contadas no servidor, sem cookies e sem guardar IP.">
           {contagem ? <QuadroVisitas visitas={contagem} /> : <p className="suave text-sm">A contagem de visitas está indisponível agora.</p>}
         </Secao>
+
+        {contagem?.origens && (
+          <Secao
+            id="origens"
+            titulo="De onde vêm as visitas"
+            descricao="Sites de origem das visitas e pedidos de arquivos (prévias, sitemaps, feeds, downloads) nos últimos 30 dias."
+          >
+            <QuadroOrigens origens={contagem.origens} />
+          </Secao>
+        )}
 
         <Secao
           titulo="Fontes e atualização dos dados"

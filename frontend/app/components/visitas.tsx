@@ -1,13 +1,13 @@
 import { Link } from "react-router";
 import { data, numero } from "~/lib/formato";
-import type { PeriodoVisitas, Visitas } from "~/types/referencias";
+import type { OrigensVisitas, PeriodoVisitas, Visitas } from "~/types/referencias";
 
 /*
  * Contador de visitas. As unidades são definidas onde aparecem: "visita" é um navegador distinto num dia, e num
  * período maior é a soma dos dias (não o número de pessoas distintas, que o método não mede).
  */
 
-const PERIODOS: { chave: keyof Omit<Visitas, "desde">; rotulo: string }[] = [
+const PERIODOS: { chave: keyof Omit<Visitas, "desde" | "origens">; rotulo: string }[] = [
   { chave: "hoje", rotulo: "Hoje" },
   { chave: "semana", rotulo: "Semana corrente" },
   { chave: "mes", rotulo: "Mês corrente" },
@@ -101,6 +101,148 @@ export function QuadroVisitas({ visitas }: { visitas: Visitas }) {
               reabertas do cache do navegador não chegam ao servidor.
             </li>
             {visitas.desde && <li>Contagem iniciada em {data(visitas.desde)}.</li>}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const ROTULOS_ARQUIVO: Record<string, string> = {
+  imagem: "Imagem de prévia",
+  sitemap: "Sitemap",
+  feed: "Feed",
+  download: "Download da base",
+};
+
+const ROTULOS_DETALHE: Record<string, string> = {
+  whatsapp: "WhatsApp",
+  telegram: "Telegram",
+  discord: "Discord",
+  slack: "Slack",
+  linkedin: "LinkedIn",
+  x: "X (Twitter)",
+  bluesky: "Bluesky",
+  facebook: "Facebook",
+  google: "Google",
+  bing: "Bing",
+  outra: "Outra",
+  votacoes: "Votações do Plenário",
+  deputado: "Deputados",
+  tema: "Temas de proposições",
+};
+
+function nomeOrigem(origem: string, minimo: number) {
+  if (origem === "") return "Direta ou desconhecida";
+  if (origem === "*") return `Outras (menos de ${minimo} visitas cada)`;
+  return origem;
+}
+
+/** Origem das visitas e acessos a arquivos dos últimos 30 dias, com definições e limitações (página Sobre). */
+export function QuadroOrigens({ origens: o }: { origens: OrigensVisitas }) {
+  // Uma linha por origem, com as visitas em páginas do site e em gráficos incorporados.
+  const porOrigem = new Map<string, { pagina: number; incorporado: number }>();
+  for (const v of o.visitas) {
+    const linha = porOrigem.get(v.origem) ?? { pagina: 0, incorporado: 0 };
+    linha[v.tipo] += v.visitas;
+    porOrigem.set(v.origem, linha);
+  }
+  const linhas = [...porOrigem.entries()].sort((a, b) => b[1].pagina + b[1].incorporado - (a[1].pagina + a[1].incorporado));
+  const periodo = `${data(o.inicio)} a ${data(o.fim)}`;
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <table className="w-full text-sm">
+          <caption className="mb-2 text-left font-semibold">Origem das visitas, {periodo}</caption>
+          <thead>
+            <tr className="suave border-b border-slate-200 text-left dark:border-slate-800">
+              <th scope="col" className="py-2 font-medium">Origem</th>
+              <th scope="col" className="py-2 text-right font-medium">Visitas ao site</th>
+              <th scope="col" className="py-2 text-right font-medium">Gráficos incorporados</th>
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.length === 0 && (
+              <tr>
+                <td colSpan={3} className="suave py-2">Nenhuma visita no período.</td>
+              </tr>
+            )}
+            {linhas.map(([origem, n]) => (
+              <tr key={origem} className="border-b border-slate-100 last:border-0 dark:border-slate-800/70">
+                <th scope="row" className="py-2 text-left font-medium break-all">{nomeOrigem(origem, o.minimoPorOrigem)}</th>
+                <td className="py-2 text-right tabular-nums">{numero(n.pagina)}</td>
+                <td className="py-2 text-right tabular-nums">{numero(n.incorporado)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <table className="w-full text-sm">
+          <caption className="mb-2 text-left font-semibold">Arquivos que não são páginas, {periodo}</caption>
+          <thead>
+            <tr className="suave border-b border-slate-200 text-left dark:border-slate-800">
+              <th scope="col" className="py-2 font-medium">Arquivo</th>
+              <th scope="col" className="py-2 font-medium">Plataforma, feed ou conjunto</th>
+              <th scope="col" className="py-2 text-right font-medium">Requisições</th>
+            </tr>
+          </thead>
+          <tbody>
+            {o.arquivos.length === 0 && (
+              <tr>
+                <td colSpan={3} className="suave py-2">Nenhuma requisição no período.</td>
+              </tr>
+            )}
+            {o.arquivos.map((a) => (
+              <tr key={`${a.tipo}-${a.detalhe}`} className="border-b border-slate-100 last:border-0 dark:border-slate-800/70">
+                <th scope="row" className="py-2 text-left font-medium">{ROTULOS_ARQUIVO[a.tipo] ?? a.tipo}</th>
+                <td className="py-2">{ROTULOS_DETALHE[a.detalhe] ?? a.detalhe}</td>
+                <td className="py-2 text-right tabular-nums">{numero(a.requisicoes)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="grid gap-4 text-sm leading-relaxed md:grid-cols-2">
+        <div>
+          <h3 className="font-semibold">Definições</h3>
+          <dl className="suave mt-1 space-y-1">
+            <div>
+              <dt className="inline font-medium text-slate-800 dark:text-slate-200">Origem: </dt>
+              <dd className="inline">
+                o site indicado pelo cabeçalho Referer na primeira página do dia de cada visita, sem “www.”. Cada visita tem uma origem só.
+              </dd>
+            </div>
+            <div>
+              <dt className="inline font-medium text-slate-800 dark:text-slate-200">Gráficos incorporados: </dt>
+              <dd className="inline">visitas cuja primeira página do dia foi um gráfico exibido dentro de outro site; a origem é esse site.</dd>
+            </div>
+            <div>
+              <dt className="inline font-medium text-slate-800 dark:text-slate-200">Requisição: </dt>
+              <dd className="inline">
+                cada pedido de um arquivo. Imagens de prévia e sitemaps são pedidos por robôs das plataformas e buscadores, identificados pelo
+                User-Agent; não são pessoas.
+              </dd>
+            </div>
+          </dl>
+        </div>
+        <div>
+          <h3 className="font-semibold">Limitações</h3>
+          <ul className="suave mt-1 list-disc space-y-1 pl-5">
+            <li>
+              O Referer falta com frequência: aplicativos de mensagem e de e-mail não o enviam, e navegadores e extensões podem suprimi-lo.
+              “Direta ou desconhecida” inclui esses casos e não significa que o endereço foi digitado.
+            </li>
+            <li>O Referer é enviado pelo navegador e pode ser falsificado.</li>
+            <li>
+              Origens com menos de {o.minimoPorOrigem} visitas no período aparecem somadas em “outras”, para não expor endereços de pouca
+              circulação, como a rede interna de uma empresa.
+            </li>
+            <li>
+              Uma plataforma pode buscar a imagem de prévia uma vez e reutilizá-la para todos que veem o link: o número de prévias não é o
+              número de pessoas que viram o link.
+            </li>
           </ul>
         </div>
       </div>
