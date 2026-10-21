@@ -2,23 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigation } from "react-router";
 import { instante } from "~/lib/formato";
 import { BuscaGlobal } from "./busca-global";
-import {
-  IconeAgenda,
-  IconeAnalises,
-  IconeDeputados,
-  IconeExterno,
-  IconeFechar,
-  IconeGastos,
-  IconeGithub,
-  IconeInfo,
-  IconeLogo,
-  IconeLua,
-  IconeMenu,
-  IconePartidos,
-  IconeProposicoes,
-  IconeSol,
-  IconeVotacoes,
-} from "./icones";
+import { IconeAgenda, IconeAnalises, IconeCamadas, IconeDeputados, IconeExterno, IconeFechar, IconeGastos, IconeGithub, IconeInfo, IconeLogo, IconeLua, IconeMenu, IconePartidos, IconeProposicoes, IconeSol, IconeVotacoes } from "./icones";
 import { IndicadorFonte } from "./fonte";
 import { ResumoVisitas } from "./visitas";
 import type { SituacaoFonte, Visitas } from "~/types/referencias";
@@ -29,6 +13,7 @@ const SECOES = [
   { href: "/votacoes", titulo: "Votações", Icone: IconeVotacoes },
   { href: "/proposicoes", titulo: "Proposições", Icone: IconeProposicoes },
   { href: "/partidos", titulo: "Partidos", Icone: IconePartidos },
+  { href: "/frentes", titulo: "Frentes", Icone: IconeCamadas },
   { href: "/agenda", titulo: "Agenda", Icone: IconeAgenda },
   { href: "/analises", titulo: "Análises", Icone: IconeAnalises },
   { href: "/sobre", titulo: "Sobre o projeto", Icone: IconeInfo },
