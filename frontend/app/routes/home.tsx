@@ -12,6 +12,7 @@ import { anoMaisRecente } from "~/server/referencias.server";
 import { listarVotacoes } from "~/server/votacoes.server";
 import { data, dataHora, moedaCompacta, moedaInteira, numero } from "~/lib/formato";
 import { useReferencias } from "~/lib/use-referencias";
+import { MetaPagina } from "~/components/compartilhamento";
 
 export async function loader({ request }: Route.LoaderArgs) {
   // O que não depende do ano sai antes de esperar por ele. As listas da parte de baixo chegam depois
@@ -49,10 +50,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>NexoPúblico — dados abertos da Câmara dos Deputados</title>
-      <meta
-        name="description"
-        content="Despesas da cota parlamentar, votações, proposições e tramitações da Câmara dos Deputados, com a regra de cálculo e a fonte de cada métrica."
+      <MetaPagina
+        titulo="NexoPúblico — dados abertos da Câmara dos Deputados"
+        semSufixo
+        descricao="Despesas da cota parlamentar, votações, proposições e tramitações da Câmara dos Deputados, com a regra de cálculo e a fonte de cada métrica."
       />
 
       <section className="mx-auto max-w-3xl pt-4 pb-10 text-center sm:pt-10">

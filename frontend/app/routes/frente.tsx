@@ -7,6 +7,7 @@ import { buscarFrente } from "~/server/frentes.server";
 import { comCache } from "~/lib/cache-cliente";
 import { data, nomeDeputado, numero, partidoUf } from "~/lib/formato";
 import { idDaRota, linkExterno } from "~/lib/url";
+import { MetaPagina } from "~/components/compartilhamento";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -25,7 +26,7 @@ export default function FrentePagina({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>{`${f.titulo} — NexoPúblico`}</title>
+      <MetaPagina titulo={f.titulo} />
       <TituloPagina
         sobretitulo={`Frente parlamentar · ${f.legislatura}ª legislatura`}
         titulo={f.titulo}

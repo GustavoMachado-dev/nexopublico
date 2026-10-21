@@ -10,6 +10,7 @@ import { limitarPaginas, recusarSeLimitado } from "./lib/limite.server";
 import { faltamReferencias } from "./lib/use-referencias";
 import type { Referencias } from "./types/referencias";
 import { AvisoFonte } from "./components/fonte";
+import { MetaPagina } from "./components/compartilhamento";
 import { referencias, situacaoDados, situacaoFonte, visitas } from "./server/referencias.server";
 
 export const links: Route.LinksFunction = () => [
@@ -55,6 +56,7 @@ export async function loader() {
     visitas: contagem.status === "fulfilled" ? contagem.value : null,
     repositorio: config.repositorio,
     apiPublica: config.apiPublica,
+    siteUrl: config.siteUrl,
   };
 }
 
@@ -102,7 +104,7 @@ export default function App() {
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   return (
     <>
-      <title>Erro — NexoPúblico</title>
+      <MetaPagina titulo="Erro" indexar={false} />
       <ErroRota error={error} />
     </>
   );

@@ -13,6 +13,7 @@ import type { Evento } from "~/types/orgaos";
 import { useLinkComParametros } from "~/lib/use-parametros";
 import { useReferencias } from "~/lib/use-referencias";
 import { linkExterno } from "~/lib/url";
+import { MetaPagina } from "~/components/compartilhamento";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const busca = new URL(request.url).searchParams;
@@ -57,7 +58,7 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>Agenda da Câmara — NexoPúblico</title>
+      <MetaPagina titulo="Agenda da Câmara" />
       <TituloPagina
         titulo="Agenda"
         descricao="Sessões, reuniões de comissão e audiências públicas, semana a semana."

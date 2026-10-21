@@ -12,6 +12,7 @@ import { moedaCompacta, numero } from "~/lib/formato";
 import type { DeputadoListagem } from "~/types/deputados";
 import { selecionar } from "~/lib/url";
 import { useReferencias } from "~/lib/use-referencias";
+import { MetaPagina } from "~/components/compartilhamento";
 
 const PARAMETROS = ["legislatura", "nome", "partido", "uf", "sexo", "emExercicio", "ordenarPor", "ordem", "pagina"] as const;
 
@@ -120,7 +121,7 @@ export default function Deputados({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>Deputados — NexoPúblico</title>
+      <MetaPagina titulo="Deputados" />
       <TituloPagina
         titulo="Deputados"
         descricao="Gasto da cota, presença, fidelidade ao partido e alinhamento com o governo de cada deputado na legislatura."

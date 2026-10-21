@@ -10,6 +10,7 @@ import { categoria, cnpjCpf, moeda, numero } from "~/lib/formato";
 import type { Fornecedor } from "~/types/gastos";
 import { inteiro } from "~/lib/url";
 import { useReferencias } from "~/lib/use-referencias";
+import { MetaPagina } from "~/components/compartilhamento";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const busca = new URL(request.url).searchParams;
@@ -58,7 +59,7 @@ export default function Fornecedores({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>{`Fornecedores da cota em ${ano} — NexoPúblico`}</title>
+      <MetaPagina titulo={`Fornecedores da cota em ${ano}`} />
       <TituloPagina
         titulo="Fornecedores da cota parlamentar"
         descricao="Empresas e pessoas que receberam pagamentos da cota, do maior para o menor valor no ano."

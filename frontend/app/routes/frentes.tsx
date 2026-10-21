@@ -8,6 +8,7 @@ import { comCache } from "~/lib/cache-cliente";
 import { numero } from "~/lib/formato";
 import { useReferencias } from "~/lib/use-referencias";
 import type { Frente } from "~/types/frentes";
+import { MetaPagina } from "~/components/compartilhamento";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const busca = new URL(request.url).searchParams;
@@ -47,7 +48,7 @@ export default function Frentes({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>Frentes parlamentares — NexoPúblico</title>
+      <MetaPagina titulo="Frentes parlamentares" />
       <TituloPagina
         titulo="Frentes parlamentares"
         descricao="Grupos de deputados (e senadores) organizados em torno de um tema ou setor. Cada deputado pode participar de várias frentes."

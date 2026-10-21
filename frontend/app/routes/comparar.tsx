@@ -13,6 +13,7 @@ import type { ChaveMetrica } from "~/lib/metricas";
 import { useLinkComParametros } from "~/lib/use-parametros";
 import type { GastosComparados, Perfil } from "~/types/deputados";
 import { inteiro } from "~/lib/url";
+import { MetaPagina } from "~/components/compartilhamento";
 
 const MAXIMO = 4;
 /** Cores das séries (uma por deputado, nunca de partido). */
@@ -93,7 +94,7 @@ export default function Comparar({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>Comparar deputados — NexoPúblico</title>
+      <MetaPagina titulo="Comparar deputados" />
       <TituloPagina
         titulo="Comparar deputados"
         descricao="Escolha de 2 a 4 deputados para ver métricas lado a lado, gastos por categoria e quanto votaram igual."

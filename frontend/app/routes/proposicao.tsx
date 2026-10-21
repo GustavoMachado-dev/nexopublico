@@ -8,6 +8,7 @@ import { buscarProposicao } from "~/server/proposicoes.server";
 import { data, dataHora, numero } from "~/lib/formato";
 import type { ProposicaoDetalhe } from "~/types/proposicoes";
 import { idDaRota, linkExterno } from "~/lib/url";
+import { MetaPagina } from "~/components/compartilhamento";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -22,7 +23,7 @@ export default function ProposicaoPagina({ loaderData }: Route.ComponentProps) {
   if (resultado.carregando) {
     return (
       <>
-        <title>Buscando na Câmara — NexoPúblico</title>
+        <MetaPagina titulo="Buscando na Câmara" indexar={false} />
         <AguardandoCamara key={tentativa} segundos={resultado.tentarEmSegundos} mensagem={resultado.mensagem} />
       </>
     );
@@ -39,8 +40,7 @@ function Detalhe({ p }: { p: ProposicaoDetalhe }) {
 
   return (
     <>
-      <title>{`${p.titulo} — NexoPúblico`}</title>
-      {p.ementa && <meta name="description" content={p.ementa} />}
+      <MetaPagina titulo={p.titulo} descricao={p.ementa} />
       <TituloPagina
         sobretitulo={p.tipo ?? p.siglaTipo}
         titulo={p.titulo}

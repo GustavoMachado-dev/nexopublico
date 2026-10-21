@@ -10,6 +10,7 @@ import { situacaoDados, situacaoFonte, visitas } from "~/server/referencias.serv
 import { instante, numero } from "~/lib/formato";
 import { DEFINICOES, RESSALVAS_GERAIS } from "~/lib/metricas";
 import { nomeRecurso } from "~/lib/recursos";
+import { MetaPagina } from "~/components/compartilhamento";
 
 export async function loader({ request }: Route.LoaderArgs) {
   // A página continua útil sem a situação dos dados ou da fonte.
@@ -98,7 +99,7 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>Sobre o projeto — NexoPúblico</title>
+      <MetaPagina titulo="Sobre o projeto" />
       <TituloPagina
         sobretitulo="Projeto independente"
         titulo="Sobre o projeto"

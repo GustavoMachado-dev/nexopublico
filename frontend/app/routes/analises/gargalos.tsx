@@ -9,6 +9,7 @@ import { anoMaisRecente, anosDisponiveis } from "~/server/referencias.server";
 import { comCache } from "~/lib/cache-cliente";
 import { numero } from "~/lib/formato";
 import { inteiro } from "~/lib/url";
+import { MetaPagina } from "~/components/compartilhamento";
 
 const TIPOS = [
   { valor: "PL", texto: "PL" },
@@ -42,7 +43,7 @@ export default function Gargalos({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>Gargalos da tramitação — NexoPúblico</title>
+      <MetaPagina titulo="Gargalos da tramitação" />
       <Secao
         titulo={`Onde as proposições ficam paradas (${ano})`}
         descricao={

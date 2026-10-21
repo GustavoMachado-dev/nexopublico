@@ -7,6 +7,7 @@ import { comCache } from "~/lib/cache-cliente";
 import { GRUPOS_BUSCA } from "~/lib/busca";
 import { buscarGlobal } from "~/server/referencias.server";
 import { inteiro } from "~/lib/url";
+import { MetaPagina } from "~/components/compartilhamento";
 
 /** Página de resultados e, via fetcher, as sugestões da busca global. */
 export async function loader({ request }: Route.LoaderArgs) {
@@ -25,7 +26,7 @@ export default function PaginaBusca({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <title>{q ? `“${q}” — Busca — NexoPúblico` : "Busca — NexoPúblico"}</title>
+      <MetaPagina titulo={q ? `“${q}” — Busca` : "Busca"} indexar={false} />
       <TituloPagina
         titulo={q ? `Resultados para “${q}”` : "Busca"}
         descricao="Deputados, proposições (também pela identificação, ex.: PL 1234/2024), partidos, órgãos, frentes e fornecedores. A busca tolera acentos e pequenos erros de digitação."

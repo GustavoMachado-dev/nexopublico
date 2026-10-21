@@ -105,7 +105,12 @@ export function ErroRota({ error }: { error: unknown }) {
 
 /** ErrorBoundary padrão de todas as rotas (reexportado por `~/lib/rota`). */
 export function ErrorBoundary({ error }: { error: unknown }) {
-  return <ErroRota error={error} />;
+  return (
+    <>
+      <meta name="robots" content="noindex" />
+      <ErroRota error={error} />
+    </>
+  );
 }
 
 /** 202 da API: o item foi pedido à Câmara. Recarrega sozinho depois do Retry-After. */

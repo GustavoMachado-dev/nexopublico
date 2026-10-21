@@ -1,5 +1,11 @@
 /** Configuração do frontend por variáveis de ambiente (lida só no servidor). */
 export const config = {
+  /**
+   * Endereço público do site (ex.: https://nexopub.gfmachado.dev.br), para os links absolutos: canônico,
+   * prévias de compartilhamento, sitemap, feeds e citações. Nunca é deduzido do cabeçalho Host, que vem do
+   * cliente. Sem ele, essas partes ficam de fora.
+   */
+  siteUrl: (process.env.NEXO_SITE_URL ?? "").replace(/\/$/, "") || null,
   /** Endereço público da API, para os links do Swagger e do OpenAPI. */
   apiPublica: (process.env.NEXO_API_PUBLICA_URL ?? process.env.NEXO_API_URL ?? "http://localhost:8080").replace(/\/$/, ""),
   /** Repositório do projeto (o link some se não estiver definido). */
@@ -14,6 +20,10 @@ export const config = {
    */
   cabecalhoIp: process.env.NEXO_CABECALHO_IP || null,
 };
+
+if (process.env.NODE_ENV === "production" && !config.siteUrl) {
+  console.warn("[config] NEXO_SITE_URL ausente: as páginas saem sem endereço canônico, prévia de compartilhamento e sitemap.");
+}
 
 if (process.env.NODE_ENV === "production" && config.interno && !config.cabecalhoIp) {
   console.warn(
