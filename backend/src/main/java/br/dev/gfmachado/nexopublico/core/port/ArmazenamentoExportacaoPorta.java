@@ -20,6 +20,9 @@ public interface ArmazenamentoExportacaoPorta {
     /** Caminho de um arquivo publicado. */
     Path caminho(String arquivo);
 
+    /** Se o arquivo publicado está no disco (o registro pode sobreviver a um volume perdido ou limpo). */
+    boolean existe(String arquivo);
+
     /** Apaga as versões anteriores do conjunto e ano, mantendo {@code atual}. */
     void apagarAnteriores(ConjuntoExportacao conjunto, int ano, String atual);
 

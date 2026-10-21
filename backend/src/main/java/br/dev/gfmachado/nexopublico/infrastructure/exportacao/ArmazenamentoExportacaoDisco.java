@@ -80,6 +80,11 @@ public class ArmazenamentoExportacaoDisco implements ArmazenamentoExportacaoPort
     }
 
     @Override
+    public boolean existe(String arquivo) {
+        return NOME.matcher(arquivo).matches() && Files.isRegularFile(diretorio.resolve(arquivo));
+    }
+
+    @Override
     public void apagarAnteriores(ConjuntoExportacao conjunto, int ano, String atual) {
         String prefixo = conjunto.codigo() + "-" + ano + "-";
         try (Stream<Path> arquivos = Files.list(diretorio)) {

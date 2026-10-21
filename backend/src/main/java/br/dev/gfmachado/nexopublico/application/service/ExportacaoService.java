@@ -4,6 +4,7 @@ import br.dev.gfmachado.nexopublico.application.dto.BaseDadosResultadoDTO;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.exportacao.AbrirExportacaoUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.exportacao.GerarExportacoesUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.exportacao.ListarExportacoesUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.exportacao.RepararExportacoesUsecase;
 import br.dev.gfmachado.nexopublico.core.model.ConjuntoExportacao;
 import br.dev.gfmachado.nexopublico.core.model.Exportacao;
 import org.springframework.stereotype.Service;
@@ -22,11 +23,19 @@ public class ExportacaoService {
     private final GerarExportacoesUsecase gerar;
     private final ListarExportacoesUsecase listar;
     private final AbrirExportacaoUsecase abrir;
+    private final RepararExportacoesUsecase reparar;
 
-    public ExportacaoService(GerarExportacoesUsecase gerar, ListarExportacoesUsecase listar, AbrirExportacaoUsecase abrir) {
+    public ExportacaoService(GerarExportacoesUsecase gerar, ListarExportacoesUsecase listar, AbrirExportacaoUsecase abrir,
+                             RepararExportacoesUsecase reparar) {
         this.gerar = gerar;
         this.listar = listar;
         this.abrir = abrir;
+        this.reparar = reparar;
+    }
+
+    /** Gera de novo os arquivos registrados que faltam no disco. Chamado por SincronizacaoService, na trava das cargas. */
+    public List<Exportacao> reparar() {
+        return reparar.executar(null);
     }
 
     /** Sem transação própria: cada conjunto lê numa transação somente leitura e registra noutra (ver adapters). */
