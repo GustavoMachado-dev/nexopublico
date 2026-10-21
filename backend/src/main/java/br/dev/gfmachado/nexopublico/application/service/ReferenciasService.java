@@ -4,6 +4,10 @@ import br.dev.gfmachado.nexopublico.application.usecases.cases.referencias.Busca
 import br.dev.gfmachado.nexopublico.application.usecases.cases.referencias.BuscarReferenciasUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.referencias.BuscarSituacaoDadosUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.referencias.ListarCargasUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.referencias.ListarIndiceUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.referencias.ResumirIndiceUsecase;
+import br.dev.gfmachado.nexopublico.core.model.TipoIndice;
+import br.dev.gfmachado.nexopublico.core.model.consulta.IndiceConsulta;
 import br.dev.gfmachado.nexopublico.core.model.consulta.ReferenciasConsulta;
 import br.dev.gfmachado.nexopublico.core.port.consulta.ConsultaReferenciasPorta;
 import org.springframework.cache.annotation.Cacheable;
@@ -20,15 +24,20 @@ public class ReferenciasService {
     private final BuscaGlobalUsecase busca;
     private final BuscarSituacaoDadosUsecase situacao;
     private final ListarCargasUsecase cargas;
+    private final ResumirIndiceUsecase resumoIndice;
+    private final ListarIndiceUsecase indice;
     private final ConsultaReferenciasPorta porta;
 
     public ReferenciasService(BuscarReferenciasUsecase referencias, BuscaGlobalUsecase busca,
                               BuscarSituacaoDadosUsecase situacao, ListarCargasUsecase cargas,
+                              ResumirIndiceUsecase resumoIndice, ListarIndiceUsecase indice,
                               ConsultaReferenciasPorta porta) {
         this.referencias = referencias;
         this.busca = busca;
         this.situacao = situacao;
         this.cargas = cargas;
+        this.resumoIndice = resumoIndice;
+        this.indice = indice;
         this.porta = porta;
     }
 
@@ -50,6 +59,18 @@ public class ReferenciasService {
     @Cacheable("situacao-dados")
     public ReferenciasConsulta.SituacaoDados situacaoDados() {
         return situacao.executar(null);
+    }
+
+    /** Total e atualização de cada tipo do índice do sitemap. */
+    @Cacheable("indice")
+    public List<IndiceConsulta.Tipo> indice() {
+        return resumoIndice.executar(null);
+    }
+
+    /** Uma página do índice do sitemap ({@link ListarIndiceUsecase#ITENS} itens). */
+    @Cacheable("indice-pagina")
+    public List<IndiceConsulta.Item> indice(TipoIndice tipo, int pagina) {
+        return indice.executar(new ListarIndiceUsecase.Pedido(tipo, pagina));
     }
 
     public List<ReferenciasConsulta.Carga> cargas(int limite) {

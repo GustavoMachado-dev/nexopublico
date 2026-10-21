@@ -16,8 +16,8 @@ import org.springframework.security.web.SecurityFilterChain;
 
 /**
  * /api/** é público e só leitura (GET), assim como a documentação OpenAPI. /admin/** exige HTTP Basic com o
- * usuário de AdminProperties; /interno/** (chamadas do servidor do site, como o registro de visitas), o de
- * InternoProperties.
+ * usuário de AdminProperties; /interno/** (chamadas do servidor do site: registro de visitas e acessos, índice
+ * do sitemap), o de InternoProperties.
  * Sem sessão nem cookies, por isso sem CSRF.
  */
 @Configuration
@@ -32,6 +32,7 @@ public class SegurancaConfig {
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/actuator/health", "/error").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/interno/**").hasRole("INTERNO")
                         .requestMatchers(HttpMethod.POST, "/interno/**").hasRole("INTERNO")
                         .anyRequest().denyAll())
                 // Cache-Control é decidido por CacheHttpFilter, por rota e por status.
