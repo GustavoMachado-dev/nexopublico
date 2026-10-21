@@ -6,7 +6,7 @@ que permite saber se isso acontece. Ele segue [`arquitetura.md`](arquitetura.md)
 de endpoint valem aqui sem exceção. Onde esta especificação precisa de uma convenção nova, ela é declarada
 na seção 2 e entra no `arquitetura.md` junto com o código.
 
-Estado: aprovado em 21/10/2026, com as decisões da seção 11. Implementação em andamento, na ordem da seção 10.
+Estado: aprovado em 21/10/2026, com as decisões da seção 11. Implementado em 21/10/2026; resultado, medições e desvios na seção 13.
 
 ---
 
@@ -799,3 +799,43 @@ Tomadas em 21/10/2026.
 | Referer falsificado infla uma origem | Medida de F0 distorcida | Origem só na primeira página do dia de cada navegador; teto de 500 origens; limiar de publicação |
 | Dados corrigidos pela Câmara após uma citação | Citação aponta para valor que mudou | Hash do arquivo na citação e aviso explícito (5.1) |
 | Volume das exportações cresce a cada ano | Disco | Uma versão por conjunto e ano; tamanho medido em D1 e registrado no `README` |
+
+---
+
+## 13. Estado da implementação
+
+Implementado em 21/10/2026, nas fases A a E, com um commit por item. Medições na pilha local (notebook, Postgres
+e backend em Docker, base de 2025 carregada), sem o Cloudflare.
+
+| Id | Resultado | Medição |
+|---|---|---|
+| F0 | Origens e acessos em `/sobre` ("De onde vêm as visitas"). | Teto de 500 origens e limiar de 5 visitas cobertos por testes de integração. |
+| F1 | Imagens para deputado, votação, proposição, partido, frente, órgão, fornecedor com CNPJ e 13 seções. | Renderização sem cache: mediana 0,16 s, p95 0,18 s (30 deputados); PNG de cerca de 124 KB. |
+| F2 | "Como citar" em 19 páginas (detalhes, abas do deputado, análises, gastos, partidos, comparação, `/dados`). | — |
+| F3 | Índice interno, `sitemap.xml` e sitemaps por tipo. | 144.569 URLs em 21 arquivos; até 0,55 s por chamada do índice. |
+| F4 | Seis conjuntos em `/dados` e `/api/dados`. | Um ano gerado em 3,3 s, 11 MB nos seis arquivos. |
+| F5 | Três gráficos incorporáveis e o CSP do Caddy por caminho. | Conferido em página hospedeira (Chrome sem interface) e no Caddy 2.11. |
+| F6 | Três feeds Atom com descoberta nas páginas. | XML bem formado; 304 com ETag. |
+
+**Desvios em relação ao texto acima:**
+- F0: `OrigemVisita.de(referer)` não recebe o host do site; o servidor do site só envia o Referer externo. O tipo
+  'incorporado' é decidido pelo caminho `/incorporar/*`, porque o middleware não conhece o `handle` da rota.
+- F1: `satori` fixado na 0.33.5 (22/09/2026), anterior à sequência de 58 versões publicadas em outubro de 2026;
+  `fflate` forçado para 0.7.5 (corrige GHSA-px8p-9vwx-vf98; o `satori` só usa `inflateSync`). Fontes de
+  `@fontsource/inter` (WOFF) em vez de TTF no repositório. Votação simbólica sai sem placar.
+- F2: listagens de busca (votações, proposições, órgãos, agenda, frentes, deputados) ficam sem "Como citar": o
+  período padrão delas é aplicado pela API e não volta na resposta, então o link permanente não poderia fixá-lo.
+- F3: `obterComCache` ganhou teto de 1000 entradas, porque imagens, feeds e gráficos incorporados usam ids da URL
+  como chave.
+- F4: seis conjuntos, não cinco. A orientação do partido não vai em `votos`: a Câmara publica a orientação por
+  bancada, e partidos em bloco seguem a do bloco; o conjunto `orientacoes` traz as orientações como publicadas.
+  `despesas` não tem identificador de lançamento: o id interno muda a cada recarga do ano.
+- F5: o gráfico do deputado é "gastos por categoria no ano", porque a API não tem série mensal por deputado. Na
+  revisão, a descrição da série mensal em `/gastos` foi corrigida: é por mês de competência, não pela data do
+  documento fiscal.
+- F6: o feed de votações pede explicitamente o último ano (o padrão da listagem é 90 dias, o que deixaria o feed
+  vazio em recessos). Data e hora sem fuso da Câmara são tratadas como horário de Brasília.
+
+**Fora do código:** os passos de Cloudflare, buscadores e conferências externas estão em
+`implantacao/README.md`, seção 10.
+

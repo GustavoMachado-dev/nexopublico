@@ -85,7 +85,7 @@ O backend envia `no-store` em erros, 202 e 429, que portanto não ficam em cache
 **Cabeçalhos de segurança.** O Caddy envia em todas as respostas:
 - HSTS (`max-age=31536000`, sem `includeSubDomains` nem `preload`);
 - `nosniff`, `Referrer-Policy` e `Permissions-Policy`;
-- uma CSP que libera só as origens externas usadas (fontes do Google e fotos da Câmara) e proíbe frames, plugins, `<base>` e formulários para outros sites.
+- uma CSP que libera só as origens externas usadas (fontes do Google e fotos da Câmara) e proíbe frames, plugins, `<base>` e formulários para outros sites. A exceção é `/incorporar/*` (gráficos para outros sites), que pode ser exibido em iframe por qualquer site (`frame-ancestors *`) e não aceita formulários.
 
 A CSP mantém `'unsafe-inline'` em `script-src`, porque os scripts de hidratação do React Router mudam a cada página. Uma CSP estrita exigiria um nonce gerado pelo frontend. Se o Cloudflare também enviar HSTS, deixe só um dos dois ligado.
 
@@ -148,7 +148,10 @@ Em outro terminal, sem a senha na linha de comando (o curl pede a senha):
 curl -u admin -X POST 'http://localhost:8080/admin/cargas/cadastros?legislatura=57' -m 900
 curl -u admin -X POST  http://localhost:8080/admin/cargas/anos/2026 -m 900
 curl -u admin          http://localhost:8080/admin/cargas            # situação das cargas recentes
+curl -u admin -X POST  http://localhost:8080/admin/cargas/exportacoes/2025 -m 900   # base para download do ano
 ```
+
+As cargas regeneram sozinhas os arquivos da base para download (`/dados`) do ano que mudou. A chamada de `exportacoes` só é necessária para gerar anos carregados antes desta funcionalidade. Os arquivos ficam no volume `exportacao` (cerca de 11 MB por ano, medidos com 2025).
 
 **Primeira carga.**
 1. Cadastros das legislaturas desejadas: 57, 56, 55.
@@ -221,3 +224,31 @@ for i in $(seq 45); do curl -s -o /dev/null -w '%{http_code} ' -H "X-Real-IP: 10
 ```
 
 A partir da 41ª, a resposta deve ser 429. Isso mostra que o cabeçalho enviado pelo cliente é ignorado e que todas as requisições caíram no mesmo balde, o do IP real. Uma regra de limite no Cloudflare pode responder 429 antes disso.
+
+## 10. Circulação: depois de implantar
+
+Passos fora do código para as funcionalidades de circulação (`docs/spec-circulacao.md`). Nenhum deles é necessário para o site funcionar.
+
+**Cloudflare.**
+1. *Network → IPv6 Compatibility*: ligada. Visitantes com IPv6 chegam pelo próprio endereço, e cada um tem o próprio limite por bloco /64.
+2. *Network → Pseudo IPv4*: desligado ou em *Add header*. No modo *Overwrite headers*, o `CF-Connecting-IP` passa a trazer um IPv4 derivado no lugar do IPv6, e o limite deixa de agrupar o bloco /64.
+3. Cache: a regra de `/api/` (seção 3) já cobre os arquivos `/api/dados/*.csv.gz`, que têm `ETag` e `Cache-Control` público. Para imagens de prévia, sitemaps e feeds, que o site serve com `Cache-Control` público, crie uma segunda *Cache Rule* para os caminhos `/imagens/`, `/sitemap`, `/sitemaps/` e `/feeds/`, com *Eligible for cache* e o TTL do cabeçalho.
+
+**Buscadores.**
+1. Google Search Console: adicione a propriedade de domínio `nexopub.gfmachado.dev.br`, verifique com o registro TXT no DNS do Cloudflare e envie `https://nexopub.gfmachado.dev.br/sitemap.xml`.
+2. Bing Webmaster Tools: o mesmo, ou importe a propriedade do Search Console.
+3. As impressões e os cliques ficam nesses painéis. O site mede só o que chega a ele (seção "De onde vêm as visitas" em `/sobre`).
+
+**Conferências** (ferramentas externas, com o site no ar):
+
+| O que | Ferramenta | Esperado |
+|---|---|---|
+| Prévia de compartilhamento | Facebook Sharing Debugger, LinkedIn Post Inspector, colar um link no WhatsApp | Título, descrição e imagem 1200×630 de um deputado, uma votação e uma proposição |
+| Sitemap | Search Console, "Sitemaps" | Índice lido, sem erros; total de URLs igual ao de `/interno/indice` |
+| Dados estruturados | Google Rich Results Test em `/dados` | Seis `Dataset` reconhecidos |
+| Pacote de dados | `frictionless validate https://<domínio>/api/dados/despesas/datapackage.json` | Válido |
+| Feeds | https://validator.w3.org/feed/ em `/feeds/votacoes.xml` | Atom válido |
+| Incorporação | Uma página HTML qualquer com o código de "Incorporar este gráfico" | Gráfico exibido; a altura se ajusta |
+
+**Licença.** A base para download e as imagens declaram CC BY 4.0, com a Câmara dos Deputados como fonte. Antes de divulgar a base, confira os termos de uso dos Dados Abertos da Câmara (decisão D-2 da especificação).
+
