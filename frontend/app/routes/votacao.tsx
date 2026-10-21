@@ -3,16 +3,17 @@ import { Link } from "react-router";
 import type { Route } from "./+types/votacao";
 import { Selecao } from "~/components/controles";
 import { LinkDeputado } from "~/components/deputado";
-import { BarraEmpilhada, BarraIndice, COR_VOTO, corVoto, Legenda, MarcaVoto } from "~/components/graficos";
-import { ComoCalculamos, Ressalva, Secao, SeloResultado, TituloPagina } from "~/components/ui";
+import { BarraIndice, COR_VOTO, corVoto, Legenda, MarcaVoto } from "~/components/graficos";
+import { ComoCalculamos, Secao, SeloResultado, TituloPagina } from "~/components/ui";
 import { buscarVotacao } from "~/server/votacoes.server";
 import { comCache } from "~/lib/cache-cliente";
-import { data, dataHora, indice, nomeDeputado, numero } from "~/lib/formato";
+import { data, dataHora, indice, nomeDeputado } from "~/lib/formato";
 import type { VotoIndividual } from "~/types/votacoes";
 import { imagemPrevia, MetaPagina } from "~/components/compartilhamento";
 import { descricaoPrevia, previaVotacao } from "~/lib/compartilhamento";
 import { ComoCitar } from "~/components/citacao";
 import { FONTES } from "~/lib/citacao";
+import { PlacarVotacao, placarDaVotacao } from "~/components/votacao";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = (params.id ?? "").slice(0, 30);
@@ -26,13 +27,7 @@ const ORDEM_VOTOS = ["Sim", "Não", "Abstenção", "Obstrução"];
 export default function VotacaoPagina({ loaderData }: Route.ComponentProps) {
   const { votacao: v } = loaderData;
   const previa = previaVotacao(v);
-  const totais = v.partidos.reduce(
-    (t, p) => ({ sim: t.sim + p.sim, nao: t.nao + p.nao, abstencao: t.abstencao + p.abstencao, obstrucao: t.obstrucao + p.obstrucao }),
-    { sim: 0, nao: 0, abstencao: 0, obstrucao: 0 },
-  );
-  const placar = v.nominal
-    ? { sim: v.placar?.sim ?? totais.sim, nao: v.placar?.nao ?? totais.nao, abstencao: totais.abstencao, obstrucao: totais.obstrucao }
-    : null;
+  const placar = placarDaVotacao(v);
   const partidos = [...v.partidos].sort((a, b) => b.sim + b.nao + b.abstencao + b.obstrucao - (a.sim + a.nao + a.abstencao + a.obstrucao));
   const titulo = v.proposicao?.titulo ?? `Votação ${v.id}`;
 
@@ -50,35 +45,7 @@ export default function VotacaoPagina({ loaderData }: Route.ComponentProps) {
       <div className="space-y-6">
         {placar ? (
           <Secao titulo="Placar">
-            <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {(
-                [
-                  ["Sim", placar.sim],
-                  ["Não", placar.nao],
-                  ["Abstenção", placar.abstencao],
-                  ["Obstrução", placar.obstrucao],
-                ] as const
-              ).map(([rotulo, valor]) => (
-                <div key={rotulo} className="rounded-lg border border-slate-100 p-3 dark:border-slate-800">
-                  <div className="flex items-center gap-1.5 text-sm">
-                    <span className={`inline-block size-2.5 rounded-full ${COR_VOTO[rotulo]}`} aria-hidden="true" />
-                    {rotulo}
-                  </div>
-                  <div className="text-3xl font-semibold tabular-nums">{numero(valor)}</div>
-                </div>
-              ))}
-            </div>
-            <BarraEmpilhada
-              altura="h-4"
-              fatias={[
-                { chave: "sim", rotulo: "Sim", valor: placar.sim, cor: COR_VOTO["Sim"] },
-                { chave: "nao", rotulo: "Não", valor: placar.nao, cor: COR_VOTO["Não"] },
-                { chave: "abst", rotulo: "Abstenção", valor: placar.abstencao, cor: COR_VOTO["Abstenção"] },
-                { chave: "obst", rotulo: "Obstrução", valor: placar.obstrucao, cor: COR_VOTO["Obstrução"] },
-              ]}
-              formatar={numero}
-            />
-            <Ressalva className="mt-3">Ausentes não aparecem no placar. O Presidente da Câmara normalmente não vota.</Ressalva>
+            <PlacarVotacao placar={placar} />
           </Secao>
         ) : (
           <Secao>
