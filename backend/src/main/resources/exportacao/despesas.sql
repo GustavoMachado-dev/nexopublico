@@ -24,4 +24,4 @@ SELECT d.ano,
   LEFT JOIN core.tipo_despesa t  ON t.id = d.tipo_despesa_id
   LEFT JOIN core.fornecedor f    ON f.id = d.fornecedor_id
  WHERE d.ano = {ano}
- ORDER BY d.mes, dep.id_camara, d.data_documento, d.num_documento
+ ORDER BY d.mes, dep.id_camara, d.data_documento, d.num_documento, d.id

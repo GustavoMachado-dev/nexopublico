@@ -91,6 +91,14 @@ public class SincronizacaoService {
         return exclusivo(() -> exportacoes.gerar(ano, EnumSet.allOf(ConjuntoExportacao.class)));
     }
 
+    /**
+     * Gera de novo os arquivos da base registrados que faltam no disco. Na trava das cargas: com uma carga em
+     * andamento, CargaEmAndamentoException, e o agendamento tenta no ciclo seguinte.
+     */
+    public List<Exportacao> repararExportacoes() {
+        return exclusivo(exportacoes::reparar);
+    }
+
     private static boolean concluida(ResultadoCargaDTO r) {
         return r.situacao() == ResultadoCargaDTO.Situacao.CONCLUIDA;
     }

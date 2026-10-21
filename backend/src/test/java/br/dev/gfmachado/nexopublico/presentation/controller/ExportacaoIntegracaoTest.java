@@ -3,7 +3,10 @@ package br.dev.gfmachado.nexopublico.presentation.controller;
 import br.dev.gfmachado.nexopublico.IntegracaoTest;
 import br.dev.gfmachado.nexopublico.core.model.CampoExportacao;
 import br.dev.gfmachado.nexopublico.core.model.ConjuntoExportacao;
+import br.dev.gfmachado.nexopublico.application.service.SincronizacaoService;
+import br.dev.gfmachado.nexopublico.core.port.ArmazenamentoExportacaoPorta;
 import br.dev.gfmachado.nexopublico.core.port.ExportacaoPorta;
+import br.dev.gfmachado.nexopublico.core.port.ExportacaoRegistroPorta;
 import br.dev.gfmachado.nexopublico.infrastructure.seguranca.LimiteRequisicoesFilter;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
@@ -14,6 +17,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.List;
@@ -38,6 +42,26 @@ class ExportacaoIntegracaoTest extends IntegracaoTest {
     private static final String DESPESAS = "/api/dados/despesas/" + ANO + ".csv.gz";
 
     @Autowired ExportacaoPorta exportacao;
+    @Autowired ExportacaoRegistroPorta registro;
+    @Autowired ArmazenamentoExportacaoPorta armazenamento;
+    @Autowired SincronizacaoService sincronizacao;
+
+    @Test
+    void arquivoQueSumiuDoDiscoNaoApareceEEGeradoDeNovo() throws Exception {
+        String arquivo = registro.atual(ConjuntoExportacao.DESPESAS, ANO).orElseThrow().arquivo();
+        Files.delete(armazenamento.caminho(arquivo));
+
+        mvc.perform(get("/api/dados"))
+                .andExpect(jsonPath("$.conjuntos[?(@.conjunto == 'despesas')].arquivos[*]", hasSize(0)));
+        mvc.perform(get(DESPESAS).requestAttr(LimiteRequisicoesFilter.ATRIBUTO_CLIENTE, "198.51.100.44"))
+                .andExpect(status().isNotFound())
+                .andExpect(header().string("Cache-Control", "no-store"));
+
+        assertThat(sincronizacao.repararExportacoes()).extracting(e -> e.conjunto()).containsExactly(ConjuntoExportacao.DESPESAS);
+        assertThat(armazenamento.existe(arquivo)).isTrue();
+        mvc.perform(get(DESPESAS).requestAttr(LimiteRequisicoesFilter.ATRIBUTO_CLIENTE, "198.51.100.44")).andExpect(status().isOk());
+        assertThat(sincronizacao.repararExportacoes()).isEmpty();
+    }
 
     @Test
     void cabecalhoDeCadaConjuntoEOdoDicionario() {

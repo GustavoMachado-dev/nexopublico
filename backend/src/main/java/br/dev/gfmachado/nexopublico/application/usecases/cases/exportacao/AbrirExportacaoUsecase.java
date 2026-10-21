@@ -41,7 +41,9 @@ public class AbrirExportacaoUsecase implements Usecase<AbrirExportacaoUsecase.Pe
 
     @Override
     public Arquivo executar(Pedido pedido) {
+        // Registro sem arquivo no disco (volume perdido ou limpo): 404, sem gastar a cota; o reparo o gera de novo.
         Exportacao e = registro.atual(pedido.conjunto(), pedido.ano())
+                .filter(x -> armazenamento.existe(x.arquivo()))
                 .orElseThrow(() -> new RecursoNaoEncontradoException("arquivo da base", pedido.conjunto().codigo() + "/" + pedido.ano()));
         if (pedido.novo()) {
             if (!porCliente.contar(pedido.cliente())) {
