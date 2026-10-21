@@ -1,7 +1,9 @@
 package br.dev.gfmachado.nexopublico.presentation.mapping;
 
 import br.dev.gfmachado.nexopublico.application.dto.consulta.VotacaoAnalisadaDTO;
+import br.dev.gfmachado.nexopublico.application.dto.VisitasResultadoDTO;
 import br.dev.gfmachado.nexopublico.core.model.GastoCategoria;
+import br.dev.gfmachado.nexopublico.core.model.OrigensEAcessos;
 import br.dev.gfmachado.nexopublico.core.model.Visitas;
 import br.dev.gfmachado.nexopublico.core.model.consulta.AnalisesConsulta;
 import br.dev.gfmachado.nexopublico.core.rule.DeteccaoOutliers;
@@ -267,9 +269,14 @@ public final class ConsultasMapper {
         return Double.isNaN(v) ? null : v;
     }
 
-    public static ConsultasResponse.Visitas visitas(Visitas v) {
+    public static ConsultasResponse.Visitas visitas(VisitasResultadoDTO r) {
+        Visitas v = r.contagens();
+        OrigensEAcessos o = r.origens();
+        var origens = new ConsultasResponse.OrigensVisitas(o.inicio(), o.fim(), o.minimoPorOrigem(),
+                o.origens().stream().map(x -> new ConsultasResponse.OrigemVisita(x.tipo(), x.origem(), x.visitas())).toList(),
+                o.acessos().stream().map(x -> new ConsultasResponse.AcessoArquivo(x.tipo(), x.detalhe(), x.requisicoes())).toList());
         return new ConsultasResponse.Visitas(periodo(v.hoje()), periodo(v.semana()), periodo(v.mes()), periodo(v.ano()),
-                periodo(v.total()), v.desde());
+                periodo(v.total()), v.desde(), origens);
     }
 
     private static ConsultasResponse.PeriodoVisitas periodo(Visitas.Periodo p) {

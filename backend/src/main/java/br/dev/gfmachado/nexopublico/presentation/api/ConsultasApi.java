@@ -208,7 +208,9 @@ public final class ConsultasApi {
                 description = "Visitas (navegadores distintos por dia) e páginas vistas de hoje, da semana, do mês e do ano "
                         + "correntes (horário de Brasília) e o total. Num período maior que um dia, as visitas são a soma "
                         + "das visitas diárias. Nenhum IP é guardado: o navegador é reconhecido só dentro do dia, por um "
-                        + "hash com sal diário descartado.")
+                        + "hash com sal diário descartado. Em origens, os últimos 30 dias: visitas por origem (host do "
+                        + "Referer da primeira página do dia; o Referer falta com frequência e pode ser falsificado) e "
+                        + "requisições de arquivos que não são páginas (imagens de prévia, sitemaps, feeds, downloads).")
         @GetMapping("/sobre/visitas")
         ConsultasResponse.Visitas visitas();
     }
