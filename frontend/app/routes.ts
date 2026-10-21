@@ -55,6 +55,9 @@ export default [
   route("imagens/:tipo/:arquivo", "arquivos/imagem.ts"),
   route("sitemap.xml", "arquivos/sitemap.ts"),
   route("sitemaps/:arquivo", "arquivos/sitemap.ts", { id: "sitemap-parte" }),
+  route("feeds/votacoes.xml", "arquivos/feed.ts"),
+  route("feeds/deputados/:arquivo", "arquivos/feed.ts", { id: "feed-deputado" }),
+  route("feeds/temas/:arquivo", "arquivos/feed.ts", { id: "feed-tema" }),
 
   route("*", "routes/nao-encontrado.tsx"),
 ] satisfies RouteConfig;

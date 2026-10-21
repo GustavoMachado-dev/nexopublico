@@ -69,6 +69,14 @@ export const IconeCopiar = (p: P) => (
   </Icone>
 );
 
+/** Feed (RSS/Atom): um ponto e dois arcos. */
+export const IconeFeed = (p: P) => (
+  <Icone {...p}>
+    <path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16" />
+    <circle cx="5" cy="19" r="1" />
+  </Icone>
+);
+
 export const IconeBaixar = (p: P) => (
   <Icone {...p}>
     <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />

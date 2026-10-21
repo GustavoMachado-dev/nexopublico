@@ -10,7 +10,7 @@ import { referencias } from "~/server/referencias.server";
 import { data, moedaCompacta, nomeDeputado, numero, partidoUf, percentual } from "~/lib/formato";
 import { seMudou } from "~/lib/revalidacao";
 import { idDaRota, inteiro } from "~/lib/url";
-import { imagemPrevia, MetaPagina } from "~/components/compartilhamento";
+import { imagemPrevia, LinkFeed, MetaPagina } from "~/components/compartilhamento";
 import { descricaoPrevia, previaDeputado } from "~/lib/compartilhamento";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -60,6 +60,7 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
         titulo={`${p.nome} (${partidoUf({ partido: mandato?.partido ?? null, uf: mandato?.uf ?? null })})`}
         descricao={descricaoPrevia(previa)}
         imagem={imagemPrevia("deputados", p.id, previa, { legislatura: p.legislatura })}
+        feed={{ caminho: `/feeds/deputados/${p.id}.xml`, titulo: `${p.nome}: votos e proposições` }}
       />
 
       <div className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-start">
@@ -108,6 +109,7 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
           <Link to={`/deputados/comparar?ids=${p.id}`} className="botao-primario">
             Comparar com outro deputado
           </Link>
+          <LinkFeed caminho={`/feeds/deputados/${p.id}.xml`} descricao={`Os votos e as proposições mais recentes de ${p.nome}.`} />
           {legislaturas.length > 1 && (
             <FiltroRapido
               nome="legislatura"
