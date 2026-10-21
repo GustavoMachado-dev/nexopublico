@@ -178,6 +178,9 @@ export function Rodape({
         <Link to="/sobre#metodologia" className="hover:underline">
           Metodologia
         </Link>
+        <Link to="/dados" className="hover:underline">
+          Base para download
+        </Link>
         {repositorio && (
           <a
             href={repositorio}

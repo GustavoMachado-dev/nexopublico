@@ -31,6 +31,7 @@ const PAGINAS_FIXAS = [
   "/analises/frentes",
   "/analises/gargalos",
   "/analises/outliers",
+  "/dados",
   "/sobre",
 ];
 
