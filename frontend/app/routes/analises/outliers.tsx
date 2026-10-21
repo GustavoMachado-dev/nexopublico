@@ -21,6 +21,8 @@ import { data, decimal, fracao, moeda, moedaCompacta, nomeDeputado, numero, part
 import { inteiro, linkExterno } from "~/lib/url";
 import type { LancamentoIncomum, MetodoOutlier } from "~/types/analises";
 import { MetaPagina } from "~/components/compartilhamento";
+import { ComoCitar } from "~/components/citacao";
+import { FONTES } from "~/lib/citacao";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const busca = new URL(request.url).searchParams;
@@ -280,6 +282,7 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
           </Secao>
         </>
       )}
+      <ComoCitar titulo={`Valores incomuns na cota parlamentar em ${lab.ano}`} recursos={[...FONTES.deputados, ...FONTES.despesas]} anos={[lab.ano]} efetivos={{ ano: lab.ano }} />
     </div>
   );
 }

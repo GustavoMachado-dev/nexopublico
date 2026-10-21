@@ -12,6 +12,8 @@ import { useLinkComParametros } from "~/lib/use-parametros";
 import { inteiro } from "~/lib/url";
 import { useReferencias } from "~/lib/use-referencias";
 import { MetaPagina } from "~/components/compartilhamento";
+import { ComoCitar } from "~/components/citacao";
+import { FONTES } from "~/lib/citacao";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const busca = new URL(request.url).searchParams;
@@ -181,6 +183,7 @@ export default function Gastos({ loaderData }: Route.ComponentProps) {
           </Ressalva>
         </div>
       )}
+      <ComoCitar titulo={`Gastos da cota parlamentar em ${periodo}`} recursos={[...FONTES.deputados, ...FONTES.despesas]} anos={[p.ano]} efetivos={{ ano: p.ano }} />
     </>
   );
 }

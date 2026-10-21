@@ -221,35 +221,51 @@ export function SeloResultado({ aprovada }: { aprovada: boolean | null }) {
   return <Selo tom={aprovada ? "destaque" : "neutro"}>{aprovada ? "Aprovada" : "Rejeitada"}</Selo>;
 }
 
-/** Copia o endereço da página; sem acesso à área de transferência, mostra o link para copiar à mão. */
-export async function copiarEndereco(): Promise<boolean> {
+/** Copia um texto; sem acesso à área de transferência, mostra o texto para copiar à mão. */
+export async function copiarTexto(valor: string): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(window.location.href);
+    await navigator.clipboard.writeText(valor);
     return true;
   } catch {
-    window.prompt("Copie o link:", window.location.href);
+    window.prompt("Copie:", valor);
     return false;
   }
 }
 
-export function CopiarLink({ texto = "Copiar link desta pesquisa" }: { texto?: string }) {
+/** Copia o endereço da página. */
+export const copiarEndereco = () => copiarTexto(window.location.href);
+
+/** Botão de copiar. Sem `valor`, copia o endereço da página. */
+export function CopiarTexto({
+  valor,
+  texto = "Copiar link desta pesquisa",
+  copiado: textoCopiado = "Link copiado",
+  className = "botao",
+}: {
+  valor?: string;
+  texto?: string;
+  copiado?: string;
+  className?: string;
+}) {
   const [copiado, setCopiado] = useState(false);
   return (
     <button
       type="button"
-      className="botao"
+      className={className}
       onClick={async () => {
-        if (await copiarEndereco()) {
+        if (await (valor == null ? copiarEndereco() : copiarTexto(valor))) {
           setCopiado(true);
           setTimeout(() => setCopiado(false), 2000);
         }
       }}
     >
       <IconeCopiar />
-      <span aria-live="polite">{copiado ? "Link copiado" : texto}</span>
+      <span aria-live="polite">{copiado ? textoCopiado : texto}</span>
     </button>
   );
 }
+
+export const CopiarLink = ({ texto }: { texto?: string }) => <CopiarTexto texto={texto} />;
 
 /** Abas como links (cada aba é uma URL própria, então funcionam sem JavaScript e podem ser compartilhadas). */
 export function Abas({

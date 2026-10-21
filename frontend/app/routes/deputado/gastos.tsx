@@ -13,6 +13,8 @@ import { categoria, cnpjCpf, data, MESES_COMPLETOS, moeda, moedaCompacta, numero
 import { useLinkComParametros } from "~/lib/use-parametros";
 import type { Lancamento } from "~/types/deputados";
 import { idDaRota, inteiro, linkExterno } from "~/lib/url";
+import { FONTES } from "~/lib/citacao";
+import { ComoCitarDeputado } from "~/components/deputado";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -187,6 +189,7 @@ export default function GastosDoDeputado({ loaderData }: Route.ComponentProps) {
           </Secao>
         </>
       )}
+      <ComoCitarDeputado assunto={`gastos da cota parlamentar em ${g.periodo.ano}`} recursos={FONTES.despesas} anos={[g.periodo.ano]} efetivos={{ ano: g.periodo.ano }} />
     </div>
   );
 }

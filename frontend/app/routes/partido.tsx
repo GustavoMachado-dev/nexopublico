@@ -9,6 +9,9 @@ import { data, indice, mesAno, moedaCompacta, numero } from "~/lib/formato";
 import type { Migracao } from "~/types/partidos";
 import { idDaRota } from "~/lib/url";
 import { MetaPagina } from "~/components/compartilhamento";
+import { ComoCitar } from "~/components/citacao";
+import { anosDaLegislatura, FONTES } from "~/lib/citacao";
+import { useReferencias } from "~/lib/use-referencias";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -20,6 +23,7 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("partido"
 
 export default function PartidoPagina({ loaderData }: Route.ComponentProps) {
   const { detalhe: d } = loaderData;
+  const { legislaturas } = useReferencias();
   const p = d.partido;
   const [mostrarTodos, setMostrarTodos] = useState(false);
   const emExercicio = d.membros.filter((m) => m.situacao === "Exercício");
@@ -98,6 +102,7 @@ export default function PartidoPagina({ loaderData }: Route.ComponentProps) {
           )}
         </Secao>
       </div>
+      <ComoCitar titulo={`${p.sigla} — ${p.nome} na ${periodo}`} recursos={[...FONTES.partidos, ...FONTES.deputados, ...FONTES.votacoes]} anos={anosDaLegislatura(legislaturas, d.legislatura)} efetivos={{ legislatura: d.legislatura }} />
     </>
   );
 }

@@ -20,14 +20,18 @@ function celula(valor: string | number | boolean | null | undefined): string {
   return /[";\r\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
 }
 
-/** Dispara o download no navegador. */
-export function baixarCsv(nomeArquivo: string, conteudo: string) {
-  const url = URL.createObjectURL(new Blob([conteudo], { type: "text/csv;charset=utf-8" }));
+/** Dispara o download de um texto no navegador. */
+export function baixarArquivo(nomeArquivo: string, conteudo: string, tipo: string) {
+  const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = nomeArquivo.endsWith(".csv") ? nomeArquivo : `${nomeArquivo}.csv`;
+  a.download = nomeArquivo;
   document.body.appendChild(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+export function baixarCsv(nomeArquivo: string, conteudo: string) {
+  baixarArquivo(nomeArquivo.endsWith(".csv") ? nomeArquivo : `${nomeArquivo}.csv`, conteudo, "text/csv;charset=utf-8");
 }

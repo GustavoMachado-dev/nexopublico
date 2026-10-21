@@ -11,6 +11,8 @@ import { indice, moedaCompacta, numero } from "~/lib/formato";
 import { useReferencias } from "~/lib/use-referencias";
 import type { Partido } from "~/types/partidos";
 import { MetaPagina } from "~/components/compartilhamento";
+import { ComoCitar } from "~/components/citacao";
+import { anosDaLegislatura, FONTES } from "~/lib/citacao";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const legislatura = new URL(request.url).searchParams.get("legislatura");
@@ -115,6 +117,7 @@ export default function Partidos({ loaderData }: Route.ComponentProps) {
           <Tabela itens={ordenados} colunas={colunas} chave={(p) => p.id} ordenacao={{ campo, ordem }} legenda="Partidos" />
         )}
       </Secao>
+      <ComoCitar titulo={`Partidos na ${legislatura}ª legislatura`} recursos={[...FONTES.partidos, ...FONTES.deputados, ...FONTES.votacoes, ...FONTES.despesas]} anos={anosDaLegislatura(legislaturas, Number(legislatura))} efetivos={{ legislatura }} />
     </>
   );
 }

@@ -8,6 +8,8 @@ import { comCache } from "~/lib/cache-cliente";
 import { data, nomeDeputado, numero, partidoUf } from "~/lib/formato";
 import { idDaRota, linkExterno } from "~/lib/url";
 import { MetaPagina } from "~/components/compartilhamento";
+import { ComoCitar } from "~/components/citacao";
+import { FONTES } from "~/lib/citacao";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -77,6 +79,7 @@ export default function FrentePagina({ loaderData }: Route.ComponentProps) {
           </Secao>
         )}
       </div>
+      <ComoCitar titulo={f.titulo} recursos={FONTES.frentes} />
     </>
   );
 }
