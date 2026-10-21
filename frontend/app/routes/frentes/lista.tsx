@@ -1,8 +1,7 @@
 import { Link } from "react-router";
-import type { Route } from "./+types/frentes";
+import type { Route } from "./+types/lista";
 import { BarraFiltros, CampoSelecao, CampoTexto, type DefinicaoFiltro } from "~/components/filtros";
 import { SecaoListagem, type Coluna } from "~/components/tabela";
-import { TituloPagina } from "~/components/ui";
 import { listarFrentes } from "~/server/frentes.server";
 import { comCache } from "~/lib/cache-cliente";
 import { numero } from "~/lib/formato";
@@ -49,15 +48,6 @@ export default function Frentes({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <MetaPagina titulo="Frentes parlamentares" />
-      <TituloPagina
-        titulo="Frentes parlamentares"
-        descricao="Grupos de deputados (e senadores) organizados em torno de um tema ou setor. Cada deputado pode participar de várias frentes."
-        acoes={
-          <Link to="/analises/frentes" className="botao">
-            Sobreposição entre frentes
-          </Link>
-        }
-      />
       <BarraFiltros filtros={filtros}>
         <CampoTexto nome="busca" rotulo="Título" placeholder="Ex.: saúde" className="sm:col-span-2" />
         <CampoSelecao

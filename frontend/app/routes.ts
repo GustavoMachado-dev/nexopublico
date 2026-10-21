@@ -30,12 +30,14 @@ export default [
   route("agenda", "routes/agenda.tsx"),
   route("orgaos", "routes/orgaos.tsx"),
   route("orgaos/:id", "routes/orgao.tsx"),
-  route("frentes", "routes/frentes.tsx"),
+  route("frentes", "routes/frentes/layout.tsx", [
+    index("routes/frentes/lista.tsx"),
+    route("sobreposicao", "routes/frentes/sobreposicao.tsx"),
+  ]),
   route("frentes/:id", "routes/frente.tsx"),
 
   route("analises", "routes/analises/layout.tsx", [
     index("routes/analises/proximidade.tsx"),
-    route("frentes", "routes/analises/frentes.tsx"),
     route("gargalos", "routes/analises/gargalos.tsx"),
     route("outliers", "routes/analises/outliers.tsx"),
   ]),
@@ -49,6 +51,9 @@ export default [
     route("votacoes/:id", "routes/incorporar/votacao.tsx"),
   ]),
   route("sobre", "routes/sobre.tsx"),
+
+  // Endereços antigos que mudaram: redirecionamento permanente (301), sem página.
+  route("analises/frentes", "redirecionamentos/sobreposicao-frentes.ts"),
 
   // Rotas de recurso (devolvem um arquivo, sem página): ficam em app/arquivos/, fora de app/routes/.
   route("robots.txt", "arquivos/robots.ts"),

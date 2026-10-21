@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import type { Route } from "./+types/frentes";
+import type { Route } from "./+types/sobreposicao";
 import { Vazio } from "~/components/estados";
 import { Alternancia, FiltroRapido } from "~/components/filtros";
 import { BarrasHorizontais, EscalaSequencial } from "~/components/graficos";
@@ -30,7 +30,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   };
 }
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("analises/frentes", args);
+export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("frentes/sobreposicao", args);
 
 /** Parte dos membros da frente menor que também está na maior (1 = a menor está contida na maior). */
 const contencao = (p: Sobreposicao) => p.membrosEmComum / Math.min(p.membrosA, p.membrosB);

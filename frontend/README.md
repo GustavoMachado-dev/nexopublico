@@ -12,6 +12,7 @@ app/
 │                 com ponto no nome. routes/incorporar/: gráficos para outros sites, sem cabeçalho e rodapé.
 ├── arquivos/     Rotas de recurso: devolvem um arquivo, sem página (robots.txt, sitemap, imagens de prévia,
 │                 feeds Atom). Registradas em routes.ts como as páginas.
+├── redirecionamentos/  Endereços antigos que mudaram: só um redirecionamento 301, sem página.
 ├── components/   Componentes por domínio (deputado.tsx, tabela.tsx, filtros.tsx...).
 ├── lib/          Funções e hooks sem interface. *.server.ts só roda no servidor.
 ├── server/       Chamadas à API por domínio (*.server.ts).

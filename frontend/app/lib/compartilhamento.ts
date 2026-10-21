@@ -154,8 +154,11 @@ export const SECOES: Record<string, { titulo: string; texto: string }> = {
   partidos: { titulo: "Partidos", texto: "Bancadas, coesão nas votações, alinhamento com o governo e gastos por partido." },
   orgaos: { titulo: "Comissões e órgãos", texto: "Comissões e demais órgãos da Câmara, com membros e reuniões." },
   agenda: { titulo: "Agenda da Câmara", texto: "Reuniões, sessões e audiências por semana." },
-  frentes: { titulo: "Frentes parlamentares", texto: "Frentes da legislatura, com coordenação e membros." },
-  analises: { titulo: "Análises", texto: "Proximidade de voto, sobreposição de frentes, gargalos da tramitação e valores incomuns na cota." },
+  frentes: {
+    titulo: "Frentes parlamentares",
+    texto: "Frentes da legislatura, com coordenação e membros, e a sobreposição entre elas (deputados em comum).",
+  },
+  analises: { titulo: "Análises", texto: "Proximidade de voto, gargalos da tramitação e valores incomuns na cota." },
   dados: {
     titulo: "Base para download",
     texto: "Conjuntos completos em CSV, um arquivo por ano, com dicionário de dados e o hash de verificação de cada arquivo.",
