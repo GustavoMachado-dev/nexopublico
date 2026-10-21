@@ -58,8 +58,8 @@ public class BuscarProposicaoUsecase implements Usecase<BuscarProposicaoUsecase.
                 yield new DadoEmCargaException("proposição", pedido.id());
             }
             case JA_NA_FILA -> new DadoEmCargaException("proposição", pedido.id());
-            case SEM_COTA -> new LimiteExcedidoException("Limite de " + PedidosPorCliente.MAXIMO_POR_HORA
-                    + " proposições pedidas à Câmara por hora atingido. Tente de novo mais tarde.", 600);
+            case SEM_COTA -> new LimiteExcedidoException("Este endereço IP atingiu o máximo de "
+                    + PedidosPorCliente.MAXIMO_POR_HORA + " proposições pedidas à Câmara por hora. Tente de novo mais tarde.", 600);
         };
     }
 }

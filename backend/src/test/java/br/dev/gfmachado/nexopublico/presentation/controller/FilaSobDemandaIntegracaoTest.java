@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -41,6 +42,7 @@ class FilaSobDemandaIntegracaoTest extends IntegracaoTest {
         mvc.perform(get("/api/proposicoes/{id}", 770_010).requestAttr(LimiteRequisicoesFilter.ATRIBUTO_CLIENTE, "198.51.100.9"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().string("Retry-After", "600"))
+                .andExpect(jsonPath("$.limite").value("cota"))
                 .andExpect(header().string("Cache-Control", "no-store"));
         assertThat(jdbc.sql("SELECT count(*) FROM controle.fila_sob_demanda WHERE id_externo = '770010'")
                 .query(Integer.class).single()).isZero();

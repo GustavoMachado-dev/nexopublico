@@ -31,7 +31,8 @@ class LimiteRequisicoesIntegracaoTest extends IntegracaoTest {
         mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.1"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"))
-                .andExpect(jsonPath("$.status").value(429));
+                .andExpect(jsonPath("$.status").value(429))
+                .andExpect(jsonPath("$.limite").value("requisicoes"));
 
         // O limite vale só para /api.
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
