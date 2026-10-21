@@ -811,7 +811,7 @@ e backend em Docker, base de 2025 carregada), sem o Cloudflare.
 |---|---|---|
 | F0 | Origens e acessos em `/sobre` ("De onde vêm as visitas"). | Teto de 500 origens e limiar de 5 visitas cobertos por testes de integração. |
 | F1 | Imagens para deputado, votação, proposição, partido, frente, órgão, fornecedor com CNPJ e 13 seções. | Renderização sem cache: mediana 0,16 s, p95 0,18 s (30 deputados); PNG de cerca de 124 KB. |
-| F2 | "Como citar" em 19 páginas (detalhes, abas do deputado, análises, gastos, partidos, comparação, `/dados`). | — |
+| F2 | "Como citar" em 20 páginas (detalhes, abas do deputado, análises, gastos, partidos, comparação, `/dados`). | — |
 | F3 | Índice interno, `sitemap.xml` e sitemaps por tipo. | 144.569 URLs em 21 arquivos; até 0,55 s por chamada do índice. |
 | F4 | Seis conjuntos em `/dados` e `/api/dados`. | Um ano gerado em 3,3 s, 11 MB nos seis arquivos. |
 | F5 | Três gráficos incorporáveis e o CSP do Caddy por caminho. | Conferido em página hospedeira (Chrome sem interface) e no Caddy 2.11. |
