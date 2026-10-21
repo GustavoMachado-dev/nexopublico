@@ -13,13 +13,13 @@ import { imagemPrevia, MetaPagina } from "~/components/compartilhamento";
 import { descricaoPrevia, previaOrgao } from "~/lib/compartilhamento";
 import { ComoCitar } from "~/components/citacao";
 import { FONTES } from "~/lib/citacao";
+import { anosDisponiveis } from "~/server/referencias.server";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
   const ano = new URL(request.url).searchParams.get("ano");
-  const anoAtual = new Date().getFullYear();
-  const anos = Array.from({ length: 4 }, (_, i) => anoAtual - i);
-  return { orgao: await buscarOrgao(request, id, ano), anos };
+  const [orgao, anos] = await Promise.all([buscarOrgao(request, id, ano), anosDisponiveis("eventos")]);
+  return { orgao, anos };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("orgao", args);

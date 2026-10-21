@@ -4,7 +4,7 @@ import { BarraFiltros, CampoMarcar, CampoPeriodo, CampoSegmentado, CampoSelecao,
 import { SecaoListagem, type Coluna } from "~/components/tabela";
 import { Ressalva, Selo, SeloResultado, TituloPagina } from "~/components/ui";
 import { listarVotacoes } from "~/server/votacoes.server";
-import { anosDisponiveis } from "~/server/referencias.server";
+import { anosDisponiveis, situacaoDados } from "~/server/referencias.server";
 import { comCache } from "~/lib/cache-cliente";
 import { data } from "~/lib/formato";
 import { useLinkComParametros } from "~/lib/use-parametros";
@@ -18,8 +18,12 @@ const PARAMETROS = ["dataInicio", "dataFim", "orgao", "resultado", "nominal", "a
 export async function loader({ request }: Route.LoaderArgs) {
   const parametros = selecionar(new URL(request.url).searchParams, PARAMETROS);
   parametros.set("itens", "30");
-  const [pagina, anos] = await Promise.all([listarVotacoes(request, parametros), anosDisponiveis("votacoes")]);
-  return { pagina, anos };
+  const [pagina, anos, situacao] = await Promise.all([
+    listarVotacoes(request, parametros),
+    anosDisponiveis("votacoes"),
+    situacaoDados().catch(() => null),
+  ]);
+  return { pagina, anos, ultimaVotacao: situacao?.datas.ultimaVotacao ?? null };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("votacoes", args);
@@ -63,7 +67,7 @@ const colunas: Coluna<Votacao>[] = [
 ];
 
 export default function Votacoes({ loaderData }: Route.ComponentProps) {
-  const { pagina, anos } = loaderData;
+  const { pagina, anos, ultimaVotacao } = loaderData;
   const { comissoes } = useReferencias();
   const [busca] = useSearchParams();
   const linkCom = useLinkComParametros();
@@ -92,7 +96,7 @@ export default function Votacoes({ loaderData }: Route.ComponentProps) {
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
         <span className="suave">Período:</span>
         <Link to={linkCom({ dataInicio: null, dataFim: null })} className={semPeriodo ? "chip border-destaque-400" : "chip"}>
-          Últimos 90 dias
+          Mais recentes
         </Link>
         {anos.map((a) => {
           const ativo = busca.get("dataInicio") === `${a}-01-01` && busca.get("dataFim") === `${a}-12-31`;
@@ -104,9 +108,16 @@ export default function Votacoes({ loaderData }: Route.ComponentProps) {
         })}
       </div>
 
+      {semPeriodo && (
+        <p className="suave mb-3 text-xs">
+          Sem período escolhido: os 90 dias até a votação mais recente da base
+          {ultimaVotacao ? ` (${data(ultimaVotacao)})` : ""}; com texto ou proposição, 1 ano.
+        </p>
+      )}
+
       <BarraFiltros filtros={filtros}>
         <CampoTexto nome="busca" rotulo="Texto na descrição" placeholder="Ex.: reforma" className="sm:col-span-2" />
-        <CampoPeriodo nomes={["dataInicio", "dataFim"]} rotulo="Período" vazio="Últimos 90 dias" />
+        <CampoPeriodo nomes={["dataInicio", "dataFim"]} rotulo="Período" vazio="Mais recentes" />
         <CampoSelecao nome="orgao" rotulo="Órgão" opcoes={opcoesOrgao} />
         <CampoSegmentado
           nome="resultado"
