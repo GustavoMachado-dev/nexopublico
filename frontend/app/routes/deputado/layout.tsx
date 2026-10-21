@@ -10,7 +10,8 @@ import { referencias } from "~/server/referencias.server";
 import { data, moedaCompacta, nomeDeputado, numero, partidoUf, percentual } from "~/lib/formato";
 import { seMudou } from "~/lib/revalidacao";
 import { idDaRota, inteiro } from "~/lib/url";
-import { MetaPagina } from "~/components/compartilhamento";
+import { imagemPrevia, MetaPagina } from "~/components/compartilhamento";
+import { descricaoPrevia, previaDeputado } from "~/lib/compartilhamento";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
@@ -41,6 +42,7 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
   const mandato = p.mandatoAtual;
   const siglaPartido = mandato?.partido ?? "partido";
   const periodo = `${p.legislatura}ª legislatura`;
+  const previa = previaDeputado(p);
   const { pathname } = useLocation();
   const [busca] = useSearchParams();
   const sufixo = busca.get("legislatura") ? `?legislatura=${busca.get("legislatura")}` : "";
@@ -54,7 +56,11 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <MetaPagina titulo={`${p.nome} (${partidoUf({ partido: mandato?.partido ?? null, uf: mandato?.uf ?? null })})`} descricao={`Gastos, votos, proposições e atuação de ${p.nome} na ${periodo}.`} />
+      <MetaPagina
+        titulo={`${p.nome} (${partidoUf({ partido: mandato?.partido ?? null, uf: mandato?.uf ?? null })})`}
+        descricao={descricaoPrevia(previa)}
+        imagem={imagemPrevia("deputados", p.id, previa, { legislatura: p.legislatura })}
+      />
 
       <div className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-start">
         <Avatar nome={p.nome} urlFoto={p.urlFoto} tamanho="g" />

@@ -11,7 +11,8 @@ import { comCache } from "~/lib/cache-cliente";
 import { categoria, cnpjCpf, ehCpf, moeda, moedaCompacta, numero } from "~/lib/formato";
 import type { GastoDeputado } from "~/types/gastos";
 import { idDaRota } from "~/lib/url";
-import { MetaPagina } from "~/components/compartilhamento";
+import { imagemPrevia, MetaPagina } from "~/components/compartilhamento";
+import { descricaoPrevia, previaFornecedor } from "~/lib/compartilhamento";
 import { ComoCitar } from "~/components/citacao";
 import { FONTES } from "~/lib/citacao";
 
@@ -37,10 +38,16 @@ const colunas: Coluna<GastoDeputado>[] = [
 
 export default function FornecedorPagina({ loaderData }: Route.ComponentProps) {
   const { fornecedor: f, anos } = loaderData;
+  const previa = previaFornecedor(f);
 
   return (
     <>
-      <MetaPagina titulo={`${f.nome} — fornecedor da cota`} indexar={!ehCpf(f.cnpjCpf)} />
+      <MetaPagina
+        titulo={`${f.nome} — fornecedor da cota`}
+        indexar={!ehCpf(f.cnpjCpf)}
+        descricao={descricaoPrevia(previa)}
+        imagem={imagemPrevia("fornecedores", f.id, previa, { ano: f.ano })}
+      />
       <TituloPagina
         sobretitulo="Fornecedor da cota parlamentar"
         titulo={f.nome}
