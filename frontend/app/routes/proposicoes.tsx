@@ -9,7 +9,7 @@ import { data, numero } from "~/lib/formato";
 import type { Proposicao } from "~/types/proposicoes";
 import { selecionar } from "~/lib/url";
 import { useReferencias } from "~/lib/use-referencias";
-import { MetaPagina } from "~/components/compartilhamento";
+import { LinkFeed, MetaPagina } from "~/components/compartilhamento";
 
 const PARAMETROS = [
   "q",
@@ -112,14 +112,17 @@ export default function Proposicoes({ loaderData }: Route.ComponentProps) {
     { param: "apresentacaoInicio", rotulo: "Apresentada de", texto: data },
     { param: "apresentacaoFim", rotulo: "Apresentada até", texto: data },
   ];
+  const tema = busca.get("tema");
+  const feedTema = tema && /^\d{1,6}$/.test(tema) ? `/feeds/temas/${tema}.xml` : null;
   const ordenarPor = busca.get("ordenarPor") ?? (busca.get("q") ? "relevancia" : "apresentacao");
 
   return (
     <>
-      <MetaPagina titulo="Proposições" />
+      <MetaPagina titulo="Proposições" feed={feedTema ? { caminho: feedTema, titulo: "Proposições deste tema" } : undefined} />
       <TituloPagina
         titulo="Proposições"
         descricao="Projetos de lei, emendas à Constituição, medidas provisórias e demais proposições. Sem tipo escolhido, aparecem só as que podem virar lei."
+        acoes={feedTema ? <LinkFeed caminho={feedTema} descricao="As 50 proposições mais recentes deste tema." /> : undefined}
       />
 
       <BarraFiltros filtros={filtros} manter={[]}>

@@ -1,4 +1,5 @@
 import { useLocation, useRouteLoaderData } from "react-router";
+import { IconeFeed } from "./icones";
 import type { loader as rootLoader } from "~/root";
 import { SECOES, textoAlternativo, type Previa } from "~/lib/compartilhamento";
 
@@ -31,6 +32,7 @@ function imagemDaSecao(pathname: string): ImagemPrevia | null {
  * @param titulo  Sem o nome do site, que é acrescentado ("… — NexoPúblico"), a não ser com `semSufixo`.
  * @param indexar false em páginas que não devem aparecer em buscadores nem ter prévia (busca, erros, espera).
  * @param imagem  Imagem própria da página; sem ela, a da seção do caminho.
+ * @param feed    Feed Atom da página, anunciado aos leitores de feed (link rel="alternate").
  */
 export function MetaPagina({
   titulo,
@@ -38,12 +40,14 @@ export function MetaPagina({
   indexar = true,
   semSufixo = false,
   imagem,
+  feed,
 }: {
   titulo: string;
   descricao?: string | null;
   indexar?: boolean;
   semSufixo?: boolean;
   imagem?: ImagemPrevia;
+  feed?: { caminho: string; titulo: string };
 }) {
   const siteUrl = useRouteLoaderData<typeof rootLoader>("root")?.siteUrl;
   const { pathname } = useLocation();
@@ -72,6 +76,7 @@ export function MetaPagina({
       <title>{tituloCompleto}</title>
       {descricao && <meta name="description" content={descricao} />}
       {canonico && <link rel="canonical" href={canonico} />}
+      {siteUrl && feed && <link rel="alternate" type="application/atom+xml" title={feed.titulo} href={siteUrl + feed.caminho} />}
       {canonico && (
         <>
           <meta property="og:site_name" content={SITE} />
@@ -93,5 +98,18 @@ export function MetaPagina({
         </>
       )}
     </>
+  );
+}
+
+/** Link visível para o feed Atom, com a explicação do que é um feed. */
+export function LinkFeed({ caminho, descricao }: { caminho: string; descricao: string }) {
+  return (
+    <a
+      href={caminho}
+      className="botao text-xs"
+      title={`${descricao} Um leitor de feeds mostra as novidades sem que seja preciso voltar ao site.`}
+    >
+      <IconeFeed /> Acompanhar (Atom)
+    </a>
   );
 }
