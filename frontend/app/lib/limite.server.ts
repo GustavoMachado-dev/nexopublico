@@ -13,6 +13,8 @@ import type { Problema } from "./problema";
  *
  * O visitante é o IP do cabeçalho do proxy (NEXO_CABECALHO_IP), com IPv6 por /64. Sem esse cabeçalho (ambiente
  * de desenvolvimento), não há limite. Em memória, por instância.
+ *
+ * A cada hora, o log recebe os totais de páginas e de recusas, sem nenhum IP (ver registrarNaHora).
  */
 
 const POR_MINUTO = Number(process.env.NEXO_LIMITE_PAGINAS_POR_MINUTO ?? 60);
@@ -33,6 +35,7 @@ const recusadas = new WeakMap<Request, number>();
  */
 export async function limitarPaginas(request: Request, proxima: () => Promise<Response>): Promise<Response> {
   const segundos = consumir(request);
+  registrarNaHora(request, segundos > 0);
   if (segundos > 0) recusadas.set(request, segundos);
   const resposta = await proxima();
   if (segundos > 0) {
@@ -48,9 +51,10 @@ export function recusarSeLimitado(request: Request) {
   if (segundos === undefined) return;
   throw data<Problema>(
     {
-      title: "Muitas páginas em pouco tempo",
+      title: "Limite de páginas atingido",
       status: 429,
-      detail: `Este endereço abriu mais de ${POR_MINUTO} páginas por minuto. Tente de novo em ${segundos} s.`,
+      limite: "paginas",
+      detail: `Este endereço IP passou de ${POR_MINUTO} páginas por minuto (até ${RAJADA} seguidas).`,
       retryAfter: segundos,
     },
     { status: 429 },
@@ -88,6 +92,62 @@ function limparSeNecessario(agora: number) {
     recompor(balde, agora);
     if (balde.fichas >= RAJADA) baldes.delete(chave);
   }
+}
+
+/*
+ * Totais por hora, para medir se o limite recusa pessoas que dividem um IP (CGNAT de operadoras, redes de
+ * universidades e empresas). Dos endereços recusados, conta quantos navegadores distintos (User-Agent) cada um
+ * usou na hora: vários indicam pessoas diferentes atrás do mesmo IP; um só, um único programa ou pessoa. O
+ * User-Agent é só um indício: navegadores iguais na mesma versão têm o mesmo valor, e um programa pode variá-lo.
+ *
+ * Os IPs e User-Agents ficam em memória até o fim da hora e não são escritos. O resumo sai na primeira página
+ * da hora seguinte; uma hora sem páginas não gera resumo.
+ */
+const MAXIMO_CHAVES_HORA = 100_000;
+const MAXIMO_NAVEGADORES = 20;
+const HORA_MS = 3_600_000;
+
+type Hora = {
+  inicio: number;
+  paginas: number;
+  recusadas: number;
+  enderecos: Set<string>;
+  /** Endereço recusado -> User-Agents usados por ele na hora (até MAXIMO_NAVEGADORES). */
+  navegadores: Map<string, Set<string>>;
+};
+let hora: Hora | null = null;
+
+function registrarNaHora(request: Request, recusada: boolean) {
+  const ip = ipDoVisitante(request);
+  if (!ip) return;
+  const inicio = Math.floor(Date.now() / HORA_MS) * HORA_MS;
+  if (hora?.inicio !== inicio) {
+    if (hora) escreverResumo(hora);
+    hora = { inicio, paginas: 0, recusadas: 0, enderecos: new Set(), navegadores: new Map() };
+  }
+  const chave = chaveDoIp(ip);
+  hora.paginas += 1;
+  if (hora.enderecos.size < MAXIMO_CHAVES_HORA) hora.enderecos.add(chave);
+  if (recusada) hora.recusadas += 1;
+  // Os navegadores de um endereço são contados em todas as páginas dele, a partir da primeira recusa.
+  let navegadores = hora.navegadores.get(chave);
+  if (!navegadores && recusada && hora.navegadores.size < MAXIMO_CHAVES_HORA) {
+    navegadores = new Set();
+    hora.navegadores.set(chave, navegadores);
+  }
+  if (navegadores && navegadores.size < MAXIMO_NAVEGADORES) {
+    navegadores.add((request.headers.get("User-Agent") ?? "").slice(0, 512));
+  }
+}
+
+function escreverResumo(h: Hora) {
+  const porNavegadores = [...h.navegadores.values()].map((s) => s.size);
+  const comVarios = porNavegadores.filter((n) => n >= 2).length;
+  const enderecos = `${h.enderecos.size}${h.enderecos.size >= MAXIMO_CHAVES_HORA ? "+" : ""}`;
+  console.info(
+    `[limite] hora=${new Date(h.inicio).toISOString()} paginas=${h.paginas} enderecos=${enderecos} ` +
+      `recusadas=${h.recusadas} enderecos_recusados=${h.navegadores.size} recusados_com_2_ou_mais_user_agents=${comVarios}`,
+  );
 }
 
 /** IPv4: o endereço; IPv6: o prefixo /64 (os 4 primeiros grupos), como no backend (EnderecoIp). */

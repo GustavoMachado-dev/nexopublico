@@ -66,6 +66,7 @@ export function ErroRota({ error }: { error: unknown }) {
       {!e.limite && <p className="rotulo">Erro {e.status}</p>}
       <h1 className="mt-1 text-xl font-semibold">{e.titulo}</h1>
       <p className="suave mt-2">{e.detalhe}</p>
+      {e.nota && <p className="suave mt-2 text-xs">{e.nota}</p>}
 
       {e.erros.length > 0 && (
         <ul className="mt-4 space-y-1 text-left text-sm">
