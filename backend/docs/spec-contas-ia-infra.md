@@ -184,7 +184,7 @@ no banco, porque precisam sobreviver a reinícios.
 3. Na página `/conta`, a lista de sessões ativas (navegador, data) permite encerrar qualquer uma; trocar a senha
    encerra todas.
 
-**Recuperar senha:** e-mail → código → nova senha → todas as sessões e dispositivos revogados.
+**Recuperar senha:** e-mail → código → nova senha → todas as sessões encerradas.
 
 **Trocar e-mail:** senha atual + novo e-mail → código enviado ao novo → troca; aviso enviado ao antigo.
 
