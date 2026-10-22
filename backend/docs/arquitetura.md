@@ -288,7 +288,8 @@ registro de visitas e de acessos a arquivos e o índice das páginas de detalhe 
 página, o que as listagens públicas, limitadas a 50, não permitem).
 
 `ContaInternaApi` (`/interno/conta/*`, mesma credencial, só com `nexopublico.contas.habilitado=true`) atende as
-páginas de conta do site: cadastro e confirmação, entrada, sessão, saída, sessões, recuperação de senha, troca de
+páginas de conta do site: cadastro (com o perfil: nome, nascimento, UF e perfil de uso, V10) e confirmação, perfil,
+entrada, sessão, saída, sessões, recuperação de senha, troca de
 e-mail, exclusão e exportação. Todas são POST com corpo JSON; o token da sessão vai no corpo, nunca na URL. O
 navegador nunca fala com essas rotas: o site guarda o token no cookie `__Host-nexo_sessao` (HttpOnly) e o envia a
 cada chamada. Os dados ficam no esquema `conta` (V9), separado dos dados da Câmara.

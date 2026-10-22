@@ -1,6 +1,7 @@
 package br.dev.gfmachado.nexopublico.presentation.controller;
 
 import br.dev.gfmachado.nexopublico.application.service.ContasService;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.AtualizarPerfilUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ConfirmarCadastroUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ConfirmarExclusaoUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ConfirmarRecuperacaoUsecase;
@@ -16,6 +17,7 @@ import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.SairUsecas
 import br.dev.gfmachado.nexopublico.core.rule.EnderecoIp;
 import br.dev.gfmachado.nexopublico.presentation.api.ContaInternaApi;
 import br.dev.gfmachado.nexopublico.presentation.mapping.ContaMapper;
+import br.dev.gfmachado.nexopublico.presentation.mapping.Datas;
 import br.dev.gfmachado.nexopublico.presentation.response.ContaResponse;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
@@ -35,7 +37,8 @@ public class ContaInternaController implements ContaInternaApi {
 
     @Override
     public ResponseEntity<Void> cadastro(Cadastro c) {
-        contas.iniciarCadastro(new IniciarCadastroUsecase.Pedido(c.email(), c.senha(), chaveIp(c.ip())));
+        contas.iniciarCadastro(new IniciarCadastroUsecase.Pedido(c.email(), c.senha(), c.nome(), c.nascimento(), c.uf(), c.perfil(),
+                chaveIp(c.ip()), Datas.hoje()));
         return ResponseEntity.accepted().build();
     }
 
@@ -52,6 +55,13 @@ public class ContaInternaController implements ContaInternaApi {
     @Override
     public ContaResponse.Usuario sessao(Sessao s) {
         return ContaMapper.usuario(contas.exigirSessao(s.sessao()));
+    }
+
+    @Override
+    public ResponseEntity<Void> perfil(Perfil p) {
+        long id = contas.exigirSessao(p.sessao()).id();
+        contas.atualizarPerfil(new AtualizarPerfilUsecase.Pedido(id, p.nome(), p.nascimento(), p.uf(), p.perfil(), Datas.hoje()));
+        return ResponseEntity.noContent().build();
     }
 
     @Override

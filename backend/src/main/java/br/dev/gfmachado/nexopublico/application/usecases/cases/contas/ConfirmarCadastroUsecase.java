@@ -48,7 +48,7 @@ public class ConfirmarCadastroUsecase implements Usecase<ConfirmarCadastroUsecas
             throw new CodigoInvalidoException();
         }
         pendentes.apagar(chave);
-        long id = usuarios.criar(pendente.email(), pendente.senhaHash()).orElseThrow(CodigoInvalidoException::new);
+        long id = usuarios.criar(pendente.email(), pendente.senhaHash(), pendente.perfil()).orElseThrow(CodigoInvalidoException::new);
         Usuario usuario = usuarios.porId(id).orElseThrow().usuario();
         return sessoes.abrir(usuario, p.userAgent());
     }

@@ -31,7 +31,7 @@ class ContasIntegracaoTest extends IntegracaoTest {
     @Test
     void cadastroConfirmadoAbreSessao() throws Exception {
         String email = novoEmail();
-        conta("/cadastro", Map.of("email", email, "senha", SENHA, "ip", "198.51.100.1")).andExpect(status().isAccepted());
+        conta("/cadastro", cadastro(email, SENHA, "198.51.100.1")).andExpect(status().isAccepted());
         assertThat(jdbc.sql("SELECT count(*) FROM conta.usuario WHERE email = :e").param("e", email).query(Integer.class).single())
                 .as("a conta só existe depois do código").isZero();
 
@@ -49,7 +49,7 @@ class ContasIntegracaoTest extends IntegracaoTest {
         String email = cadastrar();
         esperarIntervalo();
         int antes = CapturaEmails.ENVIADOS.size();
-        conta("/cadastro", Map.of("email", email.toUpperCase(), "senha", SENHA, "ip", "198.51.100.2")).andExpect(status().isAccepted());
+        conta("/cadastro", cadastro(email.toUpperCase(), SENHA, "198.51.100.2")).andExpect(status().isAccepted());
         assertThat(CapturaEmails.ENVIADOS).hasSize(antes + 1);
         assertThat(CapturaEmails.ultimoPara(email).orElseThrow().assunto()).contains("Tentativa de cadastro");
     }
@@ -57,7 +57,7 @@ class ContasIntegracaoTest extends IntegracaoTest {
     @Test
     void codigoErradoCincoVezesInvalidaOCadastro() throws Exception {
         String email = novoEmail();
-        conta("/cadastro", Map.of("email", email, "senha", SENHA, "ip", "198.51.100.3")).andExpect(status().isAccepted());
+        conta("/cadastro", cadastro(email, SENHA, "198.51.100.3")).andExpect(status().isAccepted());
         String certo = CapturaEmails.codigoPara(email);
         String errado = certo.equals("000000") ? "111111" : "000000";
         for (int i = 0; i < 5; i++) {
@@ -70,19 +70,54 @@ class ContasIntegracaoTest extends IntegracaoTest {
 
     @Test
     void senhaFracaOuEmailInvalidoDao400ComOCampo() throws Exception {
-        conta("/cadastro", Map.of("email", novoEmail(), "senha", "curta", "ip", "198.51.100.4"))
+        conta("/cadastro", cadastro(novoEmail(), "curta", "198.51.100.4"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erros[0].campo").value("senha"));
-        conta("/cadastro", Map.of("email", "sem-arroba", "senha", SENHA, "ip", "198.51.100.4"))
+        conta("/cadastro", cadastro("sem-arroba", SENHA, "198.51.100.4"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erros[0].campo").value("email"));
     }
 
     @Test
+    void perfilDoCadastroVaiParaAContaEPodeSerTrocado() throws Exception {
+        String email = novoEmail();
+        conta("/cadastro", cadastro(email, SENHA, "198.51.100.20")).andExpect(status().isAccepted());
+        String sessao = confirmarCadastro(email);
+        conta("/sessao", Map.of("sessao", sessao))
+                .andExpect(jsonPath("$.perfil.nome").value("Maria da Silva"))
+                .andExpect(jsonPath("$.perfil.nascimento").value("1990-05-17"))
+                .andExpect(jsonPath("$.perfil.uf").value("PE"))
+                .andExpect(jsonPath("$.perfil.perfil").value("PESQUISADOR"));
+
+        conta("/perfil", Map.of("sessao", sessao, "nome", "  Maria   da Silva Souza ", "nascimento", "1990-05-17", "uf", "SP", "perfil", "PROFESSOR"))
+                .andExpect(status().isNoContent());
+        conta("/sessao", Map.of("sessao", sessao))
+                .andExpect(jsonPath("$.perfil.nome").value("Maria da Silva Souza"))
+                .andExpect(jsonPath("$.perfil.uf").value("SP"))
+                .andExpect(jsonPath("$.perfil.perfil").value("PROFESSOR"));
+        conta("/perfil", Map.of("sessao", sessao, "nome", "Maria", "nascimento", "1990-05-17", "uf", "SP", "perfil", "PROFESSOR"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erros[0].campo").value("nome"));
+    }
+
+    @Test
+    void perfilInvalidoNoCadastroDa400ComOCampo() throws Exception {
+        var corpo = new LinkedHashMap<String, String>(cadastro(novoEmail(), SENHA, "198.51.100.21"));
+        corpo.put("uf", "XX");
+        conta("/cadastro", corpo).andExpect(status().isBadRequest()).andExpect(jsonPath("$.erros[0].campo").value("uf"));
+        corpo.put("uf", "RJ");
+        corpo.put("nascimento", "2020-01-01");
+        conta("/cadastro", corpo).andExpect(status().isBadRequest()).andExpect(jsonPath("$.erros[0].campo").value("nascimento"));
+        corpo.remove("perfil");
+        corpo.put("nascimento", "2000-01-01");
+        conta("/cadastro", corpo).andExpect(status().isBadRequest()).andExpect(jsonPath("$.erros[0].campo").value("perfil"));
+    }
+
+    @Test
     void segundoCodigoEmMenosDeUmMinutoDa429() throws Exception {
         String email = novoEmail();
-        conta("/cadastro", Map.of("email", email, "senha", SENHA, "ip", "198.51.100.5")).andExpect(status().isAccepted());
-        conta("/cadastro", Map.of("email", email, "senha", SENHA, "ip", "198.51.100.5"))
+        conta("/cadastro", cadastro(email, SENHA, "198.51.100.5")).andExpect(status().isAccepted());
+        conta("/cadastro", cadastro(email, SENHA, "198.51.100.5"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.limite").value("cota"));
     }
@@ -190,6 +225,12 @@ class ContasIntegracaoTest extends IntegracaoTest {
         Thread.sleep(1100);
     }
 
+    /** Corpo de /cadastro com um perfil válido. */
+    private static Map<String, String> cadastro(String email, String senha, String ip) {
+        return Map.of("email", email, "senha", senha, "ip", ip,
+                "nome", "Maria da Silva", "nascimento", "1990-05-17", "uf", "pe", "perfil", "PESQUISADOR");
+    }
+
     private static String novoEmail() {
         return "teste-" + UUID.randomUUID().toString().substring(0, 8) + "@exemplo.com";
     }
@@ -197,7 +238,7 @@ class ContasIntegracaoTest extends IntegracaoTest {
     /** Cadastra e confirma; devolve o e-mail. */
     private String cadastrar() throws Exception {
         String email = novoEmail();
-        conta("/cadastro", Map.of("email", email, "senha", SENHA, "ip", "203.0.113." + (Math.abs(email.hashCode()) % 250)))
+        conta("/cadastro", cadastro(email, SENHA, "203.0.113." + (Math.abs(email.hashCode()) % 250)))
                 .andExpect(status().isAccepted());
         confirmarCadastro(email);
         return email;

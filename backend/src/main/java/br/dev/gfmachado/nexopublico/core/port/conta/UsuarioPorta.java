@@ -1,5 +1,6 @@
 package br.dev.gfmachado.nexopublico.core.port.conta;
 
+import br.dev.gfmachado.nexopublico.core.model.PerfilUsuario;
 import br.dev.gfmachado.nexopublico.core.model.Usuario;
 
 import java.time.OffsetDateTime;
@@ -17,7 +18,9 @@ public interface UsuarioPorta {
     Optional<ComSenha> porId(long id);
 
     /** Cria a conta; vazio se o e-mail já tem conta (corrida entre dois cadastros). */
-    Optional<Long> criar(String email, String senhaHash);
+    Optional<Long> criar(String email, String senhaHash, PerfilUsuario perfil);
+
+    void atualizarPerfil(long id, PerfilUsuario perfil);
 
     void registrarEntrada(long id);
 
