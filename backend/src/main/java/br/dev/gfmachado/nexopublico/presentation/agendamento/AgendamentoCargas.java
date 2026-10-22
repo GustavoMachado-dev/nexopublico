@@ -1,11 +1,13 @@
 package br.dev.gfmachado.nexopublico.presentation.agendamento;
 
 import br.dev.gfmachado.nexopublico.application.dto.ResultadoCargaDTO;
+import br.dev.gfmachado.nexopublico.application.service.AlertasService;
 import br.dev.gfmachado.nexopublico.application.service.ReferenciasService;
 import br.dev.gfmachado.nexopublico.application.service.SincronizacaoService;
 import br.dev.gfmachado.nexopublico.presentation.mapping.Datas;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -21,6 +23,8 @@ import java.util.List;
  *
  *   diário  (05:30): arquivos do ano corrente, que a Câmara regenera de madrugada; em janeiro, também o
  *                    ano anterior, que ainda recebe dados de dezembro. Arquivos sem mudança são pulados.
+ *                    Depois dele, com as contas ligadas, os alertas por e-mail (C2): enviados só ao fim da carga,
+ *                    para que uma votação não vire alerta antes de os votos dela chegarem.
  *   semanal (domingo 04:00): cadastros (deputados, histórico, órgãos, frentes).
  */
 @Configuration
@@ -32,10 +36,15 @@ public class AgendamentoCargas {
 
     private final SincronizacaoService sincronizacao;
     private final ReferenciasService referencias;
+    private final AlertasService alertas;
+    private final boolean contas;
 
-    public AgendamentoCargas(SincronizacaoService sincronizacao, ReferenciasService referencias) {
+    public AgendamentoCargas(SincronizacaoService sincronizacao, ReferenciasService referencias, AlertasService alertas,
+                             @Value("${nexopublico.contas.habilitado:false}") boolean contas) {
         this.sincronizacao = sincronizacao;
         this.referencias = referencias;
+        this.alertas = alertas;
+        this.contas = contas;
     }
 
     @Scheduled(cron = "${nexopublico.agendamento.diario:0 30 5 * * *}", zone = "America/Sao_Paulo")
@@ -44,6 +53,15 @@ public class AgendamentoCargas {
         if (hoje.getMonth() == Month.JANUARY) executar("ano " + (hoje.getYear() - 1),
                 () -> sincronizacao.carregarAno(hoje.getYear() - 1, false));
         executar("ano " + hoje.getYear(), () -> sincronizacao.carregarAno(hoje.getYear(), false));
+        if (contas) enviarAlertas(hoje);
+    }
+
+    private void enviarAlertas(LocalDate hoje) {
+        try {
+            log.info("Alertas por e-mail: {}", alertas.enviar(hoje));
+        } catch (RuntimeException e) {
+            log.error("Alertas por e-mail falharam", e);
+        }
     }
 
     @Scheduled(cron = "${nexopublico.agendamento.semanal:0 0 4 * * SUN}", zone = "America/Sao_Paulo")

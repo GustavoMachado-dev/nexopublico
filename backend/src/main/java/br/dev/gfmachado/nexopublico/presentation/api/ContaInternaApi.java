@@ -61,6 +61,15 @@ public interface ContaInternaApi {
 
     record Codigo(@NotBlank @Size(max = 100) String sessao, @NotBlank @Size(max = 12) String codigo) {}
 
+    /** @param tipo DEPUTADO, PROPOSICAO, TEMA ou PLENARIO. @param alvo Id da Câmara; vazio no Plenário. */
+    record Item(@NotBlank @Size(max = 100) String sessao, @Size(max = 16) String tipo, @Size(max = 16) String alvo) {}
+
+    /** @param frequencia DIARIA, SEMANAL ou NENHUMA. */
+    record Frequencia(@NotBlank @Size(max = 100) String sessao, @Size(max = 16) String frequencia) {}
+
+    /** Link de descadastro do e-mail de alertas, sem sessão. */
+    record Descadastro(long usuario, @NotBlank @Size(max = 64) String token) {}
+
     @PostMapping("/cadastro")
     ResponseEntity<Void> cadastro(@Valid @RequestBody Cadastro c);
 
@@ -104,6 +113,23 @@ public interface ContaInternaApi {
 
     @PostMapping("/excluir/confirmar")
     ResponseEntity<Void> confirmarExclusao(@Valid @RequestBody Codigo c);
+
+    /** Itens seguidos e a frequência dos alertas. */
+    @PostMapping("/seguimentos")
+    ContaResponse.Seguindo seguimentos(@Valid @RequestBody Sessao s);
+
+    @PostMapping("/seguir")
+    ResponseEntity<Void> seguir(@Valid @RequestBody Item i);
+
+    @PostMapping("/deixar-de-seguir")
+    ResponseEntity<Void> deixarDeSeguir(@Valid @RequestBody Item i);
+
+    @PostMapping("/frequencia")
+    ResponseEntity<Void> frequencia(@Valid @RequestBody Frequencia f);
+
+    /** Desliga os alertas da conta do link; 400 se o link não confere. */
+    @PostMapping("/descadastro")
+    ResponseEntity<Void> descadastro(@Valid @RequestBody Descadastro d);
 
     /** Todos os dados pessoais da conta, em JSON (LGPD). */
     @PostMapping("/exportar")

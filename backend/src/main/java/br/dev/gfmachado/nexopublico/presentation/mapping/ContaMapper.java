@@ -1,5 +1,6 @@
 package br.dev.gfmachado.nexopublico.presentation.mapping;
 
+import br.dev.gfmachado.nexopublico.application.usecases.cases.alertas.ListarSeguimentosUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ExportarDadosContaUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ListarSessoesUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.SessoesConta;
@@ -29,9 +30,15 @@ public final class ContaMapper {
         return new ContaResponse.SessaoListada(s.id(), s.descricao(), s.criadaEm(), s.expiraEm(), s.atual());
     }
 
-    public static ContaResponse.Dados dados(ExportarDadosContaUsecase.Dados d) {
+    public static ContaResponse.Seguindo seguindo(ListarSeguimentosUsecase.Seguindo s) {
+        return new ContaResponse.Seguindo(s.frequencia().name(),
+                s.itens().stream().map(i -> new ContaResponse.ItemSeguido(i.tipo().name(), i.alvo(), i.nome(), i.criadoEm())).toList(),
+                s.maximo());
+    }
+
+    public static ContaResponse.Dados dados(ExportarDadosContaUsecase.Dados d, ListarSeguimentosUsecase.Seguindo alertas) {
         return new ContaResponse.Dados(OffsetDateTime.now(ZoneOffset.UTC), usuario(d.usuario()), d.usuario().ultimaEntrada(),
-                d.sessoes().stream().map(ContaMapper::sessao).toList(),
+                d.sessoes().stream().map(ContaMapper::sessao).toList(), seguindo(alertas),
                 "Dados pessoais guardados pelo NexoPúblico para esta conta. A senha é guardada só como hash (Argon2id) e não "
                         + "pode ser exportada; os tokens de sessão, só como SHA-256.");
     }
