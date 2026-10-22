@@ -25,7 +25,17 @@ public final class ContaResponse {
     /** @param id Início do hash do token: identifica a sessão sem permitir usá-la. */
     public record SessaoListada(String id, String descricao, OffsetDateTime criadaEm, OffsetDateTime expiraEm, boolean atual) {}
 
+    /**
+     * @param tipo DEPUTADO, PROPOSICAO, TEMA ou PLENARIO.
+     * @param alvo Id da Câmara; vazio no Plenário.
+     * @param nome Nome para exibir; null se o item deixou de existir na base.
+     */
+    public record ItemSeguido(String tipo, String alvo, String nome, OffsetDateTime desde) {}
+
+    /** @param frequencia DIARIA, SEMANAL ou NENHUMA. @param maximo Itens que a conta pode seguir. */
+    public record Seguindo(String frequencia, List<ItemSeguido> itens, int maximo) {}
+
     /** @param exportadoEm Momento da exportação. */
     public record Dados(OffsetDateTime exportadoEm, Usuario usuario, OffsetDateTime ultimaEntrada, List<SessaoListada> sessoes,
-                        String observacao) {}
+                        Seguindo alertas, String observacao) {}
 }

@@ -1,9 +1,12 @@
 package br.dev.gfmachado.nexopublico.infrastructure.conta;
 
 import br.dev.gfmachado.nexopublico.core.port.conta.EnvioEmailPorta;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.MailPreparationException;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 
 /**
@@ -25,11 +28,20 @@ public class EnvioEmailSmtp implements EnvioEmailPorta {
     public void enviar(Email email) {
         JavaMailSender smtp = remetente.getIfAvailable();
         if (smtp == null) throw new IllegalStateException("SMTP não configurado (NEXO_SMTP_HOST)");
-        SimpleMailMessage mensagem = new SimpleMailMessage();
-        mensagem.setFrom(propriedades.emailRemetente());
-        mensagem.setTo(email.para());
-        mensagem.setSubject(email.assunto());
-        mensagem.setText(email.texto());
+        MimeMessage mensagem = smtp.createMimeMessage();
+        try {
+            MimeMessageHelper m = new MimeMessageHelper(mensagem, false, "UTF-8");
+            m.setFrom(propriedades.emailRemetente());
+            m.setTo(email.para());
+            m.setSubject(email.assunto());
+            m.setText(email.texto());
+            if (email.descadastro() != null) {
+                mensagem.setHeader("List-Unsubscribe", "<" + email.descadastro() + ">");
+                mensagem.setHeader("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
+            }
+        } catch (MessagingException e) {
+            throw new MailPreparationException(e);
+        }
         smtp.send(mensagem);
     }
 }

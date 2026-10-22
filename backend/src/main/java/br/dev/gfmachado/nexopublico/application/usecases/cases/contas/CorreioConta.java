@@ -49,12 +49,17 @@ public class CorreioConta {
 
     /** E-mail de aviso (sem código): devolve false se não coube no teto ou falhou, sem interromper quem chamou. */
     public boolean aviso(String tipo, Long usuarioId, String para, String assunto, String texto) {
+        return aviso(tipo, usuarioId, new EnvioEmailPorta.Email(para, assunto, texto));
+    }
+
+    /** Aviso com o e-mail completo (alertas, com o endereço de descadastro). */
+    public boolean aviso(String tipo, Long usuarioId, EnvioEmailPorta.Email email) {
         if (enviadosHoje() >= parametros.emailTetoDiario() - parametros.emailReservaCodigos()) {
             registro.registrar(usuarioId, tipo, RegistroEmailPorta.Situacao.RECUSADO_TETO);
             return false;
         }
         try {
-            envio.enviar(new EnvioEmailPorta.Email(para, assunto, texto));
+            envio.enviar(email);
             registro.registrar(usuarioId, tipo, RegistroEmailPorta.Situacao.ENVIADO);
             return true;
         } catch (RuntimeException e) {

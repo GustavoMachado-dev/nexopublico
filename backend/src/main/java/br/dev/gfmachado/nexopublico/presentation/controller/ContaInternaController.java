@@ -1,6 +1,11 @@
 package br.dev.gfmachado.nexopublico.presentation.controller;
 
+import br.dev.gfmachado.nexopublico.application.service.AlertasService;
 import br.dev.gfmachado.nexopublico.application.service.ContasService;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.alertas.DefinirFrequenciaUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.alertas.DeixarDeSeguirUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.alertas.DescadastrarUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.alertas.SeguirUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.AtualizarPerfilUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ConfirmarCadastroUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ConfirmarExclusaoUsecase;
@@ -30,9 +35,11 @@ import java.util.List;
 public class ContaInternaController implements ContaInternaApi {
 
     private final ContasService contas;
+    private final AlertasService alertas;
 
-    public ContaInternaController(ContasService contas) {
+    public ContaInternaController(ContasService contas, AlertasService alertas) {
         this.contas = contas;
+        this.alertas = alertas;
     }
 
     @Override
@@ -124,8 +131,41 @@ public class ContaInternaController implements ContaInternaApi {
     }
 
     @Override
+    public ContaResponse.Seguindo seguimentos(Sessao s) {
+        return ContaMapper.seguindo(alertas.seguimentos(contas.exigirSessao(s.sessao()).id()));
+    }
+
+    @Override
+    public ResponseEntity<Void> seguir(Item i) {
+        long id = contas.exigirSessao(i.sessao()).id();
+        alertas.seguir(new SeguirUsecase.Pedido(id, i.tipo(), i.alvo()));
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<Void> deixarDeSeguir(Item i) {
+        long id = contas.exigirSessao(i.sessao()).id();
+        alertas.deixarDeSeguir(new DeixarDeSeguirUsecase.Pedido(id, i.tipo(), i.alvo()));
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<Void> frequencia(Frequencia f) {
+        long id = contas.exigirSessao(f.sessao()).id();
+        alertas.definirFrequencia(new DefinirFrequenciaUsecase.Pedido(id, f.frequencia()));
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<Void> descadastro(Descadastro d) {
+        alertas.descadastrar(new DescadastrarUsecase.Pedido(d.usuario(), d.token()));
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
     public ContaResponse.Dados exportar(Sessao s) {
-        return ContaMapper.dados(contas.exportar(contas.exigirSessao(s.sessao()).id()));
+        long id = contas.exigirSessao(s.sessao()).id();
+        return ContaMapper.dados(contas.exportar(id), alertas.seguimentos(id));
     }
 
     /** Chave de IP como nos demais limites (IPv6 por /64); vazio vira null (sem limite por IP). */
