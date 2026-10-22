@@ -524,3 +524,18 @@ Os testes de uma mesma configuração compartilham o contexto e o banco; por iss
 55432, com os dados guardados entre execuções em `%TEMP%/nexopublico/pgdata` (`$TMPDIR` fora do Windows).
 Para carregar dados, defina `NEXO_ADMIN_PASSWORD` e chame `/admin/cargas` (cadastros, depois cada ano).
 A documentação da API fica em `/swagger-ui.html`.
+
+**Contas na execução local:** `docker compose up -d mailpit` sobe o Mailpit, um servidor SMTP de teste que
+guarda os e-mails em vez de entregá-los; a caixa de entrada fica em http://localhost:18025, onde aparecem os
+códigos de verificação. A aplicação precisa de:
+
+| Variável | Valor local |
+|---|---|
+| `NEXO_CONTAS` | `true` |
+| `NEXO_SEGREDO_CODIGOS` | qualquer texto com 32 caracteres ou mais (`openssl rand -hex 32`) |
+| `NEXO_SITE_URL` | endereço do frontend local (ex.: `http://localhost:5173`) |
+| `NEXO_SMTP_HOST` / `NEXO_SMTP_PORTA` | `localhost` / `1025` (`mailpit` / `1025` se o backend rodar em contêiner na mesma rede) |
+| `NEXO_SMTP_AUTENTICAR` / `NEXO_SMTP_STARTTLS` | `false` / `false` |
+
+O frontend precisa de `NEXO_CONTAS=true`, `NEXO_SITE_URL` (o próprio endereço, para a conferência de origem dos
+formulários) e `NEXO_INTERNO_SENHA` igual à do backend. Requisitos legais das contas: `docs/conformidade-legal.md`.
