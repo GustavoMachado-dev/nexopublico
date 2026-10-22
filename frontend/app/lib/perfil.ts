@@ -14,14 +14,14 @@ export const UFS: { sigla: string; nome: string }[] = [
   ["SE", "Sergipe"], ["TO", "Tocantins"],
 ].map(([sigla, nome]) => ({ sigla, nome }));
 
-export const PERFIS: { valor: string; titulo: string; descricao: string }[] = [
-  { valor: "ESTUDANTE", titulo: "Estudante", descricao: "Ensino médio, graduação ou pós" },
-  { valor: "PESQUISADOR", titulo: "Pesquisador(a)", descricao: "Pesquisa acadêmica ou independente" },
-  { valor: "PROFESSOR", titulo: "Professor(a)", descricao: "Uso em aulas e materiais" },
-  { valor: "JORNALISTA", titulo: "Jornalista", descricao: "Reportagem e checagem" },
-  { valor: "SERVIDOR_PUBLICO", titulo: "Servidor(a) público(a)", descricao: "Trabalho no setor público" },
-  { valor: "CIDADAO", titulo: "Cidadão(ã)", descricao: "Acompanhar o mandato de quem elegeu" },
-  { valor: "OUTRO", titulo: "Outro", descricao: "Nenhuma das opções acima" },
+export const PERFIS: { valor: string; titulo: string }[] = [
+  { valor: "ESTUDANTE", titulo: "Estudante" },
+  { valor: "PESQUISADOR", titulo: "Pesquisador(a)" },
+  { valor: "PROFESSOR", titulo: "Professor(a)" },
+  { valor: "JORNALISTA", titulo: "Jornalista" },
+  { valor: "SERVIDOR_PUBLICO", titulo: "Servidor(a) público(a)" },
+  { valor: "CIDADAO", titulo: "Cidadão(ã)" },
+  { valor: "OUTRO", titulo: "Outro" },
 ];
 
 export const tituloPerfil = (valor: string | null | undefined) => PERFIS.find((p) => p.valor === valor)?.titulo ?? "—";

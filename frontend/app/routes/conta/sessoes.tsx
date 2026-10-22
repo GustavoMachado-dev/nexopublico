@@ -20,7 +20,7 @@ export async function action({ request }: Route.ActionArgs) {
   const { token } = await exigirUsuario(request);
   const f = await lerFormulario(request);
   const r = await chamarConta("/sessoes/encerrar", { sessao: token, id: campo(f, "id") });
-  return r.ok ? { aviso: "Sessão encerrada." } : { erro: mensagemDoProblema(r.problema) };
+  return r.ok ? { aviso: "Dispositivo desconectado." } : { erro: mensagemDoProblema(r.problema) };
 }
 
 export default function Sessoes({ loaderData, actionData }: Route.ComponentProps) {
@@ -30,7 +30,7 @@ export default function Sessoes({ loaderData, actionData }: Route.ComponentProps
   return (
     <>
       <MetaPagina titulo="Minha conta" indexar={false} />
-      {busca.get("aviso") === "bem-vindo" && !actionData && <MensagemConta tom="aviso">Conta criada. Boas-vindas ao NexoPúblico. Esta sessão vale por 30 dias e é renovada a cada uso.</MensagemConta>}
+      {busca.get("aviso") === "bem-vindo" && !actionData && <MensagemConta tom="aviso">Conta criada.</MensagemConta>}
       {actionData?.aviso && <MensagemConta tom="aviso">{actionData.aviso}</MensagemConta>}
       {actionData?.erro && <MensagemConta tom="erro">{actionData.erro}</MensagemConta>}
 
@@ -59,18 +59,14 @@ export default function Sessoes({ loaderData, actionData }: Route.ComponentProps
             </>
           )}
         </dl>
-        <p className="suave mt-4 text-sm">
-          Nenhuma página de dados depende da conta, e as páginas que você abre não são associadas a ela.
-        </p>
       </Secao>
 
       <Secao
-        titulo="Sessões abertas"
-        descricao="Cada navegador em que você entrou. Uma sessão expira depois de 30 dias sem uso; a descrição vem do navegador no momento da entrada."
+        titulo="Dispositivos conectados"
         acoes={
           <Form method="post" action="/sair">
             <input type="hidden" name="todas" value="sim" />
-            <BotaoEnviar perigo>Sair de todos os navegadores</BotaoEnviar>
+            <BotaoEnviar perigo>Sair de todos</BotaoEnviar>
           </Form>
         }
       >
@@ -83,10 +79,10 @@ export default function Sessoes({ loaderData, actionData }: Route.ComponentProps
                 <div className="min-w-0 text-sm">
                   <div className="flex items-center gap-2 font-medium">
                     {s.descricao ?? "Navegador não identificado"}
-                    {s.atual && <Selo tom="destaque">Este navegador</Selo>}
+                    {s.atual && <Selo tom="destaque">Este dispositivo</Selo>}
                   </div>
                   <div className="suave mt-0.5 text-xs tabular-nums">
-                    Aberta em {instante(s.criadaEm)} · expira em {instante(s.expiraEm)}
+                    Conectado desde {instante(s.criadaEm)}
                   </div>
                 </div>
                 {s.atual ? (
@@ -96,7 +92,7 @@ export default function Sessoes({ loaderData, actionData }: Route.ComponentProps
                 ) : (
                   <Form method="post">
                     <input type="hidden" name="id" value={s.id} />
-                    <BotaoEnviar perigo>Encerrar</BotaoEnviar>
+                    <BotaoEnviar perigo>Desconectar</BotaoEnviar>
                   </Form>
                 )}
               </li>

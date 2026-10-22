@@ -57,25 +57,25 @@ export default function DadosConta({ actionData }: Route.ComponentProps) {
     <>
       <MetaPagina titulo="Dados e privacidade" indexar={false} />
 
-      <Secao titulo="Trocar o e-mail" descricao="O e-mail novo recebe um código; a troca só vale depois dele. O endereço antigo recebe um aviso da troca.">
+      <Secao titulo="Alterar e-mail">
         {email?.etapa === "feito" ? (
-          <MensagemConta tom="aviso">E-mail trocado para {email.novoEmail}.</MensagemConta>
+          <MensagemConta tom="aviso">E-mail alterado para {email.novoEmail}.</MensagemConta>
         ) : email?.etapa === "codigo" ? (
           <Form method="post" className="flex max-w-md flex-col gap-4">
-            <MensagemConta tom="aviso">Se {email.novoEmail} puder ser usado, enviamos um código para ele.</MensagemConta>
+            <MensagemConta tom="aviso">Código de verificação enviado para {email.novoEmail}.</MensagemConta>
             {email.erro && <MensagemConta tom="erro">{email.erro}</MensagemConta>}
             <input type="hidden" name="intencao" value="confirmar-email" />
             <input type="hidden" name="novoEmail" value={email.novoEmail} />
             <CampoCodigo />
             <div>
-              <BotaoEnviar>Confirmar a troca</BotaoEnviar>
+              <BotaoEnviar>Confirmar</BotaoEnviar>
             </div>
           </Form>
         ) : (
           <Form method="post" className="flex max-w-md flex-col gap-4">
             {email?.erro && <MensagemConta tom="erro">{email.erro}</MensagemConta>}
             <input type="hidden" name="intencao" value="trocar-email" />
-            <CampoEmail nome="novoEmail" rotulo="E-mail novo" valor={email?.novoEmail} />
+            <CampoEmail nome="novoEmail" rotulo="Novo e-mail" valor={email?.novoEmail} />
             <CampoSenha rotulo="Senha atual" />
             <div>
               <BotaoEnviar>Enviar código</BotaoEnviar>
@@ -84,36 +84,24 @@ export default function DadosConta({ actionData }: Route.ComponentProps) {
         )}
       </Secao>
 
-      <Secao
-        titulo="Exportar os dados"
-        descricao="Um arquivo JSON com tudo o que a conta guarda sobre você: e-mail, perfil (nome, nascimento, UF e perfil de uso), datas de criação e da última entrada e as sessões abertas. A senha não é exportada (só o hash é guardado, e ele não é exportado)."
-      >
+      <Secao titulo="Exportar dados" descricao="Cópia dos dados da conta em formato JSON.">
         <a href="/conta/exportar" download className="botao">
           <IconeBaixar /> Baixar JSON
         </a>
       </Secao>
 
       <Secao
-        titulo="Excluir a conta"
-        descricao={
-          <>
-            Apaga o e-mail, o perfil, o hash da senha, as sessões e os códigos na hora; não pode ser desfeita. Os registros de envio de e-mail ficam sem
-            identificação da conta e são apagados em até 90 dias. Detalhes em{" "}
-            <Link to="/privacidade" className="link">
-              dados guardados e cookies
-            </Link>
-            .
-          </>
-        }
+        titulo="Excluir conta"
+        descricao="Exclui permanentemente a conta e os dados associados."
       >
         {exclusao?.etapa === "codigo" ? (
           <Form method="post" className="flex max-w-md flex-col gap-4">
-            <MensagemConta tom="aviso">Enviamos um código para o e-mail da conta. Ele confirma a exclusão.</MensagemConta>
+            <MensagemConta tom="aviso">Código de verificação enviado para o e-mail da conta.</MensagemConta>
             {exclusao.erro && <MensagemConta tom="erro">{exclusao.erro}</MensagemConta>}
             <input type="hidden" name="intencao" value="confirmar-exclusao" />
             <CampoCodigo />
             <div>
-              <BotaoEnviar perigo>Excluir a conta definitivamente</BotaoEnviar>
+              <BotaoEnviar perigo>Excluir conta</BotaoEnviar>
             </div>
           </Form>
         ) : (
@@ -122,7 +110,7 @@ export default function DadosConta({ actionData }: Route.ComponentProps) {
             <input type="hidden" name="intencao" value="excluir" />
             <CampoSenha rotulo="Senha atual" />
             <div>
-              <BotaoEnviar perigo>Enviar código de exclusão</BotaoEnviar>
+              <BotaoEnviar perigo>Continuar</BotaoEnviar>
             </div>
           </Form>
         )}

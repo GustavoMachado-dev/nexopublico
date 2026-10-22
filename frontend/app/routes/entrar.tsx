@@ -18,8 +18,8 @@ import type { SessaoAberta } from "~/types/conta";
 
 /** Avisos vindos de outras páginas (?aviso=). */
 const AVISOS: Record<string, string> = {
-  "senha-trocada": "Senha trocada. Todas as sessões foram encerradas; entre com a senha nova.",
-  "conta-excluida": "Conta excluída. O e-mail, o perfil, a senha e as sessões foram apagados.",
+  "senha-trocada": "Senha alterada.",
+  "conta-excluida": "Conta excluída.",
   saiu: "Sessão encerrada.",
 };
 
@@ -47,18 +47,12 @@ export default function Entrar({ actionData }: Route.ComponentProps) {
       <MetaPagina titulo="Entrar" indexar={false} />
       <CartaoConta
         titulo="Entrar"
-        descricao="A conta é opcional: todos os dados do site continuam abertos sem ela."
         rodape={
           <>
             <p>
-              Não tem conta?{" "}
+              Não possui conta?{" "}
               <Link to="/cadastro" className="link">
                 Criar conta
-              </Link>
-            </p>
-            <p>
-              <Link to="/privacidade" className="link">
-                Dados guardados e cookies
               </Link>
             </p>
           </>
@@ -73,7 +67,7 @@ export default function Entrar({ actionData }: Route.ComponentProps) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <BotaoEnviar>Entrar</BotaoEnviar>
             <Link to="/recuperar-senha" className="link text-sm">
-              Esqueci a senha
+              Recuperar senha
             </Link>
           </div>
         </Form>

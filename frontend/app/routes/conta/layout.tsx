@@ -26,9 +26,9 @@ export default function Conta({ loaderData }: Route.ComponentProps) {
       <div className="flex flex-col gap-5 pt-5">
         {!loaderData.usuario.perfil && !pathname.startsWith("/conta/perfil") && (
           <MensagemConta tom="aviso">
-            Falta completar o perfil da conta (nome, data de nascimento, UF e perfil de uso).{" "}
+            Perfil incompleto.{" "}
             <Link to="/conta/perfil" className="link">
-              Completar agora
+              Completar perfil
             </Link>
           </MensagemConta>
         )}

@@ -81,24 +81,11 @@ export function QuadroVisitas({ visitas }: { visitas: Visitas }) {
         <div>
           <h3 className="font-semibold">Método e limitações</h3>
           <ul className="suave mt-1 list-disc space-y-1 pl-5">
+            <li>A contagem é feita no servidor, sem cookies; visitas de dias diferentes não são associadas entre si.</li>
+            <li>Acessos automatizados conhecidos (robôs de busca e pré-visualização de links) são excluídos.</li>
             <li>
-              O navegador é reconhecido dentro do dia por SHA-256(sal + IP + User-Agent). O sal é aleatório, fica só na memória do
-              servidor e é descartado à meia-noite. Nenhum IP é guardado, a contagem não usa cookies, e visitas de dias diferentes não podem ser
-              ligadas.
-            </li>
-            <li>Acessos automatizados conhecidos (robôs de busca, pré-visualização de links, ferramentas de linha de comando) não contam.</li>
-            <li>
-              Cada IP soma no máximo 30 visitas por dia (no IPv6, cada bloco /64). O teto existe porque a contagem pode ser inflada
-              trocando o User-Agent a cada acesso; acima dele, as páginas ainda contam como páginas vistas.
-            </li>
-            <li>
-              Tendem a aumentar a contagem: robôs que se apresentam como navegador comum, quem varia o User-Agent ou o IP para inflar a
-              contagem (até o teto, por IP) e reinícios do servidor no meio do dia (o sal muda, e quem volta conta outra visita).
-            </li>
-            <li>
-              Tendem a reduzi-la: navegadores diferentes atrás do mesmo IP com o mesmo User-Agent (redes corporativas) contam como um só;
-              redes com muitos usuários num mesmo IP (empresas, universidades, operadoras móveis) param de somar visitas no teto; e páginas
-              reabertas do cache do navegador não chegam ao servidor.
+              É uma estimativa: robôs não identificados podem aumentá-la, e vários navegadores numa mesma rede podem ser contados como um
+              só.
             </li>
             {visitas.desde && <li>Contagem iniciada em {data(visitas.desde)}.</li>}
           </ul>
@@ -221,8 +208,7 @@ export function QuadroOrigens({ origens: o }: { origens: OrigensVisitas }) {
             <div>
               <dt className="inline font-medium text-slate-800 dark:text-slate-200">Requisição: </dt>
               <dd className="inline">
-                cada pedido de um arquivo. Imagens de prévia e sitemaps são pedidos por robôs das plataformas e buscadores, identificados pelo
-                User-Agent; não são pessoas.
+                cada pedido de um arquivo. Imagens de prévia e sitemaps são pedidos por robôs de plataformas e buscadores, não por pessoas.
               </dd>
             </div>
           </dl>
