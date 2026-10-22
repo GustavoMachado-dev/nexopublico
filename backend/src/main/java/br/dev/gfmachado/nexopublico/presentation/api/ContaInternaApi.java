@@ -1,0 +1,96 @@
+package br.dev.gfmachado.nexopublico.presentation.api;
+
+import br.dev.gfmachado.nexopublico.presentation.response.ContaResponse;
+import io.swagger.v3.oas.annotations.Hidden;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+import java.util.List;
+
+/**
+ * Contas de usuário, chamadas pelo servidor do site (HTTP Basic, papel INTERNO); fora da documentação pública e
+ * fora de /api, que segue só leitura. O site guarda o token da sessão num cookie e o repassa aqui.
+ *
+ * Respostas sem dados que revelem se um e-mail tem conta: cadastro e recuperação respondem 202 nos dois casos.
+ * Só existem com nexopublico.contas.habilitado=true (NEXO_CONTAS).
+ */
+@Hidden
+@RequestMapping("/interno/conta")
+public interface ContaInternaApi {
+
+    /** @param ip IP do visitante, como o site recebeu (só para os limites; não é gravado em claro). */
+    record Cadastro(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 512) String senha, @Size(max = 64) String ip) {}
+
+    record ConfirmarCadastro(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 12) String codigo,
+                             @Size(max = 512) String userAgent) {}
+
+    record Entrada(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 512) String senha, @Size(max = 64) String ip,
+                   @Size(max = 512) String userAgent) {}
+
+    record Sessao(@NotBlank @Size(max = 100) String sessao) {}
+
+    record Sair(@NotBlank @Size(max = 100) String sessao, boolean todas) {}
+
+    record EncerrarSessao(@NotBlank @Size(max = 100) String sessao, @NotBlank @Size(max = 32) String id) {}
+
+    record Recuperacao(@NotBlank @Size(max = 254) String email, @Size(max = 64) String ip) {}
+
+    record ConfirmarRecuperacao(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 12) String codigo,
+                                @NotBlank @Size(max = 512) String novaSenha) {}
+
+    record TrocaEmail(@NotBlank @Size(max = 100) String sessao, @NotBlank @Size(max = 512) String senha,
+                      @NotBlank @Size(max = 254) String novoEmail, @Size(max = 64) String ip) {}
+
+    record Exclusao(@NotBlank @Size(max = 100) String sessao, @NotBlank @Size(max = 512) String senha, @Size(max = 64) String ip) {}
+
+    record Codigo(@NotBlank @Size(max = 100) String sessao, @NotBlank @Size(max = 12) String codigo) {}
+
+    @PostMapping("/cadastro")
+    ResponseEntity<Void> cadastro(@Valid @RequestBody Cadastro c);
+
+    @PostMapping("/cadastro/confirmar")
+    ContaResponse.SessaoAberta confirmarCadastro(@Valid @RequestBody ConfirmarCadastro c);
+
+    @PostMapping("/entrada")
+    ContaResponse.SessaoAberta entrada(@Valid @RequestBody Entrada e);
+
+    /** Usuário da sessão; 401 se ela não existe ou expirou. */
+    @PostMapping("/sessao")
+    ContaResponse.Usuario sessao(@Valid @RequestBody Sessao s);
+
+    @PostMapping("/sair")
+    ResponseEntity<Void> sair(@Valid @RequestBody Sair s);
+
+    @PostMapping("/sessoes")
+    List<ContaResponse.SessaoListada> sessoes(@Valid @RequestBody Sessao s);
+
+    @PostMapping("/sessoes/encerrar")
+    ResponseEntity<Void> encerrarSessao(@Valid @RequestBody EncerrarSessao e);
+
+    @PostMapping("/senha/recuperar")
+    ResponseEntity<Void> recuperarSenha(@Valid @RequestBody Recuperacao r);
+
+    @PostMapping("/senha/recuperar/confirmar")
+    ResponseEntity<Void> confirmarRecuperacao(@Valid @RequestBody ConfirmarRecuperacao c);
+
+    @PostMapping("/email/trocar")
+    ResponseEntity<Void> trocarEmail(@Valid @RequestBody TrocaEmail t);
+
+    @PostMapping("/email/trocar/confirmar")
+    ResponseEntity<Void> confirmarTrocaEmail(@Valid @RequestBody Codigo c);
+
+    @PostMapping("/excluir")
+    ResponseEntity<Void> excluir(@Valid @RequestBody Exclusao e);
+
+    @PostMapping("/excluir/confirmar")
+    ResponseEntity<Void> confirmarExclusao(@Valid @RequestBody Codigo c);
+
+    /** Todos os dados pessoais da conta, em JSON (LGPD). */
+    @PostMapping("/exportar")
+    ContaResponse.Dados exportar(@Valid @RequestBody Sessao s);
+}

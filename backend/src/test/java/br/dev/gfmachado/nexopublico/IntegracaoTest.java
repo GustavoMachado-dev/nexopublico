@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({PostgresEmbutido.Testes.class, CargaDeTeste.class})
+@Import({PostgresEmbutido.Testes.class, CargaDeTeste.class, CapturaEmails.class})
 public abstract class IntegracaoTest {
 
     /** Ano das despesas e votações da base de teste. */
