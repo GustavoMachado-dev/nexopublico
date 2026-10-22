@@ -7,7 +7,7 @@ infraestrutura mínima para colocar o NexoPúblico no ar com o menor custo mensa
 (`nexopublico-frontend/README.md`). Complementa [`spec-circulacao.md`](spec-circulacao.md), cuja seção 1.2 deixava
 contas fora do escopo; esta especificação revê essa decisão e diz o que muda.
 
-Estado: proposta, 21/10/2026. Nada aqui está implementado. Preços de terceiros são estimativas de outubro de 2026
+Estado: aprovado em 21/10/2026, com as decisões da seção 10. Nada aqui está implementado. Preços de terceiros são estimativas de outubro de 2026
 e devem ser conferidos antes de contratar.
 
 ---
@@ -17,7 +17,7 @@ e devem ser conferidos antes de contratar.
 | Id | Funcionalidade | Benefício para o usuário | Custo mensal para o projeto | Esforço |
 |---|---|---|---|---|
 | I0 | Infraestrutura de menor custo | Site no ar, com backup fora do servidor | um servidor virtual (cerca de € 4–6); o resto em planos gratuitos | M |
-| C1 | Conta: cadastro e entrada com e-mail, senha e código de 6 dígitos | Identidade para os recursos abaixo | zero além do e-mail transacional (plano gratuito) | G |
+| C1 | Conta: e-mail único e senha; código de 6 dígitos no cadastro (e em recuperação, troca de e-mail e exclusão) | Identidade para os recursos abaixo | zero além do e-mail transacional (plano gratuito) | G |
 | C2 | Alertas e resumo por e-mail | Saber de votos, tramitações e proposições novas do que segue, sem voltar ao site | idem | G |
 | C3 | Chave de API pessoal | Limite de requisições próprio, sem depender do IP | zero | P |
 | C4 | Relatórios com IA (chave do próprio usuário) | Relatórios sob medida a partir dos dados escolhidos | zero: o usuário paga o provedor com a própria chave | G |
@@ -25,7 +25,7 @@ e devem ser conferidos antes de contratar.
 
 Esforço: **P** até 1 dia; **M** 2 a 4 dias; **G** 5 dias ou mais. Estimativas.
 
-Ordem recomendada (seção 9): I0 → C1 → C2 → C4 → C3. C4 pode vir antes de C1: funciona sem conta (seção 6.1).
+Ordem decidida (seção 9, decisão D-5): I0 → C1 → C2 → C4 → C3.
 
 ---
 
@@ -72,11 +72,11 @@ falta contratar ou configurar:
 
 | Necessidade | Recomendação | Alternativas | Custo estimado | Limite que importa |
 |---|---|---|---|---|
-| **Servidor** (Postgres, backend, frontend, Caddy, cargas) | VPS de 2 vCPU, 4 GB de RAM, 40 GB de disco (ex.: Hetzner CX22 x86 ou CAX11 ARM) | Oracle Cloud Always Free (ARM, gratuito, sujeito a disponibilidade e recuperação de instâncias ociosas); Contabo; DigitalOcean (mais caro) | € 4–6/mês | memória: os limites do `compose.yaml` somam 2 GB; o Postgres e o sistema ficam com o restante |
+| **Servidor** (Postgres, backend, frontend, Caddy, cargas) | **Escolhido (D-1): Hetzner CAX11** (ARM, 2 vCPU, 4 GB de RAM, 40 GB de disco) | Oracle Cloud Always Free (ARM, gratuito, sujeito a disponibilidade e recuperação de instâncias ociosas); Contabo; DigitalOcean (mais caro) | € 4–6/mês | memória: os limites do `compose.yaml` somam 2 GB; o Postgres e o sistema ficam com o restante |
 | **DNS, TLS de borda, CDN, proteção** | Cloudflare Free (já existe) | — | 0 | regras de cache e de limite contadas no plano gratuito |
-| **E-mail transacional** (códigos, alertas) | Brevo, plano gratuito | Resend (gratuito com limite diário menor); Amazon SES (mais barato em volume, exige conta AWS e saída do sandbox) | 0 no início | o plano gratuito tem teto diário de envios: o código respeita um teto configurável abaixo dele (2.4) |
+| **E-mail transacional** (códigos, alertas) | **Escolhido (D-2): Brevo**, plano gratuito | Resend (gratuito com limite diário menor); Amazon SES (mais barato em volume, exige conta AWS e saída do sandbox) | 0 no início | o plano gratuito tem teto diário de envios: o código respeita um teto configurável abaixo dele (2.4) |
 | **Receber e-mail** (contato, privacidade) | Cloudflare Email Routing: `contato@` e `privacidade@` encaminhados para a caixa pessoal | — | 0 | só recebe e encaminha |
-| **Backup fora do servidor** | Cloudflare R2 com `rclone` | Backblaze B2; armazenamento do próprio provedor da VPS | 0 dentro da franquia gratuita (10 GB) | um `pg_dump -Fc` da base inteira medido em centenas de MB; 14 cópias cabem |
+| **Backup fora do servidor** | **Escolhido (D-3): Cloudflare R2** com `rclone` | Backblaze B2; armazenamento do próprio provedor da VPS | 0 dentro da franquia gratuita (10 GB) | um `pg_dump -Fc` da base inteira medido em centenas de MB; 14 cópias cabem |
 | **Monitoramento de disponibilidade** | UptimeRobot (gratuito) para `/` e `/api/sobre/fonte` | Better Stack; Healthchecks.io para o cron de backup | 0 | intervalo de 5 min no plano gratuito |
 | **Código e imagens** | GitHub; build das imagens no próprio servidor (`docker compose build`) | GitHub Actions + GHCR | 0 | build no servidor usa a memória dele: fazer fora do horário das cargas |
 | **Modelo de linguagem** | Chave do usuário (C4) | — | 0 para o projeto | — |
@@ -87,7 +87,7 @@ Disco: o README mede 1,54 GB de banco (2,5 GB com WAL) com 9 anos carregados, ce
 11 MB por ano na base para download. Com imagens Docker e 14 dias de backup local, 40 GB bastam; o README sugere
 80 GB por folga, o que só muda o custo se o plano de 40 GB não existir no provedor escolhido.
 
-ARM (ex.: CAX11) é mais barato e todas as imagens usadas (`eclipse-temurin`, `node:24-alpine`, `postgres:18`,
+ARM (CAX11, escolhido) é mais barato e todas as imagens usadas (`eclipse-temurin`, `node:24-alpine`, `postgres:18`,
 `caddy:2`) existem para arm64. O build tem de ser feito na própria máquina ou com `docker buildx` para arm64.
 
 Configuração necessária no DNS do Cloudflare para o e-mail: registros SPF, DKIM (fornecidos pelo serviço de envio)
@@ -136,9 +136,10 @@ que guarda a sessão num cookie e chama o backend com a credencial INTERNO e o i
 
 | Ponto | Limite | Por quê |
 |---|---|---|
-| Pedidos de código (cadastro, entrada, recuperação) por e-mail | 5 por hora, intervalo mínimo de 60 s | impede usar o site para encher a caixa de terceiros |
+| Pedidos de código (cadastro, recuperação, troca de e-mail, exclusão) por e-mail | 5 por hora, intervalo mínimo de 60 s | impede usar o site para encher a caixa de terceiros |
 | Pedidos de código por IP (/64 no IPv6) | 20 por hora | idem, com e-mails diferentes |
-| Tentativas de senha por conta | 10 por 15 min, depois espera crescente | adivinhação de senha |
+| Tentativas de senha por conta | 10 por 15 min, depois espera crescente | adivinhação de senha; sem código na entrada (D-4), este limite e a recusa de senhas vazadas são a proteção principal |
+| Tentativas de senha por IP | 30 por 15 min, somando todas as contas | tentativa da mesma senha em muitas contas |
 | Tentativas de código | 5 por código; o código é invalidado | 6 dígitos = 1 milhão de combinações |
 | Cadastros por IP | 5 por dia | contas em massa |
 | Respostas | iguais para e-mail cadastrado ou não ("se houver uma conta com este e-mail, enviamos um código") | não revelar quem tem conta |
@@ -157,7 +158,8 @@ no banco, porque precisam sobreviver a reinícios.
   seguimentos, chaves e relatórios salvos na hora; os registros de envio de e-mail ficam sem o vínculo com o
   usuário por 90 dias (prova de envio) e depois são apagados.
 - **Retenção:** cadastro não confirmado em 24 h é apagado; códigos expirados, em 24 h; sessões expiradas, em 7
-  dias; conta sem entrada há 24 meses recebe aviso e é excluída 30 dias depois.
+  dias; conta sem entrada há 12 meses (decisão D-7) recebe aviso por e-mail e é excluída 30 dias depois, se não
+  houver nova entrada.
 - **Controlador:** o responsável pelo projeto (pessoa física); o texto deve dizer isso.
 
 ---
@@ -175,12 +177,12 @@ no banco, porque precisam sobreviver a reinícios.
 3. `/cadastro/confirmar`: o código de 6 dígitos. Certo dentro de 10 minutos e de 5 tentativas: cria o usuário,
    abre a sessão e leva a `/conta`.
 
-**Entrada**
+**Entrada** (decisão D-4: código só no cadastro)
 1. `/entrar`: e-mail e senha. Senha errada ou conta inexistente: a mesma mensagem.
-2. Senha certa e dispositivo não confiável: envia o código e leva a `/entrar/codigo`.
-3. Código certo: abre a sessão. Opção "confiar neste dispositivo por 30 dias": grava um segundo cookie
-   (`__Host-nexo_dispositivo`, token aleatório, hash em `conta.dispositivo_confiavel`), que dispensa o código nas
-   entradas seguintes desse navegador. Senha trocada ou "sair de todos" revoga os dispositivos.
+2. Senha certa: abre a sessão. Sem código: a proteção é a política de senha (3.2), a recusa de senhas vazadas e os
+   limites de tentativas por conta e por IP (2.5).
+3. Na página `/conta`, a lista de sessões ativas (navegador, data) permite encerrar qualquer uma; trocar a senha
+   encerra todas.
 
 **Recuperar senha:** e-mail → código → nova senha → todas as sessões e dispositivos revogados.
 
@@ -196,20 +198,16 @@ sequenceDiagram
     participant B as Backend (/interno/conta)
     participant E as Serviço de e-mail
 
-    N->>S: POST /entrar (e-mail, senha)
-    S->>B: POST /interno/conta/entrada (credencial INTERNO, IP)
-    B->>B: confere limites e senha (Argon2id)
-    alt dispositivo confiável válido
-        B-->>S: sessão criada (token)
-    else
-        B->>E: código de 6 dígitos
-        B-->>S: código pendente (id opaco)
-        S-->>N: /entrar/codigo
-        N->>S: POST /entrar/codigo (código)
-        S->>B: POST /interno/conta/entrada/confirmar
-        B-->>S: sessão criada (token)
-    end
+    N->>S: POST /cadastro (e-mail, senha)
+    S->>B: POST /interno/conta/cadastro (credencial INTERNO, IP)
+    B->>B: limites, política de senha, senha vazada?
+    B->>E: código de 6 dígitos (ou aviso, se o e-mail já tem conta)
+    S-->>N: /cadastro/confirmar
+    N->>S: POST /cadastro/confirmar (código)
+    S->>B: POST /interno/conta/cadastro/confirmar
+    B-->>S: usuário criado, sessão (token)
     S-->>N: Set-Cookie __Host-nexo_sessao
+    Note over N,B: Entradas seguintes: e-mail e senha, sem código.
 ```
 
 ### 3.2 Regras
@@ -224,7 +222,8 @@ sequenceDiagram
 - **Código:** 6 dígitos sorteados com `SecureRandom` (000000–999999), guardado como HMAC-SHA-256 com segredo do
   servidor (`NEXO_SEGREDO_CODIGOS`), validade de 10 minutos, 5 tentativas, uso único, comparado em tempo constante.
   Um código novo invalida o anterior da mesma finalidade.
-- **Finalidades do código:** `CADASTRO`, `ENTRADA`, `RECUPERACAO`, `TROCA_EMAIL`, `EXCLUSAO`. Um código de uma
+- **Finalidades do código:** `CADASTRO`, `RECUPERACAO`, `TROCA_EMAIL`, `EXCLUSAO` (a entrada não pede código,
+  decisão D-4). Um código de uma
   finalidade não serve para outra.
 
 ### 3.3 Modelo de dados (migração V9)
@@ -253,7 +252,7 @@ CREATE TABLE conta.cadastro_pendente (
 CREATE TABLE conta.codigo (
     id          bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     usuario_id  bigint      NOT NULL REFERENCES conta.usuario (id) ON DELETE CASCADE,
-    finalidade  text        NOT NULL CHECK (finalidade IN ('ENTRADA','RECUPERACAO','TROCA_EMAIL','EXCLUSAO')),
+    finalidade  text        NOT NULL CHECK (finalidade IN ('RECUPERACAO','TROCA_EMAIL','EXCLUSAO')),
     codigo_hash bytea       NOT NULL,
     dado        text,                              -- novo e-mail, na troca
     tentativas  smallint    NOT NULL DEFAULT 0,
@@ -269,21 +268,16 @@ CREATE TABLE conta.sessao (
     descricao   text                               -- "Firefox em Linux", derivado do User-Agent na criação
 );
 
-CREATE TABLE conta.dispositivo_confiavel (
-    token_hash  bytea       PRIMARY KEY,
-    usuario_id  bigint      NOT NULL REFERENCES conta.usuario (id) ON DELETE CASCADE,
-    expira_em   timestamptz NOT NULL
-);
-
 CREATE TABLE conta.tentativa_senha (
-    usuario_id  bigint      NOT NULL REFERENCES conta.usuario (id) ON DELETE CASCADE,
+    usuario_id  bigint      REFERENCES conta.usuario (id) ON DELETE CASCADE,  -- null: e-mail sem conta
+    ip_chave    text        NOT NULL,              -- IPv4 ou /64, como EnderecoIp
     em          timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE conta.envio_email (
     id          bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     usuario_id  bigint      REFERENCES conta.usuario (id) ON DELETE SET NULL,
-    tipo        text        NOT NULL,              -- CODIGO_CADASTRO, CODIGO_ENTRADA, ALERTA, RESUMO...
+    tipo        text        NOT NULL,              -- CODIGO_CADASTRO, CODIGO_RECUPERACAO, ALERTA, RESUMO, AVISO_INATIVIDADE...
     enviado_em  timestamptz NOT NULL DEFAULT now(),
     situacao    text        NOT NULL               -- ENVIADO, RECUSADO_TETO, FALHOU
 );
@@ -298,7 +292,7 @@ CREATE TABLE conta.envio_email (
 | `core/model` | `Usuario`, `Sessao`, `FinalidadeCodigo` |
 | `core/rule` | `CodigoVerificacao` (gerar, comparar em tempo constante), `PoliticaSenha` (tamanho), `EmailNormalizado` |
 | `core/port` | `UsuarioPorta`, `CodigoPorta`, `SessaoPorta`, `EnvioEmailPorta`, `SenhaVazadaPorta` |
-| `application/usecases/cases/contas` | `IniciarCadastroUsecase`, `ConfirmarCadastroUsecase`, `IniciarEntradaUsecase`, `ConfirmarEntradaUsecase`, `ValidarSessaoUsecase`, `EncerrarSessaoUsecase`, `RecuperarSenhaUsecase`, `TrocarEmailUsecase`, `ExcluirContaUsecase`, `ExportarDadosUsecase`, `LimparContasUsecase` (retenção) |
+| `application/usecases/cases/contas` | `IniciarCadastroUsecase`, `ConfirmarCadastroUsecase`, `EntrarUsecase`, `ValidarSessaoUsecase`, `EncerrarSessaoUsecase`, `RecuperarSenhaUsecase`, `TrocarEmailUsecase`, `ExcluirContaUsecase`, `ExportarDadosUsecase`, `LimparContasUsecase` (retenção) |
 | `application/service` | `ContasService` (transações; limites de 2.5) |
 | `repository/adapter` | `UsuarioAdapter`, `CodigoAdapter`, `SessaoAdapter` (JdbcClient) |
 | `infrastructure/email` | `EnvioEmailSmtp` (JavaMailSender), modelos de texto em `resources/email/*.txt` e `.html` |
@@ -311,8 +305,8 @@ Endpoints internos (todos POST, corpo JSON, resposta sem dados que revelem a exi
 ```
 /interno/conta/cadastro               {email, senha, ip}           → 202
 /interno/conta/cadastro/confirmar     {email, codigo, ip, agente}  → {sessao}
-/interno/conta/entrada                {email, senha, dispositivo?, ip, agente} → {sessao} | {pendente}
-/interno/conta/entrada/confirmar      {pendente, codigo, confiar}  → {sessao, dispositivo?}
+/interno/conta/entrada                {email, senha, ip, agente}   → {sessao} | 401 (mensagem única)
+/interno/conta/sessoes                {sessao}                     → sessões ativas do usuário
 /interno/conta/sessao                 {sessao}                     → {usuario: {id, email}} | 401
 /interno/conta/sair                   {sessao, todas}              → 204
 /interno/conta/senha/recuperar        {email, ip} → 202 ;  /confirmar {email, codigo, novaSenha} → 204
@@ -326,7 +320,7 @@ Endpoints internos (todos POST, corpo JSON, resposta sem dados que revelem a exi
 | Rota (página) | Conteúdo |
 |---|---|
 | `routes/conta/cadastro.tsx` (`/cadastro`) e `cadastro-confirmar.tsx` | formulários |
-| `routes/conta/entrar.tsx` (`/entrar`), `entrar-codigo.tsx`, `recuperar.tsx` | formulários |
+| `routes/conta/entrar.tsx` (`/entrar`), `recuperar.tsx` | formulários |
 | `routes/conta/layout.tsx` (`/conta`) | abas: Resumo, Seguindo (C2), Chave de API (C3), Relatórios salvos (C4), Privacidade e conta |
 | `routes/privacidade.tsx` (`/privacidade`) | política de privacidade |
 
@@ -340,11 +334,11 @@ Endpoints internos (todos POST, corpo JSON, resposta sem dados que revelem a exi
 ### 3.6 Testes e aceite
 
 - Unitários: `CodigoVerificacao` (distribuição, comparação), `PoliticaSenha`, `EmailNormalizado`, casos de uso com
-  portas simuladas (código expirado, sexta tentativa, código de outra finalidade, dispositivo confiável expirado).
+  portas simuladas (código expirado, sexta tentativa, código de outra finalidade, décima primeira senha errada).
 - Integração: cadastro de ponta a ponta com um servidor SMTP de teste (GreenMail) capturando o código; respostas
   iguais para e-mail com e sem conta; limites de 2.5; exclusão apaga tudo do esquema `conta`.
-- Aceite: na pilha local, cadastro, entrada com código, dispositivo confiável, troca de e-mail e exclusão, com os
-  e-mails capturados; nenhum cookie para quem não entrou (`curl -I` em qualquer página).
+- Aceite: na pilha local, cadastro com código, entrada só com senha, encerramento de sessões, troca de e-mail e
+  exclusão, com os e-mails capturados; nenhum cookie para quem não entrou (`curl -I` em qualquer página).
 
 ---
 
@@ -652,13 +646,14 @@ Console (spec-circulacao F0 e F3).
 
 ## 9. Plano de entrega
 
+Ordem decidida (D-5): contas antes dos relatórios com IA.
+
 | Fase | Entregas | Depende de | Custo novo |
 |---|---|---|---|
-| **I0 — no ar** | VPS contratada; Docker; `implantacao/README.md` seções 1 a 10; DNS; R2 e `rclone` para o backup; UptimeRobot; Email Routing para `contato@` e `privacidade@` | decisões D-1, D-3 | VPS |
-| **C4 — relatórios com IA** | página `/relatorios`, CSP por caminho, sem salvar | I0 | 0 |
-| **C1 — conta** | V9 (esquema `conta`), fluxos de 3.1, `/privacidade`, sessão, limites, retenção; SMTP configurado (SPF, DKIM, DMARC) | I0, D-2 | 0 (plano gratuito) |
+| **I0 — no ar** | Hetzner CAX11 contratada; Docker; `implantacao/README.md` seções 1 a 10 (build arm64 no servidor); DNS; R2 e `rclone` para o backup; UptimeRobot; Email Routing para `contato@` e `privacidade@` | — | VPS |
+| **C1 — conta** | V9 (esquema `conta`), fluxos de 3.1, `/privacidade`, sessão, limites, retenção de 12 meses; Brevo configurado (SPF, DKIM, DMARC) | I0 | 0 (plano gratuito) |
 | **C2 — alertas** | seguir, montagem e envio diário/semanal, descadastro | C1 | 0 |
-| **C4b — relatórios salvos** | `conta.relatorio`, aba em `/conta` | C1, C4 | 0 |
+| **C4 — relatórios com IA** | página `/relatorios`, CSP por caminho, relatórios salvos na conta (`conta.relatorio`) | C1 | 0 |
 | **C3 — chave de API** | chave, filtro, OpenAPI | C1 | 0 |
 | **C5 — atração** | seção 7, contínuo | I0 | 0 |
 
@@ -666,17 +661,19 @@ Cada fase atualiza `arquitetura.md` (esquema `conta`, rotas internas, erros), os
 
 ---
 
-## 10. Decisões pendentes
+## 10. Decisões
 
-| Id | Decisão | Opções | Recomendação |
+Tomadas em 21/10/2026, com prós e contras de cada opção apresentados.
+
+| Id | Decisão | Escolha | Consequência registrada |
 |---|---|---|---|
-| D-1 | Servidor | Hetzner CX22 (x86) ou CAX11 (ARM); Oracle Always Free; outro | Hetzner CAX11 ou CX22: custo baixo e previsível; Oracle só se a disponibilidade for aceitável |
-| D-2 | Serviço de e-mail | Brevo; Resend; Amazon SES | Brevo no início; SES se o volume passar do plano gratuito |
-| D-3 | Backup fora do servidor | Cloudflare R2; Backblaze B2; do provedor da VPS | R2: mesma conta Cloudflare, franquia gratuita, sem custo de saída |
-| D-4 | Código de 6 dígitos em toda entrada | sempre; com "dispositivo confiável por 30 dias"; só no cadastro | com dispositivo confiável |
-| D-5 | Ordem de C4 e C1 | C4 antes (sem conta); C1 antes | C4 antes: entrega valor sem guardar dados pessoais |
-| D-6 | Modelo padrão nos relatórios | Opus 5.5; Sonnet 5.5; Haiku 5.5 | Opus 5.5, com a escolha e o custo visíveis ao usuário |
-| D-7 | Contas excluídas por inatividade | 24 meses; nunca | 24 meses, com aviso |
+| D-1 | Servidor | Hetzner CAX11 (ARM) | imagens construídas para arm64 (no servidor ou com `buildx`); latência da Europa compensada pelo cache do Cloudflare |
+| D-2 | Serviço de e-mail | Brevo, plano gratuito | teto diário no código (2.4); troca por variáveis SMTP se o volume crescer |
+| D-3 | Backup fora do servidor | Cloudflare R2 | `rclone` com `crypt`; franquia de 10 GB; DNS e backup no mesmo provedor |
+| D-4 | Código de 6 dígitos | só no cadastro (e em recuperação, troca de e-mail e exclusão) | entrada sem segundo fator: limites por conta e por IP, recusa de senhas vazadas e lista de sessões encerráveis (2.5, 3.1) |
+| D-5 | Ordem | contas antes dos relatórios com IA | os relatórios já entram com a opção de salvar |
+| D-6 | Modelo padrão nos relatórios | Claude Opus 5.5, com Sonnet 5.5 e Haiku 5.5 selecionáveis e o custo visível | — |
+| D-7 | Contas inativas | excluídas após 12 meses sem entrada, com aviso 30 dias antes | quem usa o site só em períodos eleitorais pode perder a conta entre um ciclo e outro |
 
 ---
 
@@ -687,6 +684,7 @@ Cada fase atualiza `arquitetura.md` (esquema `conta`, rotas internas, erros), os
 | Plano gratuito de e-mail esgota | códigos ou alertas não saem | teto no código abaixo do plano (2.4), códigos com prioridade, troca de serviço por variável |
 | E-mails no spam | cadastro não conclui | SPF, DKIM, DMARC; texto simples; remetente fixo |
 | Abuso do cadastro para enviar e-mails a terceiros | reputação do domínio | limites de 2.5; mesma resposta para todos os casos |
+| Senha reutilizada de outro site (entrada sem código, D-4) | acesso à conta de terceiros: seguimentos, relatórios salvos, chave de API | recusa de senhas vazadas no cadastro e na troca; limites por conta e por IP; lista de sessões; a conta não guarda dado sensível além do e-mail |
 | Vazamento do banco | e-mails expostos | só hash de senha, códigos e tokens; e-mail é o único dado pessoal; backup cifrado no R2 (`rclone crypt`) |
 | Chave de IA lida por extensão do navegador | gasto na conta do usuário | padrão só na aba; aviso explícito; botão para apagar |
 | Texto gerado com erro ou viés | leitor tomado por informação falsa | identificação obrigatória, apêndice com dados e pedido, prompt de sistema restritivo |
