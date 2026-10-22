@@ -2,8 +2,10 @@ import { useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/proposicao";
 import { AguardandoCamara } from "~/components/estados";
-import { IconeDocumento, IconeExterno, IconeMarcador } from "~/components/icones";
+import { BotaoSeguir } from "~/components/conta";
+import { IconeDocumento, IconeExterno } from "~/components/icones";
 import { ComoCalculamos, Secao, Selo, SeloResultado, TituloPagina } from "~/components/ui";
+import { estaSeguindo } from "~/lib/conta.server";
 import { buscarProposicao } from "~/server/proposicoes.server";
 import { data, dataHora, numero } from "~/lib/formato";
 import type { ProposicaoDetalhe } from "~/types/proposicoes";
@@ -15,14 +17,14 @@ import { FONTES } from "~/lib/citacao";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = idDaRota(params.id);
-  const resultado = await buscarProposicao(request, id);
-  return { resultado, tentativa: Date.now() };
+  const [resultado, seguindo] = await Promise.all([buscarProposicao(request, id), estaSeguindo(request, "PROPOSICAO", id)]);
+  return { resultado, seguindo, tentativa: Date.now() };
 }
 
 const TRAMITACOES_INICIAIS = 12;
 
 export default function ProposicaoPagina({ loaderData }: Route.ComponentProps) {
-  const { resultado, tentativa } = loaderData;
+  const { resultado, seguindo, tentativa } = loaderData;
   if (resultado.carregando) {
     return (
       <>
@@ -31,12 +33,11 @@ export default function ProposicaoPagina({ loaderData }: Route.ComponentProps) {
       </>
     );
   }
-  return <Detalhe p={resultado.dados} />;
+  return <Detalhe p={resultado.dados} seguindo={seguindo} />;
 }
 
-function Detalhe({ p }: { p: ProposicaoDetalhe }) {
+function Detalhe({ p, seguindo }: { p: ProposicaoDetalhe; seguindo: boolean | null }) {
   const [todas, setTodas] = useState(false);
-  const [acompanhando, setAcompanhando] = useState(false);
   const tramitacoes = todas ? p.tramitacoes : p.tramitacoes.slice(0, TRAMITACOES_INICIAIS);
   const proponentes = p.autores.filter((a) => a.proponente);
   const outros = p.autores.filter((a) => !a.proponente);
@@ -51,15 +52,7 @@ function Detalhe({ p }: { p: ProposicaoDetalhe }) {
         voltar={{ href: "/proposicoes", texto: "Proposições" }}
         acoes={
           <>
-            <button
-              type="button"
-              onClick={() => setAcompanhando((a) => !a)}
-              aria-pressed={acompanhando}
-              className={acompanhando ? "botao-primario" : "botao"}
-            >
-              <IconeMarcador className={acompanhando ? "fill-current" : undefined} />
-              {acompanhando ? "Acompanhando" : "Acompanhar"}
-            </button>
+            <BotaoSeguir tipo="PROPOSICAO" alvo={p.id} seguindo={seguindo} descricao="Receber por e-mail as tramitações e as votações desta proposição." />
             {linkExterno(p.urlInteiroTeor) && (
               <a href={linkExterno(p.urlInteiroTeor)} target="_blank" rel="noreferrer" className="botao">
                 <IconeDocumento /> Inteiro teor <IconeExterno className="size-3" />

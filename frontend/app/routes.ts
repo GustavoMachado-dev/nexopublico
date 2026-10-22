@@ -59,9 +59,12 @@ export default [
   route("cadastro", "routes/cadastro.tsx"),
   route("recuperar-senha", "routes/recuperar-senha.tsx"),
   route("sair", "routes/sair.tsx"),
+  route("seguir", "routes/seguir.tsx"),
+  route("descadastro", "routes/descadastro.tsx"),
   route("conta", "routes/conta/layout.tsx", [
     index("routes/conta/sessoes.tsx"),
     route("perfil", "routes/conta/perfil.tsx"),
+    route("seguindo", "routes/conta/seguindo.tsx"),
     route("dados", "routes/conta/dados.tsx"),
   ]),
 
@@ -77,6 +80,7 @@ export default [
   route("feeds/deputados/:arquivo", "arquivos/feed.ts", { id: "feed-deputado" }),
   route("feeds/temas/:arquivo", "arquivos/feed.ts", { id: "feed-tema" }),
   route("conta/exportar", "arquivos/conta-exportar.ts"),
+  route("conta/seguimentos", "arquivos/conta-seguimentos.ts"),
 
   route("*", "routes/nao-encontrado.tsx"),
 ] satisfies RouteConfig;

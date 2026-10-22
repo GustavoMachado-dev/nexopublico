@@ -2,7 +2,7 @@ import { data, redirect } from "react-router";
 import { ipDoVisitante, postarInternoJson } from "./api.server";
 import { config } from "./config.server";
 import type { Problema } from "./problema";
-import type { UsuarioConta } from "~/types/conta";
+import type { Seguindo, TipoSeguimento, UsuarioConta } from "~/types/conta";
 
 /*
  * Sessão de conta no servidor do site (docs/spec-contas-ia-infra.md, 2.3). O navegador só tem o cookie
@@ -82,6 +82,28 @@ export async function manterSessao(request: Request, proxima: () => Promise<Resp
     else if (invalida) resposta.headers.append("Set-Cookie", cookieSessaoApagado());
   }
   return resposta;
+}
+
+const seguimentos = new WeakMap<Request, Promise<Set<string> | null>>();
+
+/**
+ * Se a pessoa logada segue o item: true ou false; null sem sessão (o botão "Seguir" leva a /entrar). Uma consulta
+ * ao backend por requisição, compartilhada pelos loaders da página.
+ */
+export async function estaSeguindo(request: Request, tipo: TipoSeguimento, alvo: string | number = ""): Promise<boolean | null> {
+  if (!config.contas) return null;
+  let atual = seguimentos.get(request);
+  if (!atual) {
+    atual = (async () => {
+      const token = tokenDaSessao(request);
+      if (!token || !(await usuarioDaRequisicao(request))) return null;
+      const r = await chamarConta<Seguindo>("/seguimentos", { sessao: token }).catch(() => null);
+      return r?.ok ? new Set(r.dados.itens.map((i) => `${i.tipo}:${i.alvo}`)) : null;
+    })();
+    seguimentos.set(request, atual);
+  }
+  const chaves = await atual;
+  return chaves ? chaves.has(`${tipo}:${alvo}`) : null;
 }
 
 /** Usuário logado e o token, ou redireciona para /entrar voltando à página pedida. */

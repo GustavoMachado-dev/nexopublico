@@ -1,9 +1,9 @@
-import type { InputHTMLAttributes, ReactNode } from "react";
-import { Link, useNavigation, useRouteLoaderData } from "react-router";
+import { useEffect, type InputHTMLAttributes, type ReactNode } from "react";
+import { Form, Link, useFetcher, useLocation, useNavigation, useRouteLoaderData } from "react-router";
 import type { loader as rootLoader } from "~/root";
 import { nascimentoMaximo, PERFIS, UFS } from "~/lib/perfil";
-import type { PerfilConta } from "~/types/conta";
-import { IconeAlerta, IconeInfo } from "./icones";
+import type { PerfilConta, TipoSeguimento } from "~/types/conta";
+import { IconeAlerta, IconeInfo, IconeSino } from "./icones";
 
 /*
  * Peças dos formulários de conta. Os formulários são <Form method="post"> e funcionam sem JavaScript: a action
@@ -272,5 +272,43 @@ export function CampoAceite({ erro }: ErroCampo) {
       </label>
       {erro && <p className="text-xs font-medium text-red-700 dark:text-red-300">{erro}</p>}
     </div>
+  );
+}
+
+/**
+ * Seguir um item para receber as novidades por e-mail. Não aparece com as contas desligadas.
+ *
+ * seguindo: estado vindo do loader (estaSeguindo), ou null sem sessão, quando o clique leva a /entrar e volta.
+ * Omitido nas páginas com cache no navegador: o estado vem de /conta/seguimentos, numa consulta compartilhada
+ * por todos os botões da página e refeita depois de cada envio.
+ */
+export function BotaoSeguir({ tipo, alvo = "", seguindo, descricao }: { tipo: TipoSeguimento; alvo?: string | number; seguindo?: boolean | null; descricao: string }) {
+  const raiz = useRouteLoaderData<typeof rootLoader>("root");
+  const { pathname, search } = useLocation();
+  const enviando = useNavigation().formAction === "/seguir";
+  const consulta = useFetcher<{ chaves: string[] | null }>({ key: "seguimentos" });
+  const consultar = seguindo === undefined && raiz?.contas && raiz.usuario != null;
+  useEffect(() => {
+    if (consultar && consulta.state === "idle" && !consulta.data) consulta.load("/conta/seguimentos");
+  }, [consultar, consulta]);
+  if (!raiz?.contas) return null;
+  if (seguindo === undefined) seguindo = raiz.usuario ? (consulta.data?.chaves?.includes(`${tipo}:${alvo}`) ?? false) : null;
+  return (
+    <Form method="post" action="/seguir" preventScrollReset>
+      <input type="hidden" name="tipo" value={tipo} />
+      <input type="hidden" name="alvo" value={String(alvo)} />
+      <input type="hidden" name="volta" value={pathname + search} />
+      {seguindo && <input type="hidden" name="acao" value="deixar" />}
+      <button
+        type="submit"
+        disabled={enviando}
+        aria-pressed={seguindo ?? false}
+        title={seguindo ? "Deixar de receber as novidades por e-mail" : descricao}
+        className={`${seguindo ? "botao-primario" : "botao"} disabled:opacity-60`}
+      >
+        <IconeSino className={seguindo ? "fill-current" : undefined} />
+        {seguindo ? "Seguindo" : "Seguir"}
+      </button>
+    </Form>
   );
 }

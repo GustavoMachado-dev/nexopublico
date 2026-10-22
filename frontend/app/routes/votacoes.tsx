@@ -3,6 +3,7 @@ import type { Route } from "./+types/votacoes";
 import { BarraFiltros, CampoMarcar, CampoPeriodo, CampoSegmentado, CampoSelecao, CampoTexto, type DefinicaoFiltro } from "~/components/filtros";
 import { SecaoListagem, type Coluna } from "~/components/tabela";
 import { Ressalva, Selo, SeloResultado, TituloPagina } from "~/components/ui";
+import { BotaoSeguir } from "~/components/conta";
 import { listarVotacoes } from "~/server/votacoes.server";
 import { anosDisponiveis, situacaoDados } from "~/server/referencias.server";
 import { comCache } from "~/lib/cache-cliente";
@@ -90,7 +91,12 @@ export default function Votacoes({ loaderData }: Route.ComponentProps) {
       <TituloPagina
         titulo="Votações"
         descricao="Votações do Plenário e das comissões. As nominais registram o voto de cada deputado; as simbólicas, só o resultado."
-        acoes={<LinkFeed caminho="/feeds/votacoes.xml" descricao="As 50 votações mais recentes do Plenário." />}
+        acoes={
+          <>
+            <BotaoSeguir tipo="PLENARIO" descricao="Receber por e-mail as votações nominais novas do Plenário." />
+            <LinkFeed caminho="/feeds/votacoes.xml" descricao="As 50 votações mais recentes do Plenário." />
+          </>
+        }
       />
 
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">

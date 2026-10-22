@@ -5,6 +5,8 @@ import { Avatar } from "~/components/deputado";
 import { IconeAtuacao, IconeExterno, IconeGastos, IconeProposicoes, IconeTrajetoria, IconeVotacoes } from "~/components/icones";
 import { FiltroRapido } from "~/components/filtros";
 import { Abas, CartaoMetrica, Esqueleto, Selo, ValorIndicador, baseIndicador } from "~/components/ui";
+import { BotaoSeguir } from "~/components/conta";
+import { estaSeguindo } from "~/lib/conta.server";
 import { buscarDeputado, buscarSemelhantes } from "~/server/deputados.server";
 import { referencias } from "~/server/referencias.server";
 import { data, moedaCompacta, nomeDeputado, numero, partidoUf, percentual } from "~/lib/formato";
@@ -20,14 +22,14 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   // A lista de semelhantes depende da matriz de votos (pode demorar na primeira vez): chega depois.
   const semelhantes = buscarSemelhantes(request, id, legislatura ?? null, 6);
   semelhantes.catch(() => {});
-  const [perfil, refs] = await Promise.all([buscarDeputado(request, id, legislatura), referencias()]);
+  const [perfil, refs, seguindo] = await Promise.all([buscarDeputado(request, id, legislatura), referencias(), estaSeguindo(request, "DEPUTADO", id)]);
 
   // Legislaturas do deputado que existem na base (para o seletor).
   const legislaturas = refs.legislaturas
     .map((l) => l.id)
     .filter((l) => l >= (perfil.legislaturaInicial ?? perfil.legislatura) && l <= (perfil.legislaturaFinal ?? perfil.legislatura));
 
-  return { perfil, semelhantes, legislaturas };
+  return { perfil, semelhantes, legislaturas, seguindo };
 }
 
 export function shouldRevalidate(args: ShouldRevalidateFunctionArgs) {
@@ -35,7 +37,7 @@ export function shouldRevalidate(args: ShouldRevalidateFunctionArgs) {
 }
 
 export default function Deputado({ loaderData }: Route.ComponentProps) {
-  const { perfil: p, semelhantes, legislaturas } = loaderData;
+  const { perfil: p, semelhantes, legislaturas, seguindo } = loaderData;
   const m = p.metricas;
   const camara = p.comparacao.camara;
   const partido = p.comparacao.partido;
@@ -109,6 +111,7 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
           <Link to={`/deputados/comparar?ids=${p.id}`} className="botao-primario">
             Comparar com outro deputado
           </Link>
+          <BotaoSeguir tipo="DEPUTADO" alvo={p.id} seguindo={seguindo} descricao={`Receber por e-mail os votos e as proposições de ${p.nome}.`} />
           <LinkFeed caminho={`/feeds/deputados/${p.id}.xml`} descricao={`Os votos e as proposições mais recentes de ${p.nome}.`} />
           {legislaturas.length > 1 && (
             <FiltroRapido
