@@ -71,6 +71,6 @@ public class EntrarUsecase implements Usecase<EntrarUsecase.Pedido, SessoesConta
     }
 
     private static LimiteExcedidoException limite() {
-        return new LimiteExcedidoException("Muitas tentativas de entrada. Espere 15 minutos ou recupere a senha.", 900);
+        return new LimiteExcedidoException("Muitas tentativas. Tente novamente mais tarde ou recupere a senha.", 900);
     }
 }

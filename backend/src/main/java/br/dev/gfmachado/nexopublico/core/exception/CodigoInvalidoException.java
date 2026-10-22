@@ -4,6 +4,6 @@ package br.dev.gfmachado.nexopublico.core.exception;
 public class CodigoInvalidoException extends RuntimeException {
 
     public CodigoInvalidoException() {
-        super("Código inválido ou expirado. Peça um código novo se for preciso.");
+        super("Código inválido ou expirado.");
     }
 }

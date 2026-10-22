@@ -70,6 +70,6 @@ public class CorreioConta {
     }
 
     private static ServicoOcupadoException indisponivel() {
-        return new ServicoOcupadoException("O envio de códigos está temporariamente indisponível. Tente de novo mais tarde.", 600);
+        return new ServicoOcupadoException("Serviço temporariamente indisponível. Tente novamente mais tarde.", 600);
     }
 }

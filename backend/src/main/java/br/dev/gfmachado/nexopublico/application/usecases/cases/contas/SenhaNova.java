@@ -25,7 +25,7 @@ public class SenhaNova {
         });
         if (vazadas.vazada(senha)) {
             throw new DadoInvalidoException("senha",
-                    "Esta senha aparece em vazamentos de dados conhecidos e pode ser adivinhada. Escolha outra.");
+                    "Senha muito comum. Escolha outra senha.");
         }
         return hash.gerar(senha);
     }

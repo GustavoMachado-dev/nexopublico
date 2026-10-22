@@ -35,23 +35,23 @@ public final class PoliticaPerfil {
         if (n.isEmpty()) throw new DadoInvalidoException("nome", "Informe o nome completo.");
         int tamanho = n.codePointCount(0, n.length());
         if (tamanho > NOME_MAXIMO) throw new DadoInvalidoException("nome", "O nome pode ter no máximo " + NOME_MAXIMO + " caracteres.");
-        if (!NOME.matcher(n).matches()) throw new DadoInvalidoException("nome", "Use só letras, espaços, apóstrofo e hífen no nome.");
-        if (tamanho < NOME_MINIMO || n.split(" ").length < 2) throw new DadoInvalidoException("nome", "Informe o nome completo (nome e sobrenome).");
+        if (!NOME.matcher(n).matches()) throw new DadoInvalidoException("nome", "O nome contém caracteres inválidos.");
+        if (tamanho < NOME_MINIMO || n.split(" ").length < 2) throw new DadoInvalidoException("nome", "Informe nome e sobrenome.");
 
         if (nascimento == null) throw new DadoInvalidoException("nascimento", "Informe a data de nascimento.");
-        if (nascimento.isAfter(hoje)) throw new DadoInvalidoException("nascimento", "A data de nascimento está no futuro.");
+        if (nascimento.isAfter(hoje)) throw new DadoInvalidoException("nascimento", "Data de nascimento inválida.");
         int idade = Period.between(nascimento, hoje).getYears();
         if (idade < IDADE_MINIMA) throw new DadoInvalidoException("nascimento", "É preciso ter pelo menos " + IDADE_MINIMA + " anos para criar uma conta.");
-        if (idade > IDADE_MAXIMA) throw new DadoInvalidoException("nascimento", "Confira a data de nascimento.");
+        if (idade > IDADE_MAXIMA) throw new DadoInvalidoException("nascimento", "Data de nascimento inválida.");
 
         String u = uf == null ? "" : uf.strip().toUpperCase(Locale.ROOT);
-        if (!UFS.contains(u)) throw new DadoInvalidoException("uf", "Escolha a UF onde você mora.");
+        if (!UFS.contains(u)) throw new DadoInvalidoException("uf", "Selecione a UF de residência.");
 
         PerfilUso p;
         try {
             p = PerfilUso.valueOf(perfil == null ? "" : perfil.strip());
         } catch (IllegalArgumentException e) {
-            throw new DadoInvalidoException("perfil", "Escolha o perfil que melhor descreve você.");
+            throw new DadoInvalidoException("perfil", "Selecione o perfil de uso.");
         }
         return new PerfilUsuario(n, nascimento, u, p);
     }
