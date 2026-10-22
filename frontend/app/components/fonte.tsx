@@ -81,10 +81,8 @@ export function CartaoFonte({ fonte }: { fonte: SituacaoFonte }) {
   return (
     <div className="space-y-5">
       <p className="text-sm leading-relaxed">
-        O site nunca consulta a Câmara para responder: tudo vem da base própria, que é atualizada pelas cargas. A cada 5 minutos o
-        sistema faz uma chamada leve à API de Dados Abertos e ao portal de arquivos em massa, para saber se a Câmara está respondendo
-        no formato esperado. Se ela sair do ar ou mudar o formato de um arquivo, o site continua com os últimos dados válidos e
-        avisa aqui.
+        As páginas são respondidas a partir da base própria do projeto, atualizada periodicamente com os dados da Câmara. Em caso de
+        indisponibilidade da fonte, o site mantém os últimos dados válidos.
       </p>
       <div className="grid gap-3 md:grid-cols-2">
         <Alvo titulo="Portal de arquivos em massa" descricao="Origem de quase todos os dados do site." alvo={fonte.arquivos} />

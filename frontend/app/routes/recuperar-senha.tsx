@@ -40,20 +40,18 @@ export default function RecuperarSenha({ actionData }: Route.ComponentProps) {
       <MetaPagina titulo="Recuperar a senha" indexar={false} />
       {r?.etapa === "codigo" ? (
         <CartaoConta
-          titulo="Crie a senha nova"
+          titulo="Nova senha"
           descricao={
             <>
-              Se <strong className="font-medium text-slate-800 dark:text-slate-200">{r.email}</strong> tem conta, enviamos um código de 6 dígitos para ele. Confira
-              também a caixa de spam.
+              Caso exista uma conta associada a <strong className="font-medium text-slate-800 dark:text-slate-200">{r.email}</strong>, um código de verificação foi
+              enviado.
             </>
           }
           rodape={
             <p>
-              Não recebeu?{" "}
               <Link to="/recuperar-senha" reloadDocument className="link">
-                Pedir de novo
-              </Link>{" "}
-              (um código novo pode ser pedido a cada minuto).
+                Solicitar novo código
+              </Link>
             </p>
           }
         >
@@ -62,22 +60,21 @@ export default function RecuperarSenha({ actionData }: Route.ComponentProps) {
             <input type="hidden" name="intencao" value="confirmar" />
             <input type="hidden" name="email" value={r.email} />
             <CampoCodigo />
-            <CampoSenha rotulo="Senha nova" nova />
-            <CampoSenha nome="senha2" rotulo="Repita a senha nova" nova ajuda={null} />
+            <CampoSenha rotulo="Nova senha" nova />
+            <CampoSenha nome="senha2" rotulo="Confirmar nova senha" nova />
             <div>
-              <BotaoEnviar>Trocar a senha</BotaoEnviar>
+              <BotaoEnviar>Salvar nova senha</BotaoEnviar>
             </div>
           </Form>
         </CartaoConta>
       ) : (
         <CartaoConta
-          titulo="Recuperar a senha"
-          descricao="Enviamos um código de 6 dígitos para o e-mail da conta. Com ele, você cria uma senha nova."
+          titulo="Recuperar senha"
+          descricao="Informe o e-mail cadastrado para receber um código de verificação."
           rodape={
             <p>
-              Lembrou?{" "}
               <Link to="/entrar" className="link">
-                Entrar
+                Voltar para Entrar
               </Link>
             </p>
           }

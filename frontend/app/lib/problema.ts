@@ -59,14 +59,9 @@ export function descreverErro(error: unknown): ErroDescrito {
           ...(p.limite === "cota"
             ? { titulo: "Limite de pedidos atingido", detalhe: p.detail ?? "Tente de novo mais tarde." }
             : {
-                titulo: "Limite de acessos atingido",
-                detalhe:
-                  "O site limita quantas páginas cada endereço IP pode abrir por minuto e quantas consultas essas páginas " +
-                  "fazem aos dados. Este endereço passou de um desses limites. O acesso volta ao fim da contagem abaixo.",
+                titulo: "Muitas requisições",
+                detalhe: "Aguarde alguns instantes e tente novamente.",
               }),
-          nota:
-            "O limite é contado por endereço IP, não por pessoa. Redes móveis, universidades, empresas e redes Wi-Fi " +
-            "públicas costumam usar um mesmo IP para várias pessoas; nesse caso, o limite vale para todas juntas.",
         };
       case 503:
         return {

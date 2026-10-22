@@ -44,7 +44,6 @@ export default function Dados({ loaderData }: Route.ComponentProps) {
                 Cada arquivo é gerado ao fim da carga que muda os dados dele. O hash SHA-256 é o do arquivo comprimido: confira com{" "}
                 <code>sha256sum</code> depois de baixar.
               </li>
-              <li>Até 30 downloads novos por endereço IP por hora; continuar um download interrompido não conta.</li>
             </ul>
             <ul className="list-disc space-y-1 pl-5">
               <li>

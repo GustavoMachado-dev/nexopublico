@@ -31,15 +31,12 @@ export default function Perfil({ actionData }: Route.ComponentProps) {
       <MetaPagina titulo="Perfil" indexar={false} />
       {r?.aviso && <MensagemConta tom="aviso">{r.aviso}</MensagemConta>}
       {r?.erro && !r.campo && <MensagemConta tom="erro">{r.erro}</MensagemConta>}
-      <Secao
-        titulo="Perfil"
-        descricao="Usado em métricas agregadas de quem consulta os dados (por UF, faixa etária e perfil), publicadas só em totais. Nenhum destes dados aparece para outras pessoas."
-      >
+      <Secao titulo="Perfil">
         {/* key: depois de salvar, os campos voltam aos valores gravados. */}
         <Form method="post" className="flex max-w-2xl flex-col gap-5" key={JSON.stringify(usuario?.perfil)}>
           <CamposPerfil valores={r?.perfil ?? usuario?.perfil ?? undefined} erros={erros} />
           <div>
-            <BotaoEnviar>Salvar perfil</BotaoEnviar>
+            <BotaoEnviar>Salvar</BotaoEnviar>
           </div>
         </Form>
       </Secao>

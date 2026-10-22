@@ -152,16 +152,16 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
         <Secao
           id="fonte"
           titulo="Situação da fonte"
-          descricao="Se a Câmara está respondendo e se alguma atualização foi recusada. Verificado a cada 5 minutos."
+          descricao="Disponibilidade da fonte e situação das atualizações."
         >
           {fonte ? <CartaoFonte fonte={fonte} /> : <p className="suave text-sm">A situação da fonte está indisponível agora.</p>}
         </Secao>
 
         <Secao id="visitas" titulo="Visitas ao site" descricao={
             <>
-              Contadas no servidor, sem cookies e sem guardar IP. Tudo o que o site guarda (inclusive o cookie de quem tem conta) está em{" "}
+              Contagem agregada, sem cookies. Ver também a{" "}
               <Link to="/privacidade" className="link">
-                Privacidade
+                Política de privacidade
               </Link>
               .
             </>

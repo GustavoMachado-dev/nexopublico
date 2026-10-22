@@ -109,8 +109,7 @@ export function CampoConta({ rotulo, ajuda, erro, ...input }: { rotulo: string; 
   );
 }
 
-/** Senha atual ou nova; a nova traz os limites como ajuda (ajuda={null} tira o texto, no campo de repetir). */
-export function CampoSenha({ nome = "senha", rotulo = "Senha", nova = false, ajuda, erro }: { nome?: string; rotulo?: string; nova?: boolean; ajuda?: ReactNode | null } & ErroCampo) {
+export function CampoSenha({ nome = "senha", rotulo = "Senha", nova = false, ajuda, erro }: { nome?: string; rotulo?: string; nova?: boolean; ajuda?: ReactNode } & ErroCampo) {
   return (
     <CampoConta
       erro={erro}
@@ -121,7 +120,7 @@ export function CampoSenha({ nome = "senha", rotulo = "Senha", nova = false, aju
       maxLength={SENHA_MAXIMO}
       minLength={nova ? SENHA_MINIMO : undefined}
       autoComplete={nova ? "new-password" : "current-password"}
-      ajuda={ajuda !== undefined ? ajuda : nova ? `De ${SENHA_MINIMO} a ${SENHA_MAXIMO} caracteres. Senhas que aparecem em vazamentos conhecidos são recusadas.` : undefined}
+      ajuda={ajuda}
     />
   );
 }
@@ -160,7 +159,7 @@ export function CamposPerfil({ valores, erros = {} }: { valores?: Partial<Perfil
           erro={erros.nascimento}
         />
         <div className="flex flex-col gap-1">
-          <Rotulo id="campo-uf" texto="UF onde você mora" erro={erros.uf} />
+          <Rotulo id="campo-uf" texto="UF de residência" erro={erros.uf} />
           <select
             id="campo-uf"
             name="uf"
@@ -171,7 +170,7 @@ export function CamposPerfil({ valores, erros = {} }: { valores?: Partial<Perfil
             aria-describedby={descritoPor("campo-uf", null, erros.uf)}
           >
             <option value="" disabled>
-              Escolha
+              Selecione
             </option>
             {UFS.map((u) => (
               <option key={u.sigla} value={u.sigla}>
@@ -182,7 +181,7 @@ export function CamposPerfil({ valores, erros = {} }: { valores?: Partial<Perfil
         </div>
       </div>
       <fieldset aria-describedby={erros.perfil ? "perfil-erro" : undefined}>
-        <legend className="text-sm font-medium">O que melhor descreve você?</legend>
+        <legend className="text-sm font-medium">Perfil de uso</legend>
         {erros.perfil && (
           <p id="perfil-erro" className="mt-1 text-xs font-medium text-red-700 dark:text-red-300">
             {erros.perfil}
@@ -192,13 +191,10 @@ export function CamposPerfil({ valores, erros = {} }: { valores?: Partial<Perfil
           {PERFIS.map((p) => (
             <label
               key={p.valor}
-              className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm hover:border-destaque-400 has-checked:border-destaque-600 has-checked:bg-destaque-50 dark:border-slate-700 dark:bg-slate-900 dark:has-checked:border-destaque-400 dark:has-checked:bg-destaque-950/60"
+              className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm hover:border-destaque-400 has-checked:border-destaque-600 has-checked:bg-destaque-50 dark:border-slate-700 dark:bg-slate-900 dark:has-checked:border-destaque-400 dark:has-checked:bg-destaque-950/60"
             >
-              <input type="radio" name="perfil" value={p.valor} required defaultChecked={valores?.perfil === p.valor} className="mt-1 accent-destaque-700" />
-              <span>
-                <span className="block font-medium">{p.titulo}</span>
-                <span className="suave block text-xs">{p.descricao}</span>
-              </span>
+              <input type="radio" name="perfil" value={p.valor} required defaultChecked={valores?.perfil === p.valor} className="accent-destaque-700" />
+              <span className="font-medium">{p.titulo}</span>
             </label>
           ))}
         </div>
@@ -211,7 +207,7 @@ export function CamposPerfil({ valores, erros = {} }: { valores?: Partial<Perfil
 export function CampoCodigo() {
   return (
     <CampoConta
-      rotulo="Código de 6 dígitos"
+      rotulo="Código de verificação"
       name="codigo"
       required
       inputMode="numeric"
@@ -219,7 +215,6 @@ export function CampoCodigo() {
       maxLength={6}
       autoComplete="one-time-code"
       className="campo w-full font-mono tracking-[0.3em]"
-      ajuda="O código vale por 10 minutos e aceita até 5 tentativas."
     />
   );
 }

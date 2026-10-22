@@ -140,7 +140,7 @@ export default function Votacoes({ loaderData }: Route.ComponentProps) {
         csv="votacoes"
         vazio={semPeriodo ? { sugestao: "Nos últimos 90 dias não houve votações com estes filtros. Escolha um ano acima." } : undefined}
       >
-        <Ressalva className="mt-3">O intervalo máximo de uma busca é de um ano. “Apertadas” são votações nominais decididas por até 10% dos votos.</Ressalva>
+        <Ressalva className="mt-3">“Apertadas” são votações nominais decididas por até 10% dos votos.</Ressalva>
       </SecaoListagem>
     </>
   );
