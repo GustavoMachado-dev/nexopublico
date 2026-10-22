@@ -11,6 +11,8 @@ Documentos relacionados:
 - `relatorio-filtros-e-metricas.pdf`: filtros e métricas que a aplicação oferece.
 - [`spec-circulacao.md`](spec-circulacao.md): prévias, citação, sitemap, base para download, gráficos
   incorporáveis, feeds e origem das visitas.
+- [`spec-contas-ia-infra.md`](spec-contas-ia-infra.md): contas, alertas por e-mail, chave de API, relatórios com
+  IA usando a chave do usuário e a infraestrutura de menor custo (proposta).
 
 ---
 
