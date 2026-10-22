@@ -4,25 +4,32 @@ import br.dev.gfmachado.nexopublico.application.usecases.contracts.Usecase;
 import br.dev.gfmachado.nexopublico.core.exception.DadoInvalidoException;
 import br.dev.gfmachado.nexopublico.core.model.FinalidadeCodigo;
 import br.dev.gfmachado.nexopublico.core.model.ParametrosConta;
+import br.dev.gfmachado.nexopublico.core.model.PerfilUsuario;
 import br.dev.gfmachado.nexopublico.core.port.conta.CadastroPendentePorta;
 import br.dev.gfmachado.nexopublico.core.port.conta.UsuarioPorta;
 import br.dev.gfmachado.nexopublico.core.rule.CodigoVerificacao;
 import br.dev.gfmachado.nexopublico.core.rule.EmailNormalizado;
+import br.dev.gfmachado.nexopublico.core.rule.PoliticaPerfil;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
 /**
- * Primeiro passo do cadastro: valida o e-mail e a senha, guarda o cadastro pendente e envia o código. Se o e-mail
+ * Primeiro passo do cadastro: valida o e-mail, a senha e o perfil (PoliticaPerfil), guarda o cadastro pendente e envia o código. Se o e-mail
  * já tem conta, envia um aviso a ele em vez do código; a resposta é a mesma nos dois casos, para não revelar quem
  * tem conta. A conta só existe depois de ConfirmarCadastroUsecase.
  */
 @Component
 public class IniciarCadastroUsecase implements Usecase<IniciarCadastroUsecase.Pedido, Void> {
 
-    /** @param chaveIp IPv4 ou /64 de quem pediu (EnderecoIp); null se desconhecido. */
-    public record Pedido(String email, String senha, String chaveIp) {}
+    /**
+     * @param chaveIp IPv4 ou /64 de quem pediu (EnderecoIp); null se desconhecido.
+     * @param hoje    Data de hoje em Brasília, para a idade.
+     */
+    public record Pedido(String email, String senha, String nome, LocalDate nascimento, String uf, String perfil, String chaveIp,
+                         LocalDate hoje) {}
 
     private final UsuarioPorta usuarios;
     private final CadastroPendentePorta pendentes;
@@ -46,6 +53,7 @@ public class IniciarCadastroUsecase implements Usecase<IniciarCadastroUsecase.Pe
         String email = EmailNormalizado.de(p.email())
                 .orElseThrow(() -> new DadoInvalidoException("email", "Informe um e-mail válido."));
         String chave = EmailNormalizado.chave(email);
+        PerfilUsuario perfil = PoliticaPerfil.validar(p.nome(), p.nascimento(), p.uf(), p.perfil(), p.hoje());
         String senhaHash = senhaNova.validarEGerarHash(p.senha());
         limites.envioDeCodigo(chave, p.chaveIp());
 
@@ -56,7 +64,7 @@ public class IniciarCadastroUsecase implements Usecase<IniciarCadastroUsecase.Pe
         }
         limites.cadastro(p.chaveIp());
         String codigo = CodigoVerificacao.gerar();
-        pendentes.salvar(chave, email, senhaHash,
+        pendentes.salvar(chave, email, senhaHash, perfil,
                 CodigoVerificacao.hash(parametros.segredoCodigos(), FinalidadeCodigo.CADASTRO, chave, codigo),
                 OffsetDateTime.now(ZoneOffset.UTC).plus(CodigosConta.VALIDADE));
         var m = MensagensConta.codigoCadastro(codigo);

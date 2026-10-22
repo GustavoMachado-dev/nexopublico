@@ -70,7 +70,7 @@ final class MensagensConta {
 
                     %s
 
-                Ele vale por 10 minutos. A exclusão apaga o e-mail, a senha e as sessões na hora e não pode ser desfeita.""".formatted(codigo) + RODAPE);
+                Ele vale por 10 minutos. A exclusão apaga o e-mail, o perfil, a senha e as sessões na hora e não pode ser desfeita.""".formatted(codigo) + RODAPE);
     }
 
     static Mensagem avisoInatividade(String siteUrl) {

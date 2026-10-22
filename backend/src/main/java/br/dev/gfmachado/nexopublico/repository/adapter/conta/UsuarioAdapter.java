@@ -1,5 +1,7 @@
 package br.dev.gfmachado.nexopublico.repository.adapter.conta;
 
+import br.dev.gfmachado.nexopublico.core.model.PerfilUso;
+import br.dev.gfmachado.nexopublico.core.model.PerfilUsuario;
 import br.dev.gfmachado.nexopublico.core.model.Usuario;
 import br.dev.gfmachado.nexopublico.core.port.conta.UsuarioPorta;
 import org.springframework.dao.DuplicateKeyException;
@@ -7,6 +9,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -14,10 +17,12 @@ import java.util.Optional;
 @Component
 public class UsuarioAdapter implements UsuarioPorta {
 
-    private static final String COLUNAS = "id, email, criado_em, ultima_entrada, senha_hash";
+    private static final String COLUNAS = "id, email, criado_em, ultima_entrada, senha_hash, nome, nascimento, uf, perfil";
     private static final RowMapper<ComSenha> LINHA = (rs, i) -> new ComSenha(
             new Usuario(rs.getLong(1), rs.getString(2), rs.getObject(3, OffsetDateTime.class),
-                    rs.getObject(4, OffsetDateTime.class)),
+                    rs.getObject(4, OffsetDateTime.class),
+                    rs.getString(9) == null ? null
+                            : new PerfilUsuario(rs.getString(6), rs.getObject(7, LocalDate.class), rs.getString(8), PerfilUso.valueOf(rs.getString(9)))),
             rs.getString(5));
 
     private final JdbcClient jdbc;
@@ -38,12 +43,20 @@ public class UsuarioAdapter implements UsuarioPorta {
     }
 
     @Override
-    public Optional<Long> criar(String email, String senhaHash) {
+    public Optional<Long> criar(String email, String senhaHash, PerfilUsuario perfil) {
         return jdbc.sql("""
-                        INSERT INTO conta.usuario (email, senha_hash) VALUES (:e, :s)
+                        INSERT INTO conta.usuario (email, senha_hash, nome, nascimento, uf, perfil) VALUES (:e, :s, :n, :d, :u, :p)
                         ON CONFLICT DO NOTHING RETURNING id
                         """)
-                .param("e", email).param("s", senhaHash).query(Long.class).optional();
+                .param("e", email).param("s", senhaHash).param("n", perfil.nome()).param("d", perfil.nascimento())
+                .param("u", perfil.uf()).param("p", perfil.perfil().name()).query(Long.class).optional();
+    }
+
+    @Override
+    public void atualizarPerfil(long id, PerfilUsuario perfil) {
+        jdbc.sql("UPDATE conta.usuario SET nome = :n, nascimento = :d, uf = :u, perfil = :p WHERE id = :id")
+                .param("n", perfil.nome()).param("d", perfil.nascimento()).param("u", perfil.uf()).param("p", perfil.perfil().name())
+                .param("id", id).update();
     }
 
     @Override

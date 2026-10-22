@@ -14,7 +14,9 @@ public final class ContaMapper {
     private ContaMapper() {}
 
     public static ContaResponse.Usuario usuario(Usuario u) {
-        return new ContaResponse.Usuario(u.id(), u.email(), u.criadoEm());
+        var p = u.perfil();
+        return new ContaResponse.Usuario(u.id(), u.email(), u.criadoEm(),
+                p == null ? null : new ContaResponse.Perfil(p.nome(), p.nascimento(), p.uf(), p.perfil().name()));
     }
 
     public static ContaResponse.SessaoAberta sessao(SessoesConta.SessaoAberta s) {

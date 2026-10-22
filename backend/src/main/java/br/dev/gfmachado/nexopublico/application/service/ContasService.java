@@ -1,5 +1,6 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
+import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.AtualizarPerfilUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ConfirmarCadastroUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ConfirmarExclusaoUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ConfirmarRecuperacaoUsecase;
@@ -48,6 +49,7 @@ public class ContasService {
     private final ConfirmarExclusaoUsecase confirmarExclusao;
     private final ExportarDadosContaUsecase exportar;
     private final LimparContasUsecase limpar;
+    private final AtualizarPerfilUsecase atualizarPerfil;
 
     public ContasService(IniciarCadastroUsecase iniciarCadastro, ConfirmarCadastroUsecase confirmarCadastro,
                          EntrarUsecase entrar, ValidarSessaoUsecase validarSessao, SairUsecase sair,
@@ -55,7 +57,7 @@ public class ContasService {
                          IniciarRecuperacaoUsecase iniciarRecuperacao, ConfirmarRecuperacaoUsecase confirmarRecuperacao,
                          IniciarTrocaEmailUsecase iniciarTrocaEmail, ConfirmarTrocaEmailUsecase confirmarTrocaEmail,
                          IniciarExclusaoUsecase iniciarExclusao, ConfirmarExclusaoUsecase confirmarExclusao,
-                         ExportarDadosContaUsecase exportar, LimparContasUsecase limpar) {
+                         ExportarDadosContaUsecase exportar, LimparContasUsecase limpar, AtualizarPerfilUsecase atualizarPerfil) {
         this.iniciarCadastro = iniciarCadastro;
         this.confirmarCadastro = confirmarCadastro;
         this.entrar = entrar;
@@ -71,6 +73,7 @@ public class ContasService {
         this.confirmarExclusao = confirmarExclusao;
         this.exportar = exportar;
         this.limpar = limpar;
+        this.atualizarPerfil = atualizarPerfil;
     }
 
     public void iniciarCadastro(IniciarCadastroUsecase.Pedido p) { iniciarCadastro.executar(p); }
@@ -85,6 +88,8 @@ public class ContasService {
     public Usuario exigirSessao(String token) {
         return validarSessao.executar(token).orElseThrow(() -> new CredenciaisInvalidasException("Sessão inválida ou expirada."));
     }
+
+    public void atualizarPerfil(AtualizarPerfilUsecase.Pedido p) { atualizarPerfil.executar(p); }
 
     public void sair(SairUsecase.Pedido p) { sair.executar(p); }
 

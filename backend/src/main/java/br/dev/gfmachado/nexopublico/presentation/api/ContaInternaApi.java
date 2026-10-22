@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -23,8 +24,17 @@ import java.util.List;
 @RequestMapping("/interno/conta")
 public interface ContaInternaApi {
 
-    /** @param ip IP do visitante, como o site recebeu (só para os limites; não é gravado em claro). */
-    record Cadastro(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 512) String senha, @Size(max = 64) String ip) {}
+    /**
+     * Os campos do perfil não têm @NotBlank: PoliticaPerfil os confere com mensagens por campo.
+     *
+     * @param ip IP do visitante, como o site recebeu (só para os limites; não é gravado em claro).
+     */
+    record Cadastro(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 512) String senha,
+                    @Size(max = 200) String nome, LocalDate nascimento, @Size(max = 4) String uf, @Size(max = 32) String perfil,
+                    @Size(max = 64) String ip) {}
+
+    record Perfil(@NotBlank @Size(max = 100) String sessao, @Size(max = 200) String nome, LocalDate nascimento,
+                  @Size(max = 4) String uf, @Size(max = 32) String perfil) {}
 
     record ConfirmarCadastro(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 12) String codigo,
                              @Size(max = 512) String userAgent) {}
@@ -62,6 +72,10 @@ public interface ContaInternaApi {
     /** Usuário da sessão; 401 se ela não existe ou expirou. */
     @PostMapping("/sessao")
     ContaResponse.Usuario sessao(@Valid @RequestBody Sessao s);
+
+    /** Troca o perfil da conta da sessão. */
+    @PostMapping("/perfil")
+    ResponseEntity<Void> perfil(@Valid @RequestBody Perfil p);
 
     @PostMapping("/sair")
     ResponseEntity<Void> sair(@Valid @RequestBody Sair s);
