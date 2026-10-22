@@ -3,7 +3,7 @@
  * das referências da API) para o cadastro funcionar mesmo quando as referências não carregaram.
  */
 
-export const IDADE_MINIMA = 13;
+export const IDADE_MINIMA = 18;
 
 export const UFS: { sigla: string; nome: string }[] = [
   ["AC", "Acre"], ["AL", "Alagoas"], ["AP", "Amapá"], ["AM", "Amazonas"], ["BA", "Bahia"], ["CE", "Ceará"],

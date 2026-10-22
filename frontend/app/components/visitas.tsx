@@ -237,7 +237,7 @@ export function QuadroOrigens({ origens: o }: { origens: OrigensVisitas }) {
   );
 }
 
-const FAIXAS: Record<string, string> = { "16-17": "16 e 17 anos", "18-24": "18 a 24", "25-34": "25 a 34", "35-44": "35 a 44", "45-59": "45 a 59", "60+": "60 ou mais" };
+const FAIXAS: Record<string, string> = { "18-24": "18 a 24", "25-34": "25 a 34", "35-44": "35 a 44", "45-59": "45 a 59", "60+": "60 ou mais" };
 
 /** Público cadastrado por UF, faixa etária e perfil de uso, com a participação de cada grupo no total. */
 export function QuadroPublico({ publico: p }: { publico: Publico }) {

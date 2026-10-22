@@ -1,0 +1,114 @@
+import type { ReactNode } from "react";
+import { data } from "~/lib/formato";
+
+/*
+ * Documentos jurídicos (Termos de uso, Política de privacidade): cláusulas numeradas com subitens (1.1, 1.2...),
+ * sumário com âncoras e a versão vigente. Um item { bloco } entra sem número (tabelas, listas de alíneas).
+ */
+
+export type ItemClausula = ReactNode | { bloco: ReactNode };
+export type Clausula = { id: string; titulo: string; itens: ItemClausula[] };
+
+const ehBloco = (i: ItemClausula): i is { bloco: ReactNode } => typeof i === "object" && i !== null && "bloco" in (i as object);
+
+export function DocumentoLegal({ titulo, versao, preambulo, clausulas }: { titulo: string; versao: string; preambulo: ReactNode; clausulas: Clausula[] }) {
+  return (
+    <article className="mx-auto max-w-4xl">
+      <header className="mb-6">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{titulo}</h1>
+        <p className="suave mt-1.5 text-sm">Versão vigente a partir de {data(versao)}.</p>
+      </header>
+
+      <div className="cartao p-5 sm:p-8">
+        <div className="space-y-3 text-sm leading-relaxed text-pretty">{preambulo}</div>
+
+        <nav aria-label="Sumário" className="mt-6 border-y border-slate-200 py-4 dark:border-slate-800">
+          <h2 className="rotulo mb-2">Sumário</h2>
+          <ol className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+            {clausulas.map((c, i) => (
+              <li key={c.id}>
+                <a href={`#${c.id}`} className="link">
+                  {i + 1}. {c.titulo}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
+        {clausulas.map((c, i) => {
+          let n = 0;
+          return (
+            <section key={c.id} id={c.id} className="mt-8 scroll-mt-24">
+              <h2 className="text-base font-semibold uppercase tracking-wide">
+                {i + 1}. {c.titulo}
+              </h2>
+              <div className="mt-3 space-y-3 text-sm leading-relaxed text-pretty">
+                {c.itens.map((item, j) =>
+                  ehBloco(item) ? (
+                    <div key={j}>{item.bloco}</div>
+                  ) : (
+                    <p key={j} className="flex gap-3">
+                      <span className="w-9 shrink-0 font-medium tabular-nums">
+                        {i + 1}.{++n}.
+                      </span>
+                      <span className="min-w-0">{item}</span>
+                    </p>
+                  ),
+                )}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </article>
+  );
+}
+
+/** Alíneas (a), b), c)...) dentro de uma cláusula. */
+export function Alineas({ itens }: { itens: ReactNode[] }) {
+  return (
+    <ol className="ml-12 space-y-1.5">
+      {itens.map((item, i) => (
+        <li key={i} className="flex gap-2">
+          <span className="w-5 shrink-0">{String.fromCharCode(97 + i)})</span>
+          <span className="min-w-0">{item}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Tabela de um documento jurídico (dados, finalidades, prazos, operadores). */
+export function TabelaLegal({ colunas, linhas }: { colunas: string[]; linhas: ReactNode[][] }) {
+  return (
+    <div className="-mx-1 overflow-x-auto px-1 sm:ml-12">
+      <table className="w-full min-w-[560px] border-collapse text-left text-sm">
+        <thead>
+          <tr className="border-b border-slate-300 dark:border-slate-700">
+            {colunas.map((c) => (
+              <th key={c} scope="col" className="py-2 pr-4 align-bottom font-semibold">
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+          {linhas.map((l, i) => (
+            <tr key={i} className="align-top">
+              {l.map((celula, j) => (
+                <td key={j} className={`py-2 pr-4 ${j > 0 ? "suave" : ""}`}>
+                  {celula}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Trecho em destaque exigido pela lei (ex.: LGPD, art. 9º, § 3º). */
+export function Destaque({ children }: { children: ReactNode }) {
+  return <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:ml-12 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">{children}</div>;
+}
