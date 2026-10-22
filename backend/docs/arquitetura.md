@@ -287,6 +287,12 @@ convertê-las direto no modelo de leitura do `core`, sem carregar a entidade int
 registro de visitas e de acessos a arquivos e o índice das páginas de detalhe para o sitemap (10.000 ids por
 página, o que as listagens públicas, limitadas a 50, não permitem).
 
+`ContaInternaApi` (`/interno/conta/*`, mesma credencial, só com `nexopublico.contas.habilitado=true`) atende as
+páginas de conta do site: cadastro e confirmação, entrada, sessão, saída, sessões, recuperação de senha, troca de
+e-mail, exclusão e exportação. Todas são POST com corpo JSON; o token da sessão vai no corpo, nunca na URL. O
+navegador nunca fala com essas rotas: o site guarda o token no cookie `__Host-nexo_sessao` (HttpOnly) e o envia a
+cada chamada. Os dados ficam no esquema `conta` (V9), separado dos dados da Câmara.
+
 #### infrastructure/camara
 
 `CamaraConfig`, `CamaraHttpClient`, um client por seção da API e os DTOs `*Raw`; em `camara/arquivo`, o
@@ -468,6 +474,10 @@ As exceções nascem no `core` (ou no `application`) e são traduzidas em HTTP *
 | Limite de requisições | (filtro de rate limit) | 429, com `Retry-After` e `"limite": "requisicoes"` |
 | Cota de um caso de uso (proposições pedidas à Câmara, downloads da base) | `LimiteExcedidoException` | 429, com `Retry-After` e `"limite": "cota"` |
 | Consulta excedeu o tempo | `QueryTimeoutException`: o `timeout` da transação de leitura cancela o comando no banco | 503, com `Retry-After` |
+| Dado de conta inválido (senha curta, vazada, e-mail malformado) | `DadoInvalidoException` | 400, com `erros` |
+| Código de verificação errado, expirado ou esgotado | `CodigoInvalidoException` | 400 |
+| E-mail ou senha incorretos; sessão inexistente ou expirada | `CredenciaisInvalidasException` | 401, mesma mensagem para conta inexistente |
+| Envio de código acima do teto diário de e-mails ou com falha | `ServicoOcupadoException` (`CorreioConta`) | 503, com `Retry-After` |
 | Erro inesperado | qualquer outra | 500, sem detalhes internos |
 
 ---

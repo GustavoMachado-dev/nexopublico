@@ -51,6 +51,16 @@ services:
       # O Caddy sobrescreve este cabeçalho em toda requisição, e o backend não tem porta pública.
       NEXO_CABECALHO_IP: X-Real-IP
       NEXO_AGENDAMENTO: ${NEXO_AGENDAMENTO:-true}
+      # Contas de usuário (docs/spec-contas-ia-infra.md). Desligadas por padrão.
+      NEXO_CONTAS: ${NEXO_CONTAS:-false}
+      NEXO_SEGREDO_CODIGOS: ${NEXO_SEGREDO_CODIGOS:-}
+      NEXO_EMAIL_REMETENTE: ${NEXO_EMAIL_REMETENTE:-}
+      NEXO_EMAIL_TETO_DIARIO: ${NEXO_EMAIL_TETO_DIARIO:-250}
+      NEXO_SITE_URL: https://${NEXO_DOMINIO}
+      NEXO_SMTP_HOST: ${NEXO_SMTP_HOST:-}
+      NEXO_SMTP_PORTA: ${NEXO_SMTP_PORTA:-587}
+      NEXO_SMTP_USUARIO: ${NEXO_SMTP_USUARIO:-}
+      NEXO_SMTP_SENHA: ${NEXO_SMTP_SENHA:-}
     volumes:
       - bruto:/dados/bruto
       # Base para download: os arquivos gerados ao fim das cargas; o registro deles fica no banco.
@@ -83,6 +93,7 @@ services:
       NEXO_INTERNO_SENHA: ${NEXO_INTERNO_SENHA}
       NEXO_CABECALHO_IP: X-Real-IP
       NEXO_REPOSITORIO_URL: ${NEXO_REPOSITORIO_URL:-}
+      NEXO_CONTAS: ${NEXO_CONTAS:-false}
     mem_limit: 512m
     networks: [interna]
 
