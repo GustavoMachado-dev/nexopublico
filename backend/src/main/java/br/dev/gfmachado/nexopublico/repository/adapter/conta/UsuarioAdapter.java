@@ -68,8 +68,8 @@ public class UsuarioAdapter implements UsuarioPorta {
             case "uf" -> "uf";
             case "perfil" -> "perfil";
             case "faixa" -> """
-                    CASE WHEN idade < 18 THEN '16-17' WHEN idade < 25 THEN '18-24' WHEN idade < 35 THEN '25-34'
-                         WHEN idade < 45 THEN '35-44' WHEN idade < 60 THEN '45-59' ELSE '60+' END""";
+                    CASE WHEN idade < 25 THEN '18-24' WHEN idade < 35 THEN '25-34' WHEN idade < 45 THEN '35-44'
+                         WHEN idade < 60 THEN '45-59' ELSE '60+' END""";
             default -> throw new IllegalArgumentException(agrupamento);
         };
         Map<String, Long> contagem = new LinkedHashMap<>();
