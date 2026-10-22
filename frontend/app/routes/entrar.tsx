@@ -14,7 +14,7 @@ import {
   usuarioDaRequisicao,
   voltaSegura,
 } from "~/lib/conta.server";
-import type { SessaoAberta } from "~/types/conta";
+import { contaIncompleta, type SessaoAberta } from "~/types/conta";
 
 /** Avisos vindos de outras páginas (?aviso=). */
 const AVISOS: Record<string, string> = {
@@ -36,7 +36,10 @@ export async function action({ request }: Route.ActionArgs) {
   const email = campo(f, "email");
   const r = await chamarConta<SessaoAberta>("/entrada", { email, senha: campo(f, "senha"), ...origemDoPedido(request) });
   if (!r.ok) return { erro: mensagemDoProblema(r.problema), email };
-  return redirect(voltaSegura(campo(f, "volta")), { headers: { "Set-Cookie": cookieSessao(r.dados.sessao) } });
+  const volta = voltaSegura(campo(f, "volta"));
+  // Conta sem perfil ou sem o aceite dos termos vigentes: completa antes de seguir.
+  const destino = contaIncompleta(r.dados.usuario) ? `/conta/perfil?volta=${encodeURIComponent(volta)}` : volta;
+  return redirect(destino, { headers: { "Set-Cookie": cookieSessao(r.dados.sessao) } });
 }
 
 export default function Entrar({ actionData }: Route.ComponentProps) {

@@ -1,6 +1,7 @@
 import { Link } from "react-router";
-import { data, numero } from "~/lib/formato";
-import type { OrigensVisitas, PeriodoVisitas, Visitas } from "~/types/referencias";
+import { data, fracao, numero } from "~/lib/formato";
+import { tituloPerfil, UFS } from "~/lib/perfil";
+import type { GrupoPublico, OrigensVisitas, PeriodoVisitas, Publico, Visitas } from "~/types/referencias";
 
 /*
  * Contador de visitas. As unidades são definidas onde aparecem: "visita" é um navegador distinto num dia, e num
@@ -232,6 +233,41 @@ export function QuadroOrigens({ origens: o }: { origens: OrigensVisitas }) {
           </ul>
         </div>
       </div>
+    </div>
+  );
+}
+
+const FAIXAS: Record<string, string> = { "16-17": "16 e 17 anos", "18-24": "18 a 24", "25-34": "25 a 34", "35-44": "35 a 44", "45-59": "45 a 59", "60+": "60 ou mais" };
+
+/** Público cadastrado por UF, faixa etária e perfil de uso, com a participação de cada grupo no total. */
+export function QuadroPublico({ publico: p }: { publico: Publico }) {
+  if (p.total == null) return <p className="suave text-sm">Ainda não há contas suficientes para publicar estes totais.</p>;
+  const total = p.total;
+  const tabela = (titulo: string, grupos: GrupoPublico[], nome: (g: string) => string) => (
+    <table className="w-full text-sm">
+      <caption className="mb-2 text-left font-semibold">{titulo}</caption>
+      <tbody>
+        {grupos.map((g) => (
+          <tr key={g.grupo} className="border-b border-slate-100 last:border-0 dark:border-slate-800/70">
+            <th scope="row" className="py-1.5 text-left font-medium">{g.grupo === "OUTROS" ? "Outros" : nome(g.grupo)}</th>
+            <td className="py-1.5 text-right tabular-nums">{numero(g.contas)}</td>
+            <td className="suave w-16 py-1.5 text-right tabular-nums">{fracao(g.contas / total)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">
+        <span className="font-semibold tabular-nums">{numero(total)}</span> contas com perfil completo.
+      </p>
+      <div className="grid gap-6 lg:grid-cols-3">
+        {tabela("Por UF de residência", p.porUf, (g) => UFS.find((u) => u.sigla === g)?.nome ?? g)}
+        {tabela("Por faixa etária", p.porFaixa, (g) => FAIXAS[g] ?? g)}
+        {tabela("Por perfil de uso", p.porPerfil, tituloPerfil)}
+      </div>
+      <p className="suave text-xs">Perfil declarado no cadastro. Grupos com menos de 5 contas são somados em “Outros”.</p>
     </div>
   );
 }

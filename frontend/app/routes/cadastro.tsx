@@ -1,6 +1,6 @@
 import { Form, Link, redirect } from "react-router";
 import type { Route } from "./+types/cadastro";
-import { BotaoEnviar, CampoCodigo, CampoEmail, CampoSenha, CamposPerfil, CartaoConta, MensagemConta } from "~/components/conta";
+import { BotaoEnviar, CampoAceite, CampoCodigo, CampoEmail, CampoSenha, CamposPerfil, CartaoConta, MensagemConta } from "~/components/conta";
 import { MetaPagina } from "~/components/compartilhamento";
 import {
   campo,
@@ -50,8 +50,7 @@ export async function action({ request }: Route.ActionArgs): Promise<Resposta | 
   const devolver = (e: ErroFormulario): Resposta => ({ etapa: "dados", email, perfil: { ...perfil, nascimento: perfil.nascimento ?? undefined }, ...e });
   const senha = campo(f, "senha");
   if (senha !== campo(f, "senha2")) return devolver({ erro: "As duas senhas não são iguais.", campo: "senha2" });
-  if (campo(f, "aceite") !== "sim") return devolver({ erro: "Aceite a Política de privacidade para continuar.", campo: "aceite" });
-  const r = await chamarConta("/cadastro", { email, senha, ...perfil, ip: origemDoPedido(request).ip });
+  const r = await chamarConta("/cadastro", { email, senha, ...perfil, aceite: campo(f, "aceite") === "sim", ip: origemDoPedido(request).ip });
   if (!r.ok) return devolver(erroDoProblema(r.problema));
   return { etapa: "codigo", email };
 }
@@ -96,17 +95,7 @@ export default function Cadastro({ actionData }: Route.ComponentProps) {
           </section>
 
           <div className="flex flex-col gap-1 border-t border-slate-200 pt-5 dark:border-slate-800">
-            <label className="flex items-start gap-2.5 text-sm">
-              <input type="checkbox" name="aceite" value="sim" required className="mt-0.5 accent-destaque-700" aria-invalid={erros.aceite ? true : undefined} />
-              <span>
-                Li e aceito a{" "}
-                <Link to="/privacidade" target="_blank" className="link">
-                  Política de privacidade
-                </Link>
-                .
-              </span>
-            </label>
-            {erros.aceite && <p className="text-xs font-medium text-red-700 dark:text-red-300">{erros.aceite}</p>}
+            <CampoAceite erro={erros.aceite} />
           </div>
 
           <div>

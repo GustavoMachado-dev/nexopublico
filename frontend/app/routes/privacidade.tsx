@@ -2,6 +2,8 @@ import { Link, useRouteLoaderData } from "react-router";
 import type { loader as rootLoader } from "~/root";
 import { MetaPagina } from "~/components/compartilhamento";
 import { Secao, TituloPagina } from "~/components/ui";
+import { data } from "~/lib/formato";
+import { VERSAO_TERMOS } from "~/lib/termos";
 
 /*
  * Política de privacidade. Cada item corresponde a um dado guardado de fato (esquema conta, V9 e V10;
@@ -14,14 +16,20 @@ const DADOS_CONTA = [
   ["Senha", "Acesso à conta (armazenada de forma irreversível)"],
   ["Dispositivos conectados e datas de acesso", "Manter a sessão e permitir desconectar dispositivos"],
   ["Endereço IP em tentativas de acesso", "Segurança da conta"],
+  ["Data e versão do aceite dos termos", "Comprovação do consentimento"],
 ];
 
 export default function Privacidade() {
-  const contas = useRouteLoaderData<typeof rootLoader>("root")?.contas ?? false;
+  const raiz = useRouteLoaderData<typeof rootLoader>("root");
+  const contas = raiz?.contas ?? false;
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
       <MetaPagina titulo="Política de privacidade" descricao="Dados pessoais tratados pelo NexoPúblico, finalidades, prazos e direitos dos titulares." />
-      <TituloPagina titulo="Política de privacidade" />
+      <TituloPagina titulo="Política de privacidade" descricao={`Versão de ${data(VERSAO_TERMOS)}.`} />
+
+      <Secao titulo="Controlador">
+        <p className="text-sm">NexoPúblico, projeto mantido por Gustavo Machado.</p>
+      </Secao>
 
       <Secao titulo="Navegação no site">
         <ul className="list-disc space-y-1.5 pl-5 text-sm">
@@ -68,7 +76,7 @@ export default function Privacidade() {
 
           <Secao titulo="Retenção">
             <p className="text-sm">
-              Os dados são mantidos enquanto a conta existir. Contas sem acesso por 12 meses são excluídas, com aviso prévio por e-mail.
+              Os dados são mantidos enquanto a conta existir. O registro do aceite destes termos é mantido pelo mesmo período. Contas sem acesso por 12 meses são excluídas, com aviso prévio por e-mail.
             </p>
           </Secao>
 
@@ -85,6 +93,18 @@ export default function Privacidade() {
       ) : (
         <Secao titulo="Contas">
           <p className="text-sm">O site não oferece contas de usuário e não coleta dados cadastrais.</p>
+        </Secao>
+      )}
+
+      {raiz?.emailPrivacidade && (
+        <Secao titulo="Contato">
+          <p className="text-sm">
+            Solicitações sobre dados pessoais:{" "}
+            <a href={`mailto:${raiz.emailPrivacidade}`} className="link">
+              {raiz.emailPrivacidade}
+            </a>
+            .
+          </p>
         </Secao>
       )}
     </div>

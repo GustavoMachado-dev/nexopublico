@@ -102,3 +102,16 @@ export type OrigensVisitas = {
   visitas: { tipo: "pagina" | "incorporado"; origem: string; visitas: number }[];
   arquivos: { tipo: "imagem" | "sitemap" | "feed" | "download"; detalhe: string; requisicoes: number }[];
 };
+
+/**
+ * Público cadastrado: contas com perfil completo por UF, faixa etária e perfil de uso. Grupos com menos de 5 contas
+ * vêm somados em OUTROS; total null quando há menos de 5 contas (nada publicado).
+ */
+export type Publico = {
+  total: number | null;
+  porUf: GrupoPublico[];
+  porFaixa: GrupoPublico[];
+  porPerfil: GrupoPublico[];
+};
+
+export type GrupoPublico = { grupo: string; contas: number };

@@ -188,6 +188,9 @@ export function Rodape({
         <Link to="/dados" className="hover:underline">
           Base para download
         </Link>
+        <Link to="/termos" className="hover:underline">
+          Termos de uso
+        </Link>
         <Link to="/privacidade" className="hover:underline">
           Privacidade
         </Link>

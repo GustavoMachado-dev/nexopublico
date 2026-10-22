@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes, ReactNode } from "react";
-import { useNavigation, useRouteLoaderData } from "react-router";
+import { Link, useNavigation, useRouteLoaderData } from "react-router";
 import type { loader as rootLoader } from "~/root";
 import { nascimentoMaximo, PERFIS, UFS } from "~/lib/perfil";
 import type { PerfilConta } from "~/types/conta";
@@ -249,5 +249,28 @@ export function BotaoEnviar({ children, perigo = false, nome, valor }: { childre
     >
       {children}
     </button>
+  );
+}
+
+/** Aceite dos Termos de uso e da Política de privacidade (abrem em outra aba, para não perder o formulário). */
+export function CampoAceite({ erro }: ErroCampo) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="flex items-start gap-2.5 text-sm">
+        <input type="checkbox" name="aceite" value="sim" required className="mt-0.5 accent-destaque-700" aria-invalid={erro ? true : undefined} />
+        <span>
+          Li e aceito os{" "}
+          <Link to="/termos" target="_blank" className="link">
+            Termos de uso
+          </Link>{" "}
+          e a{" "}
+          <Link to="/privacidade" target="_blank" className="link">
+            Política de privacidade
+          </Link>
+          .
+        </span>
+      </label>
+      {erro && <p className="text-xs font-medium text-red-700 dark:text-red-300">{erro}</p>}
+    </div>
   );
 }

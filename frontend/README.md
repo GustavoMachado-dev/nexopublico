@@ -59,6 +59,7 @@ app/
 | `NEXO_LIMITE_PAGINAS_POR_MINUTO` / `NEXO_LIMITE_PAGINAS_RAJADA` | Limite de páginas por IP | `60` / `30` |
 | `NEXO_API_TIMEOUT_MS` | Tempo máximo de uma chamada à API | `20000` |
 | `NEXO_REPOSITORIO_URL` | Link do repositório no rodapé | sem: link oculto |
+| `NEXO_EMAIL_PRIVACIDADE` | Contato de privacidade nos Termos de uso e na Política de privacidade | `privacidade@gfmachado.dev.br` |
 | `NEXO_CONTAS` | `true` liga as páginas de conta (`/entrar`, `/cadastro`, `/conta`...); exige `NEXO_INTERNO_SENHA`, `NEXO_SITE_URL` e as contas ligadas no backend | `false`: as páginas respondem 404 |
 
 ## Implantação
