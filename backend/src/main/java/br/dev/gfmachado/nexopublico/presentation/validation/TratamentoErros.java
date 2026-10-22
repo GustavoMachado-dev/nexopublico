@@ -1,7 +1,10 @@
 package br.dev.gfmachado.nexopublico.presentation.validation;
 
 import br.dev.gfmachado.nexopublico.application.service.SincronizacaoService.CargaEmAndamentoException;
+import br.dev.gfmachado.nexopublico.core.exception.CodigoInvalidoException;
+import br.dev.gfmachado.nexopublico.core.exception.CredenciaisInvalidasException;
 import br.dev.gfmachado.nexopublico.core.exception.DadoEmCargaException;
+import br.dev.gfmachado.nexopublico.core.exception.DadoInvalidoException;
 import br.dev.gfmachado.nexopublico.core.exception.LimiteExcedidoException;
 import br.dev.gfmachado.nexopublico.core.exception.RecursoNaoEncontradoException;
 import br.dev.gfmachado.nexopublico.core.exception.ServicoOcupadoException;
@@ -79,6 +82,31 @@ public class TratamentoErros extends ResponseEntityExceptionHandler {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Parâmetros inválidos");
         p.setTitle("Requisição inválida");
         p.setProperty("erros", List.of(Map.of("campo", e.campo(), "mensagem", e.getMessage())));
+        return p;
+    }
+
+    /** Regra do domínio violada (ex.: senha curta): o detalhe é a mensagem, que o site mostra junto ao campo. */
+    @ExceptionHandler(DadoInvalidoException.class)
+    ProblemDetail dadoInvalido(DadoInvalidoException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+        p.setTitle("Dado inválido");
+        p.setProperty("erros", List.of(Map.of("campo", e.campo(), "mensagem", e.getMessage())));
+        return p;
+    }
+
+    @ExceptionHandler(CodigoInvalidoException.class)
+    ProblemDetail codigoInvalido(CodigoInvalidoException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+        p.setTitle("Código inválido");
+        p.setProperty("erros", List.of(Map.of("campo", "codigo", "mensagem", e.getMessage())));
+        return p;
+    }
+
+    /** E-mail ou senha incorretos, ou sessão inválida: mesma mensagem para conta inexistente e senha errada. */
+    @ExceptionHandler(CredenciaisInvalidasException.class)
+    ProblemDetail credenciaisInvalidas(CredenciaisInvalidasException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
+        p.setTitle("Não autorizado");
         return p;
     }
 
