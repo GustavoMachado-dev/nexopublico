@@ -51,6 +51,17 @@ export default [
     route("votacoes/:id", "routes/incorporar/votacao.tsx"),
   ]),
   route("sobre", "routes/sobre.tsx"),
+  route("privacidade", "routes/privacidade.tsx"),
+
+  // Contas (desligadas sem NEXO_CONTAS=true: as páginas respondem 404).
+  route("entrar", "routes/entrar.tsx"),
+  route("cadastro", "routes/cadastro.tsx"),
+  route("recuperar-senha", "routes/recuperar-senha.tsx"),
+  route("sair", "routes/sair.tsx"),
+  route("conta", "routes/conta/layout.tsx", [
+    index("routes/conta/sessoes.tsx"),
+    route("dados", "routes/conta/dados.tsx"),
+  ]),
 
   // Endereços antigos que mudaram: redirecionamento permanente (301), sem página.
   route("analises/frentes", "redirecionamentos/sobreposicao-frentes.ts"),
@@ -63,6 +74,7 @@ export default [
   route("feeds/votacoes.xml", "arquivos/feed.ts"),
   route("feeds/deputados/:arquivo", "arquivos/feed.ts", { id: "feed-deputado" }),
   route("feeds/temas/:arquivo", "arquivos/feed.ts", { id: "feed-tema" }),
+  route("conta/exportar", "arquivos/conta-exportar.ts"),
 
   route("*", "routes/nao-encontrado.tsx"),
 ] satisfies RouteConfig;

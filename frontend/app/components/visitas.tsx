@@ -83,7 +83,7 @@ export function QuadroVisitas({ visitas }: { visitas: Visitas }) {
           <ul className="suave mt-1 list-disc space-y-1 pl-5">
             <li>
               O navegador é reconhecido dentro do dia por SHA-256(sal + IP + User-Agent). O sal é aleatório, fica só na memória do
-              servidor e é descartado à meia-noite. Nenhum IP é guardado, não há cookies, e visitas de dias diferentes não podem ser
+              servidor e é descartado à meia-noite. Nenhum IP é guardado, a contagem não usa cookies, e visitas de dias diferentes não podem ser
               ligadas.
             </li>
             <li>Acessos automatizados conhecidos (robôs de busca, pré-visualização de links, ferramentas de linha de comando) não contam.</li>
