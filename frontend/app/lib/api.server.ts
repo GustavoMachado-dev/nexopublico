@@ -191,6 +191,25 @@ export async function obterInterno<T>(caminho: string, parametros?: Parametros):
 }
 
 /**
+ * POST JSON autenticado num endpoint /interno da API, devolvendo a resposta sem interpretar o status (as rotas de
+ * conta tratam 400, 401 e 429 como respostas esperadas). Sem credencial configurada, falha.
+ */
+export async function postarInternoJson(caminho: string, corpo: unknown): Promise<Response> {
+  if (!config.interno) throw new Error("NEXO_INTERNO_SENHA ausente");
+  const { usuario, senha } = config.interno;
+  return fetch(`${BASE}${caminho}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      Authorization: `Basic ${Buffer.from(`${usuario}:${senha}`).toString("base64")}`,
+    },
+    body: JSON.stringify(corpo),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+}
+
+/**
  * POST autenticado num endpoint /interno da API (credencial NEXO_INTERNO_*). Curto e sem tratamento de erro:
  * quem chama decide se espera. Sem credencial configurada, não envia nada.
  */

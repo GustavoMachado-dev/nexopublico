@@ -19,6 +19,8 @@ export const config = {
    * requisições por visitante e na contagem de visitas. Sem ele, o IP do visitante é desconhecido.
    */
   cabecalhoIp: process.env.NEXO_CABECALHO_IP || null,
+  /** Contas de usuário (docs/spec-contas-ia-infra.md). Desligadas, as páginas de conta respondem 404. */
+  contas: process.env.NEXO_CONTAS === "true",
 };
 
 if (process.env.NODE_ENV === "production" && !config.siteUrl) {

@@ -31,6 +31,10 @@ app/
   `components/filtros.tsx`. Os filtros são formulários GET e funcionam sem JavaScript.
 - **Link permanente:** `linkPermanente` (`lib/link-permanente.ts`) junta os parâmetros da URL aos valores
   efetivos que a página usou no lugar dos ausentes (legislatura atual, ano mais recente).
+- **Contas:** `lib/conta.server.ts`. O token da sessão fica no cookie `__Host-nexo_sessao` (HttpOnly, Secure,
+  SameSite=Lax) e só o servidor do site o envia ao backend (`/interno/conta/*`). Toda action de conta chama
+  `exigirMesmaOrigem` (Origin contra `NEXO_SITE_URL`); páginas com sessão saem com `Cache-Control: private, no-store`.
+  Os formulários são `<Form method="post">` e funcionam sem JavaScript: a action devolve a próxima etapa ou o erro.
 - **Chamadas à API:** `obter` (em nome do visitante, sujeita ao limite por IP da API) ou `obterComCache`
   (compartilhada entre visitantes, em memória por alguns minutos).
 
@@ -55,6 +59,7 @@ app/
 | `NEXO_LIMITE_PAGINAS_POR_MINUTO` / `NEXO_LIMITE_PAGINAS_RAJADA` | Limite de páginas por IP | `60` / `30` |
 | `NEXO_API_TIMEOUT_MS` | Tempo máximo de uma chamada à API | `20000` |
 | `NEXO_REPOSITORIO_URL` | Link do repositório no rodapé | sem: link oculto |
+| `NEXO_CONTAS` | `true` liga as páginas de conta (`/entrar`, `/cadastro`, `/conta`...); exige `NEXO_INTERNO_SENHA`, `NEXO_SITE_URL` e as contas ligadas no backend | `false`: as páginas respondem 404 |
 
 ## Implantação
 

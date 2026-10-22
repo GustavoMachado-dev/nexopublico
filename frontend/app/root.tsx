@@ -6,6 +6,7 @@ import { ErroRota } from "./components/estados";
 import { BarraProgresso, Cabecalho, Rodape, SCRIPT_TEMA } from "./components/layout";
 import { config } from "./lib/config.server";
 import { contarVisita } from "./lib/visitas.server";
+import { manterSessao, usuarioDaRequisicao } from "./lib/conta.server";
 import { limitarPaginas, recusarSeLimitado } from "./lib/limite.server";
 import { faltamReferencias } from "./lib/use-referencias";
 import { hojeEmBrasilia } from "./lib/datas";
@@ -26,9 +27,11 @@ export const links: Route.LinksFunction = () => [
 
 /**
  * Limite de páginas por visitante (lib/limite.server.ts) e contagem da visita de cada página servida
- * (lib/visitas.server.ts). A recusa (429) é lançada depois da contagem, que só conta respostas 200.
+ * (lib/visitas.server.ts). A recusa (429) é lançada depois da contagem, que só conta respostas 200. Com cookie de
+ * sessão, a resposta fica privada e o cookie é renovado ou apagado (lib/conta.server.ts).
  */
 export const middleware: Route.MiddlewareFunction[] = [
+  ({ request }, proxima) => manterSessao(request, proxima),
   ({ request }, proxima) => limitarPaginas(request, proxima),
   ({ request }, proxima) => contarVisita(request, proxima),
   ({ request }) => recusarSeLimitado(request),
@@ -40,8 +43,14 @@ export const middleware: Route.MiddlewareFunction[] = [
  * Se a API estiver fora, a página ainda abre (cada rota mostra o próprio erro).
  * A situação da fonte (Câmara no ar? carga recusada?) vai para o aviso do topo e o indicador do rodapé.
  */
-export async function loader() {
-  const [situacao, refs, fonte, contagem] = await Promise.allSettled([situacaoDados(), referencias(), situacaoFonte(), visitas()]);
+export async function loader({ request }: Route.LoaderArgs) {
+  const [situacao, refs, fonte, contagem, usuario] = await Promise.allSettled([
+    situacaoDados(),
+    referencias(),
+    situacaoFonte(),
+    visitas(),
+    usuarioDaRequisicao(request),
+  ]);
   const atualizadoEm =
     situacao.status === "fulfilled"
       ? (situacao.value.cargas
@@ -61,6 +70,9 @@ export async function loader() {
     repositorio: config.repositorio,
     apiPublica: config.apiPublica,
     siteUrl: config.siteUrl,
+    contas: config.contas,
+    // Só o e-mail vai para a página (cabeçalho); o token fica no cookie HttpOnly.
+    usuario: usuario.status === "fulfilled" && usuario.value ? { email: usuario.value.email } : null,
   };
 }
 
@@ -69,9 +81,12 @@ function semTiposProposicao({ tiposProposicao: _, ...usadas }: Referencias) {
   return usadas;
 }
 
-/** Não recarrega entre páginas, a não ser que as referências tenham faltado no carregamento. */
-export function shouldRevalidate() {
-  return faltamReferencias();
+/**
+ * Não recarrega entre páginas, a não ser que as referências tenham faltado no carregamento. Depois de um POST
+ * (entrar, sair, trocar o e-mail), recarrega: o cabeçalho mostra a conta.
+ */
+export function shouldRevalidate({ formMethod }: { formMethod?: string }) {
+  return (formMethod != null && formMethod !== "GET") || faltamReferencias();
 }
 
 /**
@@ -116,7 +131,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body className="flex min-h-dvh flex-col">
         <BarraProgresso />
-        <Cabecalho />
+        <Cabecalho conta={dados?.contas ? { email: dados.usuario?.email ?? null } : null} />
         <main id="conteudo" className="mx-auto w-full max-w-[1680px] flex-1 px-4 pt-6 sm:pt-8">
           {dados?.fonte && <AvisoFonte fonte={dados.fonte} />}
           {children}

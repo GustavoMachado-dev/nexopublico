@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigation } from "react-router";
 import { instante } from "~/lib/formato";
 import { BuscaGlobal } from "./busca-global";
-import { IconeAgenda, IconeAnalises, IconeBaixar, IconeCamadas, IconeDeputados, IconeExterno, IconeFechar, IconeGastos, IconeGithub, IconeInfo, IconeLogo, IconeLua, IconeMenu, IconePartidos, IconeProposicoes, IconeSol, IconeVotacoes } from "./icones";
+import { IconeConta, IconeAgenda, IconeAnalises, IconeBaixar, IconeCamadas, IconeDeputados, IconeExterno, IconeFechar, IconeGastos, IconeGithub, IconeInfo, IconeLogo, IconeLua, IconeMenu, IconePartidos, IconeProposicoes, IconeSol, IconeVotacoes } from "./icones";
 import { IndicadorFonte } from "./fonte";
 import { ResumoVisitas } from "./visitas";
 import type { SituacaoFonte, Visitas } from "~/types/referencias";
@@ -66,7 +66,26 @@ export function BarraProgresso() {
   );
 }
 
-export function Cabecalho() {
+/** Link da conta no cabeçalho: "Entrar" ou "Minha conta". conta null: contas desligadas, sem link. */
+function LinkConta({ conta }: { conta: { email: string | null } }) {
+  const entrou = conta.email != null;
+  return (
+    <NavLink
+      to={entrou ? "/conta" : "/entrar"}
+      title={conta.email ?? undefined}
+      className={({ isActive }) =>
+        `inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium whitespace-nowrap ${
+          isActive ? "bg-destaque-50 text-destaque-800 dark:bg-destaque-950 dark:text-destaque-200" : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+        }`
+      }
+    >
+      <IconeConta className="size-5" />
+      <span className="hidden sm:inline">{entrou ? "Minha conta" : "Entrar"}</span>
+    </NavLink>
+  );
+}
+
+export function Cabecalho({ conta }: { conta: { email: string | null } | null }) {
   const [menu, setMenu] = useState(false);
   const local = useLocation();
   useEffect(() => setMenu(false), [local.pathname, local.search]);
@@ -101,6 +120,7 @@ export function Cabecalho() {
 
         <div className="ml-auto hidden w-64 md:block xl:w-48 2xl:w-64">{local.pathname !== "/" && <BuscaGlobal />}</div>
         <AlternarTema />
+        {conta && <LinkConta conta={conta} />}
         <button
           type="button"
           className="rounded-lg p-2 text-slate-700 hover:bg-slate-100 xl:hidden dark:text-slate-300 dark:hover:bg-slate-800"
@@ -167,6 +187,9 @@ export function Rodape({
         </Link>
         <Link to="/dados" className="hover:underline">
           Base para download
+        </Link>
+        <Link to="/privacidade" className="hover:underline">
+          Privacidade
         </Link>
         {repositorio && (
           <a

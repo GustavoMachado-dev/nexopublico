@@ -316,3 +316,16 @@ export const IconeLogo = (p: P) => (
     <circle cx="23" cy="22" r="2.2" className="fill-white dark:fill-slate-950" />
   </svg>
 );
+
+export const IconeConta = (p: P) => (
+  <Icone {...p}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21a8 8 0 0 1 16 0" />
+  </Icone>
+);
+
+export const IconeEscudo = (p: P) => (
+  <Icone {...p}>
+    <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" />
+  </Icone>
+);

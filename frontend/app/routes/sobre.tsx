@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { useRouteLoaderData } from "react-router";
+import { Link, useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/sobre";
 import type { loader as rootLoader } from "~/root";
 import { IconeExterno, IconeGithub } from "~/components/icones";
@@ -157,7 +157,16 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
           {fonte ? <CartaoFonte fonte={fonte} /> : <p className="suave text-sm">A situação da fonte está indisponível agora.</p>}
         </Secao>
 
-        <Secao id="visitas" titulo="Visitas ao site" descricao="Contadas no servidor, sem cookies e sem guardar IP.">
+        <Secao id="visitas" titulo="Visitas ao site" descricao={
+            <>
+              Contadas no servidor, sem cookies e sem guardar IP. Tudo o que o site guarda (inclusive o cookie de quem tem conta) está em{" "}
+              <Link to="/privacidade" className="link">
+                Privacidade
+              </Link>
+              .
+            </>
+          }
+        >
           {contagem ? <QuadroVisitas visitas={contagem} /> : <p className="suave text-sm">A contagem de visitas está indisponível agora.</p>}
         </Secao>
 
