@@ -35,6 +35,9 @@ app/
   SameSite=Lax) e só o servidor do site o envia ao backend (`/interno/conta/*`). Toda action de conta chama
   `exigirMesmaOrigem` (Origin contra `NEXO_SITE_URL`); páginas com sessão saem com `Cache-Control: private, no-store`.
   Os formulários são `<Form method="post">` e funcionam sem JavaScript: a action devolve a próxima etapa ou o erro.
+- **Termos de uso e Política de privacidade:** `routes/termos.tsx` e `routes/privacidade.tsx`, montados com
+  `components/documento-legal.tsx`. Ao mudar o texto, mudar a versão em `lib/termos.ts` e em
+  `PoliticaPrivacidade.VERSAO` no backend; fundamentação e procedimento em `nexopublico-backend/docs/conformidade-legal.md`.
 - **Chamadas à API:** `obter` (em nome do visitante, sujeita ao limite por IP da API) ou `obterComCache`
   (compartilhada entre visitantes, em memória por alguns minutos).
 
