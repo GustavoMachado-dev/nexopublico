@@ -1,5 +1,8 @@
 import type { InputHTMLAttributes, ReactNode } from "react";
-import { useNavigation } from "react-router";
+import { useNavigation, useRouteLoaderData } from "react-router";
+import type { loader as rootLoader } from "~/root";
+import { nascimentoMaximo, PERFIS, UFS } from "~/lib/perfil";
+import type { PerfilConta } from "~/types/conta";
 import { IconeAlerta, IconeInfo } from "./icones";
 
 /*
@@ -12,9 +15,24 @@ export const SENHA_MINIMO = 10;
 export const SENHA_MAXIMO = 128;
 
 /** Cartão estreito e centralizado das páginas de entrar, cadastrar e recuperar a senha. */
-export function CartaoConta({ titulo, descricao, children, rodape }: { titulo: string; descricao?: ReactNode; children: ReactNode; rodape?: ReactNode }) {
+export function CartaoConta({
+  titulo,
+  descricao,
+  children,
+  rodape,
+  largo = false,
+  etapas,
+}: {
+  titulo: string;
+  descricao?: ReactNode;
+  children: ReactNode;
+  rodape?: ReactNode;
+  largo?: boolean;
+  etapas?: { titulos: string[]; atual: number };
+}) {
   return (
-    <div className="mx-auto max-w-md py-4 sm:py-8">
+    <div className={`mx-auto py-4 sm:py-8 ${largo ? "max-w-2xl" : "max-w-md"}`}>
+      {etapas && <Etapas {...etapas} />}
       <div className="cartao p-5 sm:p-6">
         <h1 className="text-xl font-semibold tracking-tight">{titulo}</h1>
         {descricao && <div className="suave mt-1.5 text-sm text-pretty">{descricao}</div>}
@@ -25,27 +43,77 @@ export function CartaoConta({ titulo, descricao, children, rodape }: { titulo: s
   );
 }
 
-export function CampoConta({ rotulo, ajuda, ...input }: { rotulo: string; ajuda?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
-  const id = `campo-${input.name}`;
+/** Erro de um campo: aparece abaixo dele, em vermelho, e marca o campo como inválido. */
+type ErroCampo = { erro?: string | null };
+
+const CLASSE_INVALIDO = "border-red-400 dark:border-red-700";
+
+function Rotulo({ id, texto, ajuda, erro }: { id: string; texto: string; ajuda?: ReactNode; erro?: string | null }) {
   return (
-    <div className="flex flex-col gap-1">
+    <>
       <label htmlFor={id} className="text-sm font-medium">
-        {rotulo}
+        {texto}
       </label>
-      <input id={id} className="campo w-full" {...input} aria-describedby={ajuda ? `${id}-ajuda` : undefined} />
+      {erro && (
+        <p id={`${id}-erro`} className="order-last text-xs font-medium text-red-700 dark:text-red-300">
+          {erro}
+        </p>
+      )}
       {ajuda && (
-        <p id={`${id}-ajuda`} className="suave text-xs">
+        <p id={`${id}-ajuda`} className="suave order-last text-xs">
           {ajuda}
         </p>
       )}
+    </>
+  );
+}
+
+function descritoPor(id: string, ajuda: ReactNode, erro?: string | null) {
+  return [erro && `${id}-erro`, ajuda && `${id}-ajuda`].filter(Boolean).join(" ") || undefined;
+}
+
+/** Etapas de um fluxo (cadastro): números com o título, a atual em destaque. */
+function Etapas({ titulos, atual }: { titulos: string[]; atual: number }) {
+  return (
+    <ol className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" aria-label="Etapas">
+      {titulos.map((t, i) => (
+        <li key={t} className="flex items-center gap-2" aria-current={i === atual ? "step" : undefined}>
+          <span
+            className={`grid size-6 place-items-center rounded-full text-xs font-semibold ${
+              i === atual ? "bg-destaque-700 text-white dark:bg-destaque-500 dark:text-slate-950" : i < atual ? "bg-destaque-100 text-destaque-800 dark:bg-destaque-900 dark:text-destaque-100" : "bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+            }`}
+          >
+            {i + 1}
+          </span>
+          <span className={i === atual ? "font-medium" : "suave"}>{t}</span>
+          {i < titulos.length - 1 && <span aria-hidden="true" className="suave">›</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function CampoConta({ rotulo, ajuda, erro, ...input }: { rotulo: string; ajuda?: ReactNode } & ErroCampo & InputHTMLAttributes<HTMLInputElement>) {
+  const id = `campo-${input.name}`;
+  return (
+    <div className="flex flex-col gap-1">
+      <Rotulo id={id} texto={rotulo} ajuda={ajuda} erro={erro} />
+      <input
+        id={id}
+        {...input}
+        className={`${input.className ?? "campo w-full"} ${erro ? CLASSE_INVALIDO : ""}`}
+        aria-invalid={erro ? true : undefined}
+        aria-describedby={descritoPor(id, ajuda, erro)}
+      />
     </div>
   );
 }
 
 /** Senha atual ou nova; a nova traz os limites como ajuda (ajuda={null} tira o texto, no campo de repetir). */
-export function CampoSenha({ nome = "senha", rotulo = "Senha", nova = false, ajuda }: { nome?: string; rotulo?: string; nova?: boolean; ajuda?: ReactNode | null }) {
+export function CampoSenha({ nome = "senha", rotulo = "Senha", nova = false, ajuda, erro }: { nome?: string; rotulo?: string; nova?: boolean; ajuda?: ReactNode | null } & ErroCampo) {
   return (
     <CampoConta
+      erro={erro}
       rotulo={rotulo}
       name={nome}
       type="password"
@@ -58,8 +126,85 @@ export function CampoSenha({ nome = "senha", rotulo = "Senha", nova = false, aju
   );
 }
 
-export function CampoEmail({ nome = "email", rotulo = "E-mail", valor }: { nome?: string; rotulo?: string; valor?: string }) {
-  return <CampoConta rotulo={rotulo} name={nome} type="email" required maxLength={254} autoComplete="email" defaultValue={valor} />;
+export function CampoEmail({ nome = "email", rotulo = "E-mail", valor, erro, ajuda }: { nome?: string; rotulo?: string; valor?: string; ajuda?: ReactNode } & ErroCampo) {
+  return <CampoConta rotulo={rotulo} name={nome} type="email" required maxLength={254} autoComplete="email" defaultValue={valor} erro={erro} ajuda={ajuda} />;
+}
+
+/**
+ * Nome completo, data de nascimento, UF e perfil de uso: no cadastro e na aba Perfil. `erros` vem do campo que o
+ * backend apontou (nome, nascimento, uf, perfil).
+ */
+export function CamposPerfil({ valores, erros = {} }: { valores?: Partial<PerfilConta>; erros?: Record<string, string> }) {
+  const hoje = useRouteLoaderData<typeof rootLoader>("root")?.hoje;
+  return (
+    <div className="flex flex-col gap-4">
+      <CampoConta
+        rotulo="Nome completo"
+        name="nome"
+        required
+        maxLength={120}
+        autoComplete="name"
+        defaultValue={valores?.nome}
+        erro={erros.nome}
+      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <CampoConta
+          rotulo="Data de nascimento"
+          name="nascimento"
+          type="date"
+          required
+          min="1900-01-01"
+          max={hoje ? nascimentoMaximo(hoje) : undefined}
+          autoComplete="bday"
+          defaultValue={valores?.nascimento}
+          erro={erros.nascimento}
+        />
+        <div className="flex flex-col gap-1">
+          <Rotulo id="campo-uf" texto="UF onde você mora" erro={erros.uf} />
+          <select
+            id="campo-uf"
+            name="uf"
+            required
+            defaultValue={valores?.uf ?? ""}
+            className={`campo w-full ${erros.uf ? CLASSE_INVALIDO : ""}`}
+            aria-invalid={erros.uf ? true : undefined}
+            aria-describedby={descritoPor("campo-uf", null, erros.uf)}
+          >
+            <option value="" disabled>
+              Escolha
+            </option>
+            {UFS.map((u) => (
+              <option key={u.sigla} value={u.sigla}>
+                {u.nome} ({u.sigla})
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <fieldset aria-describedby={erros.perfil ? "perfil-erro" : undefined}>
+        <legend className="text-sm font-medium">O que melhor descreve você?</legend>
+        {erros.perfil && (
+          <p id="perfil-erro" className="mt-1 text-xs font-medium text-red-700 dark:text-red-300">
+            {erros.perfil}
+          </p>
+        )}
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {PERFIS.map((p) => (
+            <label
+              key={p.valor}
+              className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm hover:border-destaque-400 has-checked:border-destaque-600 has-checked:bg-destaque-50 dark:border-slate-700 dark:bg-slate-900 dark:has-checked:border-destaque-400 dark:has-checked:bg-destaque-950/60"
+            >
+              <input type="radio" name="perfil" value={p.valor} required defaultChecked={valores?.perfil === p.valor} className="mt-1 accent-destaque-700" />
+              <span>
+                <span className="block font-medium">{p.titulo}</span>
+                <span className="suave block text-xs">{p.descricao}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </div>
+  );
 }
 
 /** Código de 6 dígitos enviado por e-mail (autocomplete one-time-code: o celular pode sugeri-lo). */

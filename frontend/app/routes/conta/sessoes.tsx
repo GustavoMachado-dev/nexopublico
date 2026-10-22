@@ -6,6 +6,7 @@ import { MetaPagina } from "~/components/compartilhamento";
 import { Secao, Selo } from "~/components/ui";
 import { campo, lerFormulario, chamarConta, exigirMesmaOrigem, exigirUsuario, mensagemDoProblema } from "~/lib/conta.server";
 import { instante } from "~/lib/formato";
+import { tituloPerfil } from "~/lib/perfil";
 import type { SessaoListada } from "~/types/conta";
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -29,7 +30,7 @@ export default function Sessoes({ loaderData, actionData }: Route.ComponentProps
   return (
     <>
       <MetaPagina titulo="Minha conta" indexar={false} />
-      {busca.get("aviso") === "bem-vindo" && !actionData && <MensagemConta tom="aviso">Conta criada. Esta sessão vale por 30 dias e é renovada a cada uso.</MensagemConta>}
+      {busca.get("aviso") === "bem-vindo" && !actionData && <MensagemConta tom="aviso">Conta criada. Boas-vindas ao NexoPúblico. Esta sessão vale por 30 dias e é renovada a cada uso.</MensagemConta>}
       {actionData?.aviso && <MensagemConta tom="aviso">{actionData.aviso}</MensagemConta>}
       {actionData?.erro && <MensagemConta tom="erro">{actionData.erro}</MensagemConta>}
 
@@ -43,9 +44,23 @@ export default function Sessoes({ loaderData, actionData }: Route.ComponentProps
             <dt className="rotulo">Criada em</dt>
             <dd className="mt-0.5 tabular-nums">{instante(usuario?.criadoEm)}</dd>
           </div>
+          {usuario?.perfil && (
+            <>
+              <div>
+                <dt className="rotulo">Nome</dt>
+                <dd className="mt-0.5">{usuario.perfil.nome}</dd>
+              </div>
+              <div>
+                <dt className="rotulo">UF e perfil</dt>
+                <dd className="mt-0.5">
+                  {usuario.perfil.uf} · {tituloPerfil(usuario.perfil.perfil)}
+                </dd>
+              </div>
+            </>
+          )}
         </dl>
         <p className="suave mt-4 text-sm">
-          Nesta versão, a conta guarda só o acesso: nenhuma página de dados depende dela, e nenhuma consulta feita no site é associada à conta.
+          Nenhuma página de dados depende da conta, e as páginas que você abre não são associadas a ela.
         </p>
       </Secao>
 

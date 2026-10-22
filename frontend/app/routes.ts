@@ -60,6 +60,7 @@ export default [
   route("sair", "routes/sair.tsx"),
   route("conta", "routes/conta/layout.tsx", [
     index("routes/conta/sessoes.tsx"),
+    route("perfil", "routes/conta/perfil.tsx"),
     route("dados", "routes/conta/dados.tsx"),
   ]),
 
