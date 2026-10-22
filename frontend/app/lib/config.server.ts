@@ -21,6 +21,8 @@ export const config = {
   cabecalhoIp: process.env.NEXO_CABECALHO_IP || null,
   /** Contas de usuário (docs/spec-contas-ia-infra.md). Desligadas, as páginas de conta respondem 404. */
   contas: process.env.NEXO_CONTAS === "true",
+  /** Canal de contato dos titulares (LGPD), na Política de privacidade. */
+  emailPrivacidade: process.env.NEXO_EMAIL_PRIVACIDADE || "privacidade@gfmachado.dev.br",
 };
 
 if (process.env.NODE_ENV === "production" && !config.siteUrl) {

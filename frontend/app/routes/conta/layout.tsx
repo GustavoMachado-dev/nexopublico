@@ -1,13 +1,14 @@
-import { Link, Outlet, useLocation } from "react-router";
+import { Outlet, redirect, useLocation } from "react-router";
 import type { Route } from "./+types/layout";
-import { MensagemConta } from "~/components/conta";
 import { IconeConta, IconeDeputados, IconeEscudo } from "~/components/icones";
 import { Abas, TituloPagina } from "~/components/ui";
 import { exigirUsuario } from "~/lib/conta.server";
+import { contaIncompleta } from "~/types/conta";
 
-/** Área da conta: só com sessão (sem ela, /entrar?volta=). */
+/** Área da conta: só com sessão (sem ela, /entrar?volta=); conta incompleta vai primeiro ao perfil. */
 export async function loader({ request }: Route.LoaderArgs) {
   const { usuario } = await exigirUsuario(request);
+  if (contaIncompleta(usuario) && new URL(request.url).pathname !== "/conta/perfil") throw redirect("/conta/perfil");
   return { usuario };
 }
 
@@ -24,14 +25,6 @@ export default function Conta({ loaderData }: Route.ComponentProps) {
         ]}
       />
       <div className="flex flex-col gap-5 pt-5">
-        {!loaderData.usuario.perfil && !pathname.startsWith("/conta/perfil") && (
-          <MensagemConta tom="aviso">
-            Perfil incompleto.{" "}
-            <Link to="/conta/perfil" className="link">
-              Completar perfil
-            </Link>
-          </MensagemConta>
-        )}
         <Outlet />
       </div>
     </div>

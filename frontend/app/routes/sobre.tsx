@@ -4,9 +4,10 @@ import type { Route } from "./+types/sobre";
 import type { loader as rootLoader } from "~/root";
 import { IconeExterno, IconeGithub } from "~/components/icones";
 import { CartaoFonte } from "~/components/fonte";
-import { QuadroOrigens, QuadroVisitas } from "~/components/visitas";
+import { QuadroOrigens, QuadroPublico, QuadroVisitas } from "~/components/visitas";
 import { Secao, TituloPagina } from "~/components/ui";
-import { situacaoDados, situacaoFonte, visitas } from "~/server/referencias.server";
+import { publico, situacaoDados, situacaoFonte, visitas } from "~/server/referencias.server";
+import { config } from "~/lib/config.server";
 import { instante, numero } from "~/lib/formato";
 import { DEFINICOES, RESSALVAS_GERAIS } from "~/lib/metricas";
 import { nomeRecurso } from "~/lib/recursos";
@@ -14,8 +15,14 @@ import { MetaPagina } from "~/components/compartilhamento";
 
 export async function loader({ request }: Route.LoaderArgs) {
   // A página continua útil sem a situação dos dados ou da fonte.
-  const [situacao, fonte, contagem] = await Promise.allSettled([situacaoDados(), situacaoFonte(), visitas()]);
+  const [situacao, fonte, contagem, cadastrados] = await Promise.allSettled([
+    situacaoDados(),
+    situacaoFonte(),
+    visitas(),
+    config.contas ? publico() : Promise.reject(),
+  ]);
   return {
+    publico: cadastrados.status === "fulfilled" ? cadastrados.value : null,
     situacao: situacao.status === "fulfilled" ? situacao.value : null,
     fonte: fonte.status === "fulfilled" ? fonte.value : null,
     visitas: contagem.status === "fulfilled" ? contagem.value : null,
@@ -169,6 +176,12 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
         >
           {contagem ? <QuadroVisitas visitas={contagem} /> : <p className="suave text-sm">A contagem de visitas está indisponível agora.</p>}
         </Secao>
+
+        {loaderData.publico && (
+          <Secao id="publico" titulo="Público cadastrado">
+            <QuadroPublico publico={loaderData.publico} />
+          </Secao>
+        )}
 
         {contagem?.origens && (
           <Secao

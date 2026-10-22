@@ -52,6 +52,7 @@ export default [
   ]),
   route("sobre", "routes/sobre.tsx"),
   route("privacidade", "routes/privacidade.tsx"),
+  route("termos", "routes/termos.tsx"),
 
   // Contas (desligadas sem NEXO_CONTAS=true: as páginas respondem 404).
   route("entrar", "routes/entrar.tsx"),

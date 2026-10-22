@@ -1,6 +1,7 @@
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useMatches, useRouteLoaderData } from "react-router";
 
 import type { Route } from "./+types/root";
+import "@fontsource-variable/inter/opsz.css";
 import "./app.css";
 import { ErroRota } from "./components/estados";
 import { BarraProgresso, Cabecalho, Rodape, SCRIPT_TEMA } from "./components/layout";
@@ -15,15 +16,8 @@ import { AvisoFonte } from "./components/fonte";
 import { MetaPagina } from "./components/compartilhamento";
 import { referencias, situacaoDados, situacaoFonte, visitas } from "./server/referencias.server";
 
-export const links: Route.LinksFunction = () => [
-  { rel: "preconnect", href: "https://fonts.googleapis.com" },
-  { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-  {
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap",
-  },
-  { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-];
+// A fonte Inter é servida pelo próprio site (@fontsource-variable/inter): nenhuma requisição a terceiros.
+export const links: Route.LinksFunction = () => [{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" }];
 
 /**
  * Limite de páginas por visitante (lib/limite.server.ts) e contagem da visita de cada página servida
@@ -71,6 +65,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     apiPublica: config.apiPublica,
     siteUrl: config.siteUrl,
     contas: config.contas,
+    emailPrivacidade: config.emailPrivacidade,
     // Só o e-mail vai para a página (cabeçalho); o token fica no cookie HttpOnly.
     usuario: usuario.status === "fulfilled" && usuario.value ? { email: usuario.value.email } : null,
   };

@@ -1,5 +1,5 @@
 import { obter, obterComCache } from "~/lib/api.server";
-import type { Busca, Referencias, SituacaoDados, SituacaoFonte, Visitas } from "~/types/referencias";
+import type { Busca, Referencias, SituacaoDados, SituacaoFonte, Visitas, Publico } from "~/types/referencias";
 
 /** Valores dos filtros (legislaturas, UFs, partidos, temas...). Mudam pouco: 10 minutos em memória. */
 export function referencias(legislatura?: number) {
@@ -18,6 +18,10 @@ export function situacaoFonte() {
 /** Visitas de hoje, da semana, do mês, do ano e total. 1 minuto em memória. */
 export function visitas() {
   return obterComCache<Visitas>("/api/sobre/visitas", 60);
+}
+
+export function publico() {
+  return obterComCache<Publico>("/api/sobre/publico", 300);
 }
 
 /** Busca global: deputados, proposições, partidos, órgãos, frentes e fornecedores num só resultado. */
