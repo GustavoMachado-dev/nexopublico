@@ -46,10 +46,10 @@ public class LimitesConta {
             podar(doEmail, agora.minus(Duration.ofHours(1)));
             if (doIp != null) podar(doIp, agora.minus(Duration.ofHours(1)));
             if (!doEmail.isEmpty() && doEmail.peekLast().isAfter(agora.minus(intervalo))) {
-                throw new LimiteExcedidoException("Espere um minuto antes de pedir outro código.", 60);
+                throw new LimiteExcedidoException("Aguarde para solicitar um novo código.", 60);
             }
             if (doEmail.size() >= CODIGOS_POR_EMAIL_HORA || (doIp != null && doIp.size() >= CODIGOS_POR_IP_HORA)) {
-                throw new LimiteExcedidoException("Muitos códigos pedidos na última hora. Tente de novo mais tarde.", 3600);
+                throw new LimiteExcedidoException("Muitas tentativas. Tente novamente mais tarde.", 3600);
             }
             doEmail.addLast(agora);
             if (doIp != null) doIp.addLast(agora);
@@ -64,7 +64,7 @@ public class LimitesConta {
         synchronized (this) {
             podar(doIp, agora.minus(Duration.ofDays(1)));
             if (doIp.size() >= CADASTROS_POR_IP_DIA) {
-                throw new LimiteExcedidoException("Muitos cadastros a partir deste endereço IP hoje. Tente amanhã.", 86400);
+                throw new LimiteExcedidoException("Muitas tentativas. Tente novamente mais tarde.", 86400);
             }
             doIp.addLast(agora);
         }

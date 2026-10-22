@@ -19,7 +19,7 @@ public final class PoliticaSenha {
         int tamanho = senha.codePointCount(0, senha.length());
         if (tamanho < MINIMO) return Optional.of("A senha precisa ter pelo menos " + MINIMO + " caracteres.");
         if (tamanho > MAXIMO) return Optional.of("A senha pode ter no máximo " + MAXIMO + " caracteres.");
-        if (senha.isBlank()) return Optional.of("A senha não pode ser só espaços.");
+        if (senha.isBlank()) return Optional.of("Senha inválida.");
         return Optional.empty();
     }
 }
