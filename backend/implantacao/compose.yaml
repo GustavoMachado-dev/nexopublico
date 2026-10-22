@@ -57,6 +57,7 @@ services:
       NEXO_EMAIL_REMETENTE: ${NEXO_EMAIL_REMETENTE:-}
       NEXO_EMAIL_TETO_DIARIO: ${NEXO_EMAIL_TETO_DIARIO:-250}
       NEXO_SITE_URL: https://${NEXO_DOMINIO}
+      NEXO_EMAIL_PRIVACIDADE: ${NEXO_EMAIL_PRIVACIDADE:-privacidade@gfmachado.dev.br}
       NEXO_SMTP_HOST: ${NEXO_SMTP_HOST:-}
       NEXO_SMTP_PORTA: ${NEXO_SMTP_PORTA:-587}
       NEXO_SMTP_USUARIO: ${NEXO_SMTP_USUARIO:-}
@@ -94,6 +95,7 @@ services:
       NEXO_CABECALHO_IP: X-Real-IP
       NEXO_REPOSITORIO_URL: ${NEXO_REPOSITORIO_URL:-}
       NEXO_CONTAS: ${NEXO_CONTAS:-false}
+      NEXO_EMAIL_PRIVACIDADE: ${NEXO_EMAIL_PRIVACIDADE:-privacidade@gfmachado.dev.br}
     mem_limit: 512m
     networks: [interna]
 

@@ -10,6 +10,7 @@ import br.dev.gfmachado.nexopublico.core.port.conta.UsuarioPorta;
 import br.dev.gfmachado.nexopublico.core.rule.CodigoVerificacao;
 import br.dev.gfmachado.nexopublico.core.rule.EmailNormalizado;
 import br.dev.gfmachado.nexopublico.core.rule.PoliticaPerfil;
+import br.dev.gfmachado.nexopublico.core.rule.PoliticaPrivacidade;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -28,8 +29,8 @@ public class IniciarCadastroUsecase implements Usecase<IniciarCadastroUsecase.Pe
      * @param chaveIp IPv4 ou /64 de quem pediu (EnderecoIp); null se desconhecido.
      * @param hoje    Data de hoje em Brasília, para a idade.
      */
-    public record Pedido(String email, String senha, String nome, LocalDate nascimento, String uf, String perfil, String chaveIp,
-                         LocalDate hoje) {}
+    public record Pedido(String email, String senha, String nome, LocalDate nascimento, String uf, String perfil, boolean aceite,
+                         String chaveIp, LocalDate hoje) {}
 
     private final UsuarioPorta usuarios;
     private final CadastroPendentePorta pendentes;
@@ -54,6 +55,7 @@ public class IniciarCadastroUsecase implements Usecase<IniciarCadastroUsecase.Pe
                 .orElseThrow(() -> new DadoInvalidoException("email", "Informe um e-mail válido."));
         String chave = EmailNormalizado.chave(email);
         PerfilUsuario perfil = PoliticaPerfil.validar(p.nome(), p.nascimento(), p.uf(), p.perfil(), p.hoje());
+        if (!p.aceite()) throw new DadoInvalidoException("aceite", "Aceite os Termos de uso e a Política de privacidade para continuar.");
         String senhaHash = senhaNova.validarEGerarHash(p.senha());
         limites.envioDeCodigo(chave, p.chaveIp());
 
@@ -64,7 +66,7 @@ public class IniciarCadastroUsecase implements Usecase<IniciarCadastroUsecase.Pe
         }
         limites.cadastro(p.chaveIp());
         String codigo = CodigoVerificacao.gerar();
-        pendentes.salvar(chave, email, senhaHash, perfil,
+        pendentes.salvar(chave, email, senhaHash, perfil, PoliticaPrivacidade.VERSAO,
                 CodigoVerificacao.hash(parametros.segredoCodigos(), FinalidadeCodigo.CADASTRO, chave, codigo),
                 OffsetDateTime.now(ZoneOffset.UTC).plus(CodigosConta.VALIDADE));
         var m = MensagensConta.codigoCadastro(codigo);

@@ -1,5 +1,7 @@
 package br.dev.gfmachado.nexopublico.presentation.mapping;
 
+import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ConsultarPublicoUsecase;
+import br.dev.gfmachado.nexopublico.core.rule.GruposPublicados;
 import br.dev.gfmachado.nexopublico.application.dto.consulta.VotacaoAnalisadaDTO;
 import br.dev.gfmachado.nexopublico.application.dto.VisitasResultadoDTO;
 import br.dev.gfmachado.nexopublico.core.model.GastoCategoria;
@@ -413,5 +415,13 @@ public final class ConsultasMapper {
         if (ChronoUnit.DAYS.between(inicio, fim) > INTERVALO_MAXIMO_DIAS) {
             throw new ParametroInvalidoException("dataInicio", "o intervalo pode ter no máximo 1 ano");
         }
+    }
+
+    public static ConsultasResponse.Publico publico(ConsultarPublicoUsecase.Publico p) {
+        return new ConsultasResponse.Publico(p.total(), grupos(p.porUf()), grupos(p.porFaixa()), grupos(p.porPerfil()));
+    }
+
+    private static List<ConsultasResponse.GrupoPublico> grupos(List<GruposPublicados.Grupo> grupos) {
+        return grupos.stream().map(g -> new ConsultasResponse.GrupoPublico(g.chave(), g.contas())).toList();
     }
 }

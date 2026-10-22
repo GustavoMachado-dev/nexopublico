@@ -21,33 +21,36 @@ public class CadastroPendenteAdapter implements CadastroPendentePorta {
     }
 
     @Override
-    public void salvar(String chaveEmail, String email, String senhaHash, PerfilUsuario perfil, byte[] codigoHash,
-                       OffsetDateTime expiraEm) {
+    public void salvar(String chaveEmail, String email, String senhaHash, PerfilUsuario perfil, String aceiteVersao,
+                       byte[] codigoHash, OffsetDateTime expiraEm) {
         jdbc.sql("""
                         INSERT INTO conta.cadastro_pendente (email, email_exibicao, senha_hash, nome, nascimento, uf, perfil,
-                                                             codigo_hash, expira_em)
-                        VALUES (:c, :e, :s, :n, :d, :u, :p, :h, :x)
+                                                             aceite_versao, aceite_em, codigo_hash, expira_em)
+                        VALUES (:c, :e, :s, :n, :d, :u, :p, :v, now(), :h, :x)
                         ON CONFLICT (email) DO UPDATE SET email_exibicao = EXCLUDED.email_exibicao,
                             senha_hash = EXCLUDED.senha_hash, nome = EXCLUDED.nome, nascimento = EXCLUDED.nascimento,
-                            uf = EXCLUDED.uf, perfil = EXCLUDED.perfil, codigo_hash = EXCLUDED.codigo_hash, tentativas = 0,
+                            uf = EXCLUDED.uf, perfil = EXCLUDED.perfil, aceite_versao = EXCLUDED.aceite_versao,
+                            aceite_em = EXCLUDED.aceite_em, codigo_hash = EXCLUDED.codigo_hash, tentativas = 0,
                             expira_em = EXCLUDED.expira_em
                         """)
                 .param("c", chaveEmail).param("e", email).param("s", senhaHash)
                 .param("n", perfil.nome()).param("d", perfil.nascimento()).param("u", perfil.uf()).param("p", perfil.perfil().name())
-                .param("h", codigoHash).param("x", expiraEm)
+                .param("v", aceiteVersao).param("h", codigoHash).param("x", expiraEm)
                 .update();
     }
 
     @Override
     public Optional<Pendente> buscar(String chaveEmail) {
         return jdbc.sql("""
-                        SELECT email, email_exibicao, senha_hash, nome, nascimento, uf, perfil, codigo_hash, tentativas, expira_em
+                        SELECT email, email_exibicao, senha_hash, nome, nascimento, uf, perfil, aceite_versao, aceite_em,
+                               codigo_hash, tentativas, expira_em
                           FROM conta.cadastro_pendente WHERE email = :c
                         """)
                 .param("c", chaveEmail)
                 .query((rs, i) -> new Pendente(rs.getString(1), rs.getString(2), rs.getString(3),
                         new PerfilUsuario(rs.getString(4), rs.getObject(5, LocalDate.class), rs.getString(6), PerfilUso.valueOf(rs.getString(7))),
-                        rs.getBytes(8), rs.getInt(9), rs.getObject(10, OffsetDateTime.class)))
+                        rs.getString(8), rs.getObject(9, OffsetDateTime.class),
+                        rs.getBytes(10), rs.getInt(11), rs.getObject(12, OffsetDateTime.class)))
                 .optional();
     }
 

@@ -4,6 +4,7 @@ import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ExportarDa
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ListarSessoesUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.SessoesConta;
 import br.dev.gfmachado.nexopublico.core.model.Usuario;
+import br.dev.gfmachado.nexopublico.core.rule.PoliticaPrivacidade;
 import br.dev.gfmachado.nexopublico.presentation.response.ContaResponse;
 
 import java.time.OffsetDateTime;
@@ -16,7 +17,8 @@ public final class ContaMapper {
     public static ContaResponse.Usuario usuario(Usuario u) {
         var p = u.perfil();
         return new ContaResponse.Usuario(u.id(), u.email(), u.criadoEm(),
-                p == null ? null : new ContaResponse.Perfil(p.nome(), p.nascimento(), p.uf(), p.perfil().name()));
+                p == null ? null : new ContaResponse.Perfil(p.nome(), p.nascimento(), p.uf(), p.perfil().name()),
+                !PoliticaPrivacidade.aceiteVigente(u.aceiteVersao()), u.aceiteVersao(), u.aceiteEm());
     }
 
     public static ContaResponse.SessaoAberta sessao(SessoesConta.SessaoAberta s) {

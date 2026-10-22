@@ -16,6 +16,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param emailReservaCodigos  Parte do teto reservada aos códigos.
  * @param verificarSenhaVazada Consultar a Pwned Passwords no cadastro e na troca de senha.
  * @param siteUrl              Endereço público do site, para os links dos e-mails.
+ * @param emailPrivacidade     Canal de contato dos titulares (LGPD), citado nos e-mails.
  */
 @ConfigurationProperties("nexopublico.contas")
 public record ContasProperties(
@@ -26,5 +27,6 @@ public record ContasProperties(
         @DefaultValue("250") int emailTetoDiario,
         @DefaultValue("50") int emailReservaCodigos,
         @DefaultValue("true") boolean verificarSenhaVazada,
-        @DefaultValue("http://localhost:3000") String siteUrl
+        @DefaultValue("http://localhost:3000") String siteUrl,
+        @DefaultValue("privacidade@gfmachado.dev.br") String emailPrivacidade
 ) {}

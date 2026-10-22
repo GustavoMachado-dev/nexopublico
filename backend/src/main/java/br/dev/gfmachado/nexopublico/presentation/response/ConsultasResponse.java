@@ -222,6 +222,11 @@ public final class ConsultasResponse {
      * @param desde   Primeiro dia com contagem.
      * @param origens Origem das visitas e acessos a arquivos dos últimos 30 dias.
      */
+    /** @param total Null com menos de 5 contas: nada é publicado. */
+    public record Publico(Long total, List<GrupoPublico> porUf, List<GrupoPublico> porFaixa, List<GrupoPublico> porPerfil) {}
+
+    public record GrupoPublico(String grupo, long contas) {}
+
     public record Visitas(PeriodoVisitas hoje, PeriodoVisitas semana, PeriodoVisitas mes, PeriodoVisitas ano,
                           PeriodoVisitas total, LocalDate desde, OrigensVisitas origens) {}
 

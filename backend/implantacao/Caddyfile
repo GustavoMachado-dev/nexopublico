@@ -20,8 +20,8 @@
 	# Cabeçalhos de segurança de todas as respostas.
 	# CSP: os scripts inline de hidratação do React Router mudam a cada página, então script-src mantém
 	# 'unsafe-inline' (uma CSP estrita exigiria nonce gerado pelo frontend). Valem mesmo assim: nada de
-	# frames (frame-ancestors), plugins (object-src), <base> ou formulários para outros sites, e só as
-	# origens externas usadas: fontes do Google e fotos dos deputados no site da Câmara.
+	# frames (frame-ancestors), plugins (object-src), <base> ou formulários para outros sites, e uma única
+	# origem externa: as fotos dos deputados, no site da Câmara. As fontes são servidas pelo próprio site.
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"
@@ -34,9 +34,9 @@
 	# Gráficos incorporados (/incorporar/*): qualquer site pode exibi-los em iframe (frame-ancestors *). Só leem
 	# dados públicos, sem sessão, formulário ou ação com efeito, por isso o risco de clickjacking é baixo.
 	@incorporar path /incorporar/*
-	header @incorporar Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors *"
+	header @incorporar Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors *"
 	@pagina not path /incorporar/*
-	header @pagina Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://www.camara.leg.br; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+	header @pagina Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://www.camara.leg.br; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 	# Rotas do backend que não são públicas: cargas manuais só por túnel SSH (ver compose.yaml).
 	# Dentro de handle: um respond solto seria avaliado depois dos handle (ordem padrão das diretivas do Caddy).

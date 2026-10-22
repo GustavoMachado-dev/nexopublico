@@ -8,6 +8,7 @@ import br.dev.gfmachado.nexopublico.application.service.OrgaosService;
 import br.dev.gfmachado.nexopublico.application.service.PartidosService;
 import br.dev.gfmachado.nexopublico.application.service.ProposicoesService;
 import br.dev.gfmachado.nexopublico.application.service.ReferenciasService;
+import br.dev.gfmachado.nexopublico.application.service.ContasService;
 import br.dev.gfmachado.nexopublico.application.service.VisitasService;
 import br.dev.gfmachado.nexopublico.application.service.VotacoesService;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.analises.ListarLancamentosIncomunsUsecase;
@@ -236,11 +237,13 @@ public final class ConsultasController {
         private final ReferenciasService service;
         private final FonteService fonte;
         private final VisitasService visitas;
+        private final ContasService contas;
 
-        public Referencias(ReferenciasService service, FonteService fonte, VisitasService visitas) {
+        public Referencias(ReferenciasService service, FonteService fonte, VisitasService visitas, ContasService contas) {
             this.service = service;
             this.fonte = fonte;
             this.visitas = visitas;
+            this.contas = contas;
         }
 
         @Override
@@ -267,6 +270,11 @@ public final class ConsultasController {
         @Override
         public ConsultasResponse.Visitas visitas() {
             return ConsultasMapper.visitas(visitas.consultar(Datas.hoje()));
+        }
+
+        @Override
+        public ConsultasResponse.Publico publico() {
+            return ConsultasMapper.publico(contas.publico(Datas.hoje()));
         }
     }
 }

@@ -8,10 +8,11 @@ import java.util.Optional;
 /** Cadastros esperando o código (conta.cadastro_pendente). Um por e-mail; um pedido novo substitui o anterior. */
 public interface CadastroPendentePorta {
 
-    record Pendente(String chaveEmail, String email, String senhaHash, PerfilUsuario perfil, byte[] codigoHash, int tentativas,
-                    OffsetDateTime expiraEm) {}
+    record Pendente(String chaveEmail, String email, String senhaHash, PerfilUsuario perfil, String aceiteVersao,
+                    OffsetDateTime aceiteEm, byte[] codigoHash, int tentativas, OffsetDateTime expiraEm) {}
 
-    void salvar(String chaveEmail, String email, String senhaHash, PerfilUsuario perfil, byte[] codigoHash, OffsetDateTime expiraEm);
+    void salvar(String chaveEmail, String email, String senhaHash, PerfilUsuario perfil, String aceiteVersao, byte[] codigoHash,
+                OffsetDateTime expiraEm);
 
     Optional<Pendente> buscar(String chaveEmail);
 
