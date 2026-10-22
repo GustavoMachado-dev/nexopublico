@@ -33,8 +33,8 @@ class PoliticaPerfilTest {
 
     @Test
     void idadeMinimaContadaNoDiaDoAniversario() {
-        assertThat(PoliticaPerfil.validar("Ana Lima", HOJE.minusYears(13), "SP", "OUTRO", HOJE)).isNotNull();
-        assertThatThrownBy(() -> PoliticaPerfil.validar("Ana Lima", HOJE.minusYears(13).plusDays(1), "SP", "OUTRO", HOJE))
+        assertThat(PoliticaPerfil.validar("Ana Lima", HOJE.minusYears(PoliticaPerfil.IDADE_MINIMA), "SP", "OUTRO", HOJE)).isNotNull();
+        assertThatThrownBy(() -> PoliticaPerfil.validar("Ana Lima", HOJE.minusYears(PoliticaPerfil.IDADE_MINIMA).plusDays(1), "SP", "OUTRO", HOJE))
                 .isInstanceOfSatisfying(DadoInvalidoException.class, e -> assertThat(e.campo()).isEqualTo("nascimento"));
         assertThatThrownBy(() -> PoliticaPerfil.validar("Ana Lima", HOJE.plusDays(1), "SP", "OUTRO", HOJE))
                 .isInstanceOf(DadoInvalidoException.class);

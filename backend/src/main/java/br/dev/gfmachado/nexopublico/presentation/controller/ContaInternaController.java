@@ -38,7 +38,7 @@ public class ContaInternaController implements ContaInternaApi {
     @Override
     public ResponseEntity<Void> cadastro(Cadastro c) {
         contas.iniciarCadastro(new IniciarCadastroUsecase.Pedido(c.email(), c.senha(), c.nome(), c.nascimento(), c.uf(), c.perfil(),
-                chaveIp(c.ip()), Datas.hoje()));
+                Boolean.TRUE.equals(c.aceite()), chaveIp(c.ip()), Datas.hoje()));
         return ResponseEntity.accepted().build();
     }
 
@@ -60,7 +60,7 @@ public class ContaInternaController implements ContaInternaApi {
     @Override
     public ResponseEntity<Void> perfil(Perfil p) {
         long id = contas.exigirSessao(p.sessao()).id();
-        contas.atualizarPerfil(new AtualizarPerfilUsecase.Pedido(id, p.nome(), p.nascimento(), p.uf(), p.perfil(), Datas.hoje()));
+        contas.atualizarPerfil(new AtualizarPerfilUsecase.Pedido(id, p.nome(), p.nascimento(), p.uf(), p.perfil(), Boolean.TRUE.equals(p.aceite()), Datas.hoje()));
         return ResponseEntity.noContent().build();
     }
 

@@ -2,6 +2,7 @@ package br.dev.gfmachado.nexopublico.application.service;
 
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.AtualizarPerfilUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ConfirmarCadastroUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ConsultarPublicoUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ConfirmarExclusaoUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ConfirmarRecuperacaoUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ConfirmarTrocaEmailUsecase;
@@ -50,6 +51,7 @@ public class ContasService {
     private final ExportarDadosContaUsecase exportar;
     private final LimparContasUsecase limpar;
     private final AtualizarPerfilUsecase atualizarPerfil;
+    private final ConsultarPublicoUsecase publico;
 
     public ContasService(IniciarCadastroUsecase iniciarCadastro, ConfirmarCadastroUsecase confirmarCadastro,
                          EntrarUsecase entrar, ValidarSessaoUsecase validarSessao, SairUsecase sair,
@@ -57,7 +59,8 @@ public class ContasService {
                          IniciarRecuperacaoUsecase iniciarRecuperacao, ConfirmarRecuperacaoUsecase confirmarRecuperacao,
                          IniciarTrocaEmailUsecase iniciarTrocaEmail, ConfirmarTrocaEmailUsecase confirmarTrocaEmail,
                          IniciarExclusaoUsecase iniciarExclusao, ConfirmarExclusaoUsecase confirmarExclusao,
-                         ExportarDadosContaUsecase exportar, LimparContasUsecase limpar, AtualizarPerfilUsecase atualizarPerfil) {
+                         ExportarDadosContaUsecase exportar, LimparContasUsecase limpar, AtualizarPerfilUsecase atualizarPerfil,
+                         ConsultarPublicoUsecase publico) {
         this.iniciarCadastro = iniciarCadastro;
         this.confirmarCadastro = confirmarCadastro;
         this.entrar = entrar;
@@ -74,6 +77,7 @@ public class ContasService {
         this.exportar = exportar;
         this.limpar = limpar;
         this.atualizarPerfil = atualizarPerfil;
+        this.publico = publico;
     }
 
     public void iniciarCadastro(IniciarCadastroUsecase.Pedido p) { iniciarCadastro.executar(p); }
@@ -111,6 +115,9 @@ public class ContasService {
 
     @Transactional(readOnly = true, timeout = 10)
     public ExportarDadosContaUsecase.Dados exportar(long usuarioId) { return exportar.executar(usuarioId); }
+
+    @Transactional(readOnly = true, timeout = 5)
+    public ConsultarPublicoUsecase.Publico publico(java.time.LocalDate hoje) { return publico.executar(hoje); }
 
     @Transactional(timeout = 120)
     public LimparContasUsecase.Resumo limpar() { return limpar.executar(null); }

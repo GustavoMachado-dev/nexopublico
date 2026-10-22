@@ -51,11 +51,11 @@ final class MensagensConta {
                 Ele vale por 10 minutos.""".formatted(codigo) + RODAPE);
     }
 
-    static Mensagem emailTrocado(String novo) {
+    static Mensagem emailTrocado(String novo, String contato) {
         return new Mensagem("O e-mail da sua conta foi trocado", """
                 O e-mail da sua conta no NexoPúblico passou a ser %s. Este endereço deixou de receber os e-mails da conta.
 
-                Se não foi você, escreva para privacidade@ (no domínio do site) informando o ocorrido.""".formatted(novo) + RODAPE);
+                Caso não reconheça esta alteração, escreva para %s.""".formatted(novo, contato) + RODAPE);
     }
 
     static Mensagem emailEmUso() {

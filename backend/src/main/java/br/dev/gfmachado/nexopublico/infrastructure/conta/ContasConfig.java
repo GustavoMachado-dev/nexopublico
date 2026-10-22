@@ -19,6 +19,6 @@ public class ContasConfig {
             throw new IllegalStateException("NEXO_SEGREDO_CODIGOS precisa de pelo menos 32 caracteres com as contas ligadas");
         }
         return new ParametrosConta(segredo.getBytes(StandardCharsets.UTF_8), p.intervaloCodigos(), p.emailTetoDiario(), p.emailReservaCodigos(),
-                p.siteUrl().replaceAll("/$", ""));
+                p.siteUrl().replaceAll("/$", ""), p.emailPrivacidade());
     }
 }

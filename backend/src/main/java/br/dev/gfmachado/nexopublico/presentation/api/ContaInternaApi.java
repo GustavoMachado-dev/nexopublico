@@ -31,10 +31,11 @@ public interface ContaInternaApi {
      */
     record Cadastro(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 512) String senha,
                     @Size(max = 200) String nome, LocalDate nascimento, @Size(max = 4) String uf, @Size(max = 32) String perfil,
-                    @Size(max = 64) String ip) {}
+                    Boolean aceite, @Size(max = 64) String ip) {}
 
+    /** @param aceite Aceite da versão vigente dos termos; exigido quando a conta ainda não a aceitou. */
     record Perfil(@NotBlank @Size(max = 100) String sessao, @Size(max = 200) String nome, LocalDate nascimento,
-                  @Size(max = 4) String uf, @Size(max = 32) String perfil) {}
+                  @Size(max = 4) String uf, @Size(max = 32) String perfil, Boolean aceite) {}
 
     record ConfirmarCadastro(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 12) String codigo,
                              @Size(max = 512) String userAgent) {}

@@ -102,7 +102,7 @@ class ContasIntegracaoTest extends IntegracaoTest {
 
     @Test
     void perfilInvalidoNoCadastroDa400ComOCampo() throws Exception {
-        var corpo = new LinkedHashMap<String, String>(cadastro(novoEmail(), SENHA, "198.51.100.21"));
+        var corpo = new LinkedHashMap<String, Object>(cadastro(novoEmail(), SENHA, "198.51.100.21"));
         corpo.put("uf", "XX");
         conta("/cadastro", corpo).andExpect(status().isBadRequest()).andExpect(jsonPath("$.erros[0].campo").value("uf"));
         corpo.put("uf", "RJ");
@@ -111,6 +111,25 @@ class ContasIntegracaoTest extends IntegracaoTest {
         corpo.remove("perfil");
         corpo.put("nascimento", "2000-01-01");
         conta("/cadastro", corpo).andExpect(status().isBadRequest()).andExpect(jsonPath("$.erros[0].campo").value("perfil"));
+        corpo.put("perfil", "OUTRO");
+        corpo.put("aceite", false);
+        conta("/cadastro", corpo).andExpect(status().isBadRequest()).andExpect(jsonPath("$.erros[0].campo").value("aceite"));
+    }
+
+    @Test
+    void contaSemAceiteVigenteSoSalvaOPerfilComOAceite() throws Exception {
+        String email = cadastrar();
+        String sessao = entrar(email, SENHA, "198.51.100.22");
+        conta("/sessao", Map.of("sessao", sessao)).andExpect(jsonPath("$.aceitePendente").value(false))
+                .andExpect(jsonPath("$.aceiteVersao").value(br.dev.gfmachado.nexopublico.core.rule.PoliticaPrivacidade.VERSAO));
+        jdbc.sql("UPDATE conta.usuario SET aceite_versao = NULL, aceite_em = NULL WHERE email = :e").param("e", email).update();
+        conta("/sessao", Map.of("sessao", sessao)).andExpect(jsonPath("$.aceitePendente").value(true));
+        var perfil = new LinkedHashMap<String, Object>(Map.of("sessao", sessao, "nome", "Maria da Silva", "nascimento", "1990-05-17",
+                "uf", "PE", "perfil", "OUTRO"));
+        conta("/perfil", perfil).andExpect(status().isBadRequest()).andExpect(jsonPath("$.erros[0].campo").value("aceite"));
+        perfil.put("aceite", true);
+        conta("/perfil", perfil).andExpect(status().isNoContent());
+        conta("/sessao", Map.of("sessao", sessao)).andExpect(jsonPath("$.aceitePendente").value(false));
     }
 
     @Test
@@ -226,9 +245,9 @@ class ContasIntegracaoTest extends IntegracaoTest {
     }
 
     /** Corpo de /cadastro com um perfil válido. */
-    private static Map<String, String> cadastro(String email, String senha, String ip) {
+    private static Map<String, Object> cadastro(String email, String senha, String ip) {
         return Map.of("email", email, "senha", senha, "ip", ip,
-                "nome", "Maria da Silva", "nascimento", "1990-05-17", "uf", "pe", "perfil", "PESQUISADOR");
+                "nome", "Maria da Silva", "nascimento", "1990-05-17", "uf", "pe", "perfil", "PESQUISADOR", "aceite", true);
     }
 
     private static String novoEmail() {

@@ -214,5 +214,12 @@ public final class ConsultasApi {
                         + "requisições de arquivos que não são páginas (imagens de prévia, sitemaps, feeds, downloads).")
         @GetMapping("/sobre/visitas")
         ConsultasResponse.Visitas visitas();
+
+        @Operation(summary = "Público cadastrado",
+                description = "Contas com perfil completo por UF, faixa etária (anos completos na data de hoje) e perfil de "
+                        + "uso declarado. Grupos com menos de 5 contas são somados em OUTROS; com menos de 5 contas no "
+                        + "total, nada é publicado (total nulo).")
+        @GetMapping("/sobre/publico")
+        ConsultasResponse.Publico publico();
     }
 }

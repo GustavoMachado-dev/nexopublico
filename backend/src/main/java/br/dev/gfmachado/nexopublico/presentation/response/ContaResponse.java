@@ -9,8 +9,12 @@ public final class ContaResponse {
 
     private ContaResponse() {}
 
-    /** @param perfil Null só em contas criadas antes do perfil: o site o pede. */
-    public record Usuario(long id, String email, OffsetDateTime criadoEm, Perfil perfil) {}
+    /**
+     * @param perfil          Null só em contas criadas antes do perfil: o site o pede.
+     * @param aceitePendente  A conta ainda não aceitou a versão vigente dos termos: o site pede o aceite.
+     */
+    public record Usuario(long id, String email, OffsetDateTime criadoEm, Perfil perfil, boolean aceitePendente,
+                          String aceiteVersao, OffsetDateTime aceiteEm) {}
 
     /** @param perfil ESTUDANTE, PESQUISADOR, PROFESSOR, JORNALISTA, SERVIDOR_PUBLICO, CIDADAO ou OUTRO. */
     public record Perfil(String nome, LocalDate nascimento, String uf, String perfil) {}

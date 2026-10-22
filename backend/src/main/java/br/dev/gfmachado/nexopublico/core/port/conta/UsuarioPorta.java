@@ -18,9 +18,18 @@ public interface UsuarioPorta {
     Optional<ComSenha> porId(long id);
 
     /** Cria a conta; vazio se o e-mail já tem conta (corrida entre dois cadastros). */
-    Optional<Long> criar(String email, String senhaHash, PerfilUsuario perfil);
+    Optional<Long> criar(String email, String senhaHash, PerfilUsuario perfil, String aceiteVersao, OffsetDateTime aceiteEm);
 
     void atualizarPerfil(long id, PerfilUsuario perfil);
+
+    /** Registra o aceite da versão {@code versao} dos termos, agora. */
+    void registrarAceite(long id, String versao);
+
+    /**
+     * Contas com perfil, por grupo: {@code uf}, {@code faixa} (faixa etária em {@code hoje}: 16-17, 18-24, 25-34,
+     * 35-44, 45-59, 60+) ou {@code perfil}.
+     */
+    java.util.Map<String, Long> contarPor(String agrupamento, java.time.LocalDate hoje);
 
     void registrarEntrada(long id);
 
