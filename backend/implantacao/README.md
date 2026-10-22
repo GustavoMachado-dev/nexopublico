@@ -180,7 +180,33 @@ Uma carga que encontra o arquivo da Câmara fora do formato ou dos limites de sa
 
 Crie a pasta antes: `mkdir -p /srv/nexopublico/backups`.
 
-Uma cópia que fica só no mesmo servidor não protege contra a perda do servidor. Copie os arquivos para outro lugar, por exemplo com `rclone` para um armazenamento de objetos.
+Uma cópia que fica só no mesmo servidor não protege contra a perda do servidor. A cópia de fora vai cifrada para o Cloudflare R2 (decisão D-3 de `docs/spec-contas-ia-infra.md`).
+
+**Cópia cifrada no Cloudflare R2.**
+1. No painel do Cloudflare, em *R2 Object Storage*, crie o bucket `nexopublico-backups`, com localização automática.
+2. Em *R2 → Manage API tokens*, crie um token com permissão *Object Read & Write* restrita a esse bucket. Anote o *Access Key ID*, o *Secret Access Key* e o *Account ID*. O segredo aparece uma vez só.
+3. No servidor, instale o `rclone`, versão 1.59 ou mais nova (versões antigas recebem 401 do R2). Confira com `rclone version`.
+4. Crie o remoto do R2 e, sobre ele, o remoto cifrado. O `rclone` pede os valores no terminal, e eles não ficam no histórico do shell:
+
+```sh
+rclone config create r2 s3 provider=Cloudflare env_auth=false acl=private no_check_bucket=true \
+  endpoint=https://<ACCOUNT_ID>.r2.cloudflarestorage.com --all
+rclone config create r2cifrado crypt remote=r2:nexopublico-backups/pg --all
+```
+
+   - No primeiro comando, informe o *Access Key ID* e o *Secret Access Key* quando forem pedidos. `no_check_bucket` é necessário com token restrito ao bucket.
+   - No segundo, escolha cifrar os nomes dos arquivos e deixe o `rclone` gerar as duas senhas (`password` e `password2`).
+   - **Guarde as duas senhas do `crypt` fora do servidor**, num gerenciador de senhas. Sem elas o backup não pode ser lido, e quem perder o servidor perde também o `~/.config/rclone/rclone.conf`.
+5. Acrescente ao cron a cópia e a limpeza do R2, depois do `pg_dump`:
+
+```sh
+# /etc/cron.d/nexopublico-backup-r2
+45 3 * * * root rclone copy /srv/nexopublico/backups r2cifrado: --include '*.dump' && rclone delete r2cifrado: --min-age 14d
+```
+
+6. Teste a restauração uma vez, numa pasta temporária: `rclone copy r2cifrado:nexopublico-<data>.dump /tmp/teste/` e `pg_restore --list /tmp/teste/nexopublico-<data>.dump`.
+
+A franquia gratuita do R2 é de 10 GB, e 14 cópias do banco cabem nela com folga. Confira o tamanho com `rclone size r2cifrado:`.
 
 **Restauração:**
 
@@ -252,3 +278,48 @@ Passos fora do código para as funcionalidades de circulação (`docs/spec-circu
 
 **Licença.** A base para download e as imagens declaram CC BY 4.0, com a Câmara dos Deputados como fonte. Antes de divulgar a base, confira os termos de uso dos Dados Abertos da Câmara (decisão D-2 da especificação).
 
+
+## 11. Contas e e-mail
+
+Passos para ligar as contas de usuário (`NEXO_CONTAS=true`). Sem eles, o site funciona normalmente, sem contas. Ligue as contas só depois da revisão jurídica dos Termos de uso e da Política de privacidade (`docs/pendencias.md`).
+
+**Envio pelo Brevo** (decisão D-2 de `docs/spec-contas-ia-infra.md`).
+1. Crie a conta gratuita em brevo.com. O plano gratuito tem um teto diário de envios; `NEXO_EMAIL_TETO_DIARIO` (padrão 250) fica abaixo dele.
+2. Em *Senders, Domains & Dedicated IPs → Domains*, adicione o domínio de envio `nexopub.gfmachado.dev.br` e escolha a autenticação manual. A automática pode substituir um DMARC existente.
+3. O Brevo mostra os registros a criar no Cloudflare (*DNS → Records*), com valores próprios de cada conta:
+
+| Tipo | Nome | Valor | Proxy |
+|---|---|---|---|
+| TXT | `nexopub` | `brevo-code:…` (prova de que o domínio é seu) | — |
+| CNAME | `brevo1._domainkey.nexopub` | `b1.….dkim.brevo.com` | desligado (nuvem cinza) |
+| CNAME | `brevo2._domainkey.nexopub` | `b2.….dkim.brevo.com` | desligado (nuvem cinza) |
+| TXT | `_dmarc.nexopub` | `v=DMARC1; p=none; rua=mailto:privacidade@gfmachado.dev.br` | — |
+
+   - Se o Brevo mostrar o DKIM como um único TXT, use o TXT no lugar dos dois CNAME.
+   - O Brevo não exige SPF para autenticar o domínio. Se o painel pedir um, inclua `include:spf.brevo.com` no SPF que já existir no nome, sem criar um segundo registro SPF.
+   - Depois de algumas semanas sem falhas nos relatórios do DMARC, troque `p=none` por `p=quarantine`.
+4. Clique em *Authenticate this domain* no Brevo. A propagação pode levar até 48 horas.
+5. Em *SMTP & API → SMTP*, gere uma chave SMTP. O servidor é `smtp-relay.brevo.com`, porta 587, com STARTTLS; o usuário é o login SMTP mostrado na mesma página.
+6. Grave as credenciais **só** no `.env` do servidor, editando o arquivo no próprio servidor:
+
+```sh
+NEXO_SMTP_HOST=smtp-relay.brevo.com
+NEXO_SMTP_PORTA=587
+NEXO_SMTP_USUARIO=<login SMTP>
+NEXO_SMTP_SENHA=<chave SMTP>
+NEXO_SEGREDO_CODIGOS=<openssl rand -hex 32>
+```
+
+   `chmod 600 .env`. As credenciais não vão para o git, para mensagens nem para tickets.
+
+**Recebimento pelo Cloudflare Email Routing.** O site cita `privacidade@gfmachado.dev.br` como canal dos titulares (LGPD).
+1. Em *Email → Email Routing* da zona `gfmachado.dev.br`, ative o serviço e aceite os registros MX e TXT que o Cloudflare propõe.
+2. Em *Destination addresses*, cadastre a caixa pessoal do responsável e confirme pelo link recebido.
+3. Em *Routing rules*, crie `privacidade@gfmachado.dev.br` (e, se quiser, `contato@`) encaminhando para essa caixa.
+4. Teste enviando uma mensagem de outra conta.
+
+**Ligar e conferir.**
+1. No `.env`, `NEXO_CONTAS=true`, e `docker compose up -d`.
+2. Crie uma conta de teste com um endereço seu e confira que o código chega na caixa de entrada, e não no spam.
+3. No e-mail recebido, *Mostrar original* (Gmail) deve indicar `DKIM: PASS` e `DMARC: PASS`.
+4. Exclua a conta de teste em *Minha conta*.
