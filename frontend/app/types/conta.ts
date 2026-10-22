@@ -24,3 +24,13 @@ export const contaIncompleta = (u: UsuarioConta) => !u.perfil || u.aceitePendent
 export type SessaoAberta = { sessao: string; expiraEm: string; usuario: UsuarioConta };
 
 export type SessaoListada = { id: string; descricao: string | null; criadaEm: string; expiraEm: string; atual: boolean };
+
+/** Itens que uma conta pode seguir para receber alertas por e-mail. */
+export type TipoSeguimento = "DEPUTADO" | "PROPOSICAO" | "TEMA" | "PLENARIO";
+
+/** alvo: id da Câmara; vazio no Plenário. nome: null se o item deixou de existir na base. */
+export type ItemSeguido = { tipo: TipoSeguimento; alvo: string; nome: string | null; desde: string };
+
+export type FrequenciaAlertas = "DIARIA" | "SEMANAL" | "NENHUMA";
+
+export type Seguindo = { frequencia: FrequenciaAlertas; itens: ItemSeguido[]; maximo: number };

@@ -3,6 +3,7 @@ import type { Route } from "./+types/proposicoes";
 import { BarraFiltros, CampoPeriodo, CampoSelecao, CampoTexto, opcoesSiglas, rotuloDe, type DefinicaoFiltro } from "~/components/filtros";
 import { SecaoListagem, type Coluna } from "~/components/tabela";
 import { ComoCalculamos, Selo, TituloPagina } from "~/components/ui";
+import { BotaoSeguir } from "~/components/conta";
 import { listarProposicoes } from "~/server/proposicoes.server";
 import { comCache } from "~/lib/cache-cliente";
 import { data, numero } from "~/lib/formato";
@@ -122,7 +123,14 @@ export default function Proposicoes({ loaderData }: Route.ComponentProps) {
       <TituloPagina
         titulo="Proposições"
         descricao="Projetos de lei, emendas à Constituição, medidas provisórias e demais proposições. Sem tipo escolhido, aparecem só as que podem virar lei."
-        acoes={feedTema ? <LinkFeed caminho={feedTema} descricao="As 50 proposições mais recentes deste tema." /> : undefined}
+        acoes={
+          feedTema ? (
+            <>
+              <BotaoSeguir tipo="TEMA" alvo={tema!} descricao={`Receber por e-mail as proposições novas sobre ${rotuloDe(opcoesTema, tema!)}.`} />
+              <LinkFeed caminho={feedTema} descricao="As 50 proposições mais recentes deste tema." />
+            </>
+          ) : undefined
+        }
       />
 
       <BarraFiltros filtros={filtros} manter={[]}>
