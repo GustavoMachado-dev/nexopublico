@@ -156,6 +156,19 @@ export function campo(formulario: FormData, nome: string): string {
   return typeof valor === "string" ? valor : "";
 }
 
+/** Campos do perfil no formulário, como a API os recebe. */
+export function perfilDoFormulario(f: FormData) {
+  return { nome: campo(f, "nome"), nascimento: campo(f, "nascimento") || null, uf: campo(f, "uf"), perfil: campo(f, "perfil") };
+}
+
+/** Erro de formulário: a mensagem e, quando a API apontou um, o campo (para mostrar a mensagem junto dele). */
+export type ErroFormulario = { erro: string; campo?: string };
+
+export function erroDoProblema(p: Problema): ErroFormulario {
+  const erros = p.erros ?? [];
+  return erros.length === 1 && p.status === 400 ? { erro: erros[0].mensagem, campo: erros[0].campo } : { erro: mensagemDoProblema(p) };
+}
+
 /** Mensagem de um problema para o formulário: o detalhe da API ou um texto padrão por status. */
 export function mensagemDoProblema(p: Problema): string {
   if (p.status === 429) return p.detail ?? "Muitas tentativas. Tente de novo mais tarde.";

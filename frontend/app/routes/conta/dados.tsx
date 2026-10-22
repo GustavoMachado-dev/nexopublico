@@ -86,7 +86,7 @@ export default function DadosConta({ actionData }: Route.ComponentProps) {
 
       <Secao
         titulo="Exportar os dados"
-        descricao="Um arquivo JSON com tudo o que a conta guarda sobre você: e-mail, datas de criação e da última entrada e as sessões abertas. A senha não é exportada (só o hash é guardado, e ele não é exportado)."
+        descricao="Um arquivo JSON com tudo o que a conta guarda sobre você: e-mail, perfil (nome, nascimento, UF e perfil de uso), datas de criação e da última entrada e as sessões abertas. A senha não é exportada (só o hash é guardado, e ele não é exportado)."
       >
         <a href="/conta/exportar" download className="botao">
           <IconeBaixar /> Baixar JSON
@@ -97,7 +97,7 @@ export default function DadosConta({ actionData }: Route.ComponentProps) {
         titulo="Excluir a conta"
         descricao={
           <>
-            Apaga o e-mail, o hash da senha, as sessões e os códigos na hora; não pode ser desfeita. Os registros de envio de e-mail ficam sem
+            Apaga o e-mail, o perfil, o hash da senha, as sessões e os códigos na hora; não pode ser desfeita. Os registros de envio de e-mail ficam sem
             identificação da conta e são apagados em até 90 dias. Detalhes em{" "}
             <Link to="/privacidade" className="link">
               dados guardados e cookies

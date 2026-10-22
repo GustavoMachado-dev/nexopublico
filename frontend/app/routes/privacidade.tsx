@@ -11,6 +11,11 @@ import { Secao, TituloPagina } from "~/components/ui";
 
 const DADOS_CONTA = [
   ["E-mail", "Entrar, enviar códigos e avisos da conta.", "Até a exclusão da conta."],
+  [
+    "Nome completo, data de nascimento, UF e perfil de uso (estudante, pesquisador, jornalista...)",
+    "Métricas agregadas de quem usa os dados (abaixo). O nome aparece só para você, em Minha conta.",
+    "Até a exclusão da conta; podem ser trocados em Minha conta › Perfil.",
+  ],
   ["Senha", "Guardada só como hash Argon2id (não é possível recuperar a senha a partir dele).", "Até a exclusão ou a troca."],
   ["Datas de criação, da última entrada e da última troca de senha", "Excluir contas sem uso (abaixo).", "Até a exclusão da conta."],
   ["Sessões: hash do token, datas e a descrição do navegador (ex.: “Firefox em Linux”)", "Manter você conectado e listar as sessões em Minha conta.", "30 dias sem uso, mais 7 dias até a limpeza."],
@@ -68,6 +73,23 @@ export default function Privacidade() {
                 </tbody>
               </table>
             </div>
+          </Secao>
+
+          <Secao titulo="Métricas de uso">
+            <ul className="list-disc space-y-1.5 pl-5 text-sm">
+              <li>
+                Base legal: consentimento (LGPD, art. 7º, I), dado ao marcar a concordância no cadastro. Retirar o consentimento é excluir a conta, a
+                qualquer momento.
+              </li>
+              <li>
+                O que é contado: as contas, por UF, faixa etária (calculada da data de nascimento) e perfil de uso; e, quando o site tiver funções que
+                dependem da conta (relatórios, alertas), o uso dessas funções, pelos mesmos grupos. As páginas abertas não são associadas à conta.
+              </li>
+              <li>
+                O que é publicado: só totais por grupo, e só grupos com pelo menos 5 contas; um grupo menor entra em “outros”. Nome, e-mail e data de
+                nascimento nunca são publicados nem compartilhados.
+              </li>
+            </ul>
           </Secao>
 
           <Secao titulo="Cookie da sessão">

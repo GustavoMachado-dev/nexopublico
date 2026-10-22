@@ -19,7 +19,7 @@ import type { SessaoAberta } from "~/types/conta";
 /** Avisos vindos de outras páginas (?aviso=). */
 const AVISOS: Record<string, string> = {
   "senha-trocada": "Senha trocada. Todas as sessões foram encerradas; entre com a senha nova.",
-  "conta-excluida": "Conta excluída. O e-mail, a senha e as sessões foram apagados.",
+  "conta-excluida": "Conta excluída. O e-mail, o perfil, a senha e as sessões foram apagados.",
   saiu: "Sessão encerrada.",
 };
 
