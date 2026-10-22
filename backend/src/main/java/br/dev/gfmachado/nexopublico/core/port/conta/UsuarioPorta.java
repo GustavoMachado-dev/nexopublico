@@ -26,8 +26,8 @@ public interface UsuarioPorta {
     void registrarAceite(long id, String versao);
 
     /**
-     * Contas com perfil, por grupo: {@code uf}, {@code faixa} (faixa etária em {@code hoje}: 16-17, 18-24, 25-34,
-     * 35-44, 45-59, 60+) ou {@code perfil}.
+     * Contas com perfil, por grupo: {@code uf}, {@code faixa} (faixa etária em {@code hoje}: 18-24, 25-34, 35-44,
+     * 45-59, 60+) ou {@code perfil}.
      */
     java.util.Map<String, Long> contarPor(String agrupamento, java.time.LocalDate hoje);
 
