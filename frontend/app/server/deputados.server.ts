@@ -1,9 +1,10 @@
 /** Usecases do domínio deputados: tudo sob /api/deputados, incluindo os sub-recursos de um deputado. */
-import { obter, type Parametros } from "~/lib/api.server";
+import { obter, obterComCache, type Parametros } from "~/lib/api.server";
 import type {
   Atuacao,
   ComparacaoDeputados,
   DeputadoListagem,
+  Distribuicao,
   GastosDeputado,
   Mandato,
   Perfil,
@@ -19,6 +20,11 @@ export function listarDeputados(request: Request, parametros: Parametros) {
 
 export function buscarDeputado(request: Request, id: number, legislatura?: number | null) {
   return obter<Perfil>(request, `/api/deputados/${id}`, { legislatura });
+}
+
+/** Muda só nas cargas: compartilhada entre visitantes por alguns minutos. */
+export function buscarDistribuicao(legislatura: number) {
+  return obterComCache<Distribuicao>("/api/deputados/distribuicao", 600, { legislatura });
 }
 
 /** Não é aguardada por quem chama: a matriz de votos pode demorar na primeira vez, o resultado é streamed. */

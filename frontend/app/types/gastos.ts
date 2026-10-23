@@ -17,6 +17,9 @@ export type PanoramaGastos = {
   porCategoria: Categoria[];
   maioresDeputados: GastoDeputado[];
   porPartido: GastoPartido[];
+  /** Todos os deputados com gasto no filtro, do maior para o menor. */
+  porDeputado: GastoDeputado[];
+  porUf: { uf: string; total: number; deputados: number; mediaPorDeputado: number }[];
 };
 
 export type Fornecedor = {

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
+import { useLinkComParametros } from "~/lib/use-parametros";
 import type { Route } from "./+types/votacao";
 import { Selecao } from "~/components/controles";
 import { LinkDeputado } from "~/components/deputado";
@@ -98,7 +99,7 @@ export default function VotacaoPagina({ loaderData }: Route.ComponentProps) {
         )}
 
         {v.nominal && (
-          <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
+          <div className="grid gap-6 xl:grid-cols-[1fr_3fr]">
             <Secao titulo="Orientações" descricao="O que cada bancada e o Governo recomendaram.">
               {v.orientacoes.length === 0 ? (
                 <p className="suave text-sm">Sem orientações publicadas (só existem no Plenário).</p>
@@ -178,39 +179,88 @@ export default function VotacaoPagina({ loaderData }: Route.ComponentProps) {
   );
 }
 
-/** Um quadrado por deputado, agrupados pelo voto, com filtro por partido e destaque por nome. */
+/**
+ * Um quadrado por deputado, agrupados pelo voto ou, com ?agrupar=partido, uma linha por partido (do maior ao
+ * menor) com os votos em ordem. Filtro por partido (no agrupamento por voto) e destaque por nome.
+ */
 function GradeVotos({ votos }: { votos: VotoIndividual[] }) {
+  const [busca] = useSearchParams();
+  const linkCom = useLinkComParametros();
+  const porPartido = busca.get("agrupar") === "partido";
   const [partido, setPartido] = useState("");
   const [nome, setNome] = useState("");
   const partidos = useMemo(() => [...new Set(votos.map((v) => v.deputado.partido ?? "Sem partido"))].sort(), [votos]);
   const termo = nome.trim().toLocaleLowerCase("pt-BR");
 
   const grupos = useMemo(() => {
-    const porVoto = new Map<string, VotoIndividual[]>();
+    const mapa = new Map<string, VotoIndividual[]>();
     for (const v of votos) {
-      if (partido && (v.deputado.partido ?? "Sem partido") !== partido) continue;
-      const lista = porVoto.get(v.voto) ?? [];
+      const sigla = v.deputado.partido ?? "Sem partido";
+      if (!porPartido && partido && sigla !== partido) continue;
+      const chave = porPartido ? sigla : v.voto;
+      const lista = mapa.get(chave) ?? [];
       lista.push(v);
-      porVoto.set(v.voto, lista);
+      mapa.set(chave, lista);
     }
-    return [...porVoto.entries()].sort((a, b) => indiceVoto(a[0]) - indiceVoto(b[0]));
-  }, [votos, partido]);
+    const entradas = [...mapa.entries()];
+    if (!porPartido) return entradas.sort((a, b) => indiceVoto(a[0]) - indiceVoto(b[0]));
+    for (const [, lista] of entradas) lista.sort((a, b) => indiceVoto(a.voto) - indiceVoto(b.voto));
+    return entradas.sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  }, [votos, partido, porPartido]);
+
+  const quadrados = (lista: VotoIndividual[]) => (
+    <ul className="flex flex-wrap gap-1">
+      {lista.map((v) => {
+        const nomeDep = nomeDeputado(v.deputado);
+        const destacado = termo.length >= 2 && nomeDep.toLocaleLowerCase("pt-BR").includes(termo);
+        return (
+          <li key={v.deputado.id}>
+            <Link
+              to={`/deputados/${v.deputado.id}`}
+              title={`${nomeDep} (${v.deputado.partido ?? "sem partido"}): ${v.voto}`}
+              className={`block size-4 rounded-[3px] ${corVoto(v.voto)} ${termo.length >= 2 && !destacado ? "opacity-20" : ""} ${
+                destacado ? "ring-2 ring-slate-900 ring-offset-1 dark:ring-white dark:ring-offset-slate-900" : "hover:ring-2 hover:ring-slate-400"
+              }`}
+            >
+              <span className="sr-only">
+                {nomeDep}, {v.deputado.partido}: {v.voto}
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
 
   return (
     <Secao
       titulo="Como cada deputado votou"
-      descricao="Cada quadrado é um deputado, agrupado pelo voto (as cores indicam o voto, nunca o partido). Passe o mouse para ver o nome; clique para abrir o perfil."
+      descricao={
+        porPartido
+          ? "Uma linha por partido, do maior ao menor; ao lado, os votos Sim e Não. As cores indicam o voto, nunca o partido."
+          : "Cada quadrado é um deputado, agrupado pelo voto (as cores indicam o voto, nunca o partido). Passe o mouse para ver o nome; clique para abrir o perfil."
+      }
       acoes={
         <>
-          <Selecao
-            rotulo="Filtrar por partido"
-            rotuloVisivel={false}
-            disposicao="linha"
-            todos="Todos os partidos"
-            valor={partido}
-            aoMudar={setPartido}
-            opcoes={partidos.map((p) => ({ valor: p, texto: p }))}
-          />
+          <div className="trilho-segmentos" role="group" aria-label="Agrupar">
+            <Link to={linkCom({ agrupar: null })} preventScrollReset replace className="segmento" aria-current={!porPartido ? "true" : undefined}>
+              Por voto
+            </Link>
+            <Link to={linkCom({ agrupar: "partido" })} preventScrollReset replace className="segmento" aria-current={porPartido ? "true" : undefined}>
+              Por partido
+            </Link>
+          </div>
+          {!porPartido && (
+            <Selecao
+              rotulo="Filtrar por partido"
+              rotuloVisivel={false}
+              disposicao="linha"
+              todos="Todos os partidos"
+              valor={partido}
+              aoMudar={setPartido}
+              opcoes={partidos.map((p) => ({ valor: p, texto: p }))}
+            />
+          )}
           <input
             type="search"
             value={nome}
@@ -222,38 +272,36 @@ function GradeVotos({ votos }: { votos: VotoIndividual[] }) {
         </>
       }
     >
-      <div className="space-y-4">
-        {grupos.map(([voto, lista]) => (
-          <div key={voto}>
-            <div className="mb-1.5 text-sm font-medium">
-              {voto} <span className="suave font-normal tabular-nums">({lista.length})</span>
+      {porPartido ? (
+        <ul className="flex flex-col gap-1.5">
+          {grupos.map(([sigla, lista]) => (
+            <li key={sigla} className="grid grid-cols-[9rem_1fr] items-start gap-3">
+              <span className="flex items-baseline justify-between gap-2 text-sm">
+                <span className="truncate font-medium" title={sigla}>
+                  {sigla}
+                </span>
+                <span className="suave text-xs whitespace-nowrap tabular-nums">
+                  {lista.filter((v) => v.voto === "Sim").length}–{lista.filter((v) => v.voto === "Não").length}
+                </span>
+              </span>
+              {quadrados(lista)}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="space-y-4">
+          {grupos.map(([voto, lista]) => (
+            <div key={voto}>
+              <div className="mb-1.5 text-sm font-medium">
+                {voto} <span className="suave font-normal tabular-nums">({lista.length})</span>
+              </div>
+              {quadrados(lista)}
             </div>
-            <ul className="flex flex-wrap gap-1">
-              {lista.map((v) => {
-                const nomeDep = nomeDeputado(v.deputado);
-                const destacado = termo.length >= 2 && nomeDep.toLocaleLowerCase("pt-BR").includes(termo);
-                return (
-                  <li key={v.deputado.id}>
-                    <Link
-                      to={`/deputados/${v.deputado.id}`}
-                      title={`${nomeDep} (${v.deputado.partido ?? "sem partido"}): ${v.voto}`}
-                      className={`block size-4 rounded-[3px] ${corVoto(v.voto)} ${
-                        termo.length >= 2 && !destacado ? "opacity-20" : ""
-                      } ${destacado ? "ring-2 ring-slate-900 ring-offset-1 dark:ring-white dark:ring-offset-slate-900" : "hover:ring-2 hover:ring-slate-400"}`}
-                    >
-                      <span className="sr-only">
-                        {nomeDep}, {v.deputado.partido}: {v.voto}
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
       <Legenda
-        className="mt-4"
+        className="mt-6"
         itens={[...ORDEM_VOTOS, "Outro"].map((v) => ({ cor: v === "Outro" ? "bg-voto-outro" : COR_VOTO[v], rotulo: v === "Outro" ? "Outros (Art. 17 etc.)" : v }))}
       />
     </Secao>

@@ -9,6 +9,8 @@ import { ComoCalculamos, Secao, Selo, SeloResultado, TituloPagina } from "~/comp
 import { estaSeguindo } from "~/lib/conta.server";
 import { buscarProposicao } from "~/server/proposicoes.server";
 import { data, dataHora, numero } from "~/lib/formato";
+import { etapasDaProposicao, veioDoSenado } from "~/lib/etapas";
+import { LinhaDoTempo } from "~/components/proposicao";
 import type { ProposicaoDetalhe } from "~/types/proposicoes";
 import { idDaRota, linkExterno } from "~/lib/url";
 import { imagemPrevia, MetaPagina } from "~/components/compartilhamento";
@@ -41,6 +43,7 @@ function Detalhe({ p, seguindo }: { p: ProposicaoDetalhe; seguindo: boolean | nu
   const [todas, setTodas] = useState(false);
   const tramitacoes = todas ? p.tramitacoes : p.tramitacoes.slice(0, TRAMITACOES_INICIAIS);
   const proponentes = p.autores.filter((a) => a.proponente);
+  const etapas = etapasDaProposicao(p.siglaTipo, p.situacao, p.orgaoAtual?.sigla ?? null, veioDoSenado(p.autores));
   const outros = p.autores.filter((a) => !a.proponente);
 
   return (
@@ -64,8 +67,14 @@ function Detalhe({ p, seguindo }: { p: ProposicaoDetalhe; seguindo: boolean | nu
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-        <div className="space-y-6">
+      {/* Conteúdo 9 + identificação 3. */}
+      <div className="grade-12">
+        <div className="col-span-12 flex flex-col gap-6 xl:col-span-9">
+          {etapas && (
+            <Secao titulo="Etapa do processo legislativo">
+              <LinhaDoTempo etapas={etapas} diasParada={p.diasSemMovimentacao} />
+            </Secao>
+          )}
           <Secao>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
@@ -123,7 +132,7 @@ function Detalhe({ p, seguindo }: { p: ProposicaoDetalhe; seguindo: boolean | nu
           </Secao>
         </div>
 
-        <aside className="space-y-6">
+        <aside className="col-span-12 flex flex-col gap-6 xl:col-span-3">
           <Secao titulo="Identificação">
             <dl className="space-y-2 text-sm">
               <Dado rotulo="Apresentação">{dataHora(p.apresentacao)}</Dado>
