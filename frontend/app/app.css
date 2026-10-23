@@ -20,22 +20,24 @@
   --color-destaque-900: #1a3654;
   --color-destaque-950: #0e2130;
 
-  /* Votos: cores neutras, sem associação com partidos e sem vermelho/verde. */
-  --color-voto-sim: #2f6bd8;
-  --color-voto-nao: #e07a1f;
-  --color-voto-abstencao: #8b5cc4;
-  --color-voto-obstrucao: #7d8796;
+  /* Votos: sem associação com partidos e sem vermelho/verde; sempre com rótulo. Validadas (daltonismo,
+     visão normal e contraste) na ordem do placar, nos dois temas; o escuro está em html.dark. */
+  --color-voto-sim: #2a78d6;
+  --color-voto-nao: #eb6834;
+  --color-voto-abstencao: #6250d6;
+  --color-voto-obstrucao: #eda100;
   --color-voto-outro: #b6bfcc;
 
-  /* Paleta categórica dos gráficos (nenhuma cor representa um partido). */
-  --color-serie-1: #23819c;
-  --color-serie-2: #5b6ee1;
-  --color-serie-3: #c98a1b;
-  --color-serie-4: #9b5aa6;
-  --color-serie-5: #4f8a7b;
-  --color-serie-6: #b0645a;
-  --color-serie-7: #7a8699;
-  --color-serie-8: #8a8f3c;
+  /* Paleta categórica dos gráficos (nenhuma cor representa um partido). Ordem fixa, validada em pares
+     vizinhos nos dois temas; o escuro está em html.dark. */
+  --color-serie-1: #2a78d6;
+  --color-serie-2: #eb6834;
+  --color-serie-3: #1baf7a;
+  --color-serie-4: #eda100;
+  --color-serie-5: #e87ba4;
+  --color-serie-6: #008300;
+  --color-serie-7: #6250d6;
+  --color-serie-8: #e34948;
 
   /* Grupos do mapa de proximidade (dispersão: no máximo 3, validados em todos os pares, nos dois temas).
      Nunca representam partido; vão sempre com forma e rótulo. */
@@ -58,6 +60,18 @@
     background: linear-gradient(180deg, #0a1826 0%, #0f1b2d 45%, var(--color-slate-950) 100%) fixed;
     color-scheme: dark;
     --halo: var(--color-slate-950);
+    --color-voto-sim: #3987e5;
+    --color-voto-nao: #d95926;
+    --color-voto-abstencao: #9085e9;
+    --color-voto-obstrucao: #c98500;
+    --color-serie-1: #3987e5;
+    --color-serie-2: #d95926;
+    --color-serie-3: #199e70;
+    --color-serie-4: #c98500;
+    --color-serie-5: #d55181;
+    --color-serie-6: #008300;
+    --color-serie-7: #9085e9;
+    --color-serie-8: #e66767;
     --color-grupo-1: #3987e5;
     --color-grupo-2: #d95926;
     --color-grupo-3: #199e70;
