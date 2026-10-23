@@ -3,7 +3,7 @@ import type { Route } from "./+types/gastos";
 import { Vazio } from "~/components/estados";
 import { BarraFiltros, CampoSelecao, type DefinicaoFiltro, opcoesAnos, opcoesSiglas, rotuloDe } from "~/components/filtros";
 import { BarrasHorizontais, ColunasMensais } from "~/components/graficos";
-import { DistribuicaoPontos, GraficoPontos, MapaUf } from "~/components/comparacao";
+import { GraficoPontos, Histograma, MapaUf } from "~/components/comparacao";
 import { CartaoMetrica, CopiarLink, Ressalva, Secao, TituloPagina } from "~/components/ui";
 import { buscarPanoramaGastos } from "~/server/gastos.server";
 import { anoMaisRecente, anosDisponiveis } from "~/server/referencias.server";
@@ -151,19 +151,21 @@ export default function Gastos({ loaderData }: Route.ComponentProps) {
             <Secao
               className={mostrarMapa ? "" : "lg:col-span-2"}
               titulo="Deputados que mais gastaram"
-              descricao={`${filtrado ? "Com os filtros aplicados" : `Em ${periodo}`}. Cada ponto é um deputado; em cor, os 15 maiores. Passe o mouse para ver o nome.`}
+              descricao={`${filtrado ? "Com os filtros aplicados" : `Em ${periodo}`}: quantos deputados gastaram em cada faixa de valor, e os que mais gastaram.`}
             >
-              <DistribuicaoPontos
-                itens={p.porDeputado.map((g) => ({
-                  chave: g.deputado.id,
-                  nome: nomeDeputado(g.deputado),
-                  detalhe: partidoUf(g.deputado),
-                  valor: g.total,
-                  href: `/deputados/${g.deputado.id}`,
-                }))}
-                destacar={15}
-                formatar={moedaCompacta}
+              <Histograma
+                valores={p.porDeputado.map((g) => g.total)}
+                formatarFaixa={(v) => `${numero(Math.round(v / 1000))} mil`}
+                unidade="deputados"
               />
+              {p.porDeputado.length >= 15 && (
+                <p className="mt-3 text-sm">
+                  Mediana: <span className="font-semibold tabular-nums">{moedaCompacta(mediana(p.porDeputado.map((g) => g.total)))}</span>. Os 15
+                  que mais gastaram ficam entre{" "}
+                  <span className="font-semibold tabular-nums">{moedaCompacta(p.porDeputado[14].total)}</span> e{" "}
+                  <span className="font-semibold tabular-nums">{moedaCompacta(p.porDeputado[0].total)}</span>.
+                </p>
+              )}
               <ol className="mt-6 flex flex-col gap-1 text-sm">
                 {p.maioresDeputados.slice(0, 5).map((g, i) => (
                   <li key={g.deputado.id} className="flex items-baseline justify-between gap-3">
@@ -207,6 +209,13 @@ export default function Gastos({ loaderData }: Route.ComponentProps) {
       <ComoCitar titulo={`Gastos da cota parlamentar em ${periodo}`} recursos={[...FONTES.deputados, ...FONTES.despesas]} anos={[p.ano]} efetivos={{ ano: p.ano }} />
     </>
   );
+}
+
+/** Mediana de uma lista de valores (média dos dois do meio, com quantidade par). */
+function mediana(valores: number[]): number {
+  const o = [...valores].sort((a, b) => a - b);
+  const m = Math.floor(o.length / 2);
+  return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2;
 }
 
 export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

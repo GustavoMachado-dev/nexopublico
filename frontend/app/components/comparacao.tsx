@@ -172,61 +172,63 @@ export function escalaArredondada(min: number, max: number): [number, number] {
   return [Math.floor(min / passo) * passo, Math.ceil(max / passo) * passo];
 }
 
-// ---------------------------------------------------------------- distribuição
+// ---------------------------------------------------------------- histograma
+
+/** Maior largura "redonda" (1, 2, 2,5 ou 5 × 10^n) que não passa de alvo. */
+function larguraRedonda(alvo: number): number {
+  const potencia = 10 ** Math.floor(Math.log10(alvo));
+  return [5, 2.5, 2, 1].map((m) => m * potencia).find((l) => l <= alvo) ?? potencia;
+}
 
 /**
- * Todos os itens como pontos empilhados ao longo de uma escala que começa em zero; os `destacar` primeiros (a lista
- * já vem ordenada do maior para o menor) em cor. Mostra se os maiores estão longe dos demais.
+ * Quantos itens caem em cada faixa de valor (faixas de largura igual, a partir de zero), com a contagem escrita em
+ * cada coluna e o início das faixas no eixo. Responde "como os valores se distribuem".
  */
-export function DistribuicaoPontos({
-  itens,
-  destacar,
-  formatar,
+export function Histograma({
+  valores,
+  formatarFaixa,
+  unidade,
+  faixas = 12,
 }: {
-  itens: readonly { chave: string | number; nome: string; detalhe?: string; valor: number; href?: string }[];
-  destacar: number;
-  formatar: (v: number) => string;
+  valores: readonly number[];
+  /** Texto curto do limite de uma faixa no eixo (ex.: "400 mil"). */
+  formatarFaixa: (v: number) => string;
+  /** O que cada item é, no plural (ex.: "deputados"). */
+  unidade: string;
+  faixas?: number;
 }) {
-  if (itens.length === 0) return null;
-  const hi = escalaArredondada(0, Math.max(...itens.map((i) => i.valor)))[1];
-  const L = 600;
-  const r = 3.2;
-  const passo = r * 2.15;
-  const colunas = Math.floor(L / passo);
-  const pilhas = new Map<number, number>();
-  const marcados = new Set(itens.slice(0, destacar).map((i) => i.chave));
-  const pontos = [...itens].reverse().map((i) => {
-    const c = Math.min(colunas - 1, Math.floor((i.valor / hi) * colunas));
-    const k = pilhas.get(c) ?? 0;
-    pilhas.set(c, k + 1);
-    return { ...i, cx: c * passo + r, k };
-  });
-  const altura = Math.max(...[...pilhas.values()]) * passo + r;
+  if (valores.length === 0) return null;
+  const max = Math.max(...valores);
+  const largura = larguraRedonda(Math.max(max, 1) / faixas);
+  const n = Math.max(1, Math.ceil((max + 1e-9) / largura));
+  const contagens = Array.from({ length: n }, () => 0);
+  for (const v of valores) contagens[Math.min(n - 1, Math.floor(v / largura))]++;
+  const maior = Math.max(...contagens);
   return (
     <figure className="flex flex-col gap-1">
-      <svg viewBox={`0 0 ${L} ${altura}`} className="h-auto w-full" role="img" aria-label={`${numero(itens.length)} deputados; os ${destacar} maiores em destaque.`}>
-        {pontos.map((p) => {
-          const circulo = (
-            <circle cx={p.cx} cy={altura - r - p.k * passo} r={r} className={marcados.has(p.chave) ? "fill-serie-1" : "fill-slate-400/70 dark:fill-slate-500/70"}>
-              <title>{`${p.nome}${p.detalhe ? ` (${p.detalhe})` : ""}: ${formatar(p.valor)}`}</title>
-            </circle>
-          );
-          return p.href && marcados.has(p.chave) ? (
-            <a key={p.chave} href={p.href}>
-              {circulo}
-            </a>
-          ) : (
-            <g key={p.chave}>{circulo}</g>
-          );
-        })}
-      </svg>
-      <div className="relative h-4 border-t border-slate-200 dark:border-slate-700" aria-hidden="true">
-        {[0, 0.25, 0.5, 0.75, 1].map((f) => (
-          <span key={f} className={`suave absolute pt-0.5 text-[11px] whitespace-nowrap tabular-nums ${f === 0 ? "" : f === 1 ? "-translate-x-full" : "-translate-x-1/2"}`} style={{ left: `${f * 100}%` }}>
-            {formatar(hi * f)}
+      <div className="flex h-36 items-end gap-0.5 border-b border-slate-300 dark:border-slate-600">
+        {contagens.map((c, i) => (
+          <div
+            key={i}
+            className="flex h-full flex-1 flex-col items-center justify-end gap-0.5"
+            title={`${formatarFaixa(i * largura)} a ${formatarFaixa((i + 1) * largura)}: ${numero(c)} ${unidade}`}
+          >
+            {c > 0 && <span className="text-[10px] font-medium tabular-nums">{numero(c)}</span>}
+            <span className="w-full rounded-t-sm bg-serie-1/70" style={{ height: `${(c / maior) * 100}%` }} />
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-0.5" aria-hidden="true">
+        {contagens.map((_, i) => (
+          <span key={i} className="suave flex-1 text-center text-[10px] whitespace-nowrap tabular-nums">
+            {i % 2 === 0 ? formatarFaixa(i * largura) : ""}
           </span>
         ))}
       </div>
+      <figcaption className="suave text-[11px]">
+        Cada coluna é uma faixa de {formatarFaixa(largura)}; o número em cima é a quantidade de {unidade} na faixa. O eixo
+        mostra o início das faixas.
+      </figcaption>
     </figure>
   );
 }
