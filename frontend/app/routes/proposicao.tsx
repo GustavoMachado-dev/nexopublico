@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { Route } from "./+types/proposicao";
 import { AguardandoCamara } from "~/components/estados";
 import { BotaoSeguir } from "~/components/conta";
+import { LinkRelatorio } from "~/components/relatorio";
 import { IconeDocumento, IconeExterno } from "~/components/icones";
 import { ComoCalculamos, Secao, Selo, SeloResultado, TituloPagina } from "~/components/ui";
 import { estaSeguindo } from "~/lib/conta.server";
@@ -52,6 +53,7 @@ function Detalhe({ p, seguindo }: { p: ProposicaoDetalhe; seguindo: boolean | nu
         voltar={{ href: "/proposicoes", texto: "Proposições" }}
         acoes={
           <>
+            <LinkRelatorio recortes={[`proposicao:${p.id}`]} />
             <BotaoSeguir tipo="PROPOSICAO" alvo={p.id} seguindo={seguindo} descricao="Receber por e-mail as tramitações e as votações desta proposição." />
             {linkExterno(p.urlInteiroTeor) && (
               <a href={linkExterno(p.urlInteiroTeor)} target="_blank" rel="noreferrer" className="botao">

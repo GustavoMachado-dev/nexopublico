@@ -1,6 +1,6 @@
 import { Outlet, redirect, useLocation } from "react-router";
 import type { Route } from "./+types/layout";
-import { IconeConta, IconeDeputados, IconeEscudo, IconeSino } from "~/components/icones";
+import { IconeConta, IconeDeputados, IconeDocumento, IconeEscudo, IconeSino } from "~/components/icones";
 import { Abas, TituloPagina } from "~/components/ui";
 import { exigirUsuario } from "~/lib/conta.server";
 import { contaIncompleta } from "~/types/conta";
@@ -22,6 +22,7 @@ export default function Conta({ loaderData }: Route.ComponentProps) {
           { href: "/conta", titulo: "Acesso e sessões", icone: IconeConta, ativa: pathname === "/conta" },
           { href: "/conta/perfil", titulo: "Perfil", icone: IconeDeputados, ativa: pathname.startsWith("/conta/perfil") },
           { href: "/conta/seguindo", titulo: "Seguindo", icone: IconeSino, ativa: pathname.startsWith("/conta/seguindo") },
+          { href: "/conta/relatorios", titulo: "Relatórios", icone: IconeDocumento, ativa: pathname.startsWith("/conta/relatorios") },
           { href: "/conta/dados", titulo: "Dados e privacidade", icone: IconeEscudo, ativa: pathname.startsWith("/conta/dados") },
         ]}
       />

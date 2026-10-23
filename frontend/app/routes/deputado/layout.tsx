@@ -6,6 +6,7 @@ import { IconeAtuacao, IconeExterno, IconeGastos, IconeProposicoes, IconeTrajeto
 import { FiltroRapido } from "~/components/filtros";
 import { Abas, CartaoMetrica, Esqueleto, Selo, ValorIndicador, baseIndicador } from "~/components/ui";
 import { BotaoSeguir } from "~/components/conta";
+import { LinkRelatorio } from "~/components/relatorio";
 import { estaSeguindo } from "~/lib/conta.server";
 import { buscarDeputado, buscarSemelhantes } from "~/server/deputados.server";
 import { referencias } from "~/server/referencias.server";
@@ -111,6 +112,7 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
           <Link to={`/deputados/comparar?ids=${p.id}`} className="botao-primario">
             Comparar com outro deputado
           </Link>
+          <LinkRelatorio recortes={[`deputado:${p.id}`, `gastos-deputado:${p.id}`]} />
           <BotaoSeguir tipo="DEPUTADO" alvo={p.id} seguindo={seguindo} descricao={`Receber por e-mail os votos e as proposições de ${p.nome}.`} />
           <LinkFeed caminho={`/feeds/deputados/${p.id}.xml`} descricao={`Os votos e as proposições mais recentes de ${p.nome}.`} />
           {legislaturas.length > 1 && (

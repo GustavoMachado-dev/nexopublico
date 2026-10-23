@@ -15,6 +15,7 @@ import { ComoCitar } from "~/components/citacao";
 import { FONTES } from "~/lib/citacao";
 import { PlacarVotacao, placarDaVotacao } from "~/components/votacao";
 import { Incorporar } from "~/components/incorporar";
+import { LinkRelatorio } from "~/components/relatorio";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = (params.id ?? "").slice(0, 30);
@@ -40,7 +41,12 @@ export default function VotacaoPagina({ loaderData }: Route.ComponentProps) {
         titulo={titulo}
         descricao={v.descricao}
         voltar={{ href: "/votacoes", texto: "Votações" }}
-        acoes={<SeloResultado aprovada={v.aprovada} />}
+        acoes={
+          <>
+            <SeloResultado aprovada={v.aprovada} />
+            <LinkRelatorio recortes={[`votacao:${v.id}`]} />
+          </>
+        }
       />
 
       <div className="space-y-6">
