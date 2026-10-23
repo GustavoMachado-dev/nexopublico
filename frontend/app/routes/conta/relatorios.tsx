@@ -43,7 +43,7 @@ export default function RelatoriosSalvos({ loaderData, actionData }: Route.Compo
         ) : relatorios.length === 0 ? (
           <p className="suave text-sm">Nenhum relatório salvo.</p>
         ) : (
-          <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+          <ul className="divide-y divide-slate-200 dark:divide-slate-700">
             {relatorios.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0 text-sm">

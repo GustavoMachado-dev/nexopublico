@@ -269,6 +269,23 @@ export const IconeOk = (p: P) => (
   </Icone>
 );
 
+/** Sair (porta com seta para fora). */
+export const IconeSair = (p: P) => (
+  <Icone {...p}>
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <path d="m16 17 5-5-5-5M21 12H9" />
+  </Icone>
+);
+
+/** Fornecedores (loja). */
+export const IconeFornecedores = (p: P) => (
+  <Icone {...p}>
+    <path d="M3 9 4.5 4h15L21 9" />
+    <path d="M3 9h18v1.5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z" />
+    <path d="M5 13v8h14v-8M10 21v-5h4v5" />
+  </Icone>
+);
+
 export const IconeMais = (p: P) => (
   <Icone {...p}>
     <circle cx="5" cy="12" r="1" />

@@ -121,7 +121,7 @@ export function CartaoFonte({ fonte }: { fonte: SituacaoFonte }) {
 
 function Alvo({ titulo, descricao, alvo }: { titulo: string; descricao: string; alvo: EstadoAlvo }) {
   return (
-    <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
+    <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm font-semibold">{titulo}</h3>
         <Estado estado={alvo.estado} className="text-sm" />
@@ -167,7 +167,7 @@ function ListaPendencias({ titulo, descricao, itens }: { titulo: string; descric
     <div>
       <h3 className="text-sm font-semibold">{titulo}</h3>
       <p className="suave mb-2 text-xs">{descricao}</p>
-      <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
+      <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-700">
         {itens.map((p) => (
           <li key={`${p.recurso}-${p.ano}-${p.quando}`} className="py-2">
             <div className="font-medium">

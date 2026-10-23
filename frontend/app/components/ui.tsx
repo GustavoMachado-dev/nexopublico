@@ -202,7 +202,7 @@ export function CartaoMetrica({
       {detalhe && <div className="suave text-xs tabular-nums">{detalhe}</div>}
       {grafico}
       {comparacoes.length > 0 && (
-        <dl className="mt-3 space-y-0.5 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
+        <dl className="mt-3 space-y-0.5 border-t border-slate-200 pt-3 text-xs dark:border-slate-700">
           {tituloComparacoes && <div className="rotulo pb-1 text-[11px]">{tituloComparacoes}</div>}
           {comparacoes.map((c) => (
             <div key={c.rotulo} className="flex justify-between gap-2">
@@ -359,7 +359,7 @@ export function Abas({
 }) {
   return (
     <nav aria-label="Abas" className="-mx-3 overflow-x-auto px-3 sm:mx-0 sm:px-0">
-      <ul className="flex gap-1 border-b border-slate-200 dark:border-slate-800">
+      <ul className="flex gap-1 border-b border-slate-200 dark:border-slate-700">
         {abas.map((a) => (
           <li key={a.href}>
             <Link

@@ -92,7 +92,7 @@ export default function PartidoPagina({ loaderData }: Route.ComponentProps) {
             ))}
           </ul>
           {outros.length > 0 && (
-            <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
+            <div className="mt-4 border-t border-slate-200 pt-3 dark:border-slate-700">
               <button type="button" className="link text-sm" aria-expanded={mostrarTodos} onClick={() => setMostrarTodos((m) => !m)}>
                 {mostrarTodos ? "Esconder" : "Mostrar"} {numero(outros.length)} fora de exercício (licenciados, suplentes que saíram, ex-membros)
               </button>

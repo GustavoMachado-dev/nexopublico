@@ -73,7 +73,7 @@ export default function Sessoes({ loaderData, actionData }: Route.ComponentProps
         {sessoes == null ? (
           <MensagemConta tom="erro">Não foi possível listar as sessões agora. Tente de novo em instantes.</MensagemConta>
         ) : (
-          <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+          <ul className="divide-y divide-slate-200 dark:divide-slate-700">
             {sessoes.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0 text-sm">

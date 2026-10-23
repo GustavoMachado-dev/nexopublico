@@ -23,7 +23,7 @@ export function QuadroVisitas({ visitas }: { visitas: Visitas }) {
       <table className="w-full max-w-2xl text-sm">
         <caption className="sr-only">Visitas e páginas vistas por período</caption>
         <thead>
-          <tr className="suave border-b border-slate-200 text-left dark:border-slate-800">
+          <tr className="suave border-b border-slate-200 text-left dark:border-slate-700">
             <th scope="col" className="py-2 font-medium">Período</th>
             <th scope="col" className="py-2 font-medium">Desde</th>
             <th scope="col" className="py-2 text-right font-medium">Visitas</th>
@@ -35,7 +35,7 @@ export function QuadroVisitas({ visitas }: { visitas: Visitas }) {
           {PERIODOS.map(({ chave, rotulo }) => {
             const p: PeriodoVisitas = visitas[chave];
             return (
-              <tr key={chave} className="border-b border-slate-100 last:border-0 dark:border-slate-800/70">
+              <tr key={chave} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
                 <th scope="row" className="py-2 text-left font-medium">{rotulo}</th>
                 <td className="suave py-2 tabular-nums">{chave === "hoje" ? "—" : data(p.inicio)}</td>
                 <td className="py-2 text-right tabular-nums">{numero(p.visitas)}</td>
@@ -134,7 +134,7 @@ export function QuadroOrigens({ origens: o }: { origens: OrigensVisitas }) {
         <table className="w-full text-sm">
           <caption className="mb-2 text-left font-semibold">Origem das visitas, {periodo}</caption>
           <thead>
-            <tr className="suave border-b border-slate-200 text-left dark:border-slate-800">
+            <tr className="suave border-b border-slate-200 text-left dark:border-slate-700">
               <th scope="col" className="py-2 font-medium">Origem</th>
               <th scope="col" className="py-2 text-right font-medium">Visitas ao site</th>
               <th scope="col" className="py-2 text-right font-medium">Gráficos incorporados</th>
@@ -147,7 +147,7 @@ export function QuadroOrigens({ origens: o }: { origens: OrigensVisitas }) {
               </tr>
             )}
             {linhas.map(([origem, n]) => (
-              <tr key={origem} className="border-b border-slate-100 last:border-0 dark:border-slate-800/70">
+              <tr key={origem} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
                 <th scope="row" className="py-2 text-left font-medium break-all">{nomeOrigem(origem, o.minimoPorOrigem)}</th>
                 <td className="py-2 text-right tabular-nums">{numero(n.pagina)}</td>
                 <td className="py-2 text-right tabular-nums">{numero(n.incorporado)}</td>
@@ -159,7 +159,7 @@ export function QuadroOrigens({ origens: o }: { origens: OrigensVisitas }) {
         <table className="w-full text-sm">
           <caption className="mb-2 text-left font-semibold">Arquivos que não são páginas, {periodo}</caption>
           <thead>
-            <tr className="suave border-b border-slate-200 text-left dark:border-slate-800">
+            <tr className="suave border-b border-slate-200 text-left dark:border-slate-700">
               <th scope="col" className="py-2 font-medium">Arquivo</th>
               <th scope="col" className="py-2 font-medium">Plataforma, feed ou conjunto</th>
               <th scope="col" className="py-2 text-right font-medium">Requisições</th>
@@ -172,7 +172,7 @@ export function QuadroOrigens({ origens: o }: { origens: OrigensVisitas }) {
               </tr>
             )}
             {o.arquivos.map((a) => (
-              <tr key={`${a.tipo}-${a.detalhe}`} className="border-b border-slate-100 last:border-0 dark:border-slate-800/70">
+              <tr key={`${a.tipo}-${a.detalhe}`} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
                 <th scope="row" className="py-2 text-left font-medium">{ROTULOS_ARQUIVO[a.tipo] ?? a.tipo}</th>
                 <td className="py-2">{ROTULOS_DETALHE[a.detalhe] ?? a.detalhe}</td>
                 <td className="py-2 text-right tabular-nums">{numero(a.requisicoes)}</td>
@@ -242,7 +242,7 @@ function tabelaPublico(titulo: string, grupos: GrupoPublico[], total: number, no
       <caption className="mb-2 text-left font-semibold">{titulo}</caption>
       <tbody>
         {grupos.map((g) => (
-          <tr key={g.grupo} className="border-b border-slate-100 last:border-0 dark:border-slate-800/70">
+          <tr key={g.grupo} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
             <th scope="row" className="py-1.5 text-left font-medium">{g.grupo === "OUTROS" ? "Outros" : nome(g.grupo)}</th>
             <td className="py-1.5 text-right tabular-nums">{numero(g.contas)}</td>
             <td className="suave w-16 py-1.5 text-right tabular-nums">{fracao(g.contas / total)}</td>
@@ -274,7 +274,7 @@ export function QuadroPublico({ publico: p }: { publico: Publico }) {
       </p>
       <TabelasPublico grupos={p} total={total} />
       {usos.length > 0 && (
-        <div className="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+        <div className="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-700">
           <h3 className="font-semibold">Uso das funcionalidades da conta</h3>
           {usos.map((u) => (
             <details key={u.acao} className="text-sm">

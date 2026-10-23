@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { FAIXAS_CALOR } from "~/lib/cores";
 import { MESES_COMPLETOS, numero, percentual } from "~/lib/formato";
 
 /*
@@ -139,7 +140,7 @@ export function GraficoPontos({
             return (
               <li key={p.chave} className="grid grid-cols-[7rem_1fr_6rem] items-center gap-0 text-sm sm:grid-cols-[9rem_1fr_6rem]">
                 <span className="truncate pr-3">{p.href ? <Link to={p.href} className="hover:underline">{rotulo}</Link> : rotulo}</span>
-                <span className="relative h-6 border-b border-slate-100 dark:border-slate-800">
+                <span className="relative h-6 border-b border-slate-200 dark:border-slate-700">
                   <span
                     className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-serie-1 ring-2 ring-white dark:ring-slate-900"
                     style={{ left: `${pos(p.valor, lo, hi)}%`, width: tamanho, height: tamanho }}
@@ -231,7 +232,7 @@ export function DistribuicaoPontos({
       </svg>
       <div className="relative h-4 border-t border-slate-200 dark:border-slate-700" aria-hidden="true">
         {[0, 0.25, 0.5, 0.75, 1].map((f) => (
-          <span key={f} className={`suave absolute pt-0.5 text-[11px] tabular-nums ${f === 0 ? "" : f === 1 ? "-translate-x-full" : "-translate-x-1/2"}`} style={{ left: `${f * 100}%` }}>
+          <span key={f} className={`suave absolute pt-0.5 text-[11px] whitespace-nowrap tabular-nums ${f === 0 ? "" : f === 1 ? "-translate-x-full" : "-translate-x-1/2"}`} style={{ left: `${f * 100}%` }}>
             {formatar(hi * f)}
           </span>
         ))}
@@ -255,8 +256,8 @@ const POSICAO_UF: Record<string, [number, number]> = {
 };
 
 /**
- * Um quadrado por UF, na posição aproximada do mapa, com cor sequencial de um tom em cinco faixas iguais entre o
- * menor e o maior valor. Cada quadrado é um link (funciona sem JavaScript).
+ * Um quadrado por UF, na posição aproximada do mapa, com a escala de calor (verde = menor, vermelho = maior) em cinco
+ * faixas iguais entre o menor e o maior valor. Cada quadrado é um link (funciona sem JavaScript).
  */
 export function MapaUf({
   ufs,
@@ -289,7 +290,7 @@ export function MapaUf({
               preventScrollReset
               role="listitem"
               className="flex aspect-square flex-col justify-between rounded-md p-1.5 text-xs leading-none transition hover:ring-2 hover:ring-slate-900 dark:hover:ring-white"
-              style={{ gridColumn: c, gridRow: l, backgroundColor: `var(--seq-${f})`, color: `var(--seq-texto-${f})` }}
+              style={{ gridColumn: c, gridRow: l, backgroundColor: FAIXAS_CALOR[f - 1].fundo, color: FAIXAS_CALOR[f - 1].texto }}
               title={`${u.uf}: ${formatar(u.valor)} por deputado (${numero(u.deputados)} deputados)`}
             >
               <span className="font-semibold">{u.uf}</span>
@@ -302,12 +303,12 @@ export function MapaUf({
         <ul className="flex flex-col gap-1" aria-label="Faixas da escala">
           {[1, 2, 3, 4, 5].map((f) => (
             <li key={f} className="flex items-center gap-2 text-xs tabular-nums">
-              <span className="size-3.5 rounded-sm" style={{ backgroundColor: `var(--seq-${f})` }} aria-hidden="true" />
+              <span className="size-3.5 rounded-sm" style={{ backgroundColor: FAIXAS_CALOR[f - 1].fundo }} aria-hidden="true" />
               {formatarCurto(lo + ((hi - lo) * (f - 1)) / 5)} a {formatarCurto(lo + ((hi - lo) * f) / 5)}
             </li>
           ))}
         </ul>
-        <dl className="flex flex-col gap-1 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
+        <dl className="flex flex-col gap-1 border-t border-slate-200 pt-3 text-xs dark:border-slate-700">
           <dt className="rotulo text-[11px]">Maiores médias</dt>
           {ordem.slice(0, 3).map((u) => (
             <dd key={u.uf} className="flex justify-between gap-3">

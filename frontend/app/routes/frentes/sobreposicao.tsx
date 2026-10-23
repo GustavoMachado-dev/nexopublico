@@ -4,6 +4,7 @@ import type { Route } from "./+types/sobreposicao";
 import { Vazio } from "~/components/estados";
 import { Alternancia, FiltroRapido } from "~/components/filtros";
 import { BarrasHorizontais, EscalaSequencial } from "~/components/graficos";
+import { corCalor, textoCalor } from "~/lib/cores";
 import { ComoCalculamos, NumeroResumo, Secao } from "~/components/ui";
 import { buscarSobreposicaoFrentes } from "~/server/analises.server";
 import { referencias } from "~/server/referencias.server";
@@ -82,7 +83,10 @@ export default function SobreposicaoFrentes({ loaderData }: Route.ComponentProps
     .map((x) => x.frente);
   const indicePar = new Map(pares.map((p) => [chave(p.frenteA.id, p.frenteB.id), p]));
   const minimo = Math.min(...pares.map((p) => p.jaccard));
+  // A escala de calor vai do menor ao maior índice mostrado: de 0 a 1, os pares (todos acima do mínimo) ficariam na
+  // mesma cor.
   const maximo = Math.max(...pares.map((p) => p.jaccard));
+  const calor = (v: number) => (maximo > minimo ? (v - minimo) / (maximo - minimo) : 0.5);
   const ordenados = [...filtrados].sort((a, b) => (porContencao ? contencao(b) - contencao(a) : b.jaccard - a.jaccard));
   const contidas = pares.filter((p) => contencao(p) >= 0.9).length;
 
@@ -125,7 +129,7 @@ export default function SobreposicaoFrentes({ loaderData }: Route.ComponentProps
             </ul>
           </div>
         </div>
-        <dl className="mt-4 grid gap-x-6 gap-y-3 border-t border-slate-200 pt-4 text-sm sm:grid-cols-3 dark:border-slate-800">
+        <dl className="mt-4 grid gap-x-6 gap-y-3 border-t border-slate-200 pt-4 text-sm sm:grid-cols-3 dark:border-slate-700">
           <NumeroResumo rotulo="Pares analisados" valor={numero(pares.length)} detalhe="os mais sobrepostos, entre frentes com 20 membros ou mais" />
           <NumeroResumo rotulo="Maior índice de Jaccard" valor={indice(maximo)} detalhe={tituloPar(pares[0])} />
           <NumeroResumo
@@ -182,10 +186,10 @@ export default function SobreposicaoFrentes({ loaderData }: Route.ComponentProps
         <>
           <Secao
             titulo="Mapa de calor"
-            descricao={`As ${numero(frentes.length)} frentes que mais aparecem entre os pares${filtro.length >= 2 ? " filtrados" : ""}. Cada célula é o índice de Jaccard do par: quanto mais escura, mais membros em comum.`}
+            descricao={`As ${numero(frentes.length)} frentes que mais aparecem entre os pares${filtro.length >= 2 ? " filtrados" : ""}. Cada célula é o índice de Jaccard do par, do verde (menor índice mostrado) ao vermelho (maior): quanto mais quente, mais membros em comum.`}
           >
             <div className="mb-3">
-              <EscalaSequencial rotulo="Índice de Jaccard" min={0} max={1} cor={corCalor} formatar={indice} />
+              <EscalaSequencial rotulo="Índice de Jaccard" min={minimo} max={maximo} cor={(v) => corCalor(calor(v))} formatar={indice} />
             </div>
             <div className="overflow-x-auto">
               <table className="border-separate border-spacing-0.5 text-xs">
@@ -214,7 +218,7 @@ export default function SobreposicaoFrentes({ loaderData }: Route.ComponentProps
                           <td
                             key={coluna.id}
                             className="h-10 w-12 rounded text-center tabular-nums"
-                            style={par ? { backgroundColor: corCalor(par.jaccard), color: par.jaccard > 0.55 ? "white" : "var(--color-destaque-950)" } : undefined}
+                            style={par ? { backgroundColor: corCalor(calor(par.jaccard)), color: textoCalor(calor(par.jaccard)) } : undefined}
                             title={
                               par
                                 ? `${linha.titulo} × ${coluna.titulo}: Jaccard ${indice(par.jaccard)}, ${numero(par.membrosEmComum)} em comum, ${fracao(contencao(par), 0)} da menor na maior`
@@ -274,11 +278,5 @@ export default function SobreposicaoFrentes({ loaderData }: Route.ComponentProps
 const chave = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
 
 const tituloPar = (p: Sobreposicao) => `${tituloFrente(p.frenteA.titulo)} × ${tituloFrente(p.frenteB.titulo)}`;
-
-/** Escala de uma cor só (azul), mais escura quanto maior o índice. */
-function corCalor(valor: number) {
-  const t = Math.max(0, Math.min(1, valor));
-  return `color-mix(in oklab, var(--color-destaque-700) ${Math.round(15 + t * 85)}%, var(--color-destaque-50))`;
-}
 
 export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

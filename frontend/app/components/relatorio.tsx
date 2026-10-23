@@ -29,8 +29,8 @@ const COMPONENTES: Components = {
     </div>
   ),
   th: ({ children }) => <th className="border-b border-slate-300 px-2 py-1.5 text-left font-semibold dark:border-slate-700">{children}</th>,
-  td: ({ children }) => <td className="border-b border-slate-200 px-2 py-1.5 align-top dark:border-slate-800">{children}</td>,
-  hr: () => <hr className="my-6 border-slate-200 dark:border-slate-800" />,
+  td: ({ children }) => <td className="border-b border-slate-200 px-2 py-1.5 align-top dark:border-slate-700">{children}</td>,
+  hr: () => <hr className="my-6 border-slate-200 dark:border-slate-700" />,
   a: ({ href, children }) =>
     href ? (
       <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="link">

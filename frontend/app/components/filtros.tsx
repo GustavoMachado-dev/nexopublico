@@ -367,11 +367,12 @@ export function CampoSegmentado({
     if (marcado) marcado.checked = true;
   }, [atual]);
   const todas = todos != null ? [{ valor: "", texto: todos }, ...opcoes] : opcoes;
-  // O trilho não encolhe abaixo do texto das opções; com três ou mais, o campo ocupa duas colunas da barra.
+  // Com três ou mais opções, o campo ocupa duas colunas da barra e o trilho as preenche (opções de largura igual), na
+  // altura dos outros campos (38 px); nunca encolhe abaixo do texto das opções.
   return (
     <fieldset ref={ref} className={`flex min-w-0 flex-col gap-1 text-sm ${todas.length >= 3 ? "md:col-span-2" : ""} ${className}`}>
       <legend className="mb-1 font-medium text-slate-700 dark:text-slate-300">{rotulo}</legend>
-      <div className="trilho-segmentos w-max max-w-full overflow-x-auto">
+      <div className="trilho-segmentos min-h-[38px] w-full min-w-max">
         {todas.map((o) => (
           <label key={o.valor} className="segmento">
             <input

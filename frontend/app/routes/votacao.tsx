@@ -104,7 +104,7 @@ export default function VotacaoPagina({ loaderData }: Route.ComponentProps) {
               {v.orientacoes.length === 0 ? (
                 <p className="suave text-sm">Sem orientações publicadas (só existem no Plenário).</p>
               ) : (
-                <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
+                <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-700">
                   {v.orientacoes.map((o) => (
                     <li key={o.bancada} className="flex justify-between gap-3 py-1.5">
                       <span className={/governo/i.test(o.bancada) ? "font-semibold" : ""}>{o.bancada}</span>
@@ -126,7 +126,7 @@ export default function VotacaoPagina({ loaderData }: Route.ComponentProps) {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="suave border-b border-slate-200 text-left dark:border-slate-800">
+                    <tr className="suave border-b border-slate-200 text-left dark:border-slate-700">
                       <th className="py-2 pr-2 font-medium">Partido</th>
                       <th className="px-2 text-right font-medium">Sim</th>
                       <th className="px-2 text-right font-medium">Não</th>
@@ -138,7 +138,7 @@ export default function VotacaoPagina({ loaderData }: Route.ComponentProps) {
                   </thead>
                   <tbody>
                     {partidos.map((p) => (
-                      <tr key={p.partido} className="border-b border-slate-100 last:border-0 dark:border-slate-800/70">
+                      <tr key={p.partido} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
                         <td className="py-1.5 pr-2 font-medium">{p.partido}</td>
                         <td className="px-2 text-right tabular-nums">{p.sim}</td>
                         <td className="px-2 text-right tabular-nums">{p.nao}</td>

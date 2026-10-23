@@ -22,7 +22,7 @@ export function DocumentoLegal({ titulo, versao, preambulo, clausulas }: { titul
       <div className="cartao p-3 sm:p-9">
         <div className="space-y-3 text-sm leading-relaxed text-pretty">{preambulo}</div>
 
-        <nav aria-label="Sumário" className="mt-6 border-y border-slate-200 py-4 dark:border-slate-800">
+        <nav aria-label="Sumário" className="mt-6 border-y border-slate-200 py-4 dark:border-slate-700">
           <h2 className="rotulo mb-2">Sumário</h2>
           <ol className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
             {clausulas.map((c, i) => (
@@ -92,7 +92,7 @@ export function TabelaLegal({ colunas, linhas }: { colunas: string[]; linhas: Re
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+        <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
           {linhas.map((l, i) => (
             <tr key={i} className="align-top">
               {l.map((celula, j) => (

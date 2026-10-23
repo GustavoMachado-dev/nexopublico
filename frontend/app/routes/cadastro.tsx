@@ -85,7 +85,7 @@ export default function Cadastro({ actionData }: Route.ComponentProps) {
             <CamposPerfil valores={r?.perfil} erros={erros} />
           </section>
 
-          <section className="flex flex-col gap-4 border-t border-slate-200 pt-5 dark:border-slate-800">
+          <section className="flex flex-col gap-4 border-t border-slate-200 pt-5 dark:border-slate-700">
             <h2 className="font-semibold">Dados de acesso</h2>
             <CampoEmail valor={r?.email} erro={erros.email} />
             <div className="grid gap-4 sm:grid-cols-2">
@@ -94,7 +94,7 @@ export default function Cadastro({ actionData }: Route.ComponentProps) {
             </div>
           </section>
 
-          <div className="flex flex-col gap-1 border-t border-slate-200 pt-5 dark:border-slate-800">
+          <div className="flex flex-col gap-1 border-t border-slate-200 pt-5 dark:border-slate-700">
             <CampoAceite erro={erros.aceite} />
           </div>
 
