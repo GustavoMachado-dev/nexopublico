@@ -212,14 +212,21 @@ export function CartaoMetrica({
   );
 }
 
-/** "87,3%" com a base ("412 de 472") e aviso quando a base é pequena. */
+/**
+ * "87,3%" com a base ("412 de 472") na dica. Com base pequena, o valor fica esmaecido e a base aparece ao lado num
+ * selo neutro ("n = 1"): um percentual de poucas ocorrências muda muito com uma só.
+ */
 export function ValorIndicador({ indicador, minimo = 20 }: { indicador: Indicador; minimo?: number }) {
   if (indicador.percentual == null) return <span className="suave">sem dados</span>;
+  const pequena = indicador.total < minimo;
   return (
-    <span title={`${numero(indicador.parte)} de ${numero(indicador.total)}`}>
-      {percentual(indicador.percentual)}
-      {indicador.total < minimo && (
-        <span className="ml-1 align-middle text-xs font-normal text-amber-700 dark:text-amber-300">(base pequena)</span>
+    <span className="inline-flex flex-wrap items-baseline gap-x-2 whitespace-nowrap" title={`${numero(indicador.parte)} de ${numero(indicador.total)}`}>
+      <span className={pequena ? "text-slate-500 dark:text-slate-400" : undefined}>{percentual(indicador.percentual)}</span>
+      {pequena && (
+        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 align-middle text-xs font-medium text-slate-600 tabular-nums dark:bg-slate-800 dark:text-slate-300">
+          <span aria-hidden="true">n = {numero(indicador.total)}</span>
+          <span className="sr-only">, calculado sobre só {numero(indicador.total)}</span>
+        </span>
       )}
     </span>
   );

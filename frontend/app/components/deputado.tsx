@@ -8,6 +8,7 @@ import { useReferencias } from "~/lib/use-referencias";
 import type { DeputadoRef } from "~/types/comum";
 import type { DeputadoListagem } from "~/types/deputados";
 import { ComoCitar } from "./citacao";
+import { IconeRelogio } from "./icones";
 import { Selo, ValorIndicador } from "./ui";
 
 const TAMANHOS = {
@@ -75,10 +76,15 @@ export function LinkDeputado({ deputado, mostrarPartido = true }: { deputado: De
 }
 
 /** Cartão da listagem de deputados (visão em grade), com as métricas principais. */
+/** Sem lançamentos e sem votações no período: nenhum número a mostrar (o zero seria uma medida que não existe). */
+export function foraDeExercicio(d: DeputadoListagem) {
+  return d.metricas.lancamentos === 0 && d.metricas.presencaVotacoes.percentual == null;
+}
+
 export function CartaoDeputado({ d }: { d: DeputadoListagem }) {
   const m = d.metricas;
   return (
-    <Link to={`/deputados/${d.id}`} className="cartao flex h-full flex-col p-4 transition hover:border-destaque-300 dark:hover:border-destaque-700">
+    <Link to={`/deputados/${d.id}`} className="cartao flex h-full flex-col p-3 transition hover:border-destaque-300 sm:p-6 dark:hover:border-destaque-700">
       <div className="flex items-center gap-3">
         <Avatar nome={d.nome} urlFoto={d.urlFoto} />
         <div className="min-w-0">
@@ -93,24 +99,31 @@ export function CartaoDeputado({ d }: { d: DeputadoListagem }) {
           </div>
         </div>
       </div>
-      <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
-        <div>
-          <dt className="suave text-[11px]">Gasto</dt>
-          <dd className="text-sm font-semibold tabular-nums">{moedaCompacta(m.gasto)}</dd>
-        </div>
-        <div>
-          <dt className="suave text-[11px]">Presença</dt>
-          <dd className="text-sm font-semibold tabular-nums">
-            <ValorIndicador indicador={m.presencaVotacoes} />
-          </dd>
-        </div>
-        <div>
-          <dt className="suave text-[11px]">Fidelidade</dt>
-          <dd className="text-sm font-semibold tabular-nums">
-            <ValorIndicador indicador={m.fidelidadePartidaria} />
-          </dd>
-        </div>
-      </dl>
+      {foraDeExercicio(d) ? (
+        <p className="suave mt-6 flex items-center gap-1.5 border-t border-slate-100 pt-3 text-sm dark:border-slate-800">
+          <IconeRelogio className="size-3.5" /> Fora de exercício no período
+        </p>
+      ) : (
+        // Uma linha por métrica (rótulo à esquerda, valor à direita): os valores nunca disputam a largura do cartão.
+        <dl className="mt-6 flex flex-col gap-1.5 border-t border-slate-100 pt-3 text-sm dark:border-slate-800">
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="suave">Gasto</dt>
+            <dd className="font-semibold whitespace-nowrap tabular-nums">{moedaCompacta(m.gasto)}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="suave">Presença</dt>
+            <dd className="font-semibold tabular-nums">
+              <ValorIndicador indicador={m.presencaVotacoes} />
+            </dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="suave">Fidelidade</dt>
+            <dd className="font-semibold tabular-nums">
+              <ValorIndicador indicador={m.fidelidadePartidaria} />
+            </dd>
+          </div>
+        </dl>
+      )}
     </Link>
   );
 }

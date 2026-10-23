@@ -34,6 +34,8 @@ export const DEFINICOES = {
     ressalvas: [
       "Votações simbólicas não têm voto individual e ficam de fora.",
       "O Presidente da Câmara normalmente não vota.",
+      "O histórico da Câmara nem sempre registra a saída do mandato (por exemplo, a renúncia para assumir outro cargo). " +
+        "Um ano sem nenhum voto e sem nenhuma presença em reunião é tratado como fora de exercício e não entra na conta.",
     ],
   },
   fidelidadePartidaria: {

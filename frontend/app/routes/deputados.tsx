@@ -165,7 +165,7 @@ export default function Deputados({ loaderData }: Route.ComponentProps) {
           <Tabela itens={pagina.itens} colunas={colunas} chave={(d) => d.id} ordenacao={{ campo: ordenarPor ?? "nome", ordem }} legenda="Deputados" />
         </div>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
           {pagina.itens.map((d) => (
             <li key={d.id}>
               <CartaoDeputado d={d} />

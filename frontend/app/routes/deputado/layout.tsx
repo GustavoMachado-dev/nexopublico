@@ -245,7 +245,7 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
               lista.length === 0 ? (
                 <p className="suave text-sm">Sem votações suficientes em comum para comparar.</p>
               ) : (
-                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="grid gap-3 sm:grid-cols-2">
                   {lista.map((s) => (
                     <li key={s.deputado.id} className="flex items-center gap-3 rounded-lg border border-slate-100 p-3 dark:border-slate-800">
                       <div className="min-w-0 flex-1">
