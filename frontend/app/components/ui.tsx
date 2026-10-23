@@ -1,12 +1,47 @@
-import { useId, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
-import { Link } from "react-router";
+import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import { Link, useLocation } from "react-router";
 import { DEFINICOES, type ChaveMetrica, type Definicao } from "~/lib/metricas";
 import { numero, percentual } from "~/lib/formato";
 import type { Indicador } from "~/types/comum";
-import { IconeAlerta, IconeCopiar, IconeInfo, IconeVoltar } from "./icones";
+import { IconeAlerta, IconeChevron, IconeCopiar, IconeInfo, IconeMais } from "./icones";
+import { secaoDoCaminho } from "./layout";
 
 // ---------------------------------------------------------------- estrutura da página
 
+/**
+ * Barra da página, presa ao topo da coluna do conteúdo: trilha à esquerda e as ações da página à direita, numa
+ * linha só (a principal primeiro). O último item da trilha é a página atual.
+ */
+export function BarraPagina({ trilha, acoes }: { trilha: { href?: string; texto: ReactNode }[]; acoes?: ReactNode }) {
+  return (
+    <div className="barra-pagina">
+      <nav aria-label="Trilha" className="min-w-0 flex-1">
+        <ol className="flex min-w-0 items-center gap-1.5 text-sm">
+          {trilha.map((t, i) => (
+            <li key={i} className={`flex items-center gap-1.5 ${t.href ? "shrink-0" : "min-w-0"}`}>
+              {i > 0 && <IconeChevron lado="direita" className="suave size-3.5" />}
+              {t.href ? (
+                <Link to={t.href} className="suave whitespace-nowrap hover:underline">
+                  {t.texto}
+                </Link>
+              ) : (
+                <span aria-current="page" className="truncate font-semibold">
+                  {t.texto}
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+      {acoes && <div className="flex flex-wrap items-center gap-3">{acoes}</div>}
+    </div>
+  );
+}
+
+/**
+ * Cabeçalho das páginas: a barra da página (trilha e ações) e, abaixo, o título. A trilha parte de `voltar`, ou da
+ * seção do menu a que a página pertence.
+ */
 export function TituloPagina({
   titulo,
   descricao,
@@ -20,20 +55,18 @@ export function TituloPagina({
   acoes?: ReactNode;
   voltar?: { href: string; texto: string };
 }) {
+  const { pathname } = useLocation();
+  const secao = secaoDoCaminho(pathname);
+  const pai = voltar ?? (secao && secao.href !== pathname ? { href: secao.href, texto: secao.titulo } : null);
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div className="min-w-0">
-        {voltar && (
-          <Link to={voltar.href} className="suave mb-2 inline-flex items-center gap-1 text-sm hover:underline">
-            <IconeVoltar className="size-3.5" /> {voltar.texto}
-          </Link>
-        )}
+    <>
+      <BarraPagina trilha={[...(pai ? [pai] : []), { texto: titulo }]} acoes={acoes} />
+      <div className="mb-6 min-w-0">
         {sobretitulo && <div className="rotulo mb-1">{sobretitulo}</div>}
         <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">{titulo}</h1>
-        {descricao && <div className="suave mt-1.5 max-w-3xl text-pretty">{descricao}</div>}
+        {descricao && <div className="suave mt-3 max-w-3xl text-pretty">{descricao}</div>}
       </div>
-      {acoes && <div className="flex shrink-0 flex-wrap gap-2">{acoes}</div>}
-    </div>
+    </>
   );
 }
 
@@ -53,7 +86,7 @@ export function Secao({
   id?: string;
 }) {
   return (
-    <section id={id} className={`cartao p-4 sm:p-5 ${className}`}>
+    <section id={id} className={`cartao p-3 sm:p-6 ${className}`}>
       {(titulo || acoes) && (
         <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
           <div>
@@ -141,6 +174,8 @@ export function CartaoMetrica({
   metrica,
   periodo,
   aviso,
+  className = "",
+  tituloComparacoes,
 }: {
   rotulo: string;
   valor: ReactNode;
@@ -149,9 +184,12 @@ export function CartaoMetrica({
   metrica?: ChaveMetrica;
   periodo?: string;
   aviso?: string;
+  className?: string;
+  /** Título curto acima das comparações (ex.: "Medianas"), para os rótulos caberem em cartões estreitos. */
+  tituloComparacoes?: string;
 }) {
   return (
-    <div className="cartao flex flex-col p-4">
+    <div className={`cartao flex flex-col p-3 sm:p-6 ${className}`}>
       <div className="flex items-start justify-between gap-2">
         <span className="text-sm font-medium text-slate-600 dark:text-slate-300">{rotulo}</span>
         {metrica && <ComoCalculamos metrica={metrica} periodo={periodo} />}
@@ -159,7 +197,8 @@ export function CartaoMetrica({
       <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{valor}</div>
       {detalhe && <div className="suave text-xs tabular-nums">{detalhe}</div>}
       {comparacoes.length > 0 && (
-        <dl className="mt-3 space-y-0.5 border-t border-slate-100 pt-2 text-xs dark:border-slate-800">
+        <dl className="mt-3 space-y-0.5 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
+          {tituloComparacoes && <div className="rotulo pb-1 text-[11px]">{tituloComparacoes}</div>}
           {comparacoes.map((c) => (
             <div key={c.rotulo} className="flex justify-between gap-2">
               <dt className="suave">{c.rotulo}</dt>
@@ -267,6 +306,39 @@ export function CopiarTexto({
 
 export const CopiarLink = ({ texto }: { texto?: string }) => <CopiarTexto texto={texto} />;
 
+/**
+ * Menu "⋯" com as ações secundárias de uma página. Um <details>: abre sem JavaScript; com ele, fecha ao clicar fora,
+ * com Esc e depois de escolher um item.
+ */
+export function MenuAcoes({ children, rotulo = "Mais ações" }: { children: ReactNode; rotulo?: string }) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const fechar = (e: Event) => {
+      const m = menu.current;
+      if (!m?.open) return;
+      const alvo = e.target as Element;
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !m.contains(alvo) || alvo.closest("a, button")) m.open = false;
+    };
+    document.addEventListener("click", fechar);
+    document.addEventListener("keydown", fechar);
+    return () => {
+      document.removeEventListener("click", fechar);
+      document.removeEventListener("keydown", fechar);
+    };
+  }, []);
+  return (
+    <details ref={menu} className="relative">
+      <summary className="botao list-none px-2 [&::-webkit-details-marker]:hidden" title={rotulo}>
+        <IconeMais />
+        <span className="sr-only">{rotulo}</span>
+      </summary>
+      <div className="absolute top-full right-0 z-30 mt-1 flex w-64 flex-col gap-0.5 rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+        {children}
+      </div>
+    </details>
+  );
+}
+
 /** Abas como links (cada aba é uma URL própria, então funcionam sem JavaScript e podem ser compartilhadas). */
 export function Abas({
   abas,
@@ -274,7 +346,7 @@ export function Abas({
   abas: { href: string; titulo: string; ativa: boolean; icone?: ComponentType<SVGProps<SVGSVGElement>> }[];
 }) {
   return (
-    <nav aria-label="Abas" className="-mx-4 overflow-x-auto px-4">
+    <nav aria-label="Abas" className="-mx-3 overflow-x-auto px-3 sm:mx-0 sm:px-0">
       <ul className="flex gap-1 border-b border-slate-200 dark:border-slate-800">
         {abas.map((a) => (
           <li key={a.href}>

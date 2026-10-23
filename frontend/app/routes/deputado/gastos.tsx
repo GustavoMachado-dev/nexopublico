@@ -96,8 +96,11 @@ export default function GastosDoDeputado({ loaderData }: Route.ComponentProps) {
   ];
 
   return (
-    <div className="space-y-5">
-      <BarraFiltros filtros={filtros} manter={["legislatura", "categoria"]}>
+    // Filtros 3 + resultados 9 (os três números em 3 + 3 + 3).
+    <div className="grade-12">
+      <div className="col-span-12 xl:col-span-3">
+        <div className="xl:sticky xl:top-20">
+          <BarraFiltros filtros={filtros} manter={["legislatura", "categoria"]} vertical>
         <CampoSelecao
           nome="ano"
           rotulo="Ano"
@@ -106,97 +109,101 @@ export default function GastosDoDeputado({ loaderData }: Route.ComponentProps) {
           opcoes={opcoesAnos(anos)}
           colunas={4}
         />
-        <CampoSelecao nome="mes" rotulo="Mês" todos="Ano inteiro" opcoes={opcoesMes} />
-      </BarraFiltros>
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        <CartaoMetrica
-          rotulo={`Total em ${periodo}`}
-          valor={moeda(g.resumo.totalLiquido)}
-          detalhe={`${numero(g.resumo.lancamentos)} lançamentos`}
-          metrica="gasto"
-          periodo={periodo}
-        />
-        <CartaoMetrica
-          rotulo={`Mediana da Câmara em ${g.periodo.ano}`}
-          valor={g.resumo.medianaCamaraAnual != null ? moedaCompacta(g.resumo.medianaCamaraAnual) : "—"}
-          detalhe={
-            g.periodo.mes
-              ? "Sem comparação no filtro de mês"
-              : relacao != null
-                ? `O deputado gastou ${percentual(relacao, 0)} da mediana`
-                : undefined
-          }
-        />
-        <CartaoMetrica
-          rotulo="Maior categoria"
-          valor={<span className="text-lg">{maior ? categoria(maior.nome) : "—"}</span>}
-          detalhe={
-            maior && g.resumo.totalLiquido > 0
-              ? `${moeda(maior.total)} · ${percentual((maior.total / g.resumo.totalLiquido) * 100, 0)} do total`
-              : undefined
-          }
-        />
+            <CampoSelecao nome="mes" rotulo="Mês" todos="Ano inteiro" opcoes={opcoesMes} />
+          </BarraFiltros>
+        </div>
       </div>
 
-      {g.porCategoria.length === 0 ? (
-        <Secao>
-          <Vazio titulo={`Sem lançamentos em ${periodo}`} sugestao="Escolha outro ano ou mês." />
-        </Secao>
-      ) : (
-        <>
-          <Secao titulo="Por categoria" descricao="Clique numa categoria para ver só os lançamentos dela.">
-            <BarrasHorizontais
-              rotuloLargo
-              barras={g.porCategoria.map((c) => ({
-                chave: c.id,
-                rotulo: (
-                  <Link
-                    to={linkCom({ categoria: categoriaAtual === c.id ? null : c.id })}
-                    preventScrollReset
-                    className={`hover:underline ${categoriaAtual === c.id ? "font-semibold text-destaque-700 dark:text-destaque-300" : ""}`}
-                  >
-                    {categoria(c.nome)}
-                  </Link>
-                ),
-                valor: c.total,
-                texto: moeda(c.total),
-              }))}
-            />
-            <Incorporar
-              caminho={`/incorporar/deputados/${g.deputado.id}/gastos`}
-              efetivos={{ ano: g.periodo.ano }}
-              titulo={`${g.deputado.nome}: gastos da cota por categoria em ${g.periodo.ano}`}
-              altura={180 + 34 * g.porCategoria.length}
-            />
-          </Secao>
+      <div className="col-span-12 flex flex-col gap-6 xl:col-span-9">
+        <div className="grid gap-6 sm:grid-cols-3">
+          <CartaoMetrica
+            rotulo={`Total em ${periodo}`}
+            valor={moedaCompacta(g.resumo.totalLiquido)}
+            detalhe={`${moeda(g.resumo.totalLiquido)} · ${numero(g.resumo.lancamentos)} lançamentos`}
+            metrica="gasto"
+            periodo={periodo}
+          />
+          <CartaoMetrica
+            rotulo="Mediana da Câmara"
+            valor={g.resumo.medianaCamaraAnual != null ? moedaCompacta(g.resumo.medianaCamaraAnual) : "—"}
+            detalhe={
+              g.periodo.mes
+                ? "Sem comparação no filtro de mês"
+                : relacao != null
+                  ? `Em ${g.periodo.ano}; o deputado gastou ${percentual(relacao, 0)} dela`
+                  : undefined
+            }
+          />
+          <CartaoMetrica
+            rotulo="Maior categoria"
+            valor={<span className="block text-base leading-snug">{maior ? categoria(maior.nome) : "—"}</span>}
+            detalhe={
+              maior && g.resumo.totalLiquido > 0
+                ? `${moeda(maior.total)} · ${percentual((maior.total / g.resumo.totalLiquido) * 100, 0)} do total`
+                : undefined
+            }
+          />
+        </div>
 
-          <Secao
-            titulo={nomeCategoria ? `Lançamentos — ${categoria(nomeCategoria)}` : "Lançamentos"}
-            descricao={
-              <span className="inline-flex items-center gap-1">
-                Lançamentos marcados como “acima do padrão” têm valor incomum para a categoria; isso não indica
-                irregularidade. <ComoCalculamos metrica="acimaDoPadrao" />
-              </span>
-            }
-            acoes={
-              <ExportarCsv itens={g.lancamentos.itens} colunas={colunas} arquivo={`gastos-${g.deputado.id}-${g.periodo.ano}`} />
-            }
-          >
-            <TabelaPaginada
-              pagina={g.lancamentos}
-              colunas={colunas}
-              chave={(_, i) => i}
-              destacar={(l) => l.acimaDoPadrao}
-              legenda="Lançamentos da cota"
-            />
-            <Ressalva className="mt-3">
-              Valores líquidos (documento menos glosa). Cada lançamento leva ao documento fiscal publicado pela Câmara.
-            </Ressalva>
+        {g.porCategoria.length === 0 ? (
+          <Secao>
+            <Vazio titulo={`Sem lançamentos em ${periodo}`} sugestao="Escolha outro ano ou mês." />
           </Secao>
-        </>
-      )}
-      <ComoCitarDeputado assunto={`gastos da cota parlamentar em ${g.periodo.ano}`} recursos={FONTES.despesas} anos={[g.periodo.ano]} efetivos={{ ano: g.periodo.ano }} />
+        ) : (
+          <>
+            <Secao titulo="Por categoria" descricao="Clique numa categoria para ver só os lançamentos dela.">
+              <BarrasHorizontais
+                rotuloLargo
+                barras={g.porCategoria.map((c) => ({
+                  chave: c.id,
+                  rotulo: (
+                    <Link
+                      to={linkCom({ categoria: categoriaAtual === c.id ? null : c.id })}
+                      preventScrollReset
+                      className={`hover:underline ${categoriaAtual === c.id ? "font-semibold text-destaque-700 dark:text-destaque-300" : ""}`}
+                    >
+                      {categoria(c.nome)}
+                    </Link>
+                  ),
+                  valor: c.total,
+                  texto: moeda(c.total),
+                }))}
+              />
+              <Incorporar
+                caminho={`/incorporar/deputados/${g.deputado.id}/gastos`}
+                efetivos={{ ano: g.periodo.ano }}
+                titulo={`${g.deputado.nome}: gastos da cota por categoria em ${g.periodo.ano}`}
+                altura={180 + 34 * g.porCategoria.length}
+              />
+            </Secao>
+
+            <Secao
+              titulo={nomeCategoria ? `Lançamentos — ${categoria(nomeCategoria)}` : "Lançamentos"}
+              descricao={
+                <span className="inline-flex items-center gap-1">
+                  Lançamentos marcados como “acima do padrão” têm valor incomum para a categoria; isso não indica
+                  irregularidade. <ComoCalculamos metrica="acimaDoPadrao" />
+                </span>
+              }
+              acoes={
+                <ExportarCsv itens={g.lancamentos.itens} colunas={colunas} arquivo={`gastos-${g.deputado.id}-${g.periodo.ano}`} />
+              }
+            >
+              <TabelaPaginada
+                pagina={g.lancamentos}
+                colunas={colunas}
+                chave={(_, i) => i}
+                destacar={(l) => l.acimaDoPadrao}
+                legenda="Lançamentos da cota"
+              />
+              <Ressalva className="mt-3">
+                Valores líquidos (documento menos glosa). Cada lançamento leva ao documento fiscal publicado pela Câmara.
+              </Ressalva>
+            </Secao>
+          </>
+        )}
+        <ComoCitarDeputado assunto={`gastos da cota parlamentar em ${g.periodo.ano}`} recursos={FONTES.despesas} anos={[g.periodo.ano]} efetivos={{ ano: g.periodo.ano }} />
+      </div>
     </div>
   );
 }

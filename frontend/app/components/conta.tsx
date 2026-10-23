@@ -282,7 +282,20 @@ export function CampoAceite({ erro }: ErroCampo) {
  * Omitido nas páginas com cache no navegador: o estado vem de /conta/seguimentos, numa consulta compartilhada
  * por todos os botões da página e refeita depois de cada envio.
  */
-export function BotaoSeguir({ tipo, alvo = "", seguindo, descricao }: { tipo: TipoSeguimento; alvo?: string | number; seguindo?: boolean | null; descricao: string }) {
+/** principal: a ação principal da página (botão cheio mesmo antes de seguir). */
+export function BotaoSeguir({
+  tipo,
+  alvo = "",
+  seguindo,
+  descricao,
+  principal = false,
+}: {
+  tipo: TipoSeguimento;
+  alvo?: string | number;
+  seguindo?: boolean | null;
+  descricao: string;
+  principal?: boolean;
+}) {
   const raiz = useRouteLoaderData<typeof rootLoader>("root");
   const { pathname, search } = useLocation();
   const enviando = useNavigation().formAction === "/seguir";
@@ -304,7 +317,7 @@ export function BotaoSeguir({ tipo, alvo = "", seguindo, descricao }: { tipo: Ti
         disabled={enviando}
         aria-pressed={seguindo ?? false}
         title={seguindo ? "Deixar de receber as novidades por e-mail" : descricao}
-        className={`${seguindo ? "botao-primario" : "botao"} disabled:opacity-60`}
+        className={`${seguindo || principal ? "botao-primario" : "botao"} disabled:opacity-60`}
       >
         <IconeSino className={seguindo ? "fill-current" : undefined} />
         {seguindo ? "Seguindo" : "Seguir"}

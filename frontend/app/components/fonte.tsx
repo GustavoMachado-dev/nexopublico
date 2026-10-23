@@ -33,7 +33,13 @@ function Estado({ estado, className = "" }: { estado: EstadoAlvo["estado"]; clas
   );
 }
 
-/** Uma linha no rodapé, em todas as páginas. */
+/** O rodapé só mostra a Câmara quando há algo a saber: lentidão, instabilidade, queda ou carga recusada. */
+export function fonteMerecaAviso(f: SituacaoFonte) {
+  const estado = pior(f.api.estado, f.arquivos.estado);
+  return (estado !== "ONLINE" && estado !== "SEM_DADOS") || f.recusas.length > 0;
+}
+
+/** Uma linha no rodapé, quando fonteMerecaAviso. */
 export function IndicadorFonte({ fonte }: { fonte: SituacaoFonte }) {
   return (
     <Link to="/sobre#fonte" className="inline-flex flex-wrap items-center gap-x-1.5 hover:underline">
@@ -48,7 +54,7 @@ export function AvisoFonte({ fonte }: { fonte: SituacaoFonte }) {
   if (!temProblema(fonte)) return null;
   const fora = fonte.arquivos.estado === "FORA" ? fonte.arquivos : fonte.api.estado === "FORA" ? fonte.api : null;
   return (
-    <div role="status" className="mb-6 flex gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+    <div role="status" className="flex gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
       <IconeAlerta className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <div className="space-y-1">
         {fora && (

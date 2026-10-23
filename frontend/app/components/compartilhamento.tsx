@@ -102,11 +102,11 @@ export function MetaPagina({
 }
 
 /** Link visível para o feed Atom, com a explicação do que é um feed. */
-export function LinkFeed({ caminho, descricao }: { caminho: string; descricao: string }) {
+export function LinkFeed({ caminho, descricao, className = "botao text-xs" }: { caminho: string; descricao: string; className?: string }) {
   return (
     <a
       href={caminho}
-      className="botao text-xs"
+      className={className}
       title={`${descricao} Um leitor de feeds mostra as novidades sem que seja preciso voltar ao site.`}
     >
       <IconeFeed /> Acompanhar (Atom)

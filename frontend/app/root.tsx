@@ -4,7 +4,7 @@ import type { Route } from "./+types/root";
 import "@fontsource-variable/inter/opsz.css";
 import "./app.css";
 import { ErroRota } from "./components/estados";
-import { BarraProgresso, Cabecalho, Rodape, SCRIPT_TEMA } from "./components/layout";
+import { BarraLateral, BarraProgresso, CabecalhoMovel, Rodape, SCRIPT_TEMA } from "./components/layout";
 import { config } from "./lib/config.server";
 import { contarVisita } from "./lib/visitas.server";
 import { manterSessao, usuarioDaRequisicao } from "./lib/conta.server";
@@ -12,9 +12,9 @@ import { limitarPaginas, recusarSeLimitado } from "./lib/limite.server";
 import { faltamReferencias } from "./lib/use-referencias";
 import { hojeEmBrasilia } from "./lib/datas";
 import type { Referencias } from "./types/referencias";
-import { AvisoFonte } from "./components/fonte";
+import { AvisoFonte, temProblema } from "./components/fonte";
 import { MetaPagina } from "./components/compartilhamento";
-import { referencias, situacaoDados, situacaoFonte, visitas } from "./server/referencias.server";
+import { referencias, situacaoDados, situacaoFonte } from "./server/referencias.server";
 
 // A fonte Inter é servida pelo próprio site (@fontsource-variable/inter): nenhuma requisição a terceiros.
 export const links: Route.LinksFunction = () => [{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" }];
@@ -38,13 +38,7 @@ export const middleware: Route.MiddlewareFunction[] = [
  * A situação da fonte (Câmara no ar? carga recusada?) vai para o aviso do topo e o indicador do rodapé.
  */
 export async function loader({ request }: Route.LoaderArgs) {
-  const [situacao, refs, fonte, contagem, usuario] = await Promise.allSettled([
-    situacaoDados(),
-    referencias(),
-    situacaoFonte(),
-    visitas(),
-    usuarioDaRequisicao(request),
-  ]);
+  const [situacao, refs, fonte, usuario] = await Promise.allSettled([situacaoDados(), referencias(), situacaoFonte(), usuarioDaRequisicao(request)]);
   const atualizadoEm =
     situacao.status === "fulfilled"
       ? (situacao.value.cargas
@@ -60,7 +54,6 @@ export async function loader({ request }: Route.LoaderArgs) {
     hoje: hojeEmBrasilia(),
     referencias: refs.status === "fulfilled" ? semTiposProposicao(refs.value) : null,
     fonte: fonte.status === "fulfilled" ? fonte.value : null,
-    visitas: contagem.status === "fulfilled" ? contagem.value : null,
     repositorio: config.repositorio,
     apiPublica: config.apiPublica,
     siteUrl: config.siteUrl,
@@ -96,6 +89,7 @@ function useIncorporado(): { incorporado: boolean; tema: "claro" | "escuro" | nu
 export function Layout({ children }: { children: React.ReactNode }) {
   const dados = useRouteLoaderData<typeof loader>("root");
   const { incorporado, tema } = useIncorporado();
+  const conta = dados?.contas ? { email: dados.usuario?.email ?? null } : null;
   if (incorporado) {
     return (
       <html lang="pt-BR" className={tema === "escuro" ? "incorporado dark" : "incorporado"} suppressHydrationWarning>
@@ -124,14 +118,28 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Meta />
         <Links />
       </head>
-      <body className="flex min-h-dvh flex-col">
+      <body>
         <BarraProgresso />
-        <Cabecalho conta={dados?.contas ? { email: dados.usuario?.email ?? null } : null} />
-        <main id="conteudo" className="mx-auto w-full max-w-[1680px] flex-1 px-4 pt-6 sm:pt-8">
-          {dados?.fonte && <AvisoFonte fonte={dados.fonte} />}
-          {children}
-        </main>
-        <Rodape atualizadoEm={dados?.atualizadoEm ?? null} repositorio={dados?.repositorio ?? null} fonte={dados?.fonte ?? null} visitas={dados?.visitas ?? null} />
+        <a href="#conteudo" className="sr-only-focavel">
+          Pular para o conteúdo
+        </a>
+        {/* Barra lateral (232 px, a partir de lg) e a coluna do conteúdo, que corta na horizontal o fundo estendido da
+            barra da página (barra-pagina). Conteúdo até 1440 px, centralizado na coluna; margens de 12, 24 e 36 px. */}
+        <div className="min-h-dvh lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
+          <BarraLateral conta={conta} />
+          <div className="flex min-h-dvh min-w-0 flex-col overflow-x-clip">
+            <CabecalhoMovel conta={conta} />
+            {dados?.fonte && temProblema(dados.fonte) && (
+              <div className="px-3 pt-3 sm:px-6 sm:pt-6 lg:px-9">
+                <AvisoFonte fonte={dados.fonte} />
+              </div>
+            )}
+            <main id="conteudo" className="mx-auto w-full max-w-[1440px] flex-1 px-3 pt-3 sm:px-6 sm:pt-6 lg:px-9 lg:pt-9">
+              {children}
+            </main>
+            <Rodape atualizadoEm={dados?.atualizadoEm ?? null} repositorio={dados?.repositorio ?? null} fonte={dados?.fonte ?? null} />
+          </div>
+        </div>
         <ScrollRestoration />
         <Scripts />
       </body>
