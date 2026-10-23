@@ -8,7 +8,7 @@ import { useReferencias } from "~/lib/use-referencias";
 import type { DeputadoRef } from "~/types/comum";
 import type { DeputadoListagem } from "~/types/deputados";
 import { ComoCitar } from "./citacao";
-import { Minigrafico } from "./comparacao";
+import { GastoPorMes } from "./comparacao";
 import { IconeRelogio } from "./icones";
 import { Selo, ValorIndicador } from "./ui";
 
@@ -126,8 +126,8 @@ export function CartaoDeputado({ d }: { d: DeputadoListagem }) {
         </dl>
       )}
       {d.gastoMensal && !foraDeExercicio(d) && (
-        <div className="mt-3">
-          <Minigrafico valores={d.gastoMensal.valores} ano={d.gastoMensal.ano} formatar={moedaCompacta} />
+        <div className="mt-6">
+          <GastoPorMes valores={d.gastoMensal.valores} ano={d.gastoMensal.ano} formatar={moedaCompacta} />
         </div>
       )}
     </Link>

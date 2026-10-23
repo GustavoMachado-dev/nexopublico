@@ -13,86 +13,76 @@ function pos(v: number, lo: number, hi: number) {
   return hi === lo ? 50 : Math.min(100, Math.max(0, ((v - lo) / (hi - lo)) * 100));
 }
 
-// ---------------------------------------------------------------- régua
+// ---------------------------------------------------------------- comparação de uma métrica
 
 /**
- * Régua de um cartão de métrica: um traço por deputado (os valores da legislatura), a mediana da Câmara (linha
- * cheia), a do partido (tracejada) e o deputado (ponto).
+ * O deputado e as medianas da Câmara e do partido em barras com o valor escrito (percentuais na escala real, de 0 a
+ * 100%; quantidades do zero ao maior dos três), seguidas da resposta em texto: a posição entre os deputados e a
+ * diferença para a mediana da Câmara.
+ *
+ * @param distribuicao Valores da métrica entre os deputados da legislatura (a base das medianas), para a posição.
  */
-export function Regua({
-  valores,
+export function ComparacaoMetrica({
   valor,
   medianaCamara,
   medianaPartido,
   siglaPartido,
+  escala,
   formatar,
+  distribuicao,
 }: {
-  valores: readonly number[];
   valor: number;
   medianaCamara: number | null;
   medianaPartido: number | null;
   siglaPartido: string;
+  escala: "percentual" | "quantidade";
   formatar: (v: number) => string;
+  distribuicao?: readonly number[];
 }) {
-  if (valores.length < 2) return null;
-  const lo = valores[0];
-  const hi = valores[valores.length - 1];
-  const abaixo = valores.filter((v) => v < valor).length;
-  const tracos = valores.map((v) => `M${pos(v, lo, hi).toFixed(2)} 0V10`).join("");
-  return (
-    <div className="mt-3 flex flex-col gap-1">
-      <div
-        className="relative h-5"
-        role="img"
-        aria-label={`Acima de ${percentual((abaixo / valores.length) * 100, 0)} dos ${numero(valores.length)} deputados da legislatura.`}
-      >
-        <svg viewBox="0 0 100 10" preserveAspectRatio="none" className="absolute inset-x-0 top-1 h-3 w-full overflow-visible" aria-hidden="true">
-          <path d={tracos} className="stroke-slate-400/45 dark:stroke-slate-500/45" strokeWidth={1} vectorEffect="non-scaling-stroke" fill="none" />
-        </svg>
-        {medianaCamara != null && (
-          <span className="absolute top-0 h-5 w-0.5 -translate-x-1/2 bg-slate-600 dark:bg-slate-300" style={{ left: `${pos(medianaCamara, lo, hi)}%` }} title={`Mediana da Câmara: ${formatar(medianaCamara)}`} />
-        )}
-        {medianaPartido != null && (
-          <span
-            className="absolute top-0 h-5 -translate-x-1/2 border-l-2 border-dashed border-slate-600 dark:border-slate-300"
-            style={{ left: `${pos(medianaPartido, lo, hi)}%` }}
-            title={`Mediana do ${siglaPartido}: ${formatar(medianaPartido)}`}
-          />
-        )}
-        <span
-          className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-serie-1 ring-2 ring-white dark:ring-slate-900"
-          style={{ left: `${pos(valor, lo, hi)}%` }}
-          title={`Este deputado: ${formatar(valor)}`}
-        />
-      </div>
-      <div className="suave flex justify-between text-[11px] tabular-nums" aria-hidden="true">
-        <span>{formatar(lo)}</span>
-        <span>{formatar(hi)}</span>
-      </div>
-      <div className="suave flex flex-wrap gap-x-3 text-[11px]" aria-hidden="true">
-        <span>│ Câmara</span>
-        <span>┆ {siglaPartido}</span>
-        <span className="text-serie-1">● deputado</span>
-      </div>
-    </div>
-  );
-}
+  const itens = [
+    { rotulo: "Este deputado", valor, destaque: true },
+    ...(medianaCamara != null ? [{ rotulo: "Mediana da Câmara", valor: medianaCamara, destaque: false }] : []),
+    ...(medianaPartido != null ? [{ rotulo: `Mediana do ${siglaPartido}`, valor: medianaPartido, destaque: false }] : []),
+  ];
+  const max = escala === "percentual" ? 100 : Math.max(...itens.map((i) => i.valor), 0) || 1;
 
-/** Poucas barras horizontais lado a lado (o deputado e as medianas), do zero ao maior valor. */
-export function BarrasComparadas({ itens, formatar }: { itens: readonly { rotulo: string; valor: number; destaque?: boolean }[]; formatar: (v: number) => string }) {
-  const max = Math.max(...itens.map((i) => i.valor), 0) || 1;
+  const frases: string[] = [];
+  if (distribuicao && distribuicao.length > 0) {
+    const menores = distribuicao.filter((v) => v < valor).length;
+    frases.push(`Maior que ${percentual((menores / distribuicao.length) * 100, 0)} dos ${numero(distribuicao.length)} deputados`);
+  }
+  if (medianaCamara != null) {
+    if (escala === "percentual") {
+      const d = valor - medianaCamara;
+      frases.push(
+        Math.abs(d) < 0.05
+          ? "igual à mediana da Câmara"
+          : `${d.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).replace("-", "")} pontos percentuais ${d > 0 ? "acima" : "abaixo"} da mediana da Câmara`,
+      );
+    } else if (medianaCamara > 0) {
+      const d = (valor / medianaCamara - 1) * 100;
+      frases.push(Math.abs(d) < 0.5 ? "igual à mediana da Câmara" : `${percentual(Math.abs(d), 0)} ${d > 0 ? "acima" : "abaixo"} da mediana da Câmara`);
+    }
+  }
+
   return (
-    <dl className="mt-3 grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 text-xs">
-      {itens.map((i) => (
-        <div key={i.rotulo} className="contents">
-          <dt className="suave">{i.rotulo}</dt>
-          <span className="h-2 rounded-sm bg-slate-100 dark:bg-slate-800" aria-hidden="true">
-            <span className={`block h-full rounded-sm ${i.destaque ? "bg-serie-1" : "bg-slate-400 dark:bg-slate-500"}`} style={{ width: `${Math.max(1, (i.valor / max) * 100)}%` }} />
-          </span>
-          <dd className="text-right font-medium tabular-nums">{formatar(i.valor)}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="mt-3 flex flex-col gap-3">
+      <dl className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1.5 text-xs">
+        {itens.map((i) => (
+          <div key={i.rotulo} className="contents">
+            <dt className={i.destaque ? "font-medium" : "suave"}>{i.rotulo}</dt>
+            <span className="h-2 rounded-sm bg-slate-200 dark:bg-slate-700" aria-hidden="true">
+              <span
+                className={`block h-full rounded-sm ${i.destaque ? "bg-serie-1" : "bg-slate-400 dark:bg-slate-500"}`}
+                style={{ width: `${Math.max(0.5, Math.min(100, (i.valor / max) * 100))}%` }}
+              />
+            </span>
+            <dd className={`text-right tabular-nums ${i.destaque ? "font-semibold" : "font-medium"}`}>{formatar(i.valor)}</dd>
+          </div>
+        ))}
+      </dl>
+      {frases.length > 0 && <p className="text-xs leading-relaxed">{frases.join("; ")}.</p>}
+    </div>
   );
 }
 
@@ -329,33 +319,49 @@ export function MapaUf({
   );
 }
 
-// ---------------------------------------------------------------- minigráfico
+// ---------------------------------------------------------------- gasto por mês
 
-/** Doze meses em linha com área, do zero ao maior mês; o pico fica marcado e escrito. */
-export function Minigrafico({ valores, ano, formatar }: { valores: readonly number[]; ano: number; formatar: (v: number) => string }) {
+const INICIAIS_MESES = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+
+/**
+ * Gasto de cada mês em colunas (do zero ao maior mês), com a inicial do mês embaixo e o valor na dica; acima, a
+ * média dos meses com gasto e o maior mês, escritos.
+ */
+export function GastoPorMes({ valores, ano, formatar }: { valores: readonly number[]; ano: number; formatar: (v: number) => string }) {
   const max = Math.max(...valores);
   if (!(max > 0)) return null;
-  const x = (i: number) => (i / (valores.length - 1)) * 100;
-  const y = (v: number) => 30 - (v / max) * 26;
-  const linha = valores.map((v, i) => `${x(i).toFixed(2)},${y(v).toFixed(2)}`).join(" ");
-  const pico = valores.indexOf(max);
+  const comGasto = valores.filter((v) => v > 0);
+  const media = comGasto.reduce((s, v) => s + v, 0) / comGasto.length;
+  const maior = valores.indexOf(max);
   return (
-    <div className="flex flex-col gap-1">
-      <div className="relative h-10">
-        <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">
-          <polygon points={`0,30 ${linha} 100,30`} className="fill-serie-1/15" />
-          <line x1="0" x2="100" y1="30" y2="30" className="stroke-slate-200 dark:stroke-slate-700" vectorEffect="non-scaling-stroke" />
-          <polyline points={linha} fill="none" className="stroke-serie-1" strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-        </svg>
-        <span
-          className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-serie-1 ring-2 ring-white dark:ring-slate-900"
-          style={{ left: `${x(pico)}%`, top: `${(y(max) / 30) * 100}%` }}
-          aria-hidden="true"
-        />
+    <figure className="flex flex-col gap-1.5">
+      <figcaption className="flex flex-wrap justify-between gap-x-3 text-[11px]">
+        <span className="font-medium">Gasto por mês em {ano}</span>
+        <span className="suave tabular-nums">
+          média {formatar(media)} · maior {MESES_COMPLETOS[maior].slice(0, 3).toLowerCase()}, {formatar(max)}
+        </span>
+      </figcaption>
+      <div
+        className="flex h-12 items-end gap-0.5 border-b border-slate-300 dark:border-slate-600"
+        role="img"
+        aria-label={valores.map((v, i) => `${MESES_COMPLETOS[i]}: ${formatar(v)}`).join("; ")}
+      >
+        {valores.map((v, i) => (
+          <span
+            key={i}
+            className={`flex-1 rounded-t-sm ${i === maior ? "bg-serie-1" : "bg-serie-1/55"}`}
+            style={{ height: `${(v / max) * 100}%` }}
+            title={`${MESES_COMPLETOS[i]} de ${ano}: ${formatar(v)}`}
+          />
+        ))}
       </div>
-      <span className="suave text-[11px]">
-        Gasto mensal em {ano}; pico em {MESES_COMPLETOS[pico].toLowerCase()} ({formatar(max)})
-      </span>
-    </div>
+      <div className="flex gap-0.5" aria-hidden="true">
+        {INICIAIS_MESES.map((l, i) => (
+          <span key={i} className="suave flex-1 text-center text-[10px]">
+            {l}
+          </span>
+        ))}
+      </div>
+    </figure>
   );
 }

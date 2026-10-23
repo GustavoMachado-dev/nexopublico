@@ -189,7 +189,7 @@ export function CartaoMetrica({
   className?: string;
   /** Título curto acima das comparações (ex.: "Medianas"), para os rótulos caberem em cartões estreitos. */
   tituloComparacoes?: string;
-  /** Gráfico de comparação (ex.: Regua), entre o valor e as comparações. */
+  /** Gráfico de comparação (ex.: ComparacaoMetrica), entre o valor e as comparações. */
   grafico?: ReactNode;
 }) {
   return (
