@@ -4,6 +4,7 @@ import br.dev.gfmachado.nexopublico.application.usecases.cases.alertas.ListarSeg
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ExportarDadosContaUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ListarSessoesUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.SessoesConta;
+import br.dev.gfmachado.nexopublico.core.model.Relatorio;
 import br.dev.gfmachado.nexopublico.core.model.Usuario;
 import br.dev.gfmachado.nexopublico.core.rule.PoliticaPrivacidade;
 import br.dev.gfmachado.nexopublico.presentation.response.ContaResponse;
@@ -36,9 +37,21 @@ public final class ContaMapper {
                 s.maximo());
     }
 
-    public static ContaResponse.Dados dados(ExportarDadosContaUsecase.Dados d, ListarSeguimentosUsecase.Seguindo alertas) {
+    public static ContaResponse.RelatorioResumo relatorio(Relatorio.Resumo r) {
+        return new ContaResponse.RelatorioResumo(r.id(), r.titulo(), r.modelo(), r.criadoEm());
+    }
+
+    public static ContaResponse.RelatorioSalvo relatorio(Relatorio r) {
+        return new ContaResponse.RelatorioSalvo(r.id(), r.titulo(), r.pedido(),
+                r.recortes().stream().map(x -> new ContaResponse.Recorte(x.fonte(), x.carga())).toList(), r.modelo(), r.esforco(),
+                r.versaoSistema(), r.texto(), r.uso(), r.criadoEm());
+    }
+
+    public static ContaResponse.Dados dados(ExportarDadosContaUsecase.Dados d, ListarSeguimentosUsecase.Seguindo alertas,
+                                            java.util.List<Relatorio> relatorios) {
         return new ContaResponse.Dados(OffsetDateTime.now(ZoneOffset.UTC), usuario(d.usuario()), d.usuario().ultimaEntrada(),
                 d.sessoes().stream().map(ContaMapper::sessao).toList(), seguindo(alertas),
+                relatorios.stream().map(ContaMapper::relatorio).toList(),
                 "Dados pessoais guardados pelo NexoPúblico para esta conta. A senha é guardada só como hash (Argon2id) e não "
                         + "pode ser exportada; os tokens de sessão, só como SHA-256.");
     }

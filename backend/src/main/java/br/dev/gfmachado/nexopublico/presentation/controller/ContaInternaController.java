@@ -2,6 +2,11 @@ package br.dev.gfmachado.nexopublico.presentation.controller;
 
 import br.dev.gfmachado.nexopublico.application.service.AlertasService;
 import br.dev.gfmachado.nexopublico.application.service.ContasService;
+import br.dev.gfmachado.nexopublico.application.service.RelatoriosService;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.relatorios.AbrirRelatorioUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.relatorios.ExcluirRelatorioUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.relatorios.SalvarRelatorioUsecase;
+import br.dev.gfmachado.nexopublico.core.model.Relatorio;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.alertas.DefinirFrequenciaUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.alertas.DeixarDeSeguirUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.alertas.DescadastrarUsecase;
@@ -36,10 +41,12 @@ public class ContaInternaController implements ContaInternaApi {
 
     private final ContasService contas;
     private final AlertasService alertas;
+    private final RelatoriosService relatorios;
 
-    public ContaInternaController(ContasService contas, AlertasService alertas) {
+    public ContaInternaController(ContasService contas, AlertasService alertas, RelatoriosService relatorios) {
         this.contas = contas;
         this.alertas = alertas;
+        this.relatorios = relatorios;
     }
 
     @Override
@@ -163,9 +170,39 @@ public class ContaInternaController implements ContaInternaApi {
     }
 
     @Override
+    public List<ContaResponse.RelatorioResumo> relatorios(Sessao s) {
+        return relatorios.listar(contas.exigirSessao(s.sessao()).id()).stream().map(ContaMapper::relatorio).toList();
+    }
+
+    @Override
+    public ContaResponse.RelatorioResumo salvarRelatorio(NovoRelatorio r) {
+        long usuario = contas.exigirSessao(r.sessao()).id();
+        List<Relatorio.Recorte> recortes = r.recortes() == null ? List.of()
+                : r.recortes().stream().map(x -> new Relatorio.Recorte(x.fonte(), x.carga())).toList();
+        long id = relatorios.salvar(new SalvarRelatorioUsecase.Pedido(usuario, r.titulo(), r.pedido(), recortes, r.modelo(), r.esforco(),
+                r.versaoSistema(), r.texto(), r.uso()));
+        return ContaMapper.relatorio(new Relatorio.Resumo(id, null, r.modelo(), null));
+    }
+
+    @Override
+    public ContaResponse.RelatorioSalvo abrirRelatorio(RelatorioId r) {
+        long usuario = contas.exigirSessao(r.sessao()).id();
+        return ContaMapper.relatorio(relatorios.abrir(new AbrirRelatorioUsecase.Pedido(usuario, r.id())));
+    }
+
+    @Override
+    public ResponseEntity<Void> excluirRelatorio(RelatorioId r) {
+        long usuario = contas.exigirSessao(r.sessao()).id();
+        relatorios.excluir(new ExcluirRelatorioUsecase.Pedido(usuario, r.id()));
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
     public ContaResponse.Dados exportar(Sessao s) {
         long id = contas.exigirSessao(s.sessao()).id();
-        return ContaMapper.dados(contas.exportar(id), alertas.seguimentos(id));
+        List<Relatorio> salvos = relatorios.listar(id).stream()
+                .map(r -> relatorios.abrir(new AbrirRelatorioUsecase.Pedido(id, r.id()))).toList();
+        return ContaMapper.dados(contas.exportar(id), alertas.seguimentos(id), salvos);
     }
 
     /** Chave de IP como nos demais limites (IPv6 por /64); vazio vira null (sem limite por IP). */

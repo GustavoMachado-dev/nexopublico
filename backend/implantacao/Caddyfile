@@ -35,7 +35,12 @@
 	# dados públicos, sem sessão, formulário ou ação com efeito, por isso o risco de clickjacking é baixo.
 	@incorporar path /incorporar/*
 	header @incorporar Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors *"
-	@pagina not path /incorporar/*
+	# Relatórios com IA (/relatorios): a única página que fala com a API da Anthropic, direto do navegador, com a
+	# chave do próprio usuário. As demais ficam com connect-src 'self': um script injetado em outra página não
+	# consegue enviar dados a esse endereço. Os links do site para cá recarregam o documento, para que esta CSP valha.
+	@relatorios path /relatorios
+	header @relatorios Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.anthropic.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+	@pagina not path /incorporar/* /relatorios
 	header @pagina Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://www.camara.leg.br; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 	# Rotas do backend que não são públicas: cargas manuais só por túnel SSH (ver compose.yaml).
