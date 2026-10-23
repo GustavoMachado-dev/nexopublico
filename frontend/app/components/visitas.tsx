@@ -16,16 +16,6 @@ const PERIODOS: { chave: keyof Omit<Visitas, "desde" | "origens">; rotulo: strin
   { chave: "total", rotulo: "Total" },
 ];
 
-/** Uma linha no rodapé. */
-export function ResumoVisitas({ visitas }: { visitas: Visitas }) {
-  return (
-    <Link to="/sobre#visitas" className="hover:underline">
-      Visitas hoje: <span className="font-medium tabular-nums">{numero(visitas.hoje.visitas)}</span> · total:{" "}
-      <span className="font-medium tabular-nums">{numero(visitas.total.visitas)}</span>
-    </Link>
-  );
-}
-
 /** Quadro completo com método e limitações, na página Sobre. */
 export function QuadroVisitas({ visitas }: { visitas: Visitas }) {
   return (

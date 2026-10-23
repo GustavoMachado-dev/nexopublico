@@ -20,10 +20,13 @@ export function BarraFiltros({
   children,
   filtros,
   manter = ["ordenarPor", "ordem", "visao"],
+  vertical = false,
 }: {
   children: ReactNode;
   filtros: DefinicaoFiltro[];
   manter?: string[];
+  /** Campos um abaixo do outro, para a coluna de filtros (3 colunas da grade) ao lado dos resultados. */
+  vertical?: boolean;
 }) {
   const [busca] = useSearchParams();
   const ativos = filtrosAtivos(busca, filtros);
@@ -49,7 +52,7 @@ export function BarraFiltros({
   const limpar = Object.fromEntries(ativos.map((a) => [a.param, null]));
 
   return (
-    <div className="mb-5">
+    <div className={vertical ? "" : "mb-6"}>
       <button
         type="button"
         className="botao mb-3 md:hidden"
@@ -63,7 +66,9 @@ export function BarraFiltros({
         id="barra-filtros"
         method="get"
         onSubmit={enviar}
-        className={`${aberto ? "grid" : "hidden"} cartao grid-cols-1 gap-3 p-4 sm:grid-cols-2 md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6`}
+        className={`${aberto ? "grid" : "hidden"} cartao grid-cols-1 gap-3 p-3 sm:p-6 md:grid ${
+          vertical ? "sm:grid-cols-2 xl:grid-cols-1" : "sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6"
+        }`}
       >
         {manter.flatMap((p) => busca.getAll(p).map((v) => <input key={p + v} type="hidden" name={p} value={v} />))}
         {children}

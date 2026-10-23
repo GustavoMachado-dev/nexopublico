@@ -1,10 +1,11 @@
 import { Suspense } from "react";
-import { Await, Link, Outlet, useLocation, useSearchParams, type ShouldRevalidateFunctionArgs } from "react-router";
+import { Await, Link, Outlet, useLocation, useRouteLoaderData, useSearchParams, type ShouldRevalidateFunctionArgs } from "react-router";
+import type { loader as rootLoader } from "~/root";
 import type { Route } from "./+types/layout";
 import { Avatar } from "~/components/deputado";
-import { IconeAtuacao, IconeExterno, IconeGastos, IconeProposicoes, IconeTrajetoria, IconeVotacoes } from "~/components/icones";
+import { IconeAtuacao, IconeComparar, IconeExterno, IconeGastos, IconeProposicoes, IconeTrajetoria, IconeVotacoes } from "~/components/icones";
 import { FiltroRapido } from "~/components/filtros";
-import { Abas, CartaoMetrica, Esqueleto, Selo, ValorIndicador, baseIndicador } from "~/components/ui";
+import { Abas, BarraPagina, CartaoMetrica, CopiarTexto, Esqueleto, MenuAcoes, Selo, ValorIndicador, baseIndicador } from "~/components/ui";
 import { BotaoSeguir } from "~/components/conta";
 import { LinkRelatorio } from "~/components/relatorio";
 import { estaSeguindo } from "~/lib/conta.server";
@@ -47,14 +48,15 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
   const periodo = `${p.legislatura}ª legislatura`;
   const previa = previaDeputado(p);
   const { pathname } = useLocation();
+  const atualizadoEm = useRouteLoaderData<typeof rootLoader>("root")?.atualizadoEm;
   const [busca] = useSearchParams();
   const sufixo = busca.get("legislatura") ? `?legislatura=${busca.get("legislatura")}` : "";
   const base = `/deputados/${p.id}`;
   const taxaLei = m.proposicoesApresentadas > 0 ? (m.proposicoesTransformadas / m.proposicoesApresentadas) * 100 : null;
 
   const comparar = (camaraValor: string, partidoValor: string | null) => [
-    { rotulo: "Mediana da Câmara", valor: camaraValor },
-    ...(partidoValor != null ? [{ rotulo: `Mediana do ${siglaPartido}`, valor: partidoValor }] : []),
+    { rotulo: "Câmara", valor: camaraValor },
+    ...(partidoValor != null ? [{ rotulo: siglaPartido, valor: partidoValor }] : []),
   ];
 
   return (
@@ -66,117 +68,158 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
         feed={{ caminho: `/feeds/deputados/${p.id}.xml`, titulo: `${p.nome}: votos e proposições` }}
       />
 
-      <div className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-start">
-        <Avatar nome={p.nome} urlFoto={p.urlFoto} tamanho="g" />
-        <div className="min-w-0 flex-1">
-          <Link to="/deputados" className="suave text-sm hover:underline">
-            Deputados
-          </Link>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{p.nome}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-            {mandato && (
-              <span className="font-medium">
-                {mandato.partido ?? "Sem partido"} · {mandato.uf}
-              </span>
-            )}
-            {mandato?.situacao && <Selo tom={mandato.situacao === "Exercício" ? "destaque" : "neutro"}>{mandato.situacao}</Selo>}
-            {mandato?.condicao && <Selo>{mandato.condicao}</Selo>}
-            {p.falecimento && <Selo>Falecido em {data(p.falecimento)}</Selo>}
-          </div>
-          <p className="suave mt-1 text-sm">
-            {p.nomeCivil && <>Nome civil: {p.nomeCivil}. </>}
-            {p.naturalidade?.municipio && (
-              <>
-                Natural de {p.naturalidade.municipio}
-                {p.naturalidade.uf && `-${p.naturalidade.uf}`}.{" "}
-              </>
-            )}
-            {p.legislaturaInicial && p.legislaturaInicial < p.legislatura && <>Na Câmara desde a {p.legislaturaInicial}ª legislatura.</>}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            {p.email && (
-              <a href={`mailto:${p.email}`} className="link">
-                {p.email}
+      <BarraPagina
+        trilha={[{ href: "/deputados", texto: "Deputados" }, { texto: p.nome }]}
+        acoes={
+          <>
+            <BotaoSeguir tipo="DEPUTADO" alvo={p.id} seguindo={seguindo} principal descricao={`Receber por e-mail os votos e as proposições de ${p.nome}.`} />
+            <Link to={`/deputados/comparar?ids=${p.id}`} className="botao">
+              <IconeComparar /> Comparar
+            </Link>
+            <LinkRelatorio recortes={[`deputado:${p.id}`, `gastos-deputado:${p.id}`]} />
+            <MenuAcoes>
+              <LinkFeed caminho={`/feeds/deputados/${p.id}.xml`} descricao={`Os votos e as proposições mais recentes de ${p.nome}.`} className="item-menu" />
+              <CopiarTexto texto="Copiar link do perfil" className="item-menu" />
+              <a href={`https://www.camara.leg.br/deputados/${p.id}`} target="_blank" rel="noreferrer" className="item-menu">
+                <IconeExterno /> Página na Câmara
               </a>
-            )}
-            {p.website && <LinkExterno href={p.website}>Site</LinkExterno>}
-            {p.redesSociais.map((r) => (
-              <LinkExterno key={r} href={r}>
-                {nomeRede(r)}
-              </LinkExterno>
-            ))}
-            <LinkExterno href={`https://www.camara.leg.br/deputados/${p.id}`}>Página na Câmara</LinkExterno>
+            </MenuAcoes>
+          </>
+        }
+      />
+
+      {/* Grade 3:6:9: identificação 9 + mandato 3; métricas 6 + 3 + 3 e 3 + 3 + 6, espelhadas. */}
+      <div className="grade-12 mb-6">
+        <div className="cartao s9 flex flex-col gap-6 p-3 sm:flex-row sm:items-center sm:p-6">
+          <Avatar nome={p.nome} urlFoto={p.urlFoto} tamanho="g" />
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{p.nome}</h1>
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              {mandato && (
+                <span className="font-medium">
+                  {mandato.partido ?? "Sem partido"} · {mandato.uf}
+                </span>
+              )}
+              {mandato?.situacao && <Selo tom={mandato.situacao === "Exercício" ? "destaque" : "neutro"}>{mandato.situacao}</Selo>}
+              {mandato?.condicao && <Selo>{mandato.condicao}</Selo>}
+              {p.falecimento && <Selo>Falecido em {data(p.falecimento)}</Selo>}
+            </div>
+            <p className="suave text-sm">
+              {p.nomeCivil && <>Nome civil: {p.nomeCivil}. </>}
+              {p.naturalidade?.municipio && (
+                <>
+                  Natural de {p.naturalidade.municipio}
+                  {p.naturalidade.uf && `-${p.naturalidade.uf}`}.
+                </>
+              )}
+            </p>
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+              {p.email && (
+                <a href={`mailto:${p.email}`} className="link">
+                  {p.email}
+                </a>
+              )}
+              {p.website && <LinkExterno href={p.website}>Site</LinkExterno>}
+              {p.redesSociais.map((r) => (
+                <LinkExterno key={r} href={r}>
+                  {nomeRede(r)}
+                </LinkExterno>
+              ))}
+            </div>
           </div>
         </div>
-        <div className="flex flex-wrap items-end gap-2 sm:flex-col">
-          <Link to={`/deputados/comparar?ids=${p.id}`} className="botao-primario">
-            Comparar com outro deputado
-          </Link>
-          <LinkRelatorio recortes={[`deputado:${p.id}`, `gastos-deputado:${p.id}`]} />
-          <BotaoSeguir tipo="DEPUTADO" alvo={p.id} seguindo={seguindo} descricao={`Receber por e-mail os votos e as proposições de ${p.nome}.`} />
-          <LinkFeed caminho={`/feeds/deputados/${p.id}.xml`} descricao={`Os votos e as proposições mais recentes de ${p.nome}.`} />
-          {legislaturas.length > 1 && (
+
+        <div className="cartao s3 flex flex-col gap-3 p-3 sm:p-6">
+          <span className="rotulo text-[11px]">Legislatura</span>
+          {legislaturas.length > 1 ? (
             <FiltroRapido
               nome="legislatura"
               rotulo="Legislatura"
+              rotuloVisivel={false}
               action={pathname}
               valor={String(p.legislatura)}
-              opcoes={legislaturas.map((l) => ({ valor: String(l), texto: `${l}ª` }))}
+              opcoes={legislaturas.map((l) => ({ valor: String(l), texto: `${l}ª legislatura` }))}
             />
+          ) : (
+            <span className="text-sm font-medium">{p.legislatura}ª legislatura</span>
           )}
+          <dl className="flex flex-col gap-1 border-t border-slate-100 pt-3 text-sm dark:border-slate-800">
+            <div className="flex flex-wrap justify-between gap-x-3">
+              <dt className="suave">Na Câmara desde</dt>
+              <dd className="font-medium tabular-nums">{p.legislaturaInicial ?? p.legislatura}ª legislatura</dd>
+            </div>
+            {atualizadoEm && (
+              <div className="flex flex-wrap justify-between gap-x-3">
+                <dt className="suave">Dados até</dt>
+                <dd className="font-medium tabular-nums">{data(atualizadoEm)}</dd>
+              </div>
+            )}
+          </dl>
         </div>
-      </div>
 
-      <section aria-label="Métricas" className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <CartaoMetrica
-          rotulo="Gasto da cota"
-          valor={moedaCompacta(m.gasto)}
-          detalhe={`${numero(m.lancamentos)} lançamentos na legislatura`}
-          comparacoes={comparar(moedaCompacta(camara.gasto), partido ? moedaCompacta(partido.gasto) : null)}
-          metrica="gasto"
-          periodo={periodo}
-        />
-        <CartaoMetrica
-          rotulo="Presença em votações"
-          valor={<ValorIndicador indicador={m.presencaVotacoes} />}
-          detalhe={baseIndicador(m.presencaVotacoes)}
-          comparacoes={comparar(percentual(camara.presencaVotacoes), partido ? percentual(partido.presencaVotacoes) : null)}
-          metrica="presencaVotacoes"
-          periodo={periodo}
-        />
-        <CartaoMetrica
-          rotulo="Fidelidade partidária"
-          valor={<ValorIndicador indicador={m.fidelidadePartidaria} />}
-          detalhe={baseIndicador(m.fidelidadePartidaria)}
-          comparacoes={comparar(percentual(camara.fidelidadePartidaria), partido ? percentual(partido.fidelidadePartidaria) : null)}
-          metrica="fidelidadePartidaria"
-          periodo={periodo}
-        />
-        <CartaoMetrica
-          rotulo="Alinhamento com o governo"
-          valor={<ValorIndicador indicador={m.alinhamentoGoverno} />}
-          detalhe={baseIndicador(m.alinhamentoGoverno)}
-          comparacoes={comparar(percentual(camara.alinhamentoGoverno), partido ? percentual(partido.alinhamentoGoverno) : null)}
-          metrica="alinhamentoGoverno"
-          periodo={periodo}
-        />
-        <CartaoMetrica
-          rotulo="Presença em reuniões"
-          valor={<ValorIndicador indicador={m.presencaReunioes} />}
-          detalhe={baseIndicador(m.presencaReunioes)}
-          comparacoes={comparar(percentual(camara.presencaReunioes), partido ? percentual(partido.presencaReunioes) : null)}
-          metrica="presencaReunioes"
-          periodo={periodo}
-        />
-        <CartaoMetrica
-          rotulo="Proposições apresentadas"
-          valor={numero(m.proposicoesApresentadas)}
-          detalhe={`${numero(m.proposicoesTransformadas)} viraram lei${taxaLei != null ? ` (${percentual(taxaLei)})` : ""}`}
-          comparacoes={comparar(numero(camara.proposicoesApresentadas), partido ? numero(partido.proposicoesApresentadas) : null)}
-          metrica="proposicoesApresentadas"
-          periodo={periodo}
-        />
-      </section>
+        <section aria-label="Métricas" className="contents">
+          <CartaoMetrica
+            className="col-span-12 xl:col-span-6"
+            rotulo="Gasto da cota"
+            valor={moedaCompacta(m.gasto)}
+            detalhe={`${numero(m.lancamentos)} lançamentos na legislatura`}
+            comparacoes={comparar(moedaCompacta(camara.gasto), partido ? moedaCompacta(partido.gasto) : null)}
+            tituloComparacoes="Medianas"
+            metrica="gasto"
+            periodo={periodo}
+          />
+          <CartaoMetrica
+            className="col-span-6 xl:col-span-3"
+            rotulo="Presença em votações"
+            valor={<ValorIndicador indicador={m.presencaVotacoes} />}
+            detalhe={baseIndicador(m.presencaVotacoes)}
+            comparacoes={comparar(percentual(camara.presencaVotacoes), partido ? percentual(partido.presencaVotacoes) : null)}
+            tituloComparacoes="Medianas"
+            metrica="presencaVotacoes"
+            periodo={periodo}
+          />
+          <CartaoMetrica
+            className="col-span-6 xl:col-span-3"
+            rotulo="Fidelidade partidária"
+            valor={<ValorIndicador indicador={m.fidelidadePartidaria} />}
+            detalhe={baseIndicador(m.fidelidadePartidaria)}
+            comparacoes={comparar(percentual(camara.fidelidadePartidaria), partido ? percentual(partido.fidelidadePartidaria) : null)}
+            tituloComparacoes="Medianas"
+            metrica="fidelidadePartidaria"
+            periodo={periodo}
+          />
+          <CartaoMetrica
+            className="col-span-6 xl:col-span-3"
+            rotulo="Alinhamento com o governo"
+            valor={<ValorIndicador indicador={m.alinhamentoGoverno} />}
+            detalhe={baseIndicador(m.alinhamentoGoverno)}
+            comparacoes={comparar(percentual(camara.alinhamentoGoverno), partido ? percentual(partido.alinhamentoGoverno) : null)}
+            tituloComparacoes="Medianas"
+            metrica="alinhamentoGoverno"
+            periodo={periodo}
+          />
+          <CartaoMetrica
+            className="col-span-6 xl:col-span-3"
+            rotulo="Presença em reuniões"
+            valor={<ValorIndicador indicador={m.presencaReunioes} />}
+            detalhe={baseIndicador(m.presencaReunioes)}
+            comparacoes={comparar(percentual(camara.presencaReunioes), partido ? percentual(partido.presencaReunioes) : null)}
+            tituloComparacoes="Medianas"
+            metrica="presencaReunioes"
+            periodo={periodo}
+          />
+          <CartaoMetrica
+            className="col-span-12 xl:col-span-6"
+            rotulo="Proposições apresentadas"
+            valor={numero(m.proposicoesApresentadas)}
+            detalhe={`${numero(m.proposicoesTransformadas)} viraram lei${taxaLei != null ? ` (${percentual(taxaLei)})` : ""}`}
+            comparacoes={comparar(numero(camara.proposicoesApresentadas), partido ? numero(partido.proposicoesApresentadas) : null)}
+            tituloComparacoes="Medianas"
+            metrica="proposicoesApresentadas"
+            periodo={periodo}
+          />
+        </section>
+      </div>
 
       <Abas
         abas={[
@@ -187,11 +230,11 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
           { href: `${base}/trajetoria${sufixo}`, titulo: "Trajetória", icone: IconeTrajetoria, ativa: pathname.endsWith("/trajetoria") },
         ]}
       />
-      <div className="pt-5">
+      <div className="pt-6">
         <Outlet />
       </div>
 
-      <section className="cartao mt-8 p-5" aria-labelledby="semelhantes">
+      <section className="cartao mt-6 p-3 sm:p-6" aria-labelledby="semelhantes">
         <h2 id="semelhantes" className="font-semibold">
           Deputados que mais votam parecido
         </h2>

@@ -53,6 +53,9 @@
     background: linear-gradient(180deg, var(--color-destaque-50) 0%, #f8fbfe 45%, #ffffff 100%) fixed;
     /* Contorno dos rótulos sobre os gráficos (cor do fundo do gráfico). */
     --halo: var(--color-slate-50);
+    /* Barra da página (trilha e ações) e barra lateral: quase opacas, para o conteúdo não aparecer por baixo. */
+    --barra-fundo: rgb(248 251 254 / 0.94);
+    --barra-borda: var(--color-slate-200);
   }
 
   html.dark {
@@ -60,6 +63,8 @@
     background: linear-gradient(180deg, #0a1826 0%, #0f1b2d 45%, var(--color-slate-950) 100%) fixed;
     color-scheme: dark;
     --halo: var(--color-slate-950);
+    --barra-fundo: rgb(10 20 34 / 0.94);
+    --barra-borda: var(--color-slate-800);
     --color-voto-sim: #3987e5;
     --color-voto-nao: #d95926;
     --color-voto-abstencao: #9085e9;
@@ -106,6 +111,45 @@
   }
 }
 
+/*
+ * Grade da página: 12 colunas, blocos de 3, 6, 9 ou 12 colunas. Espaçamento em três medidas, 12, 24 e 36 px
+ * (3, 6 e 9 na escala do Tailwind): 12 dentro dos componentes, 24 entre blocos e dentro dos cartões, 36 nas margens
+ * do conteúdo. Abaixo de xl, os blocos de 3 ocupam 6 e os de 6 e 9 ocupam a linha.
+ */
+@utility grade-12 {
+  @apply grid grid-cols-12 gap-6;
+}
+@utility s3 {
+  @apply col-span-12 sm:col-span-6 xl:col-span-3;
+}
+@utility s6 {
+  @apply col-span-12 xl:col-span-6;
+}
+@utility s9 {
+  @apply col-span-12 xl:col-span-9;
+}
+@utility s12 {
+  @apply col-span-12;
+}
+
+/*
+ * Barra da página: trilha e ações, presa ao topo. O fundo e a linha de baixo se estendem por toda a coluna do
+ * conteúdo (sombras de 100vmax recortadas na horizontal; a coluna corta o excesso com overflow-x: clip).
+ */
+@utility barra-pagina {
+  @apply sticky top-14 z-20 -mt-3 mb-6 flex min-h-14 flex-wrap items-center gap-3 py-3 sm:-mt-6 lg:top-0 lg:-mt-9;
+  background: var(--barra-fundo);
+  box-shadow:
+    0 0 0 100vmax var(--barra-fundo),
+    0 1px 0 100vmax var(--barra-borda);
+  clip-path: inset(0 -100vmax -1px);
+}
+
+/* Item de menu (menu de ações ⋯ e listas suspensas). */
+@utility item-menu {
+  @apply flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800;
+}
+
 /* Vidro: translúcido com blur, para flutuar sobre o fundo azul ao branco de html. */
 @utility cartao {
   @apply rounded-xl border border-white/60 bg-white/70 shadow-xs backdrop-blur-md dark:border-slate-700/50 dark:bg-slate-900/60;
@@ -132,7 +176,7 @@
 }
 
 @utility botao-primario {
-  @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-destaque-700 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-destaque-800 dark:bg-destaque-500 dark:text-slate-950 dark:hover:bg-destaque-400;
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-transparent bg-destaque-700 px-3 py-1.5 text-sm font-semibold text-white shadow-xs hover:bg-destaque-800 dark:bg-destaque-500 dark:text-slate-950 dark:hover:bg-destaque-400;
 }
 
 @utility chip {
