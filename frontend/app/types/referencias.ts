@@ -112,6 +112,10 @@ export type Publico = {
   porUf: GrupoPublico[];
   porFaixa: GrupoPublico[];
   porPerfil: GrupoPublico[];
+  /** Contas que usam cada funcionalidade, nos mesmos recortes; contas null abaixo do limiar. */
+  uso?: UsoPublico[];
 };
+
+export type UsoPublico = { acao: "ALERTAS" | "RELATORIOS" | "CHAVES"; contas: number | null; porUf: GrupoPublico[]; porFaixa: GrupoPublico[]; porPerfil: GrupoPublico[] };
 
 export type GrupoPublico = { grupo: string; contas: number };

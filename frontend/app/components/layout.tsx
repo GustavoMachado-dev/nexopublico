@@ -110,10 +110,10 @@ export function Cabecalho({ conta }: { conta: { email: string | null } | null })
           <span className="text-lg">NexoPúblico</span>
         </Link>
 
-        {/* Entre xl e 2xl, sem ícones e com a busca mais estreita: as onze seções cabem a partir de 1280 px. */}
+        {/* Entre xl e 2xl, sem ícones e com a busca mais estreita: as dez seções cabem a partir de 1280 px. Relatórios (a 11ª) só aparece aqui a partir do 2xl; abaixo, fica no menu móvel, no rodapé e nos botões "Relatório com IA" das páginas. */}
         <nav aria-label="Seções" className="ml-4 hidden items-center gap-0.5 xl:flex">
           {SECOES.map((s) => (
-            <NavLink key={s.href} to={s.href} reloadDocument={"recarregar" in s} className={linkClasse}>
+            <NavLink key={s.href} to={s.href} reloadDocument={"recarregar" in s} className={(a) => `${linkClasse(a)}${"recarregar" in s ? " max-2xl:hidden" : ""}`}>
               <s.Icone className="hidden opacity-80 2xl:inline" />
               {s.titulo}
             </NavLink>
@@ -189,6 +189,9 @@ export function Rodape({
         </Link>
         <Link to="/dados" className="hover:underline">
           Base para download
+        </Link>
+        <Link to="/relatorios" reloadDocument className="hover:underline">
+          Relatórios com IA
         </Link>
         <Link to="/termos" className="hover:underline">
           Termos de uso

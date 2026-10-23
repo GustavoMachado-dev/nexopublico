@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { data, fracao, numero } from "~/lib/formato";
 import { tituloPerfil, UFS } from "~/lib/perfil";
-import type { GrupoPublico, OrigensVisitas, PeriodoVisitas, Publico, Visitas } from "~/types/referencias";
+import type { GrupoPublico, OrigensVisitas, PeriodoVisitas, Publico, UsoPublico, Visitas } from "~/types/referencias";
 
 /*
  * Contador de visitas. As unidades são definidas onde aparecem: "visita" é um navegador distinto num dia, e num
@@ -240,10 +240,14 @@ export function QuadroOrigens({ origens: o }: { origens: OrigensVisitas }) {
 const FAIXAS: Record<string, string> = { "18-24": "18 a 24", "25-34": "25 a 34", "35-44": "35 a 44", "45-59": "45 a 59", "60+": "60 ou mais" };
 
 /** Público cadastrado por UF, faixa etária e perfil de uso, com a participação de cada grupo no total. */
-export function QuadroPublico({ publico: p }: { publico: Publico }) {
-  if (p.total == null) return <p className="suave text-sm">Ainda não há contas suficientes para publicar estes totais.</p>;
-  const total = p.total;
-  const tabela = (titulo: string, grupos: GrupoPublico[], nome: (g: string) => string) => (
+const USOS: Record<UsoPublico["acao"], string> = {
+  ALERTAS: "recebem alertas por e-mail",
+  RELATORIOS: "têm relatórios com IA salvos",
+  CHAVES: "têm chave de API ativa",
+};
+
+function tabelaPublico(titulo: string, grupos: GrupoPublico[], total: number, nome: (g: string) => string) {
+  return (
     <table className="w-full text-sm">
       <caption className="mb-2 text-left font-semibold">{titulo}</caption>
       <tbody>
@@ -257,17 +261,48 @@ export function QuadroPublico({ publico: p }: { publico: Publico }) {
       </tbody>
     </table>
   );
+}
+
+function TabelasPublico({ grupos, total }: { grupos: Pick<Publico, "porUf" | "porFaixa" | "porPerfil">; total: number }) {
+  return (
+    <div className="grid gap-6 lg:grid-cols-3">
+      {tabelaPublico("Por UF de residência", grupos.porUf, total, (g) => UFS.find((u) => u.sigla === g)?.nome ?? g)}
+      {tabelaPublico("Por faixa etária", grupos.porFaixa, total, (g) => FAIXAS[g] ?? g)}
+      {tabelaPublico("Por perfil de uso", grupos.porPerfil, total, tituloPerfil)}
+    </div>
+  );
+}
+
+export function QuadroPublico({ publico: p }: { publico: Publico }) {
+  if (p.total == null) return <p className="suave text-sm">Ainda não há contas suficientes para publicar estes totais.</p>;
+  const total = p.total;
+  const usos = (p.uso ?? []).filter((u) => u.contas != null);
   return (
     <div className="space-y-4">
       <p className="text-sm">
         <span className="font-semibold tabular-nums">{numero(total)}</span> contas com perfil completo.
       </p>
-      <div className="grid gap-6 lg:grid-cols-3">
-        {tabela("Por UF de residência", p.porUf, (g) => UFS.find((u) => u.sigla === g)?.nome ?? g)}
-        {tabela("Por faixa etária", p.porFaixa, (g) => FAIXAS[g] ?? g)}
-        {tabela("Por perfil de uso", p.porPerfil, tituloPerfil)}
-      </div>
-      <p className="suave text-xs">Perfil declarado no cadastro. Grupos com menos de 5 contas são somados em “Outros”.</p>
+      <TabelasPublico grupos={p} total={total} />
+      {usos.length > 0 && (
+        <div className="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+          <h3 className="font-semibold">Uso das funcionalidades da conta</h3>
+          {usos.map((u) => (
+            <details key={u.acao} className="text-sm">
+              <summary className="cursor-pointer">
+                <span className="font-semibold tabular-nums">{numero(u.contas!)}</span> contas ({fracao(u.contas! / total)}) {USOS[u.acao]}
+              </summary>
+              <div className="mt-3">
+                <TabelasPublico grupos={u} total={u.contas!} />
+              </div>
+            </details>
+          ))}
+        </div>
+      )}
+      <p className="suave text-xs">
+        Perfil declarado no cadastro. Uso das funcionalidades na data da consulta, entre as contas com perfil completo; percentuais das
+        tabelas de uso sobre as contas que usam a funcionalidade. Grupos com menos de 5 contas são somados em “Outros”, e uma
+        funcionalidade usada por menos de 5 contas não aparece.
+      </p>
     </div>
   );
 }

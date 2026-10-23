@@ -67,6 +67,7 @@ export default [
     route("perfil", "routes/conta/perfil.tsx"),
     route("seguindo", "routes/conta/seguindo.tsx"),
     route("relatorios", "routes/conta/relatorios.tsx"),
+    route("chaves", "routes/conta/chaves.tsx"),
     route("relatorios/:id", "routes/conta/relatorio.tsx"),
     route("dados", "routes/conta/dados.tsx"),
   ]),
