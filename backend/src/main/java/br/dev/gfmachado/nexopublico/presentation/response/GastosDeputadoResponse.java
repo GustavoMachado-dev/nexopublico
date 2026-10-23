@@ -12,8 +12,12 @@ public record GastosDeputadoResponse(
         Periodo                           periodo,
         Resumo                            resumo,
         List<Categoria>                   porCategoria,
+        List<ValorMes>                    porMes,
         PaginaResponse<Lancamento>        lancamentos
 ) {
+
+    /** Gasto de um mês do ano (sempre os 12 meses, sem o filtro de mês). */
+    public record ValorMes(int mes, BigDecimal total) {}
 
     /** @param id Id do deputado na Câmara. */
     public record Deputado(int id, String nome) {}

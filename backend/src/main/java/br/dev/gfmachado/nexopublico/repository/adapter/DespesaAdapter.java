@@ -109,6 +109,21 @@ public class DespesaAdapter implements DespesaPorta {
     }
 
     @Override
+    public List<Long> totaisPorMes(int deputadoId, int ano) {
+        long[] meses = new long[12];
+        jdbc.sql("""
+                        SELECT g.mes, sum(g.total_liquido) FROM leitura.gasto_mensal g
+                         WHERE g.deputado_id = :deputado AND g.ano = :ano
+                         GROUP BY g.mes
+                        """)
+                .param("deputado", deputadoId).param("ano", ano)
+                .query(rs -> {
+                    meses[rs.getInt(1) - 1] = rs.getLong(2);
+                });
+        return Arrays.stream(meses).boxed().toList();
+    }
+
+    @Override
     public Map<Integer, long[]> valoresPorCategoria(int ano) {
         Map<Integer, long[]> buffers = new HashMap<>();
         Map<Integer, Integer> tamanhos = new HashMap<>();
