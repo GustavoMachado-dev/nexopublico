@@ -68,6 +68,12 @@ public class DeputadosController implements DeputadosApi {
     }
 
     @Override
+    public DeputadosResponse.Distribuicao distribuicao(Integer legislatura) {
+        int leg = legislatura != null ? legislatura : referencias.legislaturaAtual();
+        return DeputadosMapper.distribuicao(service.distribuicao(leg));
+    }
+
+    @Override
     public List<DeputadosResponse.Mandato> trajetoria(int id) {
         return service.trajetoria(id).stream().map(DeputadosMapper::mandato).toList();
     }

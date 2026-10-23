@@ -4,6 +4,7 @@ import br.dev.gfmachado.nexopublico.application.dto.GastosDeputadoFiltroDTO;
 import br.dev.gfmachado.nexopublico.application.dto.GastosDeputadoResultadoDTO;
 import br.dev.gfmachado.nexopublico.application.dto.consulta.ComparacaoDeputadosDTO;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.deputados.BuscarAtuacaoDeputadoUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.deputados.BuscarDistribuicaoUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.deputados.BuscarGastosDeputadoUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.deputados.BuscarPerfilDeputadoUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.deputados.BuscarSemelhantesUsecase;
@@ -16,6 +17,7 @@ import br.dev.gfmachado.nexopublico.core.exception.RecursoNaoEncontradoException
 import br.dev.gfmachado.nexopublico.core.model.Pagina;
 import br.dev.gfmachado.nexopublico.core.model.consulta.AnalisesConsulta;
 import br.dev.gfmachado.nexopublico.core.model.consulta.DeputadosConsulta;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,13 +34,15 @@ public class DeputadosService {
     private final ListarProposicoesDeputadoUsecase proposicoes;
     private final BuscarAtuacaoDeputadoUsecase atuacao;
     private final BuscarTrajetoriaDeputadoUsecase trajetoria;
+    private final BuscarDistribuicaoUsecase distribuicao;
     private final BuscarSemelhantesUsecase semelhantes;
     private final CompararDeputadosUsecase comparar;
 
     public DeputadosService(ListarDeputadosUsecase listar, BuscarPerfilDeputadoUsecase perfil,
                             BuscarGastosDeputadoUsecase gastos, ListarVotosDeputadoUsecase votos,
                             ListarProposicoesDeputadoUsecase proposicoes, BuscarAtuacaoDeputadoUsecase atuacao,
-                            BuscarTrajetoriaDeputadoUsecase trajetoria, BuscarSemelhantesUsecase semelhantes,
+                            BuscarTrajetoriaDeputadoUsecase trajetoria, BuscarDistribuicaoUsecase distribuicao,
+                            BuscarSemelhantesUsecase semelhantes,
                             CompararDeputadosUsecase comparar) {
         this.listar = listar;
         this.perfil = perfil;
@@ -47,6 +51,7 @@ public class DeputadosService {
         this.proposicoes = proposicoes;
         this.atuacao = atuacao;
         this.trajetoria = trajetoria;
+        this.distribuicao = distribuicao;
         this.semelhantes = semelhantes;
         this.comparar = comparar;
     }
@@ -73,6 +78,12 @@ public class DeputadosService {
 
     public DeputadosConsulta.Atuacao atuacao(int id, int legislatura) {
         return atuacao.executar(new BuscarAtuacaoDeputadoUsecase.Pedido(id, legislatura));
+    }
+
+    /** Muda só nas cargas (SincronizacaoService limpa os caches ao final de cada uma). */
+    @Cacheable(value = "distribuicao-deputados", sync = true)
+    public DeputadosConsulta.Distribuicao distribuicao(int legislatura) {
+        return distribuicao.executar(legislatura);
     }
 
     public List<DeputadosConsulta.Mandato> trajetoria(int id) {

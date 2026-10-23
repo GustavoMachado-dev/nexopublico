@@ -46,7 +46,14 @@ public final class DeputadosMapper {
 
     public static DeputadosResponse.Listagem listagem(DeputadosConsulta.Listagem l) {
         return new DeputadosResponse.Listagem(l.id(), l.nome(), l.partido(), l.uf(), l.situacao(), urlFoto(l.id()),
-                metricas(l.metricas()));
+                metricas(l.metricas()), l.gastoMensal() == null ? null : new DeputadosResponse.GastoMensal(
+                        l.gastoMensal().ano(), l.gastoMensal().centavos().stream().map(Conversoes::reais).toList()));
+    }
+
+    public static DeputadosResponse.Distribuicao distribuicao(DeputadosConsulta.Distribuicao d) {
+        return new DeputadosResponse.Distribuicao(d.legislatura(), d.gasto().stream().map(Conversoes::reais).toList(),
+                d.presencaVotacoes(), d.fidelidade(), d.alinhamentoGoverno(), d.presencaReunioes(),
+                d.proposicoesApresentadas());
     }
 
     static DeputadosResponse.Medianas medianas(DeputadosConsulta.Medianas m) {

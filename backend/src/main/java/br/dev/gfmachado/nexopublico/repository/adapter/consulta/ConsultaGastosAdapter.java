@@ -60,8 +60,7 @@ public class ConsultaGastosAdapter implements ConsultaGastosPorta {
                 .params(p).query((rs, i) -> new GastoCategoria(rs.getInt(1), rs.getString(2), rs.getLong(3),
                         rs.getInt(4))).list();
 
-        Map<String, Object> pr = new HashMap<>(p);
-        pr.put("limite", limiteRanking);
+        // Todos os deputados (distribuição na página); o ranking são os primeiros.
         List<GastosConsulta.GastoDeputado> deputados = jdbc.sql("""
                         SELECT d.id_camara, d.nome_parlamentar,
                                (array_agg(pt.sigla ORDER BY g.mes DESC) FILTER (WHERE pt.sigla IS NOT NULL))[1],
@@ -72,9 +71,9 @@ public class ConsultaGastosAdapter implements ConsultaGastosPorta {
                           LEFT JOIN core.partido pt ON pt.id = g.partido_id
                         """ + FILTRO_MENSAL + """
                          GROUP BY d.id_camara, d.nome_parlamentar
-                         ORDER BY total DESC LIMIT :limite
+                         ORDER BY total DESC, d.nome_parlamentar
                         """)
-                .params(pr).query((rs, i) -> new GastosConsulta.GastoDeputado(rs.getInt(1), rs.getString(2),
+                .params(p).query((rs, i) -> new GastosConsulta.GastoDeputado(rs.getInt(1), rs.getString(2),
                         rs.getString(3), rs.getString(4), rs.getLong(5), rs.getInt(6))).list();
 
         List<GastosConsulta.GastoPartido> partidos = jdbc.sql("""
@@ -84,7 +83,14 @@ public class ConsultaGastosAdapter implements ConsultaGastosPorta {
                 .params(p).query((rs, i) -> new GastosConsulta.GastoPartido(rs.getString(1), rs.getLong(2),
                         rs.getInt(3))).list();
 
-        return new GastosConsulta.Panorama(totais[0], totais[1], (int) totais[2], serie, categorias, deputados, partidos);
+        List<GastosConsulta.GastoUf> ufs = jdbc.sql("""
+                        SELECT g.uf, sum(g.total_liquido) AS total, count(DISTINCT g.deputado_id)
+                          FROM leitura.gasto_mensal g
+                        """ + FILTRO_MENSAL + " AND g.uf IS NOT NULL GROUP BY g.uf ORDER BY g.uf")
+                .params(p).query((rs, i) -> new GastosConsulta.GastoUf(rs.getString(1), rs.getLong(2), rs.getInt(3))).list();
+
+        return new GastosConsulta.Panorama(totais[0], totais[1], (int) totais[2], serie, categorias,
+                deputados.subList(0, Math.min(limiteRanking, deputados.size())), partidos, deputados, ufs);
     }
 
     @Override

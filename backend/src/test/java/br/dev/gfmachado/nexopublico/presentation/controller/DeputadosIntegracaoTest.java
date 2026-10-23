@@ -45,6 +45,23 @@ class DeputadosIntegracaoTest extends IntegracaoTest {
     }
 
     @Test
+    void gastoMensalDoAnoMaisRecenteNaListagem() throws Exception {
+        mvc.perform(get("/api/deputados").param("ordenarPor", "gasto"))
+                .andExpect(jsonPath("$.itens[0].gastoMensal.ano").value(ANO))
+                .andExpect(jsonPath("$.itens[0].gastoMensal.valores", hasSize(12)));
+    }
+
+    @Test
+    void distribuicaoDasMetricasEmOrdemCrescente() throws Exception {
+        mvc.perform(get("/api/deputados/distribuicao"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.gasto", hasSize(5)))
+                .andExpect(jsonPath("$.gasto[4]").value(10300.40))
+                .andExpect(jsonPath("$.presencaVotacoes").isArray());
+        mvc.perform(get("/api/deputados/distribuicao").param("legislatura", "0")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void ordenacaoPorMetricaEMetricasCalculadas() throws Exception {
         mvc.perform(get("/api/deputados").param("ordenarPor", "gasto"))
                 .andExpect(jsonPath("$.itens[0].id").value(10001))

@@ -25,8 +25,20 @@ public final class DeputadosResponse {
     public record Medianas(BigDecimal gasto, Double presencaVotacoes, Double fidelidadePartidaria,
                            Double alinhamentoGoverno, Double presencaReunioes, Double proposicoesApresentadas) {}
 
+    /** @param gastoMensal Gasto mês a mês do ano mais recente com dados na legislatura; null sem gastos. */
     public record Listagem(int id, String nome, String partido, String uf, String situacao, String urlFoto,
-                           Metricas metricas) {}
+                           Metricas metricas, GastoMensal gastoMensal) {}
+
+    /** @param valores 12 valores em reais, de janeiro a dezembro. */
+    public record GastoMensal(int ano, List<BigDecimal> valores) {}
+
+    /**
+     * Valores de cada métrica entre os deputados da legislatura, em ordem crescente (a base das medianas da Câmara):
+     * gasto em reais; percentuais de 0 a 100.
+     */
+    public record Distribuicao(int legislatura, List<BigDecimal> gasto, List<Double> presencaVotacoes,
+                               List<Double> fidelidadePartidaria, List<Double> alinhamentoGoverno,
+                               List<Double> presencaReunioes, List<Double> proposicoesApresentadas) {}
 
     public record Mandato(int legislatura, String partido, String uf, String situacao, String condicao,
                           LocalDate inicio, LocalDate fim) {}

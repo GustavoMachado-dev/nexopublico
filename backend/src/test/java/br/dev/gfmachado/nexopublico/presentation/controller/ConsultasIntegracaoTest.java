@@ -29,7 +29,12 @@ class ConsultasIntegracaoTest extends IntegracaoTest {
                 .andExpect(jsonPath("$.deputados").value(5))
                 .andExpect(jsonPath("$.porCategoria", hasSize(2)))
                 .andExpect(jsonPath("$.maioresDeputados[0].deputado.id").value(10001))
-                .andExpect(jsonPath("$.porPartido[*].partido").value(hasItem("PAB")));
+                .andExpect(jsonPath("$.porPartido[*].partido").value(hasItem("PAB")))
+                // Todos os deputados com gasto (o ranking são os primeiros) e o total por UF.
+                .andExpect(jsonPath("$.porDeputado", hasSize(5)))
+                .andExpect(jsonPath("$.porDeputado[0].deputado.id").value(10001))
+                .andExpect(jsonPath("$.porUf[*].uf").value(hasItem("SP")))
+                .andExpect(jsonPath("$.porUf[?(@.uf == 'SP')].mediaPorDeputado").exists());
     }
 
     @Test

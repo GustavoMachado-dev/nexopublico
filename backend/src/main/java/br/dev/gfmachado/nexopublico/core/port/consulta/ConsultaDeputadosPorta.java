@@ -17,6 +17,9 @@ public interface ConsultaDeputadosPorta {
     /** Medianas da Câmara (partido null) ou de um partido (sigla atual) na legislatura. */
     DeputadosConsulta.Medianas medianas(int legislatura, String partido);
 
+    /** Valores de cada métrica entre os deputados da legislatura (a base das medianas da Câmara). */
+    DeputadosConsulta.Distribuicao distribuicao(int legislatura);
+
     Pagina<DeputadosConsulta.Voto> votos(DeputadosConsulta.FiltroVotos filtro);
 
     Pagina<DeputadosConsulta.Autoria> autorias(DeputadosConsulta.FiltroAutorias filtro);

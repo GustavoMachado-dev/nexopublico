@@ -103,9 +103,68 @@ public class ConsultaDeputadosAdapter implements ConsultaDeputadosPorta {
                         """ + COLUNAS_METRICAS + deOnde + " ORDER BY " + ordem + " LIMIT :limite OFFSET :deslocamento")
                 .params(p)
                 .query((rs, i) -> new DeputadosConsulta.Listagem(rs.getInt(1), rs.getString(2), rs.getString(3),
-                        rs.getString(4), rs.getString(5), metricas(rs)))
+                        rs.getString(4), rs.getString(5), metricas(rs), null))
                 .list();
-        return new Pagina<>(itens, f.pagina(), f.tamanho(), total);
+        return new Pagina<>(comGastoMensal(itens, f.legislatura()), f.pagina(), f.tamanho(), total);
+    }
+
+    /**
+     * Gasto mês a mês do ano mais recente com dados na legislatura, só para os deputados da página (os cartões da
+     * lista mostram a série num minigráfico).
+     */
+    private List<DeputadosConsulta.Listagem> comGastoMensal(List<DeputadosConsulta.Listagem> itens, int legislatura) {
+        if (itens.isEmpty()) return itens;
+        Integer ano = jdbc.sql("""
+                        SELECT max(g.ano) FROM leitura.gasto_mensal g, core.legislatura l
+                         WHERE l.id = :leg AND g.ano BETWEEN extract(year FROM l.data_inicio) AND extract(year FROM l.data_fim)
+                        """).param("leg", legislatura).query(Integer.class).optional().orElse(null);
+        if (ano == null) return itens;
+        Map<Integer, long[]> porDeputado = new HashMap<>();
+        jdbc.sql("""
+                        SELECT d.id_camara, g.mes, sum(g.total_liquido)
+                          FROM leitura.gasto_mensal g JOIN core.deputado d ON d.id = g.deputado_id
+                         WHERE g.ano = :ano AND d.id_camara IN (:ids)
+                         GROUP BY d.id_camara, g.mes
+                        """)
+                .param("ano", ano).param("ids", itens.stream().map(DeputadosConsulta.Listagem::id).toList())
+                .query(rs -> {
+                    porDeputado.computeIfAbsent(rs.getInt(1), k -> new long[12])[rs.getInt(2) - 1] = rs.getLong(3);
+                });
+        return itens.stream().map(l -> {
+            long[] meses = porDeputado.get(l.id());
+            return meses == null ? l : l.comGastoMensal(new DeputadosConsulta.GastoMensal(ano,
+                    Arrays.stream(meses).boxed().toList()));
+        }).toList();
+    }
+
+    @Override
+    public DeputadosConsulta.Distribuicao distribuicao(int legislatura) {
+        // Mesma base e mesmos filtros das medianas da Câmara (medianas): cada lista vem em ordem crescente.
+        return jdbc.sql("WITH " + CTE_ATUAL + ", " + CTE_METRICAS + """
+                        , base AS (SELECT met.* FROM atual a JOIN met ON met.deputado_id = a.deputado_id)
+                        SELECT array_agg(gasto ORDER BY gasto) FILTER (WHERE lanc > 0),
+                               array_agg(round(100.0 * vreg / vex, 1) ORDER BY 100.0 * vreg / vex) FILTER (WHERE vex > 0),
+                               array_agg(round(100.0 * fi / op, 1) ORDER BY 100.0 * fi / op) FILTER (WHERE op > 0),
+                               array_agg(round(100.0 * al / og, 1) ORDER BY 100.0 * al / og) FILTER (WHERE og > 0),
+                               array_agg(round(100.0 * preu / reu, 1) ORDER BY 100.0 * preu / reu) FILTER (WHERE reu > 0),
+                               array_agg(pa::numeric ORDER BY pa)
+                          FROM base
+                        """)
+                .param("leg", legislatura)
+                .query((rs, i) -> new DeputadosConsulta.Distribuicao(legislatura, longs(rs.getArray(1)),
+                        doubles(rs.getArray(2)), doubles(rs.getArray(3)), doubles(rs.getArray(4)),
+                        doubles(rs.getArray(5)), doubles(rs.getArray(6))))
+                .single();
+    }
+
+    private static List<Long> longs(Array a) throws SQLException {
+        if (a == null) return List.of();
+        return Arrays.stream((Object[]) a.getArray()).map(o -> ((Number) o).longValue()).toList();
+    }
+
+    private static List<Double> doubles(Array a) throws SQLException {
+        if (a == null) return List.of();
+        return Arrays.stream((Object[]) a.getArray()).map(o -> ((Number) o).doubleValue()).toList();
     }
 
     @Override
