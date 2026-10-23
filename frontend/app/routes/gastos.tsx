@@ -97,7 +97,12 @@ export default function Gastos({ loaderData }: Route.ComponentProps) {
               titulo={`Gasto por mês em ${p.ano}`}
               descricao="Pelo mês de competência (o mês da cota a que o lançamento pertence; a nota fiscal pode ser de outro mês). Meses recentes podem estar incompletos."
             >
-              <ColunasMensais serie={p.serieMensal} formatar={moeda} formatarEixo={moedaCompacta} />
+              <ColunasMensais
+                serie={p.serieMensal}
+                formatar={moeda}
+                formatarEixo={moedaCompacta}
+                formatarCurto={(v) => `${(v / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mi`}
+              />
               <Incorporar caminho="/incorporar/gastos" efetivos={{ ano: p.ano }} titulo={`Gastos da cota parlamentar por mês em ${p.ano}`} altura={420} />
             </Secao>
           )}

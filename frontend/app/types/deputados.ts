@@ -127,6 +127,8 @@ export type GastosDeputado = {
   periodo: { ano: number; mes: number | null };
   resumo: { totalLiquido: number; lancamentos: number; medianaCamaraAnual: number | null };
   porCategoria: Categoria[];
+  /** Os 12 meses do ano, mesmo com o filtro de mês. */
+  porMes: { mes: number; total: number }[];
   lancamentos: Pagina<Lancamento>;
 };
 
