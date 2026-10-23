@@ -50,3 +50,6 @@ export type RelatorioSalvo = {
   uso: Record<string, number | null> | null;
   criadoEm: string;
 };
+
+/** Chave de API pessoal, sem o segredo; prefixo: início da chave, para reconhecê-la. */
+export type ChaveApiConta = { id: number; nome: string; prefixo: string; criadaEm: string; ultimoUso: string | null };

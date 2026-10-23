@@ -35,6 +35,15 @@ app/
   SameSite=Lax) e só o servidor do site o envia ao backend (`/interno/conta/*`). Toda action de conta chama
   `exigirMesmaOrigem` (Origin contra `NEXO_SITE_URL`); páginas com sessão saem com `Cache-Control: private, no-store`.
   Os formulários são `<Form method="post">` e funcionam sem JavaScript: a action devolve a próxima etapa ou o erro.
+- **Seguir (alertas):** `BotaoSeguir` (`components/conta.tsx`) posta em `/seguir` e volta à página. Em páginas
+  sem cache no navegador, o loader passa o estado com `estaSeguindo`; nas que usam `comCache`, o botão consulta
+  `/conta/seguimentos` (o estado é pessoal e não pode ir para o cache da aba). `/descadastro` atende o link dos
+  e-mails e o descadastro de um clique dos provedores (sem conferência de origem; o token é a autorização).
+- **Relatórios com IA:** `routes/relatorios.tsx` e `lib/relatorio/` (modelos e preços, prompt de sistema
+  versionado, montagem do contexto, chamada ao provedor). A chave da Anthropic fica só no navegador e a chamada sai
+  dele, com o SDK carregado por import dinâmico. Só `/relatorios` tem `api.anthropic.com` na CSP (Caddyfile): todo
+  link para lá usa `reloadDocument` (`LinkRelatorio`, menu). O texto gerado passa por `TextoRelatorio`, que não
+  renderiza HTML nem imagens. Ao mudar o prompt, mudar `VERSAO_SISTEMA`; ao mudar preços, `REVISAO_PRECOS`.
 - **Termos de uso e Política de privacidade:** `routes/termos.tsx` e `routes/privacidade.tsx`, montados com
   `components/documento-legal.tsx`. Ao mudar o texto, mudar a versão em `lib/termos.ts` e em
   `PoliticaPrivacidade.VERSAO` no backend; fundamentação e procedimento em `nexopublico-backend/docs/conformidade-legal.md`.
