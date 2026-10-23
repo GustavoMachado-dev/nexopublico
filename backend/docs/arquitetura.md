@@ -437,7 +437,7 @@ sequenceDiagram
         P->>DB: carga/votacoes.sql: INSERT ... SELECT com ids resolvidos em conjunto
         U->>P: cargas.concluir(lidas, gravadas)
     end
-    S->>S: despesas do ano; se algo mudou, RecalcularResumosAnoUsecase
+    S->>S: despesas do ano (se algo mudou, RecalcularResumosAnoUsecase)
     S->>S: limpa os caches de leitura
 ```
 
