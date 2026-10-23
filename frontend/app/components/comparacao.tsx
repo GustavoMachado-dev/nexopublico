@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { FAIXAS_CALOR } from "~/lib/cores";
+import { densidade, fracaoAbaixo, quantil } from "~/lib/estatistica";
 import { MESES_COMPLETOS, numero, percentual } from "~/lib/formato";
 
 /*
@@ -83,6 +84,107 @@ export function ComparacaoMetrica({
       </dl>
       {frases.length > 0 && <p className="text-xs leading-relaxed">{frases.join("; ")}.</p>}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- curva de distribuição
+
+/**
+ * Onde um valor fica entre todos: a densidade estimada dos valores (KDE, lib/estatistica.ts; não uma curva normal,
+ * porque as métricas são assimétricas e limitadas), a metade central sombreada (do 1º ao 3º quartil), a mediana e o
+ * valor do deputado, rotulado. Abaixo, a resposta em texto: posição, faixa central e se o valor está dentro dela.
+ *
+ * @param ordenados Valores de todos, em ordem crescente (a base das medianas).
+ */
+export function CurvaDistribuicao({
+  ordenados,
+  valor,
+  formatar,
+  formatarEixo,
+  unidade,
+  comparacaoExtra,
+}: {
+  ordenados: readonly number[];
+  valor: number;
+  formatar: (v: number) => string;
+  formatarEixo: (v: number) => string;
+  /** O que cada valor é, no plural ("deputados"). */
+  unidade: string;
+  /** Frase a mais no fim do texto (ex.: a mediana do partido). */
+  comparacaoExtra?: string;
+}) {
+  if (ordenados.length < 10) return null;
+  const lo = Math.min(0, ordenados[0]);
+  const hi = ordenados[ordenados.length - 1];
+  const pontos = densidade(ordenados, lo, hi, 120);
+  const ymax = Math.max(...pontos.map((p) => p.y));
+  const X = (v: number) => ((v - lo) / (hi - lo)) * 100;
+  const Y = (y: number) => 40 - (y / ymax) * 38;
+  const caminho = (de: number, ate: number) => {
+    const trecho = pontos.filter((p) => p.x >= de && p.x <= ate);
+    if (trecho.length === 0) return "";
+    return `M${X(trecho[0].x)},40 ${trecho.map((p) => `L${X(p.x).toFixed(2)},${Y(p.y).toFixed(2)}`).join(" ")} L${X(trecho[trecho.length - 1].x)},40Z`;
+  };
+  const linha = pontos.map((p, i) => `${i ? "L" : "M"}${X(p.x).toFixed(2)},${Y(p.y).toFixed(2)}`).join(" ");
+  const q1 = quantil(ordenados, 0.25);
+  const med = quantil(ordenados, 0.5);
+  const q3 = quantil(ordenados, 0.75);
+  const abaixo = fracaoAbaixo(ordenados, valor);
+  const posValor = Math.min(100, Math.max(0, X(valor)));
+  const passo = larguraRedonda((hi - lo) / 4);
+  const ticks = Array.from({ length: Math.floor((hi - lo) / passo) + 1 }, (_, i) => lo + i * passo);
+  const situacao = valor < q1 ? "abaixo dela" : valor > q3 ? "acima dela" : "dentro dela";
+
+  return (
+    <figure className="mt-3 flex flex-col gap-1">
+      {/* Rótulo do deputado sobre o gráfico, alinhado para não sair do cartão nas pontas. */}
+      <div className="relative h-5 text-xs font-semibold text-serie-1">
+        <span
+          className={`absolute whitespace-nowrap tabular-nums ${posValor > 70 ? "-translate-x-full" : posValor < 30 ? "" : "-translate-x-1/2"}`}
+          style={{ left: `${posValor}%` }}
+        >
+          Este deputado: {formatar(valor)}
+        </span>
+      </div>
+      <div className="relative h-24" role="img" aria-label={`Distribuição dos ${numero(ordenados.length)} ${unidade}; este deputado em ${formatar(valor)}, maior que ${percentual(abaixo * 100, 0)} deles.`}>
+        <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">
+          <path d={caminho(lo, hi)} className="fill-slate-300/60 dark:fill-slate-600/50" />
+          <path d={caminho(q1, q3)} className="fill-serie-1/30" />
+          <path d={linha} fill="none" className="stroke-slate-500 dark:stroke-slate-400" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+        </svg>
+        <span className="absolute inset-y-0 border-l-2 border-dashed border-slate-700 dark:border-slate-200" style={{ left: `${X(med)}%` }} aria-hidden="true" />
+        <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-serie-1" style={{ left: `${posValor}%` }} aria-hidden="true" />
+      </div>
+      <div className="relative h-4 border-t border-slate-300 dark:border-slate-600" aria-hidden="true">
+        {ticks.map((t, i) => (
+          <span
+            key={t}
+            className={`suave absolute pt-0.5 text-[10px] whitespace-nowrap tabular-nums ${i === 0 ? "" : X(t) > 95 ? "-translate-x-full" : "-translate-x-1/2"}`}
+            style={{ left: `${X(t)}%` }}
+          >
+            {formatarEixo(t)}
+          </span>
+        ))}
+      </div>
+      <ul className="suave mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+        <li className="flex items-center gap-1.5">
+          <span className="inline-block h-2.5 w-3 rounded-sm bg-serie-1/30" aria-hidden="true" /> metade central: {formatar(q1)} a {formatar(q3)}
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span className="inline-block h-3 border-l-2 border-dashed border-slate-700 dark:border-slate-200" aria-hidden="true" /> mediana: {formatar(med)}
+        </li>
+      </ul>
+      <figcaption className="mt-2 flex flex-col gap-1">
+        <p className="text-xs leading-relaxed">
+          Maior que {percentual(abaixo * 100, 0)} dos {numero(ordenados.length)} {unidade}. A metade central vai de {formatar(q1)} a{" "}
+          {formatar(q3)}; este deputado está {situacao}.{comparacaoExtra ? ` ${comparacaoExtra}` : ""}
+        </p>
+        <p className="suave text-[11px] leading-relaxed">
+          A curva é a densidade estimada a partir dos valores de todos os {unidade} (não uma curva normal: os valores são
+          assimétricos e têm teto).
+        </p>
+      </figcaption>
+    </figure>
   );
 }
 
