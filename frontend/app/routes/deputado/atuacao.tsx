@@ -31,7 +31,7 @@ export default function AtuacaoDoDeputado({ loaderData }: Route.ComponentProps) 
   const frentes = [...a.frentes].sort((x, y) => PESO_CARGO(x.cargo) - PESO_CARGO(y.cargo) || x.frente.titulo.localeCompare(y.frente.titulo));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="grade-12">
         <CartaoMetrica className="s3" rotulo="Comissões e órgãos atuais" valor={numero(atuais.length)} detalhe={`${numero(encerrados.length)} participações encerradas`} />
         <CartaoMetrica className="s3" rotulo="Frentes parlamentares" valor={numero(a.frentes.length)} detalhe={`${a.legislatura}ª legislatura`} />

@@ -173,7 +173,7 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
           />
         </BarraFiltros>
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="grid gap-6 lg:grid-cols-2">
           <div>
             <h3 className="mb-1 text-sm font-semibold">
               Critério: {metodo.nome}, {metodo.rotuloParametro} {textoParametro(criterio.metodo, criterio.parametro)}

@@ -139,7 +139,8 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
           </div>
         </div>
 
-        <div className="cartao s3 flex flex-col gap-3 p-3 sm:p-6">
+        {/* Abaixo de xl, a linha inteira: em meia linha sobraria um vazio ao lado. */}
+        <div className="cartao col-span-12 flex flex-col gap-3 p-3 sm:p-6 xl:col-span-3">
           <span className="rotulo text-[11px]">Legislatura</span>
           {legislaturas.length > 1 ? (
             <FiltroRapido

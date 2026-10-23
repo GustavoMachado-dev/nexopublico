@@ -40,9 +40,9 @@ export default function PaginaBusca({ loaderData }: Route.ComponentProps) {
         <Vazio titulo={`Nada encontrado para “${q}”`} sugestao="Confira a grafia ou tente um termo mais curto." />
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2">
         {grupos.map((g) => (
-          <section key={g.chave} className="cartao p-5">
+          <section key={g.chave} className="cartao p-3 sm:p-6">
             <h2 className="rotulo mb-3">{g.titulo}</h2>
             <ul className="space-y-2">
               {busca![g.chave].map((i) => (

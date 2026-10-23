@@ -33,7 +33,7 @@ export function CartaoConta({
   return (
     <div className={`mx-auto py-4 sm:py-8 ${largo ? "max-w-2xl" : "max-w-md"}`}>
       {etapas && <Etapas {...etapas} />}
-      <div className="cartao p-5 sm:p-6">
+      <div className="cartao p-3 sm:p-6">
         <h1 className="text-xl font-semibold tracking-tight">{titulo}</h1>
         {descricao && <div className="suave mt-1.5 text-sm text-pretty">{descricao}</div>}
         <div className="mt-5">{children}</div>

@@ -192,7 +192,7 @@ export default function Relatorios({ loaderData }: Route.ComponentProps) {
         <MensagemConta tom="erro">Esta página precisa de JavaScript: o texto é gerado no seu navegador.</MensagemConta>
       </noscript>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           <Secao titulo="1. Dados">
             <EscolhaRecorte anos={anos} aoAdicionar={adicionar} />
@@ -265,7 +265,7 @@ export default function Relatorios({ loaderData }: Route.ComponentProps) {
           />
         </div>
 
-        <aside className="flex flex-col gap-5">
+        <aside className="flex flex-col gap-6">
           <Secao titulo="Chave de API">
             <div className="flex flex-col gap-2 text-sm">
               <label htmlFor="chave" className="font-medium">
