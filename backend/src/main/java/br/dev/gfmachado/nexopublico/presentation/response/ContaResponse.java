@@ -35,7 +35,15 @@ public final class ContaResponse {
     /** @param frequencia DIARIA, SEMANAL ou NENHUMA. @param maximo Itens que a conta pode seguir. */
     public record Seguindo(String frequencia, List<ItemSeguido> itens, int maximo) {}
 
+    public record RelatorioResumo(long id, String titulo, String modelo, OffsetDateTime criadoEm) {}
+
+    /** @param recortes Endereço na API e data da carga dos dados enviados ao modelo. @param uso Tokens informados pelo provedor. */
+    public record RelatorioSalvo(long id, String titulo, String pedido, List<Recorte> recortes, String modelo, String esforco,
+                                 String versaoSistema, String texto, java.util.Map<String, Long> uso, OffsetDateTime criadoEm) {}
+
+    public record Recorte(String fonte, String carga) {}
+
     /** @param exportadoEm Momento da exportação. */
     public record Dados(OffsetDateTime exportadoEm, Usuario usuario, OffsetDateTime ultimaEntrada, List<SessaoListada> sessoes,
-                        Seguindo alertas, String observacao) {}
+                        Seguindo alertas, List<RelatorioSalvo> relatorios, String observacao) {}
 }

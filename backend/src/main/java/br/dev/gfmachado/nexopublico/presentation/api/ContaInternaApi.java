@@ -70,6 +70,19 @@ public interface ContaInternaApi {
     /** Link de descadastro do e-mail de alertas, sem sessão. */
     record Descadastro(long usuario, @NotBlank @Size(max = 64) String token) {}
 
+    /** @param fonte Endereço na API dos dados enviados ao modelo. @param carga Data da carga desses dados. */
+    record Recorte(@NotBlank @Size(max = 300) String fonte, @Size(max = 40) String carga) {}
+
+    /**
+     * Relatório gerado no navegador, para salvar. Não traz a chave de API nem os dados enviados ao modelo, só a
+     * origem deles.
+     */
+    record NovoRelatorio(@NotBlank @Size(max = 100) String sessao, @Size(max = 200) String titulo, @Size(max = 8000) String pedido,
+                         @Size(max = 20) List<@Valid Recorte> recortes, @Size(max = 64) String modelo, @Size(max = 16) String esforco,
+                         @Size(max = 40) String versaoSistema, @Size(max = 400_000) String texto, java.util.Map<String, Long> uso) {}
+
+    record RelatorioId(@NotBlank @Size(max = 100) String sessao, long id) {}
+
     @PostMapping("/cadastro")
     ResponseEntity<Void> cadastro(@Valid @RequestBody Cadastro c);
 
@@ -130,6 +143,19 @@ public interface ContaInternaApi {
     /** Desliga os alertas da conta do link; 400 se o link não confere. */
     @PostMapping("/descadastro")
     ResponseEntity<Void> descadastro(@Valid @RequestBody Descadastro d);
+
+    /** Relatórios salvos, sem o texto. */
+    @PostMapping("/relatorios")
+    List<ContaResponse.RelatorioResumo> relatorios(@Valid @RequestBody Sessao s);
+
+    @PostMapping("/relatorios/salvar")
+    ContaResponse.RelatorioResumo salvarRelatorio(@Valid @RequestBody NovoRelatorio r);
+
+    @PostMapping("/relatorios/abrir")
+    ContaResponse.RelatorioSalvo abrirRelatorio(@Valid @RequestBody RelatorioId r);
+
+    @PostMapping("/relatorios/excluir")
+    ResponseEntity<Void> excluirRelatorio(@Valid @RequestBody RelatorioId r);
 
     /** Todos os dados pessoais da conta, em JSON (LGPD). */
     @PostMapping("/exportar")

@@ -1,25 +1,17 @@
 package br.dev.gfmachado.nexopublico.presentation.controller;
 
 import br.dev.gfmachado.nexopublico.CapturaEmails;
-import br.dev.gfmachado.nexopublico.IntegracaoTest;
 import br.dev.gfmachado.nexopublico.application.service.AlertasService;
 import br.dev.gfmachado.nexopublico.core.port.conta.EnvioEmailPorta;
-import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.ResultActions;
 
 import java.net.URI;
 import java.time.LocalDate;
-import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -27,9 +19,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Alertas por e-mail (C2) de ponta a ponta: seguir, montar e enviar, avançar as marcas, descadastro. A base de
  * teste não muda: as "novidades" são produzidas recuando as marcas do item seguido para antes das últimas votações.
  */
-class AlertasIntegracaoTest extends IntegracaoTest {
+class AlertasIntegracaoTest extends ContaIntegracaoTest {
 
-    private static final String SENHA = "uma senha longa o bastante";
     /** Uma quinta-feira: a frequência diária envia, a semanal não. */
     private static final LocalDate HOJE = LocalDate.of(2026, 10, 22);
 
@@ -136,36 +127,5 @@ class AlertasIntegracaoTest extends IntegracaoTest {
     private static Map<String, String> parametros(String url) {
         return java.util.Arrays.stream(URI.create(url).getQuery().split("&"))
                 .map(p -> p.split("=", 2)).collect(Collectors.toMap(p -> p[0], p -> p[1]));
-    }
-
-    private static String novoEmail() {
-        return "alerta-" + UUID.randomUUID().toString().substring(0, 8) + "@exemplo.com";
-    }
-
-    private String novaConta() throws Exception {
-        return novaConta(novoEmail());
-    }
-
-    /** Cadastra, confirma e devolve a sessão. */
-    private String novaConta(String email) throws Exception {
-        conta("/cadastro", Map.of("email", email, "senha", SENHA, "ip", "192.0.2." + (Math.abs(email.hashCode()) % 250),
-                "nome", "Maria da Silva", "nascimento", "1990-05-17", "uf", "PE", "perfil", "PESQUISADOR", "aceite", true))
-                .andExpect(status().isAccepted());
-        String corpo = conta("/cadastro/confirmar", Map.of("email", email, "codigo", CapturaEmails.codigoPara(email)))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        return JsonPath.read(corpo, "$.sessao");
-    }
-
-    private ResultActions conta(String caminho, Map<String, ?> corpo) throws Exception {
-        return mvc.perform(post("/interno/conta" + caminho).with(httpBasic("frontend", "teste-interno"))
-                .contentType(MediaType.APPLICATION_JSON).content(json(corpo)));
-    }
-
-    /** JSON de valores simples (texto sem aspas nem barras, números, booleanos). */
-    private static String json(Map<String, ?> campos) {
-        return new LinkedHashMap<>(campos).entrySet().stream()
-                .map(e -> "\"" + e.getKey() + "\":" + (e.getValue() instanceof Boolean || e.getValue() instanceof Number
-                        ? e.getValue().toString() : "\"" + e.getValue() + "\""))
-                .collect(Collectors.joining(",", "{", "}"));
     }
 }
