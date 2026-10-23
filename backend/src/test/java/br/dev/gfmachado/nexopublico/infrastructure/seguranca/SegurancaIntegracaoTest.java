@@ -49,7 +49,10 @@ class SegurancaIntegracaoTest extends IntegracaoTest {
                 .andExpect(jsonPath("$.paths['/admin/cargas/cadastros']").doesNotExist())
                 .andExpect(jsonPath("$.paths['/interno/visitas']").doesNotExist())
                 .andExpect(jsonPath("$.paths['/api/proposicoes/{id}'].get.parameters[*].name").value(not(hasItem("cliente"))))
-                .andExpect(jsonPath("$.components.securitySchemes").doesNotExist());
+                // Só a chave de API pessoal (opcional), nunca a credencial de /admin ou /interno.
+                .andExpect(jsonPath("$.components.securitySchemes.length()").value(1))
+                .andExpect(jsonPath("$.components.securitySchemes.chaveApi.name").value("X-Nexo-Chave"))
+                .andExpect(jsonPath("$.security").doesNotExist());
         mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
     }
 

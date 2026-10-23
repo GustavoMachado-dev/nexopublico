@@ -31,6 +31,9 @@ public interface UsuarioPorta {
      */
     java.util.Map<String, Long> contarPor(String agrupamento, java.time.LocalDate hoje);
 
+    /** Como {@link #contarPor(String, java.time.LocalDate)}, só entre as contas que usam a funcionalidade. */
+    java.util.Map<String, Long> contarPor(String agrupamento, java.time.LocalDate hoje, br.dev.gfmachado.nexopublico.core.model.AcaoConta acao);
+
     void registrarEntrada(long id);
 
     void trocarSenha(long id, String senhaHash);

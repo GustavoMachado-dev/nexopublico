@@ -418,7 +418,9 @@ public final class ConsultasMapper {
     }
 
     public static ConsultasResponse.Publico publico(ConsultarPublicoUsecase.Publico p) {
-        return new ConsultasResponse.Publico(p.total(), grupos(p.porUf()), grupos(p.porFaixa()), grupos(p.porPerfil()));
+        return new ConsultasResponse.Publico(p.total(), grupos(p.porUf()), grupos(p.porFaixa()), grupos(p.porPerfil()),
+                p.uso().stream().map(u -> new ConsultasResponse.UsoPublico(u.acao().name(), u.contas(), grupos(u.porUf()),
+                        grupos(u.porFaixa()), grupos(u.porPerfil()))).toList());
     }
 
     private static List<ConsultasResponse.GrupoPublico> grupos(List<GruposPublicados.Grupo> grupos) {

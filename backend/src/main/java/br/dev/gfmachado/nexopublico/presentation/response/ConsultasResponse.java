@@ -223,7 +223,17 @@ public final class ConsultasResponse {
      * @param origens Origem das visitas e acessos a arquivos dos últimos 30 dias.
      */
     /** @param total Null com menos de 5 contas: nada é publicado. */
-    public record Publico(Long total, List<GrupoPublico> porUf, List<GrupoPublico> porFaixa, List<GrupoPublico> porPerfil) {}
+    public record Publico(Long total, List<GrupoPublico> porUf, List<GrupoPublico> porFaixa, List<GrupoPublico> porPerfil,
+                          List<UsoPublico> uso) {}
+
+    /**
+     * Contas que usam uma funcionalidade, com os mesmos recortes e o mesmo limiar.
+     *
+     * @param acao   ALERTAS (recebem alertas por e-mail), RELATORIOS (têm relatório com IA salvo) ou CHAVES (têm chave de
+     *               API ativa).
+     * @param contas Null com menos contas que o limiar: nada é publicado.
+     */
+    public record UsoPublico(String acao, Long contas, List<GrupoPublico> porUf, List<GrupoPublico> porFaixa, List<GrupoPublico> porPerfil) {}
 
     public record GrupoPublico(String grupo, long contas) {}
 

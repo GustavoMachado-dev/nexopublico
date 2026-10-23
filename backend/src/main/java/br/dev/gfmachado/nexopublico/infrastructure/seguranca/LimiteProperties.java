@@ -12,11 +12,15 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *                    IP da conexão. Só deve ser definido quando o backend é alcançável apenas por esse proxy e
  *                    o proxy sobrescreve o cabeçalho em toda requisição; caso contrário, o cliente escolhe o
  *                    próprio IP.
+ * @param porMinutoChave Ritmo de quem envia uma chave de API pessoal (X-Nexo-Chave), num balde da chave.
+ * @param rajadaChave    Capacidade do balde da chave.
  */
 @ConfigurationProperties("nexopublico.limite")
 public record LimiteProperties(
         @DefaultValue("true") boolean habilitado,
         @DefaultValue("120") int porMinuto,
         @DefaultValue("40") int rajada,
-        @DefaultValue("") String cabecalhoIp
+        @DefaultValue("") String cabecalhoIp,
+        @DefaultValue("600") int porMinutoChave,
+        @DefaultValue("100") int rajadaChave
 ) {}

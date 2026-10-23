@@ -1,7 +1,10 @@
 package br.dev.gfmachado.nexopublico.presentation.controller;
 
 import br.dev.gfmachado.nexopublico.application.service.AlertasService;
+import br.dev.gfmachado.nexopublico.application.service.ChavesApiService;
 import br.dev.gfmachado.nexopublico.application.service.ContasService;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.chaves.CriarChaveApiUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.chaves.RevogarChaveApiUsecase;
 import br.dev.gfmachado.nexopublico.application.service.RelatoriosService;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.relatorios.AbrirRelatorioUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.relatorios.ExcluirRelatorioUsecase;
@@ -42,11 +45,13 @@ public class ContaInternaController implements ContaInternaApi {
     private final ContasService contas;
     private final AlertasService alertas;
     private final RelatoriosService relatorios;
+    private final ChavesApiService chaves;
 
-    public ContaInternaController(ContasService contas, AlertasService alertas, RelatoriosService relatorios) {
+    public ContaInternaController(ContasService contas, AlertasService alertas, RelatoriosService relatorios, ChavesApiService chaves) {
         this.contas = contas;
         this.alertas = alertas;
         this.relatorios = relatorios;
+        this.chaves = chaves;
     }
 
     @Override
@@ -198,11 +203,28 @@ public class ContaInternaController implements ContaInternaApi {
     }
 
     @Override
+    public List<ContaResponse.ChaveApi> chaves(Sessao s) {
+        return chaves.listar(contas.exigirSessao(s.sessao()).id()).stream().map(ContaMapper::chave).toList();
+    }
+
+    @Override
+    public ContaResponse.ChaveCriada criarChave(NovaChave c) {
+        var criada = chaves.criar(new CriarChaveApiUsecase.Pedido(contas.exigirSessao(c.sessao()).id(), c.nome()));
+        return new ContaResponse.ChaveCriada(criada.id(), criada.chave(), criada.prefixo());
+    }
+
+    @Override
+    public ResponseEntity<Void> revogarChave(ChaveId c) {
+        chaves.revogar(new RevogarChaveApiUsecase.Pedido(contas.exigirSessao(c.sessao()).id(), c.id()));
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
     public ContaResponse.Dados exportar(Sessao s) {
         long id = contas.exigirSessao(s.sessao()).id();
         List<Relatorio> salvos = relatorios.listar(id).stream()
                 .map(r -> relatorios.abrir(new AbrirRelatorioUsecase.Pedido(id, r.id()))).toList();
-        return ContaMapper.dados(contas.exportar(id), alertas.seguimentos(id), salvos);
+        return ContaMapper.dados(contas.exportar(id), alertas.seguimentos(id), salvos, chaves.listar(id));
     }
 
     /** Chave de IP como nos demais limites (IPv6 por /64); vazio vira null (sem limite por IP). */

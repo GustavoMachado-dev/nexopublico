@@ -7,7 +7,11 @@ infraestrutura mínima para colocar o NexoPúblico no ar com o menor custo mensa
 (`nexopublico-frontend/README.md`). Complementa [`spec-circulacao.md`](spec-circulacao.md), cuja seção 1.2 deixava
 contas fora do escopo; esta especificação revê essa decisão e diz o que muda.
 
-Estado: aprovado em 21/10/2026, com as decisões da seção 10. Nada aqui está implementado. Preços de terceiros são estimativas de outubro de 2026
+Estado: aprovado em 21/10/2026, com as decisões da seção 10. Implementados em 22/10/2026: C1, C2, C3 e C4 (código e
+testes; em produção depois da implantação, I0). Diferenças da implementação em relação a esta especificação: a
+novidade dos alertas é detectada pelo identificador interno, e não pelo `carga_id` (4.3; ver `arquitetura.md`); o
+link de descadastro usa um token HMAC recalculado, sem coluna `token_descadastro` (4.5); os relatórios não usam o
+*fallback* do lado do servidor (6.6): uma recusa é mostrada como tal. Preços de terceiros são estimativas de outubro de 2026
 e devem ser conferidos antes de contratar.
 
 ---
