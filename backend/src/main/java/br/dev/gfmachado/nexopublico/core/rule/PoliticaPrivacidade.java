@@ -6,7 +6,7 @@ package br.dev.gfmachado.nexopublico.core.rule;
  */
 public final class PoliticaPrivacidade {
 
-    public static final String VERSAO = "2026-10-21";
+    public static final String VERSAO = "2026-10-22";
 
     private PoliticaPrivacidade() {}
 

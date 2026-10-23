@@ -290,9 +290,28 @@ página, o que as listagens públicas, limitadas a 50, não permitem).
 `ContaInternaApi` (`/interno/conta/*`, mesma credencial, só com `nexopublico.contas.habilitado=true`) atende as
 páginas de conta do site: cadastro (com o perfil: nome, nascimento, UF e perfil de uso, V10) e confirmação, perfil,
 entrada, sessão, saída, sessões, recuperação de senha, troca de
-e-mail, exclusão e exportação. Todas são POST com corpo JSON; o token da sessão vai no corpo, nunca na URL. O
-navegador nunca fala com essas rotas: o site guarda o token no cookie `__Host-nexo_sessao` (HttpOnly) e o envia a
-cada chamada. Os dados ficam no esquema `conta` (V9), separado dos dados da Câmara.
+e-mail, exclusão e exportação; alertas (`/seguir`, `/deixar-de-seguir`, `/seguimentos`, `/frequencia` e
+`/descadastro`, este sem sessão, com o token do link do e-mail; V12); relatórios com IA salvos (`/relatorios`,
+`/relatorios/salvar`, `/abrir`, `/excluir`; V13); chaves de API (`/chaves`, `/chaves/criar`, `/chaves/revogar`;
+V14). Todas são POST com corpo JSON; o token da sessão vai no corpo, nunca na URL. O navegador nunca fala com essas
+rotas: o site guarda o token no cookie `__Host-nexo_sessao` (HttpOnly) e o envia a cada chamada. Os dados ficam no
+esquema `conta` (V9), separado dos dados da Câmara.
+
+**Alertas (C2).** `AgendamentoCargas.diario()` chama `AlertasService.enviar` ao fim da carga do ano corrente, para
+que uma votação não vire alerta antes de os votos dela chegarem. A novidade é detectada pelo identificador interno
+(`core.votacao.id`, `core.proposicao.id`, sequência da tramitação), e não pela carga: as recargas do ano regravam
+`carga_id` de todas as linhas. As marcas (`conta.seguimento.marca_*`) começam no máximo existente ao seguir e só
+avançam depois do envio confirmado. Fatos com data anterior a 7 dias antes de seguir são ignorados (uma carga de
+ano antigo cria linhas novas). `POST /admin/alertas` dispara o mesmo envio à mão.
+
+**Chave de API (C3).** `presentation/filtro/ChaveApiFilter` confere `X-Nexo-Chave` pela aplicação
+(`ChavesApiService`, cache de 1 minuto) e deixa na requisição o id da chave ou a marca de chave recusada;
+`LimiteRequisicoesFilter` (infrastructure), que roda logo depois, escolhe o balde da chave (`chave:id`,
+`NEXO_LIMITE_CHAVE_POR_MINUTO`/`_RAJADA`, padrão 600/100) ou responde 401. Os dois combinam só pelos nomes dos
+atributos, sem dependência entre as camadas.
+
+**Relatórios com IA (C4).** A geração acontece no navegador, com a chave do usuário (frontend `/relatorios`); o
+backend só guarda o relatório pronto quando a pessoa pede, sem a chave e sem os dados enviados ao modelo.
 
 #### infrastructure/camara
 
@@ -479,6 +498,8 @@ As exceções nascem no `core` (ou no `application`) e são traduzidas em HTTP *
 | Código de verificação errado, expirado ou esgotado | `CodigoInvalidoException` | 400 |
 | E-mail ou senha incorretos; sessão inexistente ou expirada | `CredenciaisInvalidasException` | 401, mesma mensagem para conta inexistente |
 | Envio de código acima do teto diário de e-mails ou com falha | `ServicoOcupadoException` (`CorreioConta`) | 503, com `Retry-After` |
+| Chave de API inexistente ou revogada em `X-Nexo-Chave` | (filtro de rate limit) | 401; gasta uma ficha do IP |
+| Item a seguir, relatório ou chave inexistente ou de outra conta | `RecursoNaoEncontradoException` | 404 |
 | Erro inesperado | qualquer outra | 500, sem detalhes internos |
 
 ---
@@ -539,3 +560,7 @@ códigos de verificação. A aplicação precisa de:
 
 O frontend precisa de `NEXO_CONTAS=true`, `NEXO_SITE_URL` (o próprio endereço, para a conferência de origem dos
 formulários) e `NEXO_INTERNO_SENHA` igual à do backend. Requisitos legais das contas: `docs/conformidade-legal.md`.
+
+Para ver um e-mail de alertas sem esperar a carga das 05:30: siga um item no site, recue as marcas dele no banco
+(`UPDATE conta.seguimento SET marca_votacao = ..., criado_em = ...`) e chame `curl -u admin -X POST
+http://localhost:8080/admin/alertas`. O e-mail aparece no Mailpit, com os cabeçalhos `List-Unsubscribe`.

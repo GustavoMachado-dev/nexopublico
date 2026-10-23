@@ -35,6 +35,12 @@ public final class ContaResponse {
     /** @param frequencia DIARIA, SEMANAL ou NENHUMA. @param maximo Itens que a conta pode seguir. */
     public record Seguindo(String frequencia, List<ItemSeguido> itens, int maximo) {}
 
+    /** @param prefixo Início da chave, para reconhecê-la. @param ultimoUso Com precisão de cerca de um minuto. */
+    public record ChaveApi(long id, String nome, String prefixo, OffsetDateTime criadaEm, OffsetDateTime ultimoUso) {}
+
+    /** @param chave A chave inteira: mostrada só agora. */
+    public record ChaveCriada(long id, String chave, String prefixo) {}
+
     public record RelatorioResumo(long id, String titulo, String modelo, OffsetDateTime criadoEm) {}
 
     /** @param recortes Endereço na API e data da carga dos dados enviados ao modelo. @param uso Tokens informados pelo provedor. */
@@ -45,5 +51,5 @@ public final class ContaResponse {
 
     /** @param exportadoEm Momento da exportação. */
     public record Dados(OffsetDateTime exportadoEm, Usuario usuario, OffsetDateTime ultimaEntrada, List<SessaoListada> sessoes,
-                        Seguindo alertas, List<RelatorioSalvo> relatorios, String observacao) {}
+                        Seguindo alertas, List<RelatorioSalvo> relatorios, List<ChaveApi> chaves, String observacao) {}
 }

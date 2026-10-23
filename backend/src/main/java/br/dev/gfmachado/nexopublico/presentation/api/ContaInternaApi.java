@@ -81,6 +81,10 @@ public interface ContaInternaApi {
                          @Size(max = 20) List<@Valid Recorte> recortes, @Size(max = 64) String modelo, @Size(max = 16) String esforco,
                          @Size(max = 40) String versaoSistema, @Size(max = 400_000) String texto, java.util.Map<String, Long> uso) {}
 
+    record NovaChave(@NotBlank @Size(max = 100) String sessao, @Size(max = 100) String nome) {}
+
+    record ChaveId(@NotBlank @Size(max = 100) String sessao, long id) {}
+
     record RelatorioId(@NotBlank @Size(max = 100) String sessao, long id) {}
 
     @PostMapping("/cadastro")
@@ -156,6 +160,17 @@ public interface ContaInternaApi {
 
     @PostMapping("/relatorios/excluir")
     ResponseEntity<Void> excluirRelatorio(@Valid @RequestBody RelatorioId r);
+
+    /** Chaves de API ativas, sem o segredo. */
+    @PostMapping("/chaves")
+    List<ContaResponse.ChaveApi> chaves(@Valid @RequestBody Sessao s);
+
+    /** Cria uma chave; a resposta traz a chave inteira, que não poderá ser vista de novo. */
+    @PostMapping("/chaves/criar")
+    ContaResponse.ChaveCriada criarChave(@Valid @RequestBody NovaChave c);
+
+    @PostMapping("/chaves/revogar")
+    ResponseEntity<Void> revogarChave(@Valid @RequestBody ChaveId c);
 
     /** Todos os dados pessoais da conta, em JSON (LGPD). */
     @PostMapping("/exportar")

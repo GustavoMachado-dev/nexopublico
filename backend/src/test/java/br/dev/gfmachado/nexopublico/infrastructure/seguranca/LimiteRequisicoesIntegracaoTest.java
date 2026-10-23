@@ -1,6 +1,7 @@
 package br.dev.gfmachado.nexopublico.infrastructure.seguranca;
 
 import br.dev.gfmachado.nexopublico.IntegracaoTest;
+import br.dev.gfmachado.nexopublico.core.rule.ChaveApiGerada;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -20,7 +21,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "nexopublico.limite.habilitado=true",
         "nexopublico.limite.rajada=3",
         "nexopublico.limite.por-minuto=1",
-        "nexopublico.limite.cabecalho-ip=X-Real-IP"})
+        "nexopublico.limite.cabecalho-ip=X-Real-IP",
+        "nexopublico.limite.rajada-chave=6",
+        "nexopublico.limite.por-minuto-chave=1"})
 class LimiteRequisicoesIntegracaoTest extends IntegracaoTest {
 
     private static final String SENHA_INTERNA = "teste-interno";
@@ -61,6 +64,30 @@ class LimiteRequisicoesIntegracaoTest extends IntegracaoTest {
                         .header("X-Real-IP", "10.0.0.6")
                         .header(LimiteRequisicoesFilter.CABECALHO_VISITANTE, "10.0.0.7"))
                 .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void chaveDeApiTemBaldeProprio() throws Exception {
+        String chave = chaveNova(false);
+        // O IP já sem fichas não impede quem envia a chave; a chave tem a própria capacidade (6).
+        esgotar(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.20"));
+        for (int i = 0; i < 6; i++) {
+            mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.20").header("X-Nexo-Chave", chave)).andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.21").header("X-Nexo-Chave", chave))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.startsWith("Esta chave de API")));
+    }
+
+    @Test
+    void chaveInexistenteOuRevogadaDa401() throws Exception {
+        mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.22").header("X-Nexo-Chave", ChaveApiGerada.gerar().chave()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.title").value("Chave de API inválida"));
+        mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.22").header("X-Nexo-Chave", chaveNova(true)))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.22").header("X-Nexo-Chave", "qualquer coisa"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -114,5 +141,16 @@ class LimiteRequisicoesIntegracaoTest extends IntegracaoTest {
     /** Gasta as 3 fichas da rajada. */
     private void esgotar(MockHttpServletRequestBuilder requisicao) throws Exception {
         for (int i = 0; i < 3; i++) mvc.perform(requisicao).andExpect(status().isOk());
+    }
+
+    /** Conta e chave gravadas direto no banco; devolve a chave inteira. */
+    private String chaveNova(boolean revogada) {
+        long usuario = jdbc.sql("INSERT INTO conta.usuario (email, senha_hash) VALUES (:e, 'x') RETURNING id")
+                .param("e", "chave-" + System.nanoTime() + "@exemplo.com").query(Long.class).single();
+        ChaveApiGerada.Nova nova = ChaveApiGerada.gerar();
+        jdbc.sql("INSERT INTO conta.chave_api (usuario_id, nome, prefixo, hash, revogada_em) VALUES (:u, 'teste', :p, :h, :r)")
+                .param("u", usuario).param("p", nova.prefixo()).param("h", nova.hash())
+                .param("r", revogada ? java.time.OffsetDateTime.now() : null, java.sql.Types.TIMESTAMP_WITH_TIMEZONE).update();
+        return nova.chave();
     }
 }

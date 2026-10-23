@@ -27,7 +27,7 @@ import java.util.regex.Pattern;
  * o cabeçalho padrão do Spring Security fica desligado em SegurancaConfig, e a decisão é toda daqui.
  */
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE + 1) // logo depois do limite de requisições: o 304 também gasta ficha
+@Order(Ordered.HIGHEST_PRECEDENCE + 2) // logo depois do limite de requisições: o 304 também gasta ficha
 public class CacheHttpFilter extends OncePerRequestFilter {
 
     static final String NAO_GUARDAR = "no-store";

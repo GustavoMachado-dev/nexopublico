@@ -1,5 +1,6 @@
 package br.dev.gfmachado.nexopublico.repository.adapter.conta;
 
+import br.dev.gfmachado.nexopublico.core.model.AcaoConta;
 import br.dev.gfmachado.nexopublico.core.model.PerfilUso;
 import br.dev.gfmachado.nexopublico.core.model.PerfilUsuario;
 import br.dev.gfmachado.nexopublico.core.model.Usuario;
@@ -64,6 +65,16 @@ public class UsuarioAdapter implements UsuarioPorta {
 
     @Override
     public Map<String, Long> contarPor(String agrupamento, LocalDate hoje) {
+        return contarPor(agrupamento, hoje, null);
+    }
+
+    @Override
+    public Map<String, Long> contarPor(String agrupamento, LocalDate hoje, AcaoConta acao) {
+        String filtro = acao == null ? "true" : switch (acao) {
+            case ALERTAS -> "u.frequencia_alertas <> 'NENHUMA' AND EXISTS (SELECT 1 FROM conta.seguimento s WHERE s.usuario_id = u.id)";
+            case RELATORIOS -> "EXISTS (SELECT 1 FROM conta.relatorio r WHERE r.usuario_id = u.id)";
+            case CHAVES -> "EXISTS (SELECT 1 FROM conta.chave_api k WHERE k.usuario_id = u.id AND k.revogada_em IS NULL)";
+        };
         String grupo = switch (agrupamento) {
             case "uf" -> "uf";
             case "perfil" -> "perfil";
@@ -75,10 +86,10 @@ public class UsuarioAdapter implements UsuarioPorta {
         Map<String, Long> contagem = new LinkedHashMap<>();
         jdbc.sql("""
                         SELECT %s AS grupo, count(*) FROM (
-                            SELECT uf, perfil, date_part('year', age(:hoje, nascimento))::int AS idade
-                              FROM conta.usuario WHERE perfil IS NOT NULL) c
+                            SELECT u.uf, u.perfil, date_part('year', age(:hoje, u.nascimento))::int AS idade
+                              FROM conta.usuario u WHERE u.perfil IS NOT NULL AND %s) c
                          GROUP BY 1 ORDER BY 2 DESC, 1
-                        """.formatted(grupo))
+                        """.formatted(grupo, filtro))
                 .param("hoje", hoje)
                 .query((rs, i) -> contagem.put(rs.getString(1), rs.getLong(2))).list();
         return contagem;
