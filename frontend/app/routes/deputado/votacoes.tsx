@@ -4,6 +4,7 @@ import { BarraFiltros, CampoMarcar, CampoSelecao, type DefinicaoFiltro, opcoesAn
 import { MarcaVoto } from "~/components/graficos";
 import { SecaoListagem, type Coluna } from "~/components/tabela";
 import { ComoCalculamos, Ressalva, Selo, SeloResultado } from "~/components/ui";
+import { ROTULO_RESULTADO } from "~/lib/votacao";
 import { listarVotosDeputado } from "~/server/deputados.server";
 import { anosDisponiveis } from "~/server/referencias.server";
 import { comCache } from "~/lib/cache-cliente";
@@ -60,7 +61,7 @@ const colunas: Coluna<VotoDeputado>[] = [
   { titulo: "Partido orientou", celula: (v) => <MarcaVoto voto={v.orientacaoPartido} />, csv: (v) => v.orientacaoPartido },
   { titulo: "Governo orientou", celula: (v) => <MarcaVoto voto={v.orientacaoGoverno} />, csv: (v) => v.orientacaoGoverno },
   { titulo: "Divergiu do partido", celula: () => null, somenteCsv: true, csv: (v) => (v.divergiuDoPartido ? "sim" : "não") },
-  { titulo: "Resultado", classe: "hidden lg:table-cell", celula: (v) => <SeloResultado aprovada={v.aprovada} />, csv: (v) => (v.aprovada == null ? "" : v.aprovada ? "aprovada" : "rejeitada") },
+  { titulo: "Resultado", classe: "hidden lg:table-cell", celula: (v) => <SeloResultado resultado={v.resultado} />, csv: (v) => (v.resultado ? ROTULO_RESULTADO[v.resultado].toLowerCase() : "") },
 ];
 
 export default function VotosDoDeputado({ loaderData, params }: Route.ComponentProps) {

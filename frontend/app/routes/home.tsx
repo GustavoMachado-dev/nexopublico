@@ -4,7 +4,9 @@ import type { Route } from "./+types/home";
 import { BuscaGlobal } from "~/components/busca-global";
 import { Selecao } from "~/components/controles";
 import { IconeSeta } from "~/components/icones";
-import { CartaoMetrica, Esqueleto, SeloResultado } from "~/components/ui";
+import { CartaoMetrica, Esqueleto, Selo, SeloResultado } from "~/components/ui";
+import { MiniPlacar } from "~/components/votacao";
+import { situacaoCurta, tituloVotacao } from "~/lib/votacao";
 import { listarDeputados } from "~/server/deputados.server";
 import { buscarPanoramaGastos } from "~/server/gastos.server";
 import { listarProposicoes } from "~/server/proposicoes.server";
@@ -17,7 +19,10 @@ import { MetaPagina } from "~/components/compartilhamento";
 export async function loader({ request }: Route.LoaderArgs) {
   // O que não depende do ano sai antes de esperar por ele. As listas da parte de baixo chegam depois
   // (streaming), com esqueleto enquanto carregam.
-  const votacoesRecentes = listarVotacoes(request, { nominal: true, itens: 4 });
+  const votacoesRecentes = listarVotacoes(request, { nominal: true, itens: 1 });
+  // Lista da home: só o Plenário (as comissões votam muitos requerimentos de procedimento).
+  const votacoesPlenario = listarVotacoes(request, { nominal: true, orgao: "PLEN", itens: 4 });
+  votacoesPlenario.catch(() => {});
   const andaram = listarProposicoes(request, { ordenarPor: "ultimaTramitacao", itens: 5 });
   const emExercicio = listarDeputados(request, { emExercicio: true, itens: 1 });
   // Evita "unhandled rejection" enquanto ainda não foram aguardadas; o erro aparece no <Await> ou no await abaixo.
@@ -39,6 +44,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     proposicoesNoAno: proposicoes.total,
     emExercicio: deputados.total,
     votacoesRecentes,
+    votacoesPlenario,
     andaram,
   };
 }
@@ -121,37 +127,38 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="cartao p-5">
+        <section className="cartao p-3 sm:p-6">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">Votações recentes</h2>
-            <Link to="/votacoes" className="link text-sm">
+            <h2 className="font-semibold">Votações em Plenário</h2>
+            <Link to="/votacoes?orgao=PLEN&nominal=true" className="link text-sm">
               Todas
             </Link>
           </div>
           <Suspense fallback={<ListaCarregando />}>
-            <Await resolve={loaderData.votacoesRecentes} errorElement={<p className="suave text-sm">Não foi possível carregar.</p>}>
+            <Await resolve={loaderData.votacoesPlenario} errorElement={<p className="suave text-sm">Não foi possível carregar.</p>}>
               {(v) =>
                 v.itens.length === 0 ? (
-                  <p className="suave text-sm">Nenhuma votação nominal nos últimos 90 dias.</p>
+                  <p className="suave text-sm">Nenhuma votação nominal no Plenário nos últimos 90 dias.</p>
                 ) : (
                   <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {v.itens.map((x) => (
-                      <li key={x.id} className="py-3">
-                        <div className="suave mb-1 flex items-center gap-2 text-xs">
-                          <span className="tabular-nums">{data(x.data)}</span> · {x.orgao}
-                          <SeloResultado aprovada={x.aprovada} />
-                          {x.placar && (
-                            <span className="tabular-nums">
-                              {x.placar.sim ?? 0} sim · {x.placar.nao ?? 0} não
+                    {v.itens.map((x) => {
+                      const nome = tituloVotacao(x.proposicao);
+                      return (
+                        <li key={x.id} className="flex flex-col gap-1.5 py-3">
+                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+                            <Link to={`/votacoes/${x.id}`} className="font-semibold hover:underline">
+                              {nome.principal ?? "Votação"}
+                            </Link>
+                            {nome.detalhe && <span className="suave">{nome.detalhe}</span>}
+                            <span className="ml-auto">
+                              <SeloResultado resultado={x.resultado} />
                             </span>
-                          )}
-                        </div>
-                        <Link to={`/votacoes/${x.id}`} className="line-clamp-2 text-sm hover:underline">
-                          {x.proposicao && <span className="font-medium">{x.proposicao.titulo}: </span>}
-                          {x.descricao}
-                        </Link>
-                      </li>
-                    ))}
+                          </div>
+                          {x.placar && <MiniPlacar sim={x.placar.sim ?? 0} nao={x.placar.nao ?? 0} outros={x.placar.outros ?? 0} />}
+                          <span className="suave text-xs tabular-nums">{data(x.data)}</span>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )
               }
@@ -159,7 +166,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </Suspense>
         </section>
 
-        <section className="cartao p-5">
+        <section className="cartao p-3 sm:p-6">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-semibold">Proposições com tramitação recente</h2>
             <Link to="/proposicoes?ordenarPor=ultimaTramitacao" className="link text-sm">
@@ -171,15 +178,16 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               {(p) => (
                 <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                   {p.itens.map((x) => (
-                    <li key={x.id} className="py-3">
-                      <div className="suave mb-1 text-xs">
-                        <span className="tabular-nums">{dataHora(x.ultimaTramitacao)}</span>
-                        {x.situacao && ` · ${x.situacao}`}
-                        {x.orgaoAtual && ` · ${x.orgaoAtual}`}
+                    <li key={x.id} className="flex flex-col gap-1.5 py-3">
+                      <div className="flex flex-wrap items-center gap-2 text-sm">
+                        <Link to={`/proposicoes/${x.id}`} className="font-semibold hover:underline">
+                          {x.titulo}
+                        </Link>
+                        {situacaoCurta(x.situacao) && <Selo tom="destaque">{situacaoCurta(x.situacao)}</Selo>}
+                        {x.orgaoAtual && <Selo>{x.orgaoAtual}</Selo>}
+                        <span className="suave ml-auto text-xs tabular-nums">{data(x.ultimaTramitacao)}</span>
                       </div>
-                      <Link to={`/proposicoes/${x.id}`} className="line-clamp-2 text-sm hover:underline">
-                        <span className="font-medium">{x.titulo}</span> {x.ementa}
-                      </Link>
+                      <p className="suave line-clamp-2 text-sm">{x.ementa}</p>
                     </li>
                   ))}
                 </ul>

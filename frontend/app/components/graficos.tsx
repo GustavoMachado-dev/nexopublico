@@ -33,7 +33,8 @@ export function BarrasHorizontais({
         );
         return (
           <li key={b.chave} className={`grid items-center gap-x-3 gap-y-1 text-sm ${rotuloLargo ? "sm:grid-cols-[minmax(0,22rem)_1fr]" : "sm:grid-cols-[minmax(0,11rem)_1fr]"}`}>
-            <div className="min-w-0 truncate" title={typeof b.rotulo === "string" ? b.rotulo : undefined}>
+            {/* O rótulo quebra em até duas linhas em vez de ser cortado (categorias da cota têm nomes longos e parecidos). */}
+            <div className="line-clamp-2 min-w-0 leading-snug" title={typeof b.rotulo === "string" ? b.rotulo : undefined}>
               {rotulo}
               {b.detalhe && <span className="suave ml-1 text-xs">{b.detalhe}</span>}
             </div>

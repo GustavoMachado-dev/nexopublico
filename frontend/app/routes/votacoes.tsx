@@ -1,8 +1,9 @@
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/votacoes";
-import { BarraFiltros, CampoMarcar, CampoPeriodo, CampoSegmentado, CampoSelecao, CampoTexto, type DefinicaoFiltro } from "~/components/filtros";
+import { BarraFiltros, CampoMarcar, CampoPeriodo, CampoSelecao, CampoTexto, rotuloDe, type DefinicaoFiltro } from "~/components/filtros";
 import { SecaoListagem, type Coluna } from "~/components/tabela";
 import { Ressalva, Selo, SeloResultado, TituloPagina } from "~/components/ui";
+import { PARAMETRO_RESULTADO, ROTULO_RESULTADO } from "~/lib/votacao";
 import { BotaoSeguir } from "~/components/conta";
 import { listarVotacoes } from "~/server/votacoes.server";
 import { anosDisponiveis, situacaoDados } from "~/server/referencias.server";
@@ -13,6 +14,11 @@ import type { Votacao } from "~/types/votacoes";
 import { selecionar } from "~/lib/url";
 import { useReferencias } from "~/lib/use-referencias";
 import { LinkFeed, MetaPagina } from "~/components/compartilhamento";
+
+const OPCOES_RESULTADO = (Object.keys(ROTULO_RESULTADO) as (keyof typeof ROTULO_RESULTADO)[]).map((r) => ({
+  valor: PARAMETRO_RESULTADO[r],
+  texto: ROTULO_RESULTADO[r],
+}));
 
 const PARAMETROS = ["dataInicio", "dataFim", "orgao", "resultado", "nominal", "apertadas", "busca", "proposicao", "pagina"] as const;
 
@@ -51,7 +57,7 @@ const colunas: Coluna<Votacao>[] = [
     csv: (v) => v.proposicao?.titulo,
   },
   { titulo: "Descrição", celula: () => null, somenteCsv: true, csv: (v) => v.descricao },
-  { titulo: "Resultado", celula: (v) => <SeloResultado aprovada={v.aprovada} />, csv: (v) => (v.aprovada == null ? "" : v.aprovada ? "aprovada" : "rejeitada") },
+  { titulo: "Resultado", celula: (v) => <SeloResultado resultado={v.resultado} />, csv: (v) => (v.resultado ? ROTULO_RESULTADO[v.resultado].toLowerCase() : "") },
   {
     titulo: "Placar",
     alinhar: "direita",
@@ -78,7 +84,7 @@ export default function Votacoes({ loaderData }: Route.ComponentProps) {
     { param: "dataInicio", rotulo: "De", texto: data },
     { param: "dataFim", rotulo: "Até", texto: data },
     { param: "orgao", rotulo: "Órgão" },
-    { param: "resultado", rotulo: "Resultado" },
+    { param: "resultado", rotulo: "Resultado", texto: (v) => rotuloDe(OPCOES_RESULTADO, v) },
     { param: "nominal", rotulo: "Tipo", texto: () => "só nominais" },
     { param: "apertadas", rotulo: "Margem", texto: () => "só apertadas" },
     { param: "proposicao", rotulo: "Proposição" },
@@ -125,14 +131,7 @@ export default function Votacoes({ loaderData }: Route.ComponentProps) {
         <CampoTexto nome="busca" rotulo="Texto na descrição" placeholder="Ex.: reforma" className="sm:col-span-2" />
         <CampoPeriodo nomes={["dataInicio", "dataFim"]} rotulo="Período" vazio="Mais recentes" />
         <CampoSelecao nome="orgao" rotulo="Órgão" opcoes={opcoesOrgao} />
-        <CampoSegmentado
-          nome="resultado"
-          rotulo="Resultado"
-          opcoes={[
-            { valor: "aprovada", texto: "Aprovada" },
-            { valor: "rejeitada", texto: "Rejeitada" },
-          ]}
-        />
+        <CampoSelecao nome="resultado" rotulo="Resultado" opcoes={OPCOES_RESULTADO} />
         <CampoMarcar nome="nominal" rotulo="Só nominais" />
         <CampoMarcar nome="apertadas" rotulo="Só apertadas (até 10%)" />
       </BarraFiltros>

@@ -164,7 +164,9 @@ export function categoria(nome: string): string {
     .trim()
     .replace(/\.$/, "")
     .replace(/\s*,\s*/g, ", ")
-    .toLocaleLowerCase("pt-BR");
+    .toLocaleLowerCase("pt-BR")
+    // Siglas que a caixa baixa apagaria ("passagem aérea - sigepa").
+    .replace(/\b(sigepa|rpa)\b/g, (s) => s.toLocaleUpperCase("pt-BR"));
   return limpo.charAt(0).toLocaleUpperCase("pt-BR") + limpo.slice(1);
 }
 

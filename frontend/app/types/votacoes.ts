@@ -1,5 +1,5 @@
 /** Tipos do domínio votações: lista, detalhe, placar por partido, votos individuais. */
-import type { DeputadoRef, OrgaoRef, ProposicaoRef } from "./comum";
+import type { DeputadoRef, OrgaoRef, ProposicaoRef, ResultadoVotacao } from "./comum";
 
 export type Placar = { sim: number | null; nao: number | null; outros: number | null };
 
@@ -10,6 +10,7 @@ export type Votacao = {
   descricao: string;
   proposicao: ProposicaoRef | null;
   aprovada: boolean | null;
+  resultado: ResultadoVotacao | null;
   placar: Placar | null;
   nominal: boolean;
 };
@@ -34,6 +35,7 @@ export type VotacaoDetalhe = {
   eventoId: number | null;
   descricao: string;
   aprovada: boolean | null;
+  resultado: ResultadoVotacao | null;
   placar: Placar | null;
   nominal: boolean;
   proposicao: ProposicaoRef | null;
