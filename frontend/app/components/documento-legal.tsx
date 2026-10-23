@@ -19,7 +19,7 @@ export function DocumentoLegal({ titulo, versao, preambulo, clausulas }: { titul
         <p className="suave mt-1.5 text-sm">Versão vigente a partir de {data(versao)}.</p>
       </header>
 
-      <div className="cartao p-5 sm:p-8">
+      <div className="cartao p-3 sm:p-9">
         <div className="space-y-3 text-sm leading-relaxed text-pretty">{preambulo}</div>
 
         <nav aria-label="Sumário" className="mt-6 border-y border-slate-200 py-4 dark:border-slate-800">

@@ -75,7 +75,7 @@ export default function ProposicoesDoDeputado({ loaderData, params }: Route.Comp
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {m && (
         <div className="grade-12">
           <CartaoMetrica

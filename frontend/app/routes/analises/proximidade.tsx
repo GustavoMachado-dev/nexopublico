@@ -68,7 +68,7 @@ export default function Proximidade({ loaderData }: Route.ComponentProps) {
   const periodo = `${mapa.legislatura}ª legislatura`;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <MetaPagina titulo="Mapa de proximidade de voto" />
       <Secao
         titulo="Mapa de proximidade de voto"
@@ -195,7 +195,7 @@ export default function Proximidade({ loaderData }: Route.ComponentProps) {
         titulo="Análise numérica"
         descricao="Os números por trás do mapa, calculados sobre a concordância nas votações e não sobre as posições no plano."
       >
-        <div className="space-y-8">
+        <div className="space-y-9">
           <div>
             <h3 className="flex flex-wrap items-center gap-1 font-semibold">
               Quantos grupos? <ComoCalculamos metrica="silhueta" periodo={periodo} />

@@ -70,7 +70,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           Despesas da cota parlamentar, votações nominais, proposições e tramitações, carregadas dos arquivos
           públicos da Câmara. Cada métrica informa a regra de cálculo, as ressalvas e a fonte.
         </p>
-        <div className="mx-auto mt-8 max-w-2xl text-left">
+        <div className="mx-auto mt-9 max-w-2xl text-left">
           <BuscaGlobal grande />
         </div>
         <Form action="/deputados" method="get" className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
@@ -96,7 +96,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         <h2 id="numeros" className="sr-only">
           A Câmara em números
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
           <CartaoMetrica
             rotulo={`Gasto da cota em ${anoGastos}`}
             valor={moedaCompacta(gastos.total)}
@@ -199,7 +199,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
       <Link
         to="/sobre"
-        className="group mt-10 flex items-center justify-between gap-4 rounded-xl border border-dashed border-destaque-300 bg-destaque-50/60 px-5 py-4 text-sm dark:border-destaque-800 dark:bg-destaque-950/40"
+        className="group mt-9 flex items-center justify-between gap-4 rounded-xl border border-dashed border-destaque-300 bg-destaque-50/60 px-5 py-4 text-sm dark:border-destaque-800 dark:bg-destaque-950/40"
       >
         <span>
           <span className="font-semibold">Projeto independente, sem vínculo com a Câmara dos Deputados.</span>{" "}

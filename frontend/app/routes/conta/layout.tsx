@@ -28,7 +28,7 @@ export default function Conta({ loaderData }: Route.ComponentProps) {
           { href: "/conta/dados", titulo: "Dados e privacidade", icone: IconeEscudo, ativa: pathname.startsWith("/conta/dados") },
         ]}
       />
-      <div className="flex flex-col gap-5 pt-5">
+      <div className="flex flex-col gap-6 pt-6">
         <Outlet />
       </div>
     </div>
