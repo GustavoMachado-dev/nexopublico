@@ -10,7 +10,7 @@ import { BotaoSeguir } from "~/components/conta";
 import { LinkRelatorio } from "~/components/relatorio";
 import { estaSeguindo } from "~/lib/conta.server";
 import { buscarDeputado, buscarDistribuicao, buscarSemelhantes } from "~/server/deputados.server";
-import { ComparacaoMetrica } from "~/components/comparacao";
+import { ComparacaoMetrica, CurvaDistribuicao } from "~/components/comparacao";
 import { referencias } from "~/server/referencias.server";
 import { data, moedaCompacta, nomeDeputado, numero, partidoUf, percentual } from "~/lib/formato";
 import { seMudou } from "~/lib/revalidacao";
@@ -194,7 +194,20 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
             rotulo="Gasto da cota"
             valor={moedaCompacta(m.gasto)}
             detalhe={`${numero(m.lancamentos)} lançamentos na legislatura`}
-            {...comparacao(m.gasto, camara.gasto, partido?.gasto, "quantidade", moedaCompacta, dist?.gasto)}
+            {...(dist && dist.gasto.length >= 10 && m.lancamentos > 0
+              ? {
+                  grafico: (
+                    <CurvaDistribuicao
+                      ordenados={dist.gasto}
+                      valor={m.gasto}
+                      formatar={moedaCompacta}
+                      formatarEixo={(v) => `${numero(Math.round(v / 1000))} mil`}
+                      unidade="deputados com gasto na legislatura"
+                      comparacaoExtra={partido?.gasto != null ? `Mediana do ${siglaPartido}: ${moedaCompacta(partido.gasto)}.` : undefined}
+                    />
+                  ),
+                }
+              : comparacao(m.gasto, camara.gasto, partido?.gasto, "quantidade", moedaCompacta, dist?.gasto))}
             metrica="gasto"
             periodo={periodo}
           />
