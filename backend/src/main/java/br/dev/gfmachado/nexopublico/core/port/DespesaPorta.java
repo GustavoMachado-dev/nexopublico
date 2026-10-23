@@ -22,6 +22,9 @@ public interface DespesaPorta {
     /** Total por categoria de um deputado no ano (e mês, se informado). */
     List<GastoCategoria> totaisPorCategoria(int deputadoId, int ano, Integer mes);
 
+    /** Gasto líquido (centavos) de cada mês do ano, de janeiro a dezembro (12 valores; 0 nos meses sem gasto). */
+    List<Long> totaisPorMes(int deputadoId, int ano);
+
     /**
      * Substitui todos os lançamentos do ano pelos informados, numa transação. Cria deputados,
      * categorias e fornecedores que ainda não existem e resolve a sigla do partido.

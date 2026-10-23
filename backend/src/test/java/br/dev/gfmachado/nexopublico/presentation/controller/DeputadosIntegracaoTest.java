@@ -110,6 +110,15 @@ class DeputadosIntegracaoTest extends IntegracaoTest {
     }
 
     @Test
+    void gastosTrazemOs12MesesMesmoComFiltroDeMes() throws Exception {
+        mvc.perform(get("/api/deputados/10001/gastos").param("ano", "2024").param("mes", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.porMes", hasSize(12)))
+                .andExpect(jsonPath("$.porMes[0].mes").value(1))
+                .andExpect(jsonPath("$.porMes[11].mes").value(12));
+    }
+
+    @Test
     void votosComDivergenciaDoPartido() throws Exception {
         mvc.perform(get("/api/deputados/10002/votacoes").param("ano", "2024").param("itens", "50"))
                 .andExpect(jsonPath("$.total").value(35));

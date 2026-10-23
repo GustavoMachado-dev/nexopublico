@@ -41,6 +41,9 @@ class BuscarGastosDeputadoUsecaseTest {
         @Override public List<GastoCategoria> totaisPorCategoria(int deputadoId, int ano, Integer mes) {
             return List.of(new GastoCategoria(3, "COMBUSTÍVEIS", 95_000, 2), new GastoCategoria(4, "TELEFONIA", 1_000, 1));
         }
+        @Override public List<Long> totaisPorMes(int deputadoId, int ano) {
+            return List.of(0L, 0L, 0L, 0L, 0L, 0L, 96_000L, 0L, 0L, 0L, 0L, 0L);
+        }
         @Override public int substituirAno(int ano, Stream<LancamentoCota> l, int cargaId, IntConsumer v) { throw new UnsupportedOperationException(); }
         @Override public Map<Integer, long[]> valoresPorCategoria(int ano) { throw new UnsupportedOperationException(); }
     };

@@ -13,6 +13,8 @@ import java.util.List;
  * @param totalLiquido           Total no período (todas as categorias), mesmo com filtro de categoria.
  * @param medianaCamaraAnual     Mediana do gasto anual dos deputados; null quando há filtro de mês
  *                               (não é comparável) ou ainda não calculada.
+ * @param porMes                 Gasto de cada mês do ano (12 valores), sem o filtro de mês: o gráfico mostra o ano
+ *                               inteiro e destaca o mês escolhido.
  */
 public record GastosDeputadoResultadoDTO(
         DeputadoResumo        deputado,
@@ -22,5 +24,6 @@ public record GastosDeputadoResultadoDTO(
         int                   lancamentos,
         Long                  medianaCamaraAnual,
         List<GastoCategoria>  porCategoria,
+        List<Long>            porMes,
         Pagina<DespesaAvaliada> lancamentosPagina
 ) {}

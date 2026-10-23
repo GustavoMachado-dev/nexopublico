@@ -64,6 +64,7 @@ public class BuscarGastosDeputadoUsecase implements Usecase<GastosDeputadoFiltro
 
         return new GastosDeputadoResultadoDTO(
                 deputado, filtro.ano(), filtro.mes(), total, lancamentos, mediana, porCategoria,
+                despesas.totaisPorMes(deputado.id(), filtro.ano()),
                 new Pagina<>(avaliadas, pagina.pagina(), pagina.tamanho(), pagina.total()));
     }
 }

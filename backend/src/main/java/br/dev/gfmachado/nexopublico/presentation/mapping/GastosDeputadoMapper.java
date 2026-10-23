@@ -11,6 +11,7 @@ import br.dev.gfmachado.nexopublico.presentation.response.PaginaResponse;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.util.stream.IntStream;
 
 /** GastosDeputadoRequest → GastosDeputadoFiltroDTO e GastosDeputadoResultadoDTO → GastosDeputadoResponse. */
 @Component
@@ -46,6 +47,9 @@ public class GastosDeputadoMapper {
                 r.porCategoria().stream()
                         .map(c -> new GastosDeputadoResponse.Categoria(
                                 c.tipoDespesaId(), c.categoria(), reais(c.totalLiquido()), c.lancamentos()))
+                        .toList(),
+                IntStream.range(0, r.porMes().size())
+                        .mapToObj(i -> new GastosDeputadoResponse.ValorMes(i + 1, reais(r.porMes().get(i))))
                         .toList(),
                 new PaginaResponse<>(
                         p.itens().stream().map(GastosDeputadoMapper::lancamento).toList(),
