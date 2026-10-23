@@ -61,7 +61,10 @@ public final class ConsultasMapper {
                 p.porCategoria().stream().map(ConsultasMapper::categoria).toList(),
                 p.maioresDeputados().stream().map(ConsultasMapper::gastoDeputado).toList(),
                 p.porPartido().stream().map(g -> new ConsultasResponse.GastoPartido(g.sigla(), reais(g.total()),
-                        g.deputados(), media(g.total(), g.deputados()))).toList());
+                        g.deputados(), media(g.total(), g.deputados()))).toList(),
+                p.porDeputado().stream().map(ConsultasMapper::gastoDeputado).toList(),
+                p.porUf().stream().map(g -> new ConsultasResponse.GastoUf(g.uf(), reais(g.total()), g.deputados(),
+                        media(g.total(), g.deputados()))).toList());
     }
 
     public static ConsultasResponse.Fornecedor fornecedor(GastosConsulta.Fornecedor f) {

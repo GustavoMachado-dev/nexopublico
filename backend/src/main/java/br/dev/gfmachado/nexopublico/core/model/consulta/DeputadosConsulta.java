@@ -33,7 +33,24 @@ public final class DeputadosConsulta {
     public record Medianas(Long gasto, Double presencaVotacoes, Double fidelidade, Double alinhamentoGoverno,
                            Double presencaReunioes, Double proposicoesApresentadas) {}
 
-    public record Listagem(int id, String nome, String partido, String uf, String situacao, Metricas metricas) {}
+    /** @param gastoMensal Gasto de cada mês (centavos) do ano mais recente com dados na legislatura; null sem gastos. */
+    public record Listagem(int id, String nome, String partido, String uf, String situacao, Metricas metricas,
+                           GastoMensal gastoMensal) {
+        public Listagem comGastoMensal(GastoMensal g) {
+            return new Listagem(id, nome, partido, uf, situacao, metricas, g);
+        }
+    }
+
+    /** @param centavos 12 valores, de janeiro a dezembro. */
+    public record GastoMensal(int ano, List<Long> centavos) {}
+
+    /**
+     * Valores de cada métrica entre os deputados da legislatura, em ordem crescente: a mesma base das medianas
+     * ({@link Medianas}). Gasto em centavos; percentuais de 0 a 100, com uma casa.
+     */
+    public record Distribuicao(int legislatura, List<Long> gasto, List<Double> presencaVotacoes, List<Double> fidelidade,
+                               List<Double> alinhamentoGoverno, List<Double> presencaReunioes,
+                               List<Double> proposicoesApresentadas) {}
 
     public record Mandato(int legislatura, String partido, Integer partidoId, String uf, String situacao,
                           String condicao, LocalDate inicio, LocalDate fim) {}

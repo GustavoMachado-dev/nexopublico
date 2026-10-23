@@ -20,9 +20,15 @@ public final class GastosConsulta {
 
     public record GastoPartido(String sigla, long total, int deputados) {}
 
+    public record GastoUf(String uf, long total, int deputados) {}
+
+    /**
+     * @param maioresDeputados Os primeiros de porDeputado.
+     * @param porDeputado      Todos os deputados com gasto no filtro, do maior para o menor.
+     */
     public record Panorama(long total, long lancamentos, int deputados, List<ValorMes> serieMensal,
                            List<GastoCategoria> porCategoria, List<GastoDeputado> maioresDeputados,
-                           List<GastoPartido> porPartido) {}
+                           List<GastoPartido> porPartido, List<GastoDeputado> porDeputado, List<GastoUf> porUf) {}
 
     /**
      * Lançamentos acima do limite da própria categoria (laboratório de outliers).

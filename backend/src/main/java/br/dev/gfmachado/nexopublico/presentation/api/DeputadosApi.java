@@ -32,6 +32,12 @@ public interface DeputadosApi {
     @GetMapping
     PaginaResponse<DeputadosResponse.Listagem> listar(@Valid @ParameterObject ConsultasRequest.Deputados request);
 
+    @Operation(summary = "Distribuição das métricas",
+            description = "Valores de cada métrica entre os deputados da legislatura, em ordem crescente (a base das "
+                    + "medianas da Câmara). Para mostrar um deputado entre todos.")
+    @GetMapping("/distribuicao")
+    DeputadosResponse.Distribuicao distribuicao(@RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
+
     @Operation(summary = "Perfil do deputado",
             description = "Métricas da legislatura e medianas da Câmara e do partido para comparação.")
     @GetMapping("/{id}")

@@ -21,9 +21,16 @@ public final class ConsultasResponse {
 
     public record GastoPartido(String partido, BigDecimal total, int deputados, BigDecimal mediaPorDeputado) {}
 
+    public record GastoUf(String uf, BigDecimal total, int deputados, BigDecimal mediaPorDeputado) {}
+
+    /**
+     * @param porDeputado Todos os deputados com gasto no filtro, do maior para o menor (maioresDeputados são os primeiros).
+     * @param porUf       Total e média por deputado de cada UF (a UF do deputado na data de cada despesa).
+     */
     public record PanoramaGastos(int ano, Integer mes, BigDecimal total, long lancamentos, int deputados,
                                  BigDecimal mediaPorDeputado, List<ValorMes> serieMensal, List<Categoria> porCategoria,
-                                 List<GastoDeputado> maioresDeputados, List<GastoPartido> porPartido) {}
+                                 List<GastoDeputado> maioresDeputados, List<GastoPartido> porPartido,
+                                 List<GastoDeputado> porDeputado, List<GastoUf> porUf) {}
 
     public record Fornecedor(int id, String nome, String cnpjCpf, BigDecimal total, int lancamentos, int deputados) {}
 
