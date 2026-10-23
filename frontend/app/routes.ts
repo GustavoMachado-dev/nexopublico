@@ -43,6 +43,7 @@ export default [
   ]),
 
   route("dados", "routes/dados.tsx"),
+  route("relatorios", "routes/relatorios.tsx"),
 
   // Gráficos para incorporar em outros sites (sem cabeçalho e rodapé; ver routes/incorporar/layout.tsx).
   route("incorporar", "routes/incorporar/layout.tsx", [
@@ -65,6 +66,8 @@ export default [
     index("routes/conta/sessoes.tsx"),
     route("perfil", "routes/conta/perfil.tsx"),
     route("seguindo", "routes/conta/seguindo.tsx"),
+    route("relatorios", "routes/conta/relatorios.tsx"),
+    route("relatorios/:id", "routes/conta/relatorio.tsx"),
     route("dados", "routes/conta/dados.tsx"),
   ]),
 
@@ -81,6 +84,7 @@ export default [
   route("feeds/temas/:arquivo", "arquivos/feed.ts", { id: "feed-tema" }),
   route("conta/exportar", "arquivos/conta-exportar.ts"),
   route("conta/seguimentos", "arquivos/conta-seguimentos.ts"),
+  route("relatorios/dados", "arquivos/relatorio-dados.ts"),
 
   route("*", "routes/nao-encontrado.tsx"),
 ] satisfies RouteConfig;

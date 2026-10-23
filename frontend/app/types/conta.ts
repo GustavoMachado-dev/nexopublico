@@ -34,3 +34,19 @@ export type ItemSeguido = { tipo: TipoSeguimento; alvo: string; nome: string | n
 export type FrequenciaAlertas = "DIARIA" | "SEMANAL" | "NENHUMA";
 
 export type Seguindo = { frequencia: FrequenciaAlertas; itens: ItemSeguido[]; maximo: number };
+
+export type RelatorioResumo = { id: number; titulo: string; modelo: string; criadoEm: string };
+
+/** texto: o documento completo em Markdown (identificação, texto do modelo e apêndice). */
+export type RelatorioSalvo = {
+  id: number;
+  titulo: string;
+  pedido: string;
+  recortes: { fonte: string; carga: string | null }[];
+  modelo: string;
+  esforco: string | null;
+  versaoSistema: string;
+  texto: string;
+  uso: Record<string, number | null> | null;
+  criadoEm: string;
+};

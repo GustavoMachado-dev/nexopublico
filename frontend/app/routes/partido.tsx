@@ -11,6 +11,7 @@ import { idDaRota } from "~/lib/url";
 import { imagemPrevia, MetaPagina } from "~/components/compartilhamento";
 import { descricaoPrevia, previaPartido } from "~/lib/compartilhamento";
 import { ComoCitar } from "~/components/citacao";
+import { LinkRelatorio } from "~/components/relatorio";
 import { anosDaLegislatura, FONTES } from "~/lib/citacao";
 import { useReferencias } from "~/lib/use-referencias";
 
@@ -43,6 +44,7 @@ export default function PartidoPagina({ loaderData }: Route.ComponentProps) {
         sobretitulo={`Partido${d.numeroEleitoral ? ` · número ${d.numeroEleitoral}` : ""} · ${periodo}`}
         titulo={`${p.sigla} — ${p.nome}`}
         voltar={{ href: "/partidos", texto: "Partidos" }}
+        acoes={<LinkRelatorio recortes={[`partido:${p.id}`]} />}
       />
 
       <div className="space-y-6">

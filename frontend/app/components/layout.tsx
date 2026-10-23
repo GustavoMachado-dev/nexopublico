@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigation } from "react-router";
 import { instante } from "~/lib/formato";
 import { BuscaGlobal } from "./busca-global";
-import { IconeConta, IconeAgenda, IconeAnalises, IconeBaixar, IconeCamadas, IconeDeputados, IconeExterno, IconeFechar, IconeGastos, IconeGithub, IconeInfo, IconeLogo, IconeLua, IconeMenu, IconePartidos, IconeProposicoes, IconeSol, IconeVotacoes } from "./icones";
+import { IconeConta, IconeAgenda, IconeAnalises, IconeBaixar, IconeCamadas, IconeDeputados, IconeExterno, IconeFechar, IconeFaisca, IconeGastos, IconeGithub, IconeInfo, IconeLogo, IconeLua, IconeMenu, IconePartidos, IconeProposicoes, IconeSol, IconeVotacoes } from "./icones";
 import { IndicadorFonte } from "./fonte";
 import { ResumoVisitas } from "./visitas";
 import type { SituacaoFonte, Visitas } from "~/types/referencias";
@@ -16,6 +16,8 @@ const SECOES = [
   { href: "/frentes", titulo: "Frentes", Icone: IconeCamadas },
   { href: "/agenda", titulo: "Agenda", Icone: IconeAgenda },
   { href: "/analises", titulo: "Análises", Icone: IconeAnalises },
+  // Recarrega o documento: a página de relatórios tem uma CSP própria (connect-src com a API da Anthropic).
+  { href: "/relatorios", titulo: "Relatórios", Icone: IconeFaisca, recarregar: true },
   { href: "/dados", titulo: "Downloads", Icone: IconeBaixar },
   { href: "/sobre", titulo: "Sobre o projeto", Icone: IconeInfo },
 ];
@@ -108,10 +110,10 @@ export function Cabecalho({ conta }: { conta: { email: string | null } | null })
           <span className="text-lg">NexoPúblico</span>
         </Link>
 
-        {/* Entre xl e 2xl, sem ícones e com a busca mais estreita: as dez seções cabem a partir de 1280 px. */}
+        {/* Entre xl e 2xl, sem ícones e com a busca mais estreita: as onze seções cabem a partir de 1280 px. */}
         <nav aria-label="Seções" className="ml-4 hidden items-center gap-0.5 xl:flex">
           {SECOES.map((s) => (
-            <NavLink key={s.href} to={s.href} className={linkClasse}>
+            <NavLink key={s.href} to={s.href} reloadDocument={"recarregar" in s} className={linkClasse}>
               <s.Icone className="hidden opacity-80 2xl:inline" />
               {s.titulo}
             </NavLink>
@@ -140,7 +142,7 @@ export function Cabecalho({ conta }: { conta: { email: string | null } | null })
           </div>
           <nav aria-label="Seções" className="grid grid-cols-2 gap-1 sm:grid-cols-4">
             {SECOES.map((s) => (
-              <NavLink key={s.href} to={s.href} className={linkClasse}>
+              <NavLink key={s.href} to={s.href} reloadDocument={"recarregar" in s} className={linkClasse}>
                 <s.Icone className="opacity-80" />
                 {s.titulo}
               </NavLink>
