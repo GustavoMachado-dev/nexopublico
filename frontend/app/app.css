@@ -49,44 +49,28 @@
 @layer base {
   html {
     @apply text-slate-900 antialiased;
-    /* Azul ao branco: a base sobre a qual os cartões em vidro (fundo translúcido + blur) flutuam. */
-    background: linear-gradient(180deg, var(--color-destaque-50) 0%, #f8fbfe 45%, #ffffff 100%) fixed;
+    /* Fundo um tom abaixo do branco dos cartões: as bordas e sombras precisam de contraste para separar os blocos. */
+    background: linear-gradient(180deg, #e3eef9 0%, #eef3f8 45%, #f1f5f9 100%) fixed;
     /* Contorno dos rótulos sobre os gráficos (cor do fundo do gráfico). */
     --halo: var(--color-slate-50);
     /* Barra da página (trilha e ações) e barra lateral: quase opacas, para o conteúdo não aparecer por baixo. */
-    --barra-fundo: rgb(248 251 254 / 0.94);
-    --barra-borda: var(--color-slate-200);
-    /* Escala sequencial de um tom (mapa por UF): claro = menor, escuro = maior. Validada (validate_palette --ordinal). */
-    --seq-1: #86b6ef;
-    --seq-2: #5598e7;
-    --seq-3: #2a78d6;
-    --seq-4: #1c5cab;
-    --seq-5: #104281;
-    --seq-texto-1: var(--color-slate-950);
-    --seq-texto-2: var(--color-slate-950);
-    --seq-texto-3: #ffffff;
-    --seq-texto-4: #ffffff;
-    --seq-texto-5: #ffffff;
+    --barra-fundo: rgb(255 255 255 / 0.92);
+    --barra-borda: var(--color-slate-300);
+    --cartao-fundo: rgb(255 255 255 / 0.96);
+    --cartao-borda: var(--color-slate-300);
+    --cartao-sombra: 0 1px 2px rgb(15 23 42 / 0.08), 0 4px 14px -2px rgb(15 23 42 / 0.10);
   }
 
   html.dark {
     @apply text-slate-100;
-    background: linear-gradient(180deg, #0a1826 0%, #0f1b2d 45%, var(--color-slate-950) 100%) fixed;
+    background: linear-gradient(180deg, #07121e 0%, #0a1422 45%, #050b16 100%) fixed;
     color-scheme: dark;
     --halo: var(--color-slate-950);
-    --barra-fundo: rgb(10 20 34 / 0.94);
-    --barra-borda: var(--color-slate-800);
-    /* No escuro, a escala sobe do escuro para o claro (maior = mais claro). */
-    --seq-1: #184f95;
-    --seq-2: #256abf;
-    --seq-3: #3987e5;
-    --seq-4: #6da7ec;
-    --seq-5: #9ec5f4;
-    --seq-texto-1: #ffffff;
-    --seq-texto-2: #ffffff;
-    --seq-texto-3: #ffffff;
-    --seq-texto-4: var(--color-slate-950);
-    --seq-texto-5: var(--color-slate-950);
+    --barra-fundo: rgb(12 22 38 / 0.96);
+    --barra-borda: var(--color-slate-700);
+    --cartao-fundo: rgb(19 32 52 / 0.92);
+    --cartao-borda: rgb(71 85 105 / 0.75);
+    --cartao-sombra: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 18px -4px rgb(0 0 0 / 0.55);
     --color-voto-sim: #3987e5;
     --color-voto-nao: #d95926;
     --color-voto-abstencao: #9085e9;
@@ -172,9 +156,12 @@
   @apply flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800;
 }
 
-/* Vidro: translúcido com blur, para flutuar sobre o fundo azul ao branco de html. */
+/* Cartão: superfície mais clara (ou, no escuro, mais clara que o fundo), borda visível e sombra em duas camadas. */
 @utility cartao {
-  @apply rounded-xl border border-white/60 bg-white/70 shadow-xs backdrop-blur-md dark:border-slate-700/50 dark:bg-slate-900/60;
+  @apply rounded-xl border backdrop-blur-md;
+  background-color: var(--cartao-fundo);
+  border-color: var(--cartao-borda);
+  box-shadow: var(--cartao-sombra);
 }
 
 @utility link {
@@ -219,7 +206,7 @@
 
 /* Segmentado: radios (ou links) lado a lado num trilho; o escolhido fica em relevo. */
 @utility trilho-segmentos {
-  @apply flex gap-0.5 rounded-lg border border-slate-200 bg-slate-100 p-[3px] dark:border-slate-800 dark:bg-slate-800/60;
+  @apply flex gap-0.5 rounded-lg border border-slate-300 bg-slate-100 p-[3px] dark:border-slate-700 dark:bg-slate-800/60;
 }
 
 @utility segmento {

@@ -101,12 +101,12 @@ export function CartaoDeputado({ d }: { d: DeputadoListagem }) {
         </div>
       </div>
       {foraDeExercicio(d) ? (
-        <p className="suave mt-6 flex items-center gap-1.5 border-t border-slate-100 pt-3 text-sm dark:border-slate-800">
+        <p className="suave mt-6 flex items-center gap-1.5 border-t border-slate-200 pt-3 text-sm dark:border-slate-700">
           <IconeRelogio className="size-3.5" /> Fora de exercício no período
         </p>
       ) : (
         // Uma linha por métrica (rótulo à esquerda, valor à direita): os valores nunca disputam a largura do cartão.
-        <dl className="mt-6 flex flex-col gap-1.5 border-t border-slate-100 pt-3 text-sm dark:border-slate-800">
+        <dl className="mt-6 flex flex-col gap-1.5 border-t border-slate-200 pt-3 text-sm dark:border-slate-700">
           <div className="flex items-baseline justify-between gap-3">
             <dt className="suave">Gasto</dt>
             <dd className="font-semibold whitespace-nowrap tabular-nums">{moedaCompacta(m.gasto)}</dd>

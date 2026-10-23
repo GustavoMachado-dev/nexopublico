@@ -154,7 +154,7 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
           ) : (
             <span className="text-sm font-medium">{p.legislatura}ª legislatura</span>
           )}
-          <dl className="flex flex-col gap-1 border-t border-slate-100 pt-3 text-sm dark:border-slate-800">
+          <dl className="flex flex-col gap-1 border-t border-slate-200 pt-3 text-sm dark:border-slate-700">
             <div className="flex flex-wrap justify-between gap-x-3">
               <dt className="suave">Na Câmara desde</dt>
               <dd className="font-medium tabular-nums">{p.legislaturaInicial ?? p.legislatura}ª legislatura</dd>
@@ -271,7 +271,7 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
               ) : (
                 <ul className="grid gap-3 sm:grid-cols-2">
                   {lista.map((s) => (
-                    <li key={s.deputado.id} className="flex items-center gap-3 rounded-lg border border-slate-100 p-3 dark:border-slate-800">
+                    <li key={s.deputado.id} className="flex items-center gap-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
                       <div className="min-w-0 flex-1">
                         <Link to={`/deputados/${s.deputado.id}`} className="link block truncate">
                           {nomeDeputado(s.deputado)}

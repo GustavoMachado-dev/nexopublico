@@ -38,7 +38,7 @@ export function MolduraIncorporada({
       </div>
       {children}
       {ressalva && <p className="suave mt-3 text-xs">{ressalva}</p>}
-      <figcaption className="suave mt-3 border-t border-slate-100 pt-2 text-xs dark:border-slate-800">
+      <figcaption className="suave mt-3 border-t border-slate-200 pt-2 text-xs dark:border-slate-700">
         Fonte: Câmara dos Deputados · NexoPúblico · dados de {instante(raiz?.atualizadoEm)} ·{" "}
         <a href={`${site}${pagina}`} target="_blank" rel="noopener" className="link">
           Ver página completa

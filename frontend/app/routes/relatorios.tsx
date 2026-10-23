@@ -202,7 +202,7 @@ export default function Relatorios({ loaderData }: Route.ComponentProps) {
               </div>
             )}
             {(recortes.length > 0 || carregando.length > 0) && (
-              <ul className="mt-4 divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+              <ul className="mt-4 divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-slate-700 dark:border-slate-700">
                 {recortes.map((r) => (
                   <li key={r.chave} className="flex items-start justify-between gap-3 px-3 py-2.5 text-sm">
                     <div className="min-w-0">

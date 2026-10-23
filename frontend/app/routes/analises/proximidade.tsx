@@ -156,7 +156,7 @@ export default function Proximidade({ loaderData }: Route.ComponentProps) {
           )}
         </dl>
 
-        <div className="mt-5 grid gap-4 border-t border-slate-200 pt-4 text-sm leading-relaxed md:grid-cols-2 dark:border-slate-800">
+        <div className="mt-5 grid gap-4 border-t border-slate-200 pt-4 text-sm leading-relaxed md:grid-cols-2 dark:border-slate-700">
           <div>
             <h3 className="font-semibold">Como ler</h3>
             <ul className="suave mt-1 list-disc space-y-1 pl-5">

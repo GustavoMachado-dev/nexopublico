@@ -143,7 +143,7 @@ export function BuscaGlobal({ grande = false, autoFocus = false }: { grande?: bo
           <Link
             to={`/busca?q=${encodeURIComponent(consulta)}`}
             onClick={fechar}
-            className="link block border-t border-slate-100 px-3 py-2 text-sm dark:border-slate-800"
+            className="link block border-t border-slate-200 px-3 py-2 text-sm dark:border-slate-700"
           >
             Ver todos os resultados para “{consulta}”
           </Link>

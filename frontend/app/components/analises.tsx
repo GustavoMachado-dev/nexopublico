@@ -407,7 +407,7 @@ export function TabelaGrupos({ mapa, agrupamento }: { mapa: MapaProximidade; agr
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="suave border-b border-slate-200 text-left align-bottom dark:border-slate-800">
+          <tr className="suave border-b border-slate-200 text-left align-bottom dark:border-slate-700">
             <th className="py-2 pr-3 font-medium">Grupo</th>
             <th className="py-2 pr-3 text-right font-medium">Deputados</th>
             {a.grupos.map((g) => (
@@ -423,7 +423,7 @@ export function TabelaGrupos({ mapa, agrupamento }: { mapa: MapaProximidade; agr
           {a.grupos.map((g, i) => {
             const central = nomeMedoide(g.medoide.id) ?? g.medoide;
             return (
-              <tr key={g.indice} className="border-b border-slate-100 align-top last:border-0 dark:border-slate-800/70">
+              <tr key={g.indice} className="border-b border-slate-200 align-top last:border-0 dark:border-slate-700">
                 <td className="py-2 pr-3">
                   <MarcaGrupo grupo={g.indice} />
                 </td>
@@ -472,7 +472,7 @@ export function TabelaPartidos({ mapa, agrupamento }: { mapa: MapaProximidade; a
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="suave border-b border-slate-200 text-left align-bottom dark:border-slate-800">
+          <tr className="suave border-b border-slate-200 text-left align-bottom dark:border-slate-700">
             <th className="py-2 pr-3 font-medium">Partido</th>
             <th className="py-2 pr-3 text-right font-medium">Deputados no mapa</th>
             <th className="py-2 pr-3 text-right font-medium">Concordância interna</th>
@@ -483,7 +483,7 @@ export function TabelaPartidos({ mapa, agrupamento }: { mapa: MapaProximidade; a
         </thead>
         <tbody>
           {linhas.map((l) => (
-            <tr key={l.partido} className="border-b border-slate-100 last:border-0 dark:border-slate-800/70">
+            <tr key={l.partido} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
               <td className="py-1.5 pr-3 font-medium">{l.partido}</td>
               <td className="py-1.5 pr-3 text-right tabular-nums">{numero(l.deputados)}</td>
               <td className="py-1.5 pr-3 text-right tabular-nums">{fracao(l.concordanciaInterna)}</td>

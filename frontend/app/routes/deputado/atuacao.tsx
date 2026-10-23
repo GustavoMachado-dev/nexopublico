@@ -46,7 +46,7 @@ export default function AtuacaoDoDeputado({ loaderData }: Route.ComponentProps) 
             <>
               <ListaOrgaos itens={atuais} />
               {encerrados.length > 0 && (
-                <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
+                <div className="mt-4 border-t border-slate-200 pt-3 dark:border-slate-700">
                   <button type="button" className="link text-sm" aria-expanded={mostrarEncerrados} onClick={() => setMostrarEncerrados((m) => !m)}>
                     {mostrarEncerrados ? "Esconder" : "Mostrar"} {numero(encerrados.length)} participações encerradas
                   </button>
@@ -85,7 +85,7 @@ export default function AtuacaoDoDeputado({ loaderData }: Route.ComponentProps) 
 
 function ListaOrgaos({ itens }: { itens: Atuacao["orgaos"] }) {
   return (
-    <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
+    <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-700">
       {itens.map((o, i) => (
         <li key={`${o.orgao.id}-${o.cargo}-${i}`} className="flex items-start justify-between gap-3 py-2">
           <div className="min-w-0">

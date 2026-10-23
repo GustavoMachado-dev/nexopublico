@@ -52,7 +52,7 @@ export function Tabela<T>({ itens, colunas, chave, ordenacao, legenda, destacar 
         <table className="w-full text-sm">
           {legenda && <caption className="sr-only">{legenda}</caption>}
           <thead>
-            <tr className="border-b border-slate-200 text-left dark:border-slate-800">
+            <tr className="border-b border-slate-200 text-left dark:border-slate-700">
               {visiveis.map((c) => (
                 <th
                   key={c.titulo}
@@ -71,7 +71,7 @@ export function Tabela<T>({ itens, colunas, chave, ordenacao, legenda, destacar 
             {itens.map((item, i) => (
               <tr
                 key={chave(item, i)}
-                className={`border-b border-slate-100 last:border-0 dark:border-slate-800/70 ${
+                className={`border-b border-slate-200 last:border-0 dark:border-slate-700 ${
                   destacar?.(item) ? "bg-amber-50/70 dark:bg-amber-950/25" : ""
                 }`}
               >
@@ -95,7 +95,7 @@ export function Tabela<T>({ itens, colunas, chave, ordenacao, legenda, destacar 
         {itens.map((item, i) => (
           <li
             key={chave(item, i)}
-            className={`rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-800 ${
+            className={`rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-700 ${
               destacar?.(item) ? "bg-amber-50/70 dark:bg-amber-950/25" : ""
             }`}
           >

@@ -218,7 +218,7 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
                     ["Eventos", situacao.totais.eventos],
                   ] as const
                 ).map(([rotulo, valor]) => (
-                  <div key={rotulo} className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
+                  <div key={rotulo} className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
                     <dt className="suave text-xs">{rotulo}</dt>
                     <dd className="text-lg font-semibold tabular-nums">{numero(valor)}</dd>
                   </div>
@@ -226,7 +226,7 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
               </dl>
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="suave border-b border-slate-200 text-left dark:border-slate-800">
+                  <tr className="suave border-b border-slate-200 text-left dark:border-slate-700">
                     <th className="py-2 font-medium">Conjunto</th>
                     <th className="py-2 font-medium">Anos na base</th>
                     <th className="py-2 text-right font-medium">Última atualização</th>
@@ -234,7 +234,7 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
                 </thead>
                 <tbody>
                   {[...ultimas.entries()].map(([recurso, u]) => (
-                    <tr key={recurso} className="border-b border-slate-100 last:border-0 dark:border-slate-800/70">
+                    <tr key={recurso} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
                       <td className="py-2">{nomeRecurso(recurso)}</td>
                       <td className="py-2 tabular-nums">{u.anos.length ? `${Math.min(...u.anos)}–${Math.max(...u.anos)}` : "cadastro"}</td>
                       <td className="py-2 text-right tabular-nums">{instante(u.concluidaEm)}</td>
@@ -274,7 +274,7 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
         <Secao titulo="Tecnologias">
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {STACK.map(([nome, papel]) => (
-              <li key={nome} className="rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-800">
+              <li key={nome} className="rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-700">
                 <div className="text-sm font-semibold">{nome}</div>
                 <div className="suave text-xs">{papel}</div>
               </li>
@@ -302,7 +302,7 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
         <Secao titulo="Decisões técnicas">
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {DECISOES.map((d) => (
-              <li key={d.titulo} className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
+              <li key={d.titulo} className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
                 <h3 className="text-sm font-semibold">{d.titulo}</h3>
                 <p className="suave mt-1 text-sm leading-snug">{d.texto}</p>
               </li>

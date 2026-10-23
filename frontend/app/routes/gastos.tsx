@@ -5,14 +5,15 @@ import { BarraFiltros, CampoSelecao, type DefinicaoFiltro, opcoesAnos, opcoesSig
 import { BarrasHorizontais, ColunasMensais } from "~/components/graficos";
 import { DistribuicaoPontos, GraficoPontos, MapaUf } from "~/components/comparacao";
 import { CartaoMetrica, CopiarLink, Ressalva, Secao, TituloPagina } from "~/components/ui";
-import { buscarPanoramaGastos, listarFornecedores } from "~/server/gastos.server";
+import { buscarPanoramaGastos } from "~/server/gastos.server";
 import { anoMaisRecente, anosDisponiveis } from "~/server/referencias.server";
 import { comCache } from "~/lib/cache-cliente";
-import { categoria, cnpjCpf, MESES_COMPLETOS, moeda, moedaCompacta, moedaInteira, nomeDeputado, numero, partidoUf } from "~/lib/formato";
+import { categoria, MESES_COMPLETOS, moeda, moedaCompacta, moedaInteira, nomeDeputado, numero, partidoUf } from "~/lib/formato";
 import { useLinkComParametros } from "~/lib/use-parametros";
 import { inteiro } from "~/lib/url";
 import { useReferencias } from "~/lib/use-referencias";
 import { MetaPagina } from "~/components/compartilhamento";
+import { IconeFornecedores } from "~/components/icones";
 import { ComoCitar } from "~/components/citacao";
 import { FONTES } from "~/lib/citacao";
 import { Incorporar } from "~/components/incorporar";
@@ -28,18 +29,14 @@ export async function loader({ request }: Route.LoaderArgs) {
     uf: busca.get("uf"),
     categoria: busca.get("categoria"),
   };
-  const [panorama, fornecedores, anos] = await Promise.all([
-    buscarPanoramaGastos(request, filtros),
-    listarFornecedores(request, { ano, categoria: filtros.categoria, itens: 10 }),
-    anosDisponiveis("despesas"),
-  ]);
-  return { panorama, fornecedores, anos };
+  const [panorama, anos] = await Promise.all([buscarPanoramaGastos(request, filtros), anosDisponiveis("despesas")]);
+  return { panorama, anos };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("gastos", args);
 
 export default function Gastos({ loaderData }: Route.ComponentProps) {
-  const { panorama: p, fornecedores, anos } = loaderData;
+  const { panorama: p, anos } = loaderData;
   const refs = useReferencias();
   const [busca] = useSearchParams();
   const linkCom = useLinkComParametros();
@@ -56,6 +53,7 @@ export default function Gastos({ loaderData }: Route.ComponentProps) {
     { param: "categoria", rotulo: "Categoria", texto: (v) => rotuloDe(opcoesCategoria, v) },
   ];
   const filtrado = Boolean(busca.get("partido") || busca.get("uf") || busca.get("categoria"));
+  const mostrarMapa = !busca.get("uf") && p.porUf.length > 0;
 
   return (
     <>
@@ -65,8 +63,8 @@ export default function Gastos({ loaderData }: Route.ComponentProps) {
         descricao="A cota paga despesas do mandato: passagens, combustível, divulgação, escritório, alimentação e outras. Valores líquidos, já descontadas as glosas."
         acoes={
           <>
-            <Link to="/fornecedores" className="botao">
-              Fornecedores
+            <Link to={`/fornecedores?ano=${p.ano}${categoriaAtual ? `&categoria=${categoriaAtual}` : ""}`} className="botao">
+              <IconeFornecedores /> Fornecedores
             </Link>
             <CopiarLink />
           </>
@@ -148,8 +146,10 @@ export default function Gastos({ loaderData }: Route.ComponentProps) {
             </Secao>
           </div>
 
+          {/* Deputados 6 + mapa por UF 6; com uma UF no filtro, o mapa sai e os deputados ocupam a linha. */}
           <div className="grid gap-6 lg:grid-cols-2">
             <Secao
+              className={mostrarMapa ? "" : "lg:col-span-2"}
               titulo="Deputados que mais gastaram"
               descricao={`${filtrado ? "Com os filtros aplicados" : `Em ${periodo}`}. Cada ponto é um deputado; em cor, os 15 maiores. Passe o mouse para ver o nome.`}
             >
@@ -183,46 +183,20 @@ export default function Gastos({ loaderData }: Route.ComponentProps) {
               </Link>
             </Secao>
 
-            <Secao
-              titulo="Maiores fornecedores"
-              descricao={`Em ${p.ano}${categoriaAtual ? ", na categoria escolhida" : ""}. Inclui companhias aéreas, que recebem as passagens.`}
-              acoes={
-                <Link to={`/fornecedores?ano=${p.ano}${categoriaAtual ? `&categoria=${categoriaAtual}` : ""}`} className="link text-sm">
-                  Todos os fornecedores
-                </Link>
-              }
-            >
-              <ol className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
-                {fornecedores.itens.map((f) => (
-                  <li key={f.id} className="flex items-start justify-between gap-3 py-2">
-                    <div className="min-w-0">
-                      <Link to={`/fornecedores/${f.id}?ano=${p.ano}`} className="link">
-                        {f.nome}
-                      </Link>
-                      <div className="suave text-xs tabular-nums">
-                        {cnpjCpf(f.cnpjCpf)} · pago por {numero(f.deputados)} deputados
-                      </div>
-                    </div>
-                    <span className="shrink-0 font-medium tabular-nums">{moedaCompacta(f.total)}</span>
-                  </li>
-                ))}
-              </ol>
-            </Secao>
+            {mostrarMapa && (
+              <Secao
+                titulo={`Média por deputado em cada UF${filtrado ? ", com os filtros aplicados" : ""}`}
+                descricao="Cada quadrado é uma UF, na posição aproximada do mapa; do verde (menor média) ao vermelho (maior), em cinco faixas iguais. Clique para filtrar a página pela UF."
+              >
+                <MapaUf
+                  ufs={p.porUf.map((u) => ({ uf: u.uf, valor: u.mediaPorDeputado, deputados: u.deputados }))}
+                  href={(uf) => linkCom({ uf })}
+                  formatar={moedaCompacta}
+                  formatarCurto={(v) => `${numero(Math.round(v / 1000))} mil`}
+                />
+              </Secao>
+            )}
           </div>
-
-          {!busca.get("uf") && p.porUf.length > 0 && (
-            <Secao
-              titulo={`Média por deputado em cada UF${filtrado ? ", com os filtros aplicados" : ""}`}
-              descricao="Cada quadrado é uma UF, na posição aproximada do mapa; quanto mais intensa a cor, maior a média. Clique para filtrar a página pela UF."
-            >
-              <MapaUf
-                ufs={p.porUf.map((u) => ({ uf: u.uf, valor: u.mediaPorDeputado, deputados: u.deputados }))}
-                href={(uf) => linkCom({ uf })}
-                formatar={moedaCompacta}
-                formatarCurto={(v) => `${numero(Math.round(v / 1000))} mil`}
-              />
-            </Secao>
-          )}
 
           <Ressalva>
             Lançamentos de lideranças partidárias não entram nos totais por deputado. Partido e UF são os do deputado na data

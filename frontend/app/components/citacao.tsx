@@ -89,7 +89,7 @@ export function ComoCitar({
             <div className="mt-1.5 overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="suave border-b border-slate-200 text-left dark:border-slate-800">
+                  <tr className="suave border-b border-slate-200 text-left dark:border-slate-700">
                     <th scope="col" className="py-1.5 pr-3 font-medium">Conjunto</th>
                     <th scope="col" className="py-1.5 pr-3 font-medium">Ano</th>
                     <th scope="col" className="py-1.5 pr-3 font-medium">Carga</th>
@@ -100,7 +100,7 @@ export function ComoCitar({
                   {citacao.cargas.map((c) => {
                     const url = linkExterno(c.origem);
                     return (
-                      <tr key={`${c.recurso}-${c.ano}`} className="border-b border-slate-100 align-top last:border-0 dark:border-slate-800/70">
+                      <tr key={`${c.recurso}-${c.ano}`} className="border-b border-slate-200 align-top last:border-0 dark:border-slate-700">
                         <td className="py-1.5 pr-3">{nomeRecurso(c.recurso)}</td>
                         <td className="py-1.5 pr-3 tabular-nums">{c.ano ?? "cadastro"}</td>
                         <td className="py-1.5 pr-3 tabular-nums whitespace-nowrap">{instante(c.concluidaEm)}</td>

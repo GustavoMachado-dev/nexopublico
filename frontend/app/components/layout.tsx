@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
-import { Link, NavLink, useLocation, useNavigation } from "react-router";
+import { Form, Link, NavLink, useLocation, useNavigation } from "react-router";
 import { instante } from "~/lib/formato";
 import { BuscaGlobal } from "./busca-global";
-import { IconeConta, IconeAgenda, IconeAnalises, IconeBaixar, IconeCamadas, IconeDeputados, IconeExterno, IconeFechar, IconeFaisca, IconeGastos, IconeGithub, IconeInfo, IconeLogo, IconeLua, IconeMenu, IconePartidos, IconeProposicoes, IconeSol, IconeVotacoes } from "./icones";
+import { IconeConta, IconeAgenda, IconeAnalises, IconeBaixar, IconeCamadas, IconeDeputados, IconeExterno, IconeFechar, IconeFaisca, IconeFornecedores, IconeGastos, IconeGithub, IconeInfo, IconeLogo, IconeLua, IconeMenu, IconePartidos, IconeProposicoes, IconeSair, IconeSol, IconeVotacoes } from "./icones";
 import { IndicadorFonte, fonteMerecaAviso } from "./fonte";
 import type { SituacaoFonte } from "~/types/referencias";
 
@@ -13,6 +13,7 @@ const GRUPOS = [
     itens: [
       { href: "/deputados", titulo: "Deputados", Icone: IconeDeputados },
       { href: "/gastos", titulo: "Gastos", Icone: IconeGastos },
+      { href: "/fornecedores", titulo: "Fornecedores", Icone: IconeFornecedores },
       { href: "/votacoes", titulo: "Votações", Icone: IconeVotacoes },
       { href: "/proposicoes", titulo: "Proposições", Icone: IconeProposicoes },
     ],
@@ -140,7 +141,23 @@ function LinkConta({ conta }: { conta: { email: string | null } }) {
   );
 }
 
-/** Coluna da esquerda, a partir de lg: busca, navegação e, embaixo, a conta e o tema. */
+/** Sair: POST (um link GET poderia ser disparado por outro site); o servidor apaga o cookie e volta para /entrar. */
+function BotaoSair({ comTexto = false }: { comTexto?: boolean }) {
+  return (
+    <Form method="post" action="/sair">
+      <button
+        type="submit"
+        title="Sair da conta"
+        className={`flex items-center gap-3 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 ${comTexto ? "w-full px-3 py-2" : "p-2"}`}
+      >
+        <IconeSair className="size-5" />
+        <span className={comTexto ? "" : "sr-only"}>Sair</span>
+      </button>
+    </Form>
+  );
+}
+
+/** Coluna da esquerda, a partir de lg: busca, navegação e, embaixo, a conta, sair e o tema. */
 export function BarraLateral({ conta }: { conta: { email: string | null } | null }) {
   return (
     <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto border-r border-(--barra-borda) bg-(--barra-fundo) px-3 py-6 lg:flex">
@@ -151,6 +168,7 @@ export function BarraLateral({ conta }: { conta: { email: string | null } | null
       <NavSecoes />
       <div className="mt-auto flex items-center gap-1 border-t border-(--barra-borda) pt-3">
         {conta ? <LinkConta conta={conta} /> : <span className="flex-1" />}
+        {conta?.email && <BotaoSair />}
         <AlternarTema />
       </div>
     </aside>
@@ -179,6 +197,12 @@ export function CabecalhoMovel({ conta }: { conta: { email: string | null } | nu
         >
           <BuscaGlobal />
           <NavSecoes />
+          {conta?.email && (
+            <div className="mt-auto flex flex-col gap-0.5 border-t border-(--barra-borda) pt-3">
+              <LinkConta conta={conta} />
+              <BotaoSair comTexto />
+            </div>
+          )}
         </div>
       </details>
       <Marca />

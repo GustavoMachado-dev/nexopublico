@@ -148,7 +148,7 @@ export default function Comparar({ loaderData }: Route.ComponentProps) {
                     const valores = deputados.map(l.valor);
                     const maximo = Math.max(...valores.map((v) => v ?? -Infinity));
                     return (
-                      <tr key={l.rotulo} className="border-t border-slate-100 dark:border-slate-800">
+                      <tr key={l.rotulo} className="border-t border-slate-200 dark:border-slate-700">
                         <th scope="row" className="py-2.5 pr-3 text-left font-medium">
                           <span className="inline-flex items-center gap-1">
                             {l.rotulo} {l.metrica && <ComoCalculamos metrica={l.metrica} />}
@@ -184,7 +184,7 @@ export default function Comparar({ loaderData }: Route.ComponentProps) {
                 const a = deputados.find((d) => d.id === c.deputadoA);
                 const b = deputados.find((d) => d.id === c.deputadoB);
                 return (
-                  <li key={`${c.deputadoA}-${c.deputadoB}`} className="rounded-lg border border-slate-100 p-3 dark:border-slate-800">
+                  <li key={`${c.deputadoA}-${c.deputadoB}`} className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
                     <div className="text-sm">
                       {a ? nomeDeputado(a) : c.deputadoA} e {b ? nomeDeputado(b) : c.deputadoB}
                     </div>

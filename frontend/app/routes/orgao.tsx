@@ -96,7 +96,7 @@ export default function OrgaoPagina({ loaderData }: Route.ComponentProps) {
             {o.maisTempoParadas.length === 0 ? (
               <p className="suave text-sm">Nenhuma proposição aguardando.</p>
             ) : (
-              <ol className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
+              <ol className="divide-y divide-slate-200 text-sm dark:divide-slate-700">
                 {o.maisTempoParadas.map((p) => (
                   <li key={p.proposicao.id} className="flex items-start justify-between gap-3 py-2">
                     <div className="min-w-0">

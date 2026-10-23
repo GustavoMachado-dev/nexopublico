@@ -380,7 +380,7 @@ function ListaSuspensa({
 
       <div ref={painel} {...atributosPainel} className="painel-suspenso">
         {busca && (
-          <div className="relative border-b border-slate-100 p-1 pb-1.5 dark:border-slate-800">
+          <div className="relative border-b border-slate-200 p-1 pb-1.5 dark:border-slate-700">
             <IconeBusca className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400" />
             <input
               ref={campoBusca}
@@ -725,7 +725,7 @@ export function SeletorPeriodo({
 
       <div ref={painel} {...atributosPainel} role="dialog" aria-label={`Escolher ${rotulo.toLowerCase()}`} className="painel-suspenso" onKeyDown={teclas}>
         <div className="flex gap-4 p-2">
-          <div className="flex w-36 flex-col gap-0.5 border-r border-slate-100 pr-3 dark:border-slate-800" role="group" aria-label="Atalhos">
+          <div className="flex w-36 flex-col gap-0.5 border-r border-slate-200 pr-3 dark:border-slate-700" role="group" aria-label="Atalhos">
             {atalhos.map((a, i) => (
               <button
                 key={a.texto}
@@ -755,7 +755,7 @@ export function SeletorPeriodo({
             ))}
           </div>
         </div>
-        <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-2 pt-2 pb-1 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        <div className="flex items-center justify-between gap-3 border-t border-slate-200 px-2 pt-2 pb-1 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
           <span aria-live="polite">{inicio && !fim ? `Início em ${data(inicio)}. Escolha a data final.` : "Escolha o primeiro e o último dia."}</span>
           <button type="button" className="botao py-1 text-xs" onClick={() => aplicar("", "")} disabled={!valor[0] && !valor[1]}>
             Limpar

@@ -61,7 +61,7 @@ export default function Chaves({ loaderData, actionData }: Route.ComponentProps)
             {chaves.length === 0 ? (
               <p className="suave text-sm">Nenhuma chave ativa.</p>
             ) : (
-              <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+              <ul className="divide-y divide-slate-200 dark:divide-slate-700">
                 {chaves.map((c) => (
                   <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                     <div className="min-w-0 text-sm">

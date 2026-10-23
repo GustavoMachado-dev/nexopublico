@@ -24,7 +24,7 @@ export function ConjuntoBase({ conjunto: c, apiPublica }: { conjunto: ConjuntoDa
           <table className="w-full text-sm">
             <caption className="sr-only">Arquivos de {c.titulo} por ano</caption>
             <thead>
-              <tr className="suave border-b border-slate-200 text-left dark:border-slate-800">
+              <tr className="suave border-b border-slate-200 text-left dark:border-slate-700">
                 <th scope="col" className="py-2 pr-3 font-medium">Ano</th>
                 <th scope="col" className="py-2 pr-3 text-right font-medium">Linhas</th>
                 <th scope="col" className="py-2 pr-3 text-right font-medium">Tamanho</th>
@@ -35,7 +35,7 @@ export function ConjuntoBase({ conjunto: c, apiPublica }: { conjunto: ConjuntoDa
             </thead>
             <tbody>
               {c.arquivos.map((a) => (
-                <tr key={a.ano} className="border-b border-slate-100 align-top last:border-0 dark:border-slate-800/70">
+                <tr key={a.ano} className="border-b border-slate-200 align-top last:border-0 dark:border-slate-700">
                   <th scope="row" className="py-2 pr-3 text-left font-medium tabular-nums">{a.ano}</th>
                   <td className="py-2 pr-3 text-right tabular-nums">{numero(a.linhas)}</td>
                   <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap">{bytes(a.bytes)}</td>
@@ -81,7 +81,7 @@ export function ConjuntoBase({ conjunto: c, apiPublica }: { conjunto: ConjuntoDa
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="suave border-b border-slate-200 text-left dark:border-slate-800">
+              <tr className="suave border-b border-slate-200 text-left dark:border-slate-700">
                 <th scope="col" className="py-1.5 pr-3 font-medium">Coluna</th>
                 <th scope="col" className="py-1.5 pr-3 font-medium">Tipo</th>
                 <th scope="col" className="py-1.5 font-medium">Descrição</th>
@@ -89,7 +89,7 @@ export function ConjuntoBase({ conjunto: c, apiPublica }: { conjunto: ConjuntoDa
             </thead>
             <tbody>
               {c.campos.map((campo) => (
-                <tr key={campo.nome} className="border-b border-slate-100 align-top last:border-0 dark:border-slate-800/70">
+                <tr key={campo.nome} className="border-b border-slate-200 align-top last:border-0 dark:border-slate-700">
                   <td className="py-1.5 pr-3"><code>{campo.nome}</code></td>
                   <td className="suave py-1.5 pr-3">{campo.tipo}</td>
                   <td className="py-1.5">{campo.descricao}</td>

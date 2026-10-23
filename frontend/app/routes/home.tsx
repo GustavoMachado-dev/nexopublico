@@ -140,7 +140,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 v.itens.length === 0 ? (
                   <p className="suave text-sm">Nenhuma votação nominal no Plenário nos últimos 90 dias.</p>
                 ) : (
-                  <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <ul className="divide-y divide-slate-200 dark:divide-slate-700">
                     {v.itens.map((x) => {
                       const nome = tituloVotacao(x.proposicao);
                       return (
@@ -176,7 +176,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <Suspense fallback={<ListaCarregando />}>
             <Await resolve={loaderData.andaram} errorElement={<p className="suave text-sm">Não foi possível carregar.</p>}>
               {(p) => (
-                <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                <ul className="divide-y divide-slate-200 dark:divide-slate-700">
                   {p.itens.map((x) => (
                     <li key={x.id} className="flex flex-col gap-1.5 py-3">
                       <div className="flex flex-wrap items-center gap-2 text-sm">
