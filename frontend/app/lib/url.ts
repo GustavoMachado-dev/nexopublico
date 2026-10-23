@@ -35,6 +35,18 @@ export function selecionar(parametros: URLSearchParams, chaves: readonly string[
   return saida;
 }
 
+/**
+ * Caminho e busca da página pedida, iguais na carga do documento e na navegação pelo cliente. Na navegação, o
+ * loader recebe "/conta/perfil.data?_routes=..." (e "/_root.data" para "/"): sem isto, comparações com o caminho
+ * falham e um redirecionamento para a própria página não termina.
+ */
+export function enderecoDaPagina(request: Request): { caminho: string; busca: string } {
+  const url = new URL(request.url);
+  const caminho = url.pathname === "/_root.data" ? "/" : url.pathname.replace(/\.data$/, "");
+  url.searchParams.delete("_routes");
+  return { caminho, busca: url.search };
+}
+
 /** Inteiro positivo do parâmetro, ou undefined se ausente ou inválido. */
 export function inteiro(valor: string | null | undefined): number | undefined {
   if (valor == null || valor.trim() === "") return undefined;

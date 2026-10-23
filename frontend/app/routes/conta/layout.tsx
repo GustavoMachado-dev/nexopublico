@@ -3,12 +3,13 @@ import type { Route } from "./+types/layout";
 import { IconeChave, IconeConta, IconeDeputados, IconeDocumento, IconeEscudo, IconeSino } from "~/components/icones";
 import { Abas, TituloPagina } from "~/components/ui";
 import { exigirUsuario } from "~/lib/conta.server";
+import { enderecoDaPagina } from "~/lib/url";
 import { contaIncompleta } from "~/types/conta";
 
 /** Área da conta: só com sessão (sem ela, /entrar?volta=); conta incompleta vai primeiro ao perfil. */
 export async function loader({ request }: Route.LoaderArgs) {
   const { usuario } = await exigirUsuario(request);
-  if (contaIncompleta(usuario) && new URL(request.url).pathname !== "/conta/perfil") throw redirect("/conta/perfil");
+  if (contaIncompleta(usuario) && enderecoDaPagina(request).caminho !== "/conta/perfil") throw redirect("/conta/perfil");
   return { usuario };
 }
 
