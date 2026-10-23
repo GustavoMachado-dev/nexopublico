@@ -453,6 +453,10 @@ Regras do fluxo de sincronização:
   Câmara às vezes deixa o último mandato aberto em "Exercício" depois da saída (ex.: renúncia para assumir uma
   prefeitura); por isso, um ano sem nenhum voto e sem nenhuma presença em reunião sai do denominador
   (`ResumoAtividadeAdapter.recalcularPresencaEProducao`).
+- Resultado das votações (`resultado`: `APROVADA`, `REJEITADA`, `TEXTO_MANTIDO`, `TEXTO_SUPRIMIDO` ou null): a
+  aprovação informada pela Câmara; sem ela (destaques, votações de texto), a descrição ("Mantido o texto",
+  "Suprimido o texto"...). Regra em `core.model.ResultadoVotacao`, repetida em SQL para o filtro
+  (`ConsultaVotacoesAdapter.RESULTADO`); um teste de integração confere que as duas concordam.
 - **Transações por etapa:** o registro em `controle.carga` usa transação própria (`REQUIRES_NEW`), para
   que uma falha fique registrada como `FALHOU`. Cada etapa de gravação (substituir os dados, recalcular
   resumos) é atômica, e a carga só vira `CONCLUIDA` depois de todas.

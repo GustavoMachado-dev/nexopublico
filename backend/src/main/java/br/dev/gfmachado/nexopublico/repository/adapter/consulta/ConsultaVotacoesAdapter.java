@@ -21,6 +21,18 @@ import static br.dev.gfmachado.nexopublico.repository.adapter.consulta.ConsultaD
 @Component
 public class ConsultaVotacoesAdapter implements ConsultaVotacoesPorta {
 
+    /**
+     * Resultado da votação em SQL, para o filtro: a mesma regra de {@link
+     * br.dev.gfmachado.nexopublico.core.model.ResultadoVotacao#de} (aprovação informada; senão, a descrição).
+     */
+    static final String RESULTADO = """
+            CASE WHEN vt.aprovacao THEN 'APROVADA' WHEN NOT vt.aprovacao THEN 'REJEITADA'
+                 WHEN btrim(vt.descricao) ILIKE 'aprovad%' THEN 'APROVADA'
+                 WHEN btrim(vt.descricao) ILIKE 'rejeitad%' THEN 'REJEITADA'
+                 WHEN btrim(vt.descricao) ILIKE 'mantid%' THEN 'TEXTO_MANTIDO'
+                 WHEN btrim(vt.descricao) ILIKE 'suprimid%' THEN 'TEXTO_SUPRIMIDO' END""";
+
+
     private final JdbcClient jdbc;
 
     public ConsultaVotacoesAdapter(JdbcClient jdbc) {
@@ -33,7 +45,7 @@ public class ConsultaVotacoesAdapter implements ConsultaVotacoesPorta {
         p.put("inicio", f.inicio());
         p.put("fim", f.fim());
         p.put("orgao", vazioParaNull(f.orgao()));
-        p.put("aprovada", f.aprovada());
+        p.put("resultado", f.resultado() == null ? null : f.resultado().name());
         p.put("nominal", f.nominal());
         p.put("apertadas", f.apertadas());
         p.put("proposicao", f.proposicao());
@@ -45,7 +57,8 @@ public class ConsultaVotacoesAdapter implements ConsultaVotacoesPorta {
                   LEFT JOIN core.tipo_proposicao tp ON tp.id = pr.tipo_proposicao_id
                  WHERE vt.data BETWEEN :inicio AND :fim
                    AND (CAST(:orgao AS text) IS NULL OR upper(o.sigla) = upper(:orgao))
-                   AND (CAST(:aprovada AS boolean) IS NULL OR vt.aprovacao = :aprovada)
+                   AND (CAST(:resultado AS text) IS NULL OR (""" + RESULTADO + """
+                        ) = :resultado)
                    AND (CAST(:nominal AS boolean) IS NULL OR vt.nominal = :nominal)
                    AND (NOT :apertadas OR (vt.nominal AND vt.votos_sim + vt.votos_nao > 0
                         AND abs(vt.votos_sim - vt.votos_nao) <= 0.1 * (vt.votos_sim + vt.votos_nao)))

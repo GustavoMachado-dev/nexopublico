@@ -22,7 +22,8 @@ public final class Comum {
     /** @param titulo Ex.: "PL 1234/2024". */
     public record ProposicaoRef(int id, String titulo, String ementa) {}
 
-    public record VotacaoRef(String id, LocalDate data, String orgao, String descricao, Boolean aprovada) {}
+    public record VotacaoRef(String id, LocalDate data, String orgao, String descricao, Boolean aprovada,
+                             String resultado) {}
 
     public record FrenteRef(int id, String titulo) {}
 

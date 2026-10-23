@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
@@ -60,6 +62,18 @@ class ConsultasIntegracaoTest extends IntegracaoTest {
         mvc.perform(get("/api/votacoes").param("dataInicio", "2024-01-01").param("dataFim", "2024-12-31")
                         .param("proposicao", "50002"))
                 .andExpect(jsonPath("$.itens[*].id").value(contains("50001-2")));
+    }
+
+    @Test
+    void resultadoDaVotacaoNoFiltroENaResposta() throws Exception {
+        // O resultado de cada item da resposta é o mesmo que o filtro usa (regra em Java e em SQL).
+        for (String resultado : new String[] {"aprovada", "rejeitada", "texto-mantido", "texto-suprimido"}) {
+            mvc.perform(get("/api/votacoes").param("dataInicio", "2024-01-01").param("dataFim", "2024-12-31")
+                            .param("resultado", resultado).param("itens", "50"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.itens[*].resultado").value(everyItem(is(resultado.toUpperCase().replace('-', '_')))));
+        }
+        mvc.perform(get("/api/votacoes").param("resultado", "talvez")).andExpect(status().isBadRequest());
     }
 
     @Test

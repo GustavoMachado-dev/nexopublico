@@ -6,6 +6,7 @@ import br.dev.gfmachado.nexopublico.application.dto.consulta.VotacaoAnalisadaDTO
 import br.dev.gfmachado.nexopublico.application.dto.VisitasResultadoDTO;
 import br.dev.gfmachado.nexopublico.core.model.GastoCategoria;
 import br.dev.gfmachado.nexopublico.core.model.OrigensEAcessos;
+import br.dev.gfmachado.nexopublico.core.model.ResultadoVotacao;
 import br.dev.gfmachado.nexopublico.core.model.Visitas;
 import br.dev.gfmachado.nexopublico.core.model.consulta.AnalisesConsulta;
 import br.dev.gfmachado.nexopublico.core.rule.DeteccaoOutliers;
@@ -105,22 +106,22 @@ public final class ConsultasMapper {
         LocalDate inicio = r.dataInicio() != null ? r.dataInicio()
                 : fim.minusDays(busca ? PeriodoPadrao.DIAS_BUSCA : PeriodoPadrao.DIAS_VOTACOES);
         validarIntervalo(inicio, fim);
-        Boolean aprovada = r.resultado() == null ? null : r.resultado().equals("aprovada");
-        return new VotacoesConsulta.Filtro(inicio, fim, r.orgao(), aprovada, r.nominal(),
+        return new VotacoesConsulta.Filtro(inicio, fim, r.orgao(), ResultadoVotacao.doParametro(r.resultado()), r.nominal(),
                 Boolean.TRUE.equals(r.apertadas()), r.proposicao(), r.busca(), Paginacao.pagina(r.pagina()),
                 Paginacao.itens(r.itens()));
     }
 
     public static ConsultasResponse.Votacao votacao(VotacoesConsulta.Listagem v) {
         return new ConsultasResponse.Votacao(v.id(), v.data(), v.orgao(), v.descricao(),
-                Conversoes.proposicao(v.proposicao()), v.aprovada(),
+                Conversoes.proposicao(v.proposicao()), v.aprovada(), Conversoes.resultado(v.aprovada(), v.descricao()),
                 new ConsultasResponse.Placar(v.sim(), v.nao(), v.outros()), v.nominal());
     }
 
     public static ConsultasResponse.VotacaoDetalhe votacao(VotacaoAnalisadaDTO a) {
         VotacoesConsulta.Detalhe d = a.detalhe();
         return new ConsultasResponse.VotacaoDetalhe(d.id(), d.data(), d.registro(), Conversoes.orgao(d.orgao()),
-                d.eventoId(), d.descricao(), d.aprovada(), new ConsultasResponse.Placar(d.sim(), d.nao(), d.outros()),
+                d.eventoId(), d.descricao(), d.aprovada(), Conversoes.resultado(d.aprovada(), d.descricao()),
+                new ConsultasResponse.Placar(d.sim(), d.nao(), d.outros()),
                 d.nominal(), Conversoes.proposicao(d.objeto()),
                 d.afetadas().stream().map(Conversoes::proposicao).toList(),
                 d.orientacoes().stream().map(o -> new ConsultasResponse.Orientacao(o.bancada(), o.orientacao())).toList(),
@@ -173,7 +174,7 @@ public final class ConsultasMapper {
                 d.tramitacoes().stream().map(t -> new ConsultasResponse.Tramitacao(t.sequencia(), t.dataHora(),
                         t.orgao(), t.tipo(), t.situacao(), t.despacho())).toList(),
                 d.votacoes().stream().map(v -> new Comum.VotacaoRef(v.id(), v.data(), v.orgao(), v.descricao(),
-                        v.aprovada())).toList());
+                        v.aprovada(), Conversoes.resultado(v.aprovada(), v.descricao()))).toList());
     }
 
     // ---------------------------------------------------------------- partidos
