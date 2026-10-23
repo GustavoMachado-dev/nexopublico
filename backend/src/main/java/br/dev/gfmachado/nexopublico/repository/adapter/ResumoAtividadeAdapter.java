@@ -190,6 +190,16 @@ public class ResumoAtividadeAdapter implements ResumoAtividadePorta {
                        proposicoes_apresentadas  = EXCLUDED.proposicoes_apresentadas,
                        proposicoes_transformadas = EXCLUDED.proposicoes_transformadas, calculado_em = now()
                 """).param("ano", ano).param("legislatura", legislatura).update();
+
+        // O histórico da Câmara nem sempre registra a saída do mandato (ex.: renúncia para assumir uma prefeitura): o
+        // último registro continua "Exercício", sem data de fim. Sem nenhum voto e nenhuma presença em reunião no
+        // ano, o deputado não esteve em exercício: o ano sai do denominador da presença, em vez de contar 0%.
+        jdbc.sql("""
+                UPDATE leitura.resumo_deputado
+                   SET votacoes_em_exercicio = 0, reunioes_como_membro = 0, calculado_em = now()
+                 WHERE ano = :ano AND votacoes_em_exercicio > 0
+                   AND votos_registrados = 0 AND presencas_em_reunioes = 0
+                """).param("ano", ano).update();
     }
 
     private int legislaturaDoAno(int ano) {

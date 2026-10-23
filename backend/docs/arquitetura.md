@@ -448,7 +448,11 @@ Regras do fluxo de sincronização:
 - **Conversão em conjunto:** nos arquivos, o CSV vai cru para a tabela temporária e o script
   `resources/carga/{recurso}.sql` converte tudo de uma vez (URI→id com `core.id_da_uri`, sigla→id, texto→tipo).
   Na API e no arquivo da cota, a conversão é feita em Java pelos `XRawMapper`.
-- Ao final, recalcula só os resumos do ano afetado (`leitura.*`).
+- Ao final, recalcula só os resumos do ano afetado (`leitura.*`). A presença em votações usa como denominador as
+  votações nominais do Plenário ocorridas durante o mandato em exercício (`core.deputado_mandato`). O histórico da
+  Câmara às vezes deixa o último mandato aberto em "Exercício" depois da saída (ex.: renúncia para assumir uma
+  prefeitura); por isso, um ano sem nenhum voto e sem nenhuma presença em reunião sai do denominador
+  (`ResumoAtividadeAdapter.recalcularPresencaEProducao`).
 - **Transações por etapa:** o registro em `controle.carga` usa transação própria (`REQUIRES_NEW`), para
   que uma falha fique registrada como `FALHOU`. Cada etapa de gravação (substituir os dados, recalcular
   resumos) é atômica, e a carga só vira `CONCLUIDA` depois de todas.
