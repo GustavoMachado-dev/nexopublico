@@ -53,12 +53,12 @@ public final class ConsultasRequest {
      * @param dataInicio Padrão: 90 dias antes do fim (1 ano com busca ou proposição).
      * @param dataFim    Padrão: a votação mais recente da base, sem passar de hoje. Intervalo máximo: 1 ano.
      * @param orgao      Sigla do órgão (ex.: PLEN).
-     * @param resultado  aprovada ou rejeitada.
+     * @param resultado  aprovada, rejeitada, texto-mantido ou texto-suprimido.
      * @param apertadas  Só nominais decididas por até 10% dos votos.
      * @param proposicao Id da proposição votada.
      */
     public record Votacoes(LocalDate dataInicio, LocalDate dataFim, @Size(max = 30) String orgao,
-                           @Pattern(regexp = "aprovada|rejeitada") String resultado, Boolean nominal, Boolean apertadas,
+                           @Pattern(regexp = "aprovada|rejeitada|texto-mantido|texto-suprimido") String resultado, Boolean nominal, Boolean apertadas,
                            @Min(1) Integer proposicao, @Size(max = 80) String busca,
                            @Min(1) Integer pagina, @Min(1) @Max(50) Integer itens) {}
 

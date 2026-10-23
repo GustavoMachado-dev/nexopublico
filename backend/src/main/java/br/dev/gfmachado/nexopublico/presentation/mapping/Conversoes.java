@@ -1,6 +1,7 @@
 package br.dev.gfmachado.nexopublico.presentation.mapping;
 
 import br.dev.gfmachado.nexopublico.core.model.Pagina;
+import br.dev.gfmachado.nexopublico.core.model.ResultadoVotacao;
 import br.dev.gfmachado.nexopublico.core.model.consulta.Refs;
 import br.dev.gfmachado.nexopublico.core.rule.Percentual;
 import br.dev.gfmachado.nexopublico.presentation.response.Comum;
@@ -34,6 +35,12 @@ public final class Conversoes {
 
     public static String urlFoto(int deputadoId) {
         return URL_FOTO.formatted(deputadoId);
+    }
+
+    /** Resultado da votação ({@link ResultadoVotacao}) pelo nome, ou null. */
+    public static String resultado(Boolean aprovada, String descricao) {
+        ResultadoVotacao r = ResultadoVotacao.de(aprovada, descricao);
+        return r == null ? null : r.name();
     }
 
     public static Long diasDesde(LocalDateTime momento) {

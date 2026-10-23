@@ -74,7 +74,7 @@ public final class DeputadosMapper {
                 && !v.orientacaoPartido().equals(v.voto());
         return new DeputadosResponse.Voto(v.votacaoId(), v.data(), v.orgao(), v.descricao(),
                 Conversoes.proposicao(v.proposicao()), v.voto(), v.orientacaoPartido(), v.orientacaoGoverno(),
-                divergiu, v.aprovada());
+                divergiu, v.aprovada(), Conversoes.resultado(v.aprovada(), v.descricao()));
     }
 
     public static DeputadosResponse.Autoria autoria(DeputadosConsulta.Autoria a) {

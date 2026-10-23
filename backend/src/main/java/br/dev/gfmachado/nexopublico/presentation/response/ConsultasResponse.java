@@ -35,8 +35,9 @@ public final class ConsultasResponse {
 
     public record Placar(Integer sim, Integer nao, Integer outros) {}
 
+    /** @param resultado APROVADA, REJEITADA, TEXTO_MANTIDO ou TEXTO_SUPRIMIDO; null se a Câmara não informa. */
     public record Votacao(String id, LocalDate data, String orgao, String descricao, Comum.ProposicaoRef proposicao,
-                          Boolean aprovada, Placar placar, boolean nominal) {}
+                          Boolean aprovada, String resultado, Placar placar, boolean nominal) {}
 
     public record Orientacao(String bancada, String orientacao) {}
 
@@ -47,7 +48,8 @@ public final class ConsultasResponse {
     public record VotoIndividual(Comum.DeputadoRef deputado, String voto) {}
 
     public record VotacaoDetalhe(String id, LocalDate data, LocalDateTime registro, Comum.OrgaoRef orgao,
-                                 Integer eventoId, String descricao, Boolean aprovada, Placar placar, boolean nominal,
+                                 Integer eventoId, String descricao, Boolean aprovada, String resultado,
+                                 Placar placar, boolean nominal,
                                  Comum.ProposicaoRef proposicao, List<Comum.ProposicaoRef> proposicoesAfetadas,
                                  List<Orientacao> orientacoes, List<PartidoNaVotacao> partidos,
                                  List<VotoIndividual> votos, List<VotoIndividual> dissidentes) {}

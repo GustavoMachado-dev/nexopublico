@@ -44,7 +44,7 @@ public final class DeputadosResponse {
     /** @param divergiuDoPartido Votou diferente da orientação Sim/Não do partido. */
     public record Voto(String votacaoId, LocalDate data, String orgao, String descricao, Comum.ProposicaoRef proposicao,
                        String voto, String orientacaoPartido, String orientacaoGoverno, boolean divergiuDoPartido,
-                       Boolean aprovada) {}
+                       Boolean aprovada, String resultado) {}
 
     public record Autoria(int proposicaoId, String titulo, String ementa, LocalDateTime apresentacao, String situacao,
                           boolean proponente, int ordemAssinatura) {}

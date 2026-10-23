@@ -1,5 +1,7 @@
 package br.dev.gfmachado.nexopublico.core.model.consulta;
 
+import br.dev.gfmachado.nexopublico.core.model.ResultadoVotacao;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -14,7 +16,7 @@ public final class VotacoesConsulta {
      * @param apertadas  Só nominais decididas por até 10% dos votos Sim + Não.
      * @param proposicao Id da proposição (objeto ou afetada).
      */
-    public record Filtro(LocalDate inicio, LocalDate fim, String orgao, Boolean aprovada, Boolean nominal,
+    public record Filtro(LocalDate inicio, LocalDate fim, String orgao, ResultadoVotacao resultado, Boolean nominal,
                          boolean apertadas, Integer proposicao, String busca, int pagina, int tamanho) {
         public long deslocamento() { return (long) (pagina - 1) * tamanho; }
     }
