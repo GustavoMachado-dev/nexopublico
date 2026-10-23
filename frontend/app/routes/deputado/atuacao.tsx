@@ -32,13 +32,13 @@ export default function AtuacaoDoDeputado({ loaderData }: Route.ComponentProps) 
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <CartaoMetrica rotulo="Comissões e órgãos atuais" valor={numero(atuais.length)} detalhe={`${numero(encerrados.length)} participações encerradas`} />
-        <CartaoMetrica rotulo="Frentes parlamentares" valor={numero(a.frentes.length)} detalhe={`${a.legislatura}ª legislatura`} />
-        <CartaoMetrica rotulo="Relatorias" valor={numero(a.relatorias)} detalhe="proposições em que foi designado relator" />
+      <div className="grade-12">
+        <CartaoMetrica className="s3" rotulo="Comissões e órgãos atuais" valor={numero(atuais.length)} detalhe={`${numero(encerrados.length)} participações encerradas`} />
+        <CartaoMetrica className="s3" rotulo="Frentes parlamentares" valor={numero(a.frentes.length)} detalhe={`${a.legislatura}ª legislatura`} />
+        <CartaoMetrica className="s6" rotulo="Relatorias" valor={numero(a.relatorias)} detalhe="proposições em que foi designado relator" />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2">
         <Secao titulo="Comissões e órgãos" descricao="Cargo e período de cada participação.">
           {a.orgaos.length === 0 ? (
             <Vazio titulo="Sem participação registrada" sugestao={null} />

@@ -12,6 +12,7 @@ const fmtMoedaInteira = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 0,
 });
 const fmtUmaCasa = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+const fmtUmaCasaFixa = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const fmtNumero = new Intl.NumberFormat("pt-BR");
 const fmtDataHoraBrasilia = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Sao_Paulo",
@@ -42,8 +43,8 @@ export function moedaCompacta(v: Valor): string {
   if (v == null) return AUSENTE;
   const abs = Math.abs(v);
   const [divisor, sufixo] = abs >= 1e9 ? [1e9, " bi"] : abs >= 1e6 ? [1e6, " mi"] : abs >= 1e3 ? [1e3, " mil"] : [1, ""];
-  const valor = divisor === 1 ? Math.round(v) : v / divisor;
-  return `R$ ${fmtUmaCasa.format(valor)}${sufixo}`;
+  // Sempre uma casa em mil, mi e bi ("R$ 486,0 mil"): valores lado a lado com o mesmo formato.
+  return divisor === 1 ? `R$ ${fmtUmaCasa.format(Math.round(v))}` : `R$ ${fmtUmaCasaFixa.format(v / divisor)}${sufixo}`;
 }
 
 export function numero(v: Valor): string {

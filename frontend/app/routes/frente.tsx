@@ -45,17 +45,18 @@ export default function FrentePagina({ loaderData }: Route.ComponentProps) {
       />
 
       <div className="space-y-6">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <CartaoMetrica rotulo="Deputados membros" valor={numero(f.membros.length)} />
+        <div className="grade-12">
+          <CartaoMetrica className="s3" rotulo="Deputados membros" valor={numero(f.membros.length)} />
           <CartaoMetrica
+            className="s3"
             rotulo="Coordenação"
             valor={<span className="text-lg">{f.coordenador ? nomeDeputado(f.coordenador) : "—"}</span>}
             detalhe={f.coordenador ? partidoUf(f.coordenador) : undefined}
           />
-          <CartaoMetrica rotulo="Criação" valor={<span className="text-lg">{data(f.criacao)}</span>} detalhe={f.telefone ? `Telefone ${f.telefone}` : undefined} />
+          <CartaoMetrica className="s6" rotulo="Criação" valor={<span className="text-lg">{data(f.criacao)}</span>} detalhe={f.telefone ? `Telefone ${f.telefone}` : undefined} />
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
+        <div className="grid gap-6 xl:grid-cols-[1fr_3fr]">
           <Secao titulo="Membros por partido" descricao="Partido atual de cada deputado.">
             <BarrasHorizontais
               cor="bg-slate-500/70 dark:bg-slate-400/60"

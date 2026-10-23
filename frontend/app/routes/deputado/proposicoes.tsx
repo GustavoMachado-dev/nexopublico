@@ -77,16 +77,18 @@ export default function ProposicoesDoDeputado({ loaderData, params }: Route.Comp
   return (
     <div className="space-y-5">
       {m && (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grade-12">
           <CartaoMetrica
+            className="s3"
             rotulo="Podem virar lei"
             valor={numero(m.proposicoesApresentadas)}
             detalhe="PL, PLP, PEC, MPV e PDL como proponente"
             metrica="proposicoesApresentadas"
             periodo={`${perfil.legislatura}ª legislatura`}
           />
-          <CartaoMetrica rotulo="Viraram lei" valor={numero(m.proposicoesTransformadas)} metrica="transformacaoLei" />
+          <CartaoMetrica className="s3" rotulo="Viraram lei" valor={numero(m.proposicoesTransformadas)} metrica="transformacaoLei" />
           <CartaoMetrica
+            className="s6"
             rotulo="Taxa de transformação em lei"
             valor={m.proposicoesApresentadas > 0 ? percentual((m.proposicoesTransformadas / m.proposicoesApresentadas) * 100) : "—"}
             metrica="transformacaoLei"

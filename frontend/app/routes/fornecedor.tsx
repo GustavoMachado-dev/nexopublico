@@ -70,10 +70,11 @@ export default function FornecedorPagina({ loaderData }: Route.ComponentProps) {
         </Secao>
       ) : (
         <div className="space-y-6">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <CartaoMetrica rotulo={`Recebido em ${f.ano}`} valor={moedaCompacta(f.total)} detalhe={moeda(f.total)} metrica="gasto" periodo={String(f.ano)} />
-            <CartaoMetrica rotulo="Lançamentos" valor={numero(f.lancamentos)} detalhe={`média de ${moeda(f.total / f.lancamentos)}`} />
+          <div className="grade-12">
+            <CartaoMetrica className="s3" rotulo={`Recebido em ${f.ano}`} valor={moedaCompacta(f.total)} detalhe={moeda(f.total)} metrica="gasto" periodo={String(f.ano)} />
+            <CartaoMetrica className="s3" rotulo="Lançamentos" valor={numero(f.lancamentos)} detalhe={`média de ${moeda(f.total / f.lancamentos)}`} />
             <CartaoMetrica
+              className="s6"
               rotulo="Deputados que pagaram"
               valor={f.porDeputado.length >= LIMITE_DEPUTADOS ? `${LIMITE_DEPUTADOS}+` : numero(f.porDeputado.length)}
               detalhe={f.porDeputado.length >= LIMITE_DEPUTADOS ? `a lista mostra os ${LIMITE_DEPUTADOS} que mais pagaram` : undefined}
