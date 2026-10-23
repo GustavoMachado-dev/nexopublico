@@ -2,7 +2,7 @@ import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/gastos";
 import { Vazio } from "~/components/estados";
 import { BarraFiltros, CampoSelecao, type DefinicaoFiltro, opcoesAnos } from "~/components/filtros";
-import { BarrasHorizontais } from "~/components/graficos";
+import { BarrasHorizontais, ColunasMensais } from "~/components/graficos";
 import { IconeDocumento } from "~/components/icones";
 import { ExportarCsv, TabelaPaginada, type Coluna } from "~/components/tabela";
 import { CartaoMetrica, ComoCalculamos, Ressalva, Secao, Selo } from "~/components/ui";
@@ -145,6 +145,19 @@ export default function GastosDoDeputado({ loaderData }: Route.ComponentProps) {
           />
         </div>
 
+        {g.porMes.some((m) => m.total > 0) && (
+          <Secao titulo={`Gasto por mês em ${g.periodo.ano}`} descricao={<ResumoMeses porMes={g.porMes} />}>
+            <ColunasMensais
+              serie={g.porMes}
+              formatar={moeda}
+              formatarEixo={moedaCompacta}
+              formatarCurto={(v) => `${numero(Math.round(v / 1000))} mil`}
+              mesDestacado={g.periodo.mes}
+              hrefMes={(mes) => linkCom({ mes: g.periodo.mes === mes ? null : mes })}
+            />
+          </Secao>
+        )}
+
         {g.porCategoria.length === 0 ? (
           <Secao>
             <Vazio titulo={`Sem lançamentos em ${periodo}`} sugestao="Escolha outro ano ou mês." />
@@ -205,6 +218,20 @@ export default function GastosDoDeputado({ loaderData }: Route.ComponentProps) {
         <ComoCitarDeputado assunto={`gastos da cota parlamentar em ${g.periodo.ano}`} recursos={FONTES.despesas} anos={[g.periodo.ano]} efetivos={{ ano: g.periodo.ano }} />
       </div>
     </div>
+  );
+}
+
+/** Média dos meses com gasto e o maior mês, escritos acima do gráfico. */
+function ResumoMeses({ porMes }: { porMes: { mes: number; total: number }[] }) {
+  const comGasto = porMes.filter((m) => m.total > 0);
+  const media = comGasto.reduce((s, m) => s + m.total, 0) / comGasto.length;
+  const maior = comGasto.reduce((a, b) => (b.total > a.total ? b : a));
+  return (
+    <>
+      Média dos {numero(comGasto.length)} meses com gasto: <span className="font-medium tabular-nums">{moeda(media)}</span>. Maior mês:{" "}
+      {MESES_COMPLETOS[maior.mes - 1].toLowerCase()}, <span className="font-medium tabular-nums">{moeda(maior.total)}</span>. Clique num mês
+      para ver só os lançamentos dele.
+    </>
   );
 }
 

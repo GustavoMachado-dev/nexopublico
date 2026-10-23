@@ -51,20 +51,32 @@ export function BarrasHorizontais({
   );
 }
 
-/** Colunas por mês (jan–dez). Meses sem valor ficam vazios. */
+/**
+ * Colunas por mês (jan–dez), com o valor escrito sobre cada coluna (formatarCurto). Meses sem valor ficam vazios.
+ * Com hrefMes, cada mês é um link (ex.: filtrar a página pelo mês); mesDestacado esmaece os demais.
+ */
 export function ColunasMensais({
   serie,
   formatar,
   formatarEixo = formatar,
+  formatarCurto,
   mesDestacado,
+  hrefMes,
 }: {
   serie: readonly { mes: number; total: number }[];
   formatar: (v: number) => string;
   formatarEixo?: (v: number) => string;
+  /** Valor curto escrito sobre cada coluna; sem ele, só na dica. */
+  formatarCurto?: (v: number) => string;
   mesDestacado?: number | null;
+  hrefMes?: (mes: number) => string;
 }) {
   const porMes = new Map(serie.map((s) => [s.mes, s.total]));
-  const maximo = Math.max(...serie.map((s) => s.total), 0) || 1;
+  // Com os valores escritos, o topo do eixo sobe 12% para caber o rótulo da coluna mais alta e é arredondado para cima
+  // (meia potência de 10), para o eixo mostrar valores redondos.
+  const bruto = (Math.max(...serie.map((s) => s.total), 0) || 1) / (formatarCurto ? 0.88 : 1);
+  const passo = 10 ** Math.floor(Math.log10(bruto)) / 2;
+  const maximo = formatarCurto ? Math.ceil(bruto / passo) * passo : bruto;
   return (
     <figure className="flex gap-2">
       <div className="suave flex flex-col pb-5 text-right text-[11px] tabular-nums" aria-hidden="true">
@@ -79,20 +91,36 @@ export function ColunasMensais({
           const valor = porMes.get(i + 1);
           const altura = valor ? Math.max(1, (valor / maximo) * 100) : 0;
           const destaque = mesDestacado == null || mesDestacado === i + 1;
-          return (
-            <li key={nome} className="group flex flex-1 flex-col" title={valor != null ? `${MESES_COMPLETOS[i]}: ${formatar(valor)}` : undefined}>
+          const coluna = (
+            <>
               <span className="sr-only">
                 {MESES_COMPLETOS[i]}: {valor != null ? formatar(valor) : "sem lançamentos"}
               </span>
-              <div className="flex h-44 items-end border-b border-slate-300 bg-[linear-gradient(to_bottom,var(--color-slate-200)_1px,transparent_1px)] bg-[length:100%_50%] dark:border-slate-600 dark:bg-[linear-gradient(to_bottom,var(--color-slate-800)_1px,transparent_1px)]">
+              <div className="flex h-44 flex-col items-stretch justify-end border-b border-slate-300 bg-[linear-gradient(to_bottom,var(--color-slate-200)_1px,transparent_1px)] bg-[length:100%_50%] dark:border-slate-600 dark:bg-[linear-gradient(to_bottom,var(--color-slate-800)_1px,transparent_1px)]">
+                {formatarCurto && valor != null && valor > 0 && (
+                  <span className={`pb-0.5 text-center text-[10px] font-medium whitespace-nowrap tabular-nums ${destaque ? "" : "suave"}`} aria-hidden="true">
+                    {formatarCurto(valor)}
+                  </span>
+                )}
                 <div
                   className={`w-full rounded-t-sm ${destaque ? "bg-destaque-500/85 group-hover:bg-destaque-600 dark:bg-destaque-400/80" : "bg-slate-300 dark:bg-slate-700"}`}
                   style={{ height: `${altura}%` }}
                 />
               </div>
-              <span className="suave h-5 pt-1 text-center text-[11px]" aria-hidden="true">
+              <span className={`h-5 pt-1 text-center text-[11px] ${mesDestacado === i + 1 ? "font-semibold" : "suave"}`} aria-hidden="true">
                 {nome}
               </span>
+            </>
+          );
+          return (
+            <li key={nome} className="group flex min-w-0 flex-1 flex-col" title={valor != null ? `${MESES_COMPLETOS[i]}: ${formatar(valor)}` : undefined}>
+              {hrefMes ? (
+                <Link to={hrefMes(i + 1)} preventScrollReset className="flex flex-col" aria-current={mesDestacado === i + 1 ? "true" : undefined}>
+                  {coluna}
+                </Link>
+              ) : (
+                coluna
+              )}
             </li>
           );
         })}
