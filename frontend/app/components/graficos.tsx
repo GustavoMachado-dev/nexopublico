@@ -147,12 +147,13 @@ export type Fatia = { chave: string; rotulo: string; valor: number; cor: string 
 
 /** Barra empilhada com legenda e valores em texto (ex.: placar Sim/Não/Abstenção/Obstrução). */
 export function BarraEmpilhada({ fatias, formatar = String, altura = "h-3" }: { fatias: readonly Fatia[]; formatar?: (v: number) => string; altura?: string }) {
-  const total = fatias.reduce((s, f) => s + f.valor, 0) || 1;
+  const total = fatias.reduce((s, f) => s + f.valor, 0);
   return (
     <div>
-      <div className={`flex w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 ${altura}`} aria-hidden="true">
+      {/* Segmentos separados por um vão de 2px, para que cores vizinhas não se fundam. */}
+      <div className={`flex w-full gap-0.5 overflow-hidden rounded-full ${total === 0 ? "bg-slate-100 dark:bg-slate-800" : ""} ${altura}`} aria-hidden="true">
         {fatias.map((f) =>
-          f.valor > 0 ? <div key={f.chave} className={f.cor} style={{ width: `${(f.valor / total) * 100}%` }} title={`${f.rotulo}: ${formatar(f.valor)}`} /> : null,
+          f.valor > 0 ? <div key={f.chave} className={`basis-0 ${f.cor}`} style={{ flexGrow: f.valor }} title={`${f.rotulo}: ${formatar(f.valor)}`} /> : null,
         )}
       </div>
       <Legenda itens={fatias.map((f) => ({ cor: f.cor, rotulo: `${f.rotulo}: ${formatar(f.valor)}` }))} className="mt-2" />
