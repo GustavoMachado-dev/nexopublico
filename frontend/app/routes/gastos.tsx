@@ -3,6 +3,7 @@ import type { Route } from "./+types/gastos";
 import { Vazio } from "~/components/estados";
 import { BarraFiltros, CampoSelecao, type DefinicaoFiltro, opcoesAnos, opcoesSiglas, rotuloDe } from "~/components/filtros";
 import { BarrasHorizontais, ColunasMensais } from "~/components/graficos";
+import { DistribuicaoPontos, GraficoPontos, MapaUf } from "~/components/comparacao";
 import { CartaoMetrica, CopiarLink, Ressalva, Secao, TituloPagina } from "~/components/ui";
 import { buscarPanoramaGastos, listarFornecedores } from "~/server/gastos.server";
 import { anoMaisRecente, anosDisponiveis } from "~/server/referencias.server";
@@ -123,10 +124,13 @@ export default function Gastos({ loaderData }: Route.ComponentProps) {
               />
             </Secao>
 
-            <Secao titulo="Por partido" descricao="Média por deputado, para não favorecer bancadas grandes.">
-              <BarrasHorizontais
-                cor="bg-slate-500/70 dark:bg-slate-400/60"
-                barras={[...p.porPartido]
+            <Secao
+              titulo="Por partido"
+              descricao="Média por deputado, para não favorecer bancadas grandes. A escala começa perto da menor média, para mostrar a diferença; pontos maiores são bancadas maiores."
+            >
+              <GraficoPontos
+                pontos={[...p.porPartido]
+                  .filter((x) => x.deputados >= 2)
                   .sort((a, b) => b.mediaPorDeputado - a.mediaPorDeputado)
                   .slice(0, 15)
                   .map((x) => ({
@@ -134,25 +138,49 @@ export default function Gastos({ loaderData }: Route.ComponentProps) {
                     rotulo: x.partido,
                     detalhe: `${numero(x.deputados)} dep.`,
                     valor: x.mediaPorDeputado,
-                    texto: moedaCompacta(x.mediaPorDeputado),
+                    peso: x.deputados,
+                    href: linkCom({ partido: x.partido }),
                   }))}
+                referencia={{ valor: p.mediaPorDeputado, rotulo: "Média da Câmara" }}
+                formatar={moedaCompacta}
+                formatarEixo={(v) => `R$ ${numero(Math.round(v / 1000))} mil`}
               />
             </Secao>
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Secao titulo="Deputados que mais gastaram" descricao={filtrado ? "Com os filtros aplicados." : `Em ${periodo}.`}>
-              <BarrasHorizontais
-                rotuloLargo
-                barras={p.maioresDeputados.slice(0, 15).map((g) => ({
+            <Secao
+              titulo="Deputados que mais gastaram"
+              descricao={`${filtrado ? "Com os filtros aplicados" : `Em ${periodo}`}. Cada ponto é um deputado; em cor, os 15 maiores. Passe o mouse para ver o nome.`}
+            >
+              <DistribuicaoPontos
+                itens={p.porDeputado.map((g) => ({
                   chave: g.deputado.id,
-                  rotulo: nomeDeputado(g.deputado),
-                  href: `/deputados/${g.deputado.id}?ano=${p.ano}`,
+                  nome: nomeDeputado(g.deputado),
                   detalhe: partidoUf(g.deputado),
                   valor: g.total,
-                  texto: moedaCompacta(g.total),
+                  href: `/deputados/${g.deputado.id}`,
                 }))}
+                destacar={15}
+                formatar={moedaCompacta}
               />
+              <ol className="mt-6 flex flex-col gap-1 text-sm">
+                {p.maioresDeputados.slice(0, 5).map((g, i) => (
+                  <li key={g.deputado.id} className="flex items-baseline justify-between gap-3">
+                    <span className="min-w-0 truncate">
+                      <span className="suave tabular-nums">{i + 1}.</span>{" "}
+                      <Link to={`/deputados/${g.deputado.id}`} className="hover:underline">
+                        {nomeDeputado(g.deputado)}
+                      </Link>{" "}
+                      <span className="suave text-xs">{partidoUf(g.deputado)}</span>
+                    </span>
+                    <span className="font-medium tabular-nums">{moedaCompacta(g.total)}</span>
+                  </li>
+                ))}
+              </ol>
+              <Link to={`/deputados?ordenarPor=gasto`} className="link mt-3 inline-block text-sm">
+                Lista completa, ordenada por gasto
+              </Link>
             </Secao>
 
             <Secao
@@ -181,6 +209,20 @@ export default function Gastos({ loaderData }: Route.ComponentProps) {
               </ol>
             </Secao>
           </div>
+
+          {!busca.get("uf") && p.porUf.length > 0 && (
+            <Secao
+              titulo={`Média por deputado em cada UF${filtrado ? ", com os filtros aplicados" : ""}`}
+              descricao="Cada quadrado é uma UF, na posição aproximada do mapa; quanto mais intensa a cor, maior a média. Clique para filtrar a página pela UF."
+            >
+              <MapaUf
+                ufs={p.porUf.map((u) => ({ uf: u.uf, valor: u.mediaPorDeputado, deputados: u.deputados }))}
+                href={(uf) => linkCom({ uf })}
+                formatar={moedaCompacta}
+                formatarCurto={(v) => `${numero(Math.round(v / 1000))} mil`}
+              />
+            </Secao>
+          )}
 
           <Ressalva>
             Lançamentos de lideranças partidárias não entram nos totais por deputado. Partido e UF são os do deputado na data

@@ -177,6 +177,7 @@ export function CartaoMetrica({
   aviso,
   className = "",
   tituloComparacoes,
+  grafico,
 }: {
   rotulo: string;
   valor: ReactNode;
@@ -188,6 +189,8 @@ export function CartaoMetrica({
   className?: string;
   /** Título curto acima das comparações (ex.: "Medianas"), para os rótulos caberem em cartões estreitos. */
   tituloComparacoes?: string;
+  /** Gráfico de comparação (ex.: Regua), entre o valor e as comparações. */
+  grafico?: ReactNode;
 }) {
   return (
     <div className={`cartao flex flex-col p-3 sm:p-6 ${className}`}>
@@ -197,6 +200,7 @@ export function CartaoMetrica({
       </div>
       <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{valor}</div>
       {detalhe && <div className="suave text-xs tabular-nums">{detalhe}</div>}
+      {grafico}
       {comparacoes.length > 0 && (
         <dl className="mt-3 space-y-0.5 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
           {tituloComparacoes && <div className="rotulo pb-1 text-[11px]">{tituloComparacoes}</div>}

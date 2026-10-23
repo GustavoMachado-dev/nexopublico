@@ -9,7 +9,8 @@ import { Abas, BarraPagina, CartaoMetrica, CopiarTexto, Esqueleto, MenuAcoes, Se
 import { BotaoSeguir } from "~/components/conta";
 import { LinkRelatorio } from "~/components/relatorio";
 import { estaSeguindo } from "~/lib/conta.server";
-import { buscarDeputado, buscarSemelhantes } from "~/server/deputados.server";
+import { buscarDeputado, buscarDistribuicao, buscarSemelhantes } from "~/server/deputados.server";
+import { BarrasComparadas, Regua } from "~/components/comparacao";
 import { referencias } from "~/server/referencias.server";
 import { data, moedaCompacta, nomeDeputado, numero, partidoUf, percentual } from "~/lib/formato";
 import { seMudou } from "~/lib/revalidacao";
@@ -25,13 +26,15 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const semelhantes = buscarSemelhantes(request, id, legislatura ?? null, 6);
   semelhantes.catch(() => {});
   const [perfil, refs, seguindo] = await Promise.all([buscarDeputado(request, id, legislatura), referencias(), estaSeguindo(request, "DEPUTADO", id)]);
+  // Para as réguas dos cartões; sem ela, os cartões ficam só com os números.
+  const distribuicao = await buscarDistribuicao(perfil.legislatura).catch(() => null);
 
   // Legislaturas do deputado que existem na base (para o seletor).
   const legislaturas = refs.legislaturas
     .map((l) => l.id)
     .filter((l) => l >= (perfil.legislaturaInicial ?? perfil.legislatura) && l <= (perfil.legislaturaFinal ?? perfil.legislatura));
 
-  return { perfil, semelhantes, legislaturas, seguindo };
+  return { perfil, semelhantes, legislaturas, seguindo, distribuicao };
 }
 
 export function shouldRevalidate(args: ShouldRevalidateFunctionArgs) {
@@ -39,7 +42,7 @@ export function shouldRevalidate(args: ShouldRevalidateFunctionArgs) {
 }
 
 export default function Deputado({ loaderData }: Route.ComponentProps) {
-  const { perfil: p, semelhantes, legislaturas, seguindo } = loaderData;
+  const { perfil: p, semelhantes, legislaturas, seguindo, distribuicao: dist } = loaderData;
   const m = p.metricas;
   const camara = p.comparacao.camara;
   const partido = p.comparacao.partido;
@@ -58,6 +61,13 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
     { rotulo: "Câmara", valor: camaraValor },
     ...(partidoValor != null ? [{ rotulo: siglaPartido, valor: partidoValor }] : []),
   ];
+
+  // Régua de um indicador: só com a distribuição e com base suficiente (abaixo dela, o valor já vem esmaecido).
+  const regua = (valores: number[] | undefined, valor: number | null, camaraM: number | null, partidoM: number | null | undefined, formatar: (v: number) => string, total = 99) =>
+    dist && valores && valor != null && total >= 20 ? (
+      <Regua valores={valores} valor={valor} medianaCamara={camaraM} medianaPartido={partidoM ?? null} siglaPartido={siglaPartido} formatar={formatar} />
+    ) : undefined;
+  const pct = (v: number) => percentual(v, 0);
 
   return (
     <>
@@ -165,6 +175,7 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
             detalhe={`${numero(m.lancamentos)} lançamentos na legislatura`}
             comparacoes={comparar(moedaCompacta(camara.gasto), partido ? moedaCompacta(partido.gasto) : null)}
             tituloComparacoes="Medianas"
+            grafico={regua(dist?.gasto, m.gasto, camara.gasto, partido?.gasto, moedaCompacta)}
             metrica="gasto"
             periodo={periodo}
           />
@@ -175,6 +186,7 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
             detalhe={baseIndicador(m.presencaVotacoes)}
             comparacoes={comparar(percentual(camara.presencaVotacoes), partido ? percentual(partido.presencaVotacoes) : null)}
             tituloComparacoes="Medianas"
+            grafico={regua(dist?.presencaVotacoes, m.presencaVotacoes.percentual, camara.presencaVotacoes, partido?.presencaVotacoes, pct, m.presencaVotacoes.total)}
             metrica="presencaVotacoes"
             periodo={periodo}
           />
@@ -185,6 +197,7 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
             detalhe={baseIndicador(m.fidelidadePartidaria)}
             comparacoes={comparar(percentual(camara.fidelidadePartidaria), partido ? percentual(partido.fidelidadePartidaria) : null)}
             tituloComparacoes="Medianas"
+            grafico={regua(dist?.fidelidadePartidaria, m.fidelidadePartidaria.percentual, camara.fidelidadePartidaria, partido?.fidelidadePartidaria, pct, m.fidelidadePartidaria.total)}
             metrica="fidelidadePartidaria"
             periodo={periodo}
           />
@@ -195,6 +208,7 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
             detalhe={baseIndicador(m.alinhamentoGoverno)}
             comparacoes={comparar(percentual(camara.alinhamentoGoverno), partido ? percentual(partido.alinhamentoGoverno) : null)}
             tituloComparacoes="Medianas"
+            grafico={regua(dist?.alinhamentoGoverno, m.alinhamentoGoverno.percentual, camara.alinhamentoGoverno, partido?.alinhamentoGoverno, pct, m.alinhamentoGoverno.total)}
             metrica="alinhamentoGoverno"
             periodo={periodo}
           />
@@ -205,6 +219,7 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
             detalhe={baseIndicador(m.presencaReunioes)}
             comparacoes={comparar(percentual(camara.presencaReunioes), partido ? percentual(partido.presencaReunioes) : null)}
             tituloComparacoes="Medianas"
+            grafico={regua(dist?.presencaReunioes, m.presencaReunioes.percentual, camara.presencaReunioes, partido?.presencaReunioes, pct, m.presencaReunioes.total)}
             metrica="presencaReunioes"
             periodo={periodo}
           />
@@ -213,8 +228,16 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
             rotulo="Proposições apresentadas"
             valor={numero(m.proposicoesApresentadas)}
             detalhe={`${numero(m.proposicoesTransformadas)} viraram lei${taxaLei != null ? ` (${percentual(taxaLei)})` : ""}`}
-            comparacoes={comparar(numero(camara.proposicoesApresentadas), partido ? numero(partido.proposicoesApresentadas) : null)}
-            tituloComparacoes="Medianas"
+            grafico={
+              <BarrasComparadas
+                itens={[
+                  { rotulo: "Este deputado", valor: m.proposicoesApresentadas, destaque: true },
+                  ...(camara.proposicoesApresentadas != null ? [{ rotulo: "Mediana da Câmara", valor: camara.proposicoesApresentadas }] : []),
+                  ...(partido?.proposicoesApresentadas != null ? [{ rotulo: `Mediana do ${siglaPartido}`, valor: partido.proposicoesApresentadas }] : []),
+                ]}
+                formatar={numero}
+              />
+            }
             metrica="proposicoesApresentadas"
             periodo={periodo}
           />

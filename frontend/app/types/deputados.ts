@@ -30,6 +30,19 @@ export type DeputadoListagem = {
   situacao: string | null;
   urlFoto: string | null;
   metricas: Metricas;
+  /** Gasto mês a mês (reais) do ano mais recente com dados na legislatura; null sem gastos. */
+  gastoMensal: { ano: number; valores: number[] } | null;
+};
+
+/** Valores de cada métrica entre os deputados da legislatura, em ordem crescente (a base das medianas). */
+export type Distribuicao = {
+  legislatura: number;
+  gasto: number[];
+  presencaVotacoes: number[];
+  fidelidadePartidaria: number[];
+  alinhamentoGoverno: number[];
+  presencaReunioes: number[];
+  proposicoesApresentadas: number[];
 };
 
 export type Mandato = {

@@ -21,6 +21,15 @@ app/
 
 ## Convenções
 
+- **Estrutura da página:** barra lateral (a partir de lg) e cabeçalho com menu abaixo disso (`components/layout.tsx`);
+  cada página abre com a barra da página, trilha e ações (`BarraPagina`, gerada por `TituloPagina`). O conteúdo usa a
+  grade de 12 colunas com blocos de 3, 6, 9 ou 12 (`grade-12`, `s3`, `s6`, `s9`, `s12` em `app.css`) e espaçamento de
+  12, 24 e 36 px (3, 6 e 9 na escala do Tailwind): 12 dentro dos componentes, 24 entre blocos e dentro dos cartões, 36
+  nas margens. Linhas de três cartões são 3 + 3 + 6; filtros ao lado dos resultados, 3 + 9.
+- **Gráficos de comparação:** `components/comparacao.tsx` (régua, pontos por grupo, distribuição, mapa por UF,
+  minigráfico). Paleta validada em `app.css` (`--color-serie-*`, `--color-voto-*`, escala sequencial `--seq-*`); escala
+  que não começa em zero é dita no subtítulo; toda marca tem dica com o valor.
+
 - **Metadados da página:** toda página usa `MetaPagina` (`components/compartilhamento.tsx`) em vez de
   `<title>` e `<meta>` soltos. Ele acrescenta "— NexoPúblico", a descrição, o endereço canônico (sem
   parâmetros) ou `noindex`, a prévia de compartilhamento (Open Graph) e o feed da página.
