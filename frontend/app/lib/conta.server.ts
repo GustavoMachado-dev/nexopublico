@@ -2,6 +2,7 @@ import { data, redirect } from "react-router";
 import { ipDoVisitante, postarInternoJson } from "./api.server";
 import { config } from "./config.server";
 import type { Problema } from "./problema";
+import { enderecoDaPagina } from "./url";
 import type { Seguindo, TipoSeguimento, UsuarioConta } from "~/types/conta";
 
 /*
@@ -112,8 +113,8 @@ export async function exigirUsuario(request: Request): Promise<{ usuario: Usuari
   const usuario = await usuarioDaRequisicao(request);
   const token = tokenDaSessao(request);
   if (!usuario || !token) {
-    const url = new URL(request.url);
-    throw redirect(`/entrar?volta=${encodeURIComponent(url.pathname + url.search)}`);
+    const { caminho, busca } = enderecoDaPagina(request);
+    throw redirect(`/entrar?volta=${encodeURIComponent(caminho + busca)}`);
   }
   return { usuario, token };
 }

@@ -1,5 +1,6 @@
 import { data, Outlet } from "react-router";
 import type { Route } from "./+types/layout";
+import { enderecoDaPagina } from "~/lib/url";
 
 /*
  * Gráficos para exibir dentro de outros sites (iframe). O root não desenha cabeçalho nem rodapé nestas rotas
@@ -12,7 +13,7 @@ export const handle = { moldura: false };
 
 export function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
-  if (url.pathname.replace(/\/$/, "") === "/incorporar") throw data({ title: "Página não encontrada" }, { status: 404 });
+  if (enderecoDaPagina(request).caminho.replace(/\/$/, "") === "/incorporar") throw data({ title: "Página não encontrada" }, { status: 404 });
   const tema = url.searchParams.get("tema");
   return { tema: tema === "claro" || tema === "escuro" ? tema : null };
 }
