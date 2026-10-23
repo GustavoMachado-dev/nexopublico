@@ -3,6 +3,7 @@ import { MetaPagina } from "~/components/compartilhamento";
 import { MolduraIncorporada } from "~/components/incorporar";
 import { PlacarVotacao, placarDaVotacao } from "~/components/votacao";
 import { data } from "~/lib/formato";
+import { ROTULO_RESULTADO, tituloVotacao } from "~/lib/votacao";
 import { votacaoIncorporada } from "~/server/incorporar.server";
 
 export async function loader({ params }: Route.LoaderArgs) {
@@ -12,8 +13,9 @@ export async function loader({ params }: Route.LoaderArgs) {
 export default function VotacaoIncorporada({ loaderData }: Route.ComponentProps) {
   const { votacao: v } = loaderData;
   const placar = placarDaVotacao(v);
-  const titulo = v.proposicao?.titulo ?? `Votação ${v.id}`;
-  const resultado = v.aprovada == null ? "sem resultado registrado" : v.aprovada ? "aprovada" : "rejeitada";
+  const nome = tituloVotacao(v.proposicao, v.proposicoesAfetadas);
+  const titulo = nome.principal ?? `Votação ${v.id}`;
+  const resultado = v.resultado ? ROTULO_RESULTADO[v.resultado].toLowerCase() : "sem resultado registrado";
   return (
     <>
       <MetaPagina titulo={`${titulo} — votação de ${data(v.data)}`} indexar={false} />

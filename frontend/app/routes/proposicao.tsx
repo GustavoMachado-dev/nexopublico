@@ -181,7 +181,7 @@ function Detalhe({ p, seguindo }: { p: ProposicaoDetalhe; seguindo: boolean | nu
                 {p.votacoes.map((v) => (
                   <li key={v.id}>
                     <div className="suave mb-0.5 flex items-center gap-2 text-xs">
-                      <span className="tabular-nums">{data(v.data)}</span> · {v.orgao} <SeloResultado aprovada={v.aprovada} />
+                      <span className="tabular-nums">{data(v.data)}</span> · {v.orgao} <SeloResultado resultado={v.resultado} />
                     </div>
                     <Link to={`/votacoes/${v.id}`} className="line-clamp-3 hover:underline">
                       {v.descricao}

@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode,
 import { Link, useLocation } from "react-router";
 import { DEFINICOES, type ChaveMetrica, type Definicao } from "~/lib/metricas";
 import { numero, percentual } from "~/lib/formato";
-import type { Indicador } from "~/types/comum";
+import type { Indicador, ResultadoVotacao } from "~/types/comum";
+import { ROTULO_RESULTADO } from "~/lib/votacao";
 import { IconeAlerta, IconeChevron, IconeCopiar, IconeInfo, IconeMais } from "./icones";
 import { secaoDoCaminho } from "./layout";
 
@@ -261,10 +262,10 @@ export function Selo({ children, tom = "neutro" }: { children: ReactNode; tom?: 
   );
 }
 
-/** Resultado de votação, sem vermelho/verde. */
-export function SeloResultado({ aprovada }: { aprovada: boolean | null }) {
-  if (aprovada == null) return <Selo>Sem resultado</Selo>;
-  return <Selo tom={aprovada ? "destaque" : "neutro"}>{aprovada ? "Aprovada" : "Rejeitada"}</Selo>;
+/** Resultado de votação, sem vermelho/verde. Sem resultado conhecido, nenhum selo. */
+export function SeloResultado({ resultado }: { resultado: ResultadoVotacao | null }) {
+  if (resultado == null) return null;
+  return <Selo tom={resultado === "APROVADA" ? "destaque" : "neutro"}>{ROTULO_RESULTADO[resultado]}</Selo>;
 }
 
 /** Copia um texto; sem acesso à área de transferência, mostra o texto para copiar à mão. */

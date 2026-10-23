@@ -1,5 +1,5 @@
 /** Tipos do domínio deputados: listagem, perfil, gastos/votos/proposições do deputado, comparação. */
-import type { DeputadoRef, FrenteRef, Indicador, OrgaoRef, Pagina, ProposicaoRef } from "./comum";
+import type { DeputadoRef, FrenteRef, Indicador, OrgaoRef, Pagina, ProposicaoRef, ResultadoVotacao } from "./comum";
 import type { Categoria } from "./gastos";
 
 export type Metricas = {
@@ -76,6 +76,7 @@ export type VotoDeputado = {
   orientacaoGoverno: string | null;
   divergiuDoPartido: boolean;
   aprovada: boolean | null;
+  resultado: ResultadoVotacao | null;
 };
 
 export type Autoria = {

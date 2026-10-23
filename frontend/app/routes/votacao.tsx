@@ -8,6 +8,7 @@ import { ComoCalculamos, Secao, SeloResultado, TituloPagina } from "~/components
 import { buscarVotacao } from "~/server/votacoes.server";
 import { comCache } from "~/lib/cache-cliente";
 import { data, dataHora, indice, nomeDeputado } from "~/lib/formato";
+import { tituloVotacao } from "~/lib/votacao";
 import type { VotoIndividual } from "~/types/votacoes";
 import { imagemPrevia, MetaPagina } from "~/components/compartilhamento";
 import { descricaoPrevia, previaVotacao } from "~/lib/compartilhamento";
@@ -31,22 +32,28 @@ export default function VotacaoPagina({ loaderData }: Route.ComponentProps) {
   const previa = previaVotacao(v);
   const placar = placarDaVotacao(v);
   const partidos = [...v.partidos].sort((a, b) => b.sim + b.nao + b.abstencao + b.obstrucao - (a.sim + a.nao + a.abstencao + a.obstrucao));
-  const titulo = v.proposicao?.titulo ?? `Votação ${v.id}`;
+  // Pelo projeto em jogo ("PLP 128/2025"), com o tipo da votação ("Destaque de Emenda (DTQ 11/0)") ao lado.
+  const nome = tituloVotacao(v.proposicao, v.proposicoesAfetadas);
+  const titulo = nome.principal ?? `Votação ${v.id}`;
+  const ementa = (v.proposicoesAfetadas.find((p) => p.titulo === nome.principal) ?? v.proposicao)?.ementa;
 
   return (
     <>
       <MetaPagina titulo={`${titulo} — votação de ${data(v.data)}`} descricao={descricaoPrevia(previa)} imagem={imagemPrevia("votacoes", v.id, previa)} />
       <TituloPagina
-        sobretitulo={`${v.orgao?.nome ?? "Votação"} · ${dataHora(v.registro ?? v.data)}`}
+        sobretitulo={[v.orgao?.nome ?? "Votação", dataHora(v.registro ?? v.data), nome.detalhe].filter(Boolean).join(" · ")}
         titulo={titulo}
-        descricao={v.descricao}
-        voltar={{ href: "/votacoes", texto: "Votações" }}
-        acoes={
-          <>
-            <SeloResultado aprovada={v.aprovada} />
-            <LinkRelatorio recortes={[`votacao:${v.id}`]} />
-          </>
+        descricao={
+          <div className="flex flex-col gap-3">
+            {ementa && nome.detalhe && <p className="line-clamp-3">{ementa}</p>}
+            <p className="flex flex-wrap items-center gap-2">
+              <SeloResultado resultado={v.resultado} />
+              <span>{v.descricao}</span>
+            </p>
+          </div>
         }
+        voltar={{ href: "/votacoes", texto: "Votações" }}
+        acoes={<LinkRelatorio recortes={[`votacao:${v.id}`]} />}
       />
 
       <div className="space-y-6">

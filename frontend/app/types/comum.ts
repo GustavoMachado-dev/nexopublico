@@ -9,7 +9,10 @@ export type Indicador = { percentual: number | null; parte: number; total: numbe
 export type DeputadoRef = { id: number; nome: string | null; partido: string | null; uf: string | null };
 export type OrgaoRef = { id: number; sigla: string; nome: string };
 export type ProposicaoRef = { id: number; titulo: string; ementa: string | null };
-export type VotacaoRef = { id: string; data: string; orgao: string; descricao: string; aprovada: boolean | null };
+/** Resultado da votação: o informado pela Câmara ou, sem ele, o que a descrição diz ("Mantido o texto"). */
+export type ResultadoVotacao = "APROVADA" | "REJEITADA" | "TEXTO_MANTIDO" | "TEXTO_SUPRIMIDO";
+
+export type VotacaoRef = { id: string; data: string; orgao: string; descricao: string; aprovada: boolean | null; resultado: ResultadoVotacao | null };
 export type FrenteRef = { id: number; titulo: string };
 export type Item = { id: string; sigla: string | null; nome: string };
 
