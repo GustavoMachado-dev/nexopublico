@@ -117,9 +117,24 @@ function ConfirmarEmail({ r }: { r: Resposta }) {
         etapas={{ titulos: ETAPAS, atual: 1 }}
         titulo="Confirmação de e-mail"
         descricao={
-          <>
-            Código de verificação enviado para <strong className="font-medium text-slate-800 dark:text-slate-200">{r.email}</strong>.
-          </>
+          <div className="flex flex-col gap-3">
+            <p>
+              Enviamos um e-mail para <strong className="font-medium text-slate-800 dark:text-slate-200">{r.email}</strong>. Digite o código
+              da mensagem mais recente.
+            </p>
+            {/* O site não diz se o e-mail já tem conta (não revela quem está cadastrado): explica o que pode chegar. */}
+            <p>
+              Se este endereço já tiver uma conta, a mensagem não traz código: traz os links para{" "}
+              <Link to="/entrar" className="link">
+                entrar
+              </Link>{" "}
+              ou{" "}
+              <Link to="/recuperar-senha" className="link">
+                recuperar a senha
+              </Link>
+              .
+            </p>
+          </div>
         }
         rodape={
           <p>
@@ -130,7 +145,11 @@ function ConfirmarEmail({ r }: { r: Resposta }) {
         }
       >
         <Form method="post" className="flex flex-col gap-4">
-          {r.erro && <MensagemConta tom="erro">{r.erro}</MensagemConta>}
+          {r.erro && (
+            <MensagemConta tom="erro">
+              {r.erro} Confira se é o código da mensagem mais recente: um novo pedido troca o código.
+            </MensagemConta>
+          )}
           <input type="hidden" name="intencao" value="confirmar" />
           <input type="hidden" name="email" value={r.email} />
           <CampoCodigo />
