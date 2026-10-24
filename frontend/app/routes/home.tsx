@@ -63,6 +63,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       />
 
       <section className="mx-auto max-w-3xl pt-4 pb-10 text-center sm:pt-10">
+        {/* Logo completo; no escuro, a versão com o "Nexo" e o slogan em verde-claro. */}
+        <img src="/marca/logo.webp" alt="NexoPúblico: gastos públicos mais transparentes" width={720} height={166} className="mx-auto mb-9 h-auto w-full max-w-md dark:hidden" />
+        <img src="/marca/logo-escuro.webp" alt="NexoPúblico: gastos públicos mais transparentes" width={720} height={166} className="mx-auto mb-9 hidden h-auto w-full max-w-md dark:block" />
         <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-5xl">
           Dados abertos da Câmara dos Deputados
         </h1>

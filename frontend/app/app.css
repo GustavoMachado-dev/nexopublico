@@ -7,7 +7,33 @@
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
     "Segoe UI Symbol", "Noto Color Emoji";
 
-  /* Destaque: azul, para ações e links. */
+  /*
+   * Cores da aplicação: verde, amarelo e azul, as da bandeira.
+   * Marca (verde, do logo: #1A8450 e #0A4330): identidade, ações principais e navegação.
+   * Ouro (amarelo, do logo: #F8C000): acento (item ativo do menu, "Público" do logo).
+   * Destaque (azul): links, foco e informação. Os gráficos usam a paleta validada mais abaixo, separada da marca.
+   */
+  --color-marca-50: #ecf7f0;
+  --color-marca-100: #d3eedd;
+  --color-marca-200: #a7dcbc;
+  --color-marca-300: #6fc194;
+  --color-marca-400: #3aa36c;
+  --color-marca-500: #1a8450;
+  --color-marca-600: #146c42;
+  --color-marca-700: #0f5737;
+  --color-marca-800: #0a4330;
+  --color-marca-900: #083626;
+  --color-marca-950: #04211a;
+  --color-ouro-50: #fffbe6;
+  --color-ouro-100: #fff3bf;
+  --color-ouro-200: #ffe680;
+  --color-ouro-300: #ffd83d;
+  --color-ouro-400: #f8c000;
+  --color-ouro-500: #e0a800;
+  --color-ouro-600: #b88600;
+  --color-ouro-700: #8c6500;
+
+  /* Destaque: azul, para links, foco e informação. */
   --color-destaque-50: #eaf4fd;
   --color-destaque-100: #d2e8fb;
   --color-destaque-200: #a6d2f6;
@@ -50,7 +76,7 @@
   html {
     @apply text-slate-900 antialiased;
     /* Fundo um tom abaixo do branco dos cartões: as bordas e sombras precisam de contraste para separar os blocos. */
-    background: linear-gradient(180deg, #e3eef9 0%, #eef3f8 45%, #f1f5f9 100%) fixed;
+    background: linear-gradient(180deg, #e3f1e8 0%, #ebf1f7 45%, #f5f4ea 100%) fixed;
     /* Contorno dos rótulos sobre os gráficos (cor do fundo do gráfico). */
     --halo: var(--color-slate-50);
     /* Barra da página (trilha e ações) e barra lateral: quase opacas, para o conteúdo não aparecer por baixo. */
@@ -63,7 +89,7 @@
 
   html.dark {
     @apply text-slate-100;
-    background: linear-gradient(180deg, #07121e 0%, #0a1422 45%, #050b16 100%) fixed;
+    background: linear-gradient(180deg, #06161a 0%, #0a1422 45%, #050b16 100%) fixed;
     color-scheme: dark;
     --halo: var(--color-slate-950);
     --barra-fundo: rgb(12 22 38 / 0.96);
@@ -185,7 +211,7 @@
 }
 
 @utility botao-primario {
-  @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-transparent bg-destaque-700 px-3 py-1.5 text-sm font-semibold text-white shadow-xs hover:bg-destaque-800 dark:bg-destaque-500 dark:text-slate-950 dark:hover:bg-destaque-400;
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-transparent bg-marca-700 px-3 py-1.5 text-sm font-semibold text-white shadow-xs hover:bg-marca-800 dark:bg-marca-400 dark:text-slate-950 dark:hover:bg-marca-300;
 }
 
 @utility chip {

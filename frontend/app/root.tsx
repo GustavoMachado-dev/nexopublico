@@ -17,7 +17,11 @@ import { MetaPagina } from "./components/compartilhamento";
 import { referencias, situacaoDados, situacaoFonte } from "./server/referencias.server";
 
 // A fonte Inter é servida pelo próprio site (@fontsource-variable/inter): nenhuma requisição a terceiros.
-export const links: Route.LinksFunction = () => [{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" }];
+export const links: Route.LinksFunction = () => [
+  { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
+  { rel: "icon", href: "/favicon-32.png", type: "image/png", sizes: "32x32" },
+  { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+];
 
 /**
  * Limite de páginas por visitante (lib/limite.server.ts) e contagem da visita de cada página servida
