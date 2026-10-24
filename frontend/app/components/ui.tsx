@@ -10,38 +10,30 @@ import { secaoDoCaminho } from "./layout";
 // ---------------------------------------------------------------- estrutura da página
 
 /**
- * Barra da página, presa ao topo da coluna do conteúdo: trilha à esquerda e as ações da página à direita, numa
- * linha só (a principal primeiro). O último item da trilha é a página atual.
+ * Barra da página, presa ao topo da coluna do conteúdo: à esquerda, o caminho de volta (a página-mãe, nunca a
+ * própria página, cujo nome já está no título logo abaixo); à direita, as ações da página numa linha só (a principal
+ * primeiro). Sem caminho de volta e sem ações, a barra não aparece.
  */
-export function BarraPagina({ trilha, acoes }: { trilha: { href?: string; texto: ReactNode }[]; acoes?: ReactNode }) {
+export function BarraPagina({ voltar, acoes }: { voltar?: { href: string; texto: string } | null; acoes?: ReactNode }) {
+  if (!voltar && !acoes) return null;
   return (
     <div className="barra-pagina">
-      <nav aria-label="Trilha" className="min-w-0 flex-1">
-        <ol className="flex min-w-0 items-center gap-1.5 text-sm">
-          {trilha.map((t, i) => (
-            <li key={i} className={`flex items-center gap-1.5 ${t.href ? "shrink-0" : "min-w-0"}`}>
-              {i > 0 && <IconeChevron lado="direita" className="suave size-3.5" />}
-              {t.href ? (
-                <Link to={t.href} className="suave whitespace-nowrap hover:underline">
-                  {t.texto}
-                </Link>
-              ) : (
-                <span aria-current="page" className="truncate font-semibold">
-                  {t.texto}
-                </span>
-              )}
-            </li>
-          ))}
-        </ol>
-      </nav>
+      <div className="min-w-0 flex-1">
+        {voltar && (
+          <Link to={voltar.href} className="suave inline-flex items-center gap-1 text-sm whitespace-nowrap hover:underline">
+            <IconeChevron lado="esquerda" className="size-4" />
+            {voltar.texto}
+          </Link>
+        )}
+      </div>
       {acoes && <div className="flex flex-wrap items-center gap-3">{acoes}</div>}
     </div>
   );
 }
 
 /**
- * Cabeçalho das páginas: a barra da página (trilha e ações) e, abaixo, o título. A trilha parte de `voltar`, ou da
- * seção do menu a que a página pertence.
+ * Cabeçalho das páginas: a barra da página (caminho de volta e ações) e, abaixo, o título. O caminho de volta é
+ * `voltar` ou, numa página dentro de uma seção do menu, a seção (em /deputados/123, "Deputados").
  */
 export function TituloPagina({
   titulo,
@@ -61,7 +53,7 @@ export function TituloPagina({
   const pai = voltar ?? (secao && secao.href !== pathname ? { href: secao.href, texto: secao.titulo } : null);
   return (
     <>
-      <BarraPagina trilha={[...(pai ? [pai] : []), { texto: titulo }]} acoes={acoes} />
+      <BarraPagina voltar={pai} acoes={acoes} />
       <div className="mb-6 min-w-0">
         {sobretitulo && <div className="rotulo mb-1">{sobretitulo}</div>}
         <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">{titulo}</h1>
