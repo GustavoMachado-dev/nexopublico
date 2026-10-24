@@ -7,6 +7,7 @@ import { MetaPagina } from "~/components/compartilhamento";
 import { IconeBaixar, IconeCopiar, IconeFechar } from "~/components/icones";
 import { TextoRelatorio } from "~/components/relatorio";
 import { SeletorDeputado } from "~/components/seletor-deputado";
+import { Selecao } from "~/components/controles";
 import { Secao, TituloPagina } from "~/components/ui";
 import { campo, chamarConta, exigirMesmaOrigem, lerFormulario, mensagemDoProblema, tokenDaSessao, usuarioDaRequisicao } from "~/lib/conta.server";
 import { config } from "~/lib/config.server";
@@ -309,33 +310,27 @@ export default function Relatorios({ loaderData }: Route.ComponentProps) {
 
           <Secao titulo="3. Modelo">
             <div className="flex flex-col gap-3 text-sm">
-              <Campo rotulo="Modelo" id="modelo">
-                <select id="modelo" value={modeloId} onChange={(e) => setModeloId(e.target.value)} className="campo w-full">
-                  {MODELOS.map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {x.nome} — {x.uso}
-                    </option>
-                  ))}
-                </select>
-              </Campo>
-              <Campo rotulo="Esforço" id="esforco">
-                <select id="esforco" value={esforco} onChange={(e) => setEsforco(e.target.value as Esforco)} className="campo w-full">
-                  {ESFORCOS.map((x) => (
-                    <option key={x.valor} value={x.valor}>
-                      {x.titulo}
-                    </option>
-                  ))}
-                </select>
-              </Campo>
-              <Campo rotulo="Tamanho máximo da resposta" id="saida">
-                <select id="saida" value={maxTokens} onChange={(e) => setMaxTokens(Number(e.target.value))} className="campo w-full">
-                  {SAIDAS.map((x) => (
-                    <option key={x} value={x}>
-                      {x.toLocaleString("pt-BR")} tokens
-                    </option>
-                  ))}
-                </select>
-              </Campo>
+              <Selecao
+                rotulo="Modelo"
+                todos={null}
+                valor={modeloId}
+                aoMudar={setModeloId}
+                opcoes={MODELOS.map((x) => ({ valor: x.id, texto: x.nome, detalhe: x.uso }))}
+              />
+              <Selecao
+                rotulo="Esforço"
+                todos={null}
+                valor={esforco}
+                aoMudar={(v) => setEsforco(v as Esforco)}
+                opcoes={ESFORCOS.map((x) => ({ valor: x.valor, texto: x.titulo }))}
+              />
+              <Selecao
+                rotulo="Tamanho máximo da resposta"
+                todos={null}
+                valor={String(maxTokens)}
+                aoMudar={(v) => setMaxTokens(Number(v))}
+                opcoes={SAIDAS.map((x) => ({ valor: String(x), texto: `${x.toLocaleString("pt-BR")} tokens` }))}
+              />
               <p className="suave text-xs">Mais esforço tende a produzir respostas mais cuidadosas e consome mais tokens de saída.</p>
 
               <div className="rounded-lg bg-slate-100 p-3 text-xs dark:bg-slate-800">
@@ -374,17 +369,6 @@ export default function Relatorios({ loaderData }: Route.ComponentProps) {
   );
 }
 
-function Campo({ rotulo, id, children }: { rotulo: string; id: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-medium">
-        {rotulo}
-      </label>
-      {children}
-    </div>
-  );
-}
-
 /** Formulário para acrescentar um recorte: tipo, alvo e, quando cabe, o ano. */
 function EscolhaRecorte({ anos, aoAdicionar }: { anos: number[]; aoAdicionar: (chave: string) => void }) {
   const refs = useReferencias();
@@ -406,31 +390,26 @@ function EscolhaRecorte({ anos, aoAdicionar }: { anos: number[]; aoAdicionar: (c
   return (
     <div className="flex flex-col gap-3 text-sm">
       <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="tipo-recorte" className="font-medium">
-            Tipo
-          </label>
-          <select id="tipo-recorte" value={tipo} onChange={(e) => { setTipo(e.target.value as TipoRecorte); setAlvo(""); setIds([]); }} className="campo">
-            {TIPOS_RECORTE.map((t) => (
-              <option key={t.tipo} value={t.tipo}>
-                {t.titulo}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Selecao
+          rotulo="Tipo"
+          todos={null}
+          valor={tipo}
+          aoMudar={(v) => {
+            setTipo(v as TipoRecorte);
+            setAlvo("");
+            setIds([]);
+          }}
+          opcoes={TIPOS_RECORTE.map((t) => ({ valor: t.tipo, texto: t.titulo }))}
+        />
         {def.ano && (
-          <div className="flex flex-col gap-1">
-            <label htmlFor="ano-recorte" className="font-medium">
-              Ano
-            </label>
-            <select id="ano-recorte" value={ano ?? ""} onChange={(e) => setAno(Number(e.target.value))} className="campo">
-              {anos.map((a) => (
-                <option key={a} value={a}>
-                  {a}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Selecao
+            rotulo="Ano"
+            todos={null}
+            valor={ano != null ? String(ano) : ""}
+            aoMudar={(v) => setAno(Number(v))}
+            opcoes={anos.map((a) => ({ valor: String(a), texto: String(a) }))}
+            colunas={4}
+          />
         )}
       </div>
 
@@ -450,14 +429,14 @@ function EscolhaRecorte({ anos, aoAdicionar }: { anos: number[]; aoAdicionar: (c
 
       {tipo === "partido" && (
         <div className="flex flex-wrap items-end gap-2">
-          <select aria-label="Partido" value={alvo} onChange={(e) => setAlvo(e.target.value)} className="campo">
-            <option value="">Escolha o partido</option>
-            {refs.partidos.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.sigla ?? p.nome}
-              </option>
-            ))}
-          </select>
+          <Selecao
+            rotulo="Partido"
+            rotuloVisivel={false}
+            todos="Escolha o partido"
+            valor={alvo}
+            aoMudar={setAlvo}
+            opcoes={refs.partidos.map((p) => ({ valor: String(p.id), texto: p.sigla ?? p.nome }))}
+          />
           <button type="button" onClick={() => adicionar()} disabled={!alvo} className="botao disabled:opacity-60">
             Adicionar
           </button>
