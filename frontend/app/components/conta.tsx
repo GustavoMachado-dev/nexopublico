@@ -3,6 +3,7 @@ import { Form, Link, useFetcher, useLocation, useNavigation, useRouteLoaderData 
 import type { loader as rootLoader } from "~/root";
 import { nascimentoMaximo, PERFIS, UFS } from "~/lib/perfil";
 import type { PerfilConta, TipoSeguimento } from "~/types/conta";
+import { Selecao } from "./controles";
 import { IconeAlerta, IconeChave, IconeDocumento, IconeInfo, IconeSino } from "./icones";
 
 /*
@@ -215,25 +216,15 @@ export function CamposPerfil({ valores, erros = {} }: { valores?: Partial<Perfil
           erro={erros.nascimento}
         />
         <div className="flex flex-col gap-1">
-          <Rotulo id="campo-uf" texto="UF de residência" erro={erros.uf} />
-          <select
-            id="campo-uf"
-            name="uf"
-            required
-            defaultValue={valores?.uf ?? ""}
-            className={`campo w-full ${erros.uf ? CLASSE_INVALIDO : ""}`}
-            aria-invalid={erros.uf ? true : undefined}
-            aria-describedby={descritoPor("campo-uf", null, erros.uf)}
-          >
-            <option value="" disabled>
-              Selecione
-            </option>
-            {UFS.map((u) => (
-              <option key={u.sigla} value={u.sigla}>
-                {u.nome} ({u.sigla})
-              </option>
-            ))}
-          </select>
+          <Selecao
+            nome="uf"
+            rotulo="UF de residência"
+            todos="Selecione"
+            obrigatorio
+            valor={valores?.uf ?? ""}
+            opcoes={UFS.map((u) => ({ valor: u.sigla, texto: u.nome, detalhe: u.sigla }))}
+          />
+          {erros.uf && <p className="text-xs font-medium text-red-700 dark:text-red-300">{erros.uf}</p>}
         </div>
       </div>
       <fieldset aria-describedby={erros.perfil ? "perfil-erro" : undefined}>
