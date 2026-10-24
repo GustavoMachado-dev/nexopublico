@@ -99,7 +99,7 @@ export default function Deputado({ loaderData }: Route.ComponentProps) {
       />
 
       <BarraPagina
-        trilha={[{ href: "/deputados", texto: "Deputados" }, { texto: p.nome }]}
+        voltar={{ href: "/deputados", texto: "Deputados" }}
         acoes={
           <>
             <BotaoSeguir tipo="DEPUTADO" alvo={p.id} seguindo={seguindo} principal descricao={`Receber por e-mail os votos e as proposições de ${p.nome}.`} />
