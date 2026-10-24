@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Form, Link, NavLink, useLocation, useNavigation } from "react-router";
 import { instante } from "~/lib/formato";
 import { BuscaGlobal } from "./busca-global";
-import { IconeConta, IconeAgenda, IconeAnalises, IconeBaixar, IconeCamadas, IconeDeputados, IconeExterno, IconeFechar, IconeFaisca, IconeFornecedores, IconeGastos, IconeGithub, IconeInfo, IconeLogo, IconeLua, IconeMenu, IconePartidos, IconeProposicoes, IconeSair, IconeSol, IconeVotacoes } from "./icones";
+import { IconeConta, IconeAgenda, IconeAnalises, IconeBaixar, IconeCamadas, IconeDeputados, IconeExterno, IconeFechar, IconeFaisca, IconeFornecedores, IconeGastos, IconeGithub, IconeInfo, IconeLua, IconeMenu, IconePartidos, IconeProposicoes, IconeSair, IconeSol, IconeVotacoes } from "./icones";
 import { IndicadorFonte, fonteMerecaAviso } from "./fonte";
 import type { SituacaoFonte } from "~/types/referencias";
 
@@ -96,7 +96,7 @@ export function BarraProgresso() {
 const classeItem = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium ${
     isActive
-      ? "bg-destaque-50 text-destaque-800 shadow-[inset_3px_0_0_var(--color-destaque-600)] dark:bg-destaque-950 dark:text-destaque-200 dark:shadow-[inset_3px_0_0_var(--color-destaque-400)]"
+      ? "bg-marca-50 text-marca-800 shadow-[inset_3px_0_0_var(--color-ouro-400)] dark:bg-marca-950 dark:text-marca-200"
       : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
   }`;
 
@@ -118,11 +118,15 @@ function NavSecoes() {
   );
 }
 
+/** Emblema do logo e o nome nas cores da marca: "Nexo" em verde e "Público" em amarelo. */
 function Marca() {
   return (
-    <Link to="/" className="flex items-center gap-2 font-semibold tracking-tight">
-      <IconeLogo />
-      <span className="text-lg">NexoPúblico</span>
+    <Link to="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
+      <img src="/marca/emblema.webp" alt="" width={32} height={32} className="size-8" />
+      <span>
+        <span className="text-marca-800 dark:text-marca-200">Nexo</span>
+        <span className="text-ouro-500 dark:text-ouro-400">Público</span>
+      </span>
     </Link>
   );
 }

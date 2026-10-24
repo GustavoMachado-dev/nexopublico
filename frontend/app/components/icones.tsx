@@ -323,17 +323,6 @@ export const IconeGithub = (p: P) => (
   </Icone>
 );
 
-export const IconeLogo = (p: P) => (
-  <svg viewBox="0 0 32 32" aria-hidden="true" className="size-7 shrink-0" {...p}>
-    <rect width="32" height="32" rx="8" className="fill-destaque-700 dark:fill-destaque-500" />
-    <g className="stroke-white dark:stroke-slate-950" strokeWidth="2.4" strokeLinecap="round" fill="none">
-      <path d="M9 22V10l14 12V10" />
-    </g>
-    <circle cx="9" cy="10" r="2.2" className="fill-white dark:fill-slate-950" />
-    <circle cx="23" cy="22" r="2.2" className="fill-white dark:fill-slate-950" />
-  </svg>
-);
-
 export const IconeConta = (p: P) => (
   <Icone {...p}>
     <circle cx="12" cy="8" r="4" />

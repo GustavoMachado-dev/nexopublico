@@ -368,7 +368,7 @@ export function Abas({
               aria-current={a.ativa ? "page" : undefined}
               className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap ${
                 a.ativa
-                  ? "border-destaque-600 text-destaque-800 dark:border-destaque-400 dark:text-destaque-200"
+                  ? "border-marca-600 text-marca-800 dark:border-marca-300 dark:text-marca-200"
                   : "border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
               }`}
             >
