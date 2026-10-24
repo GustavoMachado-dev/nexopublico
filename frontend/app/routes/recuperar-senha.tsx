@@ -40,6 +40,7 @@ export default function RecuperarSenha({ actionData }: Route.ComponentProps) {
       <MetaPagina titulo="Recuperar a senha" indexar={false} />
       {r?.etapa === "codigo" ? (
         <CartaoConta
+          painel
           titulo="Nova senha"
           descricao={
             <>
@@ -69,6 +70,7 @@ export default function RecuperarSenha({ actionData }: Route.ComponentProps) {
         </CartaoConta>
       ) : (
         <CartaoConta
+          painel
           titulo="Recuperar senha"
           descricao="Informe o e-mail cadastrado para receber um código de verificação."
           rodape={

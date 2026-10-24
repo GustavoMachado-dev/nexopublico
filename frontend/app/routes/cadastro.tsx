@@ -64,6 +64,7 @@ export default function Cadastro({ actionData }: Route.ComponentProps) {
     <>
       <MetaPagina titulo="Criar conta" indexar={false} />
       <CartaoConta
+        painel
         largo
         etapas={{ titulos: ETAPAS, atual: 0 }}
         titulo="Criar conta"
@@ -112,6 +113,7 @@ function ConfirmarEmail({ r }: { r: Resposta }) {
     <>
       <MetaPagina titulo="Confirmação de e-mail" indexar={false} />
       <CartaoConta
+        painel
         etapas={{ titulos: ETAPAS, atual: 1 }}
         titulo="Confirmação de e-mail"
         descricao={

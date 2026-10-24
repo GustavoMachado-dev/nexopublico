@@ -49,6 +49,7 @@ export default function Entrar({ actionData }: Route.ComponentProps) {
     <>
       <MetaPagina titulo="Entrar" indexar={false} />
       <CartaoConta
+        painel
         titulo="Entrar"
         rodape={
           <>

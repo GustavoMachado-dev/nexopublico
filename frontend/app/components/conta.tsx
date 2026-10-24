@@ -3,7 +3,7 @@ import { Form, Link, useFetcher, useLocation, useNavigation, useRouteLoaderData 
 import type { loader as rootLoader } from "~/root";
 import { nascimentoMaximo, PERFIS, UFS } from "~/lib/perfil";
 import type { PerfilConta, TipoSeguimento } from "~/types/conta";
-import { IconeAlerta, IconeInfo, IconeSino } from "./icones";
+import { IconeAlerta, IconeChave, IconeDocumento, IconeInfo, IconeSino } from "./icones";
 
 /*
  * Peças dos formulários de conta. Os formulários são <Form method="post"> e funcionam sem JavaScript: a action
@@ -14,7 +14,10 @@ import { IconeAlerta, IconeInfo, IconeSino } from "./icones";
 export const SENHA_MINIMO = 10;
 export const SENHA_MAXIMO = 128;
 
-/** Cartão estreito e centralizado das páginas de entrar, cadastrar e recuperar a senha. */
+/**
+ * Telas de acesso (entrar, cadastro, recuperar senha). Com `painel`, duas metades da grade (6 + 6): à esquerda, o
+ * painel da marca com o que a conta permite; à direita, o formulário. No celular, o formulário vem primeiro.
+ */
 export function CartaoConta({
   titulo,
   descricao,
@@ -22,6 +25,7 @@ export function CartaoConta({
   rodape,
   largo = false,
   etapas,
+  painel = false,
 }: {
   titulo: string;
   descricao?: ReactNode;
@@ -29,17 +33,69 @@ export function CartaoConta({
   rodape?: ReactNode;
   largo?: boolean;
   etapas?: { titulos: string[]; atual: number };
+  painel?: boolean;
 }) {
-  return (
-    <div className={`mx-auto py-4 sm:py-8 ${largo ? "max-w-2xl" : "max-w-md"}`}>
+  const formulario = (
+    <div className="flex flex-col justify-center p-6 sm:p-9">
       {etapas && <Etapas {...etapas} />}
-      <div className="cartao p-3 sm:p-6">
-        <h1 className="text-xl font-semibold tracking-tight">{titulo}</h1>
-        {descricao && <div className="suave mt-1.5 text-sm text-pretty">{descricao}</div>}
-        <div className="mt-5">{children}</div>
-      </div>
-      {rodape && <div className="suave mt-4 space-y-1 text-center text-sm">{rodape}</div>}
+      <h1 className="text-2xl font-semibold tracking-tight">{titulo}</h1>
+      {descricao && <div className="suave mt-3 text-sm text-pretty">{descricao}</div>}
+      <div className="mt-6">{children}</div>
+      {rodape && <div className="suave mt-6 space-y-1 border-t border-slate-200 pt-6 text-sm dark:border-slate-700">{rodape}</div>}
     </div>
+  );
+  if (!painel) {
+    return (
+      <div className={`mx-auto py-6 ${largo ? "max-w-2xl" : "max-w-md"}`}>
+        <div className="cartao">{formulario}</div>
+      </div>
+    );
+  }
+  return (
+    <div className="mx-auto max-w-5xl py-6">
+      <div className="cartao grid overflow-hidden lg:grid-cols-2">
+        <div className="lg:order-2">{formulario}</div>
+        <PainelConta />
+      </div>
+    </div>
+  );
+}
+
+/** O que a conta permite, sobre o verde da marca. Os dados do site são abertos: a conta só acrescenta comodidades. */
+function PainelConta() {
+  const itens = [
+    { Icone: IconeSino, titulo: "Seguir e ser avisado", texto: "Deputados, proposições e temas: as novidades chegam por e-mail, na frequência que você escolher." },
+    { Icone: IconeDocumento, titulo: "Guardar relatórios", texto: "Os relatórios gerados com IA ficam salvos na sua conta." },
+    { Icone: IconeChave, titulo: "Chave de API pessoal", texto: "Para usar a API do NexoPúblico em seus próprios programas." },
+  ];
+  return (
+    <aside className="relative flex flex-col gap-6 overflow-hidden bg-linear-to-br from-marca-800 to-marca-950 p-6 text-white sm:p-9 lg:order-1">
+      {/* Faixa amarela no alto, como a do logo. */}
+      <span className="absolute inset-x-0 top-0 h-1 bg-ouro-400" aria-hidden="true" />
+      <div className="flex items-center gap-3">
+        <img src="/marca/emblema.webp" alt="" width={44} height={44} className="size-11 rounded-lg bg-white/95 p-1" />
+        <span className="text-xl font-extrabold tracking-tight">
+          Nexo<span className="text-ouro-300">Público</span>
+        </span>
+      </div>
+      <p className="text-lg font-medium text-pretty text-marca-50">Gastos, votos e projetos da Câmara, com a fonte de cada número.</p>
+      <ul className="flex flex-col gap-6">
+        {itens.map(({ Icone, titulo, texto }) => (
+          <li key={titulo} className="flex gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-ouro-300">
+              <Icone className="size-5" />
+            </span>
+            <span className="flex flex-col gap-0.5">
+              <span className="font-semibold">{titulo}</span>
+              <span className="text-sm text-marca-100">{texto}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-auto border-t border-white/15 pt-6 text-sm text-marca-100">
+        Todos os dados do site continuam abertos sem conta.
+      </p>
+    </aside>
   );
 }
 
