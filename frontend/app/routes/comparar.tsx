@@ -5,13 +5,14 @@ import { Avatar } from "~/components/deputado";
 import { IconeFechar } from "~/components/icones";
 import { SeletorDeputado } from "~/components/seletor-deputado";
 import { ComoCalculamos, CopiarLink, Secao, TituloPagina, ValorIndicador } from "~/components/ui";
-import { compararDeputados } from "~/server/deputados.server";
+import { buscarDistribuicao, compararDeputados } from "~/server/deputados.server";
+import { fracaoAbaixo } from "~/lib/estatistica";
 import { anoMaisRecente } from "~/server/referencias.server";
 import { comCache } from "~/lib/cache-cliente";
-import { categoria, moeda, moedaCompacta, nomeDeputado, numero, percentual } from "~/lib/formato";
+import { categoria, moedaCompacta, nomeDeputado, numero, percentual } from "~/lib/formato";
 import type { ChaveMetrica } from "~/lib/metricas";
 import { useLinkComParametros } from "~/lib/use-parametros";
-import type { GastosComparados, Perfil } from "~/types/deputados";
+import type { Distribuicao, GastosComparados, Perfil } from "~/types/deputados";
 import { inteiro } from "~/lib/url";
 import { MetaPagina } from "~/components/compartilhamento";
 import { ComoCitar } from "~/components/citacao";
@@ -24,10 +25,13 @@ const SERIES = ["bg-serie-1", "bg-serie-2", "bg-serie-3", "bg-serie-4"];
 export async function loader({ request }: Route.LoaderArgs) {
   const busca = new URL(request.url).searchParams;
   const ids = [...new Set(busca.getAll("ids").map(inteiro).filter((i): i is number => i !== undefined))].slice(0, MAXIMO);
-  if (ids.length < 2) return { ids, comparacao: null };
+  if (ids.length < 2) return { ids, comparacao: null, distribuicao: null };
 
   const ano = await anoMaisRecente("despesas");
-  return { ids, comparacao: await compararDeputados(request, ids, busca.get("legislatura"), ano) };
+  const comparacao = await compararDeputados(request, ids, busca.get("legislatura"), ano);
+  // Para a posição de cada deputado entre todos da legislatura; sem ela, só os valores.
+  const distribuicao = await buscarDistribuicao(comparacao.legislatura).catch(() => null);
+  return { ids, comparacao, distribuicao };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("comparar", args);
@@ -37,40 +41,62 @@ type Linha = {
   metrica?: ChaveMetrica;
   valor: (p: Perfil) => number | null;
   texto: (p: Perfil) => ReactNode;
-  base?: (p: Perfil) => string | null;
+  /** Valores de todos os deputados da legislatura, para a posição de cada um. */
+  distribuicao?: (d: Distribuicao) => number[];
+  /** Mediana da Câmara, formatada (a mesma para todos os comparados). */
+  mediana?: (p: Perfil) => string | null;
 };
 
+const pct = (v: number | null) => (v == null ? null : percentual(v));
+
 const LINHAS: Linha[] = [
-  { rotulo: "Gasto da cota (legislatura)", metrica: "gasto", valor: (p) => p.metricas.gasto, texto: (p) => moedaCompacta(p.metricas.gasto) },
+  {
+    rotulo: "Gasto da cota (legislatura)",
+    metrica: "gasto",
+    valor: (p) => p.metricas.gasto,
+    texto: (p) => moedaCompacta(p.metricas.gasto),
+    distribuicao: (d) => d.gasto,
+    mediana: (p) => (p.comparacao.camara.gasto == null ? null : moedaCompacta(p.comparacao.camara.gasto)),
+  },
   {
     rotulo: "Presença em votações",
     metrica: "presencaVotacoes",
     valor: (p) => p.metricas.presencaVotacoes.percentual,
     texto: (p) => <ValorIndicador indicador={p.metricas.presencaVotacoes} />,
+    distribuicao: (d) => d.presencaVotacoes,
+    mediana: (p) => pct(p.comparacao.camara.presencaVotacoes),
   },
   {
     rotulo: "Fidelidade partidária",
     metrica: "fidelidadePartidaria",
     valor: (p) => p.metricas.fidelidadePartidaria.percentual,
     texto: (p) => <ValorIndicador indicador={p.metricas.fidelidadePartidaria} />,
+    distribuicao: (d) => d.fidelidadePartidaria,
+    mediana: (p) => pct(p.comparacao.camara.fidelidadePartidaria),
   },
   {
     rotulo: "Alinhamento com o governo",
     metrica: "alinhamentoGoverno",
     valor: (p) => p.metricas.alinhamentoGoverno.percentual,
     texto: (p) => <ValorIndicador indicador={p.metricas.alinhamentoGoverno} />,
+    distribuicao: (d) => d.alinhamentoGoverno,
+    mediana: (p) => pct(p.comparacao.camara.alinhamentoGoverno),
   },
   {
     rotulo: "Presença em reuniões",
     metrica: "presencaReunioes",
     valor: (p) => p.metricas.presencaReunioes.percentual,
     texto: (p) => <ValorIndicador indicador={p.metricas.presencaReunioes} />,
+    distribuicao: (d) => d.presencaReunioes,
+    mediana: (p) => pct(p.comparacao.camara.presencaReunioes),
   },
   {
     rotulo: "Proposições apresentadas",
     metrica: "proposicoesApresentadas",
     valor: (p) => p.metricas.proposicoesApresentadas,
     texto: (p) => numero(p.metricas.proposicoesApresentadas),
+    distribuicao: (d) => d.proposicoesApresentadas,
+    mediana: (p) => (p.comparacao.camara.proposicoesApresentadas == null ? null : numero(p.comparacao.camara.proposicoesApresentadas)),
   },
   {
     rotulo: "Viraram lei",
@@ -83,7 +109,7 @@ const LINHAS: Linha[] = [
 ];
 
 export default function Comparar({ loaderData }: Route.ComponentProps) {
-  const { ids, comparacao } = loaderData;
+  const { ids, comparacao, distribuicao } = loaderData;
   const linkCom = useLinkComParametros();
   const navigate = useNavigate();
   const adicionar = (id: number) => navigate(linkCom({ ids: [...ids, id] }), { preventScrollReset: true });
@@ -141,12 +167,14 @@ export default function Comparar({ loaderData }: Route.ComponentProps) {
                         </div>
                       </th>
                     ))}
+                    <th scope="col" className="suave px-3 pb-3 text-left align-bottom text-xs font-medium">
+                      Mediana da Câmara
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {LINHAS.map((l) => {
-                    const valores = deputados.map(l.valor);
-                    const maximo = Math.max(...valores.map((v) => v ?? -Infinity));
+                    const todos = distribuicao && l.distribuicao ? l.distribuicao(distribuicao) : null;
                     return (
                       <tr key={l.rotulo} className="border-t border-slate-200 dark:border-slate-700">
                         <th scope="row" className="py-2.5 pr-3 text-left font-medium">
@@ -154,21 +182,28 @@ export default function Comparar({ loaderData }: Route.ComponentProps) {
                             {l.rotulo} {l.metrica && <ComoCalculamos metrica={l.metrica} />}
                           </span>
                         </th>
-                        {deputados.map((d, i) => (
-                          <td key={d.id} className="px-3 py-2.5 tabular-nums">
-                            <span className={valores[i] === maximo && valores.filter((v) => v === maximo).length === 1 ? "font-semibold" : ""}>
-                              {l.texto(d)}
-                            </span>
-                            {l.base && <span className="suave block text-xs">{l.base(d)}</span>}
-                          </td>
-                        ))}
+                        {deputados.map((d) => {
+                          const v = l.valor(d);
+                          return (
+                            <td key={d.id} className="px-3 py-2.5 tabular-nums">
+                              <span className="font-medium">{l.texto(d)}</span>
+                              {todos && todos.length > 0 && v != null && (
+                                <span className="suave block text-xs">maior que {percentual(fracaoAbaixo(todos, v) * 100, 0)} dos deputados</span>
+                              )}
+                            </td>
+                          );
+                        })}
+                        <td className="suave px-3 py-2.5 tabular-nums">{l.mediana?.(deputados[0]) ?? "—"}</td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
             </div>
-            <p className="suave mt-2 text-xs">Em negrito, o maior valor de cada linha (maior não quer dizer melhor).</p>
+            <p className="suave mt-3 text-xs">
+              Abaixo de cada valor, a posição entre os deputados da legislatura (a mesma base da mediana da Câmara):
+              diferenças pequenas entre os comparados podem não mudar quase nada nessa posição.
+            </p>
           </Secao>
 
           <Secao
@@ -192,7 +227,10 @@ export default function Comparar({ loaderData }: Route.ComponentProps) {
                       <>
                         <div className="mt-1 flex items-baseline gap-2">
                           <span className="text-2xl font-semibold tabular-nums">{percentual(c.concordancia)}</span>
-                          <span className="suave text-xs">em {numero(c.votacoesEmComum)} votações em comum</span>
+                          <span className="suave text-xs">
+                            votaram igual em {numero(Math.round((c.concordancia / 100) * c.votacoesEmComum))} de {numero(c.votacoesEmComum)}{" "}
+                            votações em comum
+                          </span>
                         </div>
                         <div className="mt-2 h-2 rounded-full bg-slate-100 dark:bg-slate-800" aria-hidden="true">
                           <div className="h-full rounded-full bg-destaque-500" style={{ width: `${c.concordancia}%` }} />
@@ -238,12 +276,15 @@ function GastosAgrupados({ deputados, gastos, ano }: { deputados: Perfil[]; gast
   const maximo = Math.max(...gastos.flatMap((g) => g.porCategoria.map((c) => c.total)), 1);
 
   return (
-    <Secao titulo={`Gastos por categoria em ${ano}`} descricao="As seis categorias com mais gasto somando os deputados comparados.">
+    <Secao
+      titulo={`Gastos por categoria em ${ano}`}
+      descricao="As seis categorias com mais gasto somando os deputados comparados. Ao lado de cada valor, a parte que a categoria representa no gasto total do deputado."
+    >
       <div className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-xs">
         {deputados.map((d, i) => (
           <span key={d.id} className="flex items-center gap-1.5">
             <span className={`inline-block size-2.5 rounded-sm ${SERIES[i]}`} aria-hidden="true" />
-            {d.nome}: <span className="font-medium tabular-nums">{moeda(totalDe(d.id))}</span>
+            {d.nome}: <span className="font-medium tabular-nums">{moedaCompacta(totalDe(d.id))}</span>
           </span>
         ))}
       </div>
@@ -262,9 +303,10 @@ function GastosAgrupados({ deputados, gastos, ano }: { deputados: Perfil[]; gast
                       <div className="h-3 flex-1 rounded-sm bg-slate-100 dark:bg-slate-800">
                         <div className={`h-full rounded-sm ${SERIES[i]}`} style={{ width: `${(valor / maximo) * 100}%` }} />
                       </div>
-                      <span className="w-40 shrink-0 truncate text-right text-xs tabular-nums">
+                      <span className="w-40 shrink-0 text-right text-xs whitespace-nowrap tabular-nums">
                         <span className="sr-only">{d.nome}: </span>
-                        {moeda(valor)}
+                        <span className="font-medium">{moedaCompacta(valor)}</span>
+                        {totalDe(d.id) > 0 && <span className="suave"> · {percentual((valor / totalDe(d.id)) * 100, 0)}</span>}
                       </span>
                     </div>
                   );
