@@ -111,6 +111,7 @@ openssl rand -hex 32   # uma vez para cada senha
 | `NEXO_INTERNO_SENHA` | credencial entre o frontend e o backend: registro de visitas e limite por visitante |
 | `NEXO_AGENDAMENTO` | cargas automáticas; `true` por padrão |
 | `NEXO_REPOSITORIO_URL` | link do repositório no rodapé (opcional) |
+| `NEXO_PASTA_BRUTO`, `NEXO_PASTA_EXPORTACAO` | pastas do servidor para os arquivos da Câmara e a base para download (opcional; seção 6, "Pasta dos arquivos"). Sem elas, volumes do Docker |
 
 O `compose.yaml` também define, sem precisar do `.env`, `NEXO_CABECALHO_IP=X-Real-IP` no backend e no frontend. É o cabeçalho que o Caddy sobrescreve com o IP do visitante.
 
@@ -164,6 +165,25 @@ Cada ano leva minutos, e o `-m 900` dá até 15 minutos à requisição.
 - todo domingo às 04:00, os cadastros da legislatura atual.
 
 Uma carga que encontra o arquivo da Câmara fora do formato ou dos limites de sanidade fica como **RECUSADA**. Nesse caso, o banco mantém a última carga válida.
+
+**Pasta dos arquivos.** Os arquivos baixados da Câmara (`bruto`, cerca de 430 MB por ano, medidos com 2025) e a base
+para download (`exportacao`) ficam, por padrão, em volumes do Docker. Para guardá-los numa pasta escolhida do
+servidor (um disco à parte, uma pasta incluída no backup do provedor), crie as pastas, entregue-as ao usuário do
+contêiner (uid 10001) e informe-as no `.env`:
+
+```sh
+sudo mkdir -p /srv/nexopublico-dados/bruto /srv/nexopublico-dados/exportacao
+sudo chown -R 10001 /srv/nexopublico-dados
+printf 'NEXO_PASTA_BRUTO=/srv/nexopublico-dados/bruto\nNEXO_PASTA_EXPORTACAO=/srv/nexopublico-dados/exportacao\n' >> .env
+docker compose up -d backend
+```
+
+Os arquivos já baixados ficam no volume antigo: copie-os para a pasta antes de trocar, para não baixar tudo de
+novo. Em sistemas com SELinux (Fedora, RHEL), acrescente `:z` ao fim das duas linhas de volume do backend no
+`compose.yaml`.
+
+Fora do Docker (backend rodando pelo Maven), o padrão é `~/nexopublico-dados/bruto` e `~/nexopublico-dados/exportacao`;
+`NEXO_DIRETORIO_BRUTO` e `NEXO_DIRETORIO_EXPORTACAO` trocam essas pastas.
 
 ## 7. Backup
 
