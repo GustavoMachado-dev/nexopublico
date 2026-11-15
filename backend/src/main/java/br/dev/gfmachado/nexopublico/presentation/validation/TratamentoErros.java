@@ -150,6 +150,9 @@ public class TratamentoErros extends ResponseEntityExceptionHandler {
     /** 503: vagas para consultas pesadas ou fila de pedidos à Câmara cheias. */
     @ExceptionHandler(ServicoOcupadoException.class)
     ResponseEntity<ProblemDetail> ocupado(ServicoOcupadoException e) {
+        // Observabilidade (B3): torna visível quando o limite de consultas pesadas é tocado em uso real,
+        // para saber se vale pré-aquecer caches (B1) ou ajustar as vagas (nexopublico.pesadas.simultaneas).
+        log.info("Serviço ocupado (503): {}", e.getMessage());
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
         p.setTitle("Servidor ocupado");
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)

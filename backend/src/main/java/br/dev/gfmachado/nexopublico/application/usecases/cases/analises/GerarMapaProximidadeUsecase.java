@@ -40,7 +40,16 @@ public class GerarMapaProximidadeUsecase implements Usecase<Integer, AnalisesCon
 
     @Override
     public AnalisesConsulta.MapaProximidade executar(Integer legislatura) {
-        MatrizVotosLegislatura.BaseDaAnalise dados = matrizes.carregar(legislatura);
+        return calcular(legislatura, carregar(legislatura));
+    }
+
+    /** Leitura do banco (matriz de votos + deputados), separada do cálculo para não segurar conexão durante a CPU. */
+    public MatrizVotosLegislatura.BaseDaAnalise carregar(int legislatura) {
+        return matrizes.carregar(legislatura);
+    }
+
+    /** Cálculo puro de CPU (MDS, k-medoides, silhueta) sobre os dados já lidos; não toca no banco. */
+    public AnalisesConsulta.MapaProximidade calcular(int legislatura, MatrizVotosLegislatura.BaseDaAnalise dados) {
         MatrizConcordancia matriz = dados.matriz();
         int minimoVotos = Math.max(20, matriz.votacoes() / 10);
         int[] incluidos = IntStream.range(0, matriz.deputados()).filter(i -> matriz.votos(i) >= minimoVotos).toArray();

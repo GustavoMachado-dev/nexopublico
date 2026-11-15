@@ -30,7 +30,17 @@ public class CalcularSobreposicaoFrentesUsecase
 
     @Override
     public List<AnalisesConsulta.Sobreposicao> executar(Pedido pedido) {
-        List<AnalisesConsulta.MembrosFrente> frentes = porta.membrosFrentes(pedido.legislatura()).stream()
+        return calcular(pedido, ler(pedido.legislatura()));
+    }
+
+    /** Leitura do banco (membros de cada frente), separada do cálculo para não segurar conexão durante a CPU. */
+    public List<AnalisesConsulta.MembrosFrente> ler(int legislatura) {
+        return porta.membrosFrentes(legislatura);
+    }
+
+    /** Cálculo puro de CPU (todos os pares, índice de Jaccard) sobre os dados já lidos; não toca no banco. */
+    public List<AnalisesConsulta.Sobreposicao> calcular(Pedido pedido, List<AnalisesConsulta.MembrosFrente> todas) {
+        List<AnalisesConsulta.MembrosFrente> frentes = todas.stream()
                 .filter(f -> f.deputados().length >= pedido.minimoMembros())
                 .toList();
         List<AnalisesConsulta.Sobreposicao> pares = new ArrayList<>();

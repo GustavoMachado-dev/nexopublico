@@ -52,12 +52,15 @@ public class AnalisesService {
 
     @Cacheable(value = "mapa-proximidade", sync = true)
     public AnalisesConsulta.MapaProximidade mapaProximidade(int legislatura) {
-        return pesadas.executar(() -> mapa.executar(legislatura));
+        // B2: só a leitura da matriz roda na transação (libera a conexão); o cálculo pesado (MDS, k-medoides) vem fora.
+        return pesadas.executar(() -> mapa.carregar(legislatura), dados -> mapa.calcular(legislatura, dados));
     }
 
     @Cacheable(value = "sobreposicao-frentes", sync = true)
     public List<AnalisesConsulta.Sobreposicao> sobreposicaoFrentes(int legislatura, int minimoMembros, int limite) {
-        return pesadas.executar(() -> sobreposicao.executar(new CalcularSobreposicaoFrentesUsecase.Pedido(legislatura, minimoMembros, limite)));
+        // B2: lê as frentes na transação; os ~51 mil pares (Jaccard) são calculados fora dela.
+        var pedido = new CalcularSobreposicaoFrentesUsecase.Pedido(legislatura, minimoMembros, limite);
+        return pesadas.executar(() -> sobreposicao.ler(legislatura), frentes -> sobreposicao.calcular(pedido, frentes));
     }
 
     @Cacheable(value = "gargalos", sync = true)
