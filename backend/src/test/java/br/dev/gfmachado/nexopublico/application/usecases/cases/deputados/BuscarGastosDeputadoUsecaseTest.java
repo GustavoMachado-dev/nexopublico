@@ -34,7 +34,7 @@ class BuscarGastosDeputadoUsecaseTest {
     private CriterioDespesas criterioRecebido;
 
     private final DespesaPorta despesas = new DespesaPorta() {
-        @Override public Pagina<Despesa> buscar(CriterioDespesas c) {
+        @Override public Pagina<Despesa> listar(CriterioDespesas c) {
             criterioRecebido = c;
             return new Pagina<>(List.of(despesa(1, 5_000), despesa(2, 90_000)), c.pagina(), c.tamanho(), 42);
         }

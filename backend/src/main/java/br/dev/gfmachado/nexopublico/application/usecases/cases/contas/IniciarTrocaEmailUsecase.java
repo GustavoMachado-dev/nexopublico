@@ -44,11 +44,11 @@ public class IniciarTrocaEmailUsecase implements Usecase<IniciarTrocaEmailUsecas
         limites.envioDeCodigo(chave, p.chaveIp());
         if (usuarios.porEmail(chave).isPresent()) {
             var m = MensagensConta.emailEmUso();
-            correio.aviso("AVISO_EMAIL_EM_USO", null, novo, m.assunto(), m.texto());
+            correio.aviso("AVISO_EMAIL_EM_USO", null, novo, m);
             return null;
         }
         var m = MensagensConta.codigoTrocaEmail(codigos.emitir(u.id(), FinalidadeCodigo.TROCA_EMAIL, novo));
-        correio.codigo("CODIGO_TROCA_EMAIL", u.id(), novo, m.assunto(), m.texto());
+        correio.codigo("CODIGO_TROCA_EMAIL", u.id(), novo, m);
         return null;
     }
 }

@@ -32,7 +32,7 @@ public class IniciarRecuperacaoUsecase implements Usecase<IniciarRecuperacaoUsec
         limites.envioDeCodigo(chave, p.chaveIp());
         usuarios.porEmail(chave).ifPresent(c -> {
             var m = MensagensConta.codigoRecuperacao(codigos.emitir(c.usuario().id(), FinalidadeCodigo.RECUPERACAO, null));
-            correio.codigo("CODIGO_RECUPERACAO", c.usuario().id(), c.usuario().email(), m.assunto(), m.texto());
+            correio.codigo("CODIGO_RECUPERACAO", c.usuario().id(), c.usuario().email(), m);
         });
         return null;
     }

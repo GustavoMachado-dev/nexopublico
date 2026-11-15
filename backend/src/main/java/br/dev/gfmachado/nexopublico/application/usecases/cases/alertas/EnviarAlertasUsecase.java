@@ -4,7 +4,6 @@ import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.CorreioCon
 import br.dev.gfmachado.nexopublico.application.usecases.contracts.Usecase;
 import br.dev.gfmachado.nexopublico.core.model.ParametrosConta;
 import br.dev.gfmachado.nexopublico.core.model.Seguimento;
-import br.dev.gfmachado.nexopublico.core.port.conta.EnvioEmailPorta;
 import br.dev.gfmachado.nexopublico.core.port.conta.NovidadesPorta;
 import br.dev.gfmachado.nexopublico.core.port.conta.SeguimentoPorta;
 import br.dev.gfmachado.nexopublico.core.rule.TokenDescadastro;
@@ -72,8 +71,7 @@ public class EnviarAlertasUsecase implements Usecase<LocalDate, EnviarAlertasUse
             }
             String descadastro = parametros.siteUrl() + "/descadastro?u=" + d.usuarioId() + "&t="
                     + TokenDescadastro.gerar(parametros.segredoCodigos(), d.usuarioId());
-            var email = new EnvioEmailPorta.Email(d.email(), MensagensAlertas.assunto(total, hoje),
-                    MensagensAlertas.texto(secoes, parametros.siteUrl(), descadastro), descadastro);
+            var email = correio.email(d.email(), MensagensAlertas.mensagem(total, hoje, secoes, parametros.siteUrl(), descadastro), descadastro);
             if (correio.aviso("ALERTA", d.usuarioId(), email)) {
                 avancos.forEach(Runnable::run);
                 seguimentos.marcarVerificacao(d.usuarioId());

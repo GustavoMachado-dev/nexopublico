@@ -29,6 +29,6 @@ public class BuscaGlobalUsecase implements Usecase<BuscaGlobalUsecase.Pedido, Re
         if (pedido.texto() == null || pedido.texto().strip().length() < MINIMO) {
             return new ReferenciasConsulta.BuscaGlobal(List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
         }
-        return porta.buscar(pedido.texto().strip(), pedido.limite());
+        return porta.pesquisar(pedido.texto().strip(), pedido.limite());
     }
 }

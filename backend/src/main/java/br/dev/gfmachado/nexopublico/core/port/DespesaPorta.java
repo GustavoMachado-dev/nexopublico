@@ -17,7 +17,7 @@ public interface DespesaPorta {
      * Lançamentos de um deputado, filtrados e paginados, mais recentes primeiro pela competência (mês da
      * cota); a nota pode ter sido emitida em outro mês.
      */
-    Pagina<Despesa> buscar(CriterioDespesas criterio);
+    Pagina<Despesa> listar(CriterioDespesas criterio);
 
     /** Total por categoria de um deputado no ano (e mês, se informado). */
     List<GastoCategoria> totaisPorCategoria(int deputadoId, int ano, Integer mes);

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -35,18 +36,45 @@ public class CarregarAnoUsecase implements Usecase<CarregarAnoUsecase.Pedido, Li
 
     @Override
     public List<ResultadoCargaDTO> executar(Pedido pedido) {
+        return executar(pedido, r -> {});
+    }
+
+    /** @param aoConcluirEtapa chamado a cada etapa concluída, para o acompanhamento ao vivo (ver {@link EtapasDeCarga}). */
+    public List<ResultadoCargaDTO> executar(Pedido pedido, Consumer<ResultadoCargaDTO> aoConcluirEtapa) {
         List<Supplier<ResultadoCargaDTO>> etapas = new ArrayList<>();
         Arrays.stream(ArquivoCamara.values())
                 .filter(a -> a.escopo() == ArquivoCamara.Escopo.ANO)
                 .forEach(a -> etapas.add(() -> arquivo.executar(
                         new CarregarArquivoUsecase.Pedido(a, pedido.ano(), pedido.forcar()))));
         etapas.add(() -> despesas.executar(pedido.ano()));
+        return comResumos(pedido.ano(), pedido.forcar(), etapas, aoConcluirEtapa);
+    }
 
-        List<ResultadoCargaDTO> resultados = new ArrayList<>(EtapasDeCarga.executar(etapas));
+    /**
+     * Grupo de arquivos anuais que podem ser carregados sozinhos, por compartilharem um tema e serem
+     * atualizados juntos pela Câmara. Cada um corresponde a um prefixo de {@link ArquivoCamara}.
+     */
+    public enum Grupo {
+        PROPOSICOES, EVENTOS, VOTACOES;
+    }
+
+    /** Carrega só os arquivos anuais de um grupo (e recalcula os resumos se algo mudou). */
+    public List<ResultadoCargaDTO> executarGrupo(int ano, Grupo grupo, boolean forcar,
+                                                 Consumer<ResultadoCargaDTO> aoConcluirEtapa) {
+        List<Supplier<ResultadoCargaDTO>> etapas = Arrays.stream(ArquivoCamara.values())
+                .filter(a -> a.escopo() == ArquivoCamara.Escopo.ANO && a.name().startsWith(grupo.name()))
+                .<Supplier<ResultadoCargaDTO>>map(a -> () -> arquivo.executar(new CarregarArquivoUsecase.Pedido(a, ano, forcar)))
+                .toList();
+        return comResumos(ano, forcar, new ArrayList<>(etapas), aoConcluirEtapa);
+    }
+
+    private List<ResultadoCargaDTO> comResumos(int ano, boolean forcar, List<Supplier<ResultadoCargaDTO>> etapas,
+                                               Consumer<ResultadoCargaDTO> aoConcluirEtapa) {
+        List<ResultadoCargaDTO> resultados = new ArrayList<>(EtapasDeCarga.executar(etapas, aoConcluirEtapa));
         boolean falhou = resultados.stream().anyMatch(r -> r.situacao() == Situacao.FALHOU || r.situacao() == Situacao.RECUSADA);
         boolean mudou = resultados.stream().anyMatch(r -> r.situacao() == Situacao.CONCLUIDA);
-        if (!falhou && (mudou || pedido.forcar())) {
-            resultados.addAll(EtapasDeCarga.executar(List.of(() -> resumos.executar(pedido.ano()))));
+        if (!falhou && (mudou || forcar)) {
+            resultados.addAll(EtapasDeCarga.executar(List.of(() -> resumos.executar(ano)), aoConcluirEtapa));
         }
         return resultados;
     }

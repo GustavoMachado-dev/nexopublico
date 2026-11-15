@@ -49,7 +49,7 @@ public class BuscarGastosDeputadoUsecase implements Usecase<GastosDeputadoFiltro
         int lancamentos = porCategoria.stream().mapToInt(GastoCategoria::lancamentos).sum();
 
         // 3. lançamentos filtrados e paginados
-        Pagina<Despesa> pagina = despesas.buscar(filtro.toCriterio(deputado.id()));
+        Pagina<Despesa> pagina = despesas.listar(filtro.toCriterio(deputado.id()));
 
         // 4. avaliação de cada lançamento contra a estatística da sua categoria (regra pura do core)
         Map<Integer, EstatisticaCategoria> estatisticas = resumos.estatisticas(filtro.ano());

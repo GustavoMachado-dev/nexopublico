@@ -33,7 +33,7 @@ public class ConfirmarTrocaEmailUsecase implements Usecase<ConfirmarTrocaEmailUs
         CodigoPorta.Codigo c = codigos.consumir(p.usuarioId(), FinalidadeCodigo.TROCA_EMAIL, p.codigo());
         if (!usuarios.trocarEmail(p.usuarioId(), c.dado())) throw new CodigoInvalidoException();
         var m = MensagensConta.emailTrocado(c.dado(), parametros.emailPrivacidade());
-        correio.aviso("AVISO_EMAIL_TROCADO", p.usuarioId(), antes.email(), m.assunto(), m.texto());
+        correio.aviso("AVISO_EMAIL_TROCADO", p.usuarioId(), antes.email(), m);
         return null;
     }
 }

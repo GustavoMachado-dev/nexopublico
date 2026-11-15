@@ -66,7 +66,7 @@ public class ConsultaReferenciasAdapter implements ConsultaReferenciasPorta {
     }
 
     @Override
-    public ReferenciasConsulta.BuscaGlobal buscar(String texto, int limite) {
+    public ReferenciasConsulta.BuscaGlobal pesquisar(String texto, int limite) {
         String t = texto.trim();
         List<Refs.Item> deputados = jdbc.sql("""
                         SELECT d.id_camara::text, NULL, d.nome_parlamentar FROM core.deputado d

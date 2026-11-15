@@ -29,21 +29,21 @@ public class BuscarSemelhantesUsecase implements Usecase<BuscarSemelhantesUsecas
 
     @Override
     public List<AnalisesConsulta.Semelhanca> executar(Pedido p) {
-        MatrizVotosLegislatura.Dados dados = matrizes.carregar(p.legislatura());
-        MatrizConcordancia m = dados.matriz();
-        Integer alvo = m.indiceDe(p.deputadoId());
+        MatrizVotosLegislatura.BaseDaAnalise dados = matrizes.carregar(p.legislatura());
+        MatrizConcordancia matriz = dados.matriz();
+        Integer alvo = matriz.indiceDe(p.deputadoId());
         if (alvo == null) throw new RecursoNaoEncontradoException("votos do deputado na legislatura", p.deputadoId());
 
         List<AnalisesConsulta.Semelhanca> todos = new ArrayList<>();
-        for (int i = 0; i < m.deputados(); i++) {
+        for (int i = 0; i < matriz.deputados(); i++) {
             if (i == alvo) continue;
-            int comum = m.emComum(alvo, i);
+            int comum = matriz.emComum(alvo, i);
             if (comum < MINIMO_EM_COMUM) continue;
-            int id = m.deputadoNoIndice(i);
-            AnalisesConsulta.DeputadoInfo info = dados.deputados().get(id);
+            int id = matriz.deputadoNoIndice(i);
+            AnalisesConsulta.DeputadoRef info = dados.deputados().get(id);
             todos.add(new AnalisesConsulta.Semelhanca(id, info == null ? null : info.nome(),
                     info == null ? null : info.partido(), info == null ? null : info.uf(),
-                    Math.round(1000.0 * m.concordaram(alvo, i) / comum) / 1000.0, comum));
+                    Math.round(1000.0 * matriz.concordaram(alvo, i) / comum) / 1000.0, comum));
         }
         Comparator<AnalisesConsulta.Semelhanca> ordem = Comparator.comparingDouble(AnalisesConsulta.Semelhanca::concordancia);
         todos.sort(p.maisDiferentes() ? ordem : ordem.reversed());

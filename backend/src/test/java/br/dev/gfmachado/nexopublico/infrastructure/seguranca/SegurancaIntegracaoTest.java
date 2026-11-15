@@ -38,6 +38,51 @@ class SegurancaIntegracaoTest extends IntegracaoTest {
     }
 
     @Test
+    void filaExigeCredencial() throws Exception {
+        mvc.perform(get("/admin/cargas/fila")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/admin/cargas/fila").with(httpBasic("admin", "teste")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pendentes").isArray())
+                .andExpect(jsonPath("$.concluidas").isArray());
+    }
+
+    @Test
+    void enfileiraEExecutaCargaComEtapas() throws Exception {
+        // 202 ao enfileirar; a recarga de resumos roda na fila e não muda a base dos outros testes.
+        mvc.perform(post("/admin/cargas/fila")
+                        .param("tipo", "resumos").param("valor", String.valueOf(ANO))
+                        .with(httpBasic("admin", "teste")))
+                .andExpect(status().isAccepted());
+
+        aguardarFilaOciosa();
+        mvc.perform(get("/admin/cargas/fila").with(httpBasic("admin", "teste")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.executando").doesNotExist())
+                .andExpect(jsonPath("$.concluidas[0].tipo").value("resumos"))
+                .andExpect(jsonPath("$.concluidas[0].situacao").value("CONCLUIDA"))
+                .andExpect(jsonPath("$.concluidas[0].etapas[0].situacao").value("CONCLUIDA"));
+    }
+
+    @Test
+    void enfileirarTipoInvalidoRecusa() throws Exception {
+        mvc.perform(post("/admin/cargas/fila")
+                        .param("tipo", "xpto").param("valor", "2024")
+                        .with(httpBasic("admin", "teste")))
+                .andExpect(status().isBadRequest());
+    }
+
+    /** Espera a fila (executor de uma thread) voltar ao ocioso: sem tarefa em execução. */
+    private void aguardarFilaOciosa() throws Exception {
+        for (int i = 0; i < 100; i++) {
+            String corpo = mvc.perform(get("/admin/cargas/fila").with(httpBasic("admin", "teste")))
+                    .andReturn().getResponse().getContentAsString();
+            if (corpo.contains("\"executando\":null") && corpo.contains("\"concluidas\":[{")) return;
+            Thread.sleep(100);
+        }
+        throw new AssertionError("A fila não terminou a tarefa a tempo");
+    }
+
+    @Test
     void documentacaoOpenApiPublica() throws Exception {
         mvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())

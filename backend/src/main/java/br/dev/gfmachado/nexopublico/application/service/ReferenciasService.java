@@ -52,7 +52,7 @@ public class ReferenciasService {
         return referencias.executar(legislatura);
     }
 
-    public ReferenciasConsulta.BuscaGlobal buscar(String texto, int limite) {
+    public ReferenciasConsulta.BuscaGlobal pesquisar(String texto, int limite) {
         return busca.executar(new BuscaGlobalUsecase.Pedido(texto, limite));
     }
 
@@ -73,7 +73,7 @@ public class ReferenciasService {
         return indice.executar(new ListarIndiceUsecase.Pedido(tipo, pagina));
     }
 
-    public List<ReferenciasConsulta.Carga> cargas(int limite) {
+    public List<ReferenciasConsulta.Carga> cargasRecentes(int limite) {
         return cargas.executar(limite);
     }
 }

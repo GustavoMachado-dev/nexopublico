@@ -11,7 +11,7 @@ public interface ConsultaAnalisesPorta {
     List<AnalisesConsulta.VotoBinario> votosPlenario(int legislatura);
 
     /** Partido e UF mais recentes de cada deputado da legislatura (id da Câmara). */
-    List<AnalisesConsulta.DeputadoInfo> deputados(int legislatura);
+    List<AnalisesConsulta.DeputadoRef> deputados(int legislatura);
 
     /** Membros (ids de deputado) de cada frente da legislatura. */
     List<AnalisesConsulta.MembrosFrente> membrosFrentes(int legislatura);

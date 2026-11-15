@@ -49,6 +49,19 @@ class RelatoriosIntegracaoTest extends ContaIntegracaoTest {
         conta("/relatorios/salvar", corpo).andExpect(status().isBadRequest()).andExpect(jsonPath("$.erros[0].campo").value("recortes"));
     }
 
+    @Test
+    void aceitaModeloDeOutroProvedorSemEsforco() throws Exception {
+        String sessao = novaConta();
+        var corpo = new LinkedHashMap<>(relatorio(sessao, "texto"));
+        corpo.put("modelo", "openrouter:meta-llama/Llama-3.3-70B-Instruct");
+        corpo.remove("esforco");
+        conta("/relatorios/salvar", corpo).andExpect(status().isOk());
+        conta("/relatorios", Map.of("sessao", sessao)).andExpect(jsonPath("$[0].modelo").value("openrouter:meta-llama/Llama-3.3-70B-Instruct"));
+
+        corpo.put("modelo", "modelo com espaço");
+        conta("/relatorios/salvar", corpo).andExpect(status().isBadRequest()).andExpect(jsonPath("$.erros[0].campo").value("modelo"));
+    }
+
     private static Map<String, Object> relatorio(String sessao, String texto) {
         var r = new LinkedHashMap<String, Object>();
         r.put("sessao", sessao);

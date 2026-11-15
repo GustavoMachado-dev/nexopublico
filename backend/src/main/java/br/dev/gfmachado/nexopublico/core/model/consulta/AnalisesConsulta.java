@@ -13,7 +13,7 @@ public final class AnalisesConsulta {
     public record VotoBinario(int deputadoId, int votacaoId, boolean sim) {}
 
     /** Partido e UF mais recentes do deputado na legislatura. */
-    public record DeputadoInfo(int id, String nome, String partido, String uf) {}
+    public record DeputadoRef(int id, String nome, String partido, String uf) {}
 
     /** @param grupos Grupo do deputado em cada agrupamento, na ordem de {@link MapaProximidade#agrupamentos()}. */
     public record Ponto(int id, String nome, String partido, String uf, double x, double y, int votacoes,

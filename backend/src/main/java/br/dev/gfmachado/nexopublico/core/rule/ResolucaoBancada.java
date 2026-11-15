@@ -84,10 +84,10 @@ public final class ResolucaoBancada {
     }
 
     static List<String> pedacos(String abreviacao) {
-        List<String> lista = new ArrayList<>();
+        List<String> partes = new ArrayList<>();
         Matcher m = PEDACO.matcher(abreviacao.replace("...", ""));
-        while (m.find()) lista.add(m.group());
-        return lista;
+        while (m.find()) partes.add(m.group());
+        return partes;
     }
 
     /** Sem acento, maiúsculas, só letras e dígitos: "União" → "UNIAO", "PCdoB" → "PCDOB". */

@@ -254,7 +254,7 @@ public final class ConsultasController {
 
         @Override
         public ConsultasResponse.Busca buscar(String q, int limite) {
-            return ConsultasMapper.busca(q, service.buscar(q, limite));
+            return ConsultasMapper.busca(q, service.pesquisar(q, limite));
         }
 
         @Override

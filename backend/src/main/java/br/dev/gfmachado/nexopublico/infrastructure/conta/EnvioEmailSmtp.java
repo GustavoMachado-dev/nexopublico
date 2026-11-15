@@ -30,11 +30,12 @@ public class EnvioEmailSmtp implements EnvioEmailPorta {
         if (smtp == null) throw new IllegalStateException("SMTP não configurado (NEXO_SMTP_HOST)");
         MimeMessage mensagem = smtp.createMimeMessage();
         try {
-            MimeMessageHelper m = new MimeMessageHelper(mensagem, false, "UTF-8");
+            MimeMessageHelper m = new MimeMessageHelper(mensagem, email.html() != null, "UTF-8");
             m.setFrom(propriedades.emailRemetente());
             m.setTo(email.para());
             m.setSubject(email.assunto());
-            m.setText(email.texto());
+            if (email.html() != null) m.setText(email.texto(), email.html());
+            else m.setText(email.texto());
             if (email.descadastro() != null) {
                 mensagem.setHeader("List-Unsubscribe", "<" + email.descadastro() + ">");
                 mensagem.setHeader("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");

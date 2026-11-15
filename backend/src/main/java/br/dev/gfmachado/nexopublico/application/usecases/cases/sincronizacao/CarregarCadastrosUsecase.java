@@ -5,6 +5,7 @@ import br.dev.gfmachado.nexopublico.application.usecases.contracts.Usecase;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -30,6 +31,11 @@ public class CarregarCadastrosUsecase implements Usecase<CarregarCadastrosUsecas
 
     @Override
     public List<ResultadoCargaDTO> executar(Pedido pedido) {
+        return executar(pedido, r -> {});
+    }
+
+    /** @param aoConcluirEtapa chamado a cada etapa concluída, para o acompanhamento ao vivo (ver {@link EtapasDeCarga}). */
+    public List<ResultadoCargaDTO> executar(Pedido pedido, Consumer<ResultadoCargaDTO> aoConcluirEtapa) {
         int l = pedido.legislatura();
         List<Supplier<ResultadoCargaDTO>> etapas = List.of(
                 () -> legislaturas.executar(null),
@@ -40,7 +46,7 @@ public class CarregarCadastrosUsecase implements Usecase<CarregarCadastrosUsecas
                 () -> arquivo(ArquivoCamara.ORGAOS_DEPUTADOS, l, pedido.forcar()),
                 () -> arquivo(ArquivoCamara.FRENTES, null, pedido.forcar()),
                 () -> arquivo(ArquivoCamara.FRENTES_DEPUTADOS, null, pedido.forcar()));
-        return EtapasDeCarga.executar(etapas);
+        return EtapasDeCarga.executar(etapas, aoConcluirEtapa);
     }
 
     private ResultadoCargaDTO arquivo(ArquivoCamara a, Integer referencia, boolean forcar) {

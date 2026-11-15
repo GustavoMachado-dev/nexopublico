@@ -40,7 +40,7 @@ public final class ProposicaoApiMapper {
                                 t.codSituacao(), t.descricaoSituacao(), t.regime(), t.despacho())).toList());
     }
 
-    /** "https://.../orgaos/180" → 180; vazio ou não numérico → null. */
+    /** ["https://.../orgaos/180"] → 180; vazio ou não numérico → null. */
     static Integer idDaUri(String uri) {
         if (uri == null || uri.isBlank()) return null;
         String fim = uri.replaceAll("/+$", "");

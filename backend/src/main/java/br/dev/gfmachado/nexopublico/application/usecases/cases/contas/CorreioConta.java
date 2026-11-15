@@ -1,5 +1,7 @@
 package br.dev.gfmachado.nexopublico.application.usecases.cases.contas;
 
+import br.dev.gfmachado.nexopublico.application.usecases.cases.correio.Mensagem;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.correio.ModeloEmail;
 import br.dev.gfmachado.nexopublico.core.exception.ServicoOcupadoException;
 import br.dev.gfmachado.nexopublico.core.model.ParametrosConta;
 import br.dev.gfmachado.nexopublico.core.port.conta.EnvioEmailPorta;
@@ -31,14 +33,19 @@ public class CorreioConta {
         this.parametros = parametros;
     }
 
+    /** E-mail no modelo do site: texto simples e HTML com a identidade visual. */
+    public EnvioEmailPorta.Email email(String para, Mensagem m, String descadastro) {
+        return new EnvioEmailPorta.Email(para, m.assunto(), m.texto(), ModeloEmail.html(m, parametros.siteUrl()), descadastro);
+    }
+
     /** E-mail com código: 503 se não couber no teto ou se o envio falhar. */
-    public void codigo(String tipo, Long usuarioId, String para, String assunto, String texto) {
+    public void codigo(String tipo, Long usuarioId, String para, Mensagem m) {
         if (enviadosHoje() >= parametros.emailTetoDiario()) {
             registro.registrar(usuarioId, tipo, RegistroEmailPorta.Situacao.RECUSADO_TETO);
             throw indisponivel();
         }
         try {
-            envio.enviar(new EnvioEmailPorta.Email(para, assunto, texto));
+            envio.enviar(email(para, m, null));
             registro.registrar(usuarioId, tipo, RegistroEmailPorta.Situacao.ENVIADO);
         } catch (RuntimeException e) {
             log.error("Falha ao enviar e-mail {}: {}", tipo, e.toString());
@@ -48,8 +55,8 @@ public class CorreioConta {
     }
 
     /** E-mail de aviso (sem código): devolve false se não coube no teto ou falhou, sem interromper quem chamou. */
-    public boolean aviso(String tipo, Long usuarioId, String para, String assunto, String texto) {
-        return aviso(tipo, usuarioId, new EnvioEmailPorta.Email(para, assunto, texto));
+    public boolean aviso(String tipo, Long usuarioId, String para, Mensagem m) {
+        return aviso(tipo, usuarioId, email(para, m, null));
     }
 
     /** Aviso com o e-mail completo (alertas, com o endereço de descadastro). */
