@@ -1,11 +1,11 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
-import br.dev.gfmachado.nexopublico.application.usecases.cases.alertas.SetAlertFrequencyUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.alertas.UnfollowUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.alertas.UnsubscribeUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.alertas.SendAlertsUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.alertas.ListFollowsUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.alertas.FollowUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.alerts.SetAlertFrequencyUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.alerts.UnfollowUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.alerts.UnsubscribeUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.alerts.SendAlertsUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.alerts.ListFollowsUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.alerts.FollowUsecase;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;

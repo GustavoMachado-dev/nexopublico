@@ -1,9 +1,9 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
-import br.dev.gfmachado.nexopublico.application.usecases.cases.proposicoes.FindLegislativeProposalUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.proposicoes.ListLegislativeProposalsUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.proposals.FindLegislativeProposalUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.proposals.ListLegislativeProposalsUsecase;
 import br.dev.gfmachado.nexopublico.core.model.Page;
-import br.dev.gfmachado.nexopublico.core.model.consulta.LegislativeProposalQueries;
+import br.dev.gfmachado.nexopublico.core.model.query.LegislativeProposalQueries;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

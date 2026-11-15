@@ -2,7 +2,7 @@ package br.dev.gfmachado.nexopublico.presentation.controller;
 
 import br.dev.gfmachado.nexopublico.application.service.DeputiesService;
 import br.dev.gfmachado.nexopublico.application.service.ReferencesService;
-import br.dev.gfmachado.nexopublico.core.model.consulta.DeputyQueries;
+import br.dev.gfmachado.nexopublico.core.model.query.DeputyQueries;
 import br.dev.gfmachado.nexopublico.presentation.api.DeputiesApi;
 import br.dev.gfmachado.nexopublico.presentation.mapping.Conversions;
 import br.dev.gfmachado.nexopublico.presentation.mapping.DeputiesMapper;

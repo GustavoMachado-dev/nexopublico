@@ -1,6 +1,6 @@
 package br.dev.gfmachado.nexopublico.infrastructure.cache;
 
-import br.dev.gfmachado.nexopublico.infrastructure.seguranca.RequestPath;
+import br.dev.gfmachado.nexopublico.infrastructure.security.RequestPath;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

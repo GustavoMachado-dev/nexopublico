@@ -1,7 +1,7 @@
 package br.dev.gfmachado.nexopublico.repository.adapter;
 
 import br.dev.gfmachado.nexopublico.core.model.ExportDataset;
-import br.dev.gfmachado.nexopublico.core.model.consulta.ReferenceQueries;
+import br.dev.gfmachado.nexopublico.core.model.query.ReferenceQueries;
 import br.dev.gfmachado.nexopublico.core.port.DatasetExportPort;
 import org.postgresql.PGConnection;
 import org.springframework.core.io.ClassPathResource;

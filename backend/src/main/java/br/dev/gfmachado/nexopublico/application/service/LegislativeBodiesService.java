@@ -1,10 +1,10 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
-import br.dev.gfmachado.nexopublico.application.usecases.cases.orgaos.FindLegislativeBodyUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.orgaos.ListLegislativeEventsUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.orgaos.ListLegislativeBodiesUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.bodies.FindLegislativeBodyUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.bodies.ListLegislativeEventsUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.bodies.ListLegislativeBodiesUsecase;
 import br.dev.gfmachado.nexopublico.core.model.Page;
-import br.dev.gfmachado.nexopublico.core.model.consulta.LegislativeBodyQueries;
+import br.dev.gfmachado.nexopublico.core.model.query.LegislativeBodyQueries;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

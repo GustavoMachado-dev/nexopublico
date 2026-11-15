@@ -1,6 +1,6 @@
 package br.dev.gfmachado.nexopublico.presentation.api;
 
-import br.dev.gfmachado.nexopublico.infrastructure.seguranca.RateLimitFilter;
+import br.dev.gfmachado.nexopublico.infrastructure.security.RateLimitFilter;
 import br.dev.gfmachado.nexopublico.presentation.request.QueriesRequest;
 import br.dev.gfmachado.nexopublico.presentation.response.QueriesResponse;
 import br.dev.gfmachado.nexopublico.presentation.response.PageResponse;

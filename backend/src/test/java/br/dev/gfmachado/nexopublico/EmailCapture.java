@@ -1,6 +1,6 @@
 package br.dev.gfmachado.nexopublico;
 
-import br.dev.gfmachado.nexopublico.core.port.conta.EmailSendingPort;
+import br.dev.gfmachado.nexopublico.core.port.account.EmailSendingPort;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;

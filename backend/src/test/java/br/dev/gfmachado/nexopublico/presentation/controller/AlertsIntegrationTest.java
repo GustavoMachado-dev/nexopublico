@@ -2,7 +2,7 @@ package br.dev.gfmachado.nexopublico.presentation.controller;
 
 import br.dev.gfmachado.nexopublico.EmailCapture;
 import br.dev.gfmachado.nexopublico.application.service.AlertsService;
-import br.dev.gfmachado.nexopublico.core.port.conta.EmailSendingPort;
+import br.dev.gfmachado.nexopublico.core.port.account.EmailSendingPort;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 

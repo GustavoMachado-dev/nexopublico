@@ -1,8 +1,8 @@
 package br.dev.gfmachado.nexopublico.presentation.mapping;
 
-import br.dev.gfmachado.nexopublico.application.usecases.cases.referencias.ListIndexUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.references.ListIndexUsecase;
 import br.dev.gfmachado.nexopublico.core.model.IndexKind;
-import br.dev.gfmachado.nexopublico.core.model.consulta.IndexQueries;
+import br.dev.gfmachado.nexopublico.core.model.query.IndexQueries;
 import br.dev.gfmachado.nexopublico.presentation.response.IndexResponse;
 
 import java.util.List;

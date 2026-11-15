@@ -1,13 +1,13 @@
 package br.dev.gfmachado.nexopublico.presentation.mapping;
 
-import br.dev.gfmachado.nexopublico.application.usecases.cases.alertas.ListFollowsUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ExportAccountDataUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.ListSessionsUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.AccountSessions;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.alerts.ListFollowsUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.accounts.ExportAccountDataUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.accounts.ListSessionsUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.accounts.AccountSessions;
 import br.dev.gfmachado.nexopublico.core.model.ApiKey;
 import br.dev.gfmachado.nexopublico.core.model.Report;
 import br.dev.gfmachado.nexopublico.core.model.User;
-import br.dev.gfmachado.nexopublico.core.port.conta.ApiKeyUsagePort;
+import br.dev.gfmachado.nexopublico.core.port.account.ApiKeyUsagePort;
 import br.dev.gfmachado.nexopublico.core.rule.PrivacyPolicy;
 import br.dev.gfmachado.nexopublico.presentation.response.AccountResponse;
 

@@ -1,10 +1,10 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
 import br.dev.gfmachado.nexopublico.application.dto.DownloadBaseResultDTO;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.exportacao.OpenDatasetExportUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.exportacao.GenerateDatasetExportsUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.exportacao.ListDatasetExportsUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.exportacao.RepairDatasetExportsUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.export.OpenDatasetExportUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.export.GenerateDatasetExportsUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.export.ListDatasetExportsUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.export.RepairDatasetExportsUsecase;
 import br.dev.gfmachado.nexopublico.core.model.ExportDataset;
 import br.dev.gfmachado.nexopublico.core.model.DatasetExport;
 import org.springframework.stereotype.Service;

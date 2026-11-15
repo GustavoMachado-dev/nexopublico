@@ -3,12 +3,12 @@ package br.dev.gfmachado.nexopublico.application.service;
 import br.dev.gfmachado.nexopublico.application.dto.DataLoadResultDTO;
 import br.dev.gfmachado.nexopublico.core.model.ExportDataset;
 import br.dev.gfmachado.nexopublico.core.model.DatasetExport;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.LoadYearUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.LoadReferenceDataUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.LoadYearExpensesUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.CleanUpOnDemandQueueUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.ProcessOnDemandQueueUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.RecalculateYearSummariesUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.LoadYearUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.LoadReferenceDataUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.LoadYearExpensesUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.CleanUpOnDemandQueueUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.ProcessOnDemandQueueUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.RecalculateYearSummariesUsecase;
 import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 

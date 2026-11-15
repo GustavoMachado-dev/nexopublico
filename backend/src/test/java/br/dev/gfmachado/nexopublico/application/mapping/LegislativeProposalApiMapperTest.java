@@ -1,11 +1,11 @@
 package br.dev.gfmachado.nexopublico.application.mapping;
 
 import br.dev.gfmachado.nexopublico.core.model.CompleteProposal;
-import br.dev.gfmachado.nexopublico.infrastructure.camara.dto.ProposicoesRaw.Autores.ServerResponseRaw.AutorRaw;
-import br.dev.gfmachado.nexopublico.infrastructure.camara.dto.ProposicoesRaw.BuscarPorId.ServerResponseRaw.ProposicaoDetalheRaw;
-import br.dev.gfmachado.nexopublico.infrastructure.camara.dto.ProposicoesRaw.BuscarPorId.ServerResponseRaw.StatusProposicaoRaw;
-import br.dev.gfmachado.nexopublico.infrastructure.camara.dto.ProposicoesRaw.Temas.ServerResponseRaw.TemaRaw;
-import br.dev.gfmachado.nexopublico.infrastructure.camara.dto.ProposicoesRaw.Tramitacoes.ServerResponseRaw.TramitacaoRaw;
+import br.dev.gfmachado.nexopublico.infrastructure.chamber.dto.ProposicoesRaw.Autores.ServerResponseRaw.AutorRaw;
+import br.dev.gfmachado.nexopublico.infrastructure.chamber.dto.ProposicoesRaw.BuscarPorId.ServerResponseRaw.ProposicaoDetalheRaw;
+import br.dev.gfmachado.nexopublico.infrastructure.chamber.dto.ProposicoesRaw.BuscarPorId.ServerResponseRaw.StatusProposicaoRaw;
+import br.dev.gfmachado.nexopublico.infrastructure.chamber.dto.ProposicoesRaw.Temas.ServerResponseRaw.TemaRaw;
+import br.dev.gfmachado.nexopublico.infrastructure.chamber.dto.ProposicoesRaw.Tramitacoes.ServerResponseRaw.TramitacaoRaw;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;

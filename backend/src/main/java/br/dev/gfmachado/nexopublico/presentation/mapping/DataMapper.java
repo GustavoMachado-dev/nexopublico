@@ -2,7 +2,7 @@ package br.dev.gfmachado.nexopublico.presentation.mapping;
 
 import br.dev.gfmachado.nexopublico.application.dto.DownloadBaseResultDTO;
 import br.dev.gfmachado.nexopublico.core.model.DatasetExport;
-import br.dev.gfmachado.nexopublico.core.model.consulta.ReferenceQueries;
+import br.dev.gfmachado.nexopublico.core.model.query.ReferenceQueries;
 import br.dev.gfmachado.nexopublico.presentation.response.DataResponse;
 
 import java.time.OffsetDateTime;

@@ -1,7 +1,7 @@
 package br.dev.gfmachado.nexopublico.application.mapping;
 
 import br.dev.gfmachado.nexopublico.core.model.CompleteProposal;
-import br.dev.gfmachado.nexopublico.infrastructure.camara.dto.ProposicoesRaw;
+import br.dev.gfmachado.nexopublico.infrastructure.chamber.dto.ProposicoesRaw;
 
 import java.util.List;
 

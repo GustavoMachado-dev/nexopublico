@@ -2,7 +2,7 @@ package br.dev.gfmachado.nexopublico.presentation.controller;
 
 import br.dev.gfmachado.nexopublico.IntegrationTest;
 import br.dev.gfmachado.nexopublico.core.port.OnDemandQueuePort;
-import br.dev.gfmachado.nexopublico.infrastructure.seguranca.RateLimitFilter;
+import br.dev.gfmachado.nexopublico.infrastructure.security.RateLimitFilter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

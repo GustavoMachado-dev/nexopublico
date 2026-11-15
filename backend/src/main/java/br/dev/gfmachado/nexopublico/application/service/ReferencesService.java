@@ -1,15 +1,15 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
-import br.dev.gfmachado.nexopublico.application.usecases.cases.referencias.GlobalSearchUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.referencias.FindReferencesUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.referencias.FindDataStatusUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.referencias.ListDataLoadsUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.referencias.ListIndexUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.referencias.SummarizeIndexUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.references.GlobalSearchUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.references.FindReferencesUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.references.FindDataStatusUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.references.ListDataLoadsUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.references.ListIndexUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.references.SummarizeIndexUsecase;
 import br.dev.gfmachado.nexopublico.core.model.IndexKind;
-import br.dev.gfmachado.nexopublico.core.model.consulta.IndexQueries;
-import br.dev.gfmachado.nexopublico.core.model.consulta.ReferenceQueries;
-import br.dev.gfmachado.nexopublico.core.port.consulta.ReferencesQueryPort;
+import br.dev.gfmachado.nexopublico.core.model.query.IndexQueries;
+import br.dev.gfmachado.nexopublico.core.model.query.ReferenceQueries;
+import br.dev.gfmachado.nexopublico.core.port.query.ReferencesQueryPort;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
