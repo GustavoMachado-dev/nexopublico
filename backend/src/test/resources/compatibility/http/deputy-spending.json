@@ -1,0 +1,15 @@
+{
+  "deputado": { "id": 10001, "nome": "João Ação" },
+  "periodo": { "ano": 2024, "mes": null },
+  "resumo": {
+    "totalLiquido": 10300.40,
+    "lancamentos": 4,
+    "medianaCamaraAnual": 524.90
+  },
+  "lancamentos": {
+    "pagina": 1,
+    "itensPorPagina": 20,
+    "total": 4,
+    "totalPaginas": 1
+  }
+}

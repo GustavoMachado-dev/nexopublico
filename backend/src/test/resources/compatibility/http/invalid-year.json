@@ -1,0 +1,8 @@
+{
+  "title": "Requisição inválida",
+  "status": 400,
+  "detail": "Parâmetros inválidos",
+  "erros": [
+    { "campo": "ano", "valor": "abc", "mensagem": "tipo inválido" }
+  ]
+}

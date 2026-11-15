@@ -35,3 +35,9 @@ build/
 ### Implantação ###
 implantacao/.env
 implantacao/certs/
+
+### Local secrets (sanitized examples remain versionable) ###
+.env*
+!.env.example
+!.env.exemplo
+/certs/
