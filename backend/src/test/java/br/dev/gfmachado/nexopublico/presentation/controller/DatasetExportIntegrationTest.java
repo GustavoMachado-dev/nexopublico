@@ -7,7 +7,7 @@ import br.dev.gfmachado.nexopublico.application.service.SynchronizationService;
 import br.dev.gfmachado.nexopublico.core.port.ExportStoragePort;
 import br.dev.gfmachado.nexopublico.core.port.DatasetExportPort;
 import br.dev.gfmachado.nexopublico.core.port.DatasetExportRecordPort;
-import br.dev.gfmachado.nexopublico.infrastructure.seguranca.RateLimitFilter;
+import br.dev.gfmachado.nexopublico.infrastructure.security.RateLimitFilter;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

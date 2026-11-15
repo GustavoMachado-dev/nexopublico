@@ -1,7 +1,7 @@
 package br.dev.gfmachado.nexopublico.presentation.controller;
 
 import br.dev.gfmachado.nexopublico.application.service.DatasetExportService;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.exportacao.OpenDatasetExportUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.export.OpenDatasetExportUsecase;
 import br.dev.gfmachado.nexopublico.core.exception.ResourceNotFoundException;
 import br.dev.gfmachado.nexopublico.core.model.ExportDataset;
 import br.dev.gfmachado.nexopublico.presentation.api.DataApi;

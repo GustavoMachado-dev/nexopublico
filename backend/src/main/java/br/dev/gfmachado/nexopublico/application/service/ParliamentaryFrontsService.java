@@ -1,9 +1,9 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
-import br.dev.gfmachado.nexopublico.application.usecases.cases.frentes.FindParliamentaryFrontUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.frentes.ListParliamentaryFrontsUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.fronts.FindParliamentaryFrontUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.fronts.ListParliamentaryFrontsUsecase;
 import br.dev.gfmachado.nexopublico.core.model.Page;
-import br.dev.gfmachado.nexopublico.core.model.consulta.ParliamentaryFrontQueries;
+import br.dev.gfmachado.nexopublico.core.model.query.ParliamentaryFrontQueries;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

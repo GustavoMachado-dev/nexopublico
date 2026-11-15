@@ -1,8 +1,8 @@
 package br.dev.gfmachado.nexopublico.presentation.mapping;
 
-import br.dev.gfmachado.nexopublico.application.dto.consulta.DeputyComparisonDTO;
-import br.dev.gfmachado.nexopublico.core.model.consulta.AnalysisQueries;
-import br.dev.gfmachado.nexopublico.core.model.consulta.DeputyQueries;
+import br.dev.gfmachado.nexopublico.application.dto.query.DeputyComparisonDTO;
+import br.dev.gfmachado.nexopublico.core.model.query.AnalysisQueries;
+import br.dev.gfmachado.nexopublico.core.model.query.DeputyQueries;
 import br.dev.gfmachado.nexopublico.presentation.request.QueriesRequest;
 import br.dev.gfmachado.nexopublico.presentation.response.Common;
 import br.dev.gfmachado.nexopublico.presentation.response.DeputiesResponse;

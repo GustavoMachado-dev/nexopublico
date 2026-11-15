@@ -1,6 +1,6 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
-import br.dev.gfmachado.nexopublico.core.port.conta.ApiKeyUsagePort;
+import br.dev.gfmachado.nexopublico.core.port.account.ApiKeyUsagePort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;

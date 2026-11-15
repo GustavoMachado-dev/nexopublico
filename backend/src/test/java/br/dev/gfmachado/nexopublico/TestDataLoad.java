@@ -2,8 +2,8 @@ package br.dev.gfmachado.nexopublico;
 
 import br.dev.gfmachado.nexopublico.application.dto.DataLoadResultDTO;
 import br.dev.gfmachado.nexopublico.application.service.SynchronizationService;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.ChamberFile;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.LoadFileUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.ChamberFile;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.LoadFileUsecase;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;

@@ -1,6 +1,6 @@
 package br.dev.gfmachado.nexopublico.repository.adapter;
 
-import br.dev.gfmachado.nexopublico.application.usecases.cases.sincronizacao.ChamberFile;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.ChamberFile;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

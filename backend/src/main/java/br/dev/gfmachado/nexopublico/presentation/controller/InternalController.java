@@ -2,8 +2,8 @@ package br.dev.gfmachado.nexopublico.presentation.controller;
 
 import br.dev.gfmachado.nexopublico.application.service.ReferencesService;
 import br.dev.gfmachado.nexopublico.application.service.VisitsService;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.visitas.RecordFileAccessUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.visitas.RecordVisitUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.visits.RecordFileAccessUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.visits.RecordVisitUsecase;
 import br.dev.gfmachado.nexopublico.core.exception.ResourceNotFoundException;
 import br.dev.gfmachado.nexopublico.core.model.IndexKind;
 import br.dev.gfmachado.nexopublico.presentation.api.InternalApi;

@@ -2,7 +2,7 @@ package br.dev.gfmachado.nexopublico.core.port;
 
 import br.dev.gfmachado.nexopublico.core.model.ExportField;
 import br.dev.gfmachado.nexopublico.core.model.ExportDataset;
-import br.dev.gfmachado.nexopublico.core.model.consulta.ReferenceQueries;
+import br.dev.gfmachado.nexopublico.core.model.query.ReferenceQueries;
 
 import java.io.OutputStream;
 import java.util.List;

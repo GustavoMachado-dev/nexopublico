@@ -1,7 +1,7 @@
 package br.dev.gfmachado.nexopublico.presentation.mapping;
 
 import br.dev.gfmachado.nexopublico.application.service.ReferencesService;
-import br.dev.gfmachado.nexopublico.core.model.consulta.ReferenceQueries;
+import br.dev.gfmachado.nexopublico.core.model.query.ReferenceQueries;
 import br.dev.gfmachado.nexopublico.core.rule.DefaultPeriod;
 import org.springframework.stereotype.Component;
 

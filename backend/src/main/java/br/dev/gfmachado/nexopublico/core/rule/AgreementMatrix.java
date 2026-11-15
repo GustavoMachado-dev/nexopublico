@@ -1,6 +1,6 @@
 package br.dev.gfmachado.nexopublico.core.rule;
 
-import br.dev.gfmachado.nexopublico.core.model.consulta.AnalysisQueries.BinaryVote;
+import br.dev.gfmachado.nexopublico.core.model.query.AnalysisQueries.BinaryVote;
 
 import java.util.Arrays;
 import java.util.HashMap;

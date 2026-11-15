@@ -1,9 +1,9 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
-import br.dev.gfmachado.nexopublico.application.usecases.cases.relatorios.OpenReportUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.relatorios.DeleteReportUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.relatorios.ListReportsUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.relatorios.SaveReportUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.reports.OpenReportUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.reports.DeleteReportUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.reports.ListReportsUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.reports.SaveReportUsecase;
 import br.dev.gfmachado.nexopublico.core.model.Report;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

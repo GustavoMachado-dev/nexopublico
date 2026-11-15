@@ -1,10 +1,10 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
-import br.dev.gfmachado.nexopublico.application.dto.consulta.AnalyzedVotingEventDTO;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.votacoes.FindVotingEventUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.votacoes.ListVotingEventsUsecase;
+import br.dev.gfmachado.nexopublico.application.dto.query.AnalyzedVotingEventDTO;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.voting.FindVotingEventUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.voting.ListVotingEventsUsecase;
 import br.dev.gfmachado.nexopublico.core.model.Page;
-import br.dev.gfmachado.nexopublico.core.model.consulta.VotingEventQueries;
+import br.dev.gfmachado.nexopublico.core.model.query.VotingEventQueries;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

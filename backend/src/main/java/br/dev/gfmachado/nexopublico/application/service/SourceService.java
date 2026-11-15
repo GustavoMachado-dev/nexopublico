@@ -1,9 +1,9 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
-import br.dev.gfmachado.nexopublico.application.usecases.cases.fonte.FindSourceStatusUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.fonte.CheckSourceUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.source.FindSourceStatusUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.source.CheckSourceUsecase;
 import br.dev.gfmachado.nexopublico.core.model.SourceCheck;
-import br.dev.gfmachado.nexopublico.core.model.consulta.ReferenceQueries;
+import br.dev.gfmachado.nexopublico.core.model.query.ReferenceQueries;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

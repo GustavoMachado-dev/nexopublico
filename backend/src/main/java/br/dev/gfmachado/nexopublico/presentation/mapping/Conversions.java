@@ -2,7 +2,7 @@ package br.dev.gfmachado.nexopublico.presentation.mapping;
 
 import br.dev.gfmachado.nexopublico.core.model.Page;
 import br.dev.gfmachado.nexopublico.core.model.VotingOutcome;
-import br.dev.gfmachado.nexopublico.core.model.consulta.Refs;
+import br.dev.gfmachado.nexopublico.core.model.query.Refs;
 import br.dev.gfmachado.nexopublico.core.rule.Percentage;
 import br.dev.gfmachado.nexopublico.presentation.response.Common;
 import br.dev.gfmachado.nexopublico.presentation.response.PageResponse;

@@ -1,10 +1,10 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
 import br.dev.gfmachado.nexopublico.application.dto.VisitsResultDTO;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.visitas.QueryOriginsUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.visitas.QueryVisitsUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.visitas.RecordFileAccessUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.visitas.RecordVisitUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.visits.QueryOriginsUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.visits.QueryVisitsUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.visits.RecordFileAccessUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.visits.RecordVisitUsecase;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

@@ -1,11 +1,11 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
-import br.dev.gfmachado.nexopublico.application.usecases.cases.chaves.CreateApiKeyUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.chaves.ListApiKeysUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.chaves.RevokeApiKeyUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.chaves.ValidateApiKeyUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.apikeys.CreateApiKeyUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.apikeys.ListApiKeysUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.apikeys.RevokeApiKeyUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.apikeys.ValidateApiKeyUsecase;
 import br.dev.gfmachado.nexopublico.core.model.ApiKey;
-import br.dev.gfmachado.nexopublico.core.port.conta.ApiKeyUsagePort;
+import br.dev.gfmachado.nexopublico.core.port.account.ApiKeyUsagePort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;

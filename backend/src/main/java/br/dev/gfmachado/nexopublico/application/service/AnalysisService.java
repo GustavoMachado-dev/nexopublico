@@ -1,13 +1,13 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
-import br.dev.gfmachado.nexopublico.application.usecases.cases.analises.CalculateBottlenecksUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.analises.CalculateFrontOverlapUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.analises.GenerateProximityMapUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.analises.AnalyzeOutliersUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.analises.ListUnusualEntriesUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.analyses.CalculateBottlenecksUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.analyses.CalculateFrontOverlapUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.analyses.GenerateProximityMapUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.analyses.AnalyzeOutliersUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.analyses.ListUnusualEntriesUsecase;
 import br.dev.gfmachado.nexopublico.core.model.Page;
-import br.dev.gfmachado.nexopublico.core.model.consulta.AnalysisQueries;
-import br.dev.gfmachado.nexopublico.core.model.consulta.SpendingQueries;
+import br.dev.gfmachado.nexopublico.core.model.query.AnalysisQueries;
+import br.dev.gfmachado.nexopublico.core.model.query.SpendingQueries;
 import br.dev.gfmachado.nexopublico.core.rule.OutlierDetection;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;

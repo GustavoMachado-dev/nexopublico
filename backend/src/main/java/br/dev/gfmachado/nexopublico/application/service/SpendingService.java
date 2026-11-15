@@ -1,10 +1,10 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
-import br.dev.gfmachado.nexopublico.application.usecases.cases.gastos.FindSupplierUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.gastos.FindSpendingOverviewUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.gastos.ListSuppliersUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.spending.FindSupplierUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.spending.FindSpendingOverviewUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.spending.ListSuppliersUsecase;
 import br.dev.gfmachado.nexopublico.core.model.Page;
-import br.dev.gfmachado.nexopublico.core.model.consulta.SpendingQueries;
+import br.dev.gfmachado.nexopublico.core.model.query.SpendingQueries;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

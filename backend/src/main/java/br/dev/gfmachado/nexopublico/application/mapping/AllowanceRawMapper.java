@@ -1,7 +1,7 @@
 package br.dev.gfmachado.nexopublico.application.mapping;
 
 import br.dev.gfmachado.nexopublico.core.model.AllowanceEntry;
-import br.dev.gfmachado.nexopublico.infrastructure.camara.arquivo.CotaArquivoRaw;
+import br.dev.gfmachado.nexopublico.infrastructure.chamber.files.CotaArquivoRaw;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;

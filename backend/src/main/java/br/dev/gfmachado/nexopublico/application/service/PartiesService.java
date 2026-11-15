@@ -1,8 +1,8 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
-import br.dev.gfmachado.nexopublico.application.usecases.cases.partidos.FindPartyUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.partidos.ListPartiesUsecase;
-import br.dev.gfmachado.nexopublico.core.model.consulta.PartyQueries;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.parties.FindPartyUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.parties.ListPartiesUsecase;
+import br.dev.gfmachado.nexopublico.core.model.query.PartyQueries;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
