@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { apendice, cabecalho, montarDados, type Recorte } from "./contexto";
+import { apendice, cabecalho, montarDados, pacoteIa, type Recorte } from "./contexto";
 import { custo, modelo } from "./modelos";
+import { HOSTS_PROVEDORES, modeloRegistrado } from "./provedores";
 import { lerChave, montarChave } from "./recortes";
 import { SISTEMA_RELATORIO } from "./sistema";
 
@@ -17,6 +18,19 @@ describe("montarDados", () => {
   it("um bloco por recorte, com fonte escapada, carga e hashes", () => {
     const t = montarDados([recorte]);
     expect(t).toBe('<dados fonte="/api/deputados/1?x=&quot;a&quot;" carga="2026-10-21" sha256="abc">\n{"nome":"Fulano","gasto":10}\n</dados>');
+  });
+});
+
+describe("pacoteIa", () => {
+  it("reúne as instruções, os dados e o pedido num texto só", () => {
+    const t = pacoteIa("Instruções do sistema.", [recorte], "Resuma os gastos.");
+    expect(t.startsWith("Instruções do sistema.")).toBe(true);
+    expect(t).toContain("<dados fonte=");
+    expect(t).toContain('{"nome":"Fulano","gasto":10}');
+    expect(t.trimEnd().endsWith("Pedido:\nResuma os gastos.")).toBe(true);
+  });
+  it("sem pedido, deixa um lembrete no lugar", () => {
+    expect(pacoteIa("x", [recorte], "   ")).toContain("(descreva aqui o relatório");
   });
 });
 
@@ -70,5 +84,24 @@ describe("prompt de sistema", () => {
   it("é estável (sem data) e traz o dicionário", () => {
     expect(SISTEMA_RELATORIO).not.toMatch(/\d{2}\/\d{2}\/\d{4}/);
     expect(SISTEMA_RELATORIO).toContain("Presença em votações");
+  });
+});
+
+describe("provedores", () => {
+  it("cabeçalho e apêndice de outro provedor: sem esforço e sem preço inventado", () => {
+    expect(cabecalho({ modelo: "qwen-plus", esforco: null, data: "2026-10-27T10:00:00Z", provedor: "qwen" })).toContain("(`qwen-plus`, via Alibaba Cloud) em 27/10/2026");
+    const a = apendice({ pedido: "x", versaoSistema: "v1", recortes: [], uso: { input_tokens: 10, output_tokens: 5 }, modeloId: "qwen-plus", site: "s", provedor: "qwen" });
+    expect(a).toContain("custo conforme a tabela de preços da Alibaba Cloud");
+    expect(a).not.toContain("US$");
+  });
+  it("sem uso informado, o apêndice não mostra tokens zerados", () => {
+    const a = apendice({ pedido: "x", versaoSistema: "v1", recortes: [], uso: { input_tokens: 0, output_tokens: 0 }, modeloId: "m", site: "s", provedor: "mistral" });
+    expect(a).not.toContain("**Uso:**");
+  });
+  it("modelo registrado e hosts da CSP", () => {
+    expect(modeloRegistrado("anthropic", "claude-opus-5-5")).toBe("claude-opus-5-5");
+    expect(modeloRegistrado("openrouter", "meta-llama/x")).toBe("openrouter:meta-llama/x");
+    expect(HOSTS_PROVEDORES).toContain("https://api.anthropic.com");
+    expect(HOSTS_PROVEDORES.every((h) => h.startsWith("https://"))).toBe(true);
   });
 });

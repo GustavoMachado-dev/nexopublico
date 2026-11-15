@@ -70,8 +70,49 @@ export function MapaDispersao({
         melhor = p;
       }
     }
-    setFoco(melhor);
+    // Só re-renderiza quando o ponto em foco muda: parado ou sobre espaço vazio não mexe no SVG.
+    setFoco((atual) => ((melhor?.deputado.id ?? null) === (atual?.deputado.id ?? null) ? atual : melhor));
   }
+
+  // Camada-base dos pontos: não depende do foco, então o hover não a re-renderiza (ela só muda quando os
+  // filtros mudam). O ponto em foco é desenhado por cima, como uma única marca maior — assim um movimento
+  // do mouse atualiza 1 nó, não os ~500. É o que elimina o travamento e o churn de memória por evento.
+  const marcasBase = useMemo(
+    () =>
+      pontos.map((p) => {
+        const g = agrupamento == null ? null : p.grupos[agrupamento];
+        const ativo = (g == null || !ocultos.has(g)) && (destacado ? destacado(p) : true);
+        const cor = !ativo
+          ? "fill-slate-300 dark:fill-slate-700"
+          : g == null
+            ? "fill-slate-500 dark:fill-slate-400"
+            : GRUPOS[g].preenchimento;
+        return (
+          <Marca
+            key={p.deputado.id}
+            forma={g == null ? "circulo" : GRUPOS[g].forma}
+            x={p.px}
+            y={p.py}
+            r={destacado && ativo ? 6.5 : 5}
+            className={`${cor} stroke-slate-50 dark:stroke-slate-950 ${ativo ? "" : "opacity-50"}`}
+          />
+        );
+      }),
+    [pontos, agrupamento, ocultos, destacado],
+  );
+
+  const focoMarca =
+    foco &&
+    (() => {
+      const g = grupoDe(foco);
+      const ativo = visivel(foco) && (destacado ? destacado(foco) : true);
+      const cor = !ativo
+        ? "fill-slate-300 dark:fill-slate-700"
+        : g == null
+          ? "fill-slate-500 dark:fill-slate-400"
+          : GRUPOS[g].preenchimento;
+      return <Marca forma={g == null ? "circulo" : GRUPOS[g].forma} x={foco.px} y={foco.py} r={8} className={`${cor} stroke-slate-50 dark:stroke-slate-950`} />;
+    })();
 
   const descricao =
     `Dispersão com ${numero(mapa.deputados)} deputados e ${numero(mapa.votacoes)} votações. ` +
@@ -95,26 +136,8 @@ export function MapaDispersao({
       >
         <Grade eixoX={eixoX} eixoY={eixoY} />
 
-        {pontos.map((p) => {
-          const g = grupoDe(p);
-          const ativo = visivel(p) && (destacado ? destacado(p) : true);
-          const raio = foco?.deputado.id === p.deputado.id ? 8 : destacado && ativo ? 6.5 : 5;
-          const cor = !ativo
-            ? "fill-slate-300 dark:fill-slate-700"
-            : g == null
-              ? "fill-slate-500 dark:fill-slate-400"
-              : GRUPOS[g].preenchimento;
-          return (
-            <Marca
-              key={p.deputado.id}
-              forma={g == null ? "circulo" : GRUPOS[g].forma}
-              x={p.px}
-              y={p.py}
-              r={raio}
-              className={`${cor} stroke-slate-50 dark:stroke-slate-950 ${ativo ? "" : "opacity-50"}`}
-            />
-          );
-        })}
+        {marcasBase}
+        {focoMarca}
 
         <EixosCentrais eixoX={eixoX} eixoY={eixoY} varianciaX={mapa.varianciaX} varianciaY={mapa.varianciaY} />
 
@@ -405,7 +428,7 @@ export function TabelaGrupos({ mapa, agrupamento }: { mapa: MapaProximidade; agr
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="w-full text-sm font-stretch-semi-condensed">
         <thead>
           <tr className="suave border-b border-slate-200 text-left align-bottom dark:border-slate-700">
             <th className="py-2 pr-3 font-medium">Grupo</th>
@@ -470,7 +493,7 @@ export function TabelaPartidos({ mapa, agrupamento }: { mapa: MapaProximidade; a
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="w-full text-sm font-stretch-semi-condensed">
         <thead>
           <tr className="suave border-b border-slate-200 text-left align-bottom dark:border-slate-700">
             <th className="py-2 pr-3 font-medium">Partido</th>

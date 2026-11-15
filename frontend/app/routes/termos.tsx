@@ -127,7 +127,7 @@ function clausulas(contato: string): Clausula[] {
       id: "relatorios-ia",
       titulo: "Relatórios com inteligência artificial",
       itens: [
-        "A Plataforma permite ao Visitante e ao Usuário gerar relatórios por meio de modelo de linguagem da Anthropic, PBC, a partir de dados da Base processada por eles escolhidos, mediante chave de API pertencente ao próprio Visitante ou Usuário.",
+        "A Plataforma permite ao Visitante e ao Usuário gerar relatórios por meio de modelo de linguagem de provedor por eles escolhido dentre os indicados na página da funcionalidade, a partir de dados da Base processada por eles escolhidos, mediante chave de API pertencente ao próprio Visitante ou Usuário.",
         "A chamada ao modelo é realizada a partir do navegador de quem gera o relatório, sob a conta e os termos por ele contratados com o provedor, que cobra diretamente os valores correspondentes. As estimativas de custo exibidas na Plataforma são aproximadas.",
         "O texto gerado é produzido automaticamente, não é revisado pelo Responsável e pode conter erros, omissões ou interpretações inadequadas dos dados. Todo relatório é identificado como texto gerado por modelo de linguagem, com a indicação do modelo, da data, do pedido e dos dados utilizados, e essa identificação deve ser mantida na sua reprodução ou divulgação.",
         "Cabe a quem gera o relatório conferir as informações nas fontes indicadas antes de utilizá-lo ou divulgá-lo, observadas as vedações da cláusula 6.",

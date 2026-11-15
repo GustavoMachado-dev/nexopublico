@@ -21,6 +21,22 @@ export const config = {
   cabecalhoIp: process.env.NEXO_CABECALHO_IP || null,
   /** Contas de usuário (docs/spec-contas-ia-infra.md). Desligadas, as páginas de conta respondem 404. */
   contas: process.env.NEXO_CONTAS === "true",
+  /**
+   * Painel de administração isolado (/painel), por onde o admin dispara e acompanha as cargas de dados. Exige
+   * duas coisas e só liga com as duas: NEXO_PAINEL_SENHA (entra no /painel) e a credencial de /admin do backend
+   * (NEXO_ADMIN_SENHA — o mesmo valor do NEXO_ADMIN_PASSWORD do backend), com que o servidor do site chama
+   * /admin/cargas pela rede interna. Sem elas, as páginas de /painel respondem 404.
+   */
+  painel:
+    process.env.NEXO_PAINEL_SENHA && (process.env.NEXO_ADMIN_SENHA || process.env.NEXO_ADMIN_PASSWORD)
+      ? {
+          senha: process.env.NEXO_PAINEL_SENHA,
+          admin: {
+            usuario: process.env.NEXO_ADMIN_USUARIO || process.env.NEXO_ADMIN_USER || "admin",
+            senha: (process.env.NEXO_ADMIN_SENHA || process.env.NEXO_ADMIN_PASSWORD) as string,
+          },
+        }
+      : null,
   /** Canal de contato dos titulares (LGPD), na Política de privacidade. */
   emailPrivacidade: process.env.NEXO_EMAIL_PRIVACIDADE || "privacidade@gfmachado.dev.br",
 };

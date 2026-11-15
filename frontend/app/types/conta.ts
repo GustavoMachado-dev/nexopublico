@@ -53,3 +53,8 @@ export type RelatorioSalvo = {
 
 /** Chave de API pessoal, sem o segredo; prefixo: início da chave, para reconhecê-la. */
 export type ChaveApiConta = { id: number; nome: string; prefixo: string; criadaEm: string; ultimoUso: string | null };
+
+/** Uso das chaves de API da conta (painel de uso). */
+export type UsoDia = { dia: string; requisicoes: number };
+export type UsoChave = { id: number; nome: string; prefixo: string; total: number; serie: UsoDia[] };
+export type UsoConta = { dias: number; total: number; chaves: UsoChave[] };

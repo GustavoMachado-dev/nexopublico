@@ -105,7 +105,7 @@ export default function Partidos({ loaderData }: Route.ComponentProps) {
         titulo={`${numero(partidos.length)} partidos com deputados na ${legislatura}ª legislatura`}
         descricao={
           <span className="inline-flex flex-wrap items-center gap-1">
-            Bancada: deputados em exercício na situação mais recente. Coesão <ComoCalculamos metrica="coesao" /> Alinhamento: orientações do partido
+            Bancada: deputados no exercício do mandato (ao fim, nas legislaturas encerradas). Coesão <ComoCalculamos metrica="coesao" /> Alinhamento: orientações do partido
             iguais às do Governo <ComoCalculamos metrica="alinhamentoGoverno" />
           </span>
         }

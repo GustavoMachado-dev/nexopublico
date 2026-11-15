@@ -68,8 +68,17 @@ export default [
     route("seguindo", "routes/conta/seguindo.tsx"),
     route("relatorios", "routes/conta/relatorios.tsx"),
     route("chaves", "routes/conta/chaves.tsx"),
+    route("uso", "routes/conta/uso.tsx"),
     route("relatorios/:id", "routes/conta/relatorio.tsx"),
     route("dados", "routes/conta/dados.tsx"),
+  ]),
+
+  // Painel de administração isolado (desligado sem NEXO_PAINEL_SENHA: as páginas respondem 404). Sem a moldura
+  // do site; roda as cargas de dados pelo /admin do backend.
+  route("painel", "routes/painel/layout.tsx", [
+    index("routes/painel/cargas.tsx"),
+    route("entrar", "routes/painel/entrar.tsx"),
+    route("sair", "routes/painel/sair.tsx"),
   ]),
 
   // Endereços antigos que mudaram: redirecionamento permanente (301), sem página.

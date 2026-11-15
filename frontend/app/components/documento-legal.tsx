@@ -13,14 +13,14 @@ const ehBloco = (i: ItemClausula): i is { bloco: ReactNode } => typeof i === "ob
 
 export function DocumentoLegal({ titulo, versao, preambulo, clausulas }: { titulo: string; versao: string; preambulo: ReactNode; clausulas: Clausula[] }) {
   return (
-    <article className="mx-auto max-w-4xl">
+    <article className="max-w-4xl">
       <header className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{titulo}</h1>
         <p className="suave mt-1.5 text-sm">Versão vigente a partir de {data(versao)}.</p>
       </header>
 
       <div className="cartao p-3 sm:p-9">
-        <div className="space-y-3 text-sm leading-relaxed text-pretty">{preambulo}</div>
+        <div className="space-y-3 font-serif text-sm leading-relaxed text-pretty">{preambulo}</div>
 
         <nav aria-label="Sumário" className="mt-6 border-y border-slate-200 py-4 dark:border-slate-700">
           <h2 className="rotulo mb-2">Sumário</h2>
@@ -42,7 +42,7 @@ export function DocumentoLegal({ titulo, versao, preambulo, clausulas }: { titul
               <h2 className="text-base font-semibold uppercase tracking-wide">
                 {i + 1}. {c.titulo}
               </h2>
-              <div className="mt-3 space-y-3 text-sm leading-relaxed text-pretty">
+              <div className="mt-3 space-y-3 font-serif text-sm leading-relaxed text-pretty">
                 {c.itens.map((item, j) =>
                   ehBloco(item) ? (
                     <div key={j}>{item.bloco}</div>

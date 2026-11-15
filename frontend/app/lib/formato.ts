@@ -44,7 +44,7 @@ export function moedaCompacta(v: Valor): string {
   const abs = Math.abs(v);
   const [divisor, sufixo] = abs >= 1e9 ? [1e9, " bi"] : abs >= 1e6 ? [1e6, " mi"] : abs >= 1e3 ? [1e3, " mil"] : [1, ""];
   // Sempre uma casa em mil, mi e bi ("R$ 486,0 mil"): valores lado a lado com o mesmo formato.
-  return divisor === 1 ? `R$ ${fmtUmaCasa.format(Math.round(v))}` : `R$ ${fmtUmaCasaFixa.format(v / divisor)}${sufixo}`;
+  return divisor === 1 ? `R$\u00a0${fmtUmaCasa.format(Math.round(v))}` : `R$\u00a0${fmtUmaCasaFixa.format(v / divisor)}${sufixo}`;
 }
 
 export function numero(v: Valor): string {

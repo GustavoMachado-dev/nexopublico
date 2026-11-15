@@ -198,7 +198,9 @@ export default function SobreposicaoFrentes({ loaderData }: Route.ComponentProps
                     <th />
                     {frentes.map((f, i) => (
                       <th key={f.id} scope="col" className="w-12 text-center font-semibold" title={f.titulo}>
-                        {i + 1}
+                        <Link to={`/frentes/${f.id}`} className="block rounded hover:underline" aria-label={f.titulo}>
+                          {i + 1}
+                        </Link>
                       </th>
                     ))}
                   </tr>

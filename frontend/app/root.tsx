@@ -1,10 +1,16 @@
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useMatches, useRouteLoaderData } from "react-router";
 
 import type { Route } from "./+types/root";
-import "@fontsource-variable/inter/opsz.css";
+import "@fontsource-variable/ibm-plex-sans/wdth.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/ibm-plex-serif/400.css";
+import "@fontsource/ibm-plex-serif/400-italic.css";
+import "@fontsource/ibm-plex-serif/600.css";
 import "./app.css";
 import { ErroRota } from "./components/estados";
-import { BarraLateral, BarraProgresso, CabecalhoMovel, Rodape, SCRIPT_TEMA } from "./components/layout";
+import { BarraLateral, BarraProgresso, CabecalhoMovel, NavInferior, RegistroServiceWorker, Rodape, SCRIPT_TEMA } from "./components/layout";
+import { SCRIPT_TAMANHO_TEXTO } from "./lib/exibicao";
 import { config } from "./lib/config.server";
 import { contarVisita } from "./lib/visitas.server";
 import { manterSessao, usuarioDaRequisicao } from "./lib/conta.server";
@@ -16,11 +22,13 @@ import { AvisoFonte, temProblema } from "./components/fonte";
 import { MetaPagina } from "./components/compartilhamento";
 import { referencias, situacaoDados, situacaoFonte } from "./server/referencias.server";
 
-// A fonte Inter é servida pelo próprio site (@fontsource-variable/inter): nenhuma requisição a terceiros.
+// A família IBM Plex é servida pelo próprio site (@fontsource): nenhuma requisição a terceiros. Sans (variável em peso e
+// largura) no texto, a largura estreita nas tabelas, Mono em códigos e identificadores, Serif no texto dos documentos.
 export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
   { rel: "icon", href: "/favicon-32.png", type: "image/png", sizes: "32x32" },
   { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+  { rel: "manifest", href: "/manifest.webmanifest" },
 ];
 
 /**
@@ -118,7 +126,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
-        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#0f5737" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#083626" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="NexoPúblico" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA + SCRIPT_TAMANHO_TEXTO }} />
         <Meta />
         <Links />
       </head>
@@ -127,23 +141,25 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <a href="#conteudo" className="sr-only-focavel">
           Pular para o conteúdo
         </a>
-        {/* Barra lateral (232 px, a partir de lg) e a coluna do conteúdo, que corta na horizontal o fundo estendido da
-            barra da página (barra-pagina). Conteúdo até 1440 px, centralizado na coluna; margens de 12, 24 e 36 px. */}
-        <div className="min-h-dvh lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
+        {/* Barra lateral (14,5 rem, 232 px no tamanho padrão do texto, a partir de lg) e a coluna do conteúdo, que corta na horizontal o fundo estendido da
+            barra da página (barra-pagina). Conteúdo na largura toda da coluna, alinhado à esquerda; margens de 12 e 24 px. */}
+        <div className="min-h-dvh lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">
           <BarraLateral conta={conta} />
-          <div className="flex min-h-dvh min-w-0 flex-col overflow-x-clip">
+          <div className="flex min-h-dvh min-w-0 flex-col overflow-x-clip pad-inferior">
             <CabecalhoMovel conta={conta} />
             {dados?.fonte && temProblema(dados.fonte) && (
-              <div className="px-3 pt-3 sm:px-6 sm:pt-6 lg:px-9">
+              <div className="px-3 pt-3 lg:px-6">
                 <AvisoFonte fonte={dados.fonte} />
               </div>
             )}
-            <main id="conteudo" className="mx-auto w-full max-w-[1440px] flex-1 px-3 pt-3 sm:px-6 sm:pt-6 lg:px-9 lg:pt-9">
+            <main id="conteudo" className="w-full flex-1 px-3 pt-3 lg:px-6 lg:pt-6">
               {children}
             </main>
             <Rodape atualizadoEm={dados?.atualizadoEm ?? null} repositorio={dados?.repositorio ?? null} fonte={dados?.fonte ?? null} />
           </div>
         </div>
+        <NavInferior conta={conta} />
+        <RegistroServiceWorker />
         <ScrollRestoration />
         <Scripts />
       </body>

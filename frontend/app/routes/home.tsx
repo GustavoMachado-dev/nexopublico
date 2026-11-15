@@ -12,7 +12,7 @@ import { buscarPanoramaGastos } from "~/server/gastos.server";
 import { listarProposicoes } from "~/server/proposicoes.server";
 import { anoMaisRecente } from "~/server/referencias.server";
 import { listarVotacoes } from "~/server/votacoes.server";
-import { data, dataHora, moedaCompacta, moedaInteira, numero } from "~/lib/formato";
+import { data, moedaCompacta, moedaInteira, numero } from "~/lib/formato";
 import { useReferencias } from "~/lib/use-referencias";
 import { MetaPagina } from "~/components/compartilhamento";
 

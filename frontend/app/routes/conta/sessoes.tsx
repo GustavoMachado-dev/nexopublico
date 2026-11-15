@@ -1,7 +1,7 @@
 import { Form, useRouteLoaderData, useSearchParams } from "react-router";
 import type { Route } from "./+types/sessoes";
 import type { loader as contaLoader } from "./layout";
-import { BotaoEnviar, MensagemConta } from "~/components/conta";
+import { BotaoEnviar, EscolhaTamanhoTexto, MensagemConta } from "~/components/conta";
 import { MetaPagina } from "~/components/compartilhamento";
 import { Secao, Selo } from "~/components/ui";
 import { campo, lerFormulario, chamarConta, exigirMesmaOrigem, exigirUsuario, mensagemDoProblema } from "~/lib/conta.server";
@@ -34,32 +34,38 @@ export default function Sessoes({ loaderData, actionData }: Route.ComponentProps
       {actionData?.aviso && <MensagemConta tom="aviso">{actionData.aviso}</MensagemConta>}
       {actionData?.erro && <MensagemConta tom="erro">{actionData.erro}</MensagemConta>}
 
-      <Secao titulo="Conta">
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="rotulo">E-mail</dt>
-            <dd className="mt-0.5 break-all">{usuario?.email}</dd>
-          </div>
-          <div>
-            <dt className="rotulo">Criada em</dt>
-            <dd className="mt-0.5 tabular-nums">{instante(usuario?.criadoEm)}</dd>
-          </div>
-          {usuario?.perfil && (
-            <>
-              <div>
-                <dt className="rotulo">Nome</dt>
-                <dd className="mt-0.5">{usuario.perfil.nome}</dd>
-              </div>
-              <div>
-                <dt className="rotulo">UF e perfil</dt>
-                <dd className="mt-0.5">
-                  {usuario.perfil.uf} · {tituloPerfil(usuario.perfil.perfil)}
-                </dd>
-              </div>
-            </>
-          )}
-        </dl>
-      </Secao>
+      <div className="grid gap-6 xl:grid-cols-2">
+        <Secao titulo="Conta">
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="rotulo">E-mail</dt>
+              <dd className="mt-0.5 break-all">{usuario?.email}</dd>
+            </div>
+            <div>
+              <dt className="rotulo">Criada em</dt>
+              <dd className="mt-0.5 tabular-nums">{instante(usuario?.criadoEm)}</dd>
+            </div>
+            {usuario?.perfil && (
+              <>
+                <div>
+                  <dt className="rotulo">Nome</dt>
+                  <dd className="mt-0.5">{usuario.perfil.nome}</dd>
+                </div>
+                <div>
+                  <dt className="rotulo">UF e perfil</dt>
+                  <dd className="mt-0.5">
+                    {usuario.perfil.uf} · {tituloPerfil(usuario.perfil.perfil)}
+                  </dd>
+                </div>
+              </>
+            )}
+          </dl>
+        </Secao>
+
+        <Secao titulo="Acessibilidade">
+          <EscolhaTamanhoTexto />
+        </Secao>
+      </div>
 
       <Secao
         titulo="Dispositivos conectados"

@@ -158,8 +158,8 @@ function clausulas(contato: string): Clausula[] {
       id: "relatorios-ia",
       titulo: "Relatórios com inteligência artificial",
       itens: [
-        "Na funcionalidade de relatórios com inteligência artificial, os dados públicos escolhidos pelo Usuário e o pedido por ele redigido são enviados pelo navegador do próprio Usuário diretamente à Anthropic, PBC, com chave de API pertencente ao Usuário e sob os termos por ele contratados com aquele provedor.",
-        "O Controlador não recebe, não armazena e não tem acesso à chave de API do provedor, nem participa da relação entre o Usuário e a Anthropic, PBC, que não atua como Operador do Controlador nessa funcionalidade. O tratamento eventualmente realizado pelo provedor rege-se pela política de privacidade dele.",
+        "Na funcionalidade de relatórios com inteligência artificial, os dados públicos escolhidos pelo Usuário e o pedido por ele redigido são enviados pelo navegador do próprio Usuário diretamente ao provedor de modelo de linguagem por ele escolhido dentre os indicados na página da funcionalidade, com chave de API pertencente ao Usuário e sob os termos por ele contratados com aquele provedor.",
+        "O Controlador não recebe, não armazena e não tem acesso à chave de API do provedor, nem participa da relação entre o Usuário e o provedor escolhido, que não atua como Operador do Controlador nessa funcionalidade. O tratamento eventualmente realizado pelo provedor rege-se pela política de privacidade dele.",
         "Os dados enviados pela Plataforma ao navegador para essa finalidade são exclusivamente dados públicos já disponíveis nas demais páginas, sem lançamentos individuais de despesas. Recomenda-se que o Usuário não inclua dados pessoais no pedido.",
         "O relatório gerado só é armazenado pela Plataforma se o Usuário optar por salvá-lo em sua conta, sem a chave de API e sem os dados enviados ao provedor, apenas com a indicação da origem desses dados.",
       ],
@@ -186,7 +186,7 @@ function clausulas(contato: string): Clausula[] {
             />
           ),
         },
-        "A preferência de tema visual (claro ou escuro) é armazenada apenas no próprio navegador e não é transmitida à Plataforma.",
+        "As preferências de exibição (tema claro ou escuro e tamanho do texto) são armazenadas apenas no próprio navegador e não são transmitidas à Plataforma.",
         "Na página de relatórios com inteligência artificial, a chave de API do provedor informada pelo Usuário é armazenada apenas no próprio navegador: durante a sessão da aba, por padrão, ou de forma persistente, se o Usuário assim optar, podendo ser apagada a qualquer momento. Essa chave não é transmitida à Plataforma.",
       ],
     },

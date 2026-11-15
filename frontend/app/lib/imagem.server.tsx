@@ -6,7 +6,7 @@ import type { Previa } from "./compartilhamento";
 
 /*
  * Imagens de prévia (Open Graph, 1200×630 PNG): o modelo em JSX vira SVG pelo satori, e o SVG vira PNG pelo
- * resvg (WASM, sem binário nativo). Fontes: Inter 400 e 700 de @fontsource/inter (OFL).
+ * resvg (WASM, sem binário nativo). Fontes: IBM Plex Sans 400 e 700 de @fontsource/ibm-plex-sans (OFL).
  *
  * Custo limitado: cache em memória das últimas MAXIMO_CACHE imagens (a chave inclui a versão dos dados, então
  * uma carga nova invalida as antigas) e no máximo SIMULTANEAS renderizações ao mesmo tempo; quem espera mais
@@ -30,15 +30,15 @@ let preparo: Promise<{ nome: string; data: ArrayBuffer; weight: 400 | 700; style
 function preparar() {
   preparo ??= (async () => {
     const [regular, negrito, wasm] = await Promise.all([
-      readFile(requerer.resolve("@fontsource/inter/files/inter-latin-400-normal.woff")),
-      readFile(requerer.resolve("@fontsource/inter/files/inter-latin-700-normal.woff")),
+      readFile(requerer.resolve("@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff")),
+      readFile(requerer.resolve("@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-700-normal.woff")),
       readFile(requerer.resolve("@resvg/resvg-wasm/index_bg.wasm")),
     ]);
     await initWasm(wasm);
     const buffer = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
     return [
-      { nome: "Inter", data: buffer(regular), weight: 400 as const, style: "normal" as const },
-      { nome: "Inter", data: buffer(negrito), weight: 700 as const, style: "normal" as const },
+      { nome: "IBM Plex Sans", data: buffer(regular), weight: 400 as const, style: "normal" as const },
+      { nome: "IBM Plex Sans", data: buffer(negrito), weight: 700 as const, style: "normal" as const },
     ];
   })();
   preparo.catch(() => (preparo = null));
@@ -114,7 +114,7 @@ function Modelo({ previa, rodape }: { previa: Previa; rodape: string }) {
         flexDirection: "column",
         justifyContent: "space-between",
         padding: "52px 64px 44px",
-        fontFamily: "Inter",
+        fontFamily: "IBM Plex Sans",
         color: COR.texto,
         backgroundColor: "#ffffff",
         backgroundImage: "linear-gradient(135deg, #dbeafe 0%, #eff6ff 35%, #ffffff 75%)",

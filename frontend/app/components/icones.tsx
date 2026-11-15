@@ -356,3 +356,39 @@ export const IconeFaisca = (p: P) => (
     <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
   </Icone>
 );
+
+export const IconeInstituicao = (p: P) => (
+  <Icone {...p}>
+    <path d="M3 21h18M4 10h16M12 3 4 7v3h16V7z" />
+    <path d="M6 10v8M10 10v8M14 10v8M18 10v8M4 18h16" />
+  </Icone>
+);
+
+export const IconeBanco = (p: P) => (
+  <Icone {...p}>
+    <ellipse cx="12" cy="5" rx="8" ry="3" />
+    <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" />
+    <path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
+  </Icone>
+);
+
+export const IconeCodigo = (p: P) => (
+  <Icone {...p}>
+    <path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />
+  </Icone>
+);
+
+export const IconeTela = (p: P) => (
+  <Icone {...p}>
+    <rect x="2" y="3" width="20" height="14" rx="2" />
+    <path d="M8 21h8M12 17v4" />
+  </Icone>
+);
+
+export const IconeLinkedin = (p: P) => (
+  <Icone {...p}>
+    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z" />
+    <rect x="2" y="9" width="4" height="12" />
+    <circle cx="4" cy="4" r="2" />
+  </Icone>
+);
