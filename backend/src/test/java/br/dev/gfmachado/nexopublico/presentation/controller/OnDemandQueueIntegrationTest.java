@@ -19,27 +19,27 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class OnDemandQueueIntegrationTest extends IntegrationTest {
 
-    @Autowired OnDemandQueuePort fila;
+    @Autowired OnDemandQueuePort queue;
 
     @AfterEach
-    void limpar() {
+    void clear() {
         jdbc.sql("DELETE FROM controle.fila_sob_demanda WHERE recurso = 'teste' OR id_externo LIKE '7700%'").update();
     }
 
     @Test
-    void idForaDaFaixaDa400() throws Exception {
+    void idOutOfRangeReturns400() throws Exception {
         mvc.perform(get("/api/proposicoes/{id}", 0)).andExpect(status().isBadRequest());
         mvc.perform(get("/api/proposicoes/{id}", -5)).andExpect(status().isBadRequest());
         mvc.perform(get("/api/proposicoes/{id}", 100_000_000)).andExpect(status().isBadRequest());
     }
 
     @Test
-    void clientePassaDoTetoPorHoraDa429() throws Exception {
+    void clientOverHourlyCapReturns429() throws Exception {
         for (int i = 0; i < 10; i++) {
-            mvc.perform(get("/api/proposicoes/{id}", 770_000 + i).requestAttr(RateLimitFilter.ATRIBUTO_CLIENTE, "198.51.100.9"))
+            mvc.perform(get("/api/proposicoes/{id}", 770_000 + i).requestAttr(RateLimitFilter.CLIENT_ATTRIBUTE, "198.51.100.9"))
                     .andExpect(status().isAccepted());
         }
-        mvc.perform(get("/api/proposicoes/{id}", 770_010).requestAttr(RateLimitFilter.ATRIBUTO_CLIENTE, "198.51.100.9"))
+        mvc.perform(get("/api/proposicoes/{id}", 770_010).requestAttr(RateLimitFilter.CLIENT_ATTRIBUTE, "198.51.100.9"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().string("Retry-After", "600"))
                 .andExpect(jsonPath("$.limite").value("cota"))
@@ -47,14 +47,14 @@ class OnDemandQueueIntegrationTest extends IntegrationTest {
         assertThat(jdbc.sql("SELECT count(*) FROM controle.fila_sob_demanda WHERE id_externo = '770010'")
                 .query(Integer.class).single()).isZero();
         // Sem cota, um id que já está na fila continua respondendo "em carga" (a página de espera recarrega).
-        mvc.perform(get("/api/proposicoes/{id}", 770_000).requestAttr(RateLimitFilter.ATRIBUTO_CLIENTE, "198.51.100.9"))
+        mvc.perform(get("/api/proposicoes/{id}", 770_000).requestAttr(RateLimitFilter.CLIENT_ATTRIBUTE, "198.51.100.9"))
                 .andExpect(status().isAccepted());
-        mvc.perform(get("/api/proposicoes/{id}", 770_010).requestAttr(RateLimitFilter.ATRIBUTO_CLIENTE, "198.51.100.10"))
+        mvc.perform(get("/api/proposicoes/{id}", 770_010).requestAttr(RateLimitFilter.CLIENT_ATTRIBUTE, "198.51.100.10"))
                 .andExpect(status().isAccepted());
     }
 
     @Test
-    void filaCheiaDa503() throws Exception {
+    void fullQueueReturns503() throws Exception {
         jdbc.sql("""
                 INSERT INTO controle.fila_sob_demanda (recurso, id_externo)
                 SELECT 'teste', g::text FROM generate_series(1, 200) g
@@ -67,7 +67,7 @@ class OnDemandQueueIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void apagaSoResolvidosAntigos() {
+    void deletesOnlyOldResolved() {
         jdbc.sql("""
                 INSERT INTO controle.fila_sob_demanda (recurso, id_externo, status, processado_em) VALUES
                     ('teste', 'antigo-concluido', 'CONCLUIDO', now() - interval '40 days'),
@@ -75,7 +75,7 @@ class OnDemandQueueIntegrationTest extends IntegrationTest {
                     ('teste', 'recente',          'CONCLUIDO', now() - interval '1 day'),
                     ('teste', 'pendente',         'PENDENTE',  null)
                 """).update();
-        assertThat(fila.apagarResolvidos(30)).isEqualTo(2);
+        assertThat(queue.deleteResolved(30)).isEqualTo(2);
         assertThat(jdbc.sql("SELECT id_externo FROM controle.fila_sob_demanda WHERE recurso = 'teste' ORDER BY 1")
                 .query(String.class).list()).containsExactly("pendente", "recente");
     }

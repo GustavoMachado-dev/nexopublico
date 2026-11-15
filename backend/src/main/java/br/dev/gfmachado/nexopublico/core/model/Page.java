@@ -8,20 +8,20 @@ import java.util.function.Function;
  *
  * @param itens   Itens desta página.
  * @param pagina  Número da página, a partir de 1.
- * @param tamanho Itens por página pedidos.
+ * @param size Itens por página pedidos.
  * @param total   Total de itens em todas as páginas.
  */
-public record Page<T>(List<T> itens, int pagina, int tamanho, long total) {
+public record Page<T>(List<T> itens, int pagina, int size, long total) {
 
     public Page {
         itens = List.copyOf(itens);
     }
 
     public int totalPaginas() {
-        return tamanho == 0 ? 0 : (int) ((total + tamanho - 1) / tamanho);
+        return size == 0 ? 0 : (int) ((total + size - 1) / size);
     }
 
-    public <R> Page<R> map(Function<T, R> conversao) {
-        return new Page<>(itens.stream().map(conversao).toList(), pagina, tamanho, total);
+    public <R> Page<R> map(Function<T, R> conversion) {
+        return new Page<>(itens.stream().map(conversion).toList(), pagina, size, total);
     }
 }

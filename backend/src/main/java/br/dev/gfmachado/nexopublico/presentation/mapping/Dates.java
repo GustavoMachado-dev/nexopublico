@@ -14,7 +14,7 @@ public final class Dates {
         return LocalDate.now(BRASILIA);
     }
 
-    public static int anoAtual() {
+    public static int currentYear() {
         return hoje().getYear();
     }
 }

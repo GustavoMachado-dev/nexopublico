@@ -11,17 +11,17 @@ import java.util.List;
 public final class EmailTemplate {
 
     // Cores do site (frontend: app/app.css).
-    private static final String VERDE = "#1A8450";
-    private static final String VERDE_ESCURO = "#0A4330";
-    private static final String VERDE_CLARO = "#ECF7F0";
-    private static final String VERDE_BORDA = "#A7DCBC";
-    private static final String AMARELO = "#F8C000";
-    private static final String AMARELO_TEXTO = "#B88600";
-    private static final String AZUL = "#1860A0";
-    private static final String TEXTO = "#0F172A";
-    private static final String SUAVE = "#475569";
-    private static final String BORDA = "#D9E2DC";
-    private static final String FONTE = "'IBM Plex Sans',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+    private static final String GREEN = "#1A8450";
+    private static final String DARK_GREEN = "#0A4330";
+    private static final String LIGHT_GREEN = "#ECF7F0";
+    private static final String GREEN_BORDER = "#A7DCBC";
+    private static final String YELLOW = "#F8C000";
+    private static final String YELLOW_TEXT = "#B88600";
+    private static final String BLUE = "#1860A0";
+    private static final String TEXT = "#0F172A";
+    private static final String SOFT = "#475569";
+    private static final String BORDER = "#D9E2DC";
+    private static final String SOURCE = "'IBM Plex Sans',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
     private static final String MONO = "'IBM Plex Mono',SFMono-Regular,Menlo,Consolas,monospace";
 
     private EmailTemplate() {}
@@ -29,10 +29,10 @@ public final class EmailTemplate {
     /** Documento HTML completo da mensagem. siteUrl: raiz do site, para o emblema e o link do nome. */
     public static String html(Message m, String siteUrl) {
         String site = siteUrl.replaceAll("/+$", "");
-        StringBuilder corpo = new StringBuilder();
-        for (Message.ParliamentaryBloc b : m.blocos()) corpo.append(bloco(b));
-        StringBuilder rodape = new StringBuilder();
-        for (Message.ParliamentaryBloc b : m.rodape()) rodape.append(rodape(b));
+        StringBuilder body = new StringBuilder();
+        for (Message.ParliamentaryBloc b : m.blocks()) body.append(block(b));
+        StringBuilder footer = new StringBuilder();
+        for (Message.ParliamentaryBloc b : m.footer()) footer.append(footer(b));
 
         return """
                 <!doctype html>
@@ -77,27 +77,27 @@ public final class EmailTemplate {
                 </table>
                 </body>
                 </html>
-                """.formatted(esc(m.assunto()), VERDE_CLARO, esc(previa(m.blocos())), esc(site), FONTE, VERDE_ESCURO, AMARELO_TEXTO,
-                BORDA, VERDE, AMARELO, AZUL, TEXTO, corpo, SUAVE, rodape);
+                """.formatted(esc(m.subject()), LIGHT_GREEN, esc(preview(m.blocks())), esc(site), SOURCE, DARK_GREEN, YELLOW_TEXT,
+                BORDER, GREEN, YELLOW, BLUE, TEXT, body, SOFT, footer);
     }
 
-    private static String bloco(Message.ParliamentaryBloc b) {
+    private static String block(Message.ParliamentaryBloc b) {
         return switch (b) {
             case Message.Paragraph p -> "<p style=\"margin:0 0 16px 0;\">" + esc(p.texto()) + "</p>\n";
             case Message.Code c -> """
                     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px 0;">
                       <tr><td style="background:%s;border:1px dashed %s;border-radius:10px;padding:14px 24px;font-family:%s;font-size:30px;font-weight:600;letter-spacing:8px;color:%s;">%s</td></tr>
                     </table>
-                    """.formatted(VERDE_CLARO, VERDE_BORDA, MONO, VERDE_ESCURO, esc(c.codigo()));
+                    """.formatted(LIGHT_GREEN, GREEN_BORDER, MONO, DARK_GREEN, esc(c.codigo()));
             case Message.Button bt -> """
                     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px 0;">
                       <tr><td style="background:%s;border-radius:8px;">
                         <a href="%s" style="display:inline-block;padding:11px 20px;font-family:%s;font-size:14px;font-weight:600;color:#FFFFFF;text-decoration:none;">%s</a>
                       </td></tr>
                     </table>
-                    """.formatted(VERDE, esc(bt.url()), FONTE, esc(bt.rotulo()));
-            case Message.Title t -> "<h2 style=\"margin:24px 0 8px 0;padding-top:16px;border-top:1px solid " + BORDA
-                    + ";font-size:16px;line-height:1.4;color:" + VERDE_ESCURO + ";\">" + esc(t.texto()) + "</h2>\n";
+                    """.formatted(GREEN, esc(bt.url()), SOURCE, esc(bt.label()));
+            case Message.Title t -> "<h2 style=\"margin:24px 0 8px 0;padding-top:16px;border-top:1px solid " + BORDER
+                    + ";font-size:16px;line-height:1.4;color:" + DARK_GREEN + ";\">" + esc(t.texto()) + "</h2>\n";
             case Message.Item i -> """
                     <table role="presentation" width="100%%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 10px 0;">
                       <tr>
@@ -105,23 +105,23 @@ public final class EmailTemplate {
                         <td valign="top" style="font-size:14px;line-height:1.5;"><a href="%s" style="color:%s;text-decoration:none;">%s</a></td>
                       </tr>
                     </table>
-                    """.formatted(MONO, SUAVE, esc(i.data()), esc(i.url()), TEXTO, esc(i.texto()));
-            case Message.Link l -> "<p style=\"margin:0 0 16px 0;\"><a href=\"" + esc(l.url()) + "\" style=\"color:" + AZUL
-                    + ";\">" + esc(l.rotulo()) + "</a></p>\n";
+                    """.formatted(MONO, SOFT, esc(i.data()), esc(i.url()), TEXT, esc(i.texto()));
+            case Message.Link l -> "<p style=\"margin:0 0 16px 0;\"><a href=\"" + esc(l.url()) + "\" style=\"color:" + BLUE
+                    + ";\">" + esc(l.label()) + "</a></p>\n";
         };
     }
 
-    private static String rodape(Message.ParliamentaryBloc b) {
+    private static String footer(Message.ParliamentaryBloc b) {
         return switch (b) {
-            case Message.Link l -> "<p style=\"margin:0 0 6px 0;\"><a href=\"" + esc(l.url()) + "\" style=\"color:" + SUAVE
-                    + ";text-decoration:underline;\">" + esc(l.rotulo()) + "</a></p>\n";
-            default -> "<p style=\"margin:0 0 6px 0;\">" + esc(Message.textoDe(b)) + "</p>\n";
+            case Message.Link l -> "<p style=\"margin:0 0 6px 0;\"><a href=\"" + esc(l.url()) + "\" style=\"color:" + SOFT
+                    + ";text-decoration:underline;\">" + esc(l.label()) + "</a></p>\n";
+            default -> "<p style=\"margin:0 0 6px 0;\">" + esc(Message.textOf(b)) + "</p>\n";
         };
     }
 
     /** Texto da prévia (mostrado ao lado do assunto na caixa de entrada): o primeiro parágrafo. */
-    private static String previa(List<Message.ParliamentaryBloc> blocos) {
-        return blocos.stream().filter(Message.Paragraph.class::isInstance).map(b -> ((Message.Paragraph) b).texto())
+    private static String preview(List<Message.ParliamentaryBloc> blocks) {
+        return blocks.stream().filter(Message.Paragraph.class::isInstance).map(b -> ((Message.Paragraph) b).texto())
                 .findFirst().orElse("");
     }
 

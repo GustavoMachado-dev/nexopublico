@@ -62,7 +62,7 @@ public final class AnalysisQueries {
     public record FrontMembers(int frenteId, String titulo, int[] deputados) {}
 
     /** @param membrosA Tamanho da frente a; {@code membrosB}, da frente b. */
-    public record Overlap(Refs.ParliamentaryFrontRef a, Refs.ParliamentaryFrontRef b, double jaccard, int emComum, int membrosA,
+    public record Overlap(Refs.ParliamentaryFrontRef a, Refs.ParliamentaryFrontRef b, double jaccard, int inCommon, int membrosA,
                                int membrosB) {}
 
     /**

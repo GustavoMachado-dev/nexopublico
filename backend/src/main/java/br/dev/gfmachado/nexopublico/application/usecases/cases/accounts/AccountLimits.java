@@ -20,57 +20,57 @@ import java.util.Deque;
 @Component
 public class AccountLimits {
 
-    static final int CODIGOS_POR_EMAIL_HORA = 5;
-    static final int CODIGOS_POR_IP_HORA = 20;
-    static final int CADASTROS_POR_IP_DIA = 5;
+    static final int CODES_PER_EMAIL_HOUR = 5;
+    static final int CODES_PER_IP_HOUR = 20;
+    static final int REGISTRATIONS_PER_IP_DAY = 5;
 
-    private final Duration intervalo;
-    private final Cache<String, Deque<Instant>> porEmail = janela(Duration.ofHours(1));
-    private final Cache<String, Deque<Instant>> porIp = janela(Duration.ofHours(1));
-    private final Cache<String, Deque<Instant>> cadastrosPorIp = janela(Duration.ofDays(1));
+    private final Duration interval;
+    private final Cache<String, Deque<Instant>> byEmail = window(Duration.ofHours(1));
+    private final Cache<String, Deque<Instant>> byIp = window(Duration.ofHours(1));
+    private final Cache<String, Deque<Instant>> registrationsPerIp = window(Duration.ofDays(1));
 
-    public AccountLimits(AccountParameters parametros) {
-        this.intervalo = parametros.intervaloCodigos();
+    public AccountLimits(AccountParameters parameters) {
+        this.interval = parameters.intervaloCodigos();
     }
 
-    private static Cache<String, Deque<Instant>> janela(Duration d) {
+    private static Cache<String, Deque<Instant>> window(Duration d) {
         return Caffeine.newBuilder().expireAfterAccess(d).maximumSize(100_000).build();
     }
 
     /** Confere e conta um envio de código para o e-mail (chave) a partir do IP (chave); 429 se passar do limite. */
-    public void envioDeCodigo(String chaveEmail, String chaveIp) {
-        Instant agora = Instant.now();
-        Deque<Instant> doEmail = porEmail.get(chaveEmail, k -> new ArrayDeque<>());
-        Deque<Instant> doIp = chaveIp == null ? null : porIp.get(chaveIp, k -> new ArrayDeque<>());
+    public void codeSending(String emailKey, String ipKey) {
+        Instant now = Instant.now();
+        Deque<Instant> forEmail = byEmail.get(emailKey, k -> new ArrayDeque<>());
+        Deque<Instant> forIp = ipKey == null ? null : byIp.get(ipKey, k -> new ArrayDeque<>());
         synchronized (this) {
-            podar(doEmail, agora.minus(Duration.ofHours(1)));
-            if (doIp != null) podar(doIp, agora.minus(Duration.ofHours(1)));
-            if (!doEmail.isEmpty() && doEmail.peekLast().isAfter(agora.minus(intervalo))) {
+            prune(forEmail, now.minus(Duration.ofHours(1)));
+            if (forIp != null) prune(forIp, now.minus(Duration.ofHours(1)));
+            if (!forEmail.isEmpty() && forEmail.peekLast().isAfter(now.minus(interval))) {
                 throw new LimitExceededException("Aguarde para solicitar um novo código.", 60);
             }
-            if (doEmail.size() >= CODIGOS_POR_EMAIL_HORA || (doIp != null && doIp.size() >= CODIGOS_POR_IP_HORA)) {
+            if (forEmail.size() >= CODES_PER_EMAIL_HOUR || (forIp != null && forIp.size() >= CODES_PER_IP_HOUR)) {
                 throw new LimitExceededException("Muitas tentativas. Tente novamente mais tarde.", 3600);
             }
-            doEmail.addLast(agora);
-            if (doIp != null) doIp.addLast(agora);
+            forEmail.addLast(now);
+            if (forIp != null) forIp.addLast(now);
         }
     }
 
     /** Confere e conta um cadastro a partir do IP; 429 acima de {@value #CADASTROS_POR_IP_DIA} por dia. */
-    public void cadastro(String chaveIp) {
-        if (chaveIp == null) return;
-        Instant agora = Instant.now();
-        Deque<Instant> doIp = cadastrosPorIp.get(chaveIp, k -> new ArrayDeque<>());
+    public void registration(String ipKey) {
+        if (ipKey == null) return;
+        Instant now = Instant.now();
+        Deque<Instant> forIp = registrationsPerIp.get(ipKey, k -> new ArrayDeque<>());
         synchronized (this) {
-            podar(doIp, agora.minus(Duration.ofDays(1)));
-            if (doIp.size() >= CADASTROS_POR_IP_DIA) {
+            prune(forIp, now.minus(Duration.ofDays(1)));
+            if (forIp.size() >= REGISTRATIONS_PER_IP_DAY) {
                 throw new LimitExceededException("Muitas tentativas. Tente novamente mais tarde.", 86400);
             }
-            doIp.addLast(agora);
+            forIp.addLast(now);
         }
     }
 
-    private static void podar(Deque<Instant> fila, Instant antesDe) {
-        while (!fila.isEmpty() && fila.peekFirst().isBefore(antesDe)) fila.pollFirst();
+    private static void prune(Deque<Instant> queue, Instant beforeTime) {
+        while (!queue.isEmpty() && queue.peekFirst().isBefore(beforeTime)) queue.pollFirst();
     }
 }

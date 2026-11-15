@@ -10,26 +10,26 @@ import org.springframework.stereotype.Component;
 @Component
 public class StartAccountDeletionUsecase implements Usecase<StartAccountDeletionUsecase.Input, Void> {
 
-    public record Input(long usuarioId, String senha, String chaveIp) {}
+    public record Input(long userId, String senha, String ipKey) {}
 
-    private final CurrentPasswordCheck senhaAtual;
+    private final CurrentPasswordCheck currentPassword;
     private final AccountCodes codigos;
-    private final AccountLimits limites;
-    private final AccountMail correio;
+    private final AccountLimits limits;
+    private final AccountMail mail;
 
-    public StartAccountDeletionUsecase(CurrentPasswordCheck senhaAtual, AccountCodes codigos, AccountLimits limites, AccountMail correio) {
-        this.senhaAtual = senhaAtual;
+    public StartAccountDeletionUsecase(CurrentPasswordCheck currentPassword, AccountCodes codigos, AccountLimits limits, AccountMail mail) {
+        this.currentPassword = currentPassword;
         this.codigos = codigos;
-        this.limites = limites;
-        this.correio = correio;
+        this.limits = limits;
+        this.mail = mail;
     }
 
     @Override
-    public Void executar(Input p) {
-        User u = senhaAtual.conferir(p.usuarioId(), p.senha());
-        limites.envioDeCodigo(NormalizedEmail.chave(u.email()), p.chaveIp());
-        var m = AccountMessages.codigoExclusao(codigos.emitir(u.id(), VerificationPurpose.EXCLUSAO, null));
-        correio.codigo("CODIGO_EXCLUSAO", u.id(), u.email(), m);
+    public Void execute(Input p) {
+        User u = currentPassword.check(p.userId(), p.senha());
+        limits.codeSending(NormalizedEmail.chave(u.email()), p.ipKey());
+        var m = AccountMessages.deletionCode(codigos.issue(u.id(), VerificationPurpose.EXCLUSAO, null));
+        mail.codigo("CODIGO_EXCLUSAO", u.id(), u.email(), m);
         return null;
     }
 }

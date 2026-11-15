@@ -12,20 +12,20 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true, timeout = 10)
 public class LegislativeProposalsService {
 
-    private final ListLegislativeProposalsUsecase listar;
+    private final ListLegislativeProposalsUsecase list;
     private final FindLegislativeProposalUsecase detalhe;
 
-    public LegislativeProposalsService(ListLegislativeProposalsUsecase listar, FindLegislativeProposalUsecase detalhe) {
-        this.listar = listar;
+    public LegislativeProposalsService(ListLegislativeProposalsUsecase list, FindLegislativeProposalUsecase detalhe) {
+        this.list = list;
         this.detalhe = detalhe;
     }
 
-    public Page<LegislativeProposalQueries.Listing> listar(LegislativeProposalQueries.Filter filtro) {
-        return listar.executar(filtro);
+    public Page<LegislativeProposalQueries.Listing> list(LegislativeProposalQueries.Filter filter) {
+        return list.execute(filter);
     }
 
-    /** @param cliente Chave do IP de quem pediu, para o limite de pedidos à Câmara; null se desconhecido. */
-    public LegislativeProposalQueries.Detail detalhe(int id, String cliente) {
-        return detalhe.executar(new FindLegislativeProposalUsecase.Input(id, cliente));
+    /** @param client Chave do IP de quem pediu, para o limite de pedidos à Câmara; null se desconhecido. */
+    public LegislativeProposalQueries.Detail detalhe(int id, String client) {
+        return detalhe.execute(new FindLegislativeProposalUsecase.Input(id, client));
     }
 }

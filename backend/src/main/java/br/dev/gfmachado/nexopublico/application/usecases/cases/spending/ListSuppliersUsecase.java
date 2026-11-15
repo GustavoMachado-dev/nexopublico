@@ -10,14 +10,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class ListSuppliersUsecase implements Usecase<SpendingQueries.SupplierFilter, Page<SpendingQueries.Supplier>> {
 
-    private final SpendingQueryPort porta;
+    private final SpendingQueryPort port;
 
-    public ListSuppliersUsecase(SpendingQueryPort porta) {
-        this.porta = porta;
+    public ListSuppliersUsecase(SpendingQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public Page<SpendingQueries.Supplier> executar(SpendingQueries.SupplierFilter entrada) {
-        return porta.fornecedores(entrada);
+    public Page<SpendingQueries.Supplier> execute(SpendingQueries.SupplierFilter entry) {
+        return port.fornecedores(entry);
     }
 }

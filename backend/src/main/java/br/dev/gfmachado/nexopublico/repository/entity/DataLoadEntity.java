@@ -42,28 +42,28 @@ public class DataLoadEntity {
     private String aviso;
 
     public Integer getId() { return id; }
-    public byte[] getHashConteudo() { return hashConteudo; }
-    public Short getVersaoMapeamento() { return versaoMapeamento; }
-    public Integer getLinhasLidas() { return linhasLidas; }
-    public Integer getLinhasGravadas() { return linhasGravadas; }
-    public List<String> getColunas() { return colunas; }
+    public byte[] getContentHash() { return hashConteudo; }
+    public Short getMappingVersion() { return versaoMapeamento; }
+    public Integer getRowsRead() { return linhasLidas; }
+    public Integer getRowsWritten() { return linhasGravadas; }
+    public List<String> getColumns() { return colunas; }
 
-    public void setFonte(String fonte) { this.fonte = fonte; }
-    public void setRecurso(String recurso) { this.recurso = recurso; }
-    public void setOrigem(String origem) { this.origem = origem; }
-    public void setVersaoApi(String versaoApi) { this.versaoApi = versaoApi; }
-    public void setVersaoMapeamento(Short versaoMapeamento) { this.versaoMapeamento = versaoMapeamento; }
-    public void setReferenciaInicio(LocalDate referenciaInicio) { this.referenciaInicio = referenciaInicio; }
-    public void setReferenciaFim(LocalDate referenciaFim) { this.referenciaFim = referenciaFim; }
-    public void setHashConteudo(byte[] hashConteudo) { this.hashConteudo = hashConteudo; }
-    public void setArquivoBruto(String arquivoBruto) { this.arquivoBruto = arquivoBruto; }
+    public void setSource(String fonte) { this.fonte = fonte; }
+    public void setResource(String recurso) { this.recurso = recurso; }
+    public void setOrigin(String origem) { this.origem = origem; }
+    public void setApiVersion(String versaoApi) { this.versaoApi = versaoApi; }
+    public void setMappingVersion(Short versaoMapeamento) { this.versaoMapeamento = versaoMapeamento; }
+    public void setReferenceStart(LocalDate referenciaInicio) { this.referenciaInicio = referenciaInicio; }
+    public void setReferenceEnd(LocalDate referenciaFim) { this.referenciaFim = referenciaFim; }
+    public void setContentHash(byte[] hashConteudo) { this.hashConteudo = hashConteudo; }
+    public void setRawFile(String arquivoBruto) { this.arquivoBruto = arquivoBruto; }
     public void setStatus(String status) { this.status = status; }
-    public void setIniciadaEm(OffsetDateTime iniciadaEm) { this.iniciadaEm = iniciadaEm; }
-    public void setConcluidaEm(OffsetDateTime concluidaEm) { this.concluidaEm = concluidaEm; }
-    public void setLinhasLidas(Integer linhasLidas) { this.linhasLidas = linhasLidas; }
-    public void setLinhasGravadas(Integer linhasGravadas) { this.linhasGravadas = linhasGravadas; }
-    public void setErro(String erro) { this.erro = erro; }
-    public void setMotivo(String motivo) { this.motivo = motivo; }
-    public void setColunas(List<String> colunas) { this.colunas = colunas; }
-    public void setAviso(String aviso) { this.aviso = aviso; }
+    public void setStartedAt(OffsetDateTime iniciadaEm) { this.iniciadaEm = iniciadaEm; }
+    public void setCompletedAt(OffsetDateTime concluidaEm) { this.concluidaEm = concluidaEm; }
+    public void setRowsRead(Integer linhasLidas) { this.linhasLidas = linhasLidas; }
+    public void setRowsWritten(Integer linhasGravadas) { this.linhasGravadas = linhasGravadas; }
+    public void setError(String erro) { this.erro = erro; }
+    public void setReason(String motivo) { this.motivo = motivo; }
+    public void setColumns(List<String> colunas) { this.colunas = colunas; }
+    public void setWarning(String aviso) { this.aviso = aviso; }
 }

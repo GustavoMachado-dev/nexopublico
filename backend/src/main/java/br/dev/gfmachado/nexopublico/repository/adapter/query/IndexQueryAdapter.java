@@ -27,18 +27,18 @@ import java.util.Map;
 @Component
 public class IndexQueryAdapter implements IndexQueryPort {
 
-    private static final String LEGISLATURAS_DA_BASE = "(SELECT DISTINCT legislatura_id FROM leitura.resumo_deputado)";
-    private static final String CARGA = "(SELECT concluida_em FROM controle.carga c WHERE c.id = %s)";
+    private static final String DATABASE_TERMS = "(SELECT DISTINCT legislatura_id FROM leitura.resumo_deputado)";
+    private static final String LOAD = "(SELECT concluida_em FROM controle.carga c WHERE c.id = %s)";
 
     /**
-     * @param antes  CTE opcional, antes do SELECT.
-     * @param de     FROM e WHERE, com o alias x.
+     * @param before  CTE opcional, antes do SELECT.
+     * @param from     FROM e WHERE, com o alias x.
      * @param id     Expressão do id da URL.
      * @param carga  Expressão do carga_id.
      */
-    private record Query(String antes, String de, String id, String carga) {}
+    private record Query(String before, String from, String id, String carga) {}
 
-    private static final Map<IndexKind, Query> CONSULTAS = Map.of(
+    private static final Map<IndexKind, Query> QUERIES = Map.of(
             IndexKind.DEPUTADOS, new Query("",
                     "core.deputado x WHERE EXISTS (SELECT 1 FROM leitura.resumo_deputado r WHERE r.deputado_id = x.id)",
                     "x.id_camara", "x.carga_id"),
@@ -46,9 +46,9 @@ public class IndexQueryAdapter implements IndexQueryPort {
             IndexKind.VOTACOES, new Query("", "core.votacao x", "x.id_camara", "x.carga_id"),
             IndexKind.PARTIDOS, new Query("",
                     "core.partido x WHERE EXISTS (SELECT 1 FROM core.deputado_mandato m WHERE m.partido_id = x.id"
-                            + " AND m.legislatura_id IN " + LEGISLATURAS_DA_BASE + ")",
+                            + " AND m.legislatura_id IN " + DATABASE_TERMS + ")",
                     "x.id_camara", "x.carga_id"),
-            IndexKind.FRENTES, new Query("", "core.frente x WHERE x.legislatura_id IN " + LEGISLATURAS_DA_BASE,
+            IndexKind.FRENTES, new Query("", "core.frente x WHERE x.legislatura_id IN " + DATABASE_TERMS,
                     "x.id_camara", "x.carga_id"),
             IndexKind.ORGAOS, new Query("",
                     "core.orgao x WHERE EXISTS (SELECT 1 FROM core.membro_orgao m WHERE m.orgao_id = x.id)"
@@ -67,16 +67,16 @@ public class IndexQueryAdapter implements IndexQueryPort {
 
     @Override
     public IndexQueries.Kind tipo(IndexKind tipo) {
-        Query c = CONSULTAS.get(tipo);
-        return jdbc.sql(c.antes() + "SELECT count(*), max(" + CARGA.formatted(c.carga()) + ") FROM " + c.de())
+        Query c = QUERIES.get(tipo);
+        return jdbc.sql(c.before() + "SELECT count(*), max(" + LOAD.formatted(c.carga()) + ") FROM " + c.from())
                 .query((rs, i) -> new IndexQueries.Kind(tipo.caminho(), rs.getLong(1), rs.getObject(2, OffsetDateTime.class)))
                 .single();
     }
 
     @Override
     public List<IndexQueries.Item> itens(IndexKind tipo, int pagina, int itens) {
-        Query c = CONSULTAS.get(tipo);
-        return jdbc.sql(c.antes() + "SELECT " + c.id() + "::text, " + CARGA.formatted(c.carga()) + " FROM " + c.de()
+        Query c = QUERIES.get(tipo);
+        return jdbc.sql(c.before() + "SELECT " + c.id() + "::text, " + LOAD.formatted(c.carga()) + " FROM " + c.from()
                         + " ORDER BY " + c.id() + " LIMIT :itens OFFSET :deslocamento")
                 .param("itens", itens).param("deslocamento", (long) (pagina - 1) * itens)
                 .query((rs, i) -> new IndexQueries.Item(rs.getString(1), rs.getObject(2, OffsetDateTime.class)))

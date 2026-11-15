@@ -9,23 +9,23 @@ import org.springframework.stereotype.Component;
 @Component
 public class SetAlertFrequencyUsecase implements Usecase<SetAlertFrequencyUsecase.Input, Void> {
 
-    public record Input(long usuarioId, String frequencia) {}
+    public record Input(long userId, String frequencia) {}
 
-    private final FollowPort seguimentos;
+    private final FollowPort follows;
 
-    public SetAlertFrequencyUsecase(FollowPort seguimentos) {
-        this.seguimentos = seguimentos;
+    public SetAlertFrequencyUsecase(FollowPort follows) {
+        this.follows = follows;
     }
 
     @Override
-    public Void executar(Input p) {
+    public Void execute(Input p) {
         AlertFrequency f;
         try {
             f = AlertFrequency.valueOf(p.frequencia() == null ? "" : p.frequencia().strip().toUpperCase());
         } catch (IllegalArgumentException e) {
             throw new InvalidDataException("frequencia", "Selecione a frequência.");
         }
-        seguimentos.definirFrequencia(p.usuarioId(), f);
+        follows.setFrequency(p.userId(), f);
         return null;
     }
 }

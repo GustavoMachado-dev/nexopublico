@@ -24,6 +24,6 @@ public class DeputyEntity {
     @Column(name = "atualizado_em", nullable = false) private OffsetDateTime atualizadoEm;
 
     public Integer getId() { return id; }
-    public Integer getIdCamara() { return idCamara; }
-    public String getNomeParlamentar() { return nomeParlamentar; }
+    public Integer getChamberId() { return idCamara; }
+    public String getParliamentaryName() { return nomeParlamentar; }
 }

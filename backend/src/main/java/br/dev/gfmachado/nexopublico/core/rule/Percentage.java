@@ -5,7 +5,7 @@ public final class Percentage {
 
     private Percentage() {}
 
-    public static Double de(long parte, long total) {
+    public static Double from(long parte, long total) {
         if (total <= 0) return null;
         return Math.round(parte * 1000.0 / total) / 10.0;
     }

@@ -27,26 +27,26 @@ public class RecalculateYearSummariesUsecase implements Usecase<Integer, DataLoa
 
     private static final Logger log = LoggerFactory.getLogger(RecalculateYearSummariesUsecase.class);
 
-    private final ActivitySummaryPort resumos;
+    private final ActivitySummaryPort summaries;
 
-    public RecalculateYearSummariesUsecase(ActivitySummaryPort resumos) {
-        this.resumos = resumos;
+    public RecalculateYearSummariesUsecase(ActivitySummaryPort summaries) {
+        this.summaries = summaries;
     }
 
     @Override
-    public DataLoadResultDTO executar(Integer ano) {
+    public DataLoadResultDTO execute(Integer ano) {
         Instant inicio = Instant.now();
-        List<RollCallVote> votos = resumos.votosNominais(ano);
-        List<CaucusVotingGuidance> orientacoes = resumos.orientacoesPlenario(ano);
+        List<RollCallVote> votos = summaries.rollCallVotes(ano);
+        List<CaucusVotingGuidance> orientacoes = summaries.plenaryGuidances(ano);
 
-        VotingBehavior comportamento = VotingBehaviorCalculation.calcular(votos, orientacoes);
-        resumos.gravarComportamento(ano, comportamento);
-        resumos.recalcularPresencaEProducao(ano);
+        VotingBehavior behavior = VotingBehaviorCalculation.calculate(votos, orientacoes);
+        summaries.persistBehavior(ano, behavior);
+        summaries.recalculateAttendanceAndOutput(ano);
 
-        int semBancada = comportamento.votosPlenario() - comportamento.votosComBancada();
+        int withoutCaucus = behavior.plenaryVotes() - behavior.votesWithCaucus();
         log.info("Resumos de {}: {} votos nominais; no Plenário, {} de {} com a bancada do partido identificada",
-                ano, votos.size(), comportamento.votosComBancada(), comportamento.votosPlenario());
-        return DataLoadResultDTO.concluida(0, "resumos", ano, votos.size(), comportamento.deputados().size(),
-                semBancada, Duration.between(inicio, Instant.now()));
+                ano, votos.size(), behavior.votesWithCaucus(), behavior.plenaryVotes());
+        return DataLoadResultDTO.completed(0, "resumos", ano, votos.size(), behavior.deputados().size(),
+                withoutCaucus, Duration.between(inicio, Instant.now()));
     }
 }

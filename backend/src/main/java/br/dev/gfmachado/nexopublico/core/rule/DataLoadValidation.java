@@ -21,61 +21,61 @@ import java.util.TreeSet;
  *   - menos da metade das linhas da carga anterior (arquivo truncado ou trocado);
  *   - aproveitamento (gravadas ÷ lidas) abaixo da metade do anterior: valores num formato que a conversão
  *     não reconhece são descartados em silêncio pelos filtros dos scripts, e a carga apagaria dados bons.
- * Abaixo de {@link #MINIMO_PARA_COMPARAR} linhas, a comparação não é confiável e só o arquivo vazio é recusado.
+ * Abaixo de {@link #MIN_TO_COMPARE} linhas, a comparação não é confiável e só o arquivo vazio é recusado.
  */
 public final class DataLoadValidation {
 
-    static final double QUEDA_MAXIMA = 0.5;
-    static final int MINIMO_PARA_COMPARAR = 100;
+    static final double MAX_DROP = 0.5;
+    static final int MIN_TO_COMPARE = 100;
 
     /** Números da última carga concluída do mesmo arquivo. */
-    public record Previous(int linhasLidas, int linhasGravadas, boolean mesmaVersao, List<String> colunas) {}
+    public record Previous(int linhasLidas, int linhasGravadas, boolean sameVersion, List<String> colunas) {}
 
     private DataLoadValidation() {}
 
     /** Recusa se faltar coluna exigida; devolve o aviso de colunas novas em relação à carga anterior, se houver. */
-    public static Optional<String> verificarFormato(Collection<String> exigidas, List<String> recebidas,
-                                                    Optional<Previous> anterior) {
-        Set<String> faltando = new TreeSet<>(exigidas);
-        recebidas.forEach(faltando::remove);
-        if (!faltando.isEmpty()) {
+    public static Optional<String> verifyFormat(Collection<String> required, List<String> received,
+                                                    Optional<Previous> previous) {
+        Set<String> missing = new TreeSet<>(required);
+        received.forEach(missing::remove);
+        if (!missing.isEmpty()) {
             throw new DataLoadRejectedException(Reason.FORMATO,
-                    "Colunas ausentes no arquivo: " + String.join(", ", faltando) + ". Recebidas: "
-                            + String.join(", ", recebidas));
+                    "Colunas ausentes no arquivo: " + String.join(", ", missing) + ". Recebidas: "
+                            + String.join(", ", received));
         }
-        if (anterior.isEmpty() || anterior.get().colunas() == null) return Optional.empty();
-        Set<String> novas = new TreeSet<>(recebidas);
-        anterior.get().colunas().forEach(novas::remove);
-        Set<String> removidas = new TreeSet<>(anterior.get().colunas());
-        recebidas.forEach(removidas::remove);
-        if (novas.isEmpty() && removidas.isEmpty()) return Optional.empty();
+        if (previous.isEmpty() || previous.get().colunas() == null) return Optional.empty();
+        Set<String> newItems = new TreeSet<>(received);
+        previous.get().colunas().forEach(newItems::remove);
+        Set<String> removed = new TreeSet<>(previous.get().colunas());
+        received.forEach(removed::remove);
+        if (newItems.isEmpty() && removed.isEmpty()) return Optional.empty();
         StringBuilder aviso = new StringBuilder("Cabeçalho diferente da carga anterior.");
-        if (!novas.isEmpty()) aviso.append(" Colunas novas: ").append(String.join(", ", novas)).append('.');
-        if (!removidas.isEmpty()) aviso.append(" Colunas que deixaram de vir (não usadas): ").append(String.join(", ", removidas)).append('.');
+        if (!newItems.isEmpty()) aviso.append(" Colunas novas: ").append(String.join(", ", newItems)).append('.');
+        if (!removed.isEmpty()) aviso.append(" Colunas que deixaram de vir (não usadas): ").append(String.join(", ", removed)).append('.');
         return Optional.of(aviso.toString());
     }
 
-    public static void verificarSanidade(int lidas, int gravadas, Optional<Previous> anterior) {
-        if (lidas == 0) throw new DataLoadRejectedException(Reason.SANIDADE, "O arquivo não tem linhas de dados.");
-        if (anterior.isEmpty() || anterior.get().linhasLidas() < MINIMO_PARA_COMPARAR) {
-            if (gravadas == 0 && lidas >= MINIMO_PARA_COMPARAR) {
+    public static void checkSanity(int readRows, int writtenRows, Optional<Previous> previous) {
+        if (readRows == 0) throw new DataLoadRejectedException(Reason.SANIDADE, "O arquivo não tem linhas de dados.");
+        if (previous.isEmpty() || previous.get().linhasLidas() < MIN_TO_COMPARE) {
+            if (writtenRows == 0 && readRows >= MIN_TO_COMPARE) {
                 throw new DataLoadRejectedException(Reason.SANIDADE,
-                        "Nenhuma das " + lidas + " linhas lidas foi gravada.");
+                        "Nenhuma das " + readRows + " linhas lidas foi gravada.");
             }
             return;
         }
-        Previous a = anterior.get();
-        if (lidas < a.linhasLidas() * QUEDA_MAXIMA) {
+        Previous a = previous.get();
+        if (readRows < a.linhasLidas() * MAX_DROP) {
             throw new DataLoadRejectedException(Reason.SANIDADE, String.format(Locale.ROOT,
-                    "O arquivo tem %d linhas, menos da metade das %d da carga anterior.", lidas, a.linhasLidas()));
+                    "O arquivo tem %d linhas, menos da metade das %d da carga anterior.", readRows, a.linhasLidas()));
         }
-        if (!a.mesmaVersao() || a.linhasGravadas() == 0) return;
-        double atual = (double) gravadas / lidas;
-        double antes = (double) a.linhasGravadas() / a.linhasLidas();
-        if (atual < antes * QUEDA_MAXIMA) {
+        if (!a.sameVersion() || a.linhasGravadas() == 0) return;
+        double atual = (double) writtenRows / readRows;
+        double before = (double) a.linhasGravadas() / a.linhasLidas();
+        if (atual < before * MAX_DROP) {
             throw new DataLoadRejectedException(Reason.SANIDADE, String.format(Locale.ROOT,
                     "Só %.1f%% das linhas foram gravadas (%d de %d); na carga anterior, %.1f%%. Algum valor do "
-                            + "arquivo pode ter mudado de formato.", atual * 100, gravadas, lidas, antes * 100));
+                            + "arquivo pode ter mudado de formato.", atual * 100, writtenRows, readRows, before * 100));
         }
     }
 }

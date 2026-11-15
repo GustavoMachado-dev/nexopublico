@@ -17,5 +17,5 @@ public interface AdminAlertsApi {
 
     /** Summary: contas verificadas, e-mails enviados e não enviados (teto do dia ou falha do serviço). */
     @PostMapping
-    Map<String, Integer> enviar();
+    Map<String, Integer> send();
 }

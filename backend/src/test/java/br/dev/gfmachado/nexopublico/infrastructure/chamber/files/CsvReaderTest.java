@@ -10,20 +10,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CsvReaderTest {
 
     @Test
-    void leCamposComAspasSeparadorEscapeEQuebraDeLinha() {
+    void readsFieldsWithQuotesSeparatorEscapeAndLineBreak() {
         String csv = "\"a\";\"b;c\";\"diz \"\"oi\"\"\"\r\n"
                    + "\"linha\nquebrada\";;fim\n";
-        CsvReader leitor = new CsvReader(new StringReader(csv), ';');
+        CsvReader reader = new CsvReader(new StringReader(csv), ';');
 
-        assertThat(leitor.proximoRegistro()).containsExactly("a", "b;c", "diz \"oi\"");
-        assertThat(leitor.proximoRegistro()).containsExactly("linha\nquebrada", "", "fim");
-        assertThat(leitor.proximoRegistro()).isNull();
+        assertThat(reader.nextRecord()).containsExactly("a", "b;c", "diz \"oi\"");
+        assertThat(reader.nextRecord()).containsExactly("linha\nquebrada", "", "fim");
+        assertThat(reader.nextRecord()).isNull();
     }
 
     @Test
-    void ultimaLinhaSemQuebraDeLinha() {
-        CsvReader leitor = new CsvReader(new StringReader("x;y"), ';');
-        assertThat(leitor.proximoRegistro()).isEqualTo(List.of("x", "y"));
-        assertThat(leitor.proximoRegistro()).isNull();
+    void lastLineWithoutLineBreak() {
+        CsvReader reader = new CsvReader(new StringReader("x;y"), ';');
+        assertThat(reader.nextRecord()).isEqualTo(List.of("x", "y"));
+        assertThat(reader.nextRecord()).isNull();
     }
 }

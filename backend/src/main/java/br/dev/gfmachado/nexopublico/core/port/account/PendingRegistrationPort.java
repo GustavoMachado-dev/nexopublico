@@ -8,17 +8,17 @@ import java.util.Optional;
 /** Cadastros esperando o código (conta.cadastro_pendente). Um por e-mail; um pedido novo substitui o anterior. */
 public interface PendingRegistrationPort {
 
-    record Pending(String chaveEmail, String email, String senhaHash, UserProfile perfil, String aceiteVersao,
-                    OffsetDateTime aceiteEm, byte[] codigoHash, int tentativas, OffsetDateTime expiraEm) {}
+    record Pending(String emailKey, String email, String passwordHash, UserProfile perfil, String aceiteVersao,
+                    OffsetDateTime aceiteEm, byte[] codeHash, int tentativas, OffsetDateTime expiraEm) {}
 
-    void salvar(String chaveEmail, String email, String senhaHash, UserProfile perfil, String aceiteVersao, byte[] codigoHash,
+    void save(String emailKey, String email, String passwordHash, UserProfile perfil, String aceiteVersao, byte[] codeHash,
                 OffsetDateTime expiraEm);
 
-    Optional<Pending> buscar(String chaveEmail);
+    Optional<Pending> find(String emailKey);
 
-    void contarTentativa(String chaveEmail);
+    void countAttempt(String emailKey);
 
-    void apagar(String chaveEmail);
+    void delete(String emailKey);
 
-    int apagarExpirados(OffsetDateTime antesDe);
+    int deleteExpiredCodes(OffsetDateTime beforeTime);
 }

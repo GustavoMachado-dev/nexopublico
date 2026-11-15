@@ -21,7 +21,7 @@ public class StandaloneProposalAdapter implements StandaloneProposalPort {
 
     @Override
     @Transactional
-    public void gravar(CompleteProposal p, int cargaId) {
+    public void persist(CompleteProposal p, int cargaId) {
         jdbc.sql("""
                 INSERT INTO core.tipo_proposicao (cod_camara, sigla, nome, pode_virar_norma)
                 VALUES (:cod, :sigla, :nome, CAST(:sigla AS text) IN ('PL', 'PLP', 'PEC', 'MPV', 'PDL'))
@@ -59,16 +59,16 @@ public class StandaloneProposalAdapter implements StandaloneProposalPort {
                 .param("orgao", s == null ? null : s.idOrgaoCamara())
                 .param("ultima", s == null ? null : s.dataHora())
                 .param("url", p.urlInteiroTeor())
-                .param("relator", s == null ? null : s.idRelatorCamara())
+                .param("relator", s == null ? null : s.rapporteurChamberId())
                 .param("regime", s == null ? null : s.regime())
                 .param("despacho", s == null ? null : s.despacho())
-                .param("principal", p.idPrincipalCamara())
+                .param("principal", p.chamberMainId())
                 .param("carga", cargaId)
                 .update();
-        int interno = jdbc.sql("SELECT id FROM core.proposicao WHERE id_camara = :id").param("id", p.idCamara())
+        int internal = jdbc.sql("SELECT id FROM core.proposicao WHERE id_camara = :id").param("id", p.idCamara())
                 .query(Integer.class).single();
 
-        jdbc.sql("DELETE FROM core.autoria WHERE proposicao_id = :p").param("p", interno).update();
+        jdbc.sql("DELETE FROM core.autoria WHERE proposicao_id = :p").param("p", internal).update();
         for (CompleteProposal.Author a : p.autores()) {
             if (a.codTipo() != null) {
                 jdbc.sql("INSERT INTO core.tipo_autor (cod_camara, nome) VALUES (:cod, :nome) ON CONFLICT (cod_camara) DO NOTHING")
@@ -82,19 +82,19 @@ public class StandaloneProposalAdapter implements StandaloneProposalPort {
                             (SELECT id FROM core.tipo_autor WHERE cod_camara = CAST(:tipo AS integer)), :proponente)
                     ON CONFLICT (proposicao_id, ordem) DO NOTHING
                     """)
-                    .param("p", interno).param("ordem", a.ordem()).param("dep", a.idDeputadoCamara())
+                    .param("p", internal).param("ordem", a.ordem()).param("dep", a.idDeputadoCamara())
                     .param("org", a.idOrgaoCamara()).param("nome", a.nome()).param("tipo", a.codTipo())
                     .param("proponente", a.proponente()).update();
         }
 
-        jdbc.sql("DELETE FROM core.proposicao_tema WHERE proposicao_id = :p").param("p", interno).update();
+        jdbc.sql("DELETE FROM core.proposicao_tema WHERE proposicao_id = :p").param("p", internal).update();
         for (CompleteProposal.Topic t : p.temas()) {
             jdbc.sql("INSERT INTO core.tema (cod_camara, nome) VALUES (:cod, :nome) ON CONFLICT (cod_camara) DO NOTHING")
                     .param("cod", t.cod()).param("nome", t.nome()).update();
             jdbc.sql("""
                     INSERT INTO core.proposicao_tema (proposicao_id, tema_id, relevancia)
                     VALUES (:p, (SELECT id FROM core.tema WHERE cod_camara = :cod), :rel) ON CONFLICT DO NOTHING
-                    """).param("p", interno).param("cod", t.cod()).param("rel", t.relevancia()).update();
+                    """).param("p", internal).param("cod", t.cod()).param("rel", t.relevancia()).update();
         }
 
         for (CompleteProposal.ProcessingStep t : p.tramitacoes()) {
@@ -115,7 +115,7 @@ public class StandaloneProposalAdapter implements StandaloneProposalPort {
                            tipo_tramitacao_id = EXCLUDED.tipo_tramitacao_id, situacao_id = EXCLUDED.situacao_id,
                            regime = EXCLUDED.regime, despacho = EXCLUDED.despacho
                     """)
-                    .param("p", interno).param("seq", t.sequencia()).param("data", t.dataHora())
+                    .param("p", internal).param("seq", t.sequencia()).param("data", t.dataHora())
                     .param("org", t.idOrgaoCamara()).param("tipo", t.descricaoTramitacao())
                     .param("sit", t.codSituacao()).param("regime", t.regime()).param("despacho", t.despacho())
                     .update();

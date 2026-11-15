@@ -24,10 +24,10 @@ import java.util.Set;
 @EnableCaching
 public class CacheConfig {
 
-    static final Duration VALIDADE = Duration.ofHours(24);
+    static final Duration VALIDITY = Duration.ofHours(24);
 
     /** Entradas máximas por cache. As análises por legislatura guardam objetos grandes (matriz de votos). */
-    static final Map<String, Integer> TETOS = Map.ofEntries(
+    static final Map<String, Integer> CAPS = Map.ofEntries(
             Map.entry("legislatura-atual", 1),
             Map.entry("situacao-dados", 1),
             Map.entry("referencias", 8),
@@ -52,8 +52,8 @@ public class CacheConfig {
         // Lista vazia desliga a criação de caches sob demanda. Vem antes do registro: setCacheNames recria os
         // caches que nomeia com a configuração padrão, sem teto.
         manager.setCacheNames(Set.of());
-        TETOS.forEach((nome, teto) -> manager.registerCustomCache(nome,
-                Caffeine.newBuilder().maximumSize(teto).expireAfterWrite(VALIDADE).build()));
+        CAPS.forEach((nome, teto) -> manager.registerCustomCache(nome,
+                Caffeine.newBuilder().maximumSize(teto).expireAfterWrite(VALIDITY).build()));
         return manager;
     }
 }

@@ -88,13 +88,13 @@ public interface InternalAccountApi {
     record ReportId(@NotBlank @Size(max = 100) String sessao, long id) {}
 
     @PostMapping("/cadastro")
-    ResponseEntity<Void> cadastro(@Valid @RequestBody Registration c);
+    ResponseEntity<Void> registration(@Valid @RequestBody Registration c);
 
     @PostMapping("/cadastro/confirmar")
-    AccountResponse.OpenSession confirmarCadastro(@Valid @RequestBody ConfirmRegistration c);
+    AccountResponse.OpenSession confirmRegistration(@Valid @RequestBody ConfirmRegistration c);
 
     @PostMapping("/entrada")
-    AccountResponse.OpenSession entrada(@Valid @RequestBody SignIn e);
+    AccountResponse.OpenSession entry(@Valid @RequestBody SignIn e);
 
     /** Usuário da sessão; 401 se ela não existe ou expirou. */
     @PostMapping("/sessao")
@@ -105,61 +105,61 @@ public interface InternalAccountApi {
     ResponseEntity<Void> perfil(@Valid @RequestBody Profile p);
 
     @PostMapping("/sair")
-    ResponseEntity<Void> sair(@Valid @RequestBody SignOut s);
+    ResponseEntity<Void> signOut(@Valid @RequestBody SignOut s);
 
     @PostMapping("/sessoes")
     List<AccountResponse.ListedSession> sessoes(@Valid @RequestBody Session s);
 
     @PostMapping("/sessoes/encerrar")
-    ResponseEntity<Void> encerrarSessao(@Valid @RequestBody EndSession e);
+    ResponseEntity<Void> endSession(@Valid @RequestBody EndSession e);
 
     @PostMapping("/senha/recuperar")
-    ResponseEntity<Void> recuperarSenha(@Valid @RequestBody Recovery r);
+    ResponseEntity<Void> recoverPassword(@Valid @RequestBody Recovery r);
 
     @PostMapping("/senha/recuperar/confirmar")
-    ResponseEntity<Void> confirmarRecuperacao(@Valid @RequestBody ConfirmRecovery c);
+    ResponseEntity<Void> confirmRecovery(@Valid @RequestBody ConfirmRecovery c);
 
     @PostMapping("/email/trocar")
-    ResponseEntity<Void> trocarEmail(@Valid @RequestBody EmailChange t);
+    ResponseEntity<Void> changeEmail(@Valid @RequestBody EmailChange t);
 
     @PostMapping("/email/trocar/confirmar")
-    ResponseEntity<Void> confirmarTrocaEmail(@Valid @RequestBody Code c);
+    ResponseEntity<Void> confirmEmailChange(@Valid @RequestBody Code c);
 
     @PostMapping("/excluir")
-    ResponseEntity<Void> excluir(@Valid @RequestBody AccountDeletion e);
+    ResponseEntity<Void> remove(@Valid @RequestBody AccountDeletion e);
 
     @PostMapping("/excluir/confirmar")
-    ResponseEntity<Void> confirmarExclusao(@Valid @RequestBody Code c);
+    ResponseEntity<Void> confirmDeletion(@Valid @RequestBody Code c);
 
     /** Itens seguidos e a frequência dos alertas. */
     @PostMapping("/seguimentos")
-    AccountResponse.Following seguimentos(@Valid @RequestBody Session s);
+    AccountResponse.Following follows(@Valid @RequestBody Session s);
 
     @PostMapping("/seguir")
-    ResponseEntity<Void> seguir(@Valid @RequestBody Item i);
+    ResponseEntity<Void> follow(@Valid @RequestBody Item i);
 
     @PostMapping("/deixar-de-seguir")
-    ResponseEntity<Void> deixarDeSeguir(@Valid @RequestBody Item i);
+    ResponseEntity<Void> unfollow(@Valid @RequestBody Item i);
 
     @PostMapping("/frequencia")
     ResponseEntity<Void> frequencia(@Valid @RequestBody Frequency f);
 
     /** Desliga os alertas da conta do link; 400 se o link não confere. */
     @PostMapping("/descadastro")
-    ResponseEntity<Void> descadastro(@Valid @RequestBody Unsubscribe d);
+    ResponseEntity<Void> unsubscription(@Valid @RequestBody Unsubscribe d);
 
     /** Relatórios salvos, sem o texto. */
     @PostMapping("/relatorios")
     List<AccountResponse.ReportSummary> relatorios(@Valid @RequestBody Session s);
 
     @PostMapping("/relatorios/salvar")
-    AccountResponse.ReportSummary salvarRelatorio(@Valid @RequestBody NewReport r);
+    AccountResponse.ReportSummary saveReport(@Valid @RequestBody NewReport r);
 
     @PostMapping("/relatorios/abrir")
-    AccountResponse.SavedReport abrirRelatorio(@Valid @RequestBody ReportId r);
+    AccountResponse.SavedReport openReport(@Valid @RequestBody ReportId r);
 
     @PostMapping("/relatorios/excluir")
-    ResponseEntity<Void> excluirRelatorio(@Valid @RequestBody ReportId r);
+    ResponseEntity<Void> deleteReport(@Valid @RequestBody ReportId r);
 
     /** Chaves de API ativas, sem o segredo. */
     @PostMapping("/chaves")
@@ -167,15 +167,15 @@ public interface InternalAccountApi {
 
     /** Cria uma chave; a resposta traz a chave inteira, que não poderá ser vista de novo. */
     @PostMapping("/chaves/criar")
-    AccountResponse.CreatedKey criarChave(@Valid @RequestBody NewApiKey c);
+    AccountResponse.CreatedKey createKey(@Valid @RequestBody NewApiKey c);
 
     @PostMapping("/chaves/revogar")
-    ResponseEntity<Void> revogarChave(@Valid @RequestBody KeyId c);
+    ResponseEntity<Void> revokeKey(@Valid @RequestBody KeyId c);
 
     @PostMapping("/uso")
     AccountResponse.AccountUsage uso(@Valid @RequestBody Session s);
 
     /** Todos os dados pessoais da conta, em JSON (LGPD). */
     @PostMapping("/exportar")
-    AccountResponse.Data exportar(@Valid @RequestBody Session s);
+    AccountResponse.Data export(@Valid @RequestBody Session s);
 }

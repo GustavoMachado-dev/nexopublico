@@ -8,7 +8,7 @@ import java.util.Optional;
 public interface PartyQueryPort {
 
     /** Parties com deputados na legislatura. */
-    List<PartyQueries.Listing> listar(int legislatura);
+    List<PartyQueries.Listing> list(int legislatura);
 
     Optional<PartyQueries.Detail> detalhe(int id, int legislatura);
 }

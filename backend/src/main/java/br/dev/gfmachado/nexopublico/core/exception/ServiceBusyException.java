@@ -1,18 +1,18 @@
 package br.dev.gfmachado.nexopublico.core.exception;
 
-/** O servidor não pode atender agora (vagas ou fila cheias); tente de novo depois de {@code segundos}. */
+/** O servidor não pode atender agora (vagas ou fila cheias); tente de novo depois de {@code seconds}. */
 public class ServiceBusyException extends RuntimeException {
 
-    private final int segundos;
+    private final int seconds;
 
     public ServiceBusyException() {
         this("O servidor está calculando outras análises. Tente de novo em instantes.", 5);
     }
 
-    public ServiceBusyException(String mensagem, int segundos) {
+    public ServiceBusyException(String mensagem, int seconds) {
         super(mensagem);
-        this.segundos = segundos;
+        this.seconds = seconds;
     }
 
-    public int segundos() { return segundos; }
+    public int seconds() { return seconds; }
 }

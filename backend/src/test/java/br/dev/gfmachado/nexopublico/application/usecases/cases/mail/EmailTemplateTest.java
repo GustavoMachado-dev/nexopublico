@@ -17,7 +17,7 @@ class EmailTemplateTest {
             List.of(new Message.Paragraph("Rodapé."), new Message.Link("Descadastrar", "https://site/descadastro?u=1&t=x")));
 
     @Test
-    void htmlTemIdentidadeConteudoEscapado() {
+    void htmlHasIdentityAndEscapedContent() {
         String h = EmailTemplate.html(m, "https://site/");
         assertThat(h).startsWith("<!doctype html>")
                 .contains("https://site/marca/emblema-email.png")
@@ -33,7 +33,7 @@ class EmailTemplateTest {
     }
 
     @Test
-    void textoSimplesTemOMesmoConteudo() {
+    void plainTextHasSameContent() {
         assertThat(m.texto())
                 .contains("Use este código <agora> & já:")
                 .contains("    123456")

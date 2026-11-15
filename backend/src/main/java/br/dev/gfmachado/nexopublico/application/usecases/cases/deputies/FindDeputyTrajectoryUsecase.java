@@ -11,14 +11,14 @@ import java.util.List;
 @Component
 public class FindDeputyTrajectoryUsecase implements Usecase<Integer, List<DeputyQueries.Mandate>> {
 
-    private final DeputyQueryPort porta;
+    private final DeputyQueryPort port;
 
-    public FindDeputyTrajectoryUsecase(DeputyQueryPort porta) {
-        this.porta = porta;
+    public FindDeputyTrajectoryUsecase(DeputyQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public List<DeputyQueries.Mandate> executar(Integer entrada) {
-        return porta.trajetoria(entrada);
+    public List<DeputyQueries.Mandate> execute(Integer entry) {
+        return port.trajectory(entry);
     }
 }

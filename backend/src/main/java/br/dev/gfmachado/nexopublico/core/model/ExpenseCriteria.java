@@ -5,12 +5,12 @@ package br.dev.gfmachado.nexopublico.core.model;
  *
  * @param deputadoId    Id interno do deputado.
  * @param mes           Opcional.
- * @param tipoDespesaId Opcional.
+ * @param expenseKindId Opcional.
  * @param pagina        A partir de 1.
  */
-public record ExpenseCriteria(int deputadoId, int ano, Integer mes, Integer tipoDespesaId, int pagina, int tamanho) {
+public record ExpenseCriteria(int deputadoId, int ano, Integer mes, Integer expenseKindId, int pagina, int size) {
 
-    public long deslocamento() {
-        return (long) (pagina - 1) * tamanho;
+    public long offset() {
+        return (long) (pagina - 1) * size;
     }
 }

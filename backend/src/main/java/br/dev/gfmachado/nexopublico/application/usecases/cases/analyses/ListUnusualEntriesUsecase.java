@@ -19,24 +19,24 @@ public class ListUnusualEntriesUsecase
     public record Input(int ano, Integer categoria, OutlierDetection.Criterion criterio, String ordem, int pagina,
                          int itens) {}
 
-    private final AnalyzeOutliersUsecase laboratorio;
+    private final AnalyzeOutliersUsecase laboratory;
     private final SpendingQueryPort gastos;
 
-    public ListUnusualEntriesUsecase(AnalyzeOutliersUsecase laboratorio, SpendingQueryPort gastos) {
-        this.laboratorio = laboratorio;
+    public ListUnusualEntriesUsecase(AnalyzeOutliersUsecase laboratory, SpendingQueryPort gastos) {
+        this.laboratory = laboratory;
         this.gastos = gastos;
     }
 
     @Override
-    public Page<SpendingQueries.UnusualEntry> executar(Input pedido) {
+    public Page<SpendingQueries.UnusualEntry> execute(Input pedido) {
         // Os limites saem do laboratório do ano inteiro (em cache), não dependem da categoria filtrada.
-        AnalysisQueries.OutlierLab lab = laboratorio.executar(
+        AnalysisQueries.OutlierLab lab = laboratory.execute(
                 new AnalyzeOutliersUsecase.Input(pedido.ano(), null, pedido.criterio()));
-        Map<Integer, long[]> limites = new HashMap<>();
+        Map<Integer, long[]> limits = new HashMap<>();
         for (AnalysisQueries.CategoryOutliers c : lab.categorias()) {
-            if (c.resumo().limite() != null) limites.put(c.id(), new long[]{c.resumo().limite(), c.resumo().mediana()});
+            if (c.resumo().limite() != null) limits.put(c.id(), new long[]{c.resumo().limite(), c.resumo().mediana()});
         }
-        return gastos.lancamentosIncomuns(new SpendingQueries.UnusualEntriesFilter(pedido.ano(), limites, pedido.categoria(),
+        return gastos.unusualEntries(new SpendingQueries.UnusualEntriesFilter(pedido.ano(), limits, pedido.categoria(),
                 pedido.ordem(), pedido.pagina(), pedido.itens()));
     }
 }

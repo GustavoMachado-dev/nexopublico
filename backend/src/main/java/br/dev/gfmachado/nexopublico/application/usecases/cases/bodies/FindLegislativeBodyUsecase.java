@@ -12,14 +12,14 @@ public class FindLegislativeBodyUsecase implements Usecase<FindLegislativeBodyUs
 
     public record Input(int id, int ano) {}
 
-    private final LegislativeBodyQueryPort porta;
+    private final LegislativeBodyQueryPort port;
 
-    public FindLegislativeBodyUsecase(LegislativeBodyQueryPort porta) {
-        this.porta = porta;
+    public FindLegislativeBodyUsecase(LegislativeBodyQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public LegislativeBodyQueries.Detail executar(Input pedido) {
-        return porta.detalhe(pedido.id(), pedido.ano()).orElseThrow(() -> new ResourceNotFoundException("órgão", pedido.id()));
+    public LegislativeBodyQueries.Detail execute(Input pedido) {
+        return port.detalhe(pedido.id(), pedido.ano()).orElseThrow(() -> new ResourceNotFoundException("órgão", pedido.id()));
     }
 }

@@ -9,10 +9,10 @@ import java.util.List;
  */
 public record CompleteProposal(
         int idCamara, int codTipo, String siglaTipo, String descricaoTipo, int numero, int ano, String ementa,
-        String keywords, LocalDateTime dataApresentacao, String urlInteiroTeor, Integer idPrincipalCamara,
+        String keywords, LocalDateTime dataApresentacao, String urlInteiroTeor, Integer chamberMainId,
         Status status, List<Author> autores, List<Topic> temas, List<ProcessingStep> tramitacoes) {
 
-    public record Status(LocalDateTime dataHora, Integer idOrgaoCamara, Integer idRelatorCamara, Integer codSituacao,
+    public record Status(LocalDateTime dataHora, Integer idOrgaoCamara, Integer rapporteurChamberId, Integer codSituacao,
                          String descricaoSituacao, String regime, String despacho) {}
 
     public record Author(String nome, Integer idDeputadoCamara, Integer idOrgaoCamara, Integer codTipo, String tipo,

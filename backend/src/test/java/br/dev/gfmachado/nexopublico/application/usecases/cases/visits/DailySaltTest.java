@@ -8,49 +8,49 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class DailySaltTest {
 
-    private static final LocalDate HOJE = LocalDate.of(2026, 10, 17);
+    private static final LocalDate TODAY = LocalDate.of(2026, 10, 17);
     private static final String UA = "Mozilla/5.0 Firefox/140.0";
 
     @Test
-    void mesmoNavegadorNoMesmoDiaTemOMesmoHash() {
-        DailySalt sal = new DailySalt();
-        DailySalt.Result primeira = sal.identificar(HOJE, "200.1.2.3", UA);
-        DailySalt.Result segunda = sal.identificar(HOJE, "200.1.2.3", UA);
+    void sameBrowserOnSameDayHasSameHash() {
+        DailySalt salt = new DailySalt();
+        DailySalt.Result first = salt.identify(TODAY, "200.1.2.3", UA);
+        DailySalt.Result second = salt.identify(TODAY, "200.1.2.3", UA);
 
-        assertThat(primeira.salNovo()).isTrue();
-        assertThat(segunda.salNovo()).isFalse();
-        assertThat(segunda.hash()).isEqualTo(primeira.hash()).hasSize(32);
-        assertThat(sal.identificar(HOJE, "200.1.2.4", UA).hash()).isNotEqualTo(primeira.hash());
-        assertThat(sal.identificar(HOJE, "200.1.2.3", UA + " ").hash()).isNotEqualTo(primeira.hash());
+        assertThat(first.newSalt()).isTrue();
+        assertThat(second.newSalt()).isFalse();
+        assertThat(second.hash()).isEqualTo(first.hash()).hasSize(32);
+        assertThat(salt.identify(TODAY, "200.1.2.4", UA).hash()).isNotEqualTo(first.hash());
+        assertThat(salt.identify(TODAY, "200.1.2.3", UA + " ").hash()).isNotEqualTo(first.hash());
     }
 
     @Test
-    void noDiaSeguinteOSalMudaENaoHaComoLigarAsVisitas() {
-        DailySalt sal = new DailySalt();
-        byte[] hoje = sal.identificar(HOJE, "200.1.2.3", UA).hash();
-        DailySalt.Result amanha = sal.identificar(HOJE.plusDays(1), "200.1.2.3", UA);
+    void nextDaySaltChangesAndVisitsCannotBeLinked() {
+        DailySalt salt = new DailySalt();
+        byte[] hoje = salt.identify(TODAY, "200.1.2.3", UA).hash();
+        DailySalt.Result tomorrow = salt.identify(TODAY.plusDays(1), "200.1.2.3", UA);
 
-        assertThat(amanha.salNovo()).isTrue();
-        assertThat(amanha.hash()).isNotEqualTo(hoje);
+        assertThat(tomorrow.newSalt()).isTrue();
+        assertThat(tomorrow.hash()).isNotEqualTo(hoje);
     }
 
     @Test
-    void chaveDoIpAgrupaIpv6Por64EMudaComODia() {
-        DailySalt sal = new DailySalt();
-        String a = sal.identificar(HOJE, "2001:db8:1:2::1", UA).chaveIp();
-        assertThat(sal.identificar(HOJE, "2001:db8:1:2::ff", "outro").chaveIp()).isEqualTo(a);
-        assertThat(sal.identificar(HOJE, "2001:db8:1:3::1", UA).chaveIp()).isNotEqualTo(a);
-        assertThat(sal.identificar(HOJE.plusDays(1), "2001:db8:1:2::1", UA).chaveIp()).isNotEqualTo(a);
+    void ipKeyGroupsIpv6By64AndChangesDaily() {
+        DailySalt salt = new DailySalt();
+        String a = salt.identify(TODAY, "2001:db8:1:2::1", UA).ipKey();
+        assertThat(salt.identify(TODAY, "2001:db8:1:2::ff", "outro").ipKey()).isEqualTo(a);
+        assertThat(salt.identify(TODAY, "2001:db8:1:3::1", UA).ipKey()).isNotEqualTo(a);
+        assertThat(salt.identify(TODAY.plusDays(1), "2001:db8:1:2::1", UA).ipKey()).isNotEqualTo(a);
     }
 
     @Test
-    void tetoDeNavegadoresPorIpZeraNaTrocaDoSal() {
-        DailySalt sal = new DailySalt();
-        String ip = sal.identificar(HOJE, "200.1.2.3", UA).chaveIp();
-        for (int i = 0; i < DailySalt.MAXIMO_NAVEGADORES_POR_IP; i++) sal.contarNavegador(ip);
-        assertThat(sal.abaixoDoTeto(ip)).isFalse();
+    void browsersPerIpCapResetsOnSaltChange() {
+        DailySalt salt = new DailySalt();
+        String ip = salt.identify(TODAY, "200.1.2.3", UA).ipKey();
+        for (int i = 0; i < DailySalt.MAX_BROWSERS_PER_IP; i++) salt.countBrowser(ip);
+        assertThat(salt.belowCap(ip)).isFalse();
 
-        String amanha = sal.identificar(HOJE.plusDays(1), "200.1.2.3", UA).chaveIp();
-        assertThat(sal.abaixoDoTeto(amanha)).isTrue();
+        String tomorrow = salt.identify(TODAY.plusDays(1), "200.1.2.3", UA).ipKey();
+        assertThat(salt.belowCap(tomorrow)).isTrue();
     }
 }

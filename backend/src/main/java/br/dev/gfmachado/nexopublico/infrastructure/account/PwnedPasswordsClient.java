@@ -25,36 +25,36 @@ import java.util.Locale;
 public class PwnedPasswordsClient implements LeakedPasswordPort {
 
     private static final Logger log = LoggerFactory.getLogger(PwnedPasswordsClient.class);
-    private static final int TEMPO_MAXIMO_S = 3;
+    private static final int MAX_TIME_S = 3;
 
-    private final AccountsProperties propriedades;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(TEMPO_MAXIMO_S)).build();
+    private final AccountsProperties props;
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(MAX_TIME_S)).build();
 
-    public PwnedPasswordsClient(AccountsProperties propriedades) {
-        this.propriedades = propriedades;
+    public PwnedPasswordsClient(AccountsProperties props) {
+        this.props = props;
     }
 
     @Override
-    public boolean vazada(String senha) {
-        if (!propriedades.verificarSenhaVazada()) return false;
+    public boolean leaked(String senha) {
+        if (!props.verificarSenhaVazada()) return false;
         String sha1 = sha1(senha);
         String prefixo = sha1.substring(0, 5);
-        String sufixo = sha1.substring(5);
+        String suffix = sha1.substring(5);
         try {
             HttpRequest pedido = HttpRequest.newBuilder(URI.create("https://api.pwnedpasswords.com/range/" + prefixo))
-                    .timeout(Duration.ofSeconds(TEMPO_MAXIMO_S))
+                    .timeout(Duration.ofSeconds(MAX_TIME_S))
                     .header("Add-Padding", "true")
                     .header("User-Agent", "NexoPublico")
                     .GET().build();
-            HttpResponse<String> resposta = http.send(pedido, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            if (resposta.statusCode() != 200) {
-                log.warn("Pwned Passwords respondeu {}; senha aceita sem verificação", resposta.statusCode());
+            HttpResponse<String> reply = http.send(pedido, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (reply.statusCode() != 200) {
+                log.warn("Pwned Passwords respondeu {}; senha aceita sem verificação", reply.statusCode());
                 return false;
             }
             // Linhas "SUFIXO:contagem"; o preenchimento vem com contagem 0.
-            return resposta.body().lines().anyMatch(l -> {
-                int dois = l.indexOf(':');
-                return dois > 0 && l.substring(0, dois).equalsIgnoreCase(sufixo) && !l.substring(dois + 1).strip().equals("0");
+            return reply.body().lines().anyMatch(l -> {
+                int two = l.indexOf(':');
+                return two > 0 && l.substring(0, two).equalsIgnoreCase(suffix) && !l.substring(two + 1).strip().equals("0");
             });
         } catch (Exception e) {
             if (e instanceof InterruptedException) Thread.currentThread().interrupt();

@@ -28,113 +28,113 @@ import java.util.function.Supplier;
 public class SynchronizationService {
 
     /** Caches que leem proposições, tramitações ou o registro das cargas: os afetados pela fila sob demanda. */
-    static final List<String> CACHES_DA_FILA = List.of("gargalos", "situacao-dados");
+    static final List<String> QUEUE_CACHES = List.of("gargalos", "situacao-dados");
 
     private final LoadReferenceDataUsecase cadastros;
     private final LoadYearUsecase ano;
     private final LoadYearExpensesUsecase despesas;
-    private final RecalculateYearSummariesUsecase resumos;
-    private final ProcessOnDemandQueueUsecase fila;
-    private final CleanUpOnDemandQueueUsecase limparFila;
-    private final DatasetExportService exportacoes;
+    private final RecalculateYearSummariesUsecase summaries;
+    private final ProcessOnDemandQueueUsecase queue;
+    private final CleanUpOnDemandQueueUsecase clearQueue;
+    private final DatasetExportService exports;
     private final CacheManager caches;
-    private final ReentrantLock emCarga = new ReentrantLock();
+    private final ReentrantLock loading = new ReentrantLock();
 
     public SynchronizationService(LoadReferenceDataUsecase cadastros, LoadYearUsecase ano,
-                                LoadYearExpensesUsecase despesas, RecalculateYearSummariesUsecase resumos,
-                                ProcessOnDemandQueueUsecase fila, CleanUpOnDemandQueueUsecase limparFila,
-                                DatasetExportService exportacoes, CacheManager caches) {
-        this.exportacoes = exportacoes;
-        this.fila = fila;
-        this.limparFila = limparFila;
+                                LoadYearExpensesUsecase despesas, RecalculateYearSummariesUsecase summaries,
+                                ProcessOnDemandQueueUsecase queue, CleanUpOnDemandQueueUsecase clearQueue,
+                                DatasetExportService exports, CacheManager caches) {
+        this.exports = exports;
+        this.queue = queue;
+        this.clearQueue = clearQueue;
         this.cadastros = cadastros;
         this.ano = ano;
         this.despesas = despesas;
-        this.resumos = resumos;
+        this.summaries = summaries;
         this.caches = caches;
     }
 
     /** Legislaturas, partidos, deputados, histórico, órgãos e frentes. Pré-requisito das cargas anuais. */
-    public List<DataLoadResultDTO> carregarCadastros(int legislatura, boolean forcar) {
-        return carregarCadastros(legislatura, forcar, r -> {});
+    public List<DataLoadResultDTO> loadRegistries(int legislatura, boolean forcar) {
+        return loadRegistries(legislatura, forcar, r -> {});
     }
 
-    /** Como {@link #carregarCadastros(int, boolean)}, avisando {@code progresso} a cada etapa (acompanhamento ao vivo). */
-    public List<DataLoadResultDTO> carregarCadastros(int legislatura, boolean forcar, Consumer<DataLoadResultDTO> progresso) {
-        return exclusivo(() -> cadastros.executar(new LoadReferenceDataUsecase.Input(legislatura, forcar), progresso));
+    /** Como {@link #loadRegistries(int, boolean)}, avisando {@code progress} a cada etapa (acompanhamento ao vivo). */
+    public List<DataLoadResultDTO> loadRegistries(int legislatura, boolean forcar, Consumer<DataLoadResultDTO> progress) {
+        return exclusive(() -> cadastros.execute(new LoadReferenceDataUsecase.Input(legislatura, forcar), progress));
     }
 
     /**
      * Proposições, eventos, votações e despesas do ano, e os resumos se algo mudou. Se alguma carga gravou dados,
      * regenera os arquivos do ano da base para download.
      */
-    public List<DataLoadResultDTO> carregarAno(int ano, boolean forcar) {
-        return carregarAno(ano, forcar, r -> {});
+    public List<DataLoadResultDTO> loadYear(int ano, boolean forcar) {
+        return loadYear(ano, forcar, r -> {});
     }
 
-    /** Como {@link #carregarAno(int, boolean)}, avisando {@code progresso} a cada etapa (acompanhamento ao vivo). */
-    public List<DataLoadResultDTO> carregarAno(int ano, boolean forcar, Consumer<DataLoadResultDTO> progresso) {
-        return exclusivo(() -> {
-            List<DataLoadResultDTO> resultados = this.ano.executar(new LoadYearUsecase.Input(ano, forcar), progresso);
-            if (resultados.stream().anyMatch(SynchronizationService::concluida)) exportacoes.gerar(ano, EnumSet.allOf(ExportDataset.class));
-            return resultados;
+    /** Como {@link #loadYear(int, boolean)}, avisando {@code progress} a cada etapa (acompanhamento ao vivo). */
+    public List<DataLoadResultDTO> loadYear(int ano, boolean forcar, Consumer<DataLoadResultDTO> progress) {
+        return exclusive(() -> {
+            List<DataLoadResultDTO> results = this.ano.execute(new LoadYearUsecase.Input(ano, forcar), progress);
+            if (results.stream().anyMatch(SynchronizationService::completed)) exports.generate(ano, EnumSet.allOf(ExportDataset.class));
+            return results;
         });
     }
 
     /** Só as proposições do ano (proposições, autores, temas, tramitações) e os resumos, se mudou. */
-    public List<DataLoadResultDTO> carregarProposicoes(int ano, boolean forcar, Consumer<DataLoadResultDTO> progresso) {
-        return carregarGrupo(ano, LoadYearUsecase.Group.PROPOSICOES, forcar, progresso);
+    public List<DataLoadResultDTO> loadProposals(int ano, boolean forcar, Consumer<DataLoadResultDTO> progress) {
+        return loadGroup(ano, LoadYearUsecase.Group.PROPOSICOES, forcar, progress);
     }
 
     /** Só os eventos do ano (eventos, órgãos, presença) e os resumos, se mudou. */
-    public List<DataLoadResultDTO> carregarEventos(int ano, boolean forcar, Consumer<DataLoadResultDTO> progresso) {
-        return carregarGrupo(ano, LoadYearUsecase.Group.EVENTOS, forcar, progresso);
+    public List<DataLoadResultDTO> loadEvents(int ano, boolean forcar, Consumer<DataLoadResultDTO> progress) {
+        return loadGroup(ano, LoadYearUsecase.Group.EVENTOS, forcar, progress);
     }
 
     /** Só as votações do ano (votações, votos, orientações, objetos, proposições) e os resumos, se mudou. */
-    public List<DataLoadResultDTO> carregarVotacoes(int ano, boolean forcar, Consumer<DataLoadResultDTO> progresso) {
-        return carregarGrupo(ano, LoadYearUsecase.Group.VOTACOES, forcar, progresso);
+    public List<DataLoadResultDTO> loadVotingEvents(int ano, boolean forcar, Consumer<DataLoadResultDTO> progress) {
+        return loadGroup(ano, LoadYearUsecase.Group.VOTACOES, forcar, progress);
     }
 
-    private List<DataLoadResultDTO> carregarGrupo(int ano, LoadYearUsecase.Group grupo, boolean forcar,
-                                                  Consumer<DataLoadResultDTO> progresso) {
-        return exclusivo(() -> {
-            List<DataLoadResultDTO> resultados = this.ano.executarGrupo(ano, grupo, forcar, progresso);
-            if (resultados.stream().anyMatch(SynchronizationService::concluida)) exportacoes.gerar(ano, EnumSet.allOf(ExportDataset.class));
-            return resultados;
+    private List<DataLoadResultDTO> loadGroup(int ano, LoadYearUsecase.Group grupo, boolean forcar,
+                                                  Consumer<DataLoadResultDTO> progress) {
+        return exclusive(() -> {
+            List<DataLoadResultDTO> results = this.ano.executeGroup(ano, grupo, forcar, progress);
+            if (results.stream().anyMatch(SynchronizationService::completed)) exports.generate(ano, EnumSet.allOf(ExportDataset.class));
+            return results;
         });
     }
 
-    public DataLoadResultDTO carregarDespesas(int ano) {
-        return exclusivo(() -> {
-            DataLoadResultDTO r = despesas.executar(ano);
-            if (concluida(r)) exportacoes.gerar(ano, EnumSet.of(ExportDataset.DESPESAS, ExportDataset.METRICAS_DEPUTADOS));
+    public DataLoadResultDTO loadExpenses(int ano) {
+        return exclusive(() -> {
+            DataLoadResultDTO r = despesas.execute(ano);
+            if (completed(r)) exports.generate(ano, EnumSet.of(ExportDataset.DESPESAS, ExportDataset.METRICAS_DEPUTADOS));
             return r;
         });
     }
 
-    public DataLoadResultDTO recalcularResumos(int ano) {
-        return exclusivo(() -> {
-            DataLoadResultDTO r = resumos.executar(ano);
-            if (concluida(r)) exportacoes.gerar(ano, EnumSet.of(ExportDataset.METRICAS_DEPUTADOS));
+    public DataLoadResultDTO recalculateSummaries(int ano) {
+        return exclusive(() -> {
+            DataLoadResultDTO r = summaries.execute(ano);
+            if (completed(r)) exports.generate(ano, EnumSet.of(ExportDataset.METRICAS_DEPUTADOS));
             return r;
         });
     }
 
     /** Regenera todos os arquivos do ano da base para download, sem carregar nada. */
-    public List<DatasetExport> gerarExportacoes(int ano) {
-        return exclusivo(() -> exportacoes.gerar(ano, EnumSet.allOf(ExportDataset.class)));
+    public List<DatasetExport> generateExports(int ano) {
+        return exclusive(() -> exports.generate(ano, EnumSet.allOf(ExportDataset.class)));
     }
 
     /**
      * Gera de novo os arquivos da base registrados que faltam no disco. Na trava das cargas: com uma carga em
      * andamento, DataLoadInProgressException, e o agendamento tenta no ciclo seguinte.
      */
-    public List<DatasetExport> repararExportacoes() {
-        return exclusivo(exportacoes::reparar);
+    public List<DatasetExport> repairExports() {
+        return exclusive(exports::repair);
     }
 
-    private static boolean concluida(DataLoadResultDTO r) {
+    private static boolean completed(DataLoadResultDTO r) {
         return r.situacao() == DataLoadResultDTO.Situation.CONCLUIDA;
     }
 
@@ -143,37 +143,37 @@ public class SynchronizationService {
      * não disputam com elas. Se algo foi gravado, limpa só os caches que leem o que a carga sob demanda grava
      * (proposição, autores, temas, tramitação e o registro da carga): os demais continuam válidos.
      */
-    public int processarFila(int limite) {
-        int concluidos = fila.executar(limite);
-        if (concluidos > 0) limparCaches(CACHES_DA_FILA);
-        return concluidos;
+    public int processQueue(int limite) {
+        int finished = queue.execute(limite);
+        if (finished > 0) clearCaches(QUEUE_CACHES);
+        return finished;
     }
 
     /** Apaga os pedidos da fila resolvidos há mais de {@code dias}. */
-    public int limparFila(int dias) {
-        return limparFila.executar(dias);
+    public int clearQueue(int dias) {
+        return clearQueue.execute(dias);
     }
 
-    public boolean emAndamento() {
-        return emCarga.isLocked();
+    public boolean inProgress() {
+        return loading.isLocked();
     }
 
-    private <T> T exclusivo(Supplier<T> carga) {
-        if (!emCarga.tryLock()) throw new DataLoadInProgressException();
+    private <T> T exclusive(Supplier<T> carga) {
+        if (!loading.tryLock()) throw new DataLoadInProgressException();
         try {
             return carga.get();
         } finally {
-            limparCaches();
-            emCarga.unlock();
+            clearCaches();
+            loading.unlock();
         }
     }
 
-    private void limparCaches() {
-        limparCaches(caches.getCacheNames());
+    private void clearCaches() {
+        clearCaches(caches.getCacheNames());
     }
 
-    private void limparCaches(Collection<String> nomes) {
-        nomes.forEach(nome -> {
+    private void clearCaches(Collection<String> names) {
+        names.forEach(nome -> {
             var cache = caches.getCache(nome);
             if (cache != null) cache.clear();
         });

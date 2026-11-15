@@ -18,12 +18,12 @@ public class LegislativeBodiesClient {
     }
 
     /** GET /orgaos */
-    public OrgaosRaw.Listar.ServerResponseRaw listar(OrgaosRaw.Listar.ClientRequestRaw request) {
+    public OrgaosRaw.Listar.ServerResponseRaw list(OrgaosRaw.Listar.ClientRequestRaw request) {
         return http.get(request, OrgaosRaw.Listar.ServerResponseRaw.class);
     }
 
     /** GET /orgaos/{id} */
-    public OrgaosRaw.BuscarPorId.ServerResponseRaw buscarPorId(OrgaosRaw.BuscarPorId.ClientRequestRaw request) {
+    public OrgaosRaw.BuscarPorId.ServerResponseRaw findById(OrgaosRaw.BuscarPorId.ClientRequestRaw request) {
         return http.get(request, OrgaosRaw.BuscarPorId.ServerResponseRaw.class);
     }
 
@@ -53,12 +53,12 @@ public class LegislativeBodiesClient {
     }
 
     /** GET /referencias/situacoesOrgao */
-    public OrgaosRaw.SituacoesOrgao.ServerResponseRaw situacoesOrgao(OrgaosRaw.SituacoesOrgao.ClientRequestRaw request) {
+    public OrgaosRaw.SituacoesOrgao.ServerResponseRaw bodySituations(OrgaosRaw.SituacoesOrgao.ClientRequestRaw request) {
         return http.get(request, OrgaosRaw.SituacoesOrgao.ServerResponseRaw.class);
     }
 
     /** GET /referencias/situacoesOrgao */
-    public OrgaosRaw.SituacoesOrgao.ServerResponseRaw situacoesOrgao() {
-        return situacoesOrgao(new OrgaosRaw.SituacoesOrgao.ClientRequestRaw());
+    public OrgaosRaw.SituacoesOrgao.ServerResponseRaw bodySituations() {
+        return bodySituations(new OrgaosRaw.SituacoesOrgao.ClientRequestRaw());
     }
 }

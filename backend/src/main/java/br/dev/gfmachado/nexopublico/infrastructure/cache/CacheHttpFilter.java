@@ -30,54 +30,54 @@ import java.util.regex.Pattern;
 @Order(Ordered.HIGHEST_PRECEDENCE + 2) // logo depois do limite de requisições: o 304 também gasta ficha
 public class CacheHttpFilter extends OncePerRequestFilter {
 
-    static final String NAO_GUARDAR = "no-store";
+    static final String DO_NOT_STORE = "no-store";
     /** Referências dos filtros: mudam no máximo uma vez por carga. */
-    static final String REFERENCIAS = "public, max-age=600, stale-while-revalidate=3600";
+    static final String REFERENCES = "public, max-age=600, stale-while-revalidate=3600";
     /** Situação das cargas: muda enquanto uma carga roda. */
-    static final String SITUACAO = "public, max-age=60";
-    static final String CONSULTAS = "public, max-age=120, stale-while-revalidate=600";
-    static final Pattern ARQUIVO_DA_BASE = Pattern.compile("/api/dados/[^/]+/[^/]+\\.csv\\.gz");
+    static final String SITUATION = "public, max-age=60";
+    static final String QUERIES = "public, max-age=120, stale-while-revalidate=600";
+    static final Pattern DATABASE_FILE = Pattern.compile("/api/dados/[^/]+/[^/]+\\.csv\\.gz");
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         // Padrão antes da cadeia: um erro enviado com sendError compromete a resposta e não passa mais por aqui.
-        response.setHeader(HttpHeaders.CACHE_CONTROL, NAO_GUARDAR);
+        response.setHeader(HttpHeaders.CACHE_CONTROL, DO_NOT_STORE);
         // Arquivos da base: o controller define ETag (o SHA-256) e Cache-Control; guardar o corpo para calcular um
         // ETag carregaria dezenas de MB em memória por download.
-        if (!HttpMethod.GET.matches(request.getMethod()) || !RequestPath.daApi(request)
-                || ARQUIVO_DA_BASE.matcher(RequestPath.de(request)).matches()) {
+        if (!HttpMethod.GET.matches(request.getMethod()) || !RequestPath.fromApi(request)
+                || DATABASE_FILE.matcher(RequestPath.from(request)).matches()) {
             chain.doFilter(request, response);
             return;
         }
 
-        ContentCachingResponseWrapper resposta = new ContentCachingResponseWrapper(response);
-        chain.doFilter(request, resposta);
+        ContentCachingResponseWrapper reply = new ContentCachingResponseWrapper(response);
+        chain.doFilter(request, reply);
 
-        if (resposta.getStatus() != HttpServletResponse.SC_OK) {
-            resposta.copyBodyToResponse();
+        if (reply.getStatus() != HttpServletResponse.SC_OK) {
+            reply.copyBodyToResponse();
             return;
         }
 
         // Fraco: a compressão do servidor muda os bytes, mas não o conteúdo.
-        String etag = "W/\"" + DigestUtils.md5DigestAsHex(resposta.getContentAsByteArray()) + "\"";
-        resposta.setHeader(HttpHeaders.CACHE_CONTROL, politica(RequestPath.de(request)));
-        resposta.setHeader(HttpHeaders.ETAG, etag);
-        if (corresponde(request.getHeader(HttpHeaders.IF_NONE_MATCH), etag)) {
-            resposta.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
+        String etag = "W/\"" + DigestUtils.md5DigestAsHex(reply.getContentAsByteArray()) + "\"";
+        reply.setHeader(HttpHeaders.CACHE_CONTROL, policy(RequestPath.from(request)));
+        reply.setHeader(HttpHeaders.ETAG, etag);
+        if (corresponds(request.getHeader(HttpHeaders.IF_NONE_MATCH), etag)) {
+            reply.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
             return; // o corpo guardado é descartado
         }
-        resposta.copyBodyToResponse();
+        reply.copyBodyToResponse();
     }
 
-    static String politica(String caminho) {
-        if (caminho.startsWith("/api/referencias")) return REFERENCIAS;
-        if (caminho.startsWith("/api/sobre/")) return SITUACAO;
-        return CONSULTAS;
+    static String policy(String caminho) {
+        if (caminho.startsWith("/api/referencias")) return REFERENCES;
+        if (caminho.startsWith("/api/sobre/")) return SITUATION;
+        return QUERIES;
     }
 
     /** If-None-Match compara ETags de forma fraca (RFC 9110, 13.1.2): ignora o prefixo W/. */
-    private static boolean corresponde(String ifNoneMatch, String etag) {
+    private static boolean corresponds(String ifNoneMatch, String etag) {
         if (ifNoneMatch == null) return false;
         String valor = etag.substring(2);
         return Arrays.stream(ifNoneMatch.split(","))

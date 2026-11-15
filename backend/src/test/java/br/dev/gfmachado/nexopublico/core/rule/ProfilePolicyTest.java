@@ -13,12 +13,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ProfilePolicyTest {
 
-    private static final LocalDate HOJE = LocalDate.of(2026, 10, 21);
-    private static final LocalDate ADULTO = LocalDate.of(1990, 5, 17);
+    private static final LocalDate TODAY = LocalDate.of(2026, 10, 21);
+    private static final LocalDate ADULT = LocalDate.of(1990, 5, 17);
 
     @Test
-    void normalizaNomeEUf() {
-        var p = ProfilePolicy.validar("  João   D’Ávila-Neto  ", ADULTO, " ba", "ESTUDANTE", HOJE);
+    void normalizesNameAndState() {
+        var p = ProfilePolicy.validate("  João   D’Ávila-Neto  ", ADULT, " ba", "ESTUDANTE", TODAY);
         assertThat(p.nome()).isEqualTo("João D’Ávila-Neto");
         assertThat(p.uf()).isEqualTo("BA");
         assertThat(p.perfil()).isEqualTo(UsageProfile.ESTUDANTE);
@@ -26,27 +26,27 @@ class ProfilePolicyTest {
 
     @ParameterizedTest(name = "nome \"{0}\" recusado")
     @CsvSource(nullValues = "NULO", value = {"NULO", "''", "Maria", "Ma Li 3", "<script> x", "@ Silva"})
-    void recusaNomeIncompletoOuComSimbolos(String nome) {
-        assertThatThrownBy(() -> ProfilePolicy.validar(nome, ADULTO, "SP", "OUTRO", HOJE))
-                .isInstanceOfSatisfying(InvalidDataException.class, e -> assertThat(e.campo()).isEqualTo("nome"));
+    void rejectsIncompleteOrSymbolName(String nome) {
+        assertThatThrownBy(() -> ProfilePolicy.validate(nome, ADULT, "SP", "OUTRO", TODAY))
+                .isInstanceOfSatisfying(InvalidDataException.class, e -> assertThat(e.field()).isEqualTo("nome"));
     }
 
     @Test
-    void idadeMinimaContadaNoDiaDoAniversario() {
-        assertThat(ProfilePolicy.validar("Ana Lima", HOJE.minusYears(ProfilePolicy.IDADE_MINIMA), "SP", "OUTRO", HOJE)).isNotNull();
-        assertThatThrownBy(() -> ProfilePolicy.validar("Ana Lima", HOJE.minusYears(ProfilePolicy.IDADE_MINIMA).plusDays(1), "SP", "OUTRO", HOJE))
-                .isInstanceOfSatisfying(InvalidDataException.class, e -> assertThat(e.campo()).isEqualTo("nascimento"));
-        assertThatThrownBy(() -> ProfilePolicy.validar("Ana Lima", HOJE.plusDays(1), "SP", "OUTRO", HOJE))
+    void minimumAgeCountedOnBirthday() {
+        assertThat(ProfilePolicy.validate("Ana Lima", TODAY.minusYears(ProfilePolicy.MIN_AGE), "SP", "OUTRO", TODAY)).isNotNull();
+        assertThatThrownBy(() -> ProfilePolicy.validate("Ana Lima", TODAY.minusYears(ProfilePolicy.MIN_AGE).plusDays(1), "SP", "OUTRO", TODAY))
+                .isInstanceOfSatisfying(InvalidDataException.class, e -> assertThat(e.field()).isEqualTo("nascimento"));
+        assertThatThrownBy(() -> ProfilePolicy.validate("Ana Lima", TODAY.plusDays(1), "SP", "OUTRO", TODAY))
                 .isInstanceOf(InvalidDataException.class);
-        assertThatThrownBy(() -> ProfilePolicy.validar("Ana Lima", LocalDate.of(1890, 1, 1), "SP", "OUTRO", HOJE))
+        assertThatThrownBy(() -> ProfilePolicy.validate("Ana Lima", LocalDate.of(1890, 1, 1), "SP", "OUTRO", TODAY))
                 .isInstanceOf(InvalidDataException.class);
     }
 
     @Test
-    void recusaUfEPerfilFora() {
-        assertThatThrownBy(() -> ProfilePolicy.validar("Ana Lima", ADULTO, "XX", "OUTRO", HOJE))
-                .isInstanceOfSatisfying(InvalidDataException.class, e -> assertThat(e.campo()).isEqualTo("uf"));
-        assertThatThrownBy(() -> ProfilePolicy.validar("Ana Lima", ADULTO, "SP", "estudante", HOJE))
-                .isInstanceOfSatisfying(InvalidDataException.class, e -> assertThat(e.campo()).isEqualTo("perfil"));
+    void rejectsOutOfRangeStateAndProfile() {
+        assertThatThrownBy(() -> ProfilePolicy.validate("Ana Lima", ADULT, "XX", "OUTRO", TODAY))
+                .isInstanceOfSatisfying(InvalidDataException.class, e -> assertThat(e.field()).isEqualTo("uf"));
+        assertThatThrownBy(() -> ProfilePolicy.validate("Ana Lima", ADULT, "SP", "estudante", TODAY))
+                .isInstanceOfSatisfying(InvalidDataException.class, e -> assertThat(e.field()).isEqualTo("perfil"));
     }
 }

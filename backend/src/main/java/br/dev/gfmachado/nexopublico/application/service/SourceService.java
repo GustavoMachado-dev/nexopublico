@@ -13,21 +13,21 @@ import java.util.List;
 @Service
 public class SourceService {
 
-    private final CheckSourceUsecase verificar;
+    private final CheckSourceUsecase verify;
     private final FindSourceStatusUsecase situacao;
 
-    public SourceService(CheckSourceUsecase verificar, FindSourceStatusUsecase situacao) {
-        this.verificar = verificar;
+    public SourceService(CheckSourceUsecase verify, FindSourceStatusUsecase situacao) {
+        this.verify = verify;
         this.situacao = situacao;
     }
 
     /** Chamadas de rede fora de transação; cada registro é um comando próprio. */
-    public List<SourceCheck> verificar() {
-        return verificar.executar(null);
+    public List<SourceCheck> verify() {
+        return verify.execute(null);
     }
 
     @Transactional(readOnly = true, timeout = 10)
     public ReferenceQueries.SourceStatus situacao() {
-        return situacao.executar(null);
+        return situacao.execute(null);
     }
 }

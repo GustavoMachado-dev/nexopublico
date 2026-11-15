@@ -28,70 +28,70 @@ import java.util.regex.Pattern;
  */
 public final class CaucusResolution {
 
-    private static final Pattern PEDACO = Pattern.compile("[A-Z][a-z]*");
-    private static final int PEDACO_MINIMO = 2;
-    private static final int SIGLA_CURTA = 4;
-    private static final int TRUNCAMENTO_MINIMO = 6;
+    private static final Pattern CHUNK = Pattern.compile("[A-Z][a-z]*");
+    private static final int MIN_CHUNK = 2;
+    private static final int SHORT_ACRONYM = 4;
+    private static final int MIN_TRUNCATION = 6;
     private static final java.util.Set<String> LIDERANCAS = java.util.Set.of("GOVERNO", "MAIORIA", "MINORIA", "OPOSICAO");
 
     private CaucusResolution() {}
 
-    public static Optional<String> bancadaDoPartido(String siglaPartido, Collection<String> bancadas) {
+    public static Optional<String> partyCaucus(String siglaPartido, Collection<String> caucuses) {
         if (siglaPartido == null || siglaPartido.isBlank()) return Optional.empty();
-        String partido = normalizar(siglaPartido);
+        String partido = normalize(siglaPartido);
 
-        for (String b : bancadas) {
-            if (ehOProprioPartido(normalizar(b), partido)) return Optional.of(b);
+        for (String b : caucuses) {
+            if (isOwnParty(normalize(b), partido)) return Optional.of(b);
         }
-        for (String b : bancadas) {
+        for (String b : caucuses) {
             if (b.startsWith("Fdr ")) {
                 for (String membro : b.substring(4).split("-")) {
-                    if (normalizar(membro).equals(partido)) return Optional.of(b);
+                    if (normalize(membro).equals(partido)) return Optional.of(b);
                 }
             }
         }
 
-        String melhor = null;
-        int melhorTamanho = 0;
-        boolean empate = false;
-        for (String b : bancadas) {
+        String best = null;
+        int bestSize = 0;
+        boolean tie = false;
+        for (String b : caucuses) {
             if (!b.startsWith("Bl ")) continue;
-            for (String pedaco : pedacos(b.substring(3))) {
-                String p = normalizar(pedaco);
-                if (p.length() < PEDACO_MINIMO || p.equals("FDR") || !correspondeAoPedaco(partido, p)) continue;
-                if (p.length() > melhorTamanho) {
-                    melhor = b;
-                    melhorTamanho = p.length();
-                    empate = false;
-                } else if (p.length() == melhorTamanho && !b.equals(melhor)) {
-                    empate = true;
+            for (String chunk : chunks(b.substring(3))) {
+                String p = normalize(chunk);
+                if (p.length() < MIN_CHUNK || p.equals("FDR") || !matchesChunk(partido, p)) continue;
+                if (p.length() > bestSize) {
+                    best = b;
+                    bestSize = p.length();
+                    tie = false;
+                } else if (p.length() == bestSize && !b.equals(best)) {
+                    tie = true;
                 }
             }
         }
-        return melhor == null || empate ? Optional.empty() : Optional.of(melhor);
+        return best == null || tie ? Optional.empty() : Optional.of(best);
     }
 
     /** Sigla igual, nome truncado em 10 letras ("SOLIDARIED") ou nome por extenso da sigla ("PODEMOS"). */
-    static boolean ehOProprioPartido(String bancada, String partido) {
+    static boolean isOwnParty(String bancada, String partido) {
         if (bancada.equals(partido)) return true;
-        if (bancada.length() >= TRUNCAMENTO_MINIMO && partido.startsWith(bancada)) return true;
-        return partido.length() >= SIGLA_CURTA && bancada.startsWith(partido) && !LIDERANCAS.contains(bancada);
+        if (bancada.length() >= MIN_TRUNCATION && partido.startsWith(bancada)) return true;
+        return partido.length() >= SHORT_ACRONYM && bancada.startsWith(partido) && !LIDERANCAS.contains(bancada);
     }
 
     /** Sigla curta: só o pedaço exato. Sigla longa: o pedaço pode ser o início dela (nomes abreviados). */
-    static boolean correspondeAoPedaco(String partido, String pedaco) {
-        return partido.length() <= SIGLA_CURTA ? partido.equals(pedaco) : partido.startsWith(pedaco);
+    static boolean matchesChunk(String partido, String chunk) {
+        return partido.length() <= SHORT_ACRONYM ? partido.equals(chunk) : partido.startsWith(chunk);
     }
 
-    static List<String> pedacos(String abreviacao) {
-        List<String> partes = new ArrayList<>();
-        Matcher m = PEDACO.matcher(abreviacao.replace("...", ""));
-        while (m.find()) partes.add(m.group());
-        return partes;
+    static List<String> chunks(String abbreviation) {
+        List<String> parts = new ArrayList<>();
+        Matcher m = CHUNK.matcher(abbreviation.replace("...", ""));
+        while (m.find()) parts.add(m.group());
+        return parts;
     }
 
     /** Sem acento, maiúsculas, só letras e dígitos: "União" → "UNIAO", "PCdoB" → "PCDOB". */
-    static String normalizar(String s) {
+    static String normalize(String s) {
         return Normalizer.normalize(s, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "")
                 .toUpperCase(Locale.ROOT)

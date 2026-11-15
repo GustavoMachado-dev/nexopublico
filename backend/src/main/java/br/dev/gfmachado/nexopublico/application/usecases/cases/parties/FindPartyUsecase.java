@@ -12,14 +12,14 @@ public class FindPartyUsecase implements Usecase<FindPartyUsecase.Input, PartyQu
 
     public record Input(int id, int legislatura) {}
 
-    private final PartyQueryPort porta;
+    private final PartyQueryPort port;
 
-    public FindPartyUsecase(PartyQueryPort porta) {
-        this.porta = porta;
+    public FindPartyUsecase(PartyQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public PartyQueries.Detail executar(Input pedido) {
-        return porta.detalhe(pedido.id(), pedido.legislatura()).orElseThrow(() -> new ResourceNotFoundException("partido", pedido.id()));
+    public PartyQueries.Detail execute(Input pedido) {
+        return port.detalhe(pedido.id(), pedido.legislatura()).orElseThrow(() -> new ResourceNotFoundException("partido", pedido.id()));
     }
 }

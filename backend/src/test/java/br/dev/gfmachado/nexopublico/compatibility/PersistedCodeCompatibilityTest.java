@@ -38,16 +38,16 @@ class PersistedCodeCompatibilityTest extends IntegrationTest {
     void readsLegacyProfileAndWritesTheExistingPortugueseCode() {
         long userId = insertLegacyUser();
 
-        var legacyUser = users.porId(userId).orElseThrow().usuario();
+        var legacyUser = users.byId(userId).orElseThrow().usuario();
         assertThat(legacyUser.perfil().perfil()).isEqualTo(UsageProfile.PESQUISADOR);
         assertThat(legacyUser.perfil().uf()).isEqualTo("SP");
 
-        users.atualizarPerfil(userId, new UserProfile("Compatibility fixture", LocalDate.of(1990, 1, 1),
+        users.updateProfile(userId, new UserProfile("Compatibility fixture", LocalDate.of(1990, 1, 1),
                 "SP", UsageProfile.JORNALISTA));
 
         assertThat(jdbc.sql("SELECT perfil FROM conta.usuario WHERE id = :id").param("id", userId)
                 .query(String.class).single()).isEqualTo("JORNALISTA");
-        assertThat(users.porId(userId).orElseThrow().usuario().perfil().perfil()).isEqualTo(UsageProfile.JORNALISTA);
+        assertThat(users.byId(userId).orElseThrow().usuario().perfil().perfil()).isEqualTo(UsageProfile.JORNALISTA);
     }
 
     @Test
@@ -62,23 +62,23 @@ class PersistedCodeCompatibilityTest extends IntegrationTest {
                         """)
                 .param("user", userId).update();
 
-        assertThat(subscriptions.listar(userId)).extracting(Follow::tipo)
+        assertThat(subscriptions.list(userId)).extracting(Follow::tipo)
                 .containsExactlyInAnyOrder(FollowTargetType.DEPUTADO, FollowTargetType.PROPOSICAO,
                         FollowTargetType.TEMA, FollowTargetType.PLENARIO);
         assertThat(subscriptions.frequencia(userId)).isEqualTo(AlertFrequency.DIARIA);
 
-        subscriptions.definirFrequencia(userId, AlertFrequency.SEMANAL);
+        subscriptions.setFrequency(userId, AlertFrequency.SEMANAL);
         assertThat(jdbc.sql("SELECT frequencia_alertas FROM conta.usuario WHERE id = :id").param("id", userId)
                 .query(String.class).single()).isEqualTo("SEMANAL");
         assertThat(subscriptions.frequencia(userId)).isEqualTo(AlertFrequency.SEMANAL);
 
-        subscriptions.deixarDeSeguir(userId, FollowTargetType.TEMA, "900001");
-        subscriptions.seguir(userId, FollowTargetType.TEMA, "900001");
+        subscriptions.unfollow(userId, FollowTargetType.TEMA, "900001");
+        subscriptions.follow(userId, FollowTargetType.TEMA, "900001");
         assertThat(jdbc.sql("SELECT tipo FROM conta.seguimento WHERE usuario_id = :id AND alvo = '900001' AND tipo = 'TEMA'")
                 .param("id", userId).query(String.class).single()).isEqualTo("TEMA");
-        assertThat(subscriptions.buscar(userId, FollowTargetType.TEMA, "900001").orElseThrow().tipo())
+        assertThat(subscriptions.find(userId, FollowTargetType.TEMA, "900001").orElseThrow().tipo())
                 .isEqualTo(FollowTargetType.TEMA);
-        assertThat(subscriptions.contar(userId)).isEqualTo(4);
+        assertThat(subscriptions.count(userId)).isEqualTo(4);
     }
 
     @Test
@@ -94,23 +94,23 @@ class PersistedCodeCompatibilityTest extends IntegrationTest {
 
         for (VerificationPurpose purpose : new VerificationPurpose[] {
                 VerificationPurpose.RECUPERACAO, VerificationPurpose.TROCA_EMAIL, VerificationPurpose.EXCLUSAO}) {
-            var legacyCode = verificationCodes.vigente(userId, purpose, REFERENCE_TIME).orElseThrow();
-            assertThat(legacyCode.finalidade()).isEqualTo(purpose);
-            assertThat(legacyCode.codigoHash()).isEqualTo(new byte[] {1, 2, 3, 4});
+            var legacyCode = verificationCodes.inEffect(userId, purpose, REFERENCE_TIME).orElseThrow();
+            assertThat(legacyCode.purpose()).isEqualTo(purpose);
+            assertThat(legacyCode.codeHash()).isEqualTo(new byte[] {1, 2, 3, 4});
         }
 
         byte[] replacementHash = {5, 6, 7, 8};
-        verificationCodes.criar(userId, VerificationPurpose.TROCA_EMAIL, replacementHash,
+        verificationCodes.create(userId, VerificationPurpose.TROCA_EMAIL, replacementHash,
                 "replacement@compatibility.invalid", REFERENCE_TIME.plusDays(1));
 
         assertThat(jdbc.sql("SELECT finalidade FROM conta.codigo WHERE usuario_id = :id AND dado = :email")
                 .param("id", userId).param("email", "replacement@compatibility.invalid")
                 .query(String.class).single()).isEqualTo("TROCA_EMAIL");
-        assertThat(verificationCodes.vigente(userId, VerificationPurpose.TROCA_EMAIL, REFERENCE_TIME)
-                .orElseThrow().codigoHash()).isEqualTo(replacementHash);
-        assertThat(verificationCodes.vigente(userId, VerificationPurpose.RECUPERACAO, REFERENCE_TIME))
+        assertThat(verificationCodes.inEffect(userId, VerificationPurpose.TROCA_EMAIL, REFERENCE_TIME)
+                .orElseThrow().codeHash()).isEqualTo(replacementHash);
+        assertThat(verificationCodes.inEffect(userId, VerificationPurpose.RECUPERACAO, REFERENCE_TIME))
                 .isPresent();
-        assertThat(verificationCodes.vigente(userId, VerificationPurpose.EXCLUSAO, REFERENCE_TIME))
+        assertThat(verificationCodes.inEffect(userId, VerificationPurpose.EXCLUSAO, REFERENCE_TIME))
                 .isPresent();
         assertThat(jdbc.sql("SELECT count(*) FROM conta.codigo WHERE usuario_id = :id").param("id", userId)
                 .query(Integer.class).single()).isEqualTo(3);

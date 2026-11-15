@@ -6,11 +6,11 @@ package br.dev.gfmachado.nexopublico.core.rule;
  */
 public final class PrivacyPolicy {
 
-    public static final String VERSAO = "2026-10-22";
+    public static final String VERSION = "2026-10-22";
 
     private PrivacyPolicy() {}
 
-    public static boolean aceiteVigente(String versaoAceita) {
-        return VERSAO.equals(versaoAceita);
+    public static boolean currentAcceptance(String acceptedVersion) {
+        return VERSION.equals(acceptedVersion);
     }
 }

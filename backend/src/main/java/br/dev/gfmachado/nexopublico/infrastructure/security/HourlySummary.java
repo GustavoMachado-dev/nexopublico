@@ -16,8 +16,8 @@ import java.util.function.Consumer;
  */
 final class HourlySummary {
 
-    static final int MAXIMO_CHAVES = 100_000;
-    private static final long HORA_MILLIS = 3_600_000L;
+    static final int MAX_KEYS = 100_000;
+    private static final long HOUR_MILLIS = 3_600_000L;
 
     /**
      * @param inicio              Início da hora (UTC).
@@ -29,44 +29,44 @@ final class HourlySummary {
     record Summary(Instant inicio, long requisicoesSite, long requisicoesDiretas, int enderecos, boolean enderecosCortados,
                   long recusadasSite, long recusadasDiretas, int enderecosRecusados) {}
 
-    private final Consumer<Summary> saida;
-    private long hora = -1;
+    private final Consumer<Summary> output;
+    private long hour = -1;
     private long requisicoesSite;
     private long requisicoesDiretas;
     private long recusadasSite;
     private long recusadasDiretas;
     private final Set<String> enderecos = new HashSet<>();
-    private final Set<String> recusados = new HashSet<>();
-    private boolean cortado;
+    private final Set<String> rejectedItems = new HashSet<>();
+    private boolean truncated;
 
-    HourlySummary(Consumer<Summary> saida) {
-        this.saida = saida;
+    HourlySummary(Consumer<Summary> output) {
+        this.output = output;
     }
 
-    synchronized void registrar(long agoraMillis, String chave, boolean site, boolean recusada) {
-        long estaHora = agoraMillis / HORA_MILLIS;
-        if (estaHora != hora) {
-            if (hora >= 0) saida.accept(resumo());
-            zerar(estaHora);
+    synchronized void register(long nowMillis, String chave, boolean site, boolean rejected) {
+        long thisHour = nowMillis / HOUR_MILLIS;
+        if (thisHour != hour) {
+            if (hour >= 0) output.accept(resumo());
+            reset(thisHour);
         }
         if (site) requisicoesSite++; else requisicoesDiretas++;
-        if (enderecos.size() < MAXIMO_CHAVES) enderecos.add(chave); else cortado |= !enderecos.contains(chave);
-        if (recusada) {
+        if (enderecos.size() < MAX_KEYS) enderecos.add(chave); else truncated |= !enderecos.contains(chave);
+        if (rejected) {
             if (site) recusadasSite++; else recusadasDiretas++;
-            if (recusados.size() < MAXIMO_CHAVES) recusados.add(chave);
+            if (rejectedItems.size() < MAX_KEYS) rejectedItems.add(chave);
         }
     }
 
     private Summary resumo() {
-        return new Summary(Instant.ofEpochMilli(hora * HORA_MILLIS), requisicoesSite, requisicoesDiretas, enderecos.size(),
-                cortado, recusadasSite, recusadasDiretas, recusados.size());
+        return new Summary(Instant.ofEpochMilli(hour * HOUR_MILLIS), requisicoesSite, requisicoesDiretas, enderecos.size(),
+                truncated, recusadasSite, recusadasDiretas, rejectedItems.size());
     }
 
-    private void zerar(long novaHora) {
-        hora = novaHora;
+    private void reset(long newHour) {
+        hour = newHour;
         requisicoesSite = requisicoesDiretas = recusadasSite = recusadasDiretas = 0;
         enderecos.clear();
-        recusados.clear();
-        cortado = false;
+        rejectedItems.clear();
+        truncated = false;
     }
 }

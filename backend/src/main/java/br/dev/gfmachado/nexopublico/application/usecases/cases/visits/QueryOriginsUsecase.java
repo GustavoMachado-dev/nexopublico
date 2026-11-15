@@ -16,21 +16,21 @@ import java.time.LocalDate;
 @Component
 public class QueryOriginsUsecase implements Usecase<LocalDate, OriginsAndAccesses> {
 
-    static final int DIAS = 30;
-    static final int MINIMO_POR_ORIGEM = 5;
+    static final int DAYS = 30;
+    static final int MIN_PER_ORIGIN = 5;
 
     private final VisitPort visitas;
-    private final FileAccessPort acessos;
+    private final FileAccessPort accesses;
 
-    public QueryOriginsUsecase(VisitPort visitas, FileAccessPort acessos) {
+    public QueryOriginsUsecase(VisitPort visitas, FileAccessPort accesses) {
         this.visitas = visitas;
-        this.acessos = acessos;
+        this.accesses = accesses;
     }
 
     @Override
-    public OriginsAndAccesses executar(LocalDate hoje) {
-        LocalDate inicio = hoje.minusDays(DIAS - 1);
-        return new OriginsAndAccesses(inicio, hoje, MINIMO_POR_ORIGEM, visitas.origens(inicio, hoje, MINIMO_POR_ORIGEM),
-                acessos.acessos(inicio, hoje));
+    public OriginsAndAccesses execute(LocalDate hoje) {
+        LocalDate inicio = hoje.minusDays(DAYS - 1);
+        return new OriginsAndAccesses(inicio, hoje, MIN_PER_ORIGIN, visitas.origens(inicio, hoje, MIN_PER_ORIGIN),
+                accesses.accesses(inicio, hoje));
     }
 }

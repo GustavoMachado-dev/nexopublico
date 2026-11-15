@@ -18,12 +18,12 @@ public class LegislativeProposalsClient {
     }
 
     /** GET /proposicoes */
-    public ProposicoesRaw.Listar.ServerResponseRaw listar(ProposicoesRaw.Listar.ClientRequestRaw request) {
+    public ProposicoesRaw.Listar.ServerResponseRaw list(ProposicoesRaw.Listar.ClientRequestRaw request) {
         return http.get(request, ProposicoesRaw.Listar.ServerResponseRaw.class);
     }
 
     /** GET /proposicoes/{id} */
-    public ProposicoesRaw.BuscarPorId.ServerResponseRaw buscarPorId(ProposicoesRaw.BuscarPorId.ClientRequestRaw request) {
+    public ProposicoesRaw.BuscarPorId.ServerResponseRaw findById(ProposicoesRaw.BuscarPorId.ClientRequestRaw request) {
         return http.get(request, ProposicoesRaw.BuscarPorId.ServerResponseRaw.class);
     }
 
@@ -33,7 +33,7 @@ public class LegislativeProposalsClient {
     }
 
     /** GET /proposicoes/{id}/relacionadas */
-    public ProposicoesRaw.Relacionadas.ServerResponseRaw relacionadas(ProposicoesRaw.Relacionadas.ClientRequestRaw request) {
+    public ProposicoesRaw.Relacionadas.ServerResponseRaw related(ProposicoesRaw.Relacionadas.ClientRequestRaw request) {
         return http.get(request, ProposicoesRaw.Relacionadas.ServerResponseRaw.class);
     }
 
@@ -93,13 +93,13 @@ public class LegislativeProposalsClient {
     }
 
     /** GET /referencias/tiposAutor */
-    public ProposicoesRaw.TiposAutor.ServerResponseRaw tiposAutor(ProposicoesRaw.TiposAutor.ClientRequestRaw request) {
+    public ProposicoesRaw.TiposAutor.ServerResponseRaw authorKinds(ProposicoesRaw.TiposAutor.ClientRequestRaw request) {
         return http.get(request, ProposicoesRaw.TiposAutor.ServerResponseRaw.class);
     }
 
     /** GET /referencias/tiposAutor */
-    public ProposicoesRaw.TiposAutor.ServerResponseRaw tiposAutor() {
-        return tiposAutor(new ProposicoesRaw.TiposAutor.ClientRequestRaw());
+    public ProposicoesRaw.TiposAutor.ServerResponseRaw authorKinds() {
+        return authorKinds(new ProposicoesRaw.TiposAutor.ClientRequestRaw());
     }
 
     /** GET /referencias/proposicoes/codTipoTramitacao */

@@ -14,10 +14,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ServiceBusyIntegrationTest extends IntegrationTest {
 
     @Test
-    void analiseSemVagaDa503ComRetryAfter() throws Exception {
-        for (String rota : new String[]{"/api/analises/gargalos", "/api/analises/frentes", "/api/analises/proximidade",
+    void analysisWithoutSlotReturns503WithRetryAfter() throws Exception {
+        for (String route : new String[]{"/api/analises/gargalos", "/api/analises/frentes", "/api/analises/proximidade",
                 "/api/analises/outliers", "/api/analises/outliers/lancamentos"}) {
-            mvc.perform(get(rota).param(rota.contains("outliers") || rota.contains("gargalos") ? "ano" : "_", String.valueOf(ANO)))
+            mvc.perform(get(route).param(route.contains("outliers") || route.contains("gargalos") ? "ano" : "_", String.valueOf(YEAR)))
                     .andExpect(status().isServiceUnavailable())
                     .andExpect(header().string("Retry-After", "5"))
                     .andExpect(header().string("Cache-Control", "no-store"))
@@ -26,7 +26,7 @@ class ServiceBusyIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void consultasComunsNaoDependemDasVagas() throws Exception {
+    void regularQueriesDoNotDependOnSlots() throws Exception {
         mvc.perform(get("/api/sobre/dados")).andExpect(status().isOk());
         mvc.perform(get("/api/deputados")).andExpect(status().isOk());
     }

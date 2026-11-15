@@ -8,14 +8,14 @@ import java.util.Optional;
 
 public interface SpendingQueryPort {
 
-    /** Overview a partir de leitura.gasto_mensal. @param limiteRanking Tamanho do ranking de deputados. */
-    SpendingQueries.Overview panorama(SpendingQueries.Filter filtro, int limiteRanking);
+    /** Overview a partir de leitura.gasto_mensal. @param rankingLimit Tamanho do ranking de deputados. */
+    SpendingQueries.Overview overview(SpendingQueries.Filter filter, int rankingLimit);
 
-    Page<SpendingQueries.Supplier> fornecedores(SpendingQueries.SupplierFilter filtro);
+    Page<SpendingQueries.Supplier> fornecedores(SpendingQueries.SupplierFilter filter);
 
     Optional<SpendingQueries.SupplierDetail> fornecedor(int id, int ano);
 
-    Page<SpendingQueries.UnusualEntry> lancamentosIncomuns(SpendingQueries.UnusualEntriesFilter filtro);
+    Page<SpendingQueries.UnusualEntry> unusualEntries(SpendingQueries.UnusualEntriesFilter filter);
 
     /** Categorias de despesa (id → nome). */
     Map<Integer, String> categorias();

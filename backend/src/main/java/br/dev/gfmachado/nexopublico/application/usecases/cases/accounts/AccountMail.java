@@ -23,65 +23,65 @@ public class AccountMail {
 
     private static final Logger log = LoggerFactory.getLogger(AccountMail.class);
 
-    private final EmailSendingPort envio;
+    private final EmailSendingPort sending;
     private final EmailLogPort registro;
-    private final AccountParameters parametros;
+    private final AccountParameters parameters;
 
-    public AccountMail(EmailSendingPort envio, EmailLogPort registro, AccountParameters parametros) {
-        this.envio = envio;
+    public AccountMail(EmailSendingPort sending, EmailLogPort registro, AccountParameters parameters) {
+        this.sending = sending;
         this.registro = registro;
-        this.parametros = parametros;
+        this.parameters = parameters;
     }
 
     /** E-mail no modelo do site: texto simples e HTML com a identidade visual. */
-    public EmailSendingPort.Email email(String para, Message m, String descadastro) {
-        return new EmailSendingPort.Email(para, m.assunto(), m.texto(), EmailTemplate.html(m, parametros.siteUrl()), descadastro);
+    public EmailSendingPort.Email email(String to, Message m, String unsubscription) {
+        return new EmailSendingPort.Email(to, m.subject(), m.texto(), EmailTemplate.html(m, parameters.siteUrl()), unsubscription);
     }
 
     /** E-mail com código: 503 se não couber no teto ou se o envio falhar. */
-    public void codigo(String tipo, Long usuarioId, String para, Message m) {
-        if (enviadosHoje() >= parametros.emailTetoDiario()) {
-            registro.registrar(usuarioId, tipo, EmailLogPort.Situation.RECUSADO_TETO);
-            throw indisponivel();
+    public void codigo(String tipo, Long userId, String to, Message m) {
+        if (sentToday() >= parameters.emailTetoDiario()) {
+            registro.register(userId, tipo, EmailLogPort.Situation.RECUSADO_TETO);
+            throw unavailable();
         }
         try {
-            envio.enviar(email(para, m, null));
-            registro.registrar(usuarioId, tipo, EmailLogPort.Situation.ENVIADO);
+            sending.send(email(to, m, null));
+            registro.register(userId, tipo, EmailLogPort.Situation.ENVIADO);
         } catch (RuntimeException e) {
             log.error("Falha ao enviar e-mail {}: {}", tipo, e.toString());
-            registro.registrar(usuarioId, tipo, EmailLogPort.Situation.FALHOU);
-            throw indisponivel();
+            registro.register(userId, tipo, EmailLogPort.Situation.FALHOU);
+            throw unavailable();
         }
     }
 
     /** E-mail de aviso (sem código): devolve false se não coube no teto ou falhou, sem interromper quem chamou. */
-    public boolean aviso(String tipo, Long usuarioId, String para, Message m) {
-        return aviso(tipo, usuarioId, email(para, m, null));
+    public boolean aviso(String tipo, Long userId, String to, Message m) {
+        return aviso(tipo, userId, email(to, m, null));
     }
 
     /** Aviso com o e-mail completo (alertas, com o endereço de descadastro). */
-    public boolean aviso(String tipo, Long usuarioId, EmailSendingPort.Email email) {
-        if (enviadosHoje() >= parametros.emailTetoDiario() - parametros.emailReservaCodigos()) {
-            registro.registrar(usuarioId, tipo, EmailLogPort.Situation.RECUSADO_TETO);
+    public boolean aviso(String tipo, Long userId, EmailSendingPort.Email email) {
+        if (sentToday() >= parameters.emailTetoDiario() - parameters.emailReservaCodigos()) {
+            registro.register(userId, tipo, EmailLogPort.Situation.RECUSADO_TETO);
             return false;
         }
         try {
-            envio.enviar(email);
-            registro.registrar(usuarioId, tipo, EmailLogPort.Situation.ENVIADO);
+            sending.send(email);
+            registro.register(userId, tipo, EmailLogPort.Situation.ENVIADO);
             return true;
         } catch (RuntimeException e) {
             log.error("Falha ao enviar e-mail {}: {}", tipo, e.toString());
-            registro.registrar(usuarioId, tipo, EmailLogPort.Situation.FALHOU);
+            registro.register(userId, tipo, EmailLogPort.Situation.FALHOU);
             return false;
         }
     }
 
     /** Enviados desde a meia-noite UTC (o dia dos planos gratuitos dos serviços de e-mail). */
-    private int enviadosHoje() {
-        return registro.enviadosDesde(LocalDate.now(ZoneOffset.UTC).atStartOfDay().atOffset(ZoneOffset.UTC));
+    private int sentToday() {
+        return registro.sentSince(LocalDate.now(ZoneOffset.UTC).atStartOfDay().atOffset(ZoneOffset.UTC));
     }
 
-    private static ServiceBusyException indisponivel() {
+    private static ServiceBusyException unavailable() {
         return new ServiceBusyException("Serviço temporariamente indisponível. Tente novamente mais tarde.", 600);
     }
 }

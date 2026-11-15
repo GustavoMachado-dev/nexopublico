@@ -19,34 +19,34 @@ import java.util.List;
 public class FindSourceStatusUsecase implements Usecase<Void, ReferenceQueries.SourceStatus> {
 
     /** Janela da avaliação: uma hora de verificações a cada 5 minutos. */
-    static final int JANELA = 12;
+    static final int WINDOW = 12;
 
-    private final SourceCheckPort verificacoes;
-    private final ReferencesQueryPort referencias;
+    private final SourceCheckPort verifications;
+    private final ReferencesQueryPort references;
 
-    public FindSourceStatusUsecase(SourceCheckPort verificacoes, ReferencesQueryPort referencias) {
-        this.verificacoes = verificacoes;
-        this.referencias = referencias;
+    public FindSourceStatusUsecase(SourceCheckPort verifications, ReferencesQueryPort references) {
+        this.verifications = verifications;
+        this.references = references;
     }
 
     @Override
-    public ReferenceQueries.SourceStatus executar(Void entrada) {
-        OffsetDateTime agora = OffsetDateTime.now();
-        ReferenceQueries.DataLoadsStatus cargas = referencias.situacaoCargas();
-        return new ReferenceQueries.SourceStatus(estado(SourceCheck.Target.API, agora),
-                estado(SourceCheck.Target.ARQUIVOS, agora), cargas.dadosAtualizadosEm(), cargas.recusas(),
+    public ReferenceQueries.SourceStatus execute(Void entry) {
+        OffsetDateTime now = OffsetDateTime.now();
+        ReferenceQueries.DataLoadsStatus cargas = references.loadsStatus();
+        return new ReferenceQueries.SourceStatus(estado(SourceCheck.Target.API, now),
+                estado(SourceCheck.Target.ARQUIVOS, now), cargas.dadosAtualizadosEm(), cargas.recusas(),
                 cargas.avisos());
     }
 
-    private ReferenceQueries.TargetState estado(SourceCheck.Target alvo, OffsetDateTime agora) {
-        List<SourceCheck> recentes = verificacoes.recentes(alvo, JANELA);
-        SourceStatus.Result r = SourceStatus.avaliar(recentes, agora);
+    private ReferenceQueries.TargetState estado(SourceCheck.Target alvo, OffsetDateTime now) {
+        List<SourceCheck> recent = verifications.recent(alvo, WINDOW);
+        SourceStatus.Result r = SourceStatus.evaluate(recent, now);
         // A última resposta boa pode ser mais antiga que a janela (ex.: fora do ar há horas).
-        SourceCheck ok = r.ultimaOk() != null ? r.ultimaOk() : verificacoes.ultimaOk(alvo).orElse(null);
-        SourceCheck ultima = r.ultima();
+        SourceCheck ok = r.lastOk() != null ? r.lastOk() : verifications.lastOk(alvo).orElse(null);
+        SourceCheck last = r.last();
         return new ReferenceQueries.TargetState(r.estado().name(), r.desde(),
-                ultima == null ? null : ultima.verificadaEm(), ultima == null ? null : ultima.latenciaMs(),
-                ultima == null ? null : ultima.detalhe(), ok == null ? null : ok.verificadaEm(),
+                last == null ? null : last.verifiedAt(), last == null ? null : last.latenciaMs(),
+                last == null ? null : last.detalhe(), ok == null ? null : ok.verifiedAt(),
                 ok == null ? null : ok.publicadoEm());
     }
 }

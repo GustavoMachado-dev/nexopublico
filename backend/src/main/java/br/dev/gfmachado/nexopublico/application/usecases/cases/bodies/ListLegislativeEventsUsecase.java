@@ -10,14 +10,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class ListLegislativeEventsUsecase implements Usecase<LegislativeBodyQueries.LegislativeEventFilter, Page<LegislativeBodyQueries.LegislativeEvent>> {
 
-    private final LegislativeBodyQueryPort porta;
+    private final LegislativeBodyQueryPort port;
 
-    public ListLegislativeEventsUsecase(LegislativeBodyQueryPort porta) {
-        this.porta = porta;
+    public ListLegislativeEventsUsecase(LegislativeBodyQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public Page<LegislativeBodyQueries.LegislativeEvent> executar(LegislativeBodyQueries.LegislativeEventFilter entrada) {
-        return porta.eventos(entrada);
+    public Page<LegislativeBodyQueries.LegislativeEvent> execute(LegislativeBodyQueries.LegislativeEventFilter entry) {
+        return port.eventos(entry);
     }
 }

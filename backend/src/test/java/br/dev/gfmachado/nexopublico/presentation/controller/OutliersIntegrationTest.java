@@ -24,8 +24,8 @@ class OutliersIntegrationTest extends IntegrationTest {
     @Autowired CacheManager caches;
 
     @Test
-    void categoriasComPoucosLancamentosNaoSaoAvaliadas() throws Exception {
-        mvc.perform(get("/api/analises/outliers").param("ano", String.valueOf(ANO)))
+    void categoriesWithFewEntriesAreNotEvaluated() throws Exception {
+        mvc.perform(get("/api/analises/outliers").param("ano", String.valueOf(YEAR)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.criterio.metodo").value("MAD"))
                 .andExpect(jsonPath("$.criterio.parametro").value(3.5))
@@ -35,16 +35,16 @@ class OutliersIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.categorias[*].observacao", everyItem(is("AMOSTRA_PEQUENA"))))
                 .andExpect(jsonPath("$.histograma").isEmpty());
 
-        mvc.perform(get("/api/analises/outliers/lancamentos").param("ano", String.valueOf(ANO)))
+        mvc.perform(get("/api/analises/outliers/lancamentos").param("ano", String.valueOf(YEAR)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(0));
     }
 
     @Test
-    void categoriaEscolhidaTrazHistograma() throws Exception {
+    void chosenCategoryIncludesHistogram() throws Exception {
         String categoria = jdbc.sql("SELECT min(tipo_despesa_id)::text FROM core.despesa WHERE ano = :ano")
-                .param("ano", ANO).query(String.class).single();
-        mvc.perform(get("/api/analises/outliers").param("ano", String.valueOf(ANO)).param("categoria", categoria)
+                .param("ano", YEAR).query(String.class).single();
+        mvc.perform(get("/api/analises/outliers").param("ano", String.valueOf(YEAR)).param("categoria", categoria)
                         .param("metodo", "iqr").param("escala", "log"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.criterio.metodo").value("IQR"))
@@ -54,7 +54,7 @@ class OutliersIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void parametroForaDaListaDoMetodoEhRecusado() throws Exception {
+    void parameterOutsideMethodListIsRejected() throws Exception {
         mvc.perform(get("/api/analises/outliers").param("metodo", "IQR").param("parametro", "3.5"))
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/api/analises/outliers").param("metodo", "media"))
@@ -63,17 +63,17 @@ class OutliersIntegrationTest extends IntegrationTest {
 
     /** A lista não tinha cache: cada visita à página ocupava uma das vagas de HeavyQueries. */
     @Test
-    void lancamentosFicamEmCacheComChavesLimitadas() throws Exception {
-        var nativo = ((CaffeineCache) caches.getCache("lancamentos-incomuns")).getNativeCache();
-        nativo.invalidateAll();
-        String rota = "/api/analises/outliers/lancamentos";
-        mvc.perform(get(rota).param("ano", String.valueOf(ANO))).andExpect(status().isOk());
-        mvc.perform(get(rota).param("ano", String.valueOf(ANO))).andExpect(status().isOk());
+    void entriesAreCachedWithBoundedKeys() throws Exception {
+        var isNative = ((CaffeineCache) caches.getCache("lancamentos-incomuns")).getNativeCache();
+        isNative.invalidateAll();
+        String route = "/api/analises/outliers/lancamentos";
+        mvc.perform(get(route).param("ano", String.valueOf(YEAR))).andExpect(status().isOk());
+        mvc.perform(get(route).param("ano", String.valueOf(YEAR))).andExpect(status().isOk());
         // Category fora da lista de referência vira "sem categoria", como em /outliers: mesma chave.
-        mvc.perform(get(rota).param("ano", String.valueOf(ANO)).param("categoria", "999999")).andExpect(status().isOk());
-        nativo.cleanUp();
-        assertThat(nativo.estimatedSize()).isEqualTo(1);
+        mvc.perform(get(route).param("ano", String.valueOf(YEAR)).param("categoria", "999999")).andExpect(status().isOk());
+        isNative.cleanUp();
+        assertThat(isNative.estimatedSize()).isEqualTo(1);
 
-        mvc.perform(get(rota).param("pagina", "2001")).andExpect(status().isBadRequest());
+        mvc.perform(get(route).param("pagina", "2001")).andExpect(status().isBadRequest());
     }
 }

@@ -16,26 +16,26 @@ public final class UnsubscribeToken {
 
     private UnsubscribeToken() {}
 
-    public static String gerar(byte[] segredo, long usuarioId) {
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(hmac(segredo, usuarioId));
+    public static String generate(byte[] secret, long userId) {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(hmac(secret, userId));
     }
 
-    public static boolean confere(byte[] segredo, long usuarioId, String token) {
+    public static boolean matches(byte[] secret, long userId, String token) {
         if (token == null || token.length() > 64) return false;
-        byte[] recebido;
+        byte[] receivedValue;
         try {
-            recebido = Base64.getUrlDecoder().decode(token.strip());
+            receivedValue = Base64.getUrlDecoder().decode(token.strip());
         } catch (IllegalArgumentException e) {
             return false;
         }
-        return MessageDigest.isEqual(recebido, hmac(segredo, usuarioId));
+        return MessageDigest.isEqual(receivedValue, hmac(secret, userId));
     }
 
-    private static byte[] hmac(byte[] segredo, long usuarioId) {
+    private static byte[] hmac(byte[] secret, long userId) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(segredo, "HmacSHA256"));
-            return Arrays.copyOf(mac.doFinal(("DESCADASTRO\n" + usuarioId).getBytes(StandardCharsets.UTF_8)), 16);
+            mac.init(new SecretKeySpec(secret, "HmacSHA256"));
+            return Arrays.copyOf(mac.doFinal(("DESCADASTRO\n" + userId).getBytes(StandardCharsets.UTF_8)), 16);
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("HMAC-SHA-256 indisponível", e);
         }

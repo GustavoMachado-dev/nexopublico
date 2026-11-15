@@ -25,7 +25,7 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain seguranca(HttpSecurity http) throws Exception {
+    SecurityFilterChain security(HttpSecurity http) throws Exception {
         return http
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.GET, "/api/**").permitAll()
@@ -49,20 +49,20 @@ public class SecurityConfig {
     }
 
     @Bean
-    UserDetailsService usuarios(AdminProperties admin, InternalProperties interno, PasswordEncoder encoder) {
-        InMemoryUserDetailsManager usuarios = new InMemoryUserDetailsManager();
+    UserDetailsService users(AdminProperties admin, InternalProperties internal, PasswordEncoder encoder) {
+        InMemoryUserDetailsManager users = new InMemoryUserDetailsManager();
         if (admin.senha() != null && !admin.senha().isBlank()) {
-            usuarios.createUser(User.withUsername(admin.usuario())
+            users.createUser(User.withUsername(admin.usuario())
                     .password(encoder.encode(admin.senha()))
                     .roles("ADMIN")
                     .build());
         }
-        if (interno.senha() != null && !interno.senha().isBlank()) {
-            usuarios.createUser(User.withUsername(interno.usuario())
-                    .password(encoder.encode(interno.senha()))
+        if (internal.senha() != null && !internal.senha().isBlank()) {
+            users.createUser(User.withUsername(internal.usuario())
+                    .password(encoder.encode(internal.senha()))
                     .roles("INTERNO")
                     .build());
         }
-        return usuarios;
+        return users;
     }
 }

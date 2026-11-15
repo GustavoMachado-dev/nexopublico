@@ -8,7 +8,7 @@ import java.util.Optional;
  * SortedIdSets da base para download, um arquivo por ano. O código é o da URL e do nome do arquivo; a consulta e o
  * dicionário de cada um ficam em resources/exportacao/{codigo}.sql e .json.
  *
- * @param recursos Recursos de controle.carga de que os dados vêm (para registrar as cargas de origem).
+ * @param resources Recursos de controle.carga de que os dados vêm (para registrar as cargas de origem).
  */
 public enum ExportDataset {
     METRICAS_DEPUTADOS("metricas-deputados", List.of("despesas", "votacoes", "votacoes_votos", "votacoes_orientacoes",
@@ -20,22 +20,22 @@ public enum ExportDataset {
     PROPOSICOES("proposicoes", List.of("proposicoes", "proposicoes_temas", "proposicoes_autores"));
 
     private final String codigo;
-    private final List<String> recursos;
+    private final List<String> resources;
 
-    ExportDataset(String codigo, List<String> recursos) {
+    ExportDataset(String codigo, List<String> resources) {
         this.codigo = codigo;
-        this.recursos = recursos;
+        this.resources = resources;
     }
 
     public String codigo() {
         return codigo;
     }
 
-    public List<String> recursos() {
-        return recursos;
+    public List<String> resources() {
+        return resources;
     }
 
-    public static Optional<ExportDataset> doCodigo(String codigo) {
+    public static Optional<ExportDataset> fromCode(String codigo) {
         return Arrays.stream(values()).filter(c -> c.codigo.equals(codigo)).findFirst();
     }
 }

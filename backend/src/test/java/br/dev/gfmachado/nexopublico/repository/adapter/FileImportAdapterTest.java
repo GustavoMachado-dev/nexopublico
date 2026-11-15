@@ -8,17 +8,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 class FileImportAdapterTest {
 
     @Test
-    void colunasExigidasSaemDoScript() {
-        assertThat(FileImportAdapter.colunasExigidas("votacoes_votos")).containsExactly(
+    void requiredColumnsComeFromScript() {
+        assertThat(FileImportAdapter.requiredColumns("votacoes_votos")).containsExactly(
                 "dataHoraVoto", "deputado_id", "deputado_siglaPartido", "deputado_uriPartido", "idVotacao", "voto");
         // Sem aspas, o Postgres lê o nome em minúsculas: s.titulo exige "titulo".
-        assertThat(FileImportAdapter.colunasExigidas("frentes")).contains("titulo", "dataCriacao", "idLegislatura");
+        assertThat(FileImportAdapter.requiredColumns("frentes")).contains("titulo", "dataCriacao", "idLegislatura");
     }
 
     @Test
-    void todoArquivoTemScriptComColunasExigidas() {
+    void everyFileHasScriptWithRequiredColumns() {
         for (ChamberFile a : ChamberFile.values()) {
-            assertThat(FileImportAdapter.colunasExigidas(a.recurso())).as(a.recurso()).isNotEmpty();
+            assertThat(FileImportAdapter.requiredColumns(a.recurso())).as(a.recurso()).isNotEmpty();
         }
     }
 }

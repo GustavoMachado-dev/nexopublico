@@ -29,7 +29,7 @@ public class FollowAdapter implements FollowPort {
                    s.criado_em, s.marca_votacao, s.marca_proposicao, s.marca_tramitacao
               FROM conta.seguimento s
             """;
-    private static final RowMapper<Follow> LINHA = (rs, i) -> new Follow(rs.getLong(1), FollowTargetType.valueOf(rs.getString(2)),
+    private static final RowMapper<Follow> LINE = (rs, i) -> new Follow(rs.getLong(1), FollowTargetType.valueOf(rs.getString(2)),
             rs.getString(3), rs.getString(4), rs.getObject(5, OffsetDateTime.class), rs.getInt(6), rs.getInt(7), rs.getInt(8));
 
     private final JdbcClient jdbc;
@@ -39,7 +39,7 @@ public class FollowAdapter implements FollowPort {
     }
 
     @Override
-    public boolean alvoExiste(FollowTargetType tipo, String alvo) {
+    public boolean targetExists(FollowTargetType tipo, String alvo) {
         String sql = switch (tipo) {
             case DEPUTADO -> "SELECT EXISTS (SELECT 1 FROM core.deputado WHERE id_camara = :a)";
             case PROPOSICAO -> "SELECT EXISTS (SELECT 1 FROM core.proposicao WHERE id_camara = :a)";
@@ -51,7 +51,7 @@ public class FollowAdapter implements FollowPort {
     }
 
     @Override
-    public void seguir(long usuarioId, FollowTargetType tipo, String alvo) {
+    public void follow(long userId, FollowTargetType tipo, String alvo) {
         jdbc.sql("""
                         INSERT INTO conta.seguimento (usuario_id, tipo, alvo, marca_votacao, marca_proposicao, marca_tramitacao)
                         SELECT :u, :t, :a,
@@ -64,44 +64,44 @@ public class FollowAdapter implements FollowPort {
                                ELSE 0 END
                         ON CONFLICT DO NOTHING
                         """)
-                .param("u", usuarioId).param("t", tipo.name()).param("a", alvo).update();
+                .param("u", userId).param("t", tipo.name()).param("a", alvo).update();
     }
 
     @Override
-    public void deixarDeSeguir(long usuarioId, FollowTargetType tipo, String alvo) {
+    public void unfollow(long userId, FollowTargetType tipo, String alvo) {
         jdbc.sql("DELETE FROM conta.seguimento WHERE usuario_id = :u AND tipo = :t AND alvo = :a")
-                .param("u", usuarioId).param("t", tipo.name()).param("a", alvo).update();
+                .param("u", userId).param("t", tipo.name()).param("a", alvo).update();
     }
 
     @Override
-    public int contar(long usuarioId) {
-        return jdbc.sql("SELECT count(*) FROM conta.seguimento WHERE usuario_id = :u").param("u", usuarioId).query(Integer.class).single();
+    public int count(long userId) {
+        return jdbc.sql("SELECT count(*) FROM conta.seguimento WHERE usuario_id = :u").param("u", userId).query(Integer.class).single();
     }
 
     @Override
-    public List<Follow> listar(long usuarioId) {
-        return jdbc.sql(SELECT + " WHERE s.usuario_id = :u ORDER BY s.criado_em DESC, s.tipo, s.alvo").param("u", usuarioId).query(LINHA).list();
+    public List<Follow> list(long userId) {
+        return jdbc.sql(SELECT + " WHERE s.usuario_id = :u ORDER BY s.criado_em DESC, s.tipo, s.alvo").param("u", userId).query(LINE).list();
     }
 
     @Override
-    public Optional<Follow> buscar(long usuarioId, FollowTargetType tipo, String alvo) {
+    public Optional<Follow> find(long userId, FollowTargetType tipo, String alvo) {
         return jdbc.sql(SELECT + " WHERE s.usuario_id = :u AND s.tipo = :t AND s.alvo = :a")
-                .param("u", usuarioId).param("t", tipo.name()).param("a", alvo).query(LINHA).optional();
+                .param("u", userId).param("t", tipo.name()).param("a", alvo).query(LINE).optional();
     }
 
     @Override
-    public AlertFrequency frequencia(long usuarioId) {
+    public AlertFrequency frequencia(long userId) {
         return AlertFrequency.valueOf(jdbc.sql("SELECT frequencia_alertas FROM conta.usuario WHERE id = :u")
-                .param("u", usuarioId).query(String.class).single());
+                .param("u", userId).query(String.class).single());
     }
 
     @Override
-    public void definirFrequencia(long usuarioId, AlertFrequency frequencia) {
-        jdbc.sql("UPDATE conta.usuario SET frequencia_alertas = :f WHERE id = :u").param("f", frequencia.name()).param("u", usuarioId).update();
+    public void setFrequency(long userId, AlertFrequency frequencia) {
+        jdbc.sql("UPDATE conta.usuario SET frequencia_alertas = :f WHERE id = :u").param("f", frequencia.name()).param("u", userId).update();
     }
 
     @Override
-    public List<Recipient> destinatarios() {
+    public List<Recipient> recipients() {
         return jdbc.sql("""
                         SELECT u.id, u.email, u.frequencia_alertas, u.alertas_verificados_em
                           FROM conta.usuario u
@@ -115,19 +115,19 @@ public class FollowAdapter implements FollowPort {
     }
 
     @Override
-    public void avancar(long usuarioId, FollowTargetType tipo, String alvo, int marcaVotacao, int marcaProposicao, int marcaTramitacao) {
+    public void advance(long userId, FollowTargetType tipo, String alvo, int votingMark, int proposalMark, int proceedingMark) {
         jdbc.sql("""
                         UPDATE conta.seguimento
                            SET marca_votacao = greatest(marca_votacao, :v), marca_proposicao = greatest(marca_proposicao, :p),
                                marca_tramitacao = greatest(marca_tramitacao, :tr)
                          WHERE usuario_id = :u AND tipo = :t AND alvo = :a
                         """)
-                .param("v", marcaVotacao).param("p", marcaProposicao).param("tr", marcaTramitacao)
-                .param("u", usuarioId).param("t", tipo.name()).param("a", alvo).update();
+                .param("v", votingMark).param("p", proposalMark).param("tr", proceedingMark)
+                .param("u", userId).param("t", tipo.name()).param("a", alvo).update();
     }
 
     @Override
-    public void marcarVerificacao(long usuarioId) {
-        jdbc.sql("UPDATE conta.usuario SET alertas_verificados_em = now() WHERE id = :u").param("u", usuarioId).update();
+    public void markVerification(long userId) {
+        jdbc.sql("UPDATE conta.usuario SET alertas_verificados_em = now() WHERE id = :u").param("u", userId).update();
     }
 }

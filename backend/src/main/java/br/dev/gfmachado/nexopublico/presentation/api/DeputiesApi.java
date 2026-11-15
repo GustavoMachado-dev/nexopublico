@@ -30,13 +30,13 @@ public interface DeputiesApi {
     @Operation(summary = "Lista de deputados",
             description = "Filtros por nome, partido, UF, sexo e exercício; ordenação por métrica; paginação.")
     @GetMapping
-    PageResponse<DeputiesResponse.Listing> listar(@Valid @ParameterObject QueriesRequest.Deputies request);
+    PageResponse<DeputiesResponse.Listing> list(@Valid @ParameterObject QueriesRequest.Deputies request);
 
     @Operation(summary = "Distribuição das métricas",
             description = "Valores de cada métrica entre os deputados da legislatura, em ordem crescente (a base das "
                     + "medianas da Câmara). Para mostrar um deputado entre todos.")
     @GetMapping("/distribuicao")
-    DeputiesResponse.Distribution distribuicao(@RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
+    DeputiesResponse.Distribution distribution(@RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
 
     @Operation(summary = "Perfil do deputado",
             description = "Métricas da legislatura e medianas da Câmara e do partido para comparação.")
@@ -61,16 +61,16 @@ public interface DeputiesApi {
 
     @Operation(summary = "Atuação na legislatura", description = "Órgãos (com cargo e período), frentes e relatorias.")
     @GetMapping("/{id}/atuacao")
-    DeputiesResponse.Activity atuacao(@PathVariable int id, @RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
+    DeputiesResponse.Activity activity(@PathVariable int id, @RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
 
     @Operation(summary = "Trajetória", description = "Partido, UF e situação ao longo de todas as legislaturas.")
     @GetMapping("/{id}/trajetoria")
-    List<DeputiesResponse.Mandate> trajetoria(@PathVariable int id);
+    List<DeputiesResponse.Mandate> trajectory(@PathVariable int id);
 
     @Operation(summary = "Deputados que votam parecido",
             description = "Os que mais (ou menos, com maisDiferentes=true) votam igual no Plenário.")
     @GetMapping("/{id}/semelhantes")
-    List<DeputiesResponse.SimilarDeputy> semelhantes(@PathVariable int id,
+    List<DeputiesResponse.SimilarDeputy> similarItems(@PathVariable int id,
                                                    @RequestParam(required = false) @Min(1) @Max(99) Integer legislatura,
                                                    @RequestParam(defaultValue = "10") @Min(1) @Max(50) int limite,
                                                    @RequestParam(defaultValue = "false") boolean maisDiferentes);
@@ -78,7 +78,7 @@ public interface DeputiesApi {
     @Operation(summary = "Comparar deputados",
             description = "De 2 a 4 deputados: perfis lado a lado, concordância de voto entre eles e, com `ano`, os gastos por categoria de cada um.")
     @GetMapping("/comparar")
-    DeputiesResponse.DeputyComparison comparar(@RequestParam @Size(min = 2, max = 4) List<Integer> ids,
+    DeputiesResponse.DeputyComparison compare(@RequestParam @Size(min = 2, max = 4) List<Integer> ids,
                                                    @RequestParam(required = false) @Min(1) @Max(99) Integer legislatura,
                                                    @RequestParam(required = false) @Min(2008) @Max(2100) Integer ano);
 }

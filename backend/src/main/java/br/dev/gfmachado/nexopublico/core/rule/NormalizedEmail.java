@@ -13,28 +13,28 @@ import java.util.regex.Pattern;
  */
 public final class NormalizedEmail {
 
-    private static final int TAMANHO_MAXIMO = 254;
+    private static final int MAX_SIZE = 254;
     private static final Pattern LOCAL = Pattern.compile("[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}");
-    private static final Pattern DOMINIO = Pattern.compile(
+    private static final Pattern DOMAIN = Pattern.compile(
             "(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?");
 
     private NormalizedEmail() {}
 
-    public static Optional<String> de(String bruto) {
-        if (bruto == null) return Optional.empty();
-        String e = bruto.strip();
-        int arroba = e.lastIndexOf('@');
-        if (e.length() > TAMANHO_MAXIMO || arroba <= 0 || arroba != e.indexOf('@')) return Optional.empty();
-        String local = e.substring(0, arroba);
-        String dominio = e.substring(arroba + 1).toLowerCase(Locale.ROOT);
+    public static Optional<String> from(String raw) {
+        if (raw == null) return Optional.empty();
+        String e = raw.strip();
+        int atSign = e.lastIndexOf('@');
+        if (e.length() > MAX_SIZE || atSign <= 0 || atSign != e.indexOf('@')) return Optional.empty();
+        String local = e.substring(0, atSign);
+        String domain = e.substring(atSign + 1).toLowerCase(Locale.ROOT);
         if (!LOCAL.matcher(local).matches() || local.startsWith(".") || local.endsWith(".") || local.contains("..")) {
             return Optional.empty();
         }
-        return DOMINIO.matcher(dominio).matches() ? Optional.of(local + "@" + dominio) : Optional.empty();
+        return DOMAIN.matcher(domain).matches() ? Optional.of(local + "@" + domain) : Optional.empty();
     }
 
     /** Chave de unicidade: o e-mail inteiro em minúsculas. */
-    public static String chave(String normalizado) {
-        return normalizado.toLowerCase(Locale.ROOT);
+    public static String chave(String normalized) {
+        return normalized.toLowerCase(Locale.ROOT);
     }
 }

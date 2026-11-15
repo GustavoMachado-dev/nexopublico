@@ -32,14 +32,14 @@ import java.util.stream.Stream;
 
 /**
  * Baixa os arquivos em massa da Câmara (https://dadosabertos.camara.leg.br/arquivos) para
- * {@code diretorioBruto/<pasta>/}, com o hash no nome. Os arquivos do ano corrente são regenerados
+ * {@code diretorioBruto/<folder>/}, com o hash no nome. Os arquivos do ano corrente são regenerados
  * diariamente pela Câmara.
  *
  * O servidor da Câmara encerra conexões longas (~18 s ou ~46 MB), então arquivos grandes nunca chegam
  * numa só requisição. O download é retomado de onde parou com HTTP Range, até {@value #TENTATIVAS}
  * vezes; o If-Range com o ETag garante que, se o arquivo mudar no meio, ele recomeça do zero.
  *
- * Proteções: um arquivo maior que {@code tamanhoMaximo} é recusado (pelo Content-Length ou durante a cópia); um
+ * Proteções: um arquivo maior que {@code maxSize} é recusado (pelo Content-Length ou durante a cópia); um
  * redirecionamento para fora dos hosts configurados é recusado; de cada arquivo ficam só as
  * {@value #VERSOES_GUARDADAS} versões mais recentes no diretório bruto.
  */
@@ -47,17 +47,17 @@ import java.util.stream.Stream;
 @EnableConfigurationProperties(FileProperties.class)
 public class ChamberFilesClient {
 
-    static final int TENTATIVAS = 20;
-    static final int VERSOES_GUARDADAS = 2;
+    static final int ATTEMPTS = 20;
+    static final int RETAINED_VERSIONS = 2;
     private static final Logger log = LoggerFactory.getLogger(ChamberFilesClient.class);
 
     private final FileProperties properties;
     private final HttpClient http;
-    private final Set<String> hostsPermitidos;
+    private final Set<String> allowedHosts;
 
     public ChamberFilesClient(FileProperties properties) {
         this.properties = properties;
-        this.hostsPermitidos = Set.copyOf(List.of(host(properties.urlBase()), host(properties.urlCota().replace("{ano}", "0"))));
+        this.allowedHosts = Set.copyOf(List.of(host(properties.urlBase()), host(properties.urlCota().replace("{ano}", "0"))));
         // HTTP/1.1: no HTTP/2 o servidor encerra downloads grandes com RST_STREAM, sem permitir retomada.
         this.http = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
@@ -67,61 +67,61 @@ public class ChamberFilesClient {
     }
 
     /** URL completa de um arquivo a partir do caminho relativo (ex.: "votacoes/csv/votacoes-2024.csv"). */
-    public String url(String caminhoRelativo) {
-        return properties.urlBase().replaceAll("/+$", "") + "/" + caminhoRelativo;
+    public String url(String relativePath) {
+        return properties.urlBase().replaceAll("/+$", "") + "/" + relativePath;
     }
 
     /**
      * @param url   URL completa do arquivo.
-     * @param pasta Subpasta local (ex.: "votacoes").
+     * @param folder Subpasta local (ex.: "votacoes").
      * @throws FileUnavailableException se o servidor responder 404 (ex.: ano ainda sem arquivo).
      */
-    public DownloadedFile baixar(String url, String pasta) {
-        Path temporario = null;
+    public DownloadedFile download(String url, String folder) {
+        Path temporary = null;
         try {
-            Path destinoPasta = Files.createDirectories(properties.diretorioBruto().resolve(pasta));
+            Path destinationFolder = Files.createDirectories(properties.diretorioBruto().resolve(folder));
             String nome = url.substring(url.lastIndexOf('/') + 1);
-            temporario = Files.createTempFile(destinoPasta, nome + "-", ".part");
-            baixarComRetomada(url, temporario);
+            temporary = Files.createTempFile(destinationFolder, nome + "-", ".part");
+            downloadWithResume(url, temporary);
 
-            byte[] hash = sha256(temporario);
-            int ponto = nome.indexOf('.');
-            String base = ponto > 0 ? nome.substring(0, ponto) : nome;
-            String extensao = ponto > 0 ? nome.substring(ponto) : "";
-            Path destino = destinoPasta.resolve(base + "-" + HexFormat.of().formatHex(hash, 0, 6) + extensao);
-            Files.move(temporario, destino, StandardCopyOption.REPLACE_EXISTING);
-            apagarVersoesAntigas(destinoPasta, base, extensao);
-            return new DownloadedFile(url, destino, hash);
+            byte[] hash = sha256(temporary);
+            int point = nome.indexOf('.');
+            String base = point > 0 ? nome.substring(0, point) : nome;
+            String extension = point > 0 ? nome.substring(point) : "";
+            Path destination = destinationFolder.resolve(base + "-" + HexFormat.of().formatHex(hash, 0, 6) + extension);
+            Files.move(temporary, destination, StandardCopyOption.REPLACE_EXISTING);
+            deleteOldVersions(destinationFolder, base, extension);
+            return new DownloadedFile(url, destination, hash);
         } catch (IOException e) {
-            apagar(temporario);
+            delete(temporary);
             throw new UncheckedIOException("Falha ao baixar " + url, e);
         } catch (RuntimeException e) {
-            apagar(temporario);
+            delete(temporary);
             throw e;
         }
     }
 
-    private void baixarComRetomada(String url, Path arquivo) throws IOException {
-        long recebidos = 0;
+    private void downloadWithResume(String url, Path arquivo) throws IOException {
+        long receivedItems = 0;
         Long total = null;
         String etag = null;
 
-        for (int tentativa = 1; ; tentativa++) {
+        for (int attempt = 1; ; attempt++) {
             HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url)).timeout(properties.timeout()).GET();
-            if (recebidos > 0) {
-                request.header("Range", "bytes=" + recebidos + "-");
+            if (receivedItems > 0) {
+                request.header("Range", "bytes=" + receivedItems + "-");
                 if (etag != null) request.header("If-Range", etag);
             }
             HttpResponse<InputStream> response;
             try {
-                response = enviar(request.build());
+                response = send(request.build());
             } catch (IOException e) {
-                if (tentativa >= TENTATIVAS) throw e;
+                if (attempt >= ATTEMPTS) throw e;
                 log.info("Conexão com {} falhou ({}); nova tentativa", url, e.toString());
                 continue;
             }
             int status = response.statusCode();
-            if (!hostsPermitidos.contains(host(response.uri().toString()))) {
+            if (!allowedHosts.contains(host(response.uri().toString()))) {
                 response.body().close();
                 throw new IOException("Download de " + url + " redirecionado para fora da Câmara: " + response.uri());
             }
@@ -136,43 +136,43 @@ public class ChamberFilesClient {
             }
             if (status == 200) {
                 // Primeira requisição, ou o arquivo mudou no servidor (If-Range): recomeça do zero.
-                recebidos = 0;
+                receivedItems = 0;
                 total = response.headers().firstValueAsLong("Content-Length").stream().boxed().findFirst().orElse(null);
                 etag = response.headers().firstValue("ETag").orElse(null);
             } else if (total == null) {
-                total = totalDoContentRange(response).orElse(null);
+                total = contentRangeTotal(response).orElse(null);
             }
-            long maximo = properties.tamanhoMaximo().toBytes();
+            long maximo = properties.maxSize().toBytes();
             if (total != null && total > maximo) {
                 response.body().close();
                 throw new IOException("Arquivo " + url + " tem " + total + " bytes, acima do máximo de " + maximo);
             }
 
-            OpenOptions modo = status == 200 ? OpenOptions.SUBSTITUIR : OpenOptions.ACRESCENTAR;
-            try (InputStream in = response.body(); OutputStream out = Files.newOutputStream(arquivo, modo.opcoes)) {
-                copiarAte(in, out, maximo - (status == 200 ? 0 : recebidos), url);
+            OpenOptions mode = status == 200 ? OpenOptions.SUBSTITUIR : OpenOptions.ACRESCENTAR;
+            try (InputStream in = response.body(); OutputStream out = Files.newOutputStream(arquivo, mode.options)) {
+                copyUpTo(in, out, maximo - (status == 200 ? 0 : receivedItems), url);
             } catch (SizeExceededException e) {
                 throw e;
             } catch (IOException e) {
-                recebidos = Files.size(arquivo);
-                if (tentativa >= TENTATIVAS) throw e;
+                receivedItems = Files.size(arquivo);
+                if (attempt >= ATTEMPTS) throw e;
                 log.info("Download de {} interrompido em {} de {} bytes; retomando (tentativa {})",
-                        url, recebidos, total, tentativa + 1);
+                        url, receivedItems, total, attempt + 1);
                 continue;
             }
-            recebidos = Files.size(arquivo);
-            if (total == null || recebidos >= total) return;
-            if (tentativa >= TENTATIVAS) throw new IOException("Download incompleto: " + recebidos + " de " + total);
+            receivedItems = Files.size(arquivo);
+            if (total == null || receivedItems >= total) return;
+            if (attempt >= ATTEMPTS) throw new IOException("Download incompleto: " + receivedItems + " de " + total);
         }
     }
 
     /** Copia até {@code limite} bytes; um byte além disso interrompe o download (sem Content-Length confiável). */
-    private static void copiarAte(InputStream in, OutputStream out, long limite, String url) throws IOException {
+    private static void copyUpTo(InputStream in, OutputStream out, long limite, String url) throws IOException {
         byte[] buffer = new byte[1 << 16];
-        long copiados = 0;
+        long copied = 0;
         for (int n; (n = in.read(buffer)) > 0; ) {
-            copiados += n;
-            if (copiados > limite) throw new SizeExceededException(url);
+            copied += n;
+            if (copied > limite) throw new SizeExceededException(url);
             out.write(buffer, 0, n);
         }
     }
@@ -181,19 +181,19 @@ public class ChamberFilesClient {
      * Apaga as versões mais antigas do arquivo (mesmo nome, outro hash), mantendo as {@value #VERSOES_GUARDADAS}
      * mais recentes. Uma falha ao apagar não interrompe a carga.
      */
-    private static void apagarVersoesAntigas(Path pasta, String base, String extensao) {
-        String padrao = Pattern.quote(base) + "-[0-9a-f]{12}" + Pattern.quote(extensao);
-        try (Stream<Path> arquivos = Files.list(pasta)) {
-            List<Path> versoes = arquivos.filter(a -> a.getFileName().toString().matches(padrao))
-                    .sorted(Comparator.comparing(ChamberFilesClient::modificadoEm).reversed())
+    private static void deleteOldVersions(Path folder, String base, String extension) {
+        String pattern = Pattern.quote(base) + "-[0-9a-f]{12}" + Pattern.quote(extension);
+        try (Stream<Path> arquivos = Files.list(folder)) {
+            List<Path> versions = arquivos.filter(a -> a.getFileName().toString().matches(pattern))
+                    .sorted(Comparator.comparing(ChamberFilesClient::modifiedAt).reversed())
                     .toList();
-            versoes.stream().skip(VERSOES_GUARDADAS).forEach(ChamberFilesClient::apagar);
+            versions.stream().skip(RETAINED_VERSIONS).forEach(ChamberFilesClient::delete);
         } catch (IOException | UncheckedIOException e) {
-            log.warn("Não foi possível apagar versões antigas de {} em {}: {}", base, pasta, e.toString());
+            log.warn("Não foi possível apagar versões antigas de {} em {}: {}", base, folder, e.toString());
         }
     }
 
-    private static FileTime modificadoEm(Path arquivo) {
+    private static FileTime modifiedAt(Path arquivo) {
         try {
             return Files.getLastModifiedTime(arquivo);
         } catch (IOException e) {
@@ -206,7 +206,7 @@ public class ChamberFilesClient {
         return host == null ? "" : host.toLowerCase(Locale.ROOT);
     }
 
-    private HttpResponse<InputStream> enviar(HttpRequest request) throws IOException {
+    private HttpResponse<InputStream> send(HttpRequest request) throws IOException {
         try {
             return http.send(request, HttpResponse.BodyHandlers.ofInputStream());
         } catch (InterruptedException e) {
@@ -216,7 +216,7 @@ public class ChamberFilesClient {
     }
 
     /** "bytes 50000000-98473105/98473106" → 98473106. */
-    private static Optional<Long> totalDoContentRange(HttpResponse<?> response) {
+    private static Optional<Long> contentRangeTotal(HttpResponse<?> response) {
         return response.headers().firstValue("Content-Range")
                 .map(v -> v.substring(v.lastIndexOf('/') + 1).trim())
                 .filter(v -> v.matches("\\d+"))
@@ -236,11 +236,11 @@ public class ChamberFilesClient {
         }
     }
 
-    private static void apagar(Path arquivo) {
+    private static void delete(Path arquivo) {
         if (arquivo == null) return;
         try {
             Files.deleteIfExists(arquivo);
-        } catch (IOException ignorada) {
+        } catch (IOException ignored) {
             // arquivo parcial em pasta temporária
         }
     }
@@ -249,10 +249,10 @@ public class ChamberFilesClient {
         SUBSTITUIR(StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE),
         ACRESCENTAR(StandardOpenOption.CREATE, StandardOpenOption.APPEND);
 
-        final StandardOpenOption[] opcoes;
+        final StandardOpenOption[] options;
 
-        OpenOptions(StandardOpenOption... opcoes) {
-            this.opcoes = opcoes;
+        OpenOptions(StandardOpenOption... options) {
+            this.options = options;
         }
     }
 

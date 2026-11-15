@@ -24,12 +24,12 @@ public interface DataApi {
     @Operation(summary = "Catálogo",
             description = "Conjuntos, colunas, arquivos por ano (linhas, bytes, SHA-256) e as cargas da Câmara de origem.")
     @GetMapping
-    DataResponse.Catalog catalogo();
+    DataResponse.Catalog catalog();
 
     @Operation(summary = "Pacote de dados (Frictionless Data Package)",
             description = "Descrição legível por máquina de um conjunto: arquivos, esquema das colunas, fontes e licença.")
     @GetMapping("/{conjunto}/datapackage.json")
-    Map<String, Object> pacote(@PathVariable String conjunto);
+    Map<String, Object> dataPackage(@PathVariable String conjunto);
 
     @Operation(summary = "Arquivo de um ano",
             description = "CSV UTF-8 com cabeçalho, separador vírgula, comprimido com gzip. Aceita Range (continuar um "
@@ -37,7 +37,7 @@ public interface DataApi {
     @GetMapping("/{conjunto}/{arquivo}")
     ResponseEntity<Resource> arquivo(@PathVariable String conjunto, @PathVariable String arquivo,
                                      @Parameter(hidden = true) @RequestHeader(name = "Range", required = false) String range,
-                                     @Parameter(hidden = true) @RequestHeader(name = "If-None-Match", required = false) String seNaoCorresponder,
-                                     @Parameter(hidden = true) @RequestAttribute(name = RateLimitFilter.ATRIBUTO_CLIENTE, required = false)
-                                     String cliente);
+                                     @Parameter(hidden = true) @RequestHeader(name = "If-None-Match", required = false) String unlessMatching,
+                                     @Parameter(hidden = true) @RequestAttribute(name = RateLimitFilter.CLIENT_ATTRIBUTE, required = false)
+                                     String client);
 }

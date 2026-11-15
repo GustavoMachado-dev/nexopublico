@@ -9,5 +9,5 @@ package br.dev.gfmachado.nexopublico.application.usecases.contracts;
 @FunctionalInterface
 public interface Usecase<E, S> {
 
-    S executar(E entrada);
+    S execute(E entry);
 }

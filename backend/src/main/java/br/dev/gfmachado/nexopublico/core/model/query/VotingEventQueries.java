@@ -17,8 +17,8 @@ public final class VotingEventQueries {
      * @param proposicao Id da proposição (objeto ou afetada).
      */
     public record Filter(LocalDate inicio, LocalDate fim, String orgao, VotingOutcome resultado, Boolean nominal,
-                         boolean apertadas, Integer proposicao, String busca, int pagina, int tamanho) {
-        public long deslocamento() { return (long) (pagina - 1) * tamanho; }
+                         boolean apertadas, Integer proposicao, String busca, int pagina, int size) {
+        public long offset() { return (long) (pagina - 1) * size; }
     }
 
     public record Listing(String id, LocalDate data, String orgao, String descricao, Refs.LegislativeProposalRef proposicao,
@@ -32,6 +32,6 @@ public final class VotingEventQueries {
 
     public record Detail(String id, LocalDate data, LocalDateTime registro, Refs.LegislativeBodyRef orgao, Integer eventoId,
                           String descricao, Boolean aprovada, Integer sim, Integer nao, Integer outros,
-                          boolean nominal, Refs.LegislativeProposalRef objeto, List<Refs.LegislativeProposalRef> afetadas,
+                          boolean nominal, Refs.LegislativeProposalRef obj, List<Refs.LegislativeProposalRef> affected,
                           List<VotingGuidance> orientacoes, List<PartyVoteTally> partidos, List<IndividualVote> votos) {}
 }

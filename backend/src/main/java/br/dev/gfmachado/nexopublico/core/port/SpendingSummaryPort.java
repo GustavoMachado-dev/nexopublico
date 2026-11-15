@@ -10,14 +10,14 @@ import java.util.OptionalLong;
 public interface SpendingSummaryPort {
 
     /** Estatística de cada categoria no ano (id da categoria → estatística). */
-    Map<Integer, CategoryStatistics> estatisticas(int ano);
+    Map<Integer, CategoryStatistics> statistics(int ano);
 
     /** Mediana do gasto anual dos deputados que tiveram lançamentos no ano, em centavos. */
-    OptionalLong medianaGastoAnual(int ano);
+    OptionalLong annualSpendingMedian(int ano);
 
     /**
      * Recalcula, numa transação, os resumos de gastos do ano: estatísticas por categoria (as informadas),
      * gasto mensal e as colunas de gasto de resumo_deputado.
      */
-    void recalcularAno(int ano, Collection<CategoryStatistics> estatisticas);
+    void recalculateYear(int ano, Collection<CategoryStatistics> statistics);
 }

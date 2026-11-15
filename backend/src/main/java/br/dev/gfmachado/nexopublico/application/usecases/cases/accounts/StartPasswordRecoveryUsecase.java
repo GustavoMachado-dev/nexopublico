@@ -11,28 +11,28 @@ import org.springframework.stereotype.Component;
 @Component
 public class StartPasswordRecoveryUsecase implements Usecase<StartPasswordRecoveryUsecase.Input, Void> {
 
-    public record Input(String email, String chaveIp) {}
+    public record Input(String email, String ipKey) {}
 
-    private final UserPort usuarios;
+    private final UserPort users;
     private final AccountCodes codigos;
-    private final AccountLimits limites;
-    private final AccountMail correio;
+    private final AccountLimits limits;
+    private final AccountMail mail;
 
-    public StartPasswordRecoveryUsecase(UserPort usuarios, AccountCodes codigos, AccountLimits limites, AccountMail correio) {
-        this.usuarios = usuarios;
+    public StartPasswordRecoveryUsecase(UserPort users, AccountCodes codigos, AccountLimits limits, AccountMail mail) {
+        this.users = users;
         this.codigos = codigos;
-        this.limites = limites;
-        this.correio = correio;
+        this.limits = limits;
+        this.mail = mail;
     }
 
     @Override
-    public Void executar(Input p) {
-        String chave = NormalizedEmail.de(p.email()).map(NormalizedEmail::chave)
+    public Void execute(Input p) {
+        String chave = NormalizedEmail.from(p.email()).map(NormalizedEmail::chave)
                 .orElseThrow(() -> new InvalidDataException("email", "Informe um e-mail válido."));
-        limites.envioDeCodigo(chave, p.chaveIp());
-        usuarios.porEmail(chave).ifPresent(c -> {
-            var m = AccountMessages.codigoRecuperacao(codigos.emitir(c.usuario().id(), VerificationPurpose.RECUPERACAO, null));
-            correio.codigo("CODIGO_RECUPERACAO", c.usuario().id(), c.usuario().email(), m);
+        limits.codeSending(chave, p.ipKey());
+        users.byEmail(chave).ifPresent(c -> {
+            var m = AccountMessages.recoveryCode(codigos.issue(c.usuario().id(), VerificationPurpose.RECUPERACAO, null));
+            mail.codigo("CODIGO_RECUPERACAO", c.usuario().id(), c.usuario().email(), m);
         });
         return null;
     }

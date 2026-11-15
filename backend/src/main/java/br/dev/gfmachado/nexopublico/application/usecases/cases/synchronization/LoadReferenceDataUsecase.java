@@ -30,26 +30,26 @@ public class LoadReferenceDataUsecase implements Usecase<LoadReferenceDataUsecas
     }
 
     @Override
-    public List<DataLoadResultDTO> executar(Input pedido) {
-        return executar(pedido, r -> {});
+    public List<DataLoadResultDTO> execute(Input pedido) {
+        return execute(pedido, r -> {});
     }
 
-    /** @param aoConcluirEtapa chamado a cada etapa concluída, para o acompanhamento ao vivo (ver {@link DataLoadSteps}). */
-    public List<DataLoadResultDTO> executar(Input pedido, Consumer<DataLoadResultDTO> aoConcluirEtapa) {
+    /** @param onStepCompleted chamado a cada etapa concluída, para o acompanhamento ao vivo (ver {@link DataLoadSteps}). */
+    public List<DataLoadResultDTO> execute(Input pedido, Consumer<DataLoadResultDTO> onStepCompleted) {
         int l = pedido.legislatura();
         List<Supplier<DataLoadResultDTO>> etapas = List.of(
-                () -> legislaturas.executar(null),
-                () -> partidos.executar(List.of(l - 2, l - 1, l)),
+                () -> legislaturas.execute(null),
+                () -> partidos.execute(List.of(l - 2, l - 1, l)),
                 () -> arquivo(ChamberFile.DEPUTADOS, null, pedido.forcar()),
                 () -> arquivo(ChamberFile.DEPUTADOS_HISTORICO, null, pedido.forcar()),
                 () -> arquivo(ChamberFile.ORGAOS, null, pedido.forcar()),
                 () -> arquivo(ChamberFile.ORGAOS_DEPUTADOS, l, pedido.forcar()),
                 () -> arquivo(ChamberFile.FRENTES, null, pedido.forcar()),
                 () -> arquivo(ChamberFile.FRENTES_DEPUTADOS, null, pedido.forcar()));
-        return DataLoadSteps.executar(etapas, aoConcluirEtapa);
+        return DataLoadSteps.execute(etapas, onStepCompleted);
     }
 
     private DataLoadResultDTO arquivo(ChamberFile a, Integer referencia, boolean forcar) {
-        return arquivo.executar(new LoadFileUsecase.Input(a, referencia, forcar));
+        return arquivo.execute(new LoadFileUsecase.Input(a, referencia, forcar));
     }
 }

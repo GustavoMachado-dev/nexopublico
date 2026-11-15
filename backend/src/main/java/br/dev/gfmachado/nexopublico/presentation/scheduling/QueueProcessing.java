@@ -15,23 +15,23 @@ import org.springframework.scheduling.annotation.Scheduled;
 @ConditionalOnProperty(name = "nexopublico.fila.habilitada", havingValue = "true", matchIfMissing = true)
 public class QueueProcessing {
 
-    static final int LOTE = 5;
-    static final int DIAS_GUARDADOS = 30;
+    static final int BATCH = 5;
+    static final int RETAINED_DAYS = 30;
 
-    private final SynchronizationService sincronizacao;
+    private final SynchronizationService synchronization;
 
-    public QueueProcessing(SynchronizationService sincronizacao) {
-        this.sincronizacao = sincronizacao;
+    public QueueProcessing(SynchronizationService synchronization) {
+        this.synchronization = synchronization;
     }
 
     @Scheduled(fixedDelayString = "${nexopublico.fila.intervalo:15s}", initialDelayString = "30s")
-    public void processar() {
-        sincronizacao.processarFila(LOTE);
+    public void process() {
+        synchronization.processQueue(BATCH);
     }
 
     /** Uma vez por dia, apaga os pedidos resolvidos há mais de {@value #DIAS_GUARDADOS} dias. */
     @Scheduled(cron = "0 15 4 * * *", zone = "America/Sao_Paulo")
-    public void limpar() {
-        sincronizacao.limparFila(DIAS_GUARDADOS);
+    public void clear() {
+        synchronization.clearQueue(RETAINED_DAYS);
     }
 }

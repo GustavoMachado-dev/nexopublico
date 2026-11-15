@@ -16,8 +16,8 @@ public final class DeputyQueries {
      * @param partido     Sigla do partido atual.
      */
     public record Filter(int legislatura, String nome, String partido, String uf, String sexo, Boolean emExercicio,
-                         SortOrder ordem, boolean decrescente, int pagina, int tamanho) {
-        public long deslocamento() { return (long) (pagina - 1) * tamanho; }
+                         SortOrder ordem, boolean descending, int pagina, int size) {
+        public long offset() { return (long) (pagina - 1) * size; }
     }
 
     /** Contagens de atividade numa legislatura (somadas sobre os anos de leitura.resumo_deputado). */
@@ -26,7 +26,7 @@ public final class DeputyQueries {
                            int alinhadosAoGoverno, int reunioesComoMembro, int presencasEmReunioes,
                            int proposicoesApresentadas, int proposicoesTransformadas) {
 
-        public static final Metrics VAZIA = new Metrics(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        public static final Metrics EMPTY = new Metrics(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
     }
 
     /** Medians entre os deputados de um grupo (a Câmara inteira ou um partido); percentuais com uma casa. */
@@ -36,7 +36,7 @@ public final class DeputyQueries {
     /** @param gastoMensal Gasto de cada mês (centavos) do ano mais recente com dados na legislatura; null sem gastos. */
     public record Listing(int id, String nome, String partido, String uf, String situacao, Metrics metricas,
                            MonthlySpending gastoMensal) {
-        public Listing comGastoMensal(MonthlySpending g) {
+        public Listing withMonthlySpending(MonthlySpending g) {
             return new Listing(id, nome, partido, uf, situacao, metricas, g);
         }
     }
@@ -62,20 +62,20 @@ public final class DeputyQueries {
                          int frentes, int comissoesAtuais, int relatorias) {}
 
     /** Profile com as medianas para comparação. */
-    public record ComparedProfile(Profile perfil, Medians medianasCamara, Medians medianasPartido) {}
+    public record ComparedProfile(Profile perfil, Medians chamberMedians, Medians partyMedians) {}
 
     public record Vote(String votacaoId, LocalDate data, String orgao, String descricao, Refs.LegislativeProposalRef proposicao,
                        String voto, String orientacaoPartido, String orientacaoGoverno, Boolean aprovada) {}
 
-    public record VoteFilter(int deputadoId, Integer ano, boolean soDivergencias, int pagina, int tamanho) {
-        public long deslocamento() { return (long) (pagina - 1) * tamanho; }
+    public record VoteFilter(int deputadoId, Integer ano, boolean divergencesOnly, int pagina, int size) {
+        public long offset() { return (long) (pagina - 1) * size; }
     }
 
     public record Authorship(int proposicaoId, String titulo, String ementa, LocalDateTime apresentacao,
                           String situacao, boolean proponente, int ordemAssinatura) {}
 
-    public record AuthorshipFilter(int deputadoId, String tipo, Boolean soProponente, int pagina, int tamanho) {
-        public long deslocamento() { return (long) (pagina - 1) * tamanho; }
+    public record AuthorshipFilter(int deputadoId, String tipo, Boolean proponentOnly, int pagina, int size) {
+        public long offset() { return (long) (pagina - 1) * size; }
     }
 
     public record BodyRole(int orgaoId, String sigla, String nome, String cargo, LocalDate inicio, LocalDate fim) {}

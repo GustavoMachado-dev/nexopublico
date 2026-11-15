@@ -19,37 +19,37 @@ import java.util.Map;
  */
 public final class SpendingAssessment {
 
-    static final double CONSTANTE_NORMAL = 0.6745;
-    static final double LIMITE_Z = 3.5;
+    static final double NORMAL_CONSTANT = 0.6745;
+    static final double Z_LIMIT = 3.5;
 
     private SpendingAssessment() {}
 
     /** Calcula a estatística de uma categoria a partir dos valores do ano. Ignora valores não positivos. */
-    public static CategoryStatistics calcular(int tipoDespesaId, long[] valores) {
-        long[] positivos = Arrays.stream(valores).filter(v -> v > 0).sorted().toArray();
-        if (positivos.length == 0) return new CategoryStatistics(tipoDespesaId, 0, 0, 0, 0);
-        long mediana = Statistics.mediana(positivos);
+    public static CategoryStatistics calculate(int expenseKindId, long[] valores) {
+        long[] positives = Arrays.stream(valores).filter(v -> v > 0).sorted().toArray();
+        if (positives.length == 0) return new CategoryStatistics(expenseKindId, 0, 0, 0, 0);
+        long mediana = Statistics.mediana(positives);
         return new CategoryStatistics(
-                tipoDespesaId,
-                positivos.length,
+                expenseKindId,
+                positives.length,
                 mediana,
-                Statistics.mad(positivos, mediana),
-                Statistics.percentil(positivos, 90));
+                Statistics.mad(positives, mediana),
+                Statistics.percentile(positives, 90));
     }
 
-    public static boolean acimaDoPadrao(long valor, CategoryStatistics estatistica) {
-        if (estatistica == null || estatistica.lancamentos() == 0 || valor <= 0) return false;
-        if (estatistica.mad() == 0) {
-            return valor > estatistica.p90() && valor > estatistica.mediana();
+    public static boolean acimaDoPadrao(long valor, CategoryStatistics statistic) {
+        if (statistic == null || statistic.lancamentos() == 0 || valor <= 0) return false;
+        if (statistic.mad() == 0) {
+            return valor > statistic.p90() && valor > statistic.mediana();
         }
-        double z = CONSTANTE_NORMAL * (valor - estatistica.mediana()) / estatistica.mad();
-        return z > LIMITE_Z;
+        double z = NORMAL_CONSTANT * (valor - statistic.mediana()) / statistic.mad();
+        return z > Z_LIMIT;
     }
 
     /** Avalia cada lançamento contra a estatística da sua categoria. */
-    public static List<AssessedExpense> avaliar(List<Expense> despesas, Map<Integer, CategoryStatistics> porCategoria) {
+    public static List<AssessedExpense> evaluate(List<Expense> despesas, Map<Integer, CategoryStatistics> porCategoria) {
         return despesas.stream()
-                .map(d -> new AssessedExpense(d, acimaDoPadrao(d.valorLiquido(), porCategoria.get(d.tipoDespesaId()))))
+                .map(d -> new AssessedExpense(d, acimaDoPadrao(d.valorLiquido(), porCategoria.get(d.expenseKindId()))))
                 .toList();
     }
 }

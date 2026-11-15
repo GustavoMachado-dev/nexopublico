@@ -25,78 +25,78 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** Proteções do download: tamanho máximo, redirecionamento para fora e versões guardadas. */
 class ChamberFilesClientTest {
 
-    @TempDir Path bruto;
+    @TempDir Path raw;
 
-    private HttpServer servidor;
-    private final AtomicReference<String> conteudo = new AtomicReference<>("a;b\n1;2\n");
+    private HttpServer server;
+    private final AtomicReference<String> content = new AtomicReference<>("a;b\n1;2\n");
     private String base;
 
     @BeforeEach
-    void subir() throws IOException {
-        servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        servidor.createContext("/arquivos/dados.csv", troca -> {
-            byte[] corpo = conteudo.get().getBytes(StandardCharsets.UTF_8);
-            troca.sendResponseHeaders(200, corpo.length);
-            try (OutputStream out = troca.getResponseBody()) { out.write(corpo); }
+    void startUp() throws IOException {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/arquivos/dados.csv", change -> {
+            byte[] body = content.get().getBytes(StandardCharsets.UTF_8);
+            change.sendResponseHeaders(200, body.length);
+            try (OutputStream out = change.getResponseBody()) { out.write(body); }
         });
-        servidor.createContext("/arquivos/sem-tamanho.csv", troca -> {
-            troca.sendResponseHeaders(200, 0); // chunked: sem Content-Length
-            try (OutputStream out = troca.getResponseBody()) { out.write(new byte[5_000]); }
+        server.createContext("/arquivos/sem-tamanho.csv", change -> {
+            change.sendResponseHeaders(200, 0); // chunked: sem Content-Length
+            try (OutputStream out = change.getResponseBody()) { out.write(new byte[5_000]); }
         });
-        servidor.createContext("/arquivos/redireciona.csv", troca -> {
-            troca.getResponseHeaders().add("Location", "http://localhost:" + servidor.getAddress().getPort() + "/arquivos/dados.csv");
-            troca.sendResponseHeaders(302, -1);
-            troca.close();
+        server.createContext("/arquivos/redireciona.csv", change -> {
+            change.getResponseHeaders().add("Location", "http://localhost:" + server.getAddress().getPort() + "/arquivos/dados.csv");
+            change.sendResponseHeaders(302, -1);
+            change.close();
         });
-        servidor.start();
-        base = "http://127.0.0.1:" + servidor.getAddress().getPort() + "/arquivos";
+        server.start();
+        base = "http://127.0.0.1:" + server.getAddress().getPort() + "/arquivos";
     }
 
     @AfterEach
-    void parar() {
-        servidor.stop(0);
+    void stop() {
+        server.stop(0);
     }
 
-    private ChamberFilesClient cliente(DataSize maximo) {
-        return new ChamberFilesClient(new FileProperties(bruto, base, base + "/cota-{ano}.zip", Duration.ofSeconds(5), maximo));
+    private ChamberFilesClient client(DataSize maximo) {
+        return new ChamberFilesClient(new FileProperties(raw, base, base + "/cota-{ano}.zip", Duration.ofSeconds(5), maximo));
     }
 
     @Test
-    void arquivoAcimaDoTamanhoMaximoPeloContentLengthEhRecusado() {
-        conteudo.set("x".repeat(2_000));
-        assertThatThrownBy(() -> cliente(DataSize.ofBytes(1_000)).baixar(base + "/dados.csv", "teste"))
+    void fileAboveMaxSizeByContentLengthIsRejected() {
+        content.set("x".repeat(2_000));
+        assertThatThrownBy(() -> client(DataSize.ofBytes(1_000)).download(base + "/dados.csv", "teste"))
                 .hasStackTraceContaining("acima do máximo");
         assertThat(arquivos("teste")).isEmpty();
     }
 
     @Test
-    void arquivoSemContentLengthParaNoTamanhoMaximo() {
-        assertThatThrownBy(() -> cliente(DataSize.ofBytes(1_000)).baixar(base + "/sem-tamanho.csv", "teste"))
+    void fileWithoutContentLengthStopsAtMaxSize() {
+        assertThatThrownBy(() -> client(DataSize.ofBytes(1_000)).download(base + "/sem-tamanho.csv", "teste"))
                 .hasStackTraceContaining("tamanho máximo");
         assertThat(arquivos("teste")).isEmpty();
     }
 
     @Test
-    void redirecionamentoParaOutroHostEhRecusado() {
-        assertThatThrownBy(() -> cliente(DataSize.ofMegabytes(1)).baixar(base + "/redireciona.csv", "teste"))
+    void redirectToOtherHostIsRejected() {
+        assertThatThrownBy(() -> client(DataSize.ofMegabytes(1)).download(base + "/redireciona.csv", "teste"))
                 .hasStackTraceContaining("redirecionado para fora");
     }
 
     @Test
-    void guardaSoAsDuasVersoesMaisRecentes() throws Exception {
-        ChamberFilesClient cliente = cliente(DataSize.ofMegabytes(1));
-        Path ultima = null;
-        for (int versao = 1; versao <= 4; versao++) {
-            conteudo.set("a;b\n" + versao + ";2\n");
-            ultima = cliente.baixar(base + "/dados.csv", "teste").caminho();
+    void keepsOnlyTwoLatestVersions() throws Exception {
+        ChamberFilesClient client = client(DataSize.ofMegabytes(1));
+        Path last = null;
+        for (int version = 1; version <= 4; version++) {
+            content.set("a;b\n" + version + ";2\n");
+            last = client.download(base + "/dados.csv", "teste").caminho();
             Thread.sleep(20); // datas de modificação distintas
         }
-        assertThat(arquivos("teste")).hasSize(2).contains(ultima);
-        assertThat(Files.readString(ultima)).contains("4;2");
+        assertThat(arquivos("teste")).hasSize(2).contains(last);
+        assertThat(Files.readString(last)).contains("4;2");
     }
 
-    private List<Path> arquivos(String pasta) {
-        Path dir = bruto.resolve(pasta);
+    private List<Path> arquivos(String folder) {
+        Path dir = raw.resolve(folder);
         if (!Files.exists(dir)) return List.of();
         try (Stream<Path> s = Files.list(dir)) {
             return s.toList();

@@ -24,8 +24,8 @@ public class AccountCleanup {
     }
 
     @Scheduled(cron = "0 30 4 * * *", zone = "America/Sao_Paulo")
-    public void limpar() {
-        CleanUpAccountsUsecase.Summary r = contas.limpar();
+    public void clear() {
+        CleanUpAccountsUsecase.Summary r = contas.clear();
         log.info("Limpeza das contas: {}", r);
     }
 }

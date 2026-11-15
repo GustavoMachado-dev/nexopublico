@@ -16,28 +16,28 @@ import org.springframework.stereotype.Component;
 @Component
 public class SmtpEmailSender implements EmailSendingPort {
 
-    private final ObjectProvider<JavaMailSender> remetente;
-    private final AccountsProperties propriedades;
+    private final ObjectProvider<JavaMailSender> sender;
+    private final AccountsProperties props;
 
-    public SmtpEmailSender(ObjectProvider<JavaMailSender> remetente, AccountsProperties propriedades) {
-        this.remetente = remetente;
-        this.propriedades = propriedades;
+    public SmtpEmailSender(ObjectProvider<JavaMailSender> sender, AccountsProperties props) {
+        this.sender = sender;
+        this.props = props;
     }
 
     @Override
-    public void enviar(Email email) {
-        JavaMailSender smtp = remetente.getIfAvailable();
+    public void send(Email email) {
+        JavaMailSender smtp = sender.getIfAvailable();
         if (smtp == null) throw new IllegalStateException("SMTP não configurado (NEXO_SMTP_HOST)");
         MimeMessage mensagem = smtp.createMimeMessage();
         try {
             MimeMessageHelper m = new MimeMessageHelper(mensagem, email.html() != null, "UTF-8");
-            m.setFrom(propriedades.emailRemetente());
-            m.setTo(email.para());
-            m.setSubject(email.assunto());
+            m.setFrom(props.emailRemetente());
+            m.setTo(email.to());
+            m.setSubject(email.subject());
             if (email.html() != null) m.setText(email.texto(), email.html());
             else m.setText(email.texto());
-            if (email.descadastro() != null) {
-                mensagem.setHeader("List-Unsubscribe", "<" + email.descadastro() + ">");
+            if (email.unsubscription() != null) {
+                mensagem.setHeader("List-Unsubscribe", "<" + email.unsubscription() + ">");
                 mensagem.setHeader("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
             }
         } catch (MessagingException e) {

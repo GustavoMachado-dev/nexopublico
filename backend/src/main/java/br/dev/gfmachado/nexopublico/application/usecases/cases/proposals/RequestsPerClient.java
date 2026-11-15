@@ -18,22 +18,22 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Component
 public class RequestsPerClient {
 
-    static final int MAXIMO_POR_HORA = 10;
-    static final Duration JANELA = Duration.ofHours(1);
+    static final int MAX_PER_HOUR = 10;
+    static final Duration WINDOW = Duration.ofHours(1);
 
-    private final Cache<String, AtomicInteger> contagens = Caffeine.newBuilder()
-            .expireAfterWrite(JANELA)
+    private final Cache<String, AtomicInteger> counts = Caffeine.newBuilder()
+            .expireAfterWrite(WINDOW)
             .maximumSize(100_000)
             .build();
 
-    public boolean podePedir(String cliente) {
-        if (cliente == null) return true;
-        AtomicInteger n = contagens.getIfPresent(cliente);
-        return n == null || n.get() < MAXIMO_POR_HORA;
+    public boolean canRequest(String client) {
+        if (client == null) return true;
+        AtomicInteger n = counts.getIfPresent(client);
+        return n == null || n.get() < MAX_PER_HOUR;
     }
 
-    public void registrar(String cliente) {
-        if (cliente == null) return;
-        contagens.get(cliente, k -> new AtomicInteger()).incrementAndGet();
+    public void register(String client) {
+        if (client == null) return;
+        counts.get(client, k -> new AtomicInteger()).incrementAndGet();
     }
 }

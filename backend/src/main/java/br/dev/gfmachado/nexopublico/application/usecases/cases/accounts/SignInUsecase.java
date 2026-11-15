@@ -16,57 +16,57 @@ import java.util.Optional;
 
 /**
  * SignIn com e-mail e senha, sem código (decisão D-4). Proteções no lugar do segundo fator: até
- * {@value #POR_CONTA} senhas erradas por conta e {@value #POR_IP} por IP em {@link #JANELA} (429 acima disso),
+ * {@value #POR_CONTA} senhas erradas por conta e {@value #POR_IP} por IP em {@link #WINDOW} (429 acima disso),
  * mesma mensagem para conta inexistente e senha errada, e o mesmo custo de hash nos dois casos (o tempo de
  * resposta não revela se o e-mail tem conta).
  */
 @Component
 public class SignInUsecase implements Usecase<SignInUsecase.Input, AccountSessions.OpenSession> {
 
-    static final int POR_CONTA = 10;
-    static final int POR_IP = 30;
-    static final Duration JANELA = Duration.ofMinutes(15);
+    static final int PER_ACCOUNT = 10;
+    static final int PER_IP = 30;
+    static final Duration WINDOW = Duration.ofMinutes(15);
 
-    public record Input(String email, String senha, String chaveIp, String userAgent) {}
+    public record Input(String email, String senha, String ipKey, String userAgent) {}
 
-    private final UserPort usuarios;
+    private final UserPort users;
     private final PasswordHashPort hash;
     private final PasswordAttemptPort tentativas;
     private final AccountSessions sessoes;
-    private volatile String hashFicticio;
+    private volatile String dummyHash;
 
-    public SignInUsecase(UserPort usuarios, PasswordHashPort hash, PasswordAttemptPort tentativas, AccountSessions sessoes) {
-        this.usuarios = usuarios;
+    public SignInUsecase(UserPort users, PasswordHashPort hash, PasswordAttemptPort tentativas, AccountSessions sessoes) {
+        this.users = users;
         this.hash = hash;
         this.tentativas = tentativas;
         this.sessoes = sessoes;
     }
 
     @Override
-    public AccountSessions.OpenSession executar(Input p) {
-        String ip = p.chaveIp() == null ? "desconhecido" : p.chaveIp();
-        OffsetDateTime desde = OffsetDateTime.now(ZoneOffset.UTC).minus(JANELA);
-        if (tentativas.doIpDesde(ip, desde) >= POR_IP) throw limite();
+    public AccountSessions.OpenSession execute(Input p) {
+        String ip = p.ipKey() == null ? "desconhecido" : p.ipKey();
+        OffsetDateTime desde = OffsetDateTime.now(ZoneOffset.UTC).minus(WINDOW);
+        if (tentativas.forIpSince(ip, desde) >= PER_IP) throw limite();
 
-        Optional<UserPort.WithPassword> conta = NormalizedEmail.de(p.email()).map(NormalizedEmail::chave).flatMap(usuarios::porEmail);
-        if (conta.isPresent() && tentativas.doUsuarioDesde(conta.get().usuario().id(), desde) >= POR_CONTA) throw limite();
+        Optional<UserPort.WithPassword> account = NormalizedEmail.from(p.email()).map(NormalizedEmail::chave).flatMap(users::byEmail);
+        if (account.isPresent() && tentativas.ofUserSince(account.get().usuario().id(), desde) >= PER_ACCOUNT) throw limite();
 
         String senha = p.senha() == null ? "" : p.senha();
-        boolean confere = conta.isPresent() ? hash.confere(senha, conta.get().senhaHash()) : confereFicticio(senha);
-        if (!confere) {
-            tentativas.registrar(conta.map(c -> c.usuario().id()).orElse(null), ip);
+        boolean matches = account.isPresent() ? hash.matches(senha, account.get().passwordHash()) : dummyMatches(senha);
+        if (!matches) {
+            tentativas.register(account.map(c -> c.usuario().id()).orElse(null), ip);
             throw new InvalidCredentialsException();
         }
-        long id = conta.get().usuario().id();
-        usuarios.registrarEntrada(id);
-        tentativas.limparDoUsuario(id);
-        return sessoes.abrir(conta.get().usuario(), p.userAgent());
+        long id = account.get().usuario().id();
+        users.recordSignIn(id);
+        tentativas.clearForUser(id);
+        return sessoes.open(account.get().usuario(), p.userAgent());
     }
 
     /** Mesmo custo de uma conferência real, para conta inexistente; o resultado é sempre falso. */
-    private boolean confereFicticio(String senha) {
-        if (hashFicticio == null) hashFicticio = hash.gerar("senha-ficticia-para-igualar-o-tempo");
-        hash.confere(senha, hashFicticio);
+    private boolean dummyMatches(String senha) {
+        if (dummyHash == null) dummyHash = hash.generate("senha-ficticia-para-igualar-o-tempo");
+        hash.matches(senha, dummyHash);
         return false;
     }
 

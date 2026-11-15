@@ -15,10 +15,10 @@ import java.time.LocalDate;
 @Component
 public class DefaultPeriods {
 
-    private final ReferencesService referencias;
+    private final ReferencesService references;
 
-    public DefaultPeriods(ReferencesService referencias) {
-        this.referencias = referencias;
+    public DefaultPeriods(ReferencesService references) {
+        this.references = references;
     }
 
     public int anoDespesas() {
@@ -30,20 +30,20 @@ public class DefaultPeriods {
     }
 
     /** Ano das reuniões de um órgão: o do último evento da base. */
-    public int anoEventos() {
-        LocalDate ultimo = datas().ultimoEvento();
-        return DefaultPeriod.ano(ultimo == null ? null : ultimo.getYear(), Dates.hoje());
+    public int eventsYear() {
+        LocalDate lastItem = datas().ultimoEvento();
+        return DefaultPeriod.ano(lastItem == null ? null : lastItem.getYear(), Dates.hoje());
     }
 
-    public LocalDate fimVotacoes() {
+    public LocalDate votingEnd() {
         return DefaultPeriod.fim(datas().ultimaVotacao(), Dates.hoje());
     }
 
-    public LocalDate inicioAgenda() {
-        return DefaultPeriod.inicioAgenda(datas().ultimoEvento(), Dates.hoje());
+    public LocalDate agendaStart() {
+        return DefaultPeriod.agendaStart(datas().ultimoEvento(), Dates.hoje());
     }
 
     private ReferenceQueries.DatabaseDates datas() {
-        return referencias.situacaoDados().datas();
+        return references.dataStatus().datas();
     }
 }

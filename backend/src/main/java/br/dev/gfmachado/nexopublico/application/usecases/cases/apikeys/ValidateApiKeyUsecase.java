@@ -20,11 +20,11 @@ import java.util.Optional;
 @Component
 public class ValidateApiKeyUsecase implements Usecase<String, Optional<Long>> {
 
-    static final Duration VALIDADE_CACHE = Duration.ofMinutes(1);
+    static final Duration CACHE_VALIDITY = Duration.ofMinutes(1);
 
     private final ApiKeyPort chaves;
     private final Cache<String, Optional<Long>> cache = Caffeine.newBuilder()
-            .expireAfterWrite(VALIDADE_CACHE)
+            .expireAfterWrite(CACHE_VALIDITY)
             .maximumSize(10_000)
             .build();
 
@@ -33,17 +33,17 @@ public class ValidateApiKeyUsecase implements Usecase<String, Optional<Long>> {
     }
 
     @Override
-    public Optional<Long> executar(String chave) {
-        if (!GeneratedApiKey.formatoValido(chave)) return Optional.empty();
+    public Optional<Long> execute(String chave) {
+        if (!GeneratedApiKey.validFormat(chave)) return Optional.empty();
         byte[] hash = VerificationCode.hashToken(chave);
         return cache.get(HexFormat.of().formatHex(hash), k -> {
-            Optional<Long> id = chaves.ativaPorHash(hash);
-            id.ifPresent(chaves::registrarUso);
+            Optional<Long> id = chaves.activeByHash(hash);
+            id.ifPresent(chaves::recordUsage);
             return id;
         });
     }
 
-    public void esquecer() {
+    public void forget() {
         cache.invalidateAll();
     }
 }

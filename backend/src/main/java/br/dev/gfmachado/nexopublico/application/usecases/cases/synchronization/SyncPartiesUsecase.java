@@ -23,7 +23,7 @@ import java.util.Map;
 @Component
 public class SyncPartiesUsecase implements Usecase<List<Integer>, DataLoadResultDTO> {
 
-    private static final int ITENS_POR_PAGINA = 100;
+    private static final int ITEMS_PER_PAGE = 100;
 
     private final PartiesClient client;
     private final ReferenceDataPort cadastros;
@@ -36,28 +36,28 @@ public class SyncPartiesUsecase implements Usecase<List<Integer>, DataLoadResult
     }
 
     @Override
-    public DataLoadResultDTO executar(List<Integer> legislaturas) {
+    public DataLoadResultDTO execute(List<Integer> legislaturas) {
         Instant inicio = Instant.now();
-        int cargaId = cargas.iniciar(new NewDataLoad(
+        int cargaId = cargas.start(new NewDataLoad(
                 NewDataLoad.LoadSource.API, "partidos", "/partidos?idLegislatura=" + legislaturas, 1,
                 null, null, null, null));
         try {
-            Map<Integer, Party> porId = new LinkedHashMap<>();
+            Map<Integer, Party> byId = new LinkedHashMap<>();
             int pagina = 1;
-            PartidosRaw.Listar.ServerResponseRaw resposta;
+            PartidosRaw.Listar.ServerResponseRaw reply;
             do {
-                resposta = client.listar(new PartidosRaw.Listar.ClientRequestRaw(
-                        null, legislaturas, null, null, pagina++, ITENS_POR_PAGINA, null, null));
-                resposta.dados().forEach(p ->
-                        porId.put(p.id().intValue(), new Party(p.id().intValue(), p.sigla(), p.nome())));
-            } while (resposta.temProximaPagina());
+                reply = client.list(new PartidosRaw.Listar.ClientRequestRaw(
+                        null, legislaturas, null, null, pagina++, ITEMS_PER_PAGE, null, null));
+                reply.dados().forEach(p ->
+                        byId.put(p.id().intValue(), new Party(p.id().intValue(), p.sigla(), p.nome())));
+            } while (reply.temProximaPagina());
 
-            int gravadas = cadastros.salvarPartidos(List.copyOf(porId.values()), cargaId);
-            cargas.concluir(cargaId, porId.size(), gravadas);
-            return DataLoadResultDTO.concluida(cargaId, "partidos", null, porId.size(), gravadas, 0,
+            int writtenRows = cadastros.saveParties(List.copyOf(byId.values()), cargaId);
+            cargas.complete(cargaId, byId.size(), writtenRows);
+            return DataLoadResultDTO.completed(cargaId, "partidos", null, byId.size(), writtenRows, 0,
                     Duration.between(inicio, Instant.now()));
         } catch (RuntimeException e) {
-            cargas.falhar(cargaId, e.toString());
+            cargas.markFailed(cargaId, e.toString());
             throw e;
         }
     }

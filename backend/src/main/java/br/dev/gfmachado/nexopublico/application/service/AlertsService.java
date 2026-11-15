@@ -17,35 +17,35 @@ import java.time.LocalDate;
 @Transactional(timeout = 10)
 public class AlertsService {
 
-    private final FollowUsecase seguir;
-    private final UnfollowUsecase deixarDeSeguir;
-    private final ListFollowsUsecase listar;
+    private final FollowUsecase follow;
+    private final UnfollowUsecase unfollow;
+    private final ListFollowsUsecase list;
     private final SetAlertFrequencyUsecase frequencia;
-    private final UnsubscribeUsecase descadastrar;
-    private final SendAlertsUsecase enviar;
+    private final UnsubscribeUsecase unsubscribe;
+    private final SendAlertsUsecase send;
 
-    public AlertsService(FollowUsecase seguir, UnfollowUsecase deixarDeSeguir, ListFollowsUsecase listar,
-                          SetAlertFrequencyUsecase frequencia, UnsubscribeUsecase descadastrar, SendAlertsUsecase enviar) {
-        this.seguir = seguir;
-        this.deixarDeSeguir = deixarDeSeguir;
-        this.listar = listar;
+    public AlertsService(FollowUsecase follow, UnfollowUsecase unfollow, ListFollowsUsecase list,
+                          SetAlertFrequencyUsecase frequencia, UnsubscribeUsecase unsubscribe, SendAlertsUsecase send) {
+        this.follow = follow;
+        this.unfollow = unfollow;
+        this.list = list;
         this.frequencia = frequencia;
-        this.descadastrar = descadastrar;
-        this.enviar = enviar;
+        this.unsubscribe = unsubscribe;
+        this.send = send;
     }
 
-    public void seguir(FollowUsecase.Input p) { seguir.executar(p); }
+    public void follow(FollowUsecase.Input p) { follow.execute(p); }
 
-    public void deixarDeSeguir(UnfollowUsecase.Input p) { deixarDeSeguir.executar(p); }
+    public void unfollow(UnfollowUsecase.Input p) { unfollow.execute(p); }
 
     @Transactional(readOnly = true, timeout = 10)
-    public ListFollowsUsecase.Following seguimentos(long usuarioId) { return listar.executar(usuarioId); }
+    public ListFollowsUsecase.Following follows(long userId) { return list.execute(userId); }
 
-    public void definirFrequencia(SetAlertFrequencyUsecase.Input p) { frequencia.executar(p); }
+    public void setFrequency(SetAlertFrequencyUsecase.Input p) { frequencia.execute(p); }
 
-    public void descadastrar(UnsubscribeUsecase.Input p) { descadastrar.executar(p); }
+    public void unsubscribe(UnsubscribeUsecase.Input p) { unsubscribe.execute(p); }
 
     /** Sem transação: cada envio é definitivo, e as marcas de cada conta são gravadas logo depois dele. */
     @Transactional(propagation = Propagation.NEVER)
-    public SendAlertsUsecase.Summary enviar(LocalDate hoje) { return enviar.executar(hoje); }
+    public SendAlertsUsecase.Summary send(LocalDate hoje) { return send.execute(hoje); }
 }

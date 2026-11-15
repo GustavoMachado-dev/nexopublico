@@ -14,14 +14,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.inteiroOuNull;
-import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.proposicaoRef;
-import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.vazioParaNull;
+import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.integerOrNull;
+import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.proposalRef;
+import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.emptyToNull;
 
 @Component
 public class LegislativeProposalQueryAdapter implements LegislativeProposalQueryPort {
 
-    private static final String TITULO = "tp.sigla || ' ' || pr.numero || '/' || pr.ano";
+    private static final String TITLE = "tp.sigla || ' ' || pr.numero || '/' || pr.ano";
 
     private final JdbcClient jdbc;
 
@@ -30,9 +30,9 @@ public class LegislativeProposalQueryAdapter implements LegislativeProposalQuery
     }
 
     @Override
-    public Page<LegislativeProposalQueries.Listing> listar(LegislativeProposalQueries.Filter f) {
+    public Page<LegislativeProposalQueries.Listing> list(LegislativeProposalQueries.Filter f) {
         Map<String, Object> p = new HashMap<>();
-        String texto = vazioParaNull(f.texto());
+        String texto = emptyToNull(f.texto());
         // Tipos e autor resolvidos para ids antes: com os valores conhecidos, o planejador usa os índices
         // (tipo, data) em vez de percorrer todas as proposições pela data.
         List<Integer> tipos = jdbc.sql(f.tipos() == null || f.tipos().isEmpty()
@@ -41,7 +41,7 @@ public class LegislativeProposalQueryAdapter implements LegislativeProposalQuery
                 .param("siglas", f.tipos() == null || f.tipos().isEmpty() ? List.of("")
                         : f.tipos().stream().map(String::toUpperCase).toList())
                 .query(Integer.class).list();
-        if (tipos.isEmpty()) return new Page<>(List.of(), f.pagina(), f.tamanho(), 0);
+        if (tipos.isEmpty()) return new Page<>(List.of(), f.pagina(), f.size(), 0);
         Integer autor = f.autor() == null ? null
                 : jdbc.sql("SELECT id FROM core.deputado WHERE id_camara = :id").param("id", f.autor())
                         .query(Integer.class).optional().orElse(-1);
@@ -50,7 +50,7 @@ public class LegislativeProposalQueryAdapter implements LegislativeProposalQuery
         p.put("ano", f.ano());
         p.put("numero", f.numero());
         p.put("autor", autor);
-        p.put("partido", vazioParaNull(f.partidoAutor()));
+        p.put("partido", emptyToNull(f.partidoAutor()));
         p.put("tema", f.tema());
         p.put("situacao", f.situacao());
         p.put("orgao", f.orgao());
@@ -58,7 +58,7 @@ public class LegislativeProposalQueryAdapter implements LegislativeProposalQuery
         p.put("apIni", f.apresentacaoInicio());
         p.put("apFim", f.apresentacaoFim());
 
-        String deOnde = """
+        String fromWhere = """
                   FROM core.proposicao pr
                   JOIN core.tipo_proposicao tp ON tp.id = pr.tipo_proposicao_id
                   LEFT JOIN core.situacao_proposicao sp ON sp.id = pr.situacao_id
@@ -85,7 +85,7 @@ public class LegislativeProposalQueryAdapter implements LegislativeProposalQuery
                    AND (CAST(:apIni AS date) IS NULL OR pr.data_apresentacao >= :apIni)
                    AND (CAST(:apFim AS date) IS NULL OR pr.data_apresentacao < CAST(:apFim AS date) + 1)
                 """;
-        long total = jdbc.sql("SELECT count(*) " + deOnde).params(p).query(Long.class).single();
+        long total = jdbc.sql("SELECT count(*) " + fromWhere).params(p).query(Long.class).single();
 
         String ordem = switch (f.ordem()) {
             case RELEVANCIA -> texto != null
@@ -94,25 +94,25 @@ public class LegislativeProposalQueryAdapter implements LegislativeProposalQuery
             case APRESENTACAO -> "pr.data_apresentacao DESC";
             case ULTIMA_TRAMITACAO -> "pr.ultima_tramitacao_em DESC NULLS LAST";
         };
-        p.put("limite", f.tamanho());
-        p.put("deslocamento", f.deslocamento());
-        List<LegislativeProposalQueries.Listing> itens = jdbc.sql("SELECT pr.id_camara, " + TITULO + """
+        p.put("limite", f.size());
+        p.put("deslocamento", f.offset());
+        List<LegislativeProposalQueries.Listing> itens = jdbc.sql("SELECT pr.id_camara, " + TITLE + """
                         , tp.nome, pr.ementa, pr.data_apresentacao, sp.nome, o.sigla, pr.ultima_tramitacao_em,
                           (SELECT a.nome FROM core.autoria a WHERE a.proposicao_id = pr.id ORDER BY a.ordem LIMIT 1)
-                        """ + deOnde + " ORDER BY " + ordem + ", pr.id DESC LIMIT :limite OFFSET :deslocamento")
+                        """ + fromWhere + " ORDER BY " + ordem + ", pr.id DESC LIMIT :limite OFFSET :deslocamento")
                 .params(p)
                 .query((rs, i) -> new LegislativeProposalQueries.Listing(rs.getInt(1), rs.getString(2), rs.getString(3),
                         rs.getString(4), rs.getObject(5, LocalDateTime.class), rs.getString(6), rs.getString(7),
                         rs.getObject(8, LocalDateTime.class), rs.getString(9)))
                 .list();
-        return new Page<>(itens, f.pagina(), f.tamanho(), total);
+        return new Page<>(itens, f.pagina(), f.size(), total);
     }
 
     @Override
     public Optional<LegislativeProposalQueries.Detail> detalhe(int id) {
-        record Header(int interno, LegislativeProposalQueries.Detail parcial) {}
+        record Header(int internal, LegislativeProposalQueries.Detail partial) {}
 
-        Optional<Header> cab = jdbc.sql("SELECT pr.id, pr.id_camara, " + TITULO + """
+        Optional<Header> hdr = jdbc.sql("SELECT pr.id, pr.id_camara, " + TITLE + """
                         , tp.sigla, tp.nome, pr.numero, pr.ano, pr.ementa, pr.keywords, pr.data_apresentacao, sp.nome,
                           o.id_camara, o.sigla, o.nome, r.id_camara, r.nome_parlamentar, pr.regime, pr.despacho_atual,
                           pr.ultima_tramitacao_em, pr.url_inteiro_teor,
@@ -134,12 +134,12 @@ public class LegislativeProposalQueryAdapter implements LegislativeProposalQuery
                         rs.getObject(12) == null ? null : new Refs.LegislativeBodyRef(rs.getInt(12), rs.getString(13), rs.getString(14)),
                         rs.getObject(15) == null ? null : new Refs.DeputyRef(rs.getInt(15), rs.getString(16), null, null),
                         rs.getString(17), rs.getString(18), rs.getObject(19, LocalDateTime.class), rs.getString(20),
-                        proposicaoRef(rs, 21, 22, 23), rs.getInt(24),
+                        proposalRef(rs, 21, 22, 23), rs.getInt(24),
                         List.of(), List.of(), List.of(), List.of())))
                 .optional();
-        if (cab.isEmpty()) return Optional.empty();
-        int interno = cab.get().interno();
-        LegislativeProposalQueries.Detail d = cab.get().parcial();
+        if (hdr.isEmpty()) return Optional.empty();
+        int internal = hdr.get().internal();
+        LegislativeProposalQueries.Detail d = hdr.get().partial();
 
         List<LegislativeProposalQueries.Author> autores = jdbc.sql("""
                         SELECT a.nome, d.id_camara, ta.nome, a.proponente
@@ -148,14 +148,14 @@ public class LegislativeProposalQueryAdapter implements LegislativeProposalQuery
                           LEFT JOIN core.tipo_autor ta ON ta.id = a.tipo_autor_id
                          WHERE a.proposicao_id = :p ORDER BY a.ordem
                         """)
-                .param("p", interno)
-                .query((rs, i) -> new LegislativeProposalQueries.Author(rs.getString(1), inteiroOuNull(rs, 2),
+                .param("p", internal)
+                .query((rs, i) -> new LegislativeProposalQueries.Author(rs.getString(1), integerOrNull(rs, 2),
                         rs.getString(3), rs.getBoolean(4))).list();
         List<String> temas = jdbc.sql("""
                         SELECT t.nome FROM core.proposicao_tema pt JOIN core.tema t ON t.id = pt.tema_id
                          WHERE pt.proposicao_id = :p ORDER BY pt.relevancia DESC NULLS LAST, t.nome
                         """)
-                .param("p", interno).query(String.class).list();
+                .param("p", internal).query(String.class).list();
         List<LegislativeProposalQueries.ProcessingStep> tramitacoes = jdbc.sql("""
                         SELECT t.sequencia, t.data_hora, o.sigla, tt.nome, sp.nome, t.despacho
                           FROM core.tramitacao t
@@ -164,7 +164,7 @@ public class LegislativeProposalQueryAdapter implements LegislativeProposalQuery
                           LEFT JOIN core.situacao_proposicao sp ON sp.id = t.situacao_id
                          WHERE t.proposicao_id = :p ORDER BY t.sequencia DESC
                         """)
-                .param("p", interno)
+                .param("p", internal)
                 .query((rs, i) -> new LegislativeProposalQueries.ProcessingStep(rs.getInt(1),
                         rs.getObject(2, LocalDateTime.class), rs.getString(3), rs.getString(4), rs.getString(5),
                         rs.getString(6))).list();
@@ -175,7 +175,7 @@ public class LegislativeProposalQueryAdapter implements LegislativeProposalQuery
                             OR vt.id IN (SELECT votacao_id FROM core.votacao_proposicao WHERE proposicao_id = :p)
                          ORDER BY vt.data DESC, vt.data_hora_registro DESC NULLS LAST
                         """)
-                .param("p", interno)
+                .param("p", internal)
                 .query((rs, i) -> new Refs.VotingEventRef(rs.getString(1), rs.getObject(2, LocalDate.class),
                         rs.getString(3), rs.getString(4), (Boolean) rs.getObject(5))).list();
 

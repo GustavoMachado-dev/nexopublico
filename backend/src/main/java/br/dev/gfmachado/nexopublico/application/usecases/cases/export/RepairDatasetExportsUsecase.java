@@ -23,24 +23,24 @@ import java.util.stream.Collectors;
 public class RepairDatasetExportsUsecase implements Usecase<Void, List<DatasetExport>> {
 
     private final DatasetExportRecordPort registro;
-    private final ExportStoragePort armazenamento;
-    private final GenerateDatasetExportsUsecase gerar;
+    private final ExportStoragePort storage;
+    private final GenerateDatasetExportsUsecase generate;
 
-    public RepairDatasetExportsUsecase(DatasetExportRecordPort registro, ExportStoragePort armazenamento,
-                                     GenerateDatasetExportsUsecase gerar) {
+    public RepairDatasetExportsUsecase(DatasetExportRecordPort registro, ExportStoragePort storage,
+                                     GenerateDatasetExportsUsecase generate) {
         this.registro = registro;
-        this.armazenamento = armazenamento;
-        this.gerar = gerar;
+        this.storage = storage;
+        this.generate = generate;
     }
 
     @Override
-    public List<DatasetExport> executar(Void entrada) {
-        Map<Integer, Set<ExportDataset>> faltando = registro.atuais().stream()
-                .filter(e -> !armazenamento.existe(e.arquivo()))
+    public List<DatasetExport> execute(Void entry) {
+        Map<Integer, Set<ExportDataset>> missing = registro.current().stream()
+                .filter(e -> !storage.exists(e.arquivo()))
                 .collect(Collectors.groupingBy(DatasetExport::ano, TreeMap::new,
                         Collectors.mapping(DatasetExport::conjunto, Collectors.toSet())));
-        return faltando.entrySet().stream()
-                .flatMap(a -> gerar.executar(new GenerateDatasetExportsUsecase.Input(a.getKey(), a.getValue())).stream())
+        return missing.entrySet().stream()
+                .flatMap(a -> generate.execute(new GenerateDatasetExportsUsecase.Input(a.getKey(), a.getValue())).stream())
                 .toList();
     }
 }

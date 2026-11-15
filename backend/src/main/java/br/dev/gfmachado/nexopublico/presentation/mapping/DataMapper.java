@@ -16,7 +16,7 @@ public final class DataMapper {
 
     static final DataResponse.License LICENCA =
             new DataResponse.License("CC-BY-4.0", "https://creativecommons.org/licenses/by/4.0/");
-    static final String FONTE = "https://dadosabertos.camara.leg.br";
+    static final String SOURCE = "https://dadosabertos.camara.leg.br";
 
     private DataMapper() {}
 
@@ -24,8 +24,8 @@ public final class DataMapper {
         return "/api/dados/" + conjunto + "/" + ano + ".csv.gz";
     }
 
-    public static DataResponse.Catalog catalogo(List<DownloadBaseResultDTO> conjuntos) {
-        return new DataResponse.Catalog(LICENCA, FONTE, conjuntos.stream().map(DataMapper::conjunto).toList());
+    public static DataResponse.Catalog catalog(List<DownloadBaseResultDTO> conjuntos) {
+        return new DataResponse.Catalog(LICENCA, SOURCE, conjuntos.stream().map(DataMapper::conjunto).toList());
     }
 
     private static DataResponse.Dataset conjunto(DownloadBaseResultDTO c) {
@@ -39,7 +39,7 @@ public final class DataMapper {
     }
 
     /** DataFile recém-gerado (resposta de /admin), sem as origens detalhadas. */
-    public static DataResponse.DataFile gerado(DatasetExport a) {
+    public static DataResponse.DataFile generated(DatasetExport a) {
         return new DataResponse.DataFile(a.ano(), caminho(a.conjunto().codigo(), a.ano()), a.linhas(), a.bytes(), a.sha256(),
                 a.geradaEm(), List.of());
     }
@@ -51,23 +51,23 @@ public final class DataMapper {
     }
 
     /** Pacote de dados de um conjunto: um recurso por ano, com caminho relativo ao próprio datapackage.json. */
-    public static Map<String, Object> pacote(DownloadBaseResultDTO c) {
+    public static Map<String, Object> dataPackage(DownloadBaseResultDTO c) {
         String codigo = c.conjunto().codigo();
-        Map<String, Object> esquema = Map.of("fields", c.dicionario().campos().stream()
+        Map<String, Object> schema = Map.of("fields", c.dicionario().campos().stream()
                 .map(x -> Map.of("name", x.nome(), "type", x.tipo(), "description", x.descricao())).toList());
-        Map<String, Object> pacote = new LinkedHashMap<>();
-        pacote.put("$schema", "https://datapackage.org/profiles/2.0/datapackage.json");
-        pacote.put("name", "nexopublico-" + codigo);
-        pacote.put("title", c.dicionario().titulo());
-        pacote.put("description", c.dicionario().descricao() + " " + String.join(" ", c.dicionario().observacoes()));
-        pacote.put("version", c.arquivos().stream().map(DatasetExport::geradaEm).max(Comparator.naturalOrder())
+        Map<String, Object> dataPackage = new LinkedHashMap<>();
+        dataPackage.put("$schema", "https://datapackage.org/profiles/2.0/datapackage.json");
+        dataPackage.put("name", "nexopublico-" + codigo);
+        dataPackage.put("title", c.dicionario().titulo());
+        dataPackage.put("description", c.dicionario().descricao() + " " + String.join(" ", c.dicionario().observacoes()));
+        dataPackage.put("version", c.arquivos().stream().map(DatasetExport::geradaEm).max(Comparator.naturalOrder())
                 .map(OffsetDateTime::toString).orElse(null));
-        pacote.put("licenses", List.of(Map.of("name", LICENCA.nome(), "path", LICENCA.url(),
+        dataPackage.put("licenses", List.of(Map.of("name", LICENCA.nome(), "path", LICENCA.url(),
                 "title", "Creative Commons Atribuição 4.0 Internacional")));
-        pacote.put("contributors", List.of(Map.of("title", "NexoPúblico", "roles", List.of("publisher")),
+        dataPackage.put("contributors", List.of(Map.of("title", "NexoPúblico", "roles", List.of("publisher")),
                 Map.of("title", "Gustavo Machado", "roles", List.of("maintainer"))));
-        pacote.put("sources", List.of(Map.of("title", "Câmara dos Deputados — Dados Abertos", "path", FONTE)));
-        pacote.put("resources", c.arquivos().stream().map(a -> {
+        dataPackage.put("sources", List.of(Map.of("title", "Câmara dos Deputados — Dados Abertos", "path", SOURCE)));
+        dataPackage.put("resources", c.arquivos().stream().map(a -> {
             Map<String, Object> r = new LinkedHashMap<>();
             r.put("name", codigo + "-" + a.ano());
             r.put("type", "table");
@@ -88,9 +88,9 @@ public final class DataMapper {
                         return s;
                     }).toList());
             r.put("dialect", Map.of("delimiter", ",", "header", true));
-            r.put("schema", esquema);
+            r.put("schema", schema);
             return r;
         }).toList());
-        return pacote;
+        return dataPackage;
     }
 }

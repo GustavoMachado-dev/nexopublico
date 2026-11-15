@@ -11,7 +11,7 @@ import br.dev.gfmachado.nexopublico.core.model.ExpenseCriteria;
  */
 public record DeputySpendingFilterDTO(int idCamara, int ano, Integer mes, Integer categoriaId, int pagina, int itens) {
 
-    public ExpenseCriteria toCriterio(int deputadoId) {
+    public ExpenseCriteria toCriterion(int deputadoId) {
         return new ExpenseCriteria(deputadoId, ano, mes, categoriaId, pagina, itens);
     }
 }

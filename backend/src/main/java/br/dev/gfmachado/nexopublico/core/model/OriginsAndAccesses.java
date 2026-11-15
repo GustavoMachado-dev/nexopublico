@@ -9,10 +9,10 @@ import java.util.List;
  * @param minimoPorOrigem Origens com menos visitas que isto no período aparecem somadas em "*" (outras).
  * @param origens         Por tipo ('pagina', 'incorporado'), em ordem decrescente de visitas. '' = direta ou
  *                        desconhecida; '*' = outras.
- * @param acessos         Por tipo ('imagem', 'sitemap', 'feed', 'download') e detalhe.
+ * @param accesses         Por tipo ('imagem', 'sitemap', 'feed', 'download') e detalhe.
  */
 public record OriginsAndAccesses(LocalDate inicio, LocalDate fim, int minimoPorOrigem, List<Origin> origens,
-                              List<Access> acessos) {
+                              List<Access> accesses) {
 
     public record Origin(String tipo, String origem, long visitas) {}
 

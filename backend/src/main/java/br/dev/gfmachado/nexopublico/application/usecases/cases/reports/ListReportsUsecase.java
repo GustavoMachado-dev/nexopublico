@@ -18,7 +18,7 @@ public class ListReportsUsecase implements Usecase<Long, List<Report.Summary>> {
     }
 
     @Override
-    public List<Report.Summary> executar(Long usuarioId) {
-        return relatorios.listar(usuarioId);
+    public List<Report.Summary> execute(Long userId) {
+        return relatorios.list(userId);
     }
 }

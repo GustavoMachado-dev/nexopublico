@@ -18,7 +18,7 @@ import java.util.function.Supplier;
  * sem banco.
  *
  * A vaga é obtida antes de a transação abrir: quem espera não segura conexão. Sem vaga dentro de
- * {@code espera}, a resposta é 503 (ServiceBusyException). Quem chama fica em cache (@Cacheable), então só
+ * {@code waitTime}, a resposta é 503 (ServiceBusyException). Quem chama fica em cache (@Cacheable), então só
  * os cálculos novos passam por aqui; as respostas já calculadas não esperam vaga nem usam o banco.
  *
  * Reentrante: uma consulta pesada que chama outra (lançamentos incomuns → laboratório → valores do ano) usa a
@@ -27,64 +27,64 @@ import java.util.function.Supplier;
 @Component
 public class HeavyQueries {
 
-    private final Semaphore vagas;
-    private final long esperaMillis;
-    private final TransactionTemplate transacao;
-    private final ThreadLocal<Boolean> comVaga = ThreadLocal.withInitial(() -> false);
+    private final Semaphore slots;
+    private final long waitMillis;
+    private final TransactionTemplate tx;
+    private final ThreadLocal<Boolean> withSlot = ThreadLocal.withInitial(() -> false);
 
-    public HeavyQueries(@Value("${nexopublico.pesadas.simultaneas:2}") int simultaneas,
-                            @Value("${nexopublico.pesadas.espera:2s}") Duration espera,
-                            PlatformTransactionManager transacoes) {
-        this.vagas = new Semaphore(simultaneas, true);
-        this.esperaMillis = espera.toMillis();
-        this.transacao = new TransactionTemplate(transacoes);
-        this.transacao.setReadOnly(true);
-        this.transacao.setTimeout(30);
+    public HeavyQueries(@Value("${nexopublico.pesadas.simultaneas:2}") int concurrent,
+                            @Value("${nexopublico.pesadas.espera:2s}") Duration waitTime,
+                            PlatformTransactionManager transactions) {
+        this.slots = new Semaphore(concurrent, true);
+        this.waitMillis = waitTime.toMillis();
+        this.tx = new TransactionTemplate(transactions);
+        this.tx.setReadOnly(true);
+        this.tx.setTimeout(30);
     }
 
-    public <T> T executar(Supplier<T> consulta) {
-        if (comVaga.get()) return consulta.get();
+    public <T> T execute(Supplier<T> query) {
+        if (withSlot.get()) return query.get();
         try {
-            if (!vagas.tryAcquire(esperaMillis, TimeUnit.MILLISECONDS)) throw new ServiceBusyException();
+            if (!slots.tryAcquire(waitMillis, TimeUnit.MILLISECONDS)) throw new ServiceBusyException();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new ServiceBusyException();
         }
-        comVaga.set(true);
+        withSlot.set(true);
         try {
-            return transacao.execute(status -> consulta.get());
+            return tx.execute(status -> query.get());
         } finally {
-            comVaga.remove();
-            vagas.release();
+            withSlot.remove();
+            slots.release();
         }
     }
 
     /**
-     * Para análises com cálculo de CPU pesado: só a {@code leitura} do banco roda na transação (a conexão volta ao
-     * pool assim que ela termina); o {@code calculo} roda depois, fora da transação, ainda sob a vaga — assim uma
-     * análise não segura uma conexão ociosa durante o processamento. Reentrante como {@link #executar(Supplier)}:
+     * Para análises com cálculo de CPU pesado: só a {@code reading} do banco roda na transação (a conexão volta ao
+     * pool assim que ela termina); o {@code calculation} roda depois, fora da transação, ainda sob a vaga — assim uma
+     * análise não segura uma conexão ociosa durante o processamento. Reentrante como {@link #execute(Supplier)}:
      * chamada de dentro de outra consulta pesada reaproveita a vaga e a transação já abertas.
      */
-    public <D, R> R executar(Supplier<D> leitura, Function<D, R> calculo) {
-        if (comVaga.get()) return calculo.apply(leitura.get());
+    public <D, R> R execute(Supplier<D> reading, Function<D, R> calculation) {
+        if (withSlot.get()) return calculation.apply(reading.get());
         try {
-            if (!vagas.tryAcquire(esperaMillis, TimeUnit.MILLISECONDS)) throw new ServiceBusyException();
+            if (!slots.tryAcquire(waitMillis, TimeUnit.MILLISECONDS)) throw new ServiceBusyException();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new ServiceBusyException();
         }
-        comVaga.set(true);
+        withSlot.set(true);
         try {
-            D dados = transacao.execute(status -> leitura.get());
-            return calculo.apply(dados);
+            D dados = tx.execute(status -> reading.get());
+            return calculation.apply(dados);
         } finally {
-            comVaga.remove();
-            vagas.release();
+            withSlot.remove();
+            slots.release();
         }
     }
 
     /** Vagas livres agora (para testes e diagnóstico). */
-    int livres() {
-        return vagas.availablePermits();
+    int free() {
+        return slots.availablePermits();
     }
 }

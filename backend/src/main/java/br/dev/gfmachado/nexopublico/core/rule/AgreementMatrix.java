@@ -34,31 +34,31 @@ public final class AgreementMatrix {
         for (int i = 0; i < deputados.length; i++) indice.put(deputados[i], i);
     }
 
-    public static AgreementMatrix de(List<BinaryVote> votos) {
+    public static AgreementMatrix from(List<BinaryVote> votos) {
         int[] deps = votos.stream().mapToInt(BinaryVote::deputadoId).distinct().sorted().toArray();
-        int[] vots = new TreeSet<>(votos.stream().map(BinaryVote::votacaoId).toList()).stream()
+        int[] votes = new TreeSet<>(votos.stream().map(BinaryVote::votacaoId).toList()).stream()
                 .mapToInt(Integer::intValue).toArray();
         Map<Integer, Integer> iDep = new HashMap<>();
         for (int i = 0; i < deps.length; i++) iDep.put(deps[i], i);
-        Map<Integer, Integer> iVot = new HashMap<>();
-        for (int i = 0; i < vots.length; i++) iVot.put(vots[i], i);
+        Map<Integer, Integer> iVote = new HashMap<>();
+        for (int i = 0; i < votes.length; i++) iVote.put(votes[i], i);
 
-        int palavras = (vots.length + 63) / 64;
-        long[][] sim = new long[deps.length][palavras];
-        long[][] nao = new long[deps.length][palavras];
+        int words = (votes.length + 63) / 64;
+        long[][] sim = new long[deps.length][words];
+        long[][] nao = new long[deps.length][words];
         for (BinaryVote v : votos) {
             int d = iDep.get(v.deputadoId());
-            int b = iVot.get(v.votacaoId());
+            int b = iVote.get(v.votacaoId());
             long[][] alvo = v.sim() ? sim : nao;
             alvo[d][b >>> 6] |= 1L << (b & 63);
         }
-        return new AgreementMatrix(deps, sim, nao, vots.length);
+        return new AgreementMatrix(deps, sim, nao, votes.length);
     }
 
     public int deputados() { return deputados.length; }
     public int votacoes()  { return votacoes; }
-    public int deputadoNoIndice(int i) { return deputados[i]; }
-    public Integer indiceDe(int deputadoId) { return indice.get(deputadoId); }
+    public int deputyInIndex(int i) { return deputados[i]; }
+    public Integer indexOf(int deputadoId) { return indice.get(deputadoId); }
 
     /** Votações (Sim ou Não) do deputado no índice. */
     public int votos(int i) {
@@ -67,7 +67,7 @@ public final class AgreementMatrix {
         return n;
     }
 
-    public int emComum(int a, int b) {
+    public int inCommon(int a, int b) {
         int n = 0;
         for (int w = 0; w < sim[a].length; w++) {
             n += Long.bitCount((sim[a][w] | nao[a][w]) & (sim[b][w] | nao[b][w]));
@@ -75,7 +75,7 @@ public final class AgreementMatrix {
         return n;
     }
 
-    public int concordaram(int a, int b) {
+    public int agreed(int a, int b) {
         int n = 0;
         for (int w = 0; w < sim[a].length; w++) {
             n += Long.bitCount(sim[a][w] & sim[b][w]) + Long.bitCount(nao[a][w] & nao[b][w]);
@@ -83,34 +83,34 @@ public final class AgreementMatrix {
         return n;
     }
 
-    /** Concordância de 0 a 1, ou NaN com menos de {@code minimoEmComum} votações em comum. */
-    public double concordancia(int a, int b, int minimoEmComum) {
-        int comum = emComum(a, b);
-        return comum < minimoEmComum ? Double.NaN : (double) concordaram(a, b) / comum;
+    /** Concordância de 0 a 1, ou NaN com menos de {@code minInCommon} votações em comum. */
+    public double concordancia(int a, int b, int minInCommon) {
+        int common = inCommon(a, b);
+        return common < minInCommon ? Double.NaN : (double) agreed(a, b) / common;
     }
 
     /**
      * Matriz de distâncias (1 − concordância) entre os índices informados. Pares sem votações suficientes
      * em comum recebem a distância média dos demais pares.
      */
-    public double[][] distancias(int[] indices, int minimoEmComum) {
-        int n = indices.length;
+    public double[][] distances(int[] indexes, int minInCommon) {
+        int n = indexes.length;
         double[][] d = new double[n][n];
-        double soma = 0;
-        int conhecidos = 0;
+        double sum = 0;
+        int knownCount = 0;
         for (int i = 0; i < n; i++) {
             for (int j = i + 1; j < n; j++) {
-                double c = concordancia(indices[i], indices[j], minimoEmComum);
+                double c = concordancia(indexes[i], indexes[j], minInCommon);
                 d[i][j] = d[j][i] = Double.isNaN(c) ? Double.NaN : 1 - c;
                 if (!Double.isNaN(c)) {
-                    soma += 1 - c;
-                    conhecidos++;
+                    sum += 1 - c;
+                    knownCount++;
                 }
             }
         }
-        double media = conhecidos == 0 ? 0.5 : soma / conhecidos;
-        for (double[] linha : d) {
-            for (int j = 0; j < n; j++) if (Double.isNaN(linha[j])) linha[j] = media;
+        double mean = knownCount == 0 ? 0.5 : sum / knownCount;
+        for (double[] line : d) {
+            for (int j = 0; j < n; j++) if (Double.isNaN(line[j])) line[j] = mean;
         }
         return d;
     }

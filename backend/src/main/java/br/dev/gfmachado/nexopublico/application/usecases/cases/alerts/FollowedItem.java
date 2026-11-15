@@ -6,7 +6,7 @@ import br.dev.gfmachado.nexopublico.core.model.FollowTargetType;
 /** Kind e alvo validados de um pedido de seguir ou deixar de seguir. */
 record FollowedItem(FollowTargetType tipo, String alvo) {
 
-    static FollowedItem de(String tipo, String alvo) {
+    static FollowedItem from(String tipo, String alvo) {
         FollowTargetType t;
         try {
             t = FollowTargetType.valueOf(tipo == null ? "" : tipo.strip().toUpperCase());

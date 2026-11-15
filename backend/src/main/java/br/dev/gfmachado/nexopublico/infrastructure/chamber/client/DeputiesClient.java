@@ -18,12 +18,12 @@ public class DeputiesClient {
     }
 
     /** GET /deputados */
-    public DeputadosRaw.Listar.ServerResponseRaw listar(DeputadosRaw.Listar.ClientRequestRaw request) {
+    public DeputadosRaw.Listar.ServerResponseRaw list(DeputadosRaw.Listar.ClientRequestRaw request) {
         return http.get(request, DeputadosRaw.Listar.ServerResponseRaw.class);
     }
 
     /** GET /deputados/{id} */
-    public DeputadosRaw.BuscarPorId.ServerResponseRaw buscarPorId(DeputadosRaw.BuscarPorId.ClientRequestRaw request) {
+    public DeputadosRaw.BuscarPorId.ServerResponseRaw findById(DeputadosRaw.BuscarPorId.ClientRequestRaw request) {
         return http.get(request, DeputadosRaw.BuscarPorId.ServerResponseRaw.class);
     }
 
@@ -33,7 +33,7 @@ public class DeputiesClient {
     }
 
     /** GET /deputados/{id}/discursos */
-    public DeputadosRaw.Discursos.ServerResponseRaw discursos(DeputadosRaw.Discursos.ClientRequestRaw request) {
+    public DeputadosRaw.Discursos.ServerResponseRaw speeches(DeputadosRaw.Discursos.ClientRequestRaw request) {
         return http.get(request, DeputadosRaw.Discursos.ServerResponseRaw.class);
     }
 
@@ -48,22 +48,22 @@ public class DeputiesClient {
     }
 
     /** GET /deputados/{id}/historico */
-    public DeputadosRaw.Historico.ServerResponseRaw historico(DeputadosRaw.Historico.ClientRequestRaw request) {
+    public DeputadosRaw.Historico.ServerResponseRaw history(DeputadosRaw.Historico.ClientRequestRaw request) {
         return http.get(request, DeputadosRaw.Historico.ServerResponseRaw.class);
     }
 
     /** GET /deputados/{id}/historico-old */
-    public DeputadosRaw.HistoricoOld.ServerResponseRaw historicoOld(DeputadosRaw.HistoricoOld.ClientRequestRaw request) {
+    public DeputadosRaw.HistoricoOld.ServerResponseRaw oldHistory(DeputadosRaw.HistoricoOld.ClientRequestRaw request) {
         return http.get(request, DeputadosRaw.HistoricoOld.ServerResponseRaw.class);
     }
 
     /** GET /deputados/{id}/mandatosExternos */
-    public DeputadosRaw.MandatosExternos.ServerResponseRaw mandatosExternos(DeputadosRaw.MandatosExternos.ClientRequestRaw request) {
+    public DeputadosRaw.MandatosExternos.ServerResponseRaw externalMandates(DeputadosRaw.MandatosExternos.ClientRequestRaw request) {
         return http.get(request, DeputadosRaw.MandatosExternos.ServerResponseRaw.class);
     }
 
     /** GET /deputados/{id}/ocupacoes */
-    public DeputadosRaw.Ocupacoes.ServerResponseRaw ocupacoes(DeputadosRaw.Ocupacoes.ClientRequestRaw request) {
+    public DeputadosRaw.Ocupacoes.ServerResponseRaw occupations(DeputadosRaw.Ocupacoes.ClientRequestRaw request) {
         return http.get(request, DeputadosRaw.Ocupacoes.ServerResponseRaw.class);
     }
 
@@ -73,12 +73,12 @@ public class DeputiesClient {
     }
 
     /** GET /deputados/{id}/profissoes */
-    public DeputadosRaw.Profissoes.ServerResponseRaw profissoes(DeputadosRaw.Profissoes.ClientRequestRaw request) {
+    public DeputadosRaw.Profissoes.ServerResponseRaw professions(DeputadosRaw.Profissoes.ClientRequestRaw request) {
         return http.get(request, DeputadosRaw.Profissoes.ServerResponseRaw.class);
     }
 
     /** GET /legislaturas/{id}/mesa */
-    public DeputadosRaw.Mesa.ServerResponseRaw mesa(DeputadosRaw.Mesa.ClientRequestRaw request) {
+    public DeputadosRaw.Mesa.ServerResponseRaw board(DeputadosRaw.Mesa.ClientRequestRaw request) {
         return http.get(request, DeputadosRaw.Mesa.ServerResponseRaw.class);
     }
 
@@ -93,12 +93,12 @@ public class DeputiesClient {
     }
 
     /** GET /referencias/situacoesDeputado */
-    public DeputadosRaw.SituacoesDeputado.ServerResponseRaw situacoesDeputado(DeputadosRaw.SituacoesDeputado.ClientRequestRaw request) {
+    public DeputadosRaw.SituacoesDeputado.ServerResponseRaw deputySituations(DeputadosRaw.SituacoesDeputado.ClientRequestRaw request) {
         return http.get(request, DeputadosRaw.SituacoesDeputado.ServerResponseRaw.class);
     }
 
     /** GET /referencias/situacoesDeputado */
-    public DeputadosRaw.SituacoesDeputado.ServerResponseRaw situacoesDeputado() {
-        return situacoesDeputado(new DeputadosRaw.SituacoesDeputado.ClientRequestRaw());
+    public DeputadosRaw.SituacoesDeputado.ServerResponseRaw deputySituations() {
+        return deputySituations(new DeputadosRaw.SituacoesDeputado.ClientRequestRaw());
     }
 }

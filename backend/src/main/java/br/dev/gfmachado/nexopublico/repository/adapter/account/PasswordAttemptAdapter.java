@@ -20,30 +20,30 @@ public class PasswordAttemptAdapter implements PasswordAttemptPort {
     /** Transação própria: a tentativa fica registrada mesmo que a entrada termine em erro (401). */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void registrar(Long usuarioId, String chaveIp) {
+    public void register(Long userId, String ipKey) {
         jdbc.sql("INSERT INTO conta.tentativa_senha (usuario_id, ip_chave) VALUES (:u, :ip)")
-                .param("u", usuarioId).param("ip", chaveIp).update();
+                .param("u", userId).param("ip", ipKey).update();
     }
 
     @Override
-    public int doUsuarioDesde(long usuarioId, OffsetDateTime desde) {
+    public int ofUserSince(long userId, OffsetDateTime desde) {
         return jdbc.sql("SELECT count(*) FROM conta.tentativa_senha WHERE usuario_id = :u AND em >= :d")
-                .param("u", usuarioId).param("d", desde).query(Integer.class).single();
+                .param("u", userId).param("d", desde).query(Integer.class).single();
     }
 
     @Override
-    public int doIpDesde(String chaveIp, OffsetDateTime desde) {
+    public int forIpSince(String ipKey, OffsetDateTime desde) {
         return jdbc.sql("SELECT count(*) FROM conta.tentativa_senha WHERE ip_chave = :ip AND em >= :d")
-                .param("ip", chaveIp).param("d", desde).query(Integer.class).single();
+                .param("ip", ipKey).param("d", desde).query(Integer.class).single();
     }
 
     @Override
-    public void limparDoUsuario(long usuarioId) {
-        jdbc.sql("DELETE FROM conta.tentativa_senha WHERE usuario_id = :u").param("u", usuarioId).update();
+    public void clearForUser(long userId) {
+        jdbc.sql("DELETE FROM conta.tentativa_senha WHERE usuario_id = :u").param("u", userId).update();
     }
 
     @Override
-    public int apagarAntesDe(OffsetDateTime antesDe) {
-        return jdbc.sql("DELETE FROM conta.tentativa_senha WHERE em < :a").param("a", antesDe).update();
+    public int deleteBefore(OffsetDateTime beforeTime) {
+        return jdbc.sql("DELETE FROM conta.tentativa_senha WHERE em < :a").param("a", beforeTime).update();
     }
 }

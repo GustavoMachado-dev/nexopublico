@@ -25,44 +25,44 @@ class HeavyQueriesTest {
         @Override protected void doRollback(DefaultTransactionStatus status) {}
     }
 
-    private final HeavyQueries pesadas = new HeavyQueries(1, Duration.ofMillis(50), new NoDatabase());
+    private final HeavyQueries heavy = new HeavyQueries(1, Duration.ofMillis(50), new NoDatabase());
 
     @Test
-    void semVagaDa503DepoisDaEspera() throws Exception {
-        CountDownLatch comVaga = new CountDownLatch(1);
-        CountDownLatch liberar = new CountDownLatch(1);
-        ExecutorService outra = Executors.newSingleThreadExecutor();
+    void withoutSlotReturns503AfterWaiting() throws Exception {
+        CountDownLatch withSlot = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService other = Executors.newSingleThreadExecutor();
         try {
-            Future<String> ocupante = outra.submit(() -> pesadas.executar(() -> {
-                comVaga.countDown();
-                await(liberar);
+            Future<String> occupant = other.submit(() -> heavy.execute(() -> {
+                withSlot.countDown();
+                await(release);
                 return "ok";
             }));
-            comVaga.await();
+            withSlot.await();
 
-            assertThatThrownBy(() -> pesadas.executar(() -> "segunda")).isInstanceOf(ServiceBusyException.class);
+            assertThatThrownBy(() -> heavy.execute(() -> "segunda")).isInstanceOf(ServiceBusyException.class);
 
-            liberar.countDown();
-            assertThat(ocupante.get()).isEqualTo("ok");
-            assertThat(pesadas.executar(() -> "depois")).isEqualTo("depois");
+            release.countDown();
+            assertThat(occupant.get()).isEqualTo("ok");
+            assertThat(heavy.execute(() -> "depois")).isEqualTo("depois");
         } finally {
-            outra.shutdownNow();
+            other.shutdownNow();
         }
     }
 
     @Test
-    void consultaDentroDeOutraUsaAMesmaVaga() {
-        String resultado = pesadas.executar(() -> pesadas.executar(() -> "aninhada"));
+    void nestedQueryUsesSameSlot() {
+        String resultado = heavy.execute(() -> heavy.execute(() -> "aninhada"));
         assertThat(resultado).isEqualTo("aninhada");
-        assertThat(pesadas.livres()).isEqualTo(1);
+        assertThat(heavy.free()).isEqualTo(1);
     }
 
     @Test
     void erroDevolveAVaga() {
-        assertThatThrownBy(() -> pesadas.executar(() -> { throw new IllegalStateException("falhou"); }))
+        assertThatThrownBy(() -> heavy.execute(() -> { throw new IllegalStateException("falhou"); }))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(pesadas.livres()).isEqualTo(1);
-        assertThat(pesadas.executar(() -> "de novo")).isEqualTo("de novo");
+        assertThat(heavy.free()).isEqualTo(1);
+        assertThat(heavy.execute(() -> "de novo")).isEqualTo("de novo");
     }
 
     private static void await(CountDownLatch latch) {

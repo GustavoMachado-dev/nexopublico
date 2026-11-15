@@ -15,26 +15,26 @@ import java.util.List;
 @Transactional(timeout = 10)
 public class ReportsService {
 
-    private final SaveReportUsecase salvar;
-    private final ListReportsUsecase listar;
-    private final OpenReportUsecase abrir;
-    private final DeleteReportUsecase excluir;
+    private final SaveReportUsecase save;
+    private final ListReportsUsecase list;
+    private final OpenReportUsecase open;
+    private final DeleteReportUsecase remove;
 
-    public ReportsService(SaveReportUsecase salvar, ListReportsUsecase listar, OpenReportUsecase abrir,
-                             DeleteReportUsecase excluir) {
-        this.salvar = salvar;
-        this.listar = listar;
-        this.abrir = abrir;
-        this.excluir = excluir;
+    public ReportsService(SaveReportUsecase save, ListReportsUsecase list, OpenReportUsecase open,
+                             DeleteReportUsecase remove) {
+        this.save = save;
+        this.list = list;
+        this.open = open;
+        this.remove = remove;
     }
 
-    public long salvar(SaveReportUsecase.Input p) { return salvar.executar(p); }
+    public long save(SaveReportUsecase.Input p) { return save.execute(p); }
 
     @Transactional(readOnly = true, timeout = 10)
-    public List<Report.Summary> listar(long usuarioId) { return listar.executar(usuarioId); }
+    public List<Report.Summary> list(long userId) { return list.execute(userId); }
 
     @Transactional(readOnly = true, timeout = 10)
-    public Report abrir(OpenReportUsecase.Input p) { return abrir.executar(p); }
+    public Report open(OpenReportUsecase.Input p) { return open.execute(p); }
 
-    public void excluir(DeleteReportUsecase.Input p) { excluir.executar(p); }
+    public void remove(DeleteReportUsecase.Input p) { remove.execute(p); }
 }

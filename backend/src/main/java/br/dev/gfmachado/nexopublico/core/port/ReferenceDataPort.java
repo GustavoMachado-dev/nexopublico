@@ -9,8 +9,8 @@ import java.util.List;
 public interface ReferenceDataPort {
 
     /** Insere ou atualiza pelo número da legislatura. @return quantidade gravada. */
-    int salvarLegislaturas(List<LegislativeTerm> legislaturas);
+    int saveTerms(List<LegislativeTerm> legislaturas);
 
     /** Insere ou atualiza pelo idCamara. @return quantidade gravada. */
-    int salvarPartidos(List<Party> partidos, int cargaId);
+    int saveParties(List<Party> partidos, int cargaId);
 }

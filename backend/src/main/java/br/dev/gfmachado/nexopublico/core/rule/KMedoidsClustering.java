@@ -17,126 +17,126 @@ import java.util.stream.IntStream;
  */
 public final class KMedoidsClustering {
 
-    /** @param grupos grupo de cada ponto (0 = o maior); @param medoides índice do medoide de cada grupo. */
-    public record Result(int[] grupos, int[] medoides) {}
+    /** @param grupos grupo de cada ponto (0 = o maior); @param medoids índice do medoide de cada grupo. */
+    public record Result(int[] grupos, int[] medoids) {}
 
-    private static final int MAXIMO_TROCAS = 200;
+    private static final int MAX_SWAPS = 200;
 
     private KMedoidsClustering() {}
 
-    public static Result agrupar(double[][] d, int k) {
+    public static Result group(double[][] d, int k) {
         int n = d.length;
         if (k < 1 || k > n) throw new IllegalArgumentException("k fora de 1.." + n + ": " + k);
-        int[] medoides = construir(d, k);
-        double custo = custo(d, medoides);
-        for (int t = 0; t < MAXIMO_TROCAS; t++) {
-            int melhorPosicao = -1, melhorPonto = -1;
-            double melhorCusto = custo;
+        int[] medoids = build(d, k);
+        double cost = cost(d, medoids);
+        for (int t = 0; t < MAX_SWAPS; t++) {
+            int bestPosition = -1, melhorPonto = -1;
+            double bestCost = cost;
             for (int pos = 0; pos < k; pos++) {
-                int original = medoides[pos];
+                int original = medoids[pos];
                 for (int p = 0; p < n; p++) {
-                    if (contem(medoides, p)) continue;
-                    medoides[pos] = p;
-                    double c = custo(d, medoides);
-                    if (c < melhorCusto - 1e-12) {
-                        melhorCusto = c;
-                        melhorPosicao = pos;
+                    if (contains(medoids, p)) continue;
+                    medoids[pos] = p;
+                    double c = cost(d, medoids);
+                    if (c < bestCost - 1e-12) {
+                        bestCost = c;
+                        bestPosition = pos;
                         melhorPonto = p;
                     }
                 }
-                medoides[pos] = original;
+                medoids[pos] = original;
             }
-            if (melhorPosicao < 0) break;
-            medoides[melhorPosicao] = melhorPonto;
-            custo = melhorCusto;
+            if (bestPosition < 0) break;
+            medoids[bestPosition] = melhorPonto;
+            cost = bestCost;
         }
-        return ordenarPorTamanho(d, medoides);
+        return sortBySize(d, medoids);
     }
 
     /** Silhouette média (−1 a 1): perto de 1, grupos bem separados; perto de 0, grupos que se misturam. */
     public static double silhueta(double[][] d, int[] grupos, int k) {
         int n = d.length;
-        int[] tamanho = new int[k];
-        for (int g : grupos) tamanho[g]++;
-        double soma = 0;
+        int[] size = new int[k];
+        for (int g : grupos) size[g]++;
+        double sum = 0;
         for (int i = 0; i < n; i++) {
-            double[] somaPorGrupo = new double[k];
-            for (int j = 0; j < n; j++) if (j != i) somaPorGrupo[grupos[j]] += d[i][j];
-            int proprio = grupos[i];
-            if (tamanho[proprio] <= 1) continue; // ponto sozinho no grupo: silhueta 0
-            double a = somaPorGrupo[proprio] / (tamanho[proprio] - 1);
+            double[] sumByGroup = new double[k];
+            for (int j = 0; j < n; j++) if (j != i) sumByGroup[grupos[j]] += d[i][j];
+            int own = grupos[i];
+            if (size[own] <= 1) continue; // ponto sozinho no grupo: silhueta 0
+            double a = sumByGroup[own] / (size[own] - 1);
             double b = Double.POSITIVE_INFINITY;
             for (int g = 0; g < k; g++) {
-                if (g != proprio && tamanho[g] > 0) b = Math.min(b, somaPorGrupo[g] / tamanho[g]);
+                if (g != own && size[g] > 0) b = Math.min(b, sumByGroup[g] / size[g]);
             }
-            double maior = Math.max(a, b);
-            if (maior > 0 && Double.isFinite(b)) soma += (b - a) / maior;
+            double largest = Math.max(a, b);
+            if (largest > 0 && Double.isFinite(b)) sum += (b - a) / largest;
         }
-        return soma / n;
+        return sum / n;
     }
 
-    private static int[] construir(double[][] d, int k) {
+    private static int[] build(double[][] d, int k) {
         int n = d.length;
-        int[] medoides = new int[k];
-        double[] maisProximo = new double[n];
-        Arrays.fill(maisProximo, Double.POSITIVE_INFINITY);
+        int[] medoids = new int[k];
+        double[] nearest = new double[n];
+        Arrays.fill(nearest, Double.POSITIVE_INFINITY);
         for (int m = 0; m < k; m++) {
-            int escolhido = -1;
-            double melhor = Double.POSITIVE_INFINITY;
+            int chosen = -1;
+            double best = Double.POSITIVE_INFINITY;
             for (int c = 0; c < n; c++) {
-                if (contem(medoides, m, c)) continue;
+                if (contains(medoids, m, c)) continue;
                 double total = 0;
-                for (int i = 0; i < n; i++) total += Math.min(maisProximo[i], d[i][c]);
-                if (total < melhor) {
-                    melhor = total;
-                    escolhido = c;
+                for (int i = 0; i < n; i++) total += Math.min(nearest[i], d[i][c]);
+                if (total < best) {
+                    best = total;
+                    chosen = c;
                 }
             }
-            medoides[m] = escolhido;
-            for (int i = 0; i < n; i++) maisProximo[i] = Math.min(maisProximo[i], d[i][escolhido]);
+            medoids[m] = chosen;
+            for (int i = 0; i < n; i++) nearest[i] = Math.min(nearest[i], d[i][chosen]);
         }
-        return medoides;
+        return medoids;
     }
 
-    private static double custo(double[][] d, int[] medoides) {
+    private static double cost(double[][] d, int[] medoids) {
         double total = 0;
-        for (double[] linha : d) {
-            double menor = Double.POSITIVE_INFINITY;
-            for (int m : medoides) menor = Math.min(menor, linha[m]);
-            total += menor;
+        for (double[] line : d) {
+            double smallest = Double.POSITIVE_INFINITY;
+            for (int m : medoids) smallest = Math.min(smallest, line[m]);
+            total += smallest;
         }
         return total;
     }
 
-    private static Result ordenarPorTamanho(double[][] d, int[] medoides) {
-        int n = d.length, k = medoides.length;
+    private static Result sortBySize(double[][] d, int[] medoids) {
+        int n = d.length, k = medoids.length;
         int[] grupos = new int[n];
-        int[] tamanho = new int[k];
+        int[] size = new int[k];
         for (int i = 0; i < n; i++) {
-            int melhor = 0;
-            for (int g = 1; g < k; g++) if (d[i][medoides[g]] < d[i][medoides[melhor]]) melhor = g;
-            grupos[i] = melhor;
-            tamanho[melhor]++;
+            int best = 0;
+            for (int g = 1; g < k; g++) if (d[i][medoids[g]] < d[i][medoids[best]]) best = g;
+            grupos[i] = best;
+            size[best]++;
         }
         Integer[] ordem = IntStream.range(0, k).boxed()
-                .sorted(Comparator.<Integer>comparingInt(g -> -tamanho[g]).thenComparingInt(g -> medoides[g]))
+                .sorted(Comparator.<Integer>comparingInt(g -> -size[g]).thenComparingInt(g -> medoids[g]))
                 .toArray(Integer[]::new);
-        int[] novoIndice = new int[k];
-        int[] novosMedoides = new int[k];
+        int[] newIndex = new int[k];
+        int[] newMedoids = new int[k];
         for (int pos = 0; pos < k; pos++) {
-            novoIndice[ordem[pos]] = pos;
-            novosMedoides[pos] = medoides[ordem[pos]];
+            newIndex[ordem[pos]] = pos;
+            newMedoids[pos] = medoids[ordem[pos]];
         }
-        for (int i = 0; i < n; i++) grupos[i] = novoIndice[grupos[i]];
-        return new Result(grupos, novosMedoides);
+        for (int i = 0; i < n; i++) grupos[i] = newIndex[grupos[i]];
+        return new Result(grupos, newMedoids);
     }
 
-    private static boolean contem(int[] v, int x) {
-        return contem(v, v.length, x);
+    private static boolean contains(int[] v, int x) {
+        return contains(v, v.length, x);
     }
 
-    private static boolean contem(int[] v, int ate, int x) {
-        for (int i = 0; i < ate; i++) if (v[i] == x) return true;
+    private static boolean contains(int[] v, int until, int x) {
+        for (int i = 0; i < until; i++) if (v[i] == x) return true;
         return false;
     }
 }

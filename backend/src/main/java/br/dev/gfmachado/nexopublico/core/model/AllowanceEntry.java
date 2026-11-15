@@ -10,7 +10,7 @@ import java.time.LocalDate;
  * @param siglaPartido Sigla do partido na data, resolvida para id na gravação; pode ser null.
  */
 public record AllowanceEntry(
-        int       idCamaraDeputado,
+        int       deputyChamberId,
         String    nomeParlamentar,
         String    uf,
         String    siglaPartido,

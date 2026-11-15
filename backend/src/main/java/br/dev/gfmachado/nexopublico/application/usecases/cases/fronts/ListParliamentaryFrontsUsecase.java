@@ -10,14 +10,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class ListParliamentaryFrontsUsecase implements Usecase<ParliamentaryFrontQueries.Filter, Page<ParliamentaryFrontQueries.Listing>> {
 
-    private final ParliamentaryFrontQueryPort porta;
+    private final ParliamentaryFrontQueryPort port;
 
-    public ListParliamentaryFrontsUsecase(ParliamentaryFrontQueryPort porta) {
-        this.porta = porta;
+    public ListParliamentaryFrontsUsecase(ParliamentaryFrontQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public Page<ParliamentaryFrontQueries.Listing> executar(ParliamentaryFrontQueries.Filter entrada) {
-        return porta.listar(entrada);
+    public Page<ParliamentaryFrontQueries.Listing> execute(ParliamentaryFrontQueries.Filter entry) {
+        return port.list(entry);
     }
 }

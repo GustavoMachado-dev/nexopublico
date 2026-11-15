@@ -7,4 +7,4 @@ package br.dev.gfmachado.nexopublico.core.model;
  * @param mad Desvio absoluto mediano: mediana de |valor - mediana|.
  * @param p90 Percentil 90.
  */
-public record CategoryStatistics(int tipoDespesaId, int lancamentos, long mediana, long mad, long p90) {}
+public record CategoryStatistics(int expenseKindId, int lancamentos, long mediana, long mad, long p90) {}

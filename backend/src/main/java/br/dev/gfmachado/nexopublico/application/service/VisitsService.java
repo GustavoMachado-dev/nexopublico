@@ -14,31 +14,31 @@ import java.time.LocalDate;
 @Service
 public class VisitsService {
 
-    private final RecordVisitUsecase registrar;
-    private final RecordFileAccessUsecase registrarAcesso;
-    private final QueryVisitsUsecase consultar;
+    private final RecordVisitUsecase register;
+    private final RecordFileAccessUsecase recordAccess;
+    private final QueryVisitsUsecase runQuery;
     private final QueryOriginsUsecase origens;
 
-    public VisitsService(RecordVisitUsecase registrar, RecordFileAccessUsecase registrarAcesso,
-                          QueryVisitsUsecase consultar, QueryOriginsUsecase origens) {
-        this.registrar = registrar;
-        this.registrarAcesso = registrarAcesso;
-        this.consultar = consultar;
+    public VisitsService(RecordVisitUsecase register, RecordFileAccessUsecase recordAccess,
+                          QueryVisitsUsecase runQuery, QueryOriginsUsecase origens) {
+        this.register = register;
+        this.recordAccess = recordAccess;
+        this.runQuery = runQuery;
         this.origens = origens;
     }
 
     @Transactional(timeout = 5)
-    public RecordVisitUsecase.Situation registrar(RecordVisitUsecase.Input pedido) {
-        return registrar.executar(pedido);
+    public RecordVisitUsecase.Situation register(RecordVisitUsecase.Input pedido) {
+        return register.execute(pedido);
     }
 
     @Transactional(timeout = 5)
-    public boolean registrarAcesso(RecordFileAccessUsecase.Input pedido) {
-        return registrarAcesso.executar(pedido);
+    public boolean recordAccess(RecordFileAccessUsecase.Input pedido) {
+        return recordAccess.execute(pedido);
     }
 
     @Transactional(readOnly = true, timeout = 5)
-    public VisitsResultDTO consultar(LocalDate hoje) {
-        return new VisitsResultDTO(consultar.executar(hoje), origens.executar(hoje));
+    public VisitsResultDTO runQuery(LocalDate hoje) {
+        return new VisitsResultDTO(runQuery.execute(hoje), origens.execute(hoje));
     }
 }

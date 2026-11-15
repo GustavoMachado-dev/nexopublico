@@ -19,19 +19,19 @@ public class ApiKeyUsageAdapter implements ApiKeyUsagePort {
 
     @Override
     @Transactional
-    public void acumular(List<Increment> incrementos) {
+    public void accumulate(List<Increment> increments) {
         // Poucos registros por descarga (uma linha por chave ativa × dia): o upsert soma ao total existente.
-        for (Increment i : incrementos) {
+        for (Increment i : increments) {
             jdbc.sql("""
                     INSERT INTO conta.uso_chave_api (chave_id, dia, requisicoes) VALUES (:c, :d, :n)
                     ON CONFLICT (chave_id, dia) DO UPDATE SET requisicoes = conta.uso_chave_api.requisicoes + EXCLUDED.requisicoes
                     """)
-                    .param("c", i.chaveId()).param("d", i.dia()).param("n", i.requisicoes()).update();
+                    .param("c", i.keyId()).param("d", i.dia()).param("n", i.requisicoes()).update();
         }
     }
 
     @Override
-    public List<KeyDay> uso(long usuarioId, LocalDate desde) {
+    public List<KeyDay> uso(long userId, LocalDate desde) {
         return jdbc.sql("""
                         SELECT u.chave_id, u.dia, u.requisicoes
                           FROM conta.uso_chave_api u
@@ -39,7 +39,7 @@ public class ApiKeyUsageAdapter implements ApiKeyUsagePort {
                          WHERE c.usuario_id = :u AND u.dia >= :desde
                          ORDER BY u.chave_id, u.dia
                         """)
-                .param("u", usuarioId).param("desde", desde)
+                .param("u", userId).param("desde", desde)
                 .query((rs, i) -> new KeyDay(rs.getLong(1), rs.getObject(2, LocalDate.class), rs.getLong(3)))
                 .list();
     }

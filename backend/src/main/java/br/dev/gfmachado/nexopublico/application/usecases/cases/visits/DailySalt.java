@@ -21,52 +21,52 @@ import java.util.concurrent.atomic.AtomicInteger;
  * backend troca o sal no meio do dia, e quem voltar depois disso conta outra visita naquele dia.
  *
  * Também conta, no dia, quantos navegadores distintos já contaram visita a partir de cada IP (IPv6 por /64),
- * para o teto de {@link #MAXIMO_NAVEGADORES_POR_IP}. A chave dessa contagem é SHA-256(sal + IP), só em memória
+ * para o teto de {@link #MAX_BROWSERS_PER_IP}. A chave dessa contagem é SHA-256(sal + IP), só em memória
  * e descartada na troca do sal, como o próprio sal. Ver RecordVisitUsecase.
  */
 @Component
 class DailySalt {
 
     /** Navegadores distintos (User-Agents) que contam visita, por IP, por dia. */
-    static final int MAXIMO_NAVEGADORES_POR_IP = 30;
+    static final int MAX_BROWSERS_PER_IP = 30;
     /** IPs acompanhados por dia; acima disso, os menos recentes saem e recomeçam do zero. */
-    static final int MAXIMO_IPS_ACOMPANHADOS = 200_000;
+    static final int MAX_TRACKED_IPS = 200_000;
 
-    private final SecureRandom aleatorio = new SecureRandom();
-    private final Cache<String, AtomicInteger> navegadoresPorIp = Caffeine.newBuilder()
-            .maximumSize(MAXIMO_IPS_ACOMPANHADOS)
+    private final SecureRandom random = new SecureRandom();
+    private final Cache<String, AtomicInteger> browsersPerIp = Caffeine.newBuilder()
+            .maximumSize(MAX_TRACKED_IPS)
             .build();
     private LocalDate dia;
-    private byte[] sal;
+    private byte[] salt;
 
     /** @return o hash do navegador, o do IP e se o sal acabou de ser trocado (dia novo). */
-    synchronized Result identificar(LocalDate hoje, String ip, String userAgent) {
-        boolean trocou = !hoje.equals(dia);
-        if (trocou) {
+    synchronized Result identify(LocalDate hoje, String ip, String userAgent) {
+        boolean swapped = !hoje.equals(dia);
+        if (swapped) {
             dia = hoje;
-            sal = new byte[32];
-            aleatorio.nextBytes(sal);
-            navegadoresPorIp.invalidateAll();
+            salt = new byte[32];
+            random.nextBytes(salt);
+            browsersPerIp.invalidateAll();
         }
-        byte[] navegador = sha256(ip + "\n" + userAgent);
-        String chaveIp = HexFormat.of().formatHex(sha256(String.valueOf(IpAddress.chave(ip))));
-        return new Result(navegador, chaveIp, trocou);
+        byte[] browser = sha256(ip + "\n" + userAgent);
+        String ipKey = HexFormat.of().formatHex(sha256(String.valueOf(IpAddress.chave(ip))));
+        return new Result(browser, ipKey, swapped);
     }
 
     /** Se o IP ainda pode somar uma visita nova hoje. */
-    boolean abaixoDoTeto(String chaveIp) {
-        AtomicInteger n = navegadoresPorIp.getIfPresent(chaveIp);
-        return n == null || n.get() < MAXIMO_NAVEGADORES_POR_IP;
+    boolean belowCap(String ipKey) {
+        AtomicInteger n = browsersPerIp.getIfPresent(ipKey);
+        return n == null || n.get() < MAX_BROWSERS_PER_IP;
     }
 
-    void contarNavegador(String chaveIp) {
-        navegadoresPorIp.get(chaveIp, k -> new AtomicInteger()).incrementAndGet();
+    void countBrowser(String ipKey) {
+        browsersPerIp.get(ipKey, k -> new AtomicInteger()).incrementAndGet();
     }
 
     private byte[] sha256(String texto) {
         try {
             MessageDigest sha = MessageDigest.getInstance("SHA-256");
-            sha.update(sal);
+            sha.update(salt);
             sha.update(texto.getBytes(StandardCharsets.UTF_8));
             return sha.digest();
         } catch (NoSuchAlgorithmException e) {
@@ -76,7 +76,7 @@ class DailySalt {
 
     /**
      * @param hash    SHA-256(sal + IP + User-Agent): o navegador no dia.
-     * @param chaveIp SHA-256(sal + IP), em hexadecimal: o IP no dia, para o teto de navegadores.
+     * @param ipKey SHA-256(sal + IP), em hexadecimal: o IP no dia, para o teto de navegadores.
      */
-    record Result(byte[] hash, String chaveIp, boolean salNovo) {}
+    record Result(byte[] hash, String ipKey, boolean newSalt) {}
 }

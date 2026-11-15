@@ -15,40 +15,40 @@ import org.springframework.stereotype.Component;
 @Component
 public class StartEmailChangeUsecase implements Usecase<StartEmailChangeUsecase.Input, Void> {
 
-    public record Input(long usuarioId, String senha, String novoEmail, String chaveIp) {}
+    public record Input(long userId, String senha, String novoEmail, String ipKey) {}
 
-    private final CurrentPasswordCheck senhaAtual;
-    private final UserPort usuarios;
+    private final CurrentPasswordCheck currentPassword;
+    private final UserPort users;
     private final AccountCodes codigos;
-    private final AccountLimits limites;
-    private final AccountMail correio;
+    private final AccountLimits limits;
+    private final AccountMail mail;
 
-    public StartEmailChangeUsecase(CurrentPasswordCheck senhaAtual, UserPort usuarios, AccountCodes codigos,
-                                    AccountLimits limites, AccountMail correio) {
-        this.senhaAtual = senhaAtual;
-        this.usuarios = usuarios;
+    public StartEmailChangeUsecase(CurrentPasswordCheck currentPassword, UserPort users, AccountCodes codigos,
+                                    AccountLimits limits, AccountMail mail) {
+        this.currentPassword = currentPassword;
+        this.users = users;
         this.codigos = codigos;
-        this.limites = limites;
-        this.correio = correio;
+        this.limits = limits;
+        this.mail = mail;
     }
 
     @Override
-    public Void executar(Input p) {
-        String novo = NormalizedEmail.de(p.novoEmail())
+    public Void execute(Input p) {
+        String newValue = NormalizedEmail.from(p.novoEmail())
                 .orElseThrow(() -> new InvalidDataException("novoEmail", "Informe um e-mail válido."));
-        User u = senhaAtual.conferir(p.usuarioId(), p.senha());
-        String chave = NormalizedEmail.chave(novo);
+        User u = currentPassword.check(p.userId(), p.senha());
+        String chave = NormalizedEmail.chave(newValue);
         if (chave.equals(NormalizedEmail.chave(u.email()))) {
             throw new InvalidDataException("novoEmail", "Este já é o e-mail da conta.");
         }
-        limites.envioDeCodigo(chave, p.chaveIp());
-        if (usuarios.porEmail(chave).isPresent()) {
-            var m = AccountMessages.emailEmUso();
-            correio.aviso("AVISO_EMAIL_EM_USO", null, novo, m);
+        limits.codeSending(chave, p.ipKey());
+        if (users.byEmail(chave).isPresent()) {
+            var m = AccountMessages.emailInUse();
+            mail.aviso("AVISO_EMAIL_EM_USO", null, newValue, m);
             return null;
         }
-        var m = AccountMessages.codigoTrocaEmail(codigos.emitir(u.id(), VerificationPurpose.TROCA_EMAIL, novo));
-        correio.codigo("CODIGO_TROCA_EMAIL", u.id(), novo, m);
+        var m = AccountMessages.emailChangeCode(codigos.issue(u.id(), VerificationPurpose.TROCA_EMAIL, newValue));
+        mail.codigo("CODIGO_TROCA_EMAIL", u.id(), newValue, m);
         return null;
     }
 }

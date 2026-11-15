@@ -13,25 +13,25 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true, timeout = 10)
 public class LegislativeBodiesService {
 
-    private final ListLegislativeBodiesUsecase listar;
+    private final ListLegislativeBodiesUsecase list;
     private final FindLegislativeBodyUsecase detalhe;
     private final ListLegislativeEventsUsecase eventos;
 
-    public LegislativeBodiesService(ListLegislativeBodiesUsecase listar, FindLegislativeBodyUsecase detalhe, ListLegislativeEventsUsecase eventos) {
-        this.listar = listar;
+    public LegislativeBodiesService(ListLegislativeBodiesUsecase list, FindLegislativeBodyUsecase detalhe, ListLegislativeEventsUsecase eventos) {
+        this.list = list;
         this.detalhe = detalhe;
         this.eventos = eventos;
     }
 
-    public Page<LegislativeBodyQueries.Listing> listar(LegislativeBodyQueries.Filter filtro) {
-        return listar.executar(filtro);
+    public Page<LegislativeBodyQueries.Listing> list(LegislativeBodyQueries.Filter filter) {
+        return list.execute(filter);
     }
 
     public LegislativeBodyQueries.Detail detalhe(int id, int ano) {
-        return detalhe.executar(new FindLegislativeBodyUsecase.Input(id, ano));
+        return detalhe.execute(new FindLegislativeBodyUsecase.Input(id, ano));
     }
 
-    public Page<LegislativeBodyQueries.LegislativeEvent> eventos(LegislativeBodyQueries.LegislativeEventFilter filtro) {
-        return eventos.executar(filtro);
+    public Page<LegislativeBodyQueries.LegislativeEvent> eventos(LegislativeBodyQueries.LegislativeEventFilter filter) {
+        return eventos.execute(filter);
     }
 }

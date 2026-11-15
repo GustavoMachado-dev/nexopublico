@@ -10,8 +10,8 @@ public final class LegislativeBodyQueries {
     private LegislativeBodyQueries() {}
 
     /** @param tipo Código do tipo de órgão na Câmara. */
-    public record Filter(String busca, Integer tipo, boolean soAtivos, int pagina, int tamanho) {
-        public long deslocamento() { return (long) (pagina - 1) * tamanho; }
+    public record Filter(String busca, Integer tipo, boolean activeOnly, int pagina, int size) {
+        public long offset() { return (long) (pagina - 1) * size; }
     }
 
     public record Listing(int id, String sigla, String nome, String tipo, String situacao, int membrosAtuais) {}
@@ -27,12 +27,12 @@ public final class LegislativeBodyQueries {
     public record Detail(int id, String sigla, String nome, String apelido, String tipo, String situacao,
                           String casa, String sala, int ano, List<Member> membros, int reunioesRealizadas,
                           int reunioesCanceladas, Double presencaMedia, int proposicoesAguardando,
-                          List<StalledProposal> maisParadas) {}
+                          List<StalledProposal> mostStalled) {}
 
     /** @param orgao Sigla do órgão. */
     public record LegislativeEventFilter(LocalDate inicio, LocalDate fim, String orgao, String tipo, String situacao,
-                                int pagina, int tamanho) {
-        public long deslocamento() { return (long) (pagina - 1) * tamanho; }
+                                int pagina, int size) {
+        public long offset() { return (long) (pagina - 1) * size; }
     }
 
     public record LegislativeEvent(int id, LocalDateTime inicio, LocalDateTime fim, String tipo, String situacao,

@@ -9,14 +9,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class FindReferencesUsecase implements Usecase<Integer, ReferenceQueries.References> {
 
-    private final ReferencesQueryPort porta;
+    private final ReferencesQueryPort port;
 
-    public FindReferencesUsecase(ReferencesQueryPort porta) {
-        this.porta = porta;
+    public FindReferencesUsecase(ReferencesQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public ReferenceQueries.References executar(Integer entrada) {
-        return porta.referencias(entrada);
+    public ReferenceQueries.References execute(Integer entry) {
+        return port.references(entry);
     }
 }

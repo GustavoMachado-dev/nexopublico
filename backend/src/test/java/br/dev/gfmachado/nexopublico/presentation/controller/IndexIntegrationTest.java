@@ -20,18 +20,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class IndexIntegrationTest extends IntegrationTest {
 
     @Test
-    void resumoTemOsSeteTipos() throws Exception {
-        long deputadosComResumo = jdbc.sql("SELECT count(DISTINCT deputado_id) FROM leitura.resumo_deputado").query(Long.class).single();
+    void summaryHasSevenKinds() throws Exception {
+        long deputiesWithSummary = jdbc.sql("SELECT count(DISTINCT deputado_id) FROM leitura.resumo_deputado").query(Long.class).single();
         mvc.perform(get("/interno/indice").with(httpBasic("frontend", "teste-interno")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.itensPorPagina").value(10_000))
                 .andExpect(jsonPath("$.tipos", hasSize(7)))
-                .andExpect(jsonPath("$.tipos[?(@.tipo == 'deputados')].total").value(contains((int) deputadosComResumo)))
+                .andExpect(jsonPath("$.tipos[?(@.tipo == 'deputados')].total").value(contains((int) deputiesWithSummary)))
                 .andExpect(jsonPath("$.tipos[?(@.tipo == 'votacoes')].total").value(contains(36)));
     }
 
     @Test
-    void paginaTrazIdsDaUrlComDataDaCarga() throws Exception {
+    void pageIncludesUrlIdsWithLoadDate() throws Exception {
         mvc.perform(get("/interno/indice/votacoes").with(httpBasic("frontend", "teste-interno")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tipo").value("votacoes"))
@@ -43,25 +43,25 @@ class IndexIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void fornecedoresSoComCnpj() throws Exception {
-        String corpo = mvc.perform(get("/interno/indice/fornecedores").with(httpBasic("frontend", "teste-interno")))
+    void suppliersOnlyWithCnpj() throws Exception {
+        String body = mvc.perform(get("/interno/indice/fornecedores").with(httpBasic("frontend", "teste-interno")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.itens.length()", greaterThan(0)))
                 .andReturn().getResponse().getContentAsString();
-        List<String> ids = JsonPath.read(corpo, "$.itens[*].id");
-        List<String> documentos = jdbc.sql("SELECT cnpj_cpf FROM core.fornecedor WHERE id = ANY(:ids)")
+        List<String> ids = JsonPath.read(body, "$.itens[*].id");
+        List<String> documents = jdbc.sql("SELECT cnpj_cpf FROM core.fornecedor WHERE id = ANY(:ids)")
                 .param("ids", ids.stream().map(Integer::valueOf).toArray(Integer[]::new)).query(String.class).list();
-        assertThat(documentos).allMatch(d -> d.length() == 14);
+        assertThat(documents).allMatch(d -> d.length() == 14);
     }
 
     @Test
-    void tipoDesconhecidoEPaginaInvalida() throws Exception {
+    void unknownKindAndInvalidPage() throws Exception {
         mvc.perform(get("/interno/indice/inventado").with(httpBasic("frontend", "teste-interno"))).andExpect(status().isNotFound());
         mvc.perform(get("/interno/indice/deputados?pagina=0").with(httpBasic("frontend", "teste-interno"))).andExpect(status().isBadRequest());
     }
 
     @Test
-    void exigeACredencialInterna() throws Exception {
+    void requiresInternalCredential() throws Exception {
         mvc.perform(get("/interno/indice")).andExpect(status().isUnauthorized());
         mvc.perform(get("/interno/indice").with(httpBasic("admin", "teste"))).andExpect(status().isForbidden());
     }

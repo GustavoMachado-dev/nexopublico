@@ -9,16 +9,16 @@ import org.springframework.stereotype.Component;
 @Component
 public class FindSpendingOverviewUsecase implements Usecase<SpendingQueries.Filter, SpendingQueries.Overview> {
 
-    static final int LIMITE_RANKING = 20;
+    static final int RANKING_LIMIT = 20;
 
-    private final SpendingQueryPort porta;
+    private final SpendingQueryPort port;
 
-    public FindSpendingOverviewUsecase(SpendingQueryPort porta) {
-        this.porta = porta;
+    public FindSpendingOverviewUsecase(SpendingQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public SpendingQueries.Overview executar(SpendingQueries.Filter entrada) {
-        return porta.panorama(entrada, LIMITE_RANKING);
+    public SpendingQueries.Overview execute(SpendingQueries.Filter entry) {
+        return port.overview(entry, RANKING_LIMIT);
     }
 }

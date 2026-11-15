@@ -24,8 +24,8 @@ public final class LegislativeProposalQueries {
     public record Filter(String texto, List<String> tipos, Integer ano, Integer numero, Integer autor,
                          String partidoAutor, Integer tema, Integer situacao, Integer orgao, Integer paradaHaDias,
                          LocalDate apresentacaoInicio, LocalDate apresentacaoFim, SortOrder ordem, int pagina,
-                         int tamanho) {
-        public long deslocamento() { return (long) (pagina - 1) * tamanho; }
+                         int size) {
+        public long offset() { return (long) (pagina - 1) * size; }
     }
 
     public record Listing(int id, String titulo, String tipo, String ementa, LocalDateTime apresentacao,

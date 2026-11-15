@@ -19,7 +19,7 @@ public interface NewsPort {
      * Novidades do item e as marcas que as cobrem. Só fatos com data a partir de {@code desde}: uma carga de anos
      * antigos cria linhas novas, mas não é novidade para quem segue.
      */
-    record Result(List<NewsItem> novidades, int marcaVotacao, int marcaProposicao, int marcaTramitacao) {}
+    record Result(List<NewsItem> news, int votingMark, int proposalMark, int proceedingMark) {}
 
-    Result buscar(Follow seguimento, LocalDate desde, int limite);
+    Result find(Follow followEntry, LocalDate desde, int limite);
 }

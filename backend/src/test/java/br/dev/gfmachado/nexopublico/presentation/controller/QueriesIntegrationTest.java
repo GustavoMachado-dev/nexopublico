@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class QueriesIntegrationTest extends IntegrationTest {
 
     @Test
-    void panoramaDeGastos() throws Exception {
+    void spendingOverview() throws Exception {
         mvc.perform(get("/api/gastos").param("ano", "2024"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(12205.79))
@@ -38,7 +38,7 @@ class QueriesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void fornecedoresEDetalhe() throws Exception {
+    void suppliersAndDetail() throws Exception {
         mvc.perform(get("/api/fornecedores").param("ano", "2024"))
                 .andExpect(jsonPath("$.total").value(2))
                 .andExpect(jsonPath("$.itens[0].nome").value("Auto Posto Exemplo Ltda"))
@@ -56,7 +56,7 @@ class QueriesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void votacoesDoPeriodo() throws Exception {
+    void periodVotingEvents() throws Exception {
         mvc.perform(get("/api/votacoes").param("dataInicio", "2024-01-01").param("dataFim", "2024-12-31"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(36));
@@ -70,7 +70,7 @@ class QueriesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void resultadoDaVotacaoNoFiltroENaResposta() throws Exception {
+    void votingResultInFilterAndResponse() throws Exception {
         // O resultado de cada item da resposta é o mesmo que o filtro usa (regra em Java e em SQL).
         for (String resultado : new String[] {"aprovada", "rejeitada", "texto-mantido", "texto-suprimido"}) {
             mvc.perform(get("/api/votacoes").param("dataInicio", "2024-01-01").param("dataFim", "2024-12-31")
@@ -82,7 +82,7 @@ class QueriesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void detalheDaVotacaoComCoesaoEDissidentes() throws Exception {
+    void votingEventDetailWithCohesionAndDissenters() throws Exception {
         // Votação 5: só João Ação vota Sim; Maria Souza diverge do PAB.
         mvc.perform(get("/api/votacoes/{id}", "50001-5"))
                 .andExpect(status().isOk())
@@ -98,7 +98,7 @@ class QueriesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void proposicoesComBuscaTextual() throws Exception {
+    void proposalsWithTextSearch() throws Exception {
         // Sem tipo, só os que podem virar lei (o REQ fica de fora).
         mvc.perform(get("/api/proposicoes"))
                 .andExpect(jsonPath("$.total").value(2));
@@ -109,7 +109,7 @@ class QueriesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void detalheDaProposicao() throws Exception {
+    void proposalDetail() throws Exception {
         mvc.perform(get("/api/proposicoes/{id}", 50001))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.titulo").value("PL 100/2024"))
@@ -122,21 +122,21 @@ class QueriesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void proposicaoForaDoBancoEntraNaFilaEResponde202() throws Exception {
+    void proposalOutsideDatabaseIsQueuedAndResponds202() throws Exception {
         mvc.perform(get("/api/proposicoes/{id}", 59999))
                 .andExpect(status().isAccepted())
                 .andExpect(header().string("Retry-After", "20"))
                 .andExpect(jsonPath("$.recurso").value("proposição"));
 
-        int naFila = jdbc.sql("""
+        int queued = jdbc.sql("""
                         SELECT count(*) FROM controle.fila_sob_demanda
                          WHERE recurso = 'proposicao' AND id_externo = '59999' AND status = 'PENDENTE'
                         """).query(Integer.class).single();
-        assertThat(naFila).isEqualTo(1);
+        assertThat(queued).isEqualTo(1);
     }
 
     @Test
-    void partidosEDetalhe() throws Exception {
+    void partiesAndDetail() throws Exception {
         mvc.perform(get("/api/partidos"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].sigla").value(contains("PAB", "PCD", "MDN")))
@@ -150,7 +150,7 @@ class QueriesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void bancadaContaLegislaturaEncerrada() throws Exception {
+    void caucusCountsEndedTerm() throws Exception {
         // Numa legislatura encerrada, o registro mais recente de cada deputado está em 'Fim de Mandate', não
         // 'Exercício'. A bancada precisa contá-los — senão vem 0 para todos (João Ação era MDN na 56).
         mvc.perform(get("/api/partidos").param("legislatura", "56"))
@@ -159,7 +159,7 @@ class QueriesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void orgaosEAgenda() throws Exception {
+    void bodiesAndAgenda() throws Exception {
         mvc.perform(get("/api/orgaos"))
                 .andExpect(jsonPath("$.itens[*].sigla").value(contains("CEDU")));
 
@@ -176,7 +176,7 @@ class QueriesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void frentesEDetalhe() throws Exception {
+    void frontsAndDetail() throws Exception {
         mvc.perform(get("/api/frentes"))
                 .andExpect(jsonPath("$.total").value(2));
 
@@ -189,7 +189,7 @@ class QueriesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void analises() throws Exception {
+    void analyses() throws Exception {
         mvc.perform(get("/api/analises/proximidade"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.votacoes").value(35))
@@ -216,7 +216,7 @@ class QueriesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void referenciasEBuscaGlobal() throws Exception {
+    void referencesAndGlobalSearch() throws Exception {
         mvc.perform(get("/api/referencias"))
                 .andExpect(jsonPath("$.legislaturaAtual").value(57))
                 .andExpect(jsonPath("$.partidos", hasSize(3)))
@@ -232,7 +232,7 @@ class QueriesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void situacaoDosDados() throws Exception {
+    void dataStatusReport() throws Exception {
         mvc.perform(get("/api/sobre/dados"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totais.deputados").value(5))

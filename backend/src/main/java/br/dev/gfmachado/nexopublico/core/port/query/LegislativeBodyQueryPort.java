@@ -7,10 +7,10 @@ import java.util.Optional;
 
 public interface LegislativeBodyQueryPort {
 
-    Page<LegislativeBodyQueries.Listing> listar(LegislativeBodyQueries.Filter filtro);
+    Page<LegislativeBodyQueries.Listing> list(LegislativeBodyQueries.Filter filter);
 
     /** Órgão com cadastro, composição e pendências atuais; reuniões e presença são restritas ao ano {@code ano}. */
     Optional<LegislativeBodyQueries.Detail> detalhe(int id, int ano);
 
-    Page<LegislativeBodyQueries.LegislativeEvent> eventos(LegislativeBodyQueries.LegislativeEventFilter filtro);
+    Page<LegislativeBodyQueries.LegislativeEvent> eventos(LegislativeBodyQueries.LegislativeEventFilter filter);
 }

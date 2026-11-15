@@ -15,22 +15,22 @@ import org.springframework.stereotype.Component;
 @Component
 public class UnsubscribeUsecase implements Usecase<UnsubscribeUsecase.Input, Void> {
 
-    public record Input(long usuarioId, String token) {}
+    public record Input(long userId, String token) {}
 
-    private final FollowPort seguimentos;
-    private final AccountParameters parametros;
+    private final FollowPort follows;
+    private final AccountParameters parameters;
 
-    public UnsubscribeUsecase(FollowPort seguimentos, AccountParameters parametros) {
-        this.seguimentos = seguimentos;
-        this.parametros = parametros;
+    public UnsubscribeUsecase(FollowPort follows, AccountParameters parameters) {
+        this.follows = follows;
+        this.parameters = parameters;
     }
 
     @Override
-    public Void executar(Input p) {
-        if (!UnsubscribeToken.confere(parametros.segredoCodigos(), p.usuarioId(), p.token())) {
+    public Void execute(Input p) {
+        if (!UnsubscribeToken.matches(parameters.segredoCodigos(), p.userId(), p.token())) {
             throw new InvalidDataException("token", "Link inválido.");
         }
-        seguimentos.definirFrequencia(p.usuarioId(), AlertFrequency.NENHUMA);
+        follows.setFrequency(p.userId(), AlertFrequency.NENHUMA);
         return null;
     }
 }

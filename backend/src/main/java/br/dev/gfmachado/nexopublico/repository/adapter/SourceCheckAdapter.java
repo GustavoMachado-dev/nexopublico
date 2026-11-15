@@ -14,7 +14,7 @@ import java.util.Optional;
 @Component
 public class SourceCheckAdapter implements SourceCheckPort {
 
-    private static final String COLUNAS = "alvo, verificada_em, ok, status_http, latencia_ms, publicado_em, detalhe";
+    private static final String COLUMNS = "alvo, verificada_em, ok, status_http, latencia_ms, publicado_em, detalhe";
 
     private final JdbcClient jdbc;
 
@@ -23,12 +23,12 @@ public class SourceCheckAdapter implements SourceCheckPort {
     }
 
     @Override
-    public void registrar(SourceCheck v) {
-        jdbc.sql("INSERT INTO controle.verificacao_fonte (" + COLUNAS + ") VALUES (:alvo, :em, :ok, :status, :latencia, :publicado, :detalhe)")
+    public void register(SourceCheck v) {
+        jdbc.sql("INSERT INTO controle.verificacao_fonte (" + COLUMNS + ") VALUES (:alvo, :em, :ok, :status, :latencia, :publicado, :detalhe)")
                 .param("alvo", v.alvo().name())
-                .param("em", v.verificadaEm())
+                .param("em", v.verifiedAt())
                 .param("ok", v.ok())
-                .param("status", v.statusHttp())
+                .param("status", v.httpStatus())
                 .param("latencia", v.latenciaMs())
                 .param("publicado", v.publicadoEm())
                 .param("detalhe", v.detalhe())
@@ -36,26 +36,26 @@ public class SourceCheckAdapter implements SourceCheckPort {
     }
 
     @Override
-    public List<SourceCheck> recentes(SourceCheck.Target alvo, int limite) {
-        return jdbc.sql("SELECT " + COLUNAS + " FROM controle.verificacao_fonte WHERE alvo = :alvo ORDER BY verificada_em DESC LIMIT :limite")
+    public List<SourceCheck> recent(SourceCheck.Target alvo, int limite) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM controle.verificacao_fonte WHERE alvo = :alvo ORDER BY verificada_em DESC LIMIT :limite")
                 .param("alvo", alvo.name())
                 .param("limite", limite)
-                .query((rs, i) -> ler(rs)).list();
+                .query((rs, i) -> read(rs)).list();
     }
 
     @Override
-    public Optional<SourceCheck> ultimaOk(SourceCheck.Target alvo) {
-        return jdbc.sql("SELECT " + COLUNAS + " FROM controle.verificacao_fonte WHERE alvo = :alvo AND ok ORDER BY verificada_em DESC LIMIT 1")
+    public Optional<SourceCheck> lastOk(SourceCheck.Target alvo) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM controle.verificacao_fonte WHERE alvo = :alvo AND ok ORDER BY verificada_em DESC LIMIT 1")
                 .param("alvo", alvo.name())
-                .query((rs, i) -> ler(rs)).optional();
+                .query((rs, i) -> read(rs)).optional();
     }
 
     @Override
-    public void apagarAntesDe(OffsetDateTime limite) {
+    public void deleteBefore(OffsetDateTime limite) {
         jdbc.sql("DELETE FROM controle.verificacao_fonte WHERE verificada_em < :limite").param("limite", limite).update();
     }
 
-    private static SourceCheck ler(ResultSet rs) throws SQLException {
+    private static SourceCheck read(ResultSet rs) throws SQLException {
         return new SourceCheck(SourceCheck.Target.valueOf(rs.getString(1)), rs.getObject(2, OffsetDateTime.class),
                 rs.getBoolean(3), (Integer) rs.getObject(4, Integer.class), (Integer) rs.getObject(5, Integer.class),
                 rs.getObject(6, OffsetDateTime.class), rs.getString(7));

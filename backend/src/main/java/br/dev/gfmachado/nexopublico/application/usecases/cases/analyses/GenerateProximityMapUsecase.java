@@ -22,88 +22,88 @@ import java.util.stream.IntStream;
  * ser confiável: pelo menos 10% das votações (mínimo 20).
  *
  * Sobre as mesmas distâncias (não sobre o plano), agrupa os deputados por k-medoides para k de 2 a
- * {@link #K_MAXIMO_TESTADO} e mede a silhueta de cada k. Só os agrupamentos até {@link #K_MAXIMO_MAPA} vão
+ * {@link #MAX_K_TESTED} e mede a silhueta de cada k. Só os agrupamentos até {@link #MAX_K_MAP} vão
  * para o mapa: acima disso as cores dos grupos deixam de ser distinguíveis no gráfico de dispersão.
  */
 @Component
 public class GenerateProximityMapUsecase implements Usecase<Integer, AnalysisQueries.ProximityMap> {
 
-    static final int MINIMO_EM_COMUM = 10;
-    static final int K_MAXIMO_MAPA = 3;
-    static final int K_MAXIMO_TESTADO = 6;
+    static final int MIN_IN_COMMON = 10;
+    static final int MAX_K_MAP = 3;
+    static final int MAX_K_TESTED = 6;
 
-    private final TermVoteMatrix matrizes;
+    private final TermVoteMatrix matrices;
 
-    public GenerateProximityMapUsecase(TermVoteMatrix matrizes) {
-        this.matrizes = matrizes;
+    public GenerateProximityMapUsecase(TermVoteMatrix matrices) {
+        this.matrices = matrices;
     }
 
     @Override
-    public AnalysisQueries.ProximityMap executar(Integer legislatura) {
-        return calcular(legislatura, carregar(legislatura));
+    public AnalysisQueries.ProximityMap execute(Integer legislatura) {
+        return calculate(legislatura, load(legislatura));
     }
 
     /** Leitura do banco (matriz de votos + deputados), separada do cálculo para não segurar conexão durante a CPU. */
-    public TermVoteMatrix.AnalysisBase carregar(int legislatura) {
-        return matrizes.carregar(legislatura);
+    public TermVoteMatrix.AnalysisBase load(int legislatura) {
+        return matrices.load(legislatura);
     }
 
     /** Cálculo puro de CPU (MDS, k-medoides, silhueta) sobre os dados já lidos; não toca no banco. */
-    public AnalysisQueries.ProximityMap calcular(int legislatura, TermVoteMatrix.AnalysisBase dados) {
-        AgreementMatrix matriz = dados.matriz();
-        int minimoVotos = Math.max(20, matriz.votacoes() / 10);
-        int[] incluidos = IntStream.range(0, matriz.deputados()).filter(i -> matriz.votos(i) >= minimoVotos).toArray();
-        if (incluidos.length < 3) {
-            return new AnalysisQueries.ProximityMap(legislatura, matriz.votacoes(), 0, 0, 0, 0, List.of(),
+    public AnalysisQueries.ProximityMap calculate(int legislatura, TermVoteMatrix.AnalysisBase dados) {
+        AgreementMatrix matrix = dados.matrix();
+        int minVotes = Math.max(20, matrix.votacoes() / 10);
+        int[] included = IntStream.range(0, matrix.deputados()).filter(i -> matrix.votos(i) >= minVotes).toArray();
+        if (included.length < 3) {
+            return new AnalysisQueries.ProximityMap(legislatura, matrix.votacoes(), 0, 0, 0, 0, List.of(),
                     List.of(), List.of(), 0, List.of());
         }
 
-        double[][] d = matriz.distancias(incluidos, MINIMO_EM_COMUM);
-        MultidimensionalScaling.Result r = MultidimensionalScaling.classico(d, 2);
+        double[][] d = matrix.distances(included, MIN_IN_COMMON);
+        MultidimensionalScaling.Result r = MultidimensionalScaling.classic(d, 2);
 
         List<AnalysisQueries.Silhouette> silhuetas = new ArrayList<>();
         List<AnalysisQueries.Clustering> agrupamentos = new ArrayList<>();
-        List<int[]> rotulos = new ArrayList<>();
-        int kMaximo = Math.min(K_MAXIMO_TESTADO, incluidos.length - 1);
-        for (int k = 2; k <= kMaximo; k++) {
-            KMedoidsClustering.Result a = KMedoidsClustering.agrupar(d, k);
-            double s = arredondar(KMedoidsClustering.silhueta(d, a.grupos(), k));
+        List<int[]> labels = new ArrayList<>();
+        int maxK = Math.min(MAX_K_TESTED, included.length - 1);
+        for (int k = 2; k <= maxK; k++) {
+            KMedoidsClustering.Result a = KMedoidsClustering.group(d, k);
+            double s = round(KMedoidsClustering.silhueta(d, a.grupos(), k));
             silhuetas.add(new AnalysisQueries.Silhouette(k, s));
-            if (k <= K_MAXIMO_MAPA) {
-                rotulos.add(a.grupos());
-                agrupamentos.add(new AnalysisQueries.Clustering(k, s, grupos(matriz, dados, incluidos, a, k)));
+            if (k <= MAX_K_MAP) {
+                labels.add(a.grupos());
+                agrupamentos.add(new AnalysisQueries.Clustering(k, s, grupos(matrix, dados, included, a, k)));
             }
         }
         int kSugerido = agrupamentos.stream().max(Comparator.comparingDouble(AnalysisQueries.Clustering::silhueta))
                 .map(AnalysisQueries.Clustering::k).orElse(0);
 
         List<AnalysisQueries.Point> pontos = new ArrayList<>();
-        for (int i = 0; i < incluidos.length; i++) {
-            int id = matriz.deputadoNoIndice(incluidos[i]);
+        for (int i = 0; i < included.length; i++) {
+            int id = matrix.deputyInIndex(included[i]);
             AnalysisQueries.DeputyRef info = dados.deputados().get(id);
-            int[] grupos = new int[rotulos.size()];
-            for (int a = 0; a < rotulos.size(); a++) grupos[a] = rotulos.get(a)[i];
+            int[] grupos = new int[labels.size()];
+            for (int a = 0; a < labels.size(); a++) grupos[a] = labels.get(a)[i];
             pontos.add(new AnalysisQueries.Point(id, info == null ? null : info.nome(),
                     info == null ? null : info.partido(), info == null ? null : info.uf(),
-                    arredondar(r.coordenadas()[i][0]), arredondar(r.coordenadas()[i][1]), matriz.votos(incluidos[i]),
+                    round(r.coordinates()[i][0]), round(r.coordinates()[i][1]), matrix.votos(included[i]),
                     grupos));
         }
-        return new AnalysisQueries.ProximityMap(legislatura, matriz.votacoes(), pontos.size(),
-                arredondar(r.varianciaExplicada()), arredondar(r.variancias()[0]), arredondar(r.variancias()[1]),
-                pontos, agrupamentos, silhuetas, kSugerido, partidos(matriz, dados, incluidos));
+        return new AnalysisQueries.ProximityMap(legislatura, matrix.votacoes(), pontos.size(),
+                round(r.varianciaExplicada()), round(r.variances()[0]), round(r.variances()[1]),
+                pontos, agrupamentos, silhuetas, kSugerido, partidos(matrix, dados, included));
     }
 
-    private static List<AnalysisQueries.Group> grupos(AgreementMatrix matriz, TermVoteMatrix.AnalysisBase dados,
-                                                       int[] incluidos, KMedoidsClustering.Result a, int k) {
+    private static List<AnalysisQueries.Group> grupos(AgreementMatrix matrix, TermVoteMatrix.AnalysisBase dados,
+                                                       int[] included, KMedoidsClustering.Result a, int k) {
         List<List<Integer>> membros = new ArrayList<>();
         for (int g = 0; g < k; g++) membros.add(new ArrayList<>());
-        for (int i = 0; i < incluidos.length; i++) membros.get(a.grupos()[i]).add(incluidos[i]);
+        for (int i = 0; i < included.length; i++) membros.get(a.grupos()[i]).add(included[i]);
 
         List<AnalysisQueries.Group> grupos = new ArrayList<>();
         for (int g = 0; g < k; g++) {
             double[] concordancia = new double[k];
-            for (int h = 0; h < k; h++) concordancia[h] = arredondar(concordanciaMedia(matriz, membros.get(g), membros.get(h)));
-            int medoideId = matriz.deputadoNoIndice(incluidos[a.medoides()[g]]);
+            for (int h = 0; h < k; h++) concordancia[h] = round(averageAgreement(matrix, membros.get(g), membros.get(h)));
+            int medoideId = matrix.deputyInIndex(included[a.medoids()[g]]);
             AnalysisQueries.DeputyRef info = dados.deputados().get(medoideId);
             grupos.add(new AnalysisQueries.Group(g, membros.get(g).size(), medoideId,
                     info == null ? null : info.nome(), concordancia));
@@ -111,40 +111,40 @@ public class GenerateProximityMapUsecase implements Usecase<Integer, AnalysisQue
         return grupos;
     }
 
-    private static List<AnalysisQueries.PartyAgreement> partidos(AgreementMatrix matriz,
+    private static List<AnalysisQueries.PartyAgreement> partidos(AgreementMatrix matrix,
                                                                       TermVoteMatrix.AnalysisBase dados,
-                                                                      int[] incluidos) {
+                                                                      int[] included) {
         Map<String, List<Integer>> porPartido = new LinkedHashMap<>();
-        for (int i : incluidos) {
-            AnalysisQueries.DeputyRef info = dados.deputados().get(matriz.deputadoNoIndice(i));
+        for (int i : included) {
+            AnalysisQueries.DeputyRef info = dados.deputados().get(matrix.deputyInIndex(i));
             String partido = info == null || info.partido() == null ? "Partido não informado" : info.partido();
             porPartido.computeIfAbsent(partido, p -> new ArrayList<>()).add(i);
         }
         return porPartido.entrySet().stream()
                 .filter(e -> e.getValue().size() >= 2)
                 .map(e -> new AnalysisQueries.PartyAgreement(e.getKey(), e.getValue().size(),
-                        arredondar(concordanciaMedia(matriz, e.getValue(), e.getValue()))))
+                        round(averageAgreement(matrix, e.getValue(), e.getValue()))))
                 .sorted(Comparator.comparingInt(AnalysisQueries.PartyAgreement::deputados).reversed())
                 .toList();
     }
 
     /** Média da concordância entre pares distintos (um de cada grupo), ignorando pares com poucas votações em comum. */
-    private static double concordanciaMedia(AgreementMatrix matriz, List<Integer> grupoA, List<Integer> grupoB) {
-        double soma = 0;
-        int pares = 0;
-        for (int i : grupoA) {
-            for (int j : grupoB) {
+    private static double averageAgreement(AgreementMatrix matrix, List<Integer> groupA, List<Integer> groupB) {
+        double sum = 0;
+        int pairs = 0;
+        for (int i : groupA) {
+            for (int j : groupB) {
                 if (i == j) continue;
-                double c = matriz.concordancia(i, j, MINIMO_EM_COMUM);
+                double c = matrix.concordancia(i, j, MIN_IN_COMMON);
                 if (Double.isNaN(c)) continue;
-                soma += c;
-                pares++;
+                sum += c;
+                pairs++;
             }
         }
-        return pares == 0 ? Double.NaN : soma / pares;
+        return pairs == 0 ? Double.NaN : sum / pairs;
     }
 
-    private static double arredondar(double v) {
+    private static double round(double v) {
         return Double.isNaN(v) ? v : Math.round(v * 10_000) / 10_000.0;
     }
 }

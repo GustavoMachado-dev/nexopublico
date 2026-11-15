@@ -17,36 +17,36 @@ final class DataLoadSteps {
 
     private DataLoadSteps() {}
 
-    static List<DataLoadResultDTO> executar(List<Supplier<DataLoadResultDTO>> etapas) {
-        return executar(etapas, r -> {});
+    static List<DataLoadResultDTO> execute(List<Supplier<DataLoadResultDTO>> etapas) {
+        return execute(etapas, r -> {});
     }
 
     /**
-     * @param aoConcluirEtapa chamado assim que cada etapa termina (concluída, pulada ou falha), para acompanhar o
+     * @param onStepCompleted chamado assim que cada etapa termina (concluída, pulada ou falha), para acompanhar o
      *                        progresso ao vivo. Roda na thread da carga; deve ser rápido e não lançar.
      */
-    static List<DataLoadResultDTO> executar(List<Supplier<DataLoadResultDTO>> etapas,
-                                            Consumer<DataLoadResultDTO> aoConcluirEtapa) {
-        List<DataLoadResultDTO> resultados = new ArrayList<>();
+    static List<DataLoadResultDTO> execute(List<Supplier<DataLoadResultDTO>> etapas,
+                                            Consumer<DataLoadResultDTO> onStepCompleted) {
+        List<DataLoadResultDTO> results = new ArrayList<>();
         for (Supplier<DataLoadResultDTO> etapa : etapas) {
             DataLoadResultDTO r;
             try {
                 r = etapa.get();
             } catch (RuntimeException e) {
                 log.error("Etapa de carga falhou; as seguintes não foram executadas", e);
-                r = DataLoadResultDTO.falhou(null, "etapa " + (resultados.size() + 1), null, Duration.ZERO, e.toString());
-                resultados.add(r);
-                aoConcluirEtapa.accept(r);
+                r = DataLoadResultDTO.failed(null, "etapa " + (results.size() + 1), null, Duration.ZERO, e.toString());
+                results.add(r);
+                onStepCompleted.accept(r);
                 break;
             }
-            resultados.add(r);
-            aoConcluirEtapa.accept(r);
+            results.add(r);
+            onStepCompleted.accept(r);
             if (r.situacao() == DataLoadResultDTO.Situation.RECUSADA) {
                 log.warn("Carga de {} ({}) recusada; as seguintes não foram executadas: {}", r.recurso(),
                         r.referencia(), r.erro());
                 break;
             }
         }
-        return resultados;
+        return results;
     }
 }

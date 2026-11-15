@@ -10,18 +10,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class AllowanceRawMapperTest {
 
-    private static CotaArquivoRaw linha(String ideCadastro, String uf, String partido, String cnpj, String data,
+    private static CotaArquivoRaw line(String ideCadastro, String uf, String partido, String cnpj, String data,
                                         String valor, String url) {
         return new CotaArquivoRaw(ideCadastro, "Fulano de Tal", uf, partido, "COMBUSTÍVEIS E LUBRIFICANTES.",
                 "Auto Posto Exemplo", cnpj, data, "123", valor, "0", valor, "7", "2024", "0", url);
     }
 
     @Test
-    void converteLinhaDeDeputado() {
-        AllowanceEntry l = AllowanceRawMapper.toLancamento(linha("62881", "CE", "UNIÃO", "085.324.290/0013-1",
+    void convertsDeputyRow() {
+        AllowanceEntry l = AllowanceRawMapper.toEntry(line("62881", "CE", "UNIÃO", "085.324.290/0013-1",
                 "2024-02-07T00:00:00", "1148.7", "https://exemplo/1.pdf")).orElseThrow();
 
-        assertThat(l.idCamaraDeputado()).isEqualTo(62881);
+        assertThat(l.deputyChamberId()).isEqualTo(62881);
         assertThat(l.uf()).isEqualTo("CE");
         assertThat(l.siglaPartido()).isEqualTo("UNIÃO");
         assertThat(l.cnpjCpf()).isEqualTo("08532429000131");
@@ -32,13 +32,13 @@ class AllowanceRawMapperTest {
     }
 
     @Test
-    void lancamentoDeLiderancaEhIgnorado() {
-        assertThat(AllowanceRawMapper.toLancamento(linha("", "NA", "", "1", "", "10", ""))).isEmpty();
+    void leadershipEntryIsIgnored() {
+        assertThat(AllowanceRawMapper.toEntry(line("", "NA", "", "1", "", "10", ""))).isEmpty();
     }
 
     @Test
-    void camposVaziosViramNull() {
-        AllowanceEntry l = AllowanceRawMapper.toLancamento(linha("1", "NA", " ", "", "", "-35.12", "")).orElseThrow();
+    void emptyFieldsBecomeNull() {
+        AllowanceEntry l = AllowanceRawMapper.toEntry(line("1", "NA", " ", "", "", "-35.12", "")).orElseThrow();
         assertThat(l.uf()).isNull();
         assertThat(l.siglaPartido()).isNull();
         assertThat(l.cnpjCpf()).isNull();
@@ -48,7 +48,7 @@ class AllowanceRawMapperTest {
     }
 
     @Test
-    void centavosSemErroDePontoFlutuante() {
+    void centsWithoutFloatingPointError() {
         assertThat(AllowanceRawMapper.centavos("0.1")).isEqualTo(10);
         assertThat(AllowanceRawMapper.centavos("184428")).isEqualTo(18_442_800);
         assertThat(AllowanceRawMapper.centavos("19.995")).isEqualTo(2_000);

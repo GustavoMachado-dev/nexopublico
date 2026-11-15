@@ -18,30 +18,30 @@ public class ConfirmPasswordRecoveryUsecase implements Usecase<ConfirmPasswordRe
 
     public record Input(String email, String codigo, String novaSenha) {}
 
-    private final UserPort usuarios;
+    private final UserPort users;
     private final AccountCodes codigos;
-    private final NewPassword senhaNova;
+    private final NewPassword newPassword;
     private final SessionPort sessoes;
     private final PasswordAttemptPort tentativas;
 
-    public ConfirmPasswordRecoveryUsecase(UserPort usuarios, AccountCodes codigos, NewPassword senhaNova, SessionPort sessoes,
+    public ConfirmPasswordRecoveryUsecase(UserPort users, AccountCodes codigos, NewPassword newPassword, SessionPort sessoes,
                                        PasswordAttemptPort tentativas) {
-        this.usuarios = usuarios;
+        this.users = users;
         this.codigos = codigos;
-        this.senhaNova = senhaNova;
+        this.newPassword = newPassword;
         this.sessoes = sessoes;
         this.tentativas = tentativas;
     }
 
     @Override
-    public Void executar(Input p) {
-        String senhaHash = senhaNova.validarEGerarHash(p.novaSenha());
-        long id = NormalizedEmail.de(p.email()).map(NormalizedEmail::chave).flatMap(usuarios::porEmail)
+    public Void execute(Input p) {
+        String passwordHash = newPassword.validateAndHash(p.novaSenha());
+        long id = NormalizedEmail.from(p.email()).map(NormalizedEmail::chave).flatMap(users::byEmail)
                 .map(c -> c.usuario().id()).orElseThrow(InvalidCodeException::new);
-        codigos.consumir(id, VerificationPurpose.RECUPERACAO, p.codigo());
-        usuarios.trocarSenha(id, senhaHash);
-        sessoes.encerrarTodas(id);
-        tentativas.limparDoUsuario(id);
+        codigos.consume(id, VerificationPurpose.RECUPERACAO, p.codigo());
+        users.changePassword(id, passwordHash);
+        sessoes.closeAll(id);
+        tentativas.clearForUser(id);
         return null;
     }
 }

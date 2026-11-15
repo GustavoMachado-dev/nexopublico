@@ -22,7 +22,7 @@ public class PeriodicSourceCheck {
     }
 
     @Scheduled(fixedDelayString = "${nexopublico.verificacao.intervalo:5m}", initialDelayString = "20s")
-    public void verificar() {
-        fonte.verificar();
+    public void verify() {
+        fonte.verify();
     }
 }

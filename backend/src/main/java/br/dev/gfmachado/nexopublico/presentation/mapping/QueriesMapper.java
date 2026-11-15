@@ -31,117 +31,117 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversions.diasDesde;
-import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversions.indicador;
-import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversions.reais;
+import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversions.daysSince;
+import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversions.indicator;
+import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversions.brl;
 
 /** Requests ↔ filtros e modelos de consulta ↔ respostas das demais consultas públicas. */
 public final class QueriesMapper {
 
-    static final int INTERVALO_MAXIMO_DIAS = 366;
+    static final int MAX_INTERVAL_DAYS = 366;
 
     private QueriesMapper() {}
 
     // ---------------------------------------------------------------- gastos
 
-    public static SpendingQueries.Filter filtro(QueriesRequest.Spending r, int anoPadrao) {
-        return new SpendingQueries.Filter(r.ano() != null ? r.ano() : anoPadrao, r.mes(), r.partido(), r.uf(),
+    public static SpendingQueries.Filter filter(QueriesRequest.Spending r, int defaultYear) {
+        return new SpendingQueries.Filter(r.ano() != null ? r.ano() : defaultYear, r.mes(), r.partido(), r.uf(),
                 r.categoria());
     }
 
-    public static SpendingQueries.SupplierFilter filtro(QueriesRequest.Suppliers r, int anoPadrao) {
-        return new SpendingQueries.SupplierFilter(r.ano() != null ? r.ano() : anoPadrao, r.busca(), r.categoria(),
+    public static SpendingQueries.SupplierFilter filter(QueriesRequest.Suppliers r, int defaultYear) {
+        return new SpendingQueries.SupplierFilter(r.ano() != null ? r.ano() : defaultYear, r.busca(), r.categoria(),
                 Pagination.pagina(r.pagina()), Pagination.itens(r.itens()));
     }
 
-    public static QueriesResponse.SpendingOverview panorama(SpendingQueries.Filter f, SpendingQueries.Overview p) {
-        return new QueriesResponse.SpendingOverview(f.ano(), f.mes(), reais(p.total()), p.lancamentos(), p.deputados(),
-                media(p.total(), p.deputados()),
-                p.serieMensal().stream().map(QueriesMapper::valorMes).toList(),
+    public static QueriesResponse.SpendingOverview overview(SpendingQueries.Filter f, SpendingQueries.Overview p) {
+        return new QueriesResponse.SpendingOverview(f.ano(), f.mes(), brl(p.total()), p.lancamentos(), p.deputados(),
+                mean(p.total(), p.deputados()),
+                p.serieMensal().stream().map(QueriesMapper::monthAmount).toList(),
                 p.porCategoria().stream().map(QueriesMapper::categoria).toList(),
-                p.maioresDeputados().stream().map(QueriesMapper::gastoDeputado).toList(),
-                p.porPartido().stream().map(g -> new QueriesResponse.PartySpending(g.sigla(), reais(g.total()),
-                        g.deputados(), media(g.total(), g.deputados()))).toList(),
-                p.porDeputado().stream().map(QueriesMapper::gastoDeputado).toList(),
-                p.porUf().stream().map(g -> new QueriesResponse.StateSpending(g.uf(), reais(g.total()), g.deputados(),
-                        media(g.total(), g.deputados()))).toList());
+                p.maioresDeputados().stream().map(QueriesMapper::deputySpending).toList(),
+                p.porPartido().stream().map(g -> new QueriesResponse.PartySpending(g.sigla(), brl(g.total()),
+                        g.deputados(), mean(g.total(), g.deputados()))).toList(),
+                p.porDeputado().stream().map(QueriesMapper::deputySpending).toList(),
+                p.porUf().stream().map(g -> new QueriesResponse.StateSpending(g.uf(), brl(g.total()), g.deputados(),
+                        mean(g.total(), g.deputados()))).toList());
     }
 
     public static QueriesResponse.Supplier fornecedor(SpendingQueries.Supplier f) {
-        return new QueriesResponse.Supplier(f.id(), f.nome(), f.cnpjCpf(), reais(f.total()), f.lancamentos(),
+        return new QueriesResponse.Supplier(f.id(), f.nome(), f.cnpjCpf(), brl(f.total()), f.lancamentos(),
                 f.deputados());
     }
 
     public static QueriesResponse.SupplierDetail fornecedor(SpendingQueries.SupplierDetail f) {
-        return new QueriesResponse.SupplierDetail(f.id(), f.nome(), f.cnpjCpf(), f.ano(), reais(f.total()),
-                f.lancamentos(), f.porDeputado().stream().map(QueriesMapper::gastoDeputado).toList(),
-                f.serieMensal().stream().map(QueriesMapper::valorMes).toList(),
+        return new QueriesResponse.SupplierDetail(f.id(), f.nome(), f.cnpjCpf(), f.ano(), brl(f.total()),
+                f.lancamentos(), f.porDeputado().stream().map(QueriesMapper::deputySpending).toList(),
+                f.serieMensal().stream().map(QueriesMapper::monthAmount).toList(),
                 f.porCategoria().stream().map(QueriesMapper::categoria).toList());
     }
 
-    private static QueriesResponse.MonthValue valorMes(SpendingQueries.MonthValue v) {
-        return new QueriesResponse.MonthValue(v.mes(), reais(v.total()));
+    private static QueriesResponse.MonthValue monthAmount(SpendingQueries.MonthValue v) {
+        return new QueriesResponse.MonthValue(v.mes(), brl(v.total()));
     }
 
     private static QueriesResponse.Category categoria(CategorySpending c) {
-        return new QueriesResponse.Category(c.tipoDespesaId(), c.categoria(), reais(c.totalLiquido()), c.lancamentos());
+        return new QueriesResponse.Category(c.expenseKindId(), c.categoria(), brl(c.totalLiquido()), c.lancamentos());
     }
 
-    private static QueriesResponse.DeputySpending gastoDeputado(SpendingQueries.DeputySpending g) {
+    private static QueriesResponse.DeputySpending deputySpending(SpendingQueries.DeputySpending g) {
         return new QueriesResponse.DeputySpending(new Common.DeputyRef(g.id(), g.nome(), g.partido(), g.uf()),
-                reais(g.total()), g.lancamentos());
+                brl(g.total()), g.lancamentos());
     }
 
-    private static BigDecimal media(long totalCentavos, int quantidade) {
-        return quantidade == 0 ? null : reais(totalCentavos).divide(BigDecimal.valueOf(quantidade), 2, RoundingMode.HALF_UP);
+    private static BigDecimal mean(long totalCents, int quantidade) {
+        return quantidade == 0 ? null : brl(totalCents).divide(BigDecimal.valueOf(quantidade), 2, RoundingMode.HALF_UP);
     }
 
     // ---------------------------------------------------------------- votações
 
     /**
-     * @param fimPadrao Fim quando a requisição não informa: a votação mais recente da base (DefaultPeriod). Sem
-     *                  início, a janela é de {@link DefaultPeriod#DIAS_VOTACOES} dias, ou de
-     *                  {@link DefaultPeriod#DIAS_BUSCA} com busca por texto ou proposição.
+     * @param defaultEnd Fim quando a requisição não informa: a votação mais recente da base (DefaultPeriod). Sem
+     *                  início, a janela é de {@link DefaultPeriod#VOTING_DAYS} dias, ou de
+     *                  {@link DefaultPeriod#SEARCH_DAYS} com busca por texto ou proposição.
      */
-    public static VotingEventQueries.Filter filtro(QueriesRequest.VotingEvents r, LocalDate fimPadrao) {
-        LocalDate fim = r.dataFim() != null ? r.dataFim() : fimPadrao;
+    public static VotingEventQueries.Filter filter(QueriesRequest.VotingEvents r, LocalDate defaultEnd) {
+        LocalDate fim = r.dataFim() != null ? r.dataFim() : defaultEnd;
         boolean busca = (r.busca() != null && !r.busca().isBlank()) || r.proposicao() != null;
         LocalDate inicio = r.dataInicio() != null ? r.dataInicio()
-                : fim.minusDays(busca ? DefaultPeriod.DIAS_BUSCA : DefaultPeriod.DIAS_VOTACOES);
-        validarIntervalo(inicio, fim);
-        return new VotingEventQueries.Filter(inicio, fim, r.orgao(), VotingOutcome.doParametro(r.resultado()), r.nominal(),
+                : fim.minusDays(busca ? DefaultPeriod.SEARCH_DAYS : DefaultPeriod.VOTING_DAYS);
+        validateInterval(inicio, fim);
+        return new VotingEventQueries.Filter(inicio, fim, r.orgao(), VotingOutcome.fromParameter(r.resultado()), r.nominal(),
                 Boolean.TRUE.equals(r.apertadas()), r.proposicao(), r.busca(), Pagination.pagina(r.pagina()),
                 Pagination.itens(r.itens()));
     }
 
-    public static QueriesResponse.VotingEvent votacao(VotingEventQueries.Listing v) {
+    public static QueriesResponse.VotingEvent votingEvent(VotingEventQueries.Listing v) {
         return new QueriesResponse.VotingEvent(v.id(), v.data(), v.orgao(), v.descricao(),
                 Conversions.proposicao(v.proposicao()), v.aprovada(), Conversions.resultado(v.aprovada(), v.descricao()),
                 new QueriesResponse.VoteTally(v.sim(), v.nao(), v.outros()), v.nominal());
     }
 
-    public static QueriesResponse.VotingEventDetail votacao(AnalyzedVotingEventDTO a) {
+    public static QueriesResponse.VotingEventDetail votingEvent(AnalyzedVotingEventDTO a) {
         VotingEventQueries.Detail d = a.detalhe();
         return new QueriesResponse.VotingEventDetail(d.id(), d.data(), d.registro(), Conversions.orgao(d.orgao()),
                 d.eventoId(), d.descricao(), d.aprovada(), Conversions.resultado(d.aprovada(), d.descricao()),
                 new QueriesResponse.VoteTally(d.sim(), d.nao(), d.outros()),
-                d.nominal(), Conversions.proposicao(d.objeto()),
-                d.afetadas().stream().map(Conversions::proposicao).toList(),
+                d.nominal(), Conversions.proposicao(d.obj()),
+                d.affected().stream().map(Conversions::proposicao).toList(),
                 d.orientacoes().stream().map(o -> new QueriesResponse.VotingGuidance(o.bancada(), o.orientacao())).toList(),
                 d.partidos().stream().map(p -> new QueriesResponse.PartyInVotingEvent(p.sigla(), p.sim(), p.nao(),
                         p.abstencao(), p.obstrucao(), p.orientacao(), a.coesao().get(p.sigla()))).toList(),
-                d.votos().stream().map(QueriesMapper::votoIndividual).toList(),
-                a.dissidentes().stream().map(QueriesMapper::votoIndividual).toList());
+                d.votos().stream().map(QueriesMapper::individualVote).toList(),
+                a.dissidentes().stream().map(QueriesMapper::individualVote).toList());
     }
 
-    private static QueriesResponse.IndividualVote votoIndividual(VotingEventQueries.IndividualVote v) {
+    private static QueriesResponse.IndividualVote individualVote(VotingEventQueries.IndividualVote v) {
         return new QueriesResponse.IndividualVote(new Common.DeputyRef(v.deputadoId(), v.nome(), v.partido(), v.uf()),
                 v.voto());
     }
 
     // ---------------------------------------------------------------- proposições
 
-    public static LegislativeProposalQueries.Filter filtro(QueriesRequest.LegislativeProposals r) {
+    public static LegislativeProposalQueries.Filter filter(QueriesRequest.LegislativeProposals r) {
         if (r.apresentacaoInicio() != null && r.apresentacaoFim() != null
                 && r.apresentacaoFim().isBefore(r.apresentacaoInicio())) {
             throw new InvalidParameterException("apresentacaoFim", "deve ser igual ou posterior a apresentacaoInicio");
@@ -160,16 +160,16 @@ public final class QueriesMapper {
 
     public static QueriesResponse.LegislativeProposal proposicao(LegislativeProposalQueries.Listing p) {
         return new QueriesResponse.LegislativeProposal(p.id(), p.titulo(), p.tipo(), p.ementa(), p.apresentacao(),
-                p.situacao(), p.orgaoAtual(), p.ultimaTramitacao(), diasDesde(p.ultimaTramitacao()), p.primeiroAutor());
+                p.situacao(), p.orgaoAtual(), p.ultimaTramitacao(), daysSince(p.ultimaTramitacao()), p.primeiroAutor());
     }
 
     public static QueriesResponse.LegislativeProposalDetail proposicao(LegislativeProposalQueries.Detail d) {
-        List<String> palavras = d.keywords() == null ? List.of()
+        List<String> words = d.keywords() == null ? List.of()
                 : Arrays.stream(d.keywords().split("[,;]")).map(String::strip).filter(s -> !s.isEmpty()).toList();
         return new QueriesResponse.LegislativeProposalDetail(d.id(), d.titulo(), d.siglaTipo(), d.tipo(), d.numero(), d.ano(),
-                d.ementa(), palavras, d.apresentacao(), d.situacao(), Conversions.orgao(d.orgaoAtual()),
+                d.ementa(), words, d.apresentacao(), d.situacao(), Conversions.orgao(d.orgaoAtual()),
                 Conversions.deputado(d.relator()), d.regime(), d.despacho(), d.ultimaTramitacao(),
-                diasDesde(d.ultimaTramitacao()), d.urlInteiroTeor(), Conversions.proposicao(d.principal()),
+                daysSince(d.ultimaTramitacao()), d.urlInteiroTeor(), Conversions.proposicao(d.principal()),
                 d.apensadas(),
                 d.autores().stream().map(a -> new QueriesResponse.Author(a.nome(), a.deputadoId(), a.tipo(),
                         a.proponente())).toList(),
@@ -184,8 +184,8 @@ public final class QueriesMapper {
 
     public static QueriesResponse.Party partido(PartyQueries.Listing p) {
         return new QueriesResponse.Party(p.id(), p.sigla(), p.nome(), p.bancada(), p.coesaoMedia(),
-                indicador(p.alinhadasGoverno(), p.votacoesComparadas()), reais(p.gastoTotal()),
-                media(p.gastoTotal(), p.deputadosComGasto()));
+                indicator(p.alignedWithGovernment(), p.comparedVotingEvents()), brl(p.gastoTotal()),
+                mean(p.gastoTotal(), p.deputiesWithSpending()));
     }
 
     public static QueriesResponse.PartyDetail partido(PartyQueries.Detail d) {
@@ -194,28 +194,28 @@ public final class QueriesMapper {
                 d.legislatura(),
                 d.membros().stream().map(m -> new QueriesResponse.Member(
                         new Common.DeputyRef(m.deputadoId(), m.nome(), sigla, m.uf()), m.situacao())).toList(),
-                d.entradas().stream().map(QueriesMapper::migracao).toList(),
-                d.saidas().stream().map(QueriesMapper::migracao).toList(),
+                d.entradas().stream().map(QueriesMapper::migration).toList(),
+                d.saidas().stream().map(QueriesMapper::migration).toList(),
                 d.bancadaNoTempo().stream().map(b -> new QueriesResponse.CaucusMonth(b.mes(), b.deputados())).toList());
     }
 
-    private static QueriesResponse.Migration migracao(PartyQueries.Migration m) {
+    private static QueriesResponse.Migration migration(PartyQueries.Migration m) {
         return new QueriesResponse.Migration(new Common.DeputyRef(m.deputadoId(), m.nome(), null, null),
                 m.outroPartido(), m.data());
     }
 
     // ---------------------------------------------------------------- órgãos e agenda
 
-    public static LegislativeBodyQueries.Filter filtro(QueriesRequest.LegislativeBodies r) {
+    public static LegislativeBodyQueries.Filter filter(QueriesRequest.LegislativeBodies r) {
         return new LegislativeBodyQueries.Filter(r.busca(), r.tipo(), r.ativos() == null || r.ativos(),
                 Pagination.pagina(r.pagina()), Pagination.itens(r.itens()));
     }
 
-    /** @param inicioPadrao Início quando a requisição não informa (DefaultPeriod.inicioAgenda). */
-    public static LegislativeBodyQueries.LegislativeEventFilter filtro(QueriesRequest.LegislativeEvents r, LocalDate inicioPadrao) {
-        LocalDate inicio = r.dataInicio() != null ? r.dataInicio() : inicioPadrao;
-        LocalDate fim = r.dataFim() != null ? r.dataFim() : inicio.plusDays(DefaultPeriod.DIAS_AGENDA);
-        validarIntervalo(inicio, fim);
+    /** @param defaultStart Início quando a requisição não informa (DefaultPeriod.inicioAgenda). */
+    public static LegislativeBodyQueries.LegislativeEventFilter filter(QueriesRequest.LegislativeEvents r, LocalDate defaultStart) {
+        LocalDate inicio = r.dataInicio() != null ? r.dataInicio() : defaultStart;
+        LocalDate fim = r.dataFim() != null ? r.dataFim() : inicio.plusDays(DefaultPeriod.AGENDA_DAYS);
+        validateInterval(inicio, fim);
         return new LegislativeBodyQueries.LegislativeEventFilter(inicio, fim, r.orgao(), r.tipo(), r.situacao(),
                 Pagination.pagina(r.pagina()), Pagination.itens(r.itens()));
     }
@@ -230,19 +230,19 @@ public final class QueriesMapper {
                 d.membros().stream().map(m -> new QueriesResponse.BodyMembership(
                         new Common.DeputyRef(m.deputadoId(), m.nome(), m.partido(), m.uf()), m.cargo(), m.inicio())).toList(),
                 d.reunioesRealizadas(), d.reunioesCanceladas(), d.presencaMedia(), d.proposicoesAguardando(),
-                d.maisParadas().stream().map(p -> new QueriesResponse.StalledProposal(
+                d.mostStalled().stream().map(p -> new QueriesResponse.StalledProposal(
                         new Common.LegislativeProposalRef(p.id(), p.titulo(), p.ementa()), p.desde(), p.dias())).toList());
     }
 
-    public static QueriesResponse.LegislativeEvent evento(LegislativeBodyQueries.LegislativeEvent e) {
+    public static QueriesResponse.LegislativeEvent event(LegislativeBodyQueries.LegislativeEvent e) {
         return new QueriesResponse.LegislativeEvent(e.id(), e.inicio(), e.fim(), e.tipo(), e.situacao(), e.descricao(),
                 e.local(), e.orgaos(), e.urlPauta());
     }
 
     // ---------------------------------------------------------------- frentes
 
-    public static ParliamentaryFrontQueries.Filter filtro(QueriesRequest.ParliamentaryFronts r, int legislaturaPadrao) {
-        return new ParliamentaryFrontQueries.Filter(r.legislatura() != null ? r.legislatura() : legislaturaPadrao, r.busca(),
+    public static ParliamentaryFrontQueries.Filter filter(QueriesRequest.ParliamentaryFronts r, int defaultTerm) {
+        return new ParliamentaryFrontQueries.Filter(r.legislatura() != null ? r.legislatura() : defaultTerm, r.busca(),
                 Pagination.pagina(r.pagina()), Pagination.itens(r.itens()));
     }
 
@@ -260,7 +260,7 @@ public final class QueriesMapper {
 
     // ---------------------------------------------------------------- análises
 
-    public static QueriesResponse.ProximityMap mapa(AnalysisQueries.ProximityMap m) {
+    public static QueriesResponse.ProximityMap map(AnalysisQueries.ProximityMap m) {
         return new QueriesResponse.ProximityMap(m.legislatura(), m.votacoes(), m.deputados(),
                 m.varianciaExplicada(), m.varianciaX(), m.varianciaY(),
                 m.pontos().stream().map(p -> new QueriesResponse.Point(
@@ -269,25 +269,25 @@ public final class QueriesMapper {
                 m.agrupamentos().stream().map(a -> new QueriesResponse.Clustering(a.k(), a.silhueta(),
                         a.grupos().stream().map(g -> new QueriesResponse.Group(g.indice(), g.deputados(),
                                 new Common.DeputyRef(g.medoideId(), g.medoideNome(), null, null),
-                                Arrays.stream(g.concordancia()).mapToObj(QueriesMapper::semNaN).toList())).toList()))
+                                Arrays.stream(g.concordancia()).mapToObj(QueriesMapper::withoutNaN).toList())).toList()))
                         .toList(),
                 m.silhuetas().stream().map(s -> new QueriesResponse.Silhouette(s.k(), s.valor())).toList(),
                 m.kSugerido(),
                 m.partidos().stream().map(p -> new QueriesResponse.PartyAgreement(p.partido(), p.deputados(),
-                        semNaN(p.concordanciaInterna()))).toList());
+                        withoutNaN(p.concordanciaInterna()))).toList());
     }
 
     /** JSON não tem NaN: concordância sem pares para medir vira null. */
-    private static Double semNaN(double v) {
+    private static Double withoutNaN(double v) {
         return Double.isNaN(v) ? null : v;
     }
 
     public static QueriesResponse.Visits visitas(VisitsResultDTO r) {
-        Visits v = r.contagens();
+        Visits v = r.counts();
         OriginsAndAccesses o = r.origens();
         var origens = new QueriesResponse.VisitOrigins(o.inicio(), o.fim(), o.minimoPorOrigem(),
                 o.origens().stream().map(x -> new QueriesResponse.VisitOrigin(x.tipo(), x.origem(), x.visitas())).toList(),
-                o.acessos().stream().map(x -> new QueriesResponse.FileAccess(x.tipo(), x.detalhe(), x.requisicoes())).toList());
+                o.accesses().stream().map(x -> new QueriesResponse.FileAccess(x.tipo(), x.detalhe(), x.requisicoes())).toList());
         return new QueriesResponse.Visits(periodo(v.hoje()), periodo(v.semana()), periodo(v.mes()), periodo(v.ano()),
                 periodo(v.total()), v.desde(), origens);
     }
@@ -298,8 +298,8 @@ public final class QueriesMapper {
 
     public static QueriesResponse.SourceStatus fonte(ReferenceQueries.SourceStatus f) {
         return new QueriesResponse.SourceStatus(alvo(f.api()), alvo(f.arquivos()), f.dadosAtualizadosEm(),
-                f.recusas().stream().map(QueriesMapper::pendencia).toList(),
-                f.avisos().stream().map(QueriesMapper::pendencia).toList());
+                f.recusas().stream().map(QueriesMapper::pendingItem).toList(),
+                f.avisos().stream().map(QueriesMapper::pendingItem).toList());
     }
 
     private static QueriesResponse.TargetState alvo(ReferenceQueries.TargetState a) {
@@ -307,7 +307,7 @@ public final class QueriesMapper {
                 a.respondeuEm(), a.publicadoEm());
     }
 
-    private static QueriesResponse.PendingItem pendencia(ReferenceQueries.PendingItem p) {
+    private static QueriesResponse.PendingItem pendingItem(ReferenceQueries.PendingItem p) {
         return new QueriesResponse.PendingItem(p.recurso(), p.referencia(), p.quando(), p.motivo(), p.mensagem(),
                 p.ultimaBoaEm());
     }
@@ -321,8 +321,8 @@ public final class QueriesMapper {
             OutlierDetection.DetectionMethod.MAD, 3.5, OutlierDetection.DetectionMethod.IQR, 1.5, OutlierDetection.DetectionMethod.PERCENTIL, 99.0);
 
     public static OutlierDetection.Criterion criterio(String metodo, Double parametro, String escala) {
-        OutlierDetection.DetectionMethod m = enumOuErro(OutlierDetection.DetectionMethod.class, "metodo", metodo);
-        OutlierDetection.Scale e = enumOuErro(OutlierDetection.Scale.class, "escala", escala);
+        OutlierDetection.DetectionMethod m = enumOrError(OutlierDetection.DetectionMethod.class, "metodo", metodo);
+        OutlierDetection.Scale e = enumOrError(OutlierDetection.Scale.class, "escala", escala);
         double p = parametro != null ? parametro : PARAMETRO_PADRAO.get(m);
         if (!PARAMETROS_OUTLIERS.get(m).contains(p)) {
             throw new InvalidParameterException("parametro", "para " + m + ", use um de " + PARAMETROS_OUTLIERS.get(m));
@@ -330,11 +330,11 @@ public final class QueriesMapper {
         return new OutlierDetection.Criterion(m, p, e);
     }
 
-    private static <E extends Enum<E>> E enumOuErro(Class<E> tipo, String campo, String valor) {
+    private static <E extends Enum<E>> E enumOrError(Class<E> tipo, String field, String valor) {
         try {
             return Enum.valueOf(tipo, valor.toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new InvalidParameterException(campo, "use um de " + Arrays.toString(tipo.getEnumConstants()));
+            throw new InvalidParameterException(field, "use um de " + Arrays.toString(tipo.getEnumConstants()));
         }
     }
 
@@ -342,42 +342,42 @@ public final class QueriesMapper {
         return new QueriesResponse.OutlierLab(l.ano(),
                 new QueriesResponse.OutlierCriterion(l.criterio().metodo().name(), l.criterio().parametro(),
                         l.criterio().escala().name()),
-                l.categoria(), l.lancamentos(), l.avaliados(), l.acima(), reais(l.valorAcima()),
+                l.categoria(), l.lancamentos(), l.avaliados(), l.acima(), brl(l.valorAcima()),
                 l.categorias().stream().map(c -> {
                     OutlierDetection.Summary r = c.resumo();
-                    return new QueriesResponse.CategoryOutliers(c.id(), c.nome(), r.quantidade(), reais(r.minimo()),
-                            reais(r.q1()), reais(r.mediana()), reais(r.q3()), reais(r.maximo()), reais(r.mad()),
-                            reais(r.limite()), r.acima(), reais(r.valorAcima()),
+                    return new QueriesResponse.CategoryOutliers(c.id(), c.nome(), r.quantidade(), brl(r.minimo()),
+                            brl(r.q1()), brl(r.mediana()), brl(r.q3()), brl(r.maximo()), brl(r.mad()),
+                            brl(r.limite()), r.acima(), brl(r.valorAcima()),
                             r.observacao() == null ? null : r.observacao().name());
                 }).toList(),
-                l.histograma().stream().map(f -> new QueriesResponse.HistogramBin(reais(f.inicio()), reais(f.fim()),
+                l.histograma().stream().map(f -> new QueriesResponse.HistogramBin(brl(f.inicio()), brl(f.fim()),
                         f.total(), f.acima())).toList());
     }
 
-    public static QueriesResponse.UnusualEntry lancamentoIncomum(SpendingQueries.UnusualEntry l) {
+    public static QueriesResponse.UnusualEntry unusualEntry(SpendingQueries.UnusualEntry l) {
         return new QueriesResponse.UnusualEntry(new Common.DeputyRef(l.deputadoId(), l.deputado(), l.partido(), l.uf()),
                 l.categoriaId(), l.categoria(), l.fornecedorId(), l.fornecedor(), l.cnpjCpf(), l.data(), l.numDocumento(),
-                reais(l.valor()), reais(l.limite()), reais(l.mediana()), razao(l.valor(), l.limite()),
-                razao(l.valor(), l.mediana()), l.urlDocumento());
+                brl(l.valor()), brl(l.limite()), brl(l.mediana()), ratio(l.valor(), l.limite()),
+                ratio(l.valor(), l.mediana()), l.urlDocumento());
     }
 
-    private static double razao(long valor, long base) {
+    private static double ratio(long valor, long base) {
         return base <= 0 ? 0 : Math.round(valor * 100.0 / base) / 100.0;
     }
 
-    public static QueriesResponse.Overlap sobreposicao(AnalysisQueries.Overlap s) {
+    public static QueriesResponse.Overlap overlap(AnalysisQueries.Overlap s) {
         return new QueriesResponse.Overlap(new Common.ParliamentaryFrontRef(s.a().id(), s.a().titulo()),
-                new Common.ParliamentaryFrontRef(s.b().id(), s.b().titulo()), s.jaccard(), s.emComum(), s.membrosA(), s.membrosB());
+                new Common.ParliamentaryFrontRef(s.b().id(), s.b().titulo()), s.jaccard(), s.inCommon(), s.membrosA(), s.membrosB());
     }
 
-    public static QueriesResponse.Bottleneck gargalo(AnalysisQueries.Bottleneck g) {
+    public static QueriesResponse.Bottleneck bottleneck(AnalysisQueries.Bottleneck g) {
         return new QueriesResponse.Bottleneck(new Common.LegislativeBodyRef(g.orgaoId(), g.sigla(), g.nome()), g.passagens(),
                 g.medianaDias(), g.p90Dias(), g.paradasAgora());
     }
 
     // ---------------------------------------------------------------- referências
 
-    public static QueriesResponse.References referencias(ReferenceQueries.References r, int legislaturaAtual) {
+    public static QueriesResponse.References references(ReferenceQueries.References r, int legislaturaAtual) {
         return new QueriesResponse.References(
                 r.legislaturas().stream().map(l -> new QueriesResponse.LegislativeTerm(l.id(), l.dataInicio(), l.dataFim())).toList(),
                 legislaturaAtual,
@@ -414,14 +414,14 @@ public final class QueriesMapper {
 
     // ----------------------------------------------------------------
 
-    static void validarIntervalo(LocalDate inicio, LocalDate fim) {
+    static void validateInterval(LocalDate inicio, LocalDate fim) {
         if (fim.isBefore(inicio)) throw new InvalidParameterException("dataFim", "deve ser igual ou posterior a dataInicio");
-        if (ChronoUnit.DAYS.between(inicio, fim) > INTERVALO_MAXIMO_DIAS) {
+        if (ChronoUnit.DAYS.between(inicio, fim) > MAX_INTERVAL_DAYS) {
             throw new InvalidParameterException("dataInicio", "o intervalo pode ter no máximo 1 ano");
         }
     }
 
-    public static QueriesResponse.PublicStats publico(QueryPublicUsageUsecase.PublicStats p) {
+    public static QueriesResponse.PublicStats publicUsage(QueryPublicUsageUsecase.PublicStats p) {
         return new QueriesResponse.PublicStats(p.total(), grupos(p.porUf()), grupos(p.porFaixa()), grupos(p.porPerfil()),
                 p.uso().stream().map(u -> new QueriesResponse.PublicUsage(u.acao().name(), u.contas(), grupos(u.porUf()),
                         grupos(u.porFaixa()), grupos(u.porPerfil()))).toList());

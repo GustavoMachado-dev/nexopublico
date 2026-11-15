@@ -12,19 +12,19 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true, timeout = 10)
 public class ParliamentaryFrontsService {
 
-    private final ListParliamentaryFrontsUsecase listar;
+    private final ListParliamentaryFrontsUsecase list;
     private final FindParliamentaryFrontUsecase detalhe;
 
-    public ParliamentaryFrontsService(ListParliamentaryFrontsUsecase listar, FindParliamentaryFrontUsecase detalhe) {
-        this.listar = listar;
+    public ParliamentaryFrontsService(ListParliamentaryFrontsUsecase list, FindParliamentaryFrontUsecase detalhe) {
+        this.list = list;
         this.detalhe = detalhe;
     }
 
-    public Page<ParliamentaryFrontQueries.Listing> listar(ParliamentaryFrontQueries.Filter filtro) {
-        return listar.executar(filtro);
+    public Page<ParliamentaryFrontQueries.Listing> list(ParliamentaryFrontQueries.Filter filter) {
+        return list.execute(filter);
     }
 
     public ParliamentaryFrontQueries.Detail detalhe(int id) {
-        return detalhe.executar(new FindParliamentaryFrontUsecase.Input(id));
+        return detalhe.execute(new FindParliamentaryFrontUsecase.Input(id));
     }
 }

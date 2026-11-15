@@ -12,15 +12,15 @@ import org.springframework.stereotype.Component;
 @Component
 public class Argon2PasswordHash implements PasswordHashPort {
 
-    private final Argon2PasswordEncoder codificador = Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8();
+    private final Argon2PasswordEncoder encoder = Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8();
 
     @Override
-    public String gerar(String senha) {
-        return codificador.encode(senha);
+    public String generate(String senha) {
+        return encoder.encode(senha);
     }
 
     @Override
-    public boolean confere(String senha, String hash) {
-        return codificador.matches(senha, hash);
+    public boolean matches(String senha, String hash) {
+        return encoder.matches(senha, hash);
     }
 }

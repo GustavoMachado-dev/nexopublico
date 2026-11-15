@@ -14,17 +14,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ApiKeyUsageIntegrationTest extends AccountIntegrationTest {
 
     @Autowired
-    ApiKeyUsageCounter contador;
+    ApiKeyUsageCounter counter;
 
     @Test
-    void contaRequisicoesPorChaveESomaNaConta() throws Exception {
-        String sessao = novaConta();
-        String corpo = conta("/chaves/criar", Map.of("sessao", sessao, "nome", "Script"))
+    void countsRequestsPerKeyAndAddsToAccount() throws Exception {
+        String sessao = newAccount();
+        String body = account("/chaves/criar", Map.of("sessao", sessao, "nome", "Script"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        long id = ((Number) JsonPath.read(corpo, "$.id")).longValue();
+        long id = ((Number) JsonPath.read(body, "$.id")).longValue();
 
         // Sem uso ainda: a chave aparece com total zero.
-        conta("/uso", Map.of("sessao", sessao))
+        account("/uso", Map.of("sessao", sessao))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dias").value(30))
                 .andExpect(jsonPath("$.total").value(0))
@@ -34,35 +34,35 @@ class ApiKeyUsageIntegrationTest extends AccountIntegrationTest {
                 .andExpect(jsonPath("$.chaves[0].serie.length()").value(0));
 
         // Três requisições registradas em memória e descarregadas em lote.
-        contador.registrar(id);
-        contador.registrar(id);
-        contador.registrar(id);
-        contador.descarregar();
+        counter.register(id);
+        counter.register(id);
+        counter.register(id);
+        counter.flush();
 
-        conta("/uso", Map.of("sessao", sessao))
+        account("/uso", Map.of("sessao", sessao))
                 .andExpect(jsonPath("$.total").value(3))
                 .andExpect(jsonPath("$.chaves[0].total").value(3))
                 .andExpect(jsonPath("$.chaves[0].serie.length()").value(1))
                 .andExpect(jsonPath("$.chaves[0].serie[0].requisicoes").value(3));
 
         // NewEntry descarga soma ao total do mesmo dia (upsert), não substitui.
-        contador.registrar(id);
-        contador.descarregar();
-        conta("/uso", Map.of("sessao", sessao)).andExpect(jsonPath("$.total").value(4));
+        counter.register(id);
+        counter.flush();
+        account("/uso", Map.of("sessao", sessao)).andExpect(jsonPath("$.total").value(4));
     }
 
     @Test
-    void usoDeUmaContaNaoVazaParaOutra() throws Exception {
-        String sessaoA = novaConta();
-        long idA = ((Number) JsonPath.read(conta("/chaves/criar", Map.of("sessao", sessaoA, "nome", "A"))
+    void oneAccountUsageDoesNotLeakToAnother() throws Exception {
+        String sessionA = newAccount();
+        long idA = ((Number) JsonPath.read(account("/chaves/criar", Map.of("sessao", sessionA, "nome", "A"))
                 .andReturn().getResponse().getContentAsString(), "$.id")).longValue();
-        contador.registrar(idA);
-        contador.descarregar();
+        counter.register(idA);
+        counter.flush();
 
         // Outra conta não vê o uso da primeira.
-        String sessaoB = novaConta();
-        conta("/chaves/criar", Map.of("sessao", sessaoB, "nome", "B")).andExpect(status().isOk());
-        conta("/uso", Map.of("sessao", sessaoB))
+        String sessionB = newAccount();
+        account("/chaves/criar", Map.of("sessao", sessionB, "nome", "B")).andExpect(status().isOk());
+        account("/uso", Map.of("sessao", sessionB))
                 .andExpect(jsonPath("$.total").value(0))
                 .andExpect(jsonPath("$.chaves[0].total").value(0));
     }

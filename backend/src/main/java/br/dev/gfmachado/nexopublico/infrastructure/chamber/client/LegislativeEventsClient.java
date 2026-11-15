@@ -18,12 +18,12 @@ public class LegislativeEventsClient {
     }
 
     /** GET /eventos */
-    public EventosRaw.Listar.ServerResponseRaw listar(EventosRaw.Listar.ClientRequestRaw request) {
+    public EventosRaw.Listar.ServerResponseRaw list(EventosRaw.Listar.ClientRequestRaw request) {
         return http.get(request, EventosRaw.Listar.ServerResponseRaw.class);
     }
 
     /** GET /eventos/{id} */
-    public EventosRaw.BuscarPorId.ServerResponseRaw buscarPorId(EventosRaw.BuscarPorId.ClientRequestRaw request) {
+    public EventosRaw.BuscarPorId.ServerResponseRaw findById(EventosRaw.BuscarPorId.ClientRequestRaw request) {
         return http.get(request, EventosRaw.BuscarPorId.ServerResponseRaw.class);
     }
 
@@ -38,7 +38,7 @@ public class LegislativeEventsClient {
     }
 
     /** GET /eventos/{id}/pauta */
-    public EventosRaw.Pauta.ServerResponseRaw pauta(EventosRaw.Pauta.ClientRequestRaw request) {
+    public EventosRaw.Pauta.ServerResponseRaw agenda(EventosRaw.Pauta.ClientRequestRaw request) {
         return http.get(request, EventosRaw.Pauta.ServerResponseRaw.class);
     }
 
@@ -48,23 +48,23 @@ public class LegislativeEventsClient {
     }
 
     /** GET /referencias/eventos/codSituacaoEvento */
-    public EventosRaw.CodSituacaoEvento.ServerResponseRaw codSituacaoEvento(EventosRaw.CodSituacaoEvento.ClientRequestRaw request) {
+    public EventosRaw.CodSituacaoEvento.ServerResponseRaw eventSituationCode(EventosRaw.CodSituacaoEvento.ClientRequestRaw request) {
         return http.get(request, EventosRaw.CodSituacaoEvento.ServerResponseRaw.class);
     }
 
     /** GET /referencias/eventos/codSituacaoEvento */
-    public EventosRaw.CodSituacaoEvento.ServerResponseRaw codSituacaoEvento() {
-        return codSituacaoEvento(new EventosRaw.CodSituacaoEvento.ClientRequestRaw());
+    public EventosRaw.CodSituacaoEvento.ServerResponseRaw eventSituationCode() {
+        return eventSituationCode(new EventosRaw.CodSituacaoEvento.ClientRequestRaw());
     }
 
     /** GET /referencias/situacoesEvento */
-    public EventosRaw.SituacoesEvento.ServerResponseRaw situacoesEvento(EventosRaw.SituacoesEvento.ClientRequestRaw request) {
+    public EventosRaw.SituacoesEvento.ServerResponseRaw eventSituations(EventosRaw.SituacoesEvento.ClientRequestRaw request) {
         return http.get(request, EventosRaw.SituacoesEvento.ServerResponseRaw.class);
     }
 
     /** GET /referencias/situacoesEvento */
-    public EventosRaw.SituacoesEvento.ServerResponseRaw situacoesEvento() {
-        return situacoesEvento(new EventosRaw.SituacoesEvento.ClientRequestRaw());
+    public EventosRaw.SituacoesEvento.ServerResponseRaw eventSituations() {
+        return eventSituations(new EventosRaw.SituacoesEvento.ClientRequestRaw());
     }
 
     /** GET /referencias/eventos/codTipoEvento */

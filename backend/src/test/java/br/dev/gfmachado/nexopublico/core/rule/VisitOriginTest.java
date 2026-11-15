@@ -26,13 +26,13 @@ class VisitOriginTest {
             "https://exem_plo.com/                          | ''",
             "https://-exemplo.com/                          | ''",
     })
-    void normaliza(String referer, String esperado) {
-        assertThat(VisitOrigin.de(referer)).isEqualTo(esperado);
+    void normalizes(String referer, String expected) {
+        assertThat(VisitOrigin.from(referer)).isEqualTo(expected);
     }
 
     @ParameterizedTest
     @CsvSource({"https://*.com/", "https://a..com/"})
-    void nuncaDevolveOMarcadorDeOutras(String referer) {
-        assertThat(VisitOrigin.de(referer)).isNotEqualTo(VisitOrigin.OUTRAS);
+    void neverReturnsOthersMarker(String referer) {
+        assertThat(VisitOrigin.from(referer)).isNotEqualTo(VisitOrigin.OTHERS);
     }
 }

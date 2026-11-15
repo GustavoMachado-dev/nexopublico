@@ -24,18 +24,18 @@ class PreviewPlatformTest {
             "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)   | bing",
             "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0    | outra",
     })
-    void identifica(String userAgent, String esperado) {
-        assertThat(PreviewPlatform.de(userAgent)).isEqualTo(esperado);
+    void identifies(String userAgent, String expected) {
+        assertThat(PreviewPlatform.from(userAgent)).isEqualTo(expected);
     }
 
     @Test
-    void semUserAgentEOutra() {
-        assertThat(PreviewPlatform.de(null)).isEqualTo(PreviewPlatform.OUTRA);
-        assertThat(PreviewPlatform.de(" ")).isEqualTo(PreviewPlatform.OUTRA);
+    void withoutUserAgentIsOther() {
+        assertThat(PreviewPlatform.from(null)).isEqualTo(PreviewPlatform.OTHER);
+        assertThat(PreviewPlatform.from(" ")).isEqualTo(PreviewPlatform.OTHER);
     }
 
     @Test
-    void detalheDosAcessosVemDeConjuntosFinitos() {
+    void accessDetailComesFromFiniteSets() {
         assertThat(FileAccess.detalhe("imagem", "qualquer", "WhatsApp/2.23")).contains("whatsapp");
         assertThat(FileAccess.detalhe("sitemap", null, "Googlebot/2.1")).contains("google");
         assertThat(FileAccess.detalhe("feed", "tema", null)).contains("tema");

@@ -18,11 +18,11 @@ public class SignOutUsecase implements Usecase<SignOutUsecase.Input, Void> {
     }
 
     @Override
-    public Void executar(Input p) {
+    public Void execute(Input p) {
         if (p.token() == null) return null;
         byte[] hash = VerificationCode.hashToken(p.token());
-        if (p.todas()) sessoes.buscar(hash).ifPresent(s -> sessoes.encerrarTodas(s.usuarioId()));
-        else sessoes.encerrar(hash);
+        if (p.todas()) sessoes.find(hash).ifPresent(s -> sessoes.closeAll(s.userId()));
+        else sessoes.close(hash);
         return null;
     }
 }

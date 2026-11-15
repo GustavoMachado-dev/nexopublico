@@ -11,14 +11,14 @@ import java.util.List;
 @Component
 public class ListPartiesUsecase implements Usecase<Integer, List<PartyQueries.Listing>> {
 
-    private final PartyQueryPort porta;
+    private final PartyQueryPort port;
 
-    public ListPartiesUsecase(PartyQueryPort porta) {
-        this.porta = porta;
+    public ListPartiesUsecase(PartyQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public List<PartyQueries.Listing> executar(Integer entrada) {
-        return porta.listar(entrada);
+    public List<PartyQueries.Listing> execute(Integer entry) {
+        return port.list(entry);
     }
 }

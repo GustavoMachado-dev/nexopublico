@@ -12,14 +12,14 @@ public class FindParliamentaryFrontUsecase implements Usecase<FindParliamentaryF
 
     public record Input(int id) {}
 
-    private final ParliamentaryFrontQueryPort porta;
+    private final ParliamentaryFrontQueryPort port;
 
-    public FindParliamentaryFrontUsecase(ParliamentaryFrontQueryPort porta) {
-        this.porta = porta;
+    public FindParliamentaryFrontUsecase(ParliamentaryFrontQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public ParliamentaryFrontQueries.Detail executar(Input pedido) {
-        return porta.detalhe(pedido.id()).orElseThrow(() -> new ResourceNotFoundException("frente", pedido.id()));
+    public ParliamentaryFrontQueries.Detail execute(Input pedido) {
+        return port.detalhe(pedido.id()).orElseThrow(() -> new ResourceNotFoundException("frente", pedido.id()));
     }
 }

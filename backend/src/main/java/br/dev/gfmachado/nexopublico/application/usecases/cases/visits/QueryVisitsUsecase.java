@@ -18,7 +18,7 @@ public class QueryVisitsUsecase implements Usecase<LocalDate, Visits> {
     }
 
     @Override
-    public Visits executar(LocalDate hoje) {
-        return visitas.contagens(hoje);
+    public Visits execute(LocalDate hoje) {
+        return visitas.counts(hoje);
     }
 }

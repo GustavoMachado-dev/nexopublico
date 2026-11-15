@@ -12,11 +12,11 @@ public final class RequestPath {
 
     private RequestPath() {}
 
-    public static String de(HttpServletRequest request) {
+    public static String from(HttpServletRequest request) {
         return UrlPathHelper.defaultInstance.getPathWithinApplication(request);
     }
 
-    public static boolean daApi(HttpServletRequest request) {
-        return de(request).startsWith("/api/");
+    public static boolean fromApi(HttpServletRequest request) {
+        return from(request).startsWith("/api/");
     }
 }

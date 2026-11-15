@@ -46,7 +46,7 @@ public interface AdminDataLoadsApi {
 
     @Operation(summary = "Cargas recentes", description = "Registradas em controle.carga (sucesso, falha, linhas).")
     @GetMapping
-    List<QueriesResponse.DataLoad> recentes(@RequestParam(defaultValue = "50") @Min(1) @Max(500) int limite);
+    List<QueriesResponse.DataLoad> recent(@RequestParam(defaultValue = "50") @Min(1) @Max(500) int limite);
 
     // Fila do painel: enfileira cargas que rodam uma de cada vez, em segundo plano. Cada tarefa acompanha as suas
     // etapas (recursos da Câmara) ao vivo. 202 ao enfileirar; a foto da fila vem no corpo e em GET /admin/cargas/fila.
@@ -54,28 +54,28 @@ public interface AdminDataLoadsApi {
     @Operation(summary = "Enfileirar uma carga",
             description = "tipo: cadastros | ano | despesas | resumos. valor: legislatura (cadastros) ou ano (demais).")
     @PostMapping("/fila")
-    ResponseEntity<QueueStateResponse> enfileirar(@RequestParam String tipo,
+    ResponseEntity<QueueStateResponse> enqueue(@RequestParam String tipo,
                                                   @RequestParam int valor,
                                                   @RequestParam(defaultValue = "false") boolean forcar);
 
     @Operation(summary = "Estado da fila", description = "Em execução (com etapas ao vivo), pendentes e terminadas.")
     @GetMapping("/fila")
-    QueueStateResponse fila();
+    QueueStateResponse queue();
 
     @Operation(summary = "Cancelar uma tarefa pendente da fila")
     @DeleteMapping("/fila/{id}")
-    QueueStateResponse cancelar(@PathVariable long id);
+    QueueStateResponse cancel(@PathVariable long id);
 
     @Operation(summary = "Limpar o histórico de tarefas terminadas da fila")
     @PostMapping("/fila/limpar-historico")
-    QueueStateResponse limparHistorico();
+    QueueStateResponse clearHistory();
 
     @Operation(summary = "Recalcular resumos do ano", description = "Presença, fidelidade, alinhamento e produção.")
     @PostMapping("/resumos/{ano}")
-    DataLoadResultResponse resumos(@PathVariable int ano);
+    DataLoadResultResponse summaries(@PathVariable int ano);
 
     @Operation(summary = "Gerar a base para download do ano",
             description = "Regenera os arquivos de todos os conjuntos do ano, sem carregar dados. As cargas já fazem isso.")
     @PostMapping("/exportacoes/{ano}")
-    List<DataResponse.DataFile> exportacoes(@PathVariable int ano);
+    List<DataResponse.DataFile> exports(@PathVariable int ano);
 }

@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class DeleteReportUsecase implements Usecase<DeleteReportUsecase.Input, Void> {
 
-    public record Input(long usuarioId, long id) {}
+    public record Input(long userId, long id) {}
 
     private final ReportPort relatorios;
 
@@ -18,8 +18,8 @@ public class DeleteReportUsecase implements Usecase<DeleteReportUsecase.Input, V
     }
 
     @Override
-    public Void executar(Input p) {
-        if (!relatorios.excluir(p.usuarioId(), p.id())) throw new ResourceNotFoundException("relatório", p.id());
+    public Void execute(Input p) {
+        if (!relatorios.remove(p.userId(), p.id())) throw new ResourceNotFoundException("relatório", p.id());
         return null;
     }
 }

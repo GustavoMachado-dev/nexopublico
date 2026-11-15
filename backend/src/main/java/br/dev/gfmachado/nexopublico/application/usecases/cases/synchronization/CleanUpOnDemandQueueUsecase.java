@@ -13,14 +13,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class CleanUpOnDemandQueueUsecase implements Usecase<Integer, Integer> {
 
-    private final OnDemandQueuePort fila;
+    private final OnDemandQueuePort queue;
 
-    public CleanUpOnDemandQueueUsecase(OnDemandQueuePort fila) {
-        this.fila = fila;
+    public CleanUpOnDemandQueueUsecase(OnDemandQueuePort queue) {
+        this.queue = queue;
     }
 
     @Override
-    public Integer executar(Integer dias) {
-        return fila.apagarResolvidos(dias);
+    public Integer execute(Integer dias) {
+        return queue.deleteResolved(dias);
     }
 }

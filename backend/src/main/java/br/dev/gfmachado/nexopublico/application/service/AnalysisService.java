@@ -22,49 +22,49 @@ import java.util.List;
 @Service
 public class AnalysisService {
 
-    private final GenerateProximityMapUsecase mapa;
-    private final CalculateFrontOverlapUsecase sobreposicao;
-    private final CalculateBottlenecksUsecase gargalos;
+    private final GenerateProximityMapUsecase map;
+    private final CalculateFrontOverlapUsecase overlap;
+    private final CalculateBottlenecksUsecase bottlenecks;
     private final AnalyzeOutliersUsecase outliers;
-    private final ListUnusualEntriesUsecase incomuns;
-    private final HeavyQueries pesadas;
+    private final ListUnusualEntriesUsecase unusual;
+    private final HeavyQueries heavy;
 
-    public AnalysisService(GenerateProximityMapUsecase mapa, CalculateFrontOverlapUsecase sobreposicao,
-                           CalculateBottlenecksUsecase gargalos, AnalyzeOutliersUsecase outliers,
-                           ListUnusualEntriesUsecase incomuns, HeavyQueries pesadas) {
-        this.pesadas = pesadas;
-        this.mapa = mapa;
-        this.sobreposicao = sobreposicao;
-        this.gargalos = gargalos;
+    public AnalysisService(GenerateProximityMapUsecase map, CalculateFrontOverlapUsecase overlap,
+                           CalculateBottlenecksUsecase bottlenecks, AnalyzeOutliersUsecase outliers,
+                           ListUnusualEntriesUsecase unusual, HeavyQueries heavy) {
+        this.heavy = heavy;
+        this.map = map;
+        this.overlap = overlap;
+        this.bottlenecks = bottlenecks;
         this.outliers = outliers;
-        this.incomuns = incomuns;
+        this.unusual = unusual;
     }
 
     /** Em cache no próprio caso de uso; a leitura do banco passa por {@link ValuesByCategory}. */
     public AnalysisQueries.OutlierLab outliers(int ano, Integer categoria, OutlierDetection.Criterion criterio) {
-        return outliers.executar(new AnalyzeOutliersUsecase.Input(ano, categoria, criterio));
+        return outliers.execute(new AnalyzeOutliersUsecase.Input(ano, categoria, criterio));
     }
 
     @Cacheable(value = "lancamentos-incomuns", sync = true)
-    public Page<SpendingQueries.UnusualEntry> lancamentosIncomuns(ListUnusualEntriesUsecase.Input pedido) {
-        return pesadas.executar(() -> incomuns.executar(pedido));
+    public Page<SpendingQueries.UnusualEntry> unusualEntries(ListUnusualEntriesUsecase.Input pedido) {
+        return heavy.execute(() -> unusual.execute(pedido));
     }
 
     @Cacheable(value = "mapa-proximidade", sync = true)
-    public AnalysisQueries.ProximityMap mapaProximidade(int legislatura) {
+    public AnalysisQueries.ProximityMap proximityMap(int legislatura) {
         // B2: só a leitura da matriz roda na transação (libera a conexão); o cálculo pesado (MDS, k-medoides) vem fora.
-        return pesadas.executar(() -> mapa.carregar(legislatura), dados -> mapa.calcular(legislatura, dados));
+        return heavy.execute(() -> map.load(legislatura), dados -> map.calculate(legislatura, dados));
     }
 
     @Cacheable(value = "sobreposicao-frentes", sync = true)
-    public List<AnalysisQueries.Overlap> sobreposicaoFrentes(int legislatura, int minimoMembros, int limite) {
+    public List<AnalysisQueries.Overlap> frontOverlap(int legislatura, int minimoMembros, int limite) {
         // B2: lê as frentes na transação; os ~51 mil pares (Jaccard) são calculados fora dela.
         var pedido = new CalculateFrontOverlapUsecase.Input(legislatura, minimoMembros, limite);
-        return pesadas.executar(() -> sobreposicao.ler(legislatura), frentes -> sobreposicao.calcular(pedido, frentes));
+        return heavy.execute(() -> overlap.read(legislatura), frentes -> overlap.calculate(pedido, frentes));
     }
 
     @Cacheable(value = "gargalos", sync = true)
-    public List<AnalysisQueries.Bottleneck> gargalos(int ano, List<String> tipos, int minimoPassagens) {
-        return pesadas.executar(() -> gargalos.executar(new CalculateBottlenecksUsecase.Input(ano, tipos, minimoPassagens)));
+    public List<AnalysisQueries.Bottleneck> bottlenecks(int ano, List<String> tipos, int minimoPassagens) {
+        return heavy.execute(() -> bottlenecks.execute(new CalculateBottlenecksUsecase.Input(ano, tipos, minimoPassagens)));
     }
 }

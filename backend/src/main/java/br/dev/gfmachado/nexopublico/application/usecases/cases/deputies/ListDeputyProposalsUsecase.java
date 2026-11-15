@@ -10,14 +10,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class ListDeputyProposalsUsecase implements Usecase<DeputyQueries.AuthorshipFilter, Page<DeputyQueries.Authorship>> {
 
-    private final DeputyQueryPort porta;
+    private final DeputyQueryPort port;
 
-    public ListDeputyProposalsUsecase(DeputyQueryPort porta) {
-        this.porta = porta;
+    public ListDeputyProposalsUsecase(DeputyQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public Page<DeputyQueries.Authorship> executar(DeputyQueries.AuthorshipFilter entrada) {
-        return porta.autorias(entrada);
+    public Page<DeputyQueries.Authorship> execute(DeputyQueries.AuthorshipFilter entry) {
+        return port.authorships(entry);
     }
 }
