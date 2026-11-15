@@ -41,6 +41,14 @@ public final class ContaResponse {
     /** @param chave A chave inteira: mostrada só agora. */
     public record ChaveCriada(long id, String chave, String prefixo) {}
 
+    /** Uso das chaves de API na janela de {@code dias} dias. @param total requisições somadas de todas as chaves. */
+    public record UsoConta(int dias, long total, List<UsoChave> chaves) {}
+
+    /** @param total requisições da chave na janela. @param serie uso por dia (só os dias com requisições). */
+    public record UsoChave(long id, String nome, String prefixo, long total, List<UsoDia> serie) {}
+
+    public record UsoDia(String dia, long requisicoes) {}
+
     public record RelatorioResumo(long id, String titulo, String modelo, OffsetDateTime criadoEm) {}
 
     /** @param recortes Endereço na API e data da carga dos dados enviados ao modelo. @param uso Tokens informados pelo provedor. */

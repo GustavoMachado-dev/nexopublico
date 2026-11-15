@@ -7,6 +7,7 @@ import br.dev.gfmachado.nexopublico.application.usecases.cases.contas.SessoesCon
 import br.dev.gfmachado.nexopublico.core.model.ChaveApi;
 import br.dev.gfmachado.nexopublico.core.model.Relatorio;
 import br.dev.gfmachado.nexopublico.core.model.Usuario;
+import br.dev.gfmachado.nexopublico.core.port.conta.UsoChaveApiPorta;
 import br.dev.gfmachado.nexopublico.core.rule.PoliticaPrivacidade;
 import br.dev.gfmachado.nexopublico.presentation.response.ContaResponse;
 
@@ -50,6 +51,24 @@ public final class ContaMapper {
 
     public static ContaResponse.ChaveApi chave(ChaveApi c) {
         return new ContaResponse.ChaveApi(c.id(), c.nome(), c.prefixo(), c.criadaEm(), c.ultimoUso());
+    }
+
+    /** Painel de uso: cada chave ativa com seu total e a série por dia (da janela); o total da conta é a soma delas. */
+    public static ContaResponse.UsoConta uso(java.util.List<ChaveApi> chaves,
+                                             java.util.List<UsoChaveApiPorta.DiaDeChave> dias, int janela) {
+        java.util.Map<Long, java.util.List<ContaResponse.UsoDia>> porChave = new java.util.HashMap<>();
+        for (UsoChaveApiPorta.DiaDeChave d : dias) {
+            porChave.computeIfAbsent(d.chaveId(), k -> new java.util.ArrayList<>())
+                    .add(new ContaResponse.UsoDia(d.dia().toString(), d.requisicoes()));
+        }
+        long[] total = {0};
+        java.util.List<ContaResponse.UsoChave> lista = chaves.stream().map(c -> {
+            java.util.List<ContaResponse.UsoDia> serie = porChave.getOrDefault(c.id(), java.util.List.of());
+            long t = serie.stream().mapToLong(ContaResponse.UsoDia::requisicoes).sum();
+            total[0] += t;
+            return new ContaResponse.UsoChave(c.id(), c.nome(), c.prefixo(), t, serie);
+        }).toList();
+        return new ContaResponse.UsoConta(janela, total[0], lista);
     }
 
     public static ContaResponse.Dados dados(ExportarDadosContaUsecase.Dados d, ListarSeguimentosUsecase.Seguindo alertas,
