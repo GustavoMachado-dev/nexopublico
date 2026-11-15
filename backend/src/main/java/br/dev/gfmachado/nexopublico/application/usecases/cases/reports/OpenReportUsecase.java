@@ -12,14 +12,14 @@ public class OpenReportUsecase implements Usecase<OpenReportUsecase.Input, Repor
 
     public record Input(long userId, long id) {}
 
-    private final ReportPort relatorios;
+    private final ReportPort reports;
 
-    public OpenReportUsecase(ReportPort relatorios) {
-        this.relatorios = relatorios;
+    public OpenReportUsecase(ReportPort reports) {
+        this.reports = reports;
     }
 
     @Override
     public Report execute(Input p) {
-        return relatorios.find(p.userId(), p.id()).orElseThrow(() -> new ResourceNotFoundException("relatório", p.id()));
+        return reports.find(p.userId(), p.id()).orElseThrow(() -> new ResourceNotFoundException("relatório", p.id()));
     }
 }

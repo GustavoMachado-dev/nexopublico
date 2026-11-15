@@ -22,7 +22,7 @@ public final class IpAddress {
 
     private IpAddress() {}
 
-    public static String chave(String ip) {
+    public static String key(String ip) {
         if (ip == null || ip.indexOf(':') < 0 || !IPV6_LITERAL.matcher(ip).matches()) return ip;
         try {
             // Literal (só dígitos hexadecimais, ':' e '.'): getByName não consulta DNS.

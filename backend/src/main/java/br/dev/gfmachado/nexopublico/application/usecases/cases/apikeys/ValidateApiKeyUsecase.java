@@ -22,23 +22,23 @@ public class ValidateApiKeyUsecase implements Usecase<String, Optional<Long>> {
 
     static final Duration CACHE_VALIDITY = Duration.ofMinutes(1);
 
-    private final ApiKeyPort chaves;
+    private final ApiKeyPort keys;
     private final Cache<String, Optional<Long>> cache = Caffeine.newBuilder()
             .expireAfterWrite(CACHE_VALIDITY)
             .maximumSize(10_000)
             .build();
 
-    public ValidateApiKeyUsecase(ApiKeyPort chaves) {
-        this.chaves = chaves;
+    public ValidateApiKeyUsecase(ApiKeyPort keys) {
+        this.keys = keys;
     }
 
     @Override
-    public Optional<Long> execute(String chave) {
-        if (!GeneratedApiKey.validFormat(chave)) return Optional.empty();
-        byte[] hash = VerificationCode.hashToken(chave);
+    public Optional<Long> execute(String key) {
+        if (!GeneratedApiKey.validFormat(key)) return Optional.empty();
+        byte[] hash = VerificationCode.hashToken(key);
         return cache.get(HexFormat.of().formatHex(hash), k -> {
-            Optional<Long> id = chaves.activeByHash(hash);
-            id.ifPresent(chaves::recordUsage);
+            Optional<Long> id = keys.activeByHash(hash);
+            id.ifPresent(keys::recordUsage);
             return id;
         });
     }

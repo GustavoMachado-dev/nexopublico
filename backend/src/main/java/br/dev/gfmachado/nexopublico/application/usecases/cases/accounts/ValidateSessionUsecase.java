@@ -20,11 +20,11 @@ import java.util.Optional;
 @Component
 public class ValidateSessionUsecase implements Usecase<String, Optional<User>> {
 
-    private final SessionPort sessoes;
+    private final SessionPort sessions;
     private final UserPort users;
 
-    public ValidateSessionUsecase(SessionPort sessoes, UserPort users) {
-        this.sessoes = sessoes;
+    public ValidateSessionUsecase(SessionPort sessions, UserPort users) {
+        this.sessions = sessions;
         this.users = users;
     }
 
@@ -33,12 +33,12 @@ public class ValidateSessionUsecase implements Usecase<String, Optional<User>> {
         if (token == null || token.isBlank() || token.length() > 100) return Optional.empty();
         byte[] hash = VerificationCode.hashToken(token);
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-        Optional<UserSession> sessao = sessoes.find(hash).filter(s -> s.expiraEm().isAfter(now));
-        if (sessao.isEmpty()) return Optional.empty();
+        Optional<UserSession> session = sessions.find(hash).filter(s -> s.expiresAt().isAfter(now));
+        if (session.isEmpty()) return Optional.empty();
         OffsetDateTime newValidity = now.plus(AccountSessions.VALIDITY);
-        if (Duration.between(sessao.get().expiraEm(), newValidity).compareTo(Duration.ofDays(1)) > 0) {
-            sessoes.renew(hash, newValidity);
+        if (Duration.between(session.get().expiresAt(), newValidity).compareTo(Duration.ofDays(1)) > 0) {
+            sessions.renew(hash, newValidity);
         }
-        return users.byId(sessao.get().userId()).map(UserPort.WithPassword::usuario);
+        return users.byId(session.get().userId()).map(UserPort.WithPassword::user);
     }
 }

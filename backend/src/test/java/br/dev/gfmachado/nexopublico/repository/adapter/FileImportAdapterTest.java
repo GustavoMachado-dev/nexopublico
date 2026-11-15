@@ -18,7 +18,7 @@ class FileImportAdapterTest {
     @Test
     void everyFileHasScriptWithRequiredColumns() {
         for (ChamberFile a : ChamberFile.values()) {
-            assertThat(FileImportAdapter.requiredColumns(a.recurso())).as(a.recurso()).isNotEmpty();
+            assertThat(FileImportAdapter.requiredColumns(a.resource())).as(a.resource()).isNotEmpty();
         }
     }
 }

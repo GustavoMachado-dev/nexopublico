@@ -14,36 +14,36 @@ class AnalysisRulesTest {
     @Test
     void agreementByBitsets() {
         // 70 votações (atravessa a fronteira de 64 bits de um long)
-        List<BinaryVote> votos = new ArrayList<>();
+        List<BinaryVote> votes = new ArrayList<>();
         for (int v = 0; v < 70; v++) {
-            votos.add(new BinaryVote(1, v, true));
-            votos.add(new BinaryVote(2, v, v < 35));          // concorda com 1 em metade
-            if (v % 2 == 0) votos.add(new BinaryVote(3, v, true)); // só vota nas pares
+            votes.add(new BinaryVote(1, v, true));
+            votes.add(new BinaryVote(2, v, v < 35));          // concorda com 1 em metade
+            if (v % 2 == 0) votes.add(new BinaryVote(3, v, true)); // só vota nas pares
         }
-        AgreementMatrix m = AgreementMatrix.from(votos);
+        AgreementMatrix m = AgreementMatrix.from(votes);
         int a = m.indexOf(1), b = m.indexOf(2), c = m.indexOf(3);
 
-        assertThat(m.votacoes()).isEqualTo(70);
-        assertThat(m.votos(c)).isEqualTo(35);
+        assertThat(m.votingEvents()).isEqualTo(70);
+        assertThat(m.votes(c)).isEqualTo(35);
         assertThat(m.inCommon(a, b)).isEqualTo(70);
-        assertThat(m.concordancia(a, b, 1)).isEqualTo(0.5);
+        assertThat(m.agreement(a, b, 1)).isEqualTo(0.5);
         assertThat(m.inCommon(a, c)).isEqualTo(35);
-        assertThat(m.concordancia(a, c, 1)).isEqualTo(1.0);
-        assertThat(m.concordancia(a, c, 36)).isNaN();
+        assertThat(m.agreement(a, c, 1)).isEqualTo(1.0);
+        assertThat(m.agreement(a, c, 36)).isNaN();
     }
 
     @Test
     void scalingRebuildsDistancesOfPlanePoints() {
-        double[][] pontos = {{0, 0}, {3, 0}, {0, 4}, {3, 4}, {1.5, 2}};
-        int n = pontos.length;
+        double[][] points = {{0, 0}, {3, 0}, {0, 4}, {3, 4}, {1.5, 2}};
+        int n = points.length;
         double[][] d = new double[n][n];
         for (int i = 0; i < n; i++)
             for (int j = 0; j < n; j++)
-                d[i][j] = Math.hypot(pontos[i][0] - pontos[j][0], pontos[i][1] - pontos[j][1]);
+                d[i][j] = Math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1]);
 
         MultidimensionalScaling.Result r = MultidimensionalScaling.classic(d, 2);
 
-        assertThat(r.varianciaExplicada()).isCloseTo(1.0, within(1e-6));
+        assertThat(r.explainedVariance()).isCloseTo(1.0, within(1e-6));
         // o lado de 4 varia mais que o de 3: o primeiro eixo leva a maior parte, e os dois somam o total
         assertThat(r.variances()[0]).isGreaterThan(r.variances()[1]);
         assertThat(r.variances()[0] + r.variances()[1]).isCloseTo(1.0, within(1e-6));
@@ -64,15 +64,15 @@ class AnalysisRulesTest {
             for (int j = 0; j < n; j++) d[i][j] = Math.abs(x[i] - x[j]);
 
         KMedoidsClustering.Result three = KMedoidsClustering.group(d, 3);
-        int[] g = three.grupos();
+        int[] g = three.groups();
         assertThat(g[0]).isEqualTo(g[1]).isEqualTo(g[2]);
         assertThat(g[3]).isEqualTo(g[4]).isEqualTo(g[5]);
         assertThat(g[6]).isEqualTo(g[7]).isEqualTo(2);    // o menor bloco fica com o último índice
         assertThat(g[0]).isNotEqualTo(g[3]);
         assertThat(three.medoids()).contains(1, 4);       // os centros dos blocos de 3
 
-        double s2 = KMedoidsClustering.silhueta(d, KMedoidsClustering.group(d, 2).grupos(), 2);
-        double s3 = KMedoidsClustering.silhueta(d, g, 3);
+        double s2 = KMedoidsClustering.silhouette(d, KMedoidsClustering.group(d, 2).groups(), 2);
+        double s3 = KMedoidsClustering.silhouette(d, g, 3);
         assertThat(s3).isGreaterThan(s2).isGreaterThan(0.9);
     }
 

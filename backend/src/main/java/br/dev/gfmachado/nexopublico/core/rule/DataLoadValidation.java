@@ -29,7 +29,7 @@ public final class DataLoadValidation {
     static final int MIN_TO_COMPARE = 100;
 
     /** Números da última carga concluída do mesmo arquivo. */
-    public record Previous(int linhasLidas, int linhasGravadas, boolean sameVersion, List<String> colunas) {}
+    public record Previous(int rowsRead, int rowsWritten, boolean sameVersion, List<String> columns) {}
 
     private DataLoadValidation() {}
 
@@ -43,21 +43,21 @@ public final class DataLoadValidation {
                     "Colunas ausentes no arquivo: " + String.join(", ", missing) + ". Recebidas: "
                             + String.join(", ", received));
         }
-        if (previous.isEmpty() || previous.get().colunas() == null) return Optional.empty();
+        if (previous.isEmpty() || previous.get().columns() == null) return Optional.empty();
         Set<String> newItems = new TreeSet<>(received);
-        previous.get().colunas().forEach(newItems::remove);
-        Set<String> removed = new TreeSet<>(previous.get().colunas());
+        previous.get().columns().forEach(newItems::remove);
+        Set<String> removed = new TreeSet<>(previous.get().columns());
         received.forEach(removed::remove);
         if (newItems.isEmpty() && removed.isEmpty()) return Optional.empty();
-        StringBuilder aviso = new StringBuilder("Cabeçalho diferente da carga anterior.");
-        if (!newItems.isEmpty()) aviso.append(" Colunas novas: ").append(String.join(", ", newItems)).append('.');
-        if (!removed.isEmpty()) aviso.append(" Colunas que deixaram de vir (não usadas): ").append(String.join(", ", removed)).append('.');
-        return Optional.of(aviso.toString());
+        StringBuilder warning = new StringBuilder("Cabeçalho diferente da carga anterior.");
+        if (!newItems.isEmpty()) warning.append(" Colunas novas: ").append(String.join(", ", newItems)).append('.');
+        if (!removed.isEmpty()) warning.append(" Colunas que deixaram de vir (não usadas): ").append(String.join(", ", removed)).append('.');
+        return Optional.of(warning.toString());
     }
 
     public static void checkSanity(int readRows, int writtenRows, Optional<Previous> previous) {
         if (readRows == 0) throw new DataLoadRejectedException(Reason.SANIDADE, "O arquivo não tem linhas de dados.");
-        if (previous.isEmpty() || previous.get().linhasLidas() < MIN_TO_COMPARE) {
+        if (previous.isEmpty() || previous.get().rowsRead() < MIN_TO_COMPARE) {
             if (writtenRows == 0 && readRows >= MIN_TO_COMPARE) {
                 throw new DataLoadRejectedException(Reason.SANIDADE,
                         "Nenhuma das " + readRows + " linhas lidas foi gravada.");
@@ -65,17 +65,17 @@ public final class DataLoadValidation {
             return;
         }
         Previous a = previous.get();
-        if (readRows < a.linhasLidas() * MAX_DROP) {
+        if (readRows < a.rowsRead() * MAX_DROP) {
             throw new DataLoadRejectedException(Reason.SANIDADE, String.format(Locale.ROOT,
-                    "O arquivo tem %d linhas, menos da metade das %d da carga anterior.", readRows, a.linhasLidas()));
+                    "O arquivo tem %d linhas, menos da metade das %d da carga anterior.", readRows, a.rowsRead()));
         }
-        if (!a.sameVersion() || a.linhasGravadas() == 0) return;
-        double atual = (double) writtenRows / readRows;
-        double before = (double) a.linhasGravadas() / a.linhasLidas();
-        if (atual < before * MAX_DROP) {
+        if (!a.sameVersion() || a.rowsWritten() == 0) return;
+        double current = (double) writtenRows / readRows;
+        double before = (double) a.rowsWritten() / a.rowsRead();
+        if (current < before * MAX_DROP) {
             throw new DataLoadRejectedException(Reason.SANIDADE, String.format(Locale.ROOT,
                     "Só %.1f%% das linhas foram gravadas (%d de %d); na carga anterior, %.1f%%. Algum valor do "
-                            + "arquivo pode ter mudado de formato.", atual * 100, writtenRows, readRows, before * 100));
+                            + "arquivo pode ter mudado de formato.", current * 100, writtenRows, readRows, before * 100));
         }
     }
 }

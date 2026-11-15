@@ -12,9 +12,9 @@ public final class VotingCohesion {
     private VotingCohesion() {}
 
     /** Null quando ninguém votou Sim ou Não. */
-    public static Double rice(int sim, int nao) {
-        int total = sim + nao;
+    public static Double rice(int yes, int no) {
+        int total = yes + no;
         if (total == 0) return null;
-        return Math.round(Math.abs(sim - nao) * 1000.0 / total) / 1000.0;
+        return Math.round(Math.abs(yes - no) * 1000.0 / total) / 1000.0;
     }
 }

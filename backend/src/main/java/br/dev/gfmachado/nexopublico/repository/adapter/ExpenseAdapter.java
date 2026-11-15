@@ -52,10 +52,10 @@ public class ExpenseAdapter implements ExpensePort {
     @Override
     public Page<Expense> list(ExpenseCriteria c) {
         long total = jdbc.sql("SELECT count(*) FROM core.despesa d " + FILTER)
-                .params(parameters(c.deputadoId(), c.ano(), c.mes(), c.expenseKindId()))
+                .params(parameters(c.deputyId(), c.year(), c.month(), c.expenseKindId()))
                 .query(Long.class).single();
 
-        List<Expense> itens = jdbc.sql("""
+        List<Expense> items = jdbc.sql("""
                         SELECT d.id, d.ano, d.mes, d.data_documento, d.tipo_despesa_id, t.nome AS categoria,
                                f.nome AS fornecedor, f.cnpj_cpf, d.num_documento,
                                d.valor_documento, d.valor_glosa, d.valor_liquido, d.url_documento
@@ -66,7 +66,7 @@ public class ExpenseAdapter implements ExpensePort {
                          ORDER BY d.mes DESC, d.data_documento DESC NULLS LAST, d.id DESC
                          LIMIT :limite OFFSET :deslocamento
                         """)
-                .params(parameters(c.deputadoId(), c.ano(), c.mes(), c.expenseKindId()))
+                .params(parameters(c.deputyId(), c.year(), c.month(), c.expenseKindId()))
                 .param("limite", c.size())
                 .param("deslocamento", c.offset())
                 .query((rs, i) -> new Expense(
@@ -85,12 +85,12 @@ public class ExpenseAdapter implements ExpensePort {
                         rs.getString("url_documento")))
                 .list();
 
-        return new Page<>(itens, c.pagina(), c.size(), total);
+        return new Page<>(items, c.page(), c.size(), total);
     }
 
     /** Lê de leitura.gasto_mensal (já agregado), não de core.despesa. */
     @Override
-    public List<CategorySpending> totalsByCategory(int deputadoId, int ano, Integer mes) {
+    public List<CategorySpending> totalsByCategory(int deputyId, int year, Integer month) {
         return jdbc.sql("""
                         SELECT g.tipo_despesa_id, t.nome, sum(g.total_liquido) AS total, sum(g.lancamentos) AS lancamentos
                           FROM leitura.gasto_mensal g
@@ -100,23 +100,23 @@ public class ExpenseAdapter implements ExpensePort {
                          GROUP BY g.tipo_despesa_id, t.nome
                          ORDER BY total DESC
                         """)
-                .param("deputado", deputadoId)
-                .param("ano", ano)
-                .param("mes", mes)
+                .param("deputado", deputyId)
+                .param("ano", year)
+                .param("mes", month)
                 .query((rs, i) -> new CategorySpending(
                         rs.getInt("tipo_despesa_id"), rs.getString("nome"), rs.getLong("total"), rs.getInt("lancamentos")))
                 .list();
     }
 
     @Override
-    public List<Long> totalsByMonth(int deputadoId, int ano) {
+    public List<Long> totalsByMonth(int deputyId, int year) {
         long[] months = new long[12];
         jdbc.sql("""
                         SELECT g.mes, sum(g.total_liquido) FROM leitura.gasto_mensal g
                          WHERE g.deputado_id = :deputado AND g.ano = :ano
                          GROUP BY g.mes
                         """)
-                .param("deputado", deputadoId).param("ano", ano)
+                .param("deputado", deputyId).param("ano", year)
                 .query(rs -> {
                     months[rs.getInt(1) - 1] = rs.getLong(2);
                 });
@@ -124,33 +124,33 @@ public class ExpenseAdapter implements ExpensePort {
     }
 
     @Override
-    public Map<Integer, long[]> valuesByCategory(int ano) {
+    public Map<Integer, long[]> valuesByCategory(int year) {
         Map<Integer, long[]> buffers = new HashMap<>();
         Map<Integer, Integer> sizes = new HashMap<>();
         jdbc.sql("SELECT tipo_despesa_id, valor_liquido FROM core.despesa WHERE ano = :ano")
-                .param("ano", ano)
+                .param("ano", year)
                 .query(rs -> {
-                    int tipo = rs.getInt(1);
-                    long[] buffer = buffers.computeIfAbsent(tipo, k -> new long[1024]);
-                    int n = sizes.getOrDefault(tipo, 0);
+                    int kind = rs.getInt(1);
+                    long[] buffer = buffers.computeIfAbsent(kind, k -> new long[1024]);
+                    int n = sizes.getOrDefault(kind, 0);
                     if (n == buffer.length) {
                         buffer = Arrays.copyOf(buffer, buffer.length * 2);
-                        buffers.put(tipo, buffer);
+                        buffers.put(kind, buffer);
                     }
                     buffer[n] = rs.getLong(2);
-                    sizes.put(tipo, n + 1);
+                    sizes.put(kind, n + 1);
                 });
-        Map<Integer, long[]> resultado = new HashMap<>();
-        buffers.forEach((tipo, buffer) -> resultado.put(tipo, Arrays.copyOf(buffer, sizes.get(tipo))));
-        return resultado;
+        Map<Integer, long[]> result = new HashMap<>();
+        buffers.forEach((kind, buffer) -> result.put(kind, Arrays.copyOf(buffer, sizes.get(kind))));
+        return result;
     }
 
-    private static Map<String, Object> parameters(int deputado, int ano, Integer mes, Integer tipo) {
+    private static Map<String, Object> parameters(int deputy, int year, Integer month, Integer kind) {
         Map<String, Object> p = new HashMap<>();
-        p.put("deputado", deputado);
-        p.put("ano", ano);
-        p.put("mes", mes);
-        p.put("tipo", tipo);
+        p.put("deputado", deputy);
+        p.put("ano", year);
+        p.put("mes", month);
+        p.put("tipo", kind);
         return p;
     }
 
@@ -160,7 +160,7 @@ public class ExpenseAdapter implements ExpensePort {
 
     @Override
     @Transactional
-    public int replaceYear(int ano, Stream<AllowanceEntry> lancamentos, int cargaId, IntConsumer beforeConfirming) {
+    public int replaceYear(int year, Stream<AllowanceEntry> entries, int loadId, IntConsumer beforeConfirming) {
         jdbc.sql("""
                 CREATE TEMP TABLE stg_cota (
                     id_camara integer, nome text, uf text, sigla_partido text, categoria text,
@@ -170,14 +170,14 @@ public class ExpenseAdapter implements ExpensePort {
                 ) ON COMMIT DROP
                 """).update();
 
-        copyToStaging(lancamentos);
+        copyToStaging(entries);
 
         // Dimensões que ainda não existem. Deputy entra com o mínimo; os demais dados vêm da carga de deputados.
         jdbc.sql("""
                 INSERT INTO core.deputado (id_camara, nome_parlamentar, carga_id)
                 SELECT DISTINCT ON (id_camara) id_camara, nome, :carga FROM stg_cota ORDER BY id_camara
                 ON CONFLICT (id_camara) DO NOTHING
-                """).param("carga", cargaId).update();
+                """).param("carga", loadId).update();
         jdbc.sql("""
                 INSERT INTO core.tipo_despesa (nome)
                 SELECT DISTINCT categoria FROM stg_cota
@@ -193,7 +193,7 @@ public class ExpenseAdapter implements ExpensePort {
                 """).update();
 
         // A recarga de um ano troca o ano inteiro: só a partição daquele ano é afetada.
-        jdbc.sql("DELETE FROM core.despesa WHERE ano = :ano").param("ano", ano).update();
+        jdbc.sql("DELETE FROM core.despesa WHERE ano = :ano").param("ano", year).update();
 
         // Sigla de partido não é única no tempo: usa o partido mais recente com aquela sigla.
         int writtenRows = jdbc.sql("""
@@ -214,39 +214,39 @@ public class ExpenseAdapter implements ExpensePort {
                   LEFT JOIN core.uf u ON u.sigla = s.uf
                  WHERE s.ano = :ano
                 """)
-                .param("carga", cargaId)
-                .param("ano", ano)
+                .param("carga", loadId)
+                .param("ano", year)
                 .update();
         beforeConfirming.accept(writtenRows); // pode recusar: a exceção desfaz a troca do ano
         return writtenRows;
     }
 
-    private void copyToStaging(Stream<AllowanceEntry> lancamentos) {
+    private void copyToStaging(Stream<AllowanceEntry> entries) {
         Connection connection = DataSourceUtils.getConnection(dataSource); // a mesma da transação atual
         try {
             CopyIn copy = connection.unwrap(PGConnection.class).getCopyAPI()
                     .copyIn("COPY stg_cota FROM STDIN (FORMAT csv)");
             try {
                 StringBuilder line = new StringBuilder(256);
-                lancamentos.forEach(l -> {
+                entries.forEach(l -> {
                     line.setLength(0);
                     line.append(l.deputyChamberId()).append(',');
-                    texto(line, l.nomeParlamentar()).append(',');
-                    texto(line, l.uf()).append(',');
-                    texto(line, l.siglaPartido()).append(',');
-                    texto(line, l.categoria()).append(',');
-                    texto(line, l.fornecedor()).append(',');
-                    texto(line, l.cnpjCpf()).append(',');
-                    if (l.dataDocumento() != null) line.append(l.dataDocumento());
+                    text(line, l.parliamentaryName()).append(',');
+                    text(line, l.stateCode()).append(',');
+                    text(line, l.partyAcronym()).append(',');
+                    text(line, l.category()).append(',');
+                    text(line, l.supplier()).append(',');
+                    text(line, l.cnpjCpf()).append(',');
+                    if (l.documentDate() != null) line.append(l.documentDate());
                     line.append(',');
-                    texto(line, l.numDocumento()).append(',');
-                    line.append(l.valorDocumento()).append(',')
-                         .append(l.valorGlosa()).append(',')
-                         .append(l.valorLiquido()).append(',')
-                         .append(l.ano()).append(',')
-                         .append(l.mes()).append(',')
-                         .append(l.parcela()).append(',');
-                    texto(line, l.urlDocumento()).append('\n');
+                    text(line, l.numDocumento()).append(',');
+                    line.append(l.documentAmount()).append(',')
+                         .append(l.disallowedAmount()).append(',')
+                         .append(l.netAmount()).append(',')
+                         .append(l.year()).append(',')
+                         .append(l.month()).append(',')
+                         .append(l.installment()).append(',');
+                    text(line, l.documentUrl()).append('\n');
                     byte[] bytes = line.toString().getBytes(StandardCharsets.UTF_8);
                     try {
                         copy.writeToCopy(bytes, 0, bytes.length);
@@ -264,8 +264,8 @@ public class ExpenseAdapter implements ExpensePort {
     }
 
     /** Field CSV do COPY: null vira vazio sem aspas (NULL); texto vai entre aspas, com aspas duplicadas. */
-    private static StringBuilder texto(StringBuilder sb, String valor) {
-        if (valor == null) return sb;
-        return sb.append('"').append(valor.replace("\"", "\"\"")).append('"');
+    private static StringBuilder text(StringBuilder sb, String value) {
+        if (value == null) return sb;
+        return sb.append('"').append(value.replace("\"", "\"\"")).append('"');
     }
 }

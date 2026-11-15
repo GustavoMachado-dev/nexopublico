@@ -17,8 +17,8 @@ import java.util.stream.IntStream;
  */
 public final class KMedoidsClustering {
 
-    /** @param grupos grupo de cada ponto (0 = o maior); @param medoids índice do medoide de cada grupo. */
-    public record Result(int[] grupos, int[] medoids) {}
+    /** @param groups grupo de cada ponto (0 = o maior); @param medoids índice do medoide de cada grupo. */
+    public record Result(int[] groups, int[] medoids) {}
 
     private static final int MAX_SWAPS = 200;
 
@@ -54,15 +54,15 @@ public final class KMedoidsClustering {
     }
 
     /** Silhouette média (−1 a 1): perto de 1, grupos bem separados; perto de 0, grupos que se misturam. */
-    public static double silhueta(double[][] d, int[] grupos, int k) {
+    public static double silhouette(double[][] d, int[] groups, int k) {
         int n = d.length;
         int[] size = new int[k];
-        for (int g : grupos) size[g]++;
+        for (int g : groups) size[g]++;
         double sum = 0;
         for (int i = 0; i < n; i++) {
             double[] sumByGroup = new double[k];
-            for (int j = 0; j < n; j++) if (j != i) sumByGroup[grupos[j]] += d[i][j];
-            int own = grupos[i];
+            for (int j = 0; j < n; j++) if (j != i) sumByGroup[groups[j]] += d[i][j];
+            int own = groups[i];
             if (size[own] <= 1) continue; // ponto sozinho no grupo: silhueta 0
             double a = sumByGroup[own] / (size[own] - 1);
             double b = Double.POSITIVE_INFINITY;
@@ -110,25 +110,25 @@ public final class KMedoidsClustering {
 
     private static Result sortBySize(double[][] d, int[] medoids) {
         int n = d.length, k = medoids.length;
-        int[] grupos = new int[n];
+        int[] groups = new int[n];
         int[] size = new int[k];
         for (int i = 0; i < n; i++) {
             int best = 0;
             for (int g = 1; g < k; g++) if (d[i][medoids[g]] < d[i][medoids[best]]) best = g;
-            grupos[i] = best;
+            groups[i] = best;
             size[best]++;
         }
-        Integer[] ordem = IntStream.range(0, k).boxed()
+        Integer[] order = IntStream.range(0, k).boxed()
                 .sorted(Comparator.<Integer>comparingInt(g -> -size[g]).thenComparingInt(g -> medoids[g]))
                 .toArray(Integer[]::new);
         int[] newIndex = new int[k];
         int[] newMedoids = new int[k];
         for (int pos = 0; pos < k; pos++) {
-            newIndex[ordem[pos]] = pos;
-            newMedoids[pos] = medoids[ordem[pos]];
+            newIndex[order[pos]] = pos;
+            newMedoids[pos] = medoids[order[pos]];
         }
-        for (int i = 0; i < n; i++) grupos[i] = newIndex[grupos[i]];
-        return new Result(grupos, newMedoids);
+        for (int i = 0; i < n; i++) groups[i] = newIndex[groups[i]];
+        return new Result(groups, newMedoids);
     }
 
     private static boolean contains(int[] v, int x) {

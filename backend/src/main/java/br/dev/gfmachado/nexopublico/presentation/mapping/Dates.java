@@ -10,11 +10,11 @@ public final class Dates {
 
     private Dates() {}
 
-    public static LocalDate hoje() {
+    public static LocalDate today() {
         return LocalDate.now(BRASILIA);
     }
 
     public static int currentYear() {
-        return hoje().getYear();
+        return today().getYear();
     }
 }

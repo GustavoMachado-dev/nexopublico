@@ -5,7 +5,7 @@ import java.time.OffsetDateTime;
 /**
  * Sessão aberta (conta.sessao). O token só existe com quem o recebeu; aqui fica o SHA-256 dele.
  *
- * @param descricao Navegador e sistema, derivados do User-Agent na criação ("Firefox em Linux").
+ * @param description Navegador e sistema, derivados do User-Agent na criação ("Firefox em Linux").
  */
-public record UserSession(byte[] tokenHash, long userId, OffsetDateTime criadaEm, OffsetDateTime expiraEm,
-                            String descricao) {}
+public record UserSession(byte[] tokenHash, long userId, OffsetDateTime createdAt, OffsetDateTime expiresAt,
+                            String description) {}

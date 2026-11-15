@@ -13,27 +13,27 @@ import org.springframework.stereotype.Component;
 @Component
 public class ConfirmEmailChangeUsecase implements Usecase<ConfirmEmailChangeUsecase.Input, Void> {
 
-    public record Input(long userId, String codigo) {}
+    public record Input(long userId, String code) {}
 
     private final UserPort users;
-    private final AccountCodes codigos;
+    private final AccountCodes codes;
     private final AccountMail mail;
     private final AccountParameters parameters;
 
-    public ConfirmEmailChangeUsecase(UserPort users, AccountCodes codigos, AccountMail mail, AccountParameters parameters) {
+    public ConfirmEmailChangeUsecase(UserPort users, AccountCodes codes, AccountMail mail, AccountParameters parameters) {
         this.users = users;
-        this.codigos = codigos;
+        this.codes = codes;
         this.mail = mail;
         this.parameters = parameters;
     }
 
     @Override
     public Void execute(Input p) {
-        User before = users.byId(p.userId()).orElseThrow(InvalidCodeException::new).usuario();
-        CodePort.Code c = codigos.consume(p.userId(), VerificationPurpose.TROCA_EMAIL, p.codigo());
+        User before = users.byId(p.userId()).orElseThrow(InvalidCodeException::new).user();
+        CodePort.Code c = codes.consume(p.userId(), VerificationPurpose.TROCA_EMAIL, p.code());
         if (!users.changeEmail(p.userId(), c.datum())) throw new InvalidCodeException();
         var m = AccountMessages.changedEmail(c.datum(), parameters.privacyEmail());
-        mail.aviso("AVISO_EMAIL_TROCADO", p.userId(), before.email(), m);
+        mail.warning("AVISO_EMAIL_TROCADO", p.userId(), before.email(), m);
         return null;
     }
 }

@@ -31,32 +31,32 @@ class LegislativeProposalApiMapperTest {
     void convertsDetailAuthorsThemesAndProceedings() {
         var status = new StatusProposicaoRaw(DATE, 7, "PLEN", API + "/orgaos/180", API + "/deputados/204554",
                 "Ordinário", "Despacho", "100", "Aguardando Parecer", 1140, "Às comissões", null, null, null);
-        var detalhe = new ProposicaoDetalheRaw(2_190_000L, null, "PL", 139, 1234, 2019, "Ementa", DATE, null, status,
+        var detail = new ProposicaoDetalheRaw(2_190_000L, null, "PL", 139, 1234, 2019, "Ementa", DATE, null, status,
                 null, "Projeto de Lei", null, "  ", API + "/proposicoes/2100000", null, null, "", null, null, null);
-        var autores = List.of(
+        var authors = List.of(
                 new AutorRaw(API + "/deputados/204554", "Fulano", 10000L, "Deputado(a)", 1, 1),
                 new AutorRaw(API + "/orgaos/4", "Mesa Diretora", 40000L, "Órgão do Poder Legislativo", null, 0));
-        var temas = List.of(new TemaRaw(40, "Educação", 1), new TemaRaw(null, "sem código", null));
-        var tramitacoes = List.of(
+        var themes = List.of(new TemaRaw(40, "Educação", 1), new TemaRaw(null, "sem código", null));
+        var proceedings = List.of(
                 new TramitacaoRaw(DATE, 1, "PLEN", API + "/orgaos/180", null, "Ordinário", "Apresentação", "100",
                         null, null, "", null, null, null),
                 new TramitacaoRaw(null, 2, "PLEN", null, null, null, null, null, null, null, null, null, null, null));
 
-        CompleteProposal p = LegislativeProposalApiMapper.toModel(detalhe, autores, temas, tramitacoes);
+        CompleteProposal p = LegislativeProposalApiMapper.toModel(detail, authors, themes, proceedings);
 
-        assertThat(p.idCamara()).isEqualTo(2_190_000);
+        assertThat(p.chamberId()).isEqualTo(2_190_000);
         assertThat(p.keywords()).isNull();
-        assertThat(p.urlInteiroTeor()).isNull();
+        assertThat(p.fullTextUrl()).isNull();
         assertThat(p.chamberMainId()).isEqualTo(2_100_000);
         assertThat(p.status()).isEqualTo(new CompleteProposal.Status(DATE, 180, 204554, 1140, "Aguardando Parecer",
                 "Ordinário", "Às comissões"));
 
-        assertThat(p.autores()).containsExactly(
+        assertThat(p.authors()).containsExactly(
                 new CompleteProposal.Author("Fulano", 204554, null, 10000, "Deputado(a)", 1, true),
                 new CompleteProposal.Author("Mesa Diretora", null, 4, 40000, "Órgão do Poder Legislativo", 0, false));
-        assertThat(p.temas()).containsExactly(new CompleteProposal.Topic(40, "Educação", 1));
+        assertThat(p.themes()).containsExactly(new CompleteProposal.Topic(40, "Educação", 1));
         // Tramitação sem data é descartada (não há como ordená-la no histórico)
-        assertThat(p.tramitacoes()).containsExactly(new CompleteProposal.ProcessingStep(1, DATE, 180, "Apresentação",
+        assertThat(p.proceedings()).containsExactly(new CompleteProposal.ProcessingStep(1, DATE, 180, "Apresentação",
                 "100", null, null, "Ordinário", ""));
     }
 }

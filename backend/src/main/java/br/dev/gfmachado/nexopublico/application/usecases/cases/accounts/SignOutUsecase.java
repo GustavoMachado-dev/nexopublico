@@ -9,20 +9,20 @@ import org.springframework.stereotype.Component;
 @Component
 public class SignOutUsecase implements Usecase<SignOutUsecase.Input, Void> {
 
-    public record Input(String token, boolean todas) {}
+    public record Input(String token, boolean everyOne) {}
 
-    private final SessionPort sessoes;
+    private final SessionPort sessions;
 
-    public SignOutUsecase(SessionPort sessoes) {
-        this.sessoes = sessoes;
+    public SignOutUsecase(SessionPort sessions) {
+        this.sessions = sessions;
     }
 
     @Override
     public Void execute(Input p) {
         if (p.token() == null) return null;
         byte[] hash = VerificationCode.hashToken(p.token());
-        if (p.todas()) sessoes.find(hash).ifPresent(s -> sessoes.closeAll(s.userId()));
-        else sessoes.close(hash);
+        if (p.everyOne()) sessions.find(hash).ifPresent(s -> sessions.closeAll(s.userId()));
+        else sessions.close(hash);
         return null;
     }
 }

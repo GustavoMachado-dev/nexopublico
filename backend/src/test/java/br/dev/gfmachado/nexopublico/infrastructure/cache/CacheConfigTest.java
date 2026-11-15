@@ -13,10 +13,10 @@ class CacheConfigTest {
 
     @Test
     void eachCacheHasConfiguredCap() {
-        CacheConfig.CAPS.forEach((nome, teto) -> {
-            Cache<Object, Object> isNative = ((CaffeineCache) manager.getCache(nome)).getNativeCache();
-            assertThat(isNative.policy().eviction().orElseThrow().getMaximum()).as(nome).isEqualTo(teto.longValue());
-            assertThat(isNative.policy().expireAfterWrite().orElseThrow().getExpiresAfter()).as(nome).isEqualTo(CacheConfig.VALIDITY);
+        CacheConfig.CAPS.forEach((name, teto) -> {
+            Cache<Object, Object> isNative = ((CaffeineCache) manager.getCache(name)).getNativeCache();
+            assertThat(isNative.policy().eviction().orElseThrow().getMaximum()).as(name).isEqualTo(teto.longValue());
+            assertThat(isNative.policy().expireAfterWrite().orElseThrow().getExpiresAfter()).as(name).isEqualTo(CacheConfig.VALIDITY);
         });
     }
 

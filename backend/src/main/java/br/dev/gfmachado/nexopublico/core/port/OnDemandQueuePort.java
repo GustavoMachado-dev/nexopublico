@@ -16,22 +16,22 @@ public interface OnDemandQueuePort {
         SEM_COTA
     }
 
-    record Input(long id, String recurso, String externalId, int tentativas) {}
+    record Input(long id, String resource, String externalId, int attempts) {}
 
     /**
      * Enfileira o pedido, se não estiver na fila e houver menos de {@code maxPending} esperando.
      * Com {@code canEnqueue} falso, um pedido que já está na fila ou falhou há pouco tem a mesma resposta,
      * e um pedido novo recebe SEM_COTA sem ser inserido.
      */
-    QueueRequest ask(String recurso, String externalId, int maxPending, boolean canEnqueue);
+    QueueRequest ask(String resource, String externalId, int maxPending, boolean canEnqueue);
 
     /** Reserva até {@code limite} pedidos pendentes (marcando-os como PROCESSANDO), sem disputar com outra instância. */
-    List<Input> reserve(int limite);
+    List<Input> reserve(int limit);
 
-    void complete(long requestId, int cargaId);
+    void complete(long requestId, int loadId);
 
-    void markFailed(long requestId, String erro);
+    void markFailed(long requestId, String error);
 
     /** Apaga os pedidos concluídos ou que falharam há mais de {@code dias}; devolve quantos. */
-    int deleteResolved(int dias);
+    int deleteResolved(int days);
 }

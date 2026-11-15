@@ -83,12 +83,12 @@ public final class EmailTemplate {
 
     private static String block(Message.ParliamentaryBloc b) {
         return switch (b) {
-            case Message.Paragraph p -> "<p style=\"margin:0 0 16px 0;\">" + esc(p.texto()) + "</p>\n";
+            case Message.Paragraph p -> "<p style=\"margin:0 0 16px 0;\">" + esc(p.text()) + "</p>\n";
             case Message.Code c -> """
                     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px 0;">
                       <tr><td style="background:%s;border:1px dashed %s;border-radius:10px;padding:14px 24px;font-family:%s;font-size:30px;font-weight:600;letter-spacing:8px;color:%s;">%s</td></tr>
                     </table>
-                    """.formatted(LIGHT_GREEN, GREEN_BORDER, MONO, DARK_GREEN, esc(c.codigo()));
+                    """.formatted(LIGHT_GREEN, GREEN_BORDER, MONO, DARK_GREEN, esc(c.code()));
             case Message.Button bt -> """
                     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px 0;">
                       <tr><td style="background:%s;border-radius:8px;">
@@ -97,7 +97,7 @@ public final class EmailTemplate {
                     </table>
                     """.formatted(GREEN, esc(bt.url()), SOURCE, esc(bt.label()));
             case Message.Title t -> "<h2 style=\"margin:24px 0 8px 0;padding-top:16px;border-top:1px solid " + BORDER
-                    + ";font-size:16px;line-height:1.4;color:" + DARK_GREEN + ";\">" + esc(t.texto()) + "</h2>\n";
+                    + ";font-size:16px;line-height:1.4;color:" + DARK_GREEN + ";\">" + esc(t.text()) + "</h2>\n";
             case Message.Item i -> """
                     <table role="presentation" width="100%%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 10px 0;">
                       <tr>
@@ -105,7 +105,7 @@ public final class EmailTemplate {
                         <td valign="top" style="font-size:14px;line-height:1.5;"><a href="%s" style="color:%s;text-decoration:none;">%s</a></td>
                       </tr>
                     </table>
-                    """.formatted(MONO, SOFT, esc(i.data()), esc(i.url()), TEXT, esc(i.texto()));
+                    """.formatted(MONO, SOFT, esc(i.date()), esc(i.url()), TEXT, esc(i.text()));
             case Message.Link l -> "<p style=\"margin:0 0 16px 0;\"><a href=\"" + esc(l.url()) + "\" style=\"color:" + BLUE
                     + ";\">" + esc(l.label()) + "</a></p>\n";
         };
@@ -121,7 +121,7 @@ public final class EmailTemplate {
 
     /** Texto da prévia (mostrado ao lado do assunto na caixa de entrada): o primeiro parágrafo. */
     private static String preview(List<Message.ParliamentaryBloc> blocks) {
-        return blocks.stream().filter(Message.Paragraph.class::isInstance).map(b -> ((Message.Paragraph) b).texto())
+        return blocks.stream().filter(Message.Paragraph.class::isInstance).map(b -> ((Message.Paragraph) b).text())
                 .findFirst().orElse("");
     }
 

@@ -24,50 +24,50 @@ class AlertsIntegrationTest extends AccountIntegrationTest {
     /** Uma quinta-feira: a frequência diária envia, a semanal não. */
     private static final LocalDate TODAY = LocalDate.of(2026, 10, 22);
 
-    @Autowired AlertsService alertas;
+    @Autowired AlertsService alerts;
 
     @Test
     void followValidatesItemAndDoesNotDuplicate() throws Exception {
-        String sessao = newAccount();
-        account("/seguir", item(sessao, "DEPUTADO", "10001")).andExpect(status().isNoContent());
-        account("/seguir", item(sessao, "DEPUTADO", "10001")).andExpect(status().isNoContent());
-        account("/seguir", item(sessao, "PLENARIO", "")).andExpect(status().isNoContent());
-        account("/seguir", item(sessao, "DEPUTADO", "99999")).andExpect(status().isNotFound());
-        account("/seguir", item(sessao, "PARTIDO", "1")).andExpect(status().isBadRequest())
+        String session = newAccount();
+        account("/seguir", item(session, "DEPUTADO", "10001")).andExpect(status().isNoContent());
+        account("/seguir", item(session, "DEPUTADO", "10001")).andExpect(status().isNoContent());
+        account("/seguir", item(session, "PLENARIO", "")).andExpect(status().isNoContent());
+        account("/seguir", item(session, "DEPUTADO", "99999")).andExpect(status().isNotFound());
+        account("/seguir", item(session, "PARTIDO", "1")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erros[0].campo").value("tipo"));
-        account("/seguir", item(sessao, "TEMA", "abc")).andExpect(status().isBadRequest())
+        account("/seguir", item(session, "TEMA", "abc")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erros[0].campo").value("alvo"));
 
-        account("/seguimentos", Map.of("sessao", sessao))
+        account("/seguimentos", Map.of("sessao", session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.frequencia").value("DIARIA"))
                 .andExpect(jsonPath("$.itens.length()").value(2))
                 .andExpect(jsonPath("$.itens[?(@.tipo == 'DEPUTADO')].nome").value("João Ação"))
                 .andExpect(jsonPath("$.itens[?(@.tipo == 'PLENARIO')].nome").value("Votações do Plenário"));
 
-        account("/deixar-de-seguir", item(sessao, "PLENARIO", "")).andExpect(status().isNoContent());
-        account("/seguimentos", Map.of("sessao", sessao)).andExpect(jsonPath("$.itens.length()").value(1));
+        account("/deixar-de-seguir", item(session, "PLENARIO", "")).andExpect(status().isNoContent());
+        account("/seguimentos", Map.of("sessao", session)).andExpect(jsonPath("$.itens.length()").value(1));
     }
 
     @Test
     void newsBecomesOneEmailAndMarksAdvance() throws Exception {
-        String email = novoEmail();
-        String sessao = newAccount(email);
-        account("/seguir", item(sessao, "DEPUTADO", "10001")).andExpect(status().isNoContent());
+        String email = newEmail();
+        String session = newAccount(email);
+        account("/seguir", item(session, "DEPUTADO", "10001")).andExpect(status().isNoContent());
         // Seguido desde 01/04/2024, avisado até a 33ª votação: a 34ª e a 35ª são novidade.
         rewindMarks(email, "50001-33");
 
         int before = EmailCapture.ENVIADOS.size();
-        alertas.send(TODAY);
+        alerts.send(TODAY);
         EmailSendingPort.Email alert = EmailCapture.lastFor(email).orElseThrow();
         assertThat(alert.subject()).isEqualTo("NexoPúblico: 2 novidades no que você segue (22/10/2026)");
-        assertThat(alert.texto()).contains("João Ação (deputado)", "Votou Sim: Votação nominal de teste nº 34",
+        assertThat(alert.text()).contains("João Ação (deputado)", "Votou Sim: Votação nominal de teste nº 34",
                 "/votacoes/50001-35", "/descadastro?u=");
         assertThat(alert.unsubscription()).isNotNull();
 
         // No mesmo dia, nada mais; no dia seguinte, sem novidade, nada é enviado.
-        alertas.send(TODAY);
-        alertas.send(TODAY.plusDays(1));
+        alerts.send(TODAY);
+        alerts.send(TODAY.plusDays(1));
         assertThat(EmailCapture.ENVIADOS.stream().filter(e -> e.to().equals(email) && e.subject().contains("novidade")).count()).isEqualTo(1);
         assertThat(EmailCapture.ENVIADOS.size()).isGreaterThan(before);
         int mark = jdbc.sql("SELECT s.marca_votacao FROM conta.seguimento s JOIN conta.usuario u ON u.id = s.usuario_id WHERE u.email = :e")
@@ -78,35 +78,35 @@ class AlertsIntegrationTest extends AccountIntegrationTest {
 
     @Test
     void weeklyOnlyOnMondayAndNoneNever() throws Exception {
-        String email = novoEmail();
-        String sessao = newAccount(email);
-        account("/seguir", item(sessao, "PLENARIO", "")).andExpect(status().isNoContent());
+        String email = newEmail();
+        String session = newAccount(email);
+        account("/seguir", item(session, "PLENARIO", "")).andExpect(status().isNoContent());
         rewindMarks(email, "50001-34");
-        account("/frequencia", Map.of("sessao", sessao, "frequencia", "SEMANAL")).andExpect(status().isNoContent());
+        account("/frequencia", Map.of("sessao", session, "frequencia", "SEMANAL")).andExpect(status().isNoContent());
 
-        alertas.send(TODAY);
+        alerts.send(TODAY);
         assertThat(EmailCapture.lastFor(email).orElseThrow().subject()).as("quinta-feira: só o código do cadastro")
                 .doesNotContain("novidade");
-        alertas.send(LocalDate.of(2026, 10, 26));
+        alerts.send(LocalDate.of(2026, 10, 26));
         assertThat(EmailCapture.lastFor(email).orElseThrow().subject()).contains("1 novidade");
 
-        account("/frequencia", Map.of("sessao", sessao, "frequencia", "QUINZENAL")).andExpect(status().isBadRequest());
+        account("/frequencia", Map.of("sessao", session, "frequencia", "QUINZENAL")).andExpect(status().isBadRequest());
     }
 
     @Test
     void unsubscribeLinkTurnsOffAlerts() throws Exception {
-        String email = novoEmail();
-        String sessao = newAccount(email);
-        account("/seguir", item(sessao, "PLENARIO", "")).andExpect(status().isNoContent());
+        String email = newEmail();
+        String session = newAccount(email);
+        account("/seguir", item(session, "PLENARIO", "")).andExpect(status().isNoContent());
         rewindMarks(email, "50001-34");
-        alertas.send(TODAY);
+        alerts.send(TODAY);
 
         Map<String, String> link = parameters(EmailCapture.lastFor(email).orElseThrow().unsubscription());
         account("/descadastro", Map.of("usuario", Long.parseLong(link.get("u")) + 1, "token", link.get("t"))).andExpect(status().isBadRequest());
         account("/descadastro", Map.of("usuario", link.get("u"), "token", link.get("t"))).andExpect(status().isNoContent());
-        account("/seguimentos", Map.of("sessao", sessao)).andExpect(jsonPath("$.frequencia").value("NENHUMA"))
+        account("/seguimentos", Map.of("sessao", session)).andExpect(jsonPath("$.frequencia").value("NENHUMA"))
                 .andExpect(jsonPath("$.itens.length()").value(1));
-        account("/exportar", Map.of("sessao", sessao)).andExpect(jsonPath("$.alertas.itens[0].tipo").value("PLENARIO"));
+        account("/exportar", Map.of("sessao", session)).andExpect(jsonPath("$.alertas.itens[0].tipo").value("PLENARIO"));
     }
 
     // ---------------------------------------------------------------- auxiliares
@@ -120,8 +120,8 @@ class AlertsIntegrationTest extends AccountIntegrationTest {
                 .param("v", votingEvent).param("e", email).update();
     }
 
-    private static Map<String, Object> item(String sessao, String tipo, String alvo) {
-        return Map.of("sessao", sessao, "tipo", tipo, "alvo", alvo);
+    private static Map<String, Object> item(String session, String kind, String target) {
+        return Map.of("sessao", session, "tipo", kind, "alvo", target);
     }
 
     private static Map<String, String> parameters(String url) {

@@ -15,14 +15,14 @@ import org.springframework.scheduling.annotation.Scheduled;
 @ConditionalOnProperty(name = "nexopublico.verificacao.habilitada", havingValue = "true", matchIfMissing = true)
 public class PeriodicSourceCheck {
 
-    private final SourceService fonte;
+    private final SourceService source;
 
-    public PeriodicSourceCheck(SourceService fonte) {
-        this.fonte = fonte;
+    public PeriodicSourceCheck(SourceService source) {
+        this.source = source;
     }
 
     @Scheduled(fixedDelayString = "${nexopublico.verificacao.intervalo:5m}", initialDelayString = "20s")
     public void verify() {
-        fonte.verify();
+        source.verify();
     }
 }

@@ -12,26 +12,26 @@ public final class VotingEventQueries {
     private VotingEventQueries() {}
 
     /**
-     * @param orgao      Sigla do órgão (ex.: "PLEN").
-     * @param apertadas  Só nominais decididas por até 10% dos votos Sim + Não.
-     * @param proposicao Id da proposição (objeto ou afetada).
+     * @param body      Sigla do órgão (ex.: "PLEN").
+     * @param narrow  Só nominais decididas por até 10% dos votos Sim + Não.
+     * @param proposal Id da proposição (objeto ou afetada).
      */
-    public record Filter(LocalDate inicio, LocalDate fim, String orgao, VotingOutcome resultado, Boolean nominal,
-                         boolean apertadas, Integer proposicao, String busca, int pagina, int size) {
-        public long offset() { return (long) (pagina - 1) * size; }
+    public record Filter(LocalDate start, LocalDate end, String body, VotingOutcome result, Boolean nominal,
+                         boolean narrow, Integer proposal, String search, int page, int size) {
+        public long offset() { return (long) (page - 1) * size; }
     }
 
-    public record Listing(String id, LocalDate data, String orgao, String descricao, Refs.LegislativeProposalRef proposicao,
-                           Boolean aprovada, Integer sim, Integer nao, Integer outros, boolean nominal) {}
+    public record Listing(String id, LocalDate date, String body, String description, Refs.LegislativeProposalRef proposal,
+                           Boolean approved, Integer yes, Integer no, Integer others, boolean nominal) {}
 
-    public record VotingGuidance(String bancada, String orientacao) {}
+    public record VotingGuidance(String caucus, String guidance) {}
 
-    public record PartyVoteTally(String sigla, int sim, int nao, int abstencao, int obstrucao, String orientacao) {}
+    public record PartyVoteTally(String acronym, int yes, int no, int abstention, int obstruction, String guidance) {}
 
-    public record IndividualVote(int deputadoId, String nome, String partido, String uf, String voto) {}
+    public record IndividualVote(int deputyId, String name, String party, String stateCode, String vote) {}
 
-    public record Detail(String id, LocalDate data, LocalDateTime registro, Refs.LegislativeBodyRef orgao, Integer eventoId,
-                          String descricao, Boolean aprovada, Integer sim, Integer nao, Integer outros,
+    public record Detail(String id, LocalDate date, LocalDateTime registryEntry, Refs.LegislativeBodyRef body, Integer eventId,
+                          String description, Boolean approved, Integer yes, Integer no, Integer others,
                           boolean nominal, Refs.LegislativeProposalRef obj, List<Refs.LegislativeProposalRef> affected,
-                          List<VotingGuidance> orientacoes, List<PartyVoteTally> partidos, List<IndividualVote> votos) {}
+                          List<VotingGuidance> guidances, List<PartyVoteTally> parties, List<IndividualVote> votes) {}
 }

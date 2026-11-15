@@ -9,11 +9,11 @@ import java.util.Optional;
 /** Sessões abertas (conta.sessao), pelo SHA-256 do token. */
 public interface SessionPort {
 
-    void create(byte[] tokenHash, long userId, OffsetDateTime expiraEm, String descricao);
+    void create(byte[] tokenHash, long userId, OffsetDateTime expiresAt, String description);
 
     Optional<UserSession> find(byte[] tokenHash);
 
-    void renew(byte[] tokenHash, OffsetDateTime expiraEm);
+    void renew(byte[] tokenHash, OffsetDateTime expiresAt);
 
     void close(byte[] tokenHash);
 

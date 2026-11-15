@@ -11,14 +11,14 @@ import java.util.List;
 @Component
 public class ListApiKeysUsecase implements Usecase<Long, List<ApiKey>> {
 
-    private final ApiKeyPort chaves;
+    private final ApiKeyPort keys;
 
-    public ListApiKeysUsecase(ApiKeyPort chaves) {
-        this.chaves = chaves;
+    public ListApiKeysUsecase(ApiKeyPort keys) {
+        this.keys = keys;
     }
 
     @Override
     public List<ApiKey> execute(Long userId) {
-        return chaves.allActive(userId);
+        return keys.allActive(userId);
     }
 }

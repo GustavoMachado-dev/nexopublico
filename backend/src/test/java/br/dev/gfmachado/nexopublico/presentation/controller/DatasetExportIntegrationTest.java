@@ -41,15 +41,15 @@ class DatasetExportIntegrationTest extends IntegrationTest {
 
     private static final String EXPENSES = "/api/dados/despesas/" + YEAR + ".csv.gz";
 
-    @Autowired DatasetExportPort exportacao;
-    @Autowired DatasetExportRecordPort registro;
+    @Autowired DatasetExportPort export;
+    @Autowired DatasetExportRecordPort registryEntry;
     @Autowired ExportStoragePort storage;
     @Autowired SynchronizationService synchronization;
 
     @Test
     void fileMissingFromDiskIsHiddenAndRegenerated() throws Exception {
-        String arquivo = registro.atual(ExportDataset.DESPESAS, YEAR).orElseThrow().arquivo();
-        Files.delete(storage.caminho(arquivo));
+        String file = registryEntry.current(ExportDataset.DESPESAS, YEAR).orElseThrow().file();
+        Files.delete(storage.path(file));
 
         mvc.perform(get("/api/dados"))
                 .andExpect(jsonPath("$.conjuntos[?(@.conjunto == 'despesas')].arquivos[*]", hasSize(0)));
@@ -57,8 +57,8 @@ class DatasetExportIntegrationTest extends IntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(header().string("Cache-Control", "no-store"));
 
-        assertThat(synchronization.repairExports()).extracting(e -> e.conjunto()).containsExactly(ExportDataset.DESPESAS);
-        assertThat(storage.exists(arquivo)).isTrue();
+        assertThat(synchronization.repairExports()).extracting(e -> e.dataset()).containsExactly(ExportDataset.DESPESAS);
+        assertThat(storage.exists(file)).isTrue();
         mvc.perform(get(EXPENSES).requestAttr(RateLimitFilter.CLIENT_ATTRIBUTE, "198.51.100.44")).andExpect(status().isOk());
         assertThat(synchronization.repairExports()).isEmpty();
     }
@@ -67,10 +67,10 @@ class DatasetExportIntegrationTest extends IntegrationTest {
     void eachDatasetHeaderMatchesDictionary() {
         for (ExportDataset c : ExportDataset.values()) {
             ByteArrayOutputStream output = new ByteArrayOutputStream();
-            exportacao.write(c, YEAR, output);
+            export.write(c, YEAR, output);
             String header = output.toString(StandardCharsets.UTF_8).lines().findFirst().orElse("");
-            List<String> campos = exportacao.dicionario(c).campos().stream().map(ExportField::nome).toList();
-            assertThat(List.of(header.split(","))).as(c.codigo()).isEqualTo(campos);
+            List<String> fields = export.dictionary(c).fields().stream().map(ExportField::name).toList();
+            assertThat(List.of(header.split(","))).as(c.code()).isEqualTo(fields);
         }
     }
 
@@ -100,33 +100,33 @@ class DatasetExportIntegrationTest extends IntegrationTest {
         byte[] body = r.getContentAsByteArray();
         assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(body))).isEqualTo(sha);
 
-        List<String> linhas = csv(body);
-        assertThat(linhas.getFirst()).isEqualTo("ano,mes,data_documento,deputado_id,deputado_nome,partido,uf,categoria,"
+        List<String> rows = csv(body);
+        assertThat(rows.getFirst()).isEqualTo("ano,mes,data_documento,deputado_id,deputado_nome,partido,uf,categoria,"
                 + "fornecedor_documento,fornecedor_nome,num_documento,parcela,valor_documento_reais,valor_glosa_reais,"
                 + "valor_liquido_reais,url_documento");
         long inDatabase = jdbc.sql("SELECT count(*) FROM core.despesa WHERE ano = :ano").param("ano", YEAR).query(Long.class).single();
-        assertThat(linhas).hasSize((int) inDatabase + 1);
+        assertThat(rows).hasSize((int) inDatabase + 1);
         // Nenhum CPF completo: documento com 11 dígitos sai mascarado.
-        assertThat(linhas.stream().skip(1).map(l -> l.split(",")[8])).noneMatch(d -> d.matches("\\d{11}"));
+        assertThat(rows.stream().skip(1).map(l -> l.split(",")[8])).noneMatch(d -> d.matches("\\d{11}"));
     }
 
     @Test
     void metricsReproduceApiNumbers() throws Exception {
-        List<String> linhas = csv(mvc.perform(get("/api/dados/metricas-deputados/" + YEAR + ".csv.gz")
+        List<String> rows = csv(mvc.perform(get("/api/dados/metricas-deputados/" + YEAR + ".csv.gz")
                         .requestAttr(RateLimitFilter.CLIENT_ATTRIBUTE, "198.51.100.41"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
-        List<String> colunas = List.of(linhas.getFirst().split(","));
-        assertThat(linhas).hasSizeGreaterThan(1);
-        for (String line : linhas.subList(1, linhas.size())) {
+        List<String> columns = List.of(rows.getFirst().split(","));
+        assertThat(rows).hasSizeGreaterThan(1);
+        for (String line : rows.subList(1, rows.size())) {
             String[] v = line.split(",", -1);
-            String id = v[colunas.indexOf("deputado_id")];
-            String perfil = mvc.perform(get("/api/deputados/" + id).param("legislatura", v[colunas.indexOf("legislatura")]))
+            String id = v[columns.indexOf("deputado_id")];
+            String profile = mvc.perform(get("/api/deputados/" + id).param("legislatura", v[columns.indexOf("legislatura")]))
                     .andReturn().getResponse().getContentAsString();
             // A base de teste tem um ano só: a soma da legislatura é o próprio ano.
-            assertThat(((Number) JsonPath.read(perfil, "$.metricas.presencaVotacoes.parte")).intValue())
-                    .as("votos registrados de %s", id).isEqualTo(Integer.parseInt(v[colunas.indexOf("votos_registrados")]));
-            assertThat(((Number) JsonPath.read(perfil, "$.metricas.presencaVotacoes.total")).intValue())
-                    .as("votações em exercício de %s", id).isEqualTo(Integer.parseInt(v[colunas.indexOf("votacoes_em_exercicio")]));
+            assertThat(((Number) JsonPath.read(profile, "$.metricas.presencaVotacoes.parte")).intValue())
+                    .as("votos registrados de %s", id).isEqualTo(Integer.parseInt(v[columns.indexOf("votos_registrados")]));
+            assertThat(((Number) JsonPath.read(profile, "$.metricas.presencaVotacoes.total")).intValue())
+                    .as("votações em exercício de %s", id).isEqualTo(Integer.parseInt(v[columns.indexOf("votacoes_em_exercicio")]));
         }
     }
 

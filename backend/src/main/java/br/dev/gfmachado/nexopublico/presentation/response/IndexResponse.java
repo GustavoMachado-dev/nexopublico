@@ -1,5 +1,7 @@
 package br.dev.gfmachado.nexopublico.presentation.response;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -8,12 +10,12 @@ public final class IndexResponse {
 
     private IndexResponse() {}
 
-    /** @param itensPorPagina Tamanho das páginas de /interno/indice/{tipo}. */
-    public record Summary(int itensPorPagina, List<Kind> tipos) {}
+    /** @param itemsPerPage Tamanho das páginas de /interno/indice/{tipo}. */
+    public record Summary(@JsonProperty("itensPorPagina") int itemsPerPage, @JsonProperty("tipos") List<Kind> kinds) {}
 
-    public record Kind(String tipo, long total, OffsetDateTime atualizadoEm) {}
+    public record Kind(@JsonProperty("tipo") String kind, long total, @JsonProperty("atualizadoEm") OffsetDateTime updatedAt) {}
 
-    public record Page(String tipo, int pagina, List<Item> itens) {}
+    public record Page(@JsonProperty("tipo") String kind, @JsonProperty("pagina") int page, @JsonProperty("itens") List<Item> items) {}
 
-    public record Item(String id, OffsetDateTime atualizadoEm) {}
+    public record Item(String id, @JsonProperty("atualizadoEm") OffsetDateTime updatedAt) {}
 }

@@ -8,19 +8,19 @@ import java.util.List;
  * Referências a outras entidades por id da Câmara; a gravação as resolve para ids internos.
  */
 public record CompleteProposal(
-        int idCamara, int codTipo, String siglaTipo, String descricaoTipo, int numero, int ano, String ementa,
-        String keywords, LocalDateTime dataApresentacao, String urlInteiroTeor, Integer chamberMainId,
-        Status status, List<Author> autores, List<Topic> temas, List<ProcessingStep> tramitacoes) {
+        int chamberId, int codTipo, String kindAcronym, String kindDescription, int number, int year, String synopsis,
+        String keywords, LocalDateTime submissionDate, String fullTextUrl, Integer chamberMainId,
+        Status status, List<Author> authors, List<Topic> themes, List<ProcessingStep> proceedings) {
 
-    public record Status(LocalDateTime dataHora, Integer idOrgaoCamara, Integer rapporteurChamberId, Integer codSituacao,
-                         String descricaoSituacao, String regime, String despacho) {}
+    public record Status(LocalDateTime dateTime, Integer chamberBodyId, Integer rapporteurChamberId, Integer codSituacao,
+                         String situationDescription, String regime, String dispatch) {}
 
-    public record Author(String nome, Integer idDeputadoCamara, Integer idOrgaoCamara, Integer codTipo, String tipo,
-                        int ordem, boolean proponente) {}
+    public record Author(String name, Integer chamberDeputyId, Integer chamberBodyId, Integer codTipo, String kind,
+                        int order, boolean proponent) {}
 
-    public record Topic(int cod, String nome, Integer relevancia) {}
+    public record Topic(int cod, String name, Integer relevance) {}
 
-    public record ProcessingStep(int sequencia, LocalDateTime dataHora, Integer idOrgaoCamara, String descricaoTramitacao,
-                             String codTipoTramitacao, Integer codSituacao, String descricaoSituacao, String regime,
-                             String despacho) {}
+    public record ProcessingStep(int sequence, LocalDateTime dateTime, Integer chamberBodyId, String proceedingDescription,
+                             String codTipoTramitacao, Integer codSituacao, String situationDescription, String regime,
+                             String dispatch) {}
 }

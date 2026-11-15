@@ -33,7 +33,7 @@ public class GroupsClient {
     }
 
     /** GET /grupos/{id}/membros */
-    public GruposRaw.Membros.ServerResponseRaw membros(GruposRaw.Membros.ClientRequestRaw request) {
+    public GruposRaw.Membros.ServerResponseRaw members(GruposRaw.Membros.ClientRequestRaw request) {
         return http.get(request, GruposRaw.Membros.ServerResponseRaw.class);
     }
 }

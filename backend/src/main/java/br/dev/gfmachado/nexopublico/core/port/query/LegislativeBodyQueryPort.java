@@ -10,7 +10,7 @@ public interface LegislativeBodyQueryPort {
     Page<LegislativeBodyQueries.Listing> list(LegislativeBodyQueries.Filter filter);
 
     /** Órgão com cadastro, composição e pendências atuais; reuniões e presença são restritas ao ano {@code ano}. */
-    Optional<LegislativeBodyQueries.Detail> detalhe(int id, int ano);
+    Optional<LegislativeBodyQueries.Detail> detail(int id, int year);
 
-    Page<LegislativeBodyQueries.LegislativeEvent> eventos(LegislativeBodyQueries.LegislativeEventFilter filter);
+    Page<LegislativeBodyQueries.LegislativeEvent> events(LegislativeBodyQueries.LegislativeEventFilter filter);
 }

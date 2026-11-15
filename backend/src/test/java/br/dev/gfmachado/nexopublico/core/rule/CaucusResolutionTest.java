@@ -30,8 +30,8 @@ class CaucusResolutionTest {
             "PSDB,         Bl UniPpFdrPsdbCid...",
             "Cidadania,    Bl UniPpFdrPsdbCid..."
     })
-    void findsCaucus(String partido, String bancada) {
-        assertThat(CaucusResolution.partyCaucus(partido, CAUCUSES)).contains(bancada);
+    void findsCaucus(String party, String caucus) {
+        assertThat(CaucusResolution.partyCaucus(party, CAUCUSES)).contains(caucus);
     }
 
     /** Bancadas reais de 2025: blocos novos e nomes truncados ou por extenso. */
@@ -50,19 +50,19 @@ class CaucusResolutionTest {
             "PRD,           Bl AvanSolidPrd...",
             "PDT,           PDT"
     })
-    void findsCaucusIn2025(String partido, String bancada) {
-        assertThat(CaucusResolution.partyCaucus(partido, CAUCUSES_2025)).contains(bancada);
+    void findsCaucusIn2025(String party, String caucus) {
+        assertThat(CaucusResolution.partyCaucus(party, CAUCUSES_2025)).contains(caucus);
     }
 
     @ParameterizedTest
     @CsvSource({"PSDB", "MDB", "PL"})
-    void shortAcronymDoesNotMatchSimilarChunk2025(String partido) {
-        assertThat(CaucusResolution.partyCaucus(partido, CAUCUSES_2025)).isEmpty();
+    void shortAcronymDoesNotMatchSimilarChunk2025(String party) {
+        assertThat(CaucusResolution.partyCaucus(party, CAUCUSES_2025)).isEmpty();
     }
 
     @ParameterizedTest
     @CsvSource({"PDT", "SOLIDARIEDADE", "AVANTE"})
-    void partyInTruncatedSegmentIsNotResolved(String partido) {
-        assertThat(CaucusResolution.partyCaucus(partido, CAUCUSES)).isEmpty();
+    void partyInTruncatedSegmentIsNotResolved(String party) {
+        assertThat(CaucusResolution.partyCaucus(party, CAUCUSES)).isEmpty();
     }
 }

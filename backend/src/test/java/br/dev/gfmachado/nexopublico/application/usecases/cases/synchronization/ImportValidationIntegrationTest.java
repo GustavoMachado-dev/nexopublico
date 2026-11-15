@@ -34,7 +34,7 @@ class ImportValidationIntegrationTest extends IntegrationTest {
         assertThatThrownBy(() -> importFile(csv, Optional.empty()))
                 .isInstanceOf(DataLoadRejectedException.class)
                 .hasMessageContaining("Colunas ausentes no arquivo: titulo")
-                .extracting(e -> ((DataLoadRejectedException) e).motivo()).isEqualTo(Reason.FORMATO);
+                .extracting(e -> ((DataLoadRejectedException) e).reason()).isEqualTo(Reason.FORMATO);
     }
 
     @Test
@@ -49,20 +49,20 @@ class ImportValidationIntegrationTest extends IntegrationTest {
         assertThatThrownBy(() -> importFile(csv.toString(), previous))
                 .isInstanceOf(DataLoadRejectedException.class)
                 .hasMessageContaining("Só 0.7% das linhas foram gravadas (1 de 151)")
-                .extracting(e -> ((DataLoadRejectedException) e).motivo()).isEqualTo(Reason.SANIDADE);
+                .extracting(e -> ((DataLoadRejectedException) e).reason()).isEqualTo(Reason.SANIDADE);
         assertThat(frontTitle(80001)).isEqualTo(original);
     }
 
     private void importFile(String csv, Optional<DataLoadValidation.Previous> previous) {
-        int carga = jdbc.sql("SELECT min(id) FROM controle.carga WHERE recurso = 'frentes'").query(Integer.class).single();
-        fileImport.importFile("frentes", new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)), Map.of(), carga, previous);
+        int load = jdbc.sql("SELECT min(id) FROM controle.carga WHERE recurso = 'frentes'").query(Integer.class).single();
+        fileImport.importFile("frentes", new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)), Map.of(), load, previous);
     }
 
-    private String frontTitle(int idCamara) {
-        return jdbc.sql("SELECT titulo FROM core.frente WHERE id_camara = :id").param("id", idCamara).query(String.class).single();
+    private String frontTitle(int chamberId) {
+        return jdbc.sql("SELECT titulo FROM core.frente WHERE id_camara = :id").param("id", chamberId).query(String.class).single();
     }
 
-    private static String line(String id, String titulo) {
-        return "\"" + id + "\";\"\";\"" + titulo + "\";\"2023-03-15\";\"57\";\"\";\"\";\"\";\"\";\"Ativa\";\"\";\"\";\"0\"\n";
+    private static String line(String id, String title) {
+        return "\"" + id + "\";\"\";\"" + title + "\";\"2023-03-15\";\"57\";\"\";\"\";\"\";\"\";\"Ativa\";\"\";\"\";\"0\"\n";
     }
 }

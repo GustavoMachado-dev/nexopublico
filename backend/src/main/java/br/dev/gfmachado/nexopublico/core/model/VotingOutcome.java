@@ -12,10 +12,10 @@ import java.util.Locale;
 public enum VotingOutcome {
     APROVADA, REJEITADA, TEXTO_MANTIDO, TEXTO_SUPRIMIDO;
 
-    public static VotingOutcome from(Boolean aprovada, String descricao) {
-        if (aprovada != null) return aprovada ? APROVADA : REJEITADA;
-        if (descricao == null) return null;
-        String d = descricao.strip().toLowerCase(Locale.ROOT);
+    public static VotingOutcome from(Boolean approved, String description) {
+        if (approved != null) return approved ? APROVADA : REJEITADA;
+        if (description == null) return null;
+        String d = description.strip().toLowerCase(Locale.ROOT);
         if (d.startsWith("aprovad")) return APROVADA;
         if (d.startsWith("rejeitad")) return REJEITADA;
         if (d.startsWith("mantid")) return TEXTO_MANTIDO;
@@ -24,7 +24,7 @@ public enum VotingOutcome {
     }
 
     /** Valor do parâmetro de filtro ("aprovada", "texto-mantido"...), ou null. */
-    public static VotingOutcome fromParameter(String valor) {
-        return valor == null ? null : valueOf(valor.toUpperCase(Locale.ROOT).replace('-', '_'));
+    public static VotingOutcome fromParameter(String value) {
+        return value == null ? null : valueOf(value.toUpperCase(Locale.ROOT).replace('-', '_'));
     }
 }

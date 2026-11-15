@@ -42,7 +42,7 @@ import java.util.regex.Pattern;
  * fica desatualizada. Depois do script e antes do commit, os limites de sanidade de {@link DataLoadValidation}.
  *
  * Formato do script: comandos separados por linhas "-- @@". O comando precedido por "-- @@ gravadas"
- * fornece a contagem de linhas gravadas. Pairâmetros nomeados: :carga e os informados pelo caso de uso.
+ * fornece a contagem de linhas gravadas. Parâmetros nomeados: :carga e os informados pelo caso de uso.
  */
 @Component
 public class FileImportAdapter implements FileImportPort {
@@ -66,20 +66,20 @@ public class FileImportAdapter implements FileImportPort {
 
     @Override
     @Transactional(timeout = 1800)
-    public ImportResult importFile(String recurso, InputStream csv, Map<String, Object> parameters, int cargaId,
+    public ImportResult importFile(String resource, InputStream csv, Map<String, Object> parameters, int loadId,
                                         Optional<DataLoadValidation.Previous> previous) {
-        List<Command> commands = scripts.computeIfAbsent(recurso, FileImportAdapter::loadScript);
+        List<Command> commands = scripts.computeIfAbsent(resource, FileImportAdapter::loadScript);
         BufferedReader reader = new BufferedReader(new InputStreamReader(csv, StandardCharsets.UTF_8), 1 << 16);
 
-        List<String> colunas = readHeader(reader);
-        String aviso = DataLoadValidation.verifyFormat(usedColumns(commands), colunas, previous).orElse(null);
-        jdbc.sql("CREATE TEMP TABLE stg (" + String.join(", ", colunas.stream().map(c -> identifier(c) + " text").toList())
+        List<String> columns = readHeader(reader);
+        String warning = DataLoadValidation.verifyFormat(usedColumns(commands), columns, previous).orElse(null);
+        jdbc.sql("CREATE TEMP TABLE stg (" + String.join(", ", columns.stream().map(c -> identifier(c) + " text").toList())
                 + ") ON COMMIT DROP").update();
         copy(reader);
         int readRows = jdbc.sql("SELECT count(*) FROM stg").query(Integer.class).single();
 
         Map<String, Object> p = new HashMap<>(parameters);
-        p.put("carga", cargaId);
+        p.put("carga", loadId);
         int writtenRows = 0;
         for (Command c : commands) {
             int n = jdbc.sql(c.sql()).params(p).update();
@@ -87,22 +87,22 @@ public class FileImportAdapter implements FileImportPort {
         }
         // Dentro da transação: se recusar, nada do arquivo vale.
         DataLoadValidation.checkSanity(readRows, writtenRows, previous);
-        return new ImportResult(readRows, writtenRows, colunas, aviso);
+        return new ImportResult(readRows, writtenRows, columns, warning);
     }
 
     /** Colunas que o script do recurso exige no arquivo. */
-    static Set<String> requiredColumns(String recurso) {
-        return usedColumns(loadScript(recurso));
+    static Set<String> requiredColumns(String resource) {
+        return usedColumns(loadScript(resource));
     }
 
     /** Colunas da área temporária que o script usa; sem aspas, o Postgres lê o nome em minúsculas. */
     private static Set<String> usedColumns(List<Command> commands) {
-        Set<String> colunas = new TreeSet<>();
+        Set<String> columns = new TreeSet<>();
         for (Command c : commands) {
             Matcher m = STG_COLUMN.matcher(c.sql());
-            while (m.find()) colunas.add(m.group(1) != null ? m.group(1) : m.group(2).toLowerCase(Locale.ROOT));
+            while (m.find()) columns.add(m.group(1) != null ? m.group(1) : m.group(2).toLowerCase(Locale.ROOT));
         }
-        return colunas;
+        return columns;
     }
 
     private void copy(BufferedReader reader) {
@@ -120,44 +120,44 @@ public class FileImportAdapter implements FileImportPort {
             String line = reader.readLine();
             if (line == null || line.isBlank()) throw new IllegalStateException("Arquivo vazio");
             if (line.charAt(0) == '﻿') line = line.substring(1);
-            List<String> colunas = new ArrayList<>();
+            List<String> columns = new ArrayList<>();
             for (String c : line.split(";", -1)) {
-                String nome = c.trim();
-                if (nome.length() >= 2 && nome.startsWith("\"") && nome.endsWith("\"")) {
-                    nome = nome.substring(1, nome.length() - 1);
+                String name = c.trim();
+                if (name.length() >= 2 && name.startsWith("\"") && name.endsWith("\"")) {
+                    name = name.substring(1, name.length() - 1);
                 }
-                colunas.add(nome);
+                columns.add(name);
             }
-            return colunas;
+            return columns;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
-    static String identifier(String nome) {
-        return '"' + nome.replace("\"", "\"\"") + '"';
+    static String identifier(String name) {
+        return '"' + name.replace("\"", "\"\"") + '"';
     }
 
-    static List<Command> loadScript(String recurso) {
-        String texto;
-        try (InputStream in = new ClassPathResource("carga/" + recurso + ".sql").getInputStream()) {
-            texto = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+    static List<Command> loadScript(String resource) {
+        String text;
+        try (InputStream in = new ClassPathResource("carga/" + resource + ".sql").getInputStream()) {
+            text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new IllegalStateException("Script de carga não encontrado: carga/" + recurso + ".sql", e);
+            throw new IllegalStateException("Script de carga não encontrado: carga/" + resource + ".sql", e);
         }
         List<Command> commands = new ArrayList<>();
-        StringBuilder atual = new StringBuilder();
+        StringBuilder current = new StringBuilder();
         boolean account = false;
-        for (String line : texto.split("\\R")) {
+        for (String line : text.split("\\R")) {
             if (line.startsWith(MARKER)) {
-                add(commands, atual, account);
-                atual.setLength(0);
+                add(commands, current, account);
+                current.setLength(0);
                 account = line.startsWith(WRITTEN_MARKER);
             } else {
-                atual.append(line).append('\n');
+                current.append(line).append('\n');
             }
         }
-        add(commands, atual, account);
+        add(commands, current, account);
         return List.copyOf(commands);
     }
 

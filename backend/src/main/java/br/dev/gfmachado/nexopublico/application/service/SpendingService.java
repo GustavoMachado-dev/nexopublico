@@ -15,13 +15,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class SpendingService {
 
     private final FindSpendingOverviewUsecase overview;
-    private final ListSuppliersUsecase fornecedores;
-    private final FindSupplierUsecase fornecedor;
+    private final ListSuppliersUsecase suppliers;
+    private final FindSupplierUsecase supplier;
 
-    public SpendingService(FindSpendingOverviewUsecase overview, ListSuppliersUsecase fornecedores, FindSupplierUsecase fornecedor) {
+    public SpendingService(FindSpendingOverviewUsecase overview, ListSuppliersUsecase suppliers, FindSupplierUsecase supplier) {
         this.overview = overview;
-        this.fornecedores = fornecedores;
-        this.fornecedor = fornecedor;
+        this.suppliers = suppliers;
+        this.supplier = supplier;
     }
 
     @Cacheable("gastos-panorama")
@@ -30,12 +30,12 @@ public class SpendingService {
     }
 
     /** Sem cache quando há busca: o texto é livre, e cada variação seria uma entrada nova. */
-    @Cacheable(value = "fornecedores", condition = "#filter.busca() == null || #filter.busca().isBlank()")
-    public Page<SpendingQueries.Supplier> fornecedores(SpendingQueries.SupplierFilter filter) {
-        return fornecedores.execute(filter);
+    @Cacheable(value = "fornecedores", condition = "#filter.search() == null || #filter.search().isBlank()")
+    public Page<SpendingQueries.Supplier> suppliers(SpendingQueries.SupplierFilter filter) {
+        return suppliers.execute(filter);
     }
 
-    public SpendingQueries.SupplierDetail fornecedor(int id, int ano) {
-        return fornecedor.execute(new FindSupplierUsecase.Input(id, ano));
+    public SpendingQueries.SupplierDetail supplier(int id, int year) {
+        return supplier.execute(new FindSupplierUsecase.Input(id, year));
     }
 }

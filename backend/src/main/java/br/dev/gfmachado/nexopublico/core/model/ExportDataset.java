@@ -19,23 +19,23 @@ public enum ExportDataset {
     ORIENTACOES("orientacoes", List.of("votacoes_orientacoes")),
     PROPOSICOES("proposicoes", List.of("proposicoes", "proposicoes_temas", "proposicoes_autores"));
 
-    private final String codigo;
+    private final String code;
     private final List<String> resources;
 
-    ExportDataset(String codigo, List<String> resources) {
-        this.codigo = codigo;
+    ExportDataset(String code, List<String> resources) {
+        this.code = code;
         this.resources = resources;
     }
 
-    public String codigo() {
-        return codigo;
+    public String code() {
+        return code;
     }
 
     public List<String> resources() {
         return resources;
     }
 
-    public static Optional<ExportDataset> fromCode(String codigo) {
-        return Arrays.stream(values()).filter(c -> c.codigo.equals(codigo)).findFirst();
+    public static Optional<ExportDataset> fromCode(String code) {
+        return Arrays.stream(values()).filter(c -> c.code.equals(code)).findFirst();
     }
 }

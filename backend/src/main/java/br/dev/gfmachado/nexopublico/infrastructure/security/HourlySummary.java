@@ -20,22 +20,22 @@ final class HourlySummary {
     private static final long HOUR_MILLIS = 3_600_000L;
 
     /**
-     * @param inicio              Início da hora (UTC).
-     * @param requisicoesSite     Requisições feitas pelo servidor do site em nome de um visitante.
-     * @param requisicoesDiretas  Requisições de clientes da API pública.
-     * @param enderecos           Chaves de IP distintas (IPv4, ou /64 no IPv6).
-     * @param enderecosCortados   Se {@code enderecos} parou em {@value #MAXIMO_CHAVES}.
+     * @param start              Início da hora (UTC).
+     * @param siteRequests     Requisições feitas pelo servidor do site em nome de um visitante.
+     * @param directRequests  Requisições de clientes da API pública.
+     * @param addresses           Chaves de IP distintas (IPv4, ou /64 no IPv6).
+     * @param truncatedAddresses   Se {@code enderecos} parou em {@value #MAXIMO_CHAVES}.
      */
-    record Summary(Instant inicio, long requisicoesSite, long requisicoesDiretas, int enderecos, boolean enderecosCortados,
-                  long recusadasSite, long recusadasDiretas, int enderecosRecusados) {}
+    record Summary(Instant start, long siteRequests, long directRequests, int addresses, boolean truncatedAddresses,
+                  long rejectedSite, long rejectedDirect, int rejectedAddresses) {}
 
     private final Consumer<Summary> output;
     private long hour = -1;
-    private long requisicoesSite;
-    private long requisicoesDiretas;
-    private long recusadasSite;
-    private long recusadasDiretas;
-    private final Set<String> enderecos = new HashSet<>();
+    private long siteRequests;
+    private long directRequests;
+    private long rejectedSite;
+    private long rejectedDirect;
+    private final Set<String> addresses = new HashSet<>();
     private final Set<String> rejectedItems = new HashSet<>();
     private boolean truncated;
 
@@ -43,29 +43,29 @@ final class HourlySummary {
         this.output = output;
     }
 
-    synchronized void register(long nowMillis, String chave, boolean site, boolean rejected) {
+    synchronized void register(long nowMillis, String key, boolean site, boolean rejected) {
         long thisHour = nowMillis / HOUR_MILLIS;
         if (thisHour != hour) {
-            if (hour >= 0) output.accept(resumo());
+            if (hour >= 0) output.accept(summary());
             reset(thisHour);
         }
-        if (site) requisicoesSite++; else requisicoesDiretas++;
-        if (enderecos.size() < MAX_KEYS) enderecos.add(chave); else truncated |= !enderecos.contains(chave);
+        if (site) siteRequests++; else directRequests++;
+        if (addresses.size() < MAX_KEYS) addresses.add(key); else truncated |= !addresses.contains(key);
         if (rejected) {
-            if (site) recusadasSite++; else recusadasDiretas++;
-            if (rejectedItems.size() < MAX_KEYS) rejectedItems.add(chave);
+            if (site) rejectedSite++; else rejectedDirect++;
+            if (rejectedItems.size() < MAX_KEYS) rejectedItems.add(key);
         }
     }
 
-    private Summary resumo() {
-        return new Summary(Instant.ofEpochMilli(hour * HOUR_MILLIS), requisicoesSite, requisicoesDiretas, enderecos.size(),
-                truncated, recusadasSite, recusadasDiretas, rejectedItems.size());
+    private Summary summary() {
+        return new Summary(Instant.ofEpochMilli(hour * HOUR_MILLIS), siteRequests, directRequests, addresses.size(),
+                truncated, rejectedSite, rejectedDirect, rejectedItems.size());
     }
 
     private void reset(long newHour) {
         hour = newHour;
-        requisicoesSite = requisicoesDiretas = recusadasSite = recusadasDiretas = 0;
-        enderecos.clear();
+        siteRequests = directRequests = rejectedSite = rejectedDirect = 0;
+        addresses.clear();
         rejectedItems.clear();
         truncated = false;
     }

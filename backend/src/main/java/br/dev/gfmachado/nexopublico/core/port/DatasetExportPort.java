@@ -1,5 +1,7 @@
 package br.dev.gfmachado.nexopublico.core.port;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import br.dev.gfmachado.nexopublico.core.model.ExportField;
 import br.dev.gfmachado.nexopublico.core.model.ExportDataset;
 import br.dev.gfmachado.nexopublico.core.model.query.ReferenceQueries;
@@ -11,19 +13,19 @@ import java.util.List;
 public interface DatasetExportPort {
 
     /** Anos com dados do conjunto, em ordem crescente. */
-    List<Integer> years(ExportDataset conjunto);
+    List<Integer> years(ExportDataset dataset);
 
     /** Escreve o CSV (cabeçalho e linhas, UTF-8) do conjunto no ano; devolve o número de linhas de dados. */
-    long write(ExportDataset conjunto, int ano, OutputStream output);
+    long write(ExportDataset dataset, int year, OutputStream output);
 
     /** Cargas concluídas mais recentes dos recursos de origem do conjunto, no ano (e os cadastros). */
-    List<Integer> cargas(ExportDataset conjunto, int ano);
+    List<Integer> loads(ExportDataset dataset, int year);
 
     /** DataFile da Câmara, data e SHA-256 de cada carga (para as fontes do pacote de dados). */
-    List<ReferenceQueries.LatestDataLoad> origens(List<Integer> cargas);
+    List<ReferenceQueries.LatestDataLoad> origins(List<Integer> loads);
 
     /** Título, descrição e colunas do conjunto (dicionário de dados). */
-    Dictionary dicionario(ExportDataset conjunto);
+    Dictionary dictionary(ExportDataset dataset);
 
-    record Dictionary(String titulo, String descricao, List<String> observacoes, List<ExportField> campos) {}
+    record Dictionary(@JsonProperty("titulo") String title, @JsonProperty("descricao") String description, @JsonProperty("observacoes") List<String> notes, @JsonProperty("campos") List<ExportField> fields) {}
 }

@@ -36,24 +36,24 @@ public class SpendingQueryAdapter implements SpendingQueryPort {
     @Override
     public SpendingQueries.Overview overview(SpendingQueries.Filter f, int rankingLimit) {
         Map<String, Object> p = new HashMap<>();
-        p.put("ano", f.ano());
-        p.put("mes", f.mes());
-        p.put("partido", emptyToNull(f.partido()));
-        p.put("uf", emptyToNull(f.uf()));
-        p.put("categoria", f.categoria());
+        p.put("ano", f.year());
+        p.put("mes", f.month());
+        p.put("partido", emptyToNull(f.party()));
+        p.put("uf", emptyToNull(f.stateCode()));
+        p.put("categoria", f.category());
 
-        long[] totais = jdbc.sql("""
+        long[] totals = jdbc.sql("""
                         SELECT COALESCE(sum(total_liquido), 0), COALESCE(sum(lancamentos), 0), count(DISTINCT deputado_id)
                           FROM leitura.gasto_mensal g
                         """ + MONTHLY_FILTER)
                 .params(p).query((rs, i) -> new long[]{rs.getLong(1), rs.getLong(2), rs.getLong(3)}).single();
 
-        List<SpendingQueries.MonthValue> serie = jdbc.sql("""
+        List<SpendingQueries.MonthValue> series = jdbc.sql("""
                         SELECT g.mes, sum(g.total_liquido) FROM leitura.gasto_mensal g
                         """ + MONTHLY_FILTER + " GROUP BY g.mes ORDER BY g.mes")
                 .params(p).query((rs, i) -> new SpendingQueries.MonthValue(rs.getInt(1), rs.getLong(2))).list();
 
-        List<CategorySpending> categorias = jdbc.sql("""
+        List<CategorySpending> categories = jdbc.sql("""
                         SELECT g.tipo_despesa_id, t.nome, sum(g.total_liquido) AS total, sum(g.lancamentos)
                           FROM leitura.gasto_mensal g JOIN core.tipo_despesa t ON t.id = g.tipo_despesa_id
                         """ + MONTHLY_FILTER + " GROUP BY g.tipo_despesa_id, t.nome ORDER BY total DESC")
@@ -61,7 +61,7 @@ public class SpendingQueryAdapter implements SpendingQueryPort {
                         rs.getInt(4))).list();
 
         // Todos os deputados (distribuição na página); o ranking são os primeiros.
-        List<SpendingQueries.DeputySpending> deputados = jdbc.sql("""
+        List<SpendingQueries.DeputySpending> deputies = jdbc.sql("""
                         SELECT d.id_camara, d.nome_parlamentar,
                                (array_agg(pt.sigla ORDER BY g.mes DESC) FILTER (WHERE pt.sigla IS NOT NULL))[1],
                                (array_agg(g.uf ORDER BY g.mes DESC) FILTER (WHERE g.uf IS NOT NULL))[1],
@@ -76,30 +76,30 @@ public class SpendingQueryAdapter implements SpendingQueryPort {
                 .params(p).query((rs, i) -> new SpendingQueries.DeputySpending(rs.getInt(1), rs.getString(2),
                         rs.getString(3), rs.getString(4), rs.getLong(5), rs.getInt(6))).list();
 
-        List<SpendingQueries.PartySpending> partidos = jdbc.sql("""
+        List<SpendingQueries.PartySpending> parties = jdbc.sql("""
                         SELECT COALESCE(pt.sigla, 'Sem partido'), sum(g.total_liquido) AS total, count(DISTINCT g.deputado_id)
                           FROM leitura.gasto_mensal g LEFT JOIN core.partido pt ON pt.id = g.partido_id
                         """ + MONTHLY_FILTER + " GROUP BY 1 ORDER BY total DESC")
                 .params(p).query((rs, i) -> new SpendingQueries.PartySpending(rs.getString(1), rs.getLong(2),
                         rs.getInt(3))).list();
 
-        List<SpendingQueries.StateSpending> ufs = jdbc.sql("""
+        List<SpendingQueries.StateSpending> states = jdbc.sql("""
                         SELECT g.uf, sum(g.total_liquido) AS total, count(DISTINCT g.deputado_id)
                           FROM leitura.gasto_mensal g
                         """ + MONTHLY_FILTER + " AND g.uf IS NOT NULL GROUP BY g.uf ORDER BY g.uf")
                 .params(p).query((rs, i) -> new SpendingQueries.StateSpending(rs.getString(1), rs.getLong(2), rs.getInt(3))).list();
 
-        return new SpendingQueries.Overview(totais[0], totais[1], (int) totais[2], serie, categorias,
-                deputados.subList(0, Math.min(rankingLimit, deputados.size())), partidos, deputados, ufs);
+        return new SpendingQueries.Overview(totals[0], totals[1], (int) totals[2], series, categories,
+                deputies.subList(0, Math.min(rankingLimit, deputies.size())), parties, deputies, states);
     }
 
     @Override
-    public Page<SpendingQueries.Supplier> fornecedores(SpendingQueries.SupplierFilter f) {
+    public Page<SpendingQueries.Supplier> suppliers(SpendingQueries.SupplierFilter f) {
         Map<String, Object> p = new HashMap<>();
-        p.put("ano", f.ano());
-        p.put("busca", emptyToNull(f.busca()));
-        p.put("digitos", f.busca() == null ? null : emptyToNull(f.busca().replaceAll("\\D", "")));
-        p.put("categoria", f.categoria());
+        p.put("ano", f.year());
+        p.put("busca", emptyToNull(f.search()));
+        p.put("digitos", f.search() == null ? null : emptyToNull(f.search().replaceAll("\\D", "")));
+        p.put("categoria", f.category());
         String aggregate = """
                 SELECT d.fornecedor_id, sum(d.valor_liquido) AS total, count(*) AS lancamentos,
                        count(DISTINCT d.deputado_id) AS deputados
@@ -115,61 +115,61 @@ public class SpendingQueryAdapter implements SpendingQueryPort {
         long total = jdbc.sql("SELECT count(*) FROM (" + aggregate + ") x").params(p).query(Long.class).single();
         p.put("limite", f.size());
         p.put("deslocamento", f.offset());
-        List<SpendingQueries.Supplier> itens = jdbc.sql("SELECT fo.id, fo.nome, fo.cnpj_cpf, a.total, a.lancamentos, "
+        List<SpendingQueries.Supplier> items = jdbc.sql("SELECT fo.id, fo.nome, fo.cnpj_cpf, a.total, a.lancamentos, "
                         + "a.deputados FROM (" + aggregate + ") a JOIN core.fornecedor fo ON fo.id = a.fornecedor_id "
                         + "ORDER BY a.total DESC, fo.id LIMIT :limite OFFSET :deslocamento")
                 .params(p).query((rs, i) -> new SpendingQueries.Supplier(rs.getInt(1), rs.getString(2),
                         rs.getString(3), rs.getLong(4), rs.getInt(5), rs.getInt(6))).list();
-        return new Page<>(itens, f.pagina(), f.size(), total);
+        return new Page<>(items, f.page(), f.size(), total);
     }
 
     @Override
     public Page<SpendingQueries.UnusualEntry> unusualEntries(SpendingQueries.UnusualEntriesFilter f) {
-        List<Integer> categorias = f.limits().keySet().stream()
-                .filter(c -> f.categoria() == null || c.equals(f.categoria())).sorted().toList();
-        if (categorias.isEmpty()) return new Page<>(List.of(), f.pagina(), f.size(), 0);
+        List<Integer> categories = f.limits().keySet().stream()
+                .filter(c -> f.category() == null || c.equals(f.category())).sorted().toList();
+        if (categories.isEmpty()) return new Page<>(List.of(), f.page(), f.size(), 0);
         Map<String, Object> p = new HashMap<>();
-        p.put("ano", f.ano());
-        p.put("cats", pgArray(categorias.stream().map(String::valueOf).toList()));
-        p.put("lims", pgArray(categorias.stream().map(c -> String.valueOf(f.limits().get(c)[0])).toList()));
-        p.put("meds", pgArray(categorias.stream().map(c -> String.valueOf(f.limits().get(c)[1])).toList()));
+        p.put("ano", f.year());
+        p.put("cats", pgArray(categories.stream().map(String::valueOf).toList()));
+        p.put("lims", pgArray(categories.stream().map(c -> String.valueOf(f.limits().get(c)[0])).toList()));
+        p.put("meds", pgArray(categories.stream().map(c -> String.valueOf(f.limits().get(c)[1])).toList()));
         // Limite e mediana de cada categoria entram como arrays: o lançamento é comparado com os da própria categoria.
-        String acima = """
+        String above = """
                   JOIN unnest(CAST(:cats AS smallint[]), CAST(:lims AS bigint[]), CAST(:meds AS bigint[]))
                        AS l(tipo, limite, mediana) ON l.tipo = d.tipo_despesa_id AND d.valor_liquido > l.limite
                 """;
-        long total = jdbc.sql("SELECT count(*) FROM core.despesa d" + acima + " WHERE d.ano = :ano")
+        long total = jdbc.sql("SELECT count(*) FROM core.despesa d" + above + " WHERE d.ano = :ano")
                 .params(p).query(Long.class).single();
-        String ordem = switch (f.ordem() == null ? "" : f.ordem()) {
+        String order = switch (f.order() == null ? "" : f.order()) {
             case "valor" -> "d.valor_liquido DESC";
             case "data" -> "d.data_documento DESC NULLS LAST";
             default -> "d.valor_liquido::numeric / l.limite DESC";
         };
         p.put("limite", f.size());
         p.put("deslocamento", f.offset());
-        List<SpendingQueries.UnusualEntry> itens = jdbc.sql("""
+        List<SpendingQueries.UnusualEntry> items = jdbc.sql("""
                         SELECT dp.id_camara, dp.nome_parlamentar, pt.sigla, d.uf, t.id, t.nome, fo.id, fo.nome,
                                fo.cnpj_cpf, d.data_documento, d.num_documento, d.valor_liquido, l.limite, l.mediana,
                                d.url_documento
                           FROM core.despesa d
-                        """ + acima + """
+                        """ + above + """
                           JOIN core.deputado dp        ON dp.id = d.deputado_id
                           JOIN core.tipo_despesa t     ON t.id = d.tipo_despesa_id
                           LEFT JOIN core.partido pt    ON pt.id = d.partido_id
                           LEFT JOIN core.fornecedor fo ON fo.id = d.fornecedor_id
                          WHERE d.ano = :ano
-                        """ + " ORDER BY " + ordem + ", d.id LIMIT :limite OFFSET :deslocamento")
+                        """ + " ORDER BY " + order + ", d.id LIMIT :limite OFFSET :deslocamento")
                 .params(p)
                 .query((rs, i) -> new SpendingQueries.UnusualEntry(rs.getInt(1), rs.getString(2), rs.getString(3),
                         rs.getString(4), rs.getInt(5), rs.getString(6), (Integer) rs.getObject(7, Integer.class),
                         rs.getString(8), rs.getString(9), rs.getObject(10, LocalDate.class), rs.getString(11),
                         rs.getLong(12), rs.getLong(13), rs.getLong(14), rs.getString(15)))
                 .list();
-        return new Page<>(itens, f.pagina(), f.size(), total);
+        return new Page<>(items, f.page(), f.size(), total);
     }
 
     @Override
-    public Map<Integer, String> categorias() {
+    public Map<Integer, String> categories() {
         Map<Integer, String> names = new HashMap<>();
         jdbc.sql("SELECT id, nome FROM core.tipo_despesa").query(rs -> { names.put(rs.getInt(1), rs.getString(2)); });
         return names;
@@ -181,17 +181,17 @@ public class SpendingQueryAdapter implements SpendingQueryPort {
     }
 
     @Override
-    public Optional<SpendingQueries.SupplierDetail> fornecedor(int id, int ano) {
-        Optional<String[]> dados = jdbc.sql("SELECT nome, cnpj_cpf FROM core.fornecedor WHERE id = :id").param("id", id)
+    public Optional<SpendingQueries.SupplierDetail> supplier(int id, int year) {
+        Optional<String[]> data = jdbc.sql("SELECT nome, cnpj_cpf FROM core.fornecedor WHERE id = :id").param("id", id)
                 .query((rs, i) -> new String[]{rs.getString(1), rs.getString(2)}).optional();
-        if (dados.isEmpty()) return Optional.empty();
+        if (data.isEmpty()) return Optional.empty();
 
-        long[] totais = jdbc.sql("""
+        long[] totals = jdbc.sql("""
                         SELECT COALESCE(sum(valor_liquido), 0), count(*) FROM core.despesa
                          WHERE ano = :ano AND fornecedor_id = :id
                         """)
-                .param("ano", ano).param("id", id).query((rs, i) -> new long[]{rs.getLong(1), rs.getLong(2)}).single();
-        List<SpendingQueries.DeputySpending> porDeputado = jdbc.sql("""
+                .param("ano", year).param("id", id).query((rs, i) -> new long[]{rs.getLong(1), rs.getLong(2)}).single();
+        List<SpendingQueries.DeputySpending> byDeputy = jdbc.sql("""
                         SELECT dp.id_camara, dp.nome_parlamentar,
                                (array_agg(pt.sigla ORDER BY d.mes DESC) FILTER (WHERE pt.sigla IS NOT NULL))[1],
                                (array_agg(d.uf ORDER BY d.mes DESC) FILTER (WHERE d.uf IS NOT NULL))[1],
@@ -202,25 +202,25 @@ public class SpendingQueryAdapter implements SpendingQueryPort {
                          WHERE d.ano = :ano AND d.fornecedor_id = :id
                          GROUP BY dp.id_camara, dp.nome_parlamentar ORDER BY total DESC LIMIT 100
                         """)
-                .param("ano", ano).param("id", id)
+                .param("ano", year).param("id", id)
                 .query((rs, i) -> new SpendingQueries.DeputySpending(rs.getInt(1), rs.getString(2), rs.getString(3),
                         rs.getString(4), rs.getLong(5), rs.getInt(6))).list();
-        List<SpendingQueries.MonthValue> serie = jdbc.sql("""
+        List<SpendingQueries.MonthValue> series = jdbc.sql("""
                         SELECT mes, sum(valor_liquido) FROM core.despesa WHERE ano = :ano AND fornecedor_id = :id
                          GROUP BY mes ORDER BY mes
                         """)
-                .param("ano", ano).param("id", id)
+                .param("ano", year).param("id", id)
                 .query((rs, i) -> new SpendingQueries.MonthValue(rs.getInt(1), rs.getLong(2))).list();
-        List<CategorySpending> categorias = jdbc.sql("""
+        List<CategorySpending> categories = jdbc.sql("""
                         SELECT d.tipo_despesa_id, t.nome, sum(d.valor_liquido) AS total, count(*)
                           FROM core.despesa d JOIN core.tipo_despesa t ON t.id = d.tipo_despesa_id
                          WHERE d.ano = :ano AND d.fornecedor_id = :id
                          GROUP BY d.tipo_despesa_id, t.nome ORDER BY total DESC
                         """)
-                .param("ano", ano).param("id", id)
+                .param("ano", year).param("id", id)
                 .query((rs, i) -> new CategorySpending(rs.getInt(1), rs.getString(2), rs.getLong(3), rs.getInt(4)))
                 .list();
-        return Optional.of(new SpendingQueries.SupplierDetail(id, dados.get()[0], dados.get()[1], ano, totais[0],
-                (int) totais[1], porDeputado, serie, categorias));
+        return Optional.of(new SpendingQueries.SupplierDetail(id, data.get()[0], data.get()[1], year, totals[0],
+                (int) totals[1], byDeputy, series, categories));
     }
 }

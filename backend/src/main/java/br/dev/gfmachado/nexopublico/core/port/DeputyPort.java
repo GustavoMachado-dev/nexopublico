@@ -6,5 +6,5 @@ import java.util.Optional;
 
 public interface DeputyPort {
 
-    Optional<DeputySummary> findByChamberId(int idCamara);
+    Optional<DeputySummary> findByChamberId(int chamberId);
 }

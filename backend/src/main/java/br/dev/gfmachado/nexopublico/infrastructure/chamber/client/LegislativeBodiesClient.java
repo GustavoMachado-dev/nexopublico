@@ -28,17 +28,17 @@ public class LegislativeBodiesClient {
     }
 
     /** GET /orgaos/{id}/eventos */
-    public OrgaosRaw.Eventos.ServerResponseRaw eventos(OrgaosRaw.Eventos.ClientRequestRaw request) {
+    public OrgaosRaw.Eventos.ServerResponseRaw events(OrgaosRaw.Eventos.ClientRequestRaw request) {
         return http.get(request, OrgaosRaw.Eventos.ServerResponseRaw.class);
     }
 
     /** GET /orgaos/{id}/membros */
-    public OrgaosRaw.Membros.ServerResponseRaw membros(OrgaosRaw.Membros.ClientRequestRaw request) {
+    public OrgaosRaw.Membros.ServerResponseRaw members(OrgaosRaw.Membros.ClientRequestRaw request) {
         return http.get(request, OrgaosRaw.Membros.ServerResponseRaw.class);
     }
 
     /** GET /orgaos/{id}/votacoes */
-    public OrgaosRaw.Votacoes.ServerResponseRaw votacoes(OrgaosRaw.Votacoes.ClientRequestRaw request) {
+    public OrgaosRaw.Votacoes.ServerResponseRaw votingEvents(OrgaosRaw.Votacoes.ClientRequestRaw request) {
         return http.get(request, OrgaosRaw.Votacoes.ServerResponseRaw.class);
     }
 

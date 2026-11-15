@@ -26,7 +26,7 @@ public class ApiKeyUsageCounter {
     private static final Logger log = LoggerFactory.getLogger(ApiKeyUsageCounter.class);
 
     /** Chave do acumulador: a chave de API e o dia (UTC) em que a requisição aconteceu. */
-    private record Bucket(long keyId, LocalDate dia) {}
+    private record Bucket(long keyId, LocalDate day) {}
 
     private final ApiKeyUsagePort port;
     private final ConcurrentHashMap<Bucket, LongAdder> accumulated = new ConcurrentHashMap<>();
@@ -47,7 +47,7 @@ public class ApiKeyUsageCounter {
         List<ApiKeyUsagePort.Increment> batch = new ArrayList<>();
         for (Map.Entry<Bucket, LongAdder> e : accumulated.entrySet()) {
             long n = e.getValue().sumThenReset();
-            if (n > 0) batch.add(new ApiKeyUsagePort.Increment(e.getKey().keyId(), e.getKey().dia(), n));
+            if (n > 0) batch.add(new ApiKeyUsagePort.Increment(e.getKey().keyId(), e.getKey().day(), n));
             // Remove o balde zerado; se chegou incremento entre o sumThenReset e aqui, ele reconta na próxima descarga.
             accumulated.remove(e.getKey(), e.getValue());
         }
@@ -57,7 +57,7 @@ public class ApiKeyUsageCounter {
         } catch (RuntimeException ex) {
             // Falha ao gravar: devolve as contagens para a próxima tentativa, sem derrubar o agendador.
             for (ApiKeyUsagePort.Increment i : batch) {
-                accumulated.computeIfAbsent(new Bucket(i.keyId(), i.dia()), k -> new LongAdder()).add(i.requisicoes());
+                accumulated.computeIfAbsent(new Bucket(i.keyId(), i.day()), k -> new LongAdder()).add(i.requestCount());
             }
             log.warn("Não foi possível gravar o uso das chaves agora ({} lotes devolvidos): {}", batch.size(), ex.toString());
         }

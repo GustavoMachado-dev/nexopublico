@@ -25,11 +25,11 @@ import java.time.LocalDate;
 public class RecordVisitUsecase implements Usecase<RecordVisitUsecase.Input, RecordVisitUsecase.Situation> {
 
     /**
-     * @param dia     Dia no horário de Brasília.
+     * @param day     Dia no horário de Brasília.
      * @param referer Cabeçalho Referer da página, só quando aponta para outro site; null se não houver.
-     * @param tipo    'pagina' ou 'incorporado'; null vale 'pagina'.
+     * @param kind    'pagina' ou 'incorporado'; null vale 'pagina'.
      */
-    public record Input(LocalDate dia, String ip, String userAgent, String referer, String tipo) {}
+    public record Input(LocalDate day, String ip, String userAgent, String referer, String kind) {}
 
     /** Origens distintas por dia e tipo; acima disso, a visita conta em "outras" (ver V7). */
     static final int ORIGINS_CAP_PER_DAY = 500;
@@ -37,23 +37,23 @@ public class RecordVisitUsecase implements Usecase<RecordVisitUsecase.Input, Rec
     public enum Situation { VISITA_NOVA, PAGINA_VISTA, IGNORADA_AUTOMATIZADA }
 
     private final DailySalt salt;
-    private final VisitPort visitas;
+    private final VisitPort visits;
 
-    public RecordVisitUsecase(DailySalt salt, VisitPort visitas) {
+    public RecordVisitUsecase(DailySalt salt, VisitPort visits) {
         this.salt = salt;
-        this.visitas = visitas;
+        this.visits = visits;
     }
 
     @Override
-    public Situation execute(Input pedido) {
-        if (AutomatedAccess.is(pedido.userAgent())) return Situation.IGNORADA_AUTOMATIZADA;
-        DailySalt.Result id = salt.identify(pedido.dia(), pedido.ip() == null ? "" : pedido.ip(), pedido.userAgent());
-        if (id.newSalt()) visitas.deleteHashesBefore(pedido.dia());
-        boolean created = visitas.register(pedido.dia(), id.hash(), salt.belowCap(id.ipKey()));
+    public Situation execute(Input input) {
+        if (AutomatedAccess.is(input.userAgent())) return Situation.IGNORADA_AUTOMATIZADA;
+        DailySalt.Result id = salt.identify(input.day(), input.ip() == null ? "" : input.ip(), input.userAgent());
+        if (id.newSalt()) visits.deleteHashesBefore(input.day());
+        boolean created = visits.register(input.day(), id.hash(), salt.belowCap(id.ipKey()));
         if (!created) return Situation.PAGINA_VISTA;
         salt.countBrowser(id.ipKey());
-        String tipo = "incorporado".equals(pedido.tipo()) ? "incorporado" : "pagina";
-        visitas.recordOrigin(pedido.dia(), tipo, VisitOrigin.from(pedido.referer()), ORIGINS_CAP_PER_DAY);
+        String kind = "incorporado".equals(input.kind()) ? "incorporado" : "pagina";
+        visits.recordOrigin(input.day(), kind, VisitOrigin.from(input.referer()), ORIGINS_CAP_PER_DAY);
         return Situation.VISITA_NOVA;
     }
 }

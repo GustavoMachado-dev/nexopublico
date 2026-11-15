@@ -1,5 +1,7 @@
 package br.dev.gfmachado.nexopublico.presentation.api;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import br.dev.gfmachado.nexopublico.presentation.response.AccountResponse;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
@@ -29,63 +31,63 @@ public interface InternalAccountApi {
      *
      * @param ip IP do visitante, como o site recebeu (só para os limites; não é gravado em claro).
      */
-    record Registration(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 512) String senha,
-                    @Size(max = 200) String nome, LocalDate nascimento, @Size(max = 4) String uf, @Size(max = 32) String perfil,
-                    Boolean aceite, @Size(max = 64) String ip) {}
+    record Registration(@NotBlank @Size(max = 254) String email, @JsonProperty("senha") @NotBlank @Size(max = 512) String password,
+                    @JsonProperty("nome") @Size(max = 200) String name, @JsonProperty("nascimento") LocalDate birth, @JsonProperty("uf") @Size(max = 4) String stateCode, @JsonProperty("perfil") @Size(max = 32) String profile,
+                    @JsonProperty("aceite") Boolean acceptance, @Size(max = 64) String ip) {}
 
-    /** @param aceite Aceite da versão vigente dos termos; exigido quando a conta ainda não a aceitou. */
-    record Profile(@NotBlank @Size(max = 100) String sessao, @Size(max = 200) String nome, LocalDate nascimento,
-                  @Size(max = 4) String uf, @Size(max = 32) String perfil, Boolean aceite) {}
+    /** @param acceptance Aceite da versão vigente dos termos; exigido quando a conta ainda não a aceitou. */
+    record Profile(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @JsonProperty("nome") @Size(max = 200) String name, @JsonProperty("nascimento") LocalDate birth,
+                  @JsonProperty("uf") @Size(max = 4) String stateCode, @JsonProperty("perfil") @Size(max = 32) String profile, @JsonProperty("aceite") Boolean acceptance) {}
 
-    record ConfirmRegistration(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 12) String codigo,
+    record ConfirmRegistration(@NotBlank @Size(max = 254) String email, @JsonProperty("codigo") @NotBlank @Size(max = 12) String code,
                              @Size(max = 512) String userAgent) {}
 
-    record SignIn(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 512) String senha, @Size(max = 64) String ip,
+    record SignIn(@NotBlank @Size(max = 254) String email, @JsonProperty("senha") @NotBlank @Size(max = 512) String password, @Size(max = 64) String ip,
                    @Size(max = 512) String userAgent) {}
 
-    record Session(@NotBlank @Size(max = 100) String sessao) {}
+    record Session(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session) {}
 
-    record SignOut(@NotBlank @Size(max = 100) String sessao, boolean todas) {}
+    record SignOut(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @JsonProperty("todas") boolean everyOne) {}
 
-    record EndSession(@NotBlank @Size(max = 100) String sessao, @NotBlank @Size(max = 32) String id) {}
+    record EndSession(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @NotBlank @Size(max = 32) String id) {}
 
     record Recovery(@NotBlank @Size(max = 254) String email, @Size(max = 64) String ip) {}
 
-    record ConfirmRecovery(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 12) String codigo,
-                                @NotBlank @Size(max = 512) String novaSenha) {}
+    record ConfirmRecovery(@NotBlank @Size(max = 254) String email, @JsonProperty("codigo") @NotBlank @Size(max = 12) String code,
+                                @JsonProperty("novaSenha") @NotBlank @Size(max = 512) String newPasswordValue) {}
 
-    record EmailChange(@NotBlank @Size(max = 100) String sessao, @NotBlank @Size(max = 512) String senha,
-                      @NotBlank @Size(max = 254) String novoEmail, @Size(max = 64) String ip) {}
+    record EmailChange(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @JsonProperty("senha") @NotBlank @Size(max = 512) String password,
+                      @JsonProperty("novoEmail") @NotBlank @Size(max = 254) String newEmail, @Size(max = 64) String ip) {}
 
-    record AccountDeletion(@NotBlank @Size(max = 100) String sessao, @NotBlank @Size(max = 512) String senha, @Size(max = 64) String ip) {}
+    record AccountDeletion(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @JsonProperty("senha") @NotBlank @Size(max = 512) String password, @Size(max = 64) String ip) {}
 
-    record Code(@NotBlank @Size(max = 100) String sessao, @NotBlank @Size(max = 12) String codigo) {}
+    record Code(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @JsonProperty("codigo") @NotBlank @Size(max = 12) String code) {}
 
-    /** @param tipo DEPUTADO, PROPOSICAO, TEMA ou PLENARIO. @param alvo Id da Câmara; vazio no Plenário. */
-    record Item(@NotBlank @Size(max = 100) String sessao, @Size(max = 16) String tipo, @Size(max = 16) String alvo) {}
+    /** @param kind DEPUTADO, PROPOSICAO, TEMA ou PLENARIO. @param target Id da Câmara; vazio no Plenário. */
+    record Item(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @JsonProperty("tipo") @Size(max = 16) String kind, @JsonProperty("alvo") @Size(max = 16) String target) {}
 
-    /** @param frequencia DIARIA, SEMANAL ou NENHUMA. */
-    record Frequency(@NotBlank @Size(max = 100) String sessao, @Size(max = 16) String frequencia) {}
+    /** @param frequency DIARIA, SEMANAL ou NENHUMA. */
+    record Frequency(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @JsonProperty("frequencia") @Size(max = 16) String frequency) {}
 
     /** Link de descadastro do e-mail de alertas, sem sessão. */
-    record Unsubscribe(long usuario, @NotBlank @Size(max = 64) String token) {}
+    record Unsubscribe(@JsonProperty("usuario") long user, @NotBlank @Size(max = 64) String token) {}
 
-    /** @param fonte Endereço na API dos dados enviados ao modelo. @param carga Data da carga desses dados. */
-    record DataSlice(@NotBlank @Size(max = 300) String fonte, @Size(max = 40) String carga) {}
+    /** @param source Endereço na API dos dados enviados ao modelo. @param load Data da carga desses dados. */
+    record DataSlice(@JsonProperty("fonte") @NotBlank @Size(max = 300) String source, @JsonProperty("carga") @Size(max = 40) String load) {}
 
     /**
      * Relatório gerado no navegador, para salvar. Não traz a chave de API nem os dados enviados ao modelo, só a
      * origem deles.
      */
-    record NewReport(@NotBlank @Size(max = 100) String sessao, @Size(max = 200) String titulo, @Size(max = 8000) String pedido,
-                         @Size(max = 20) List<@Valid DataSlice> recortes, @Size(max = 64) String modelo, @Size(max = 16) String esforco,
-                         @Size(max = 40) String versaoSistema, @Size(max = 400_000) String texto, java.util.Map<String, Long> uso) {}
+    record NewReport(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @JsonProperty("titulo") @Size(max = 200) String title, @JsonProperty("pedido") @Size(max = 8000) String input,
+                         @JsonProperty("recortes") @Size(max = 20) List<@Valid DataSlice> slices, @JsonProperty("modelo") @Size(max = 64) String model, @JsonProperty("esforco") @Size(max = 16) String effort,
+                         @JsonProperty("versaoSistema") @Size(max = 40) String systemVersion, @JsonProperty("texto") @Size(max = 400_000) String text, @JsonProperty("uso") java.util.Map<String, Long> usage) {}
 
-    record NewApiKey(@NotBlank @Size(max = 100) String sessao, @Size(max = 100) String nome) {}
+    record NewApiKey(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @JsonProperty("nome") @Size(max = 100) String name) {}
 
-    record KeyId(@NotBlank @Size(max = 100) String sessao, long id) {}
+    record KeyId(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, long id) {}
 
-    record ReportId(@NotBlank @Size(max = 100) String sessao, long id) {}
+    record ReportId(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, long id) {}
 
     @PostMapping("/cadastro")
     ResponseEntity<Void> registration(@Valid @RequestBody Registration c);
@@ -98,17 +100,17 @@ public interface InternalAccountApi {
 
     /** Usuário da sessão; 401 se ela não existe ou expirou. */
     @PostMapping("/sessao")
-    AccountResponse.User sessao(@Valid @RequestBody Session s);
+    AccountResponse.User session(@Valid @RequestBody Session s);
 
     /** Troca o perfil da conta da sessão. */
     @PostMapping("/perfil")
-    ResponseEntity<Void> perfil(@Valid @RequestBody Profile p);
+    ResponseEntity<Void> profile(@Valid @RequestBody Profile p);
 
     @PostMapping("/sair")
     ResponseEntity<Void> signOut(@Valid @RequestBody SignOut s);
 
     @PostMapping("/sessoes")
-    List<AccountResponse.ListedSession> sessoes(@Valid @RequestBody Session s);
+    List<AccountResponse.ListedSession> sessions(@Valid @RequestBody Session s);
 
     @PostMapping("/sessoes/encerrar")
     ResponseEntity<Void> endSession(@Valid @RequestBody EndSession e);
@@ -142,7 +144,7 @@ public interface InternalAccountApi {
     ResponseEntity<Void> unfollow(@Valid @RequestBody Item i);
 
     @PostMapping("/frequencia")
-    ResponseEntity<Void> frequencia(@Valid @RequestBody Frequency f);
+    ResponseEntity<Void> frequency(@Valid @RequestBody Frequency f);
 
     /** Desliga os alertas da conta do link; 400 se o link não confere. */
     @PostMapping("/descadastro")
@@ -150,7 +152,7 @@ public interface InternalAccountApi {
 
     /** Relatórios salvos, sem o texto. */
     @PostMapping("/relatorios")
-    List<AccountResponse.ReportSummary> relatorios(@Valid @RequestBody Session s);
+    List<AccountResponse.ReportSummary> reports(@Valid @RequestBody Session s);
 
     @PostMapping("/relatorios/salvar")
     AccountResponse.ReportSummary saveReport(@Valid @RequestBody NewReport r);
@@ -163,7 +165,7 @@ public interface InternalAccountApi {
 
     /** Chaves de API ativas, sem o segredo. */
     @PostMapping("/chaves")
-    List<AccountResponse.ApiKey> chaves(@Valid @RequestBody Session s);
+    List<AccountResponse.ApiKey> keys(@Valid @RequestBody Session s);
 
     /** Cria uma chave; a resposta traz a chave inteira, que não poderá ser vista de novo. */
     @PostMapping("/chaves/criar")
@@ -173,7 +175,7 @@ public interface InternalAccountApi {
     ResponseEntity<Void> revokeKey(@Valid @RequestBody KeyId c);
 
     @PostMapping("/uso")
-    AccountResponse.AccountUsage uso(@Valid @RequestBody Session s);
+    AccountResponse.AccountUsage usage(@Valid @RequestBody Session s);
 
     /** Todos os dados pessoais da conta, em JSON (LGPD). */
     @PostMapping("/exportar")

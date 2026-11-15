@@ -28,9 +28,9 @@ import java.util.List;
 public class DeputiesService {
 
     private final ListDeputiesUsecase list;
-    private final FindDeputyProfileUsecase perfil;
-    private final FindDeputySpendingUsecase gastos;
-    private final ListDeputyVotesUsecase votos;
+    private final FindDeputyProfileUsecase profile;
+    private final FindDeputySpendingUsecase spending;
+    private final ListDeputyVotesUsecase votes;
     private final ListDeputyProposalsUsecase authorships;
     private final FindDeputyActivityUsecase activity;
     private final FindDeputyTrajectoryUsecase trajectory;
@@ -38,16 +38,16 @@ public class DeputiesService {
     private final FindSimilarDeputiesUsecase similarItems;
     private final CompareDeputiesUsecase compare;
 
-    public DeputiesService(ListDeputiesUsecase list, FindDeputyProfileUsecase perfil,
-                            FindDeputySpendingUsecase gastos, ListDeputyVotesUsecase votos,
+    public DeputiesService(ListDeputiesUsecase list, FindDeputyProfileUsecase profile,
+                            FindDeputySpendingUsecase spending, ListDeputyVotesUsecase votes,
                             ListDeputyProposalsUsecase authorships, FindDeputyActivityUsecase activity,
                             FindDeputyTrajectoryUsecase trajectory, FindDistributionUsecase distribution,
                             FindSimilarDeputiesUsecase similarItems,
                             CompareDeputiesUsecase compare) {
         this.list = list;
-        this.perfil = perfil;
-        this.gastos = gastos;
-        this.votos = votos;
+        this.profile = profile;
+        this.spending = spending;
+        this.votes = votes;
         this.authorships = authorships;
         this.activity = activity;
         this.trajectory = trajectory;
@@ -60,30 +60,30 @@ public class DeputiesService {
         return list.execute(filter);
     }
 
-    public DeputyQueries.ComparedProfile perfil(int id, Integer legislatura) {
-        return perfil.execute(new FindDeputyProfileUsecase.Input(id, legislatura));
+    public DeputyQueries.ComparedProfile profile(int id, Integer term) {
+        return profile.execute(new FindDeputyProfileUsecase.Input(id, term));
     }
 
-    public DeputySpendingResultDTO gastos(DeputySpendingFilterDTO filter) {
-        return gastos.execute(filter);
+    public DeputySpendingResultDTO spending(DeputySpendingFilterDTO filter) {
+        return spending.execute(filter);
     }
 
-    public Page<DeputyQueries.Vote> votos(DeputyQueries.VoteFilter filter) {
-        return votos.execute(filter);
+    public Page<DeputyQueries.Vote> votes(DeputyQueries.VoteFilter filter) {
+        return votes.execute(filter);
     }
 
     public Page<DeputyQueries.Authorship> authorships(DeputyQueries.AuthorshipFilter filter) {
         return authorships.execute(filter);
     }
 
-    public DeputyQueries.Activity activity(int id, int legislatura) {
-        return activity.execute(new FindDeputyActivityUsecase.Input(id, legislatura));
+    public DeputyQueries.Activity activity(int id, int term) {
+        return activity.execute(new FindDeputyActivityUsecase.Input(id, term));
     }
 
     /** Muda só nas cargas (SynchronizationService limpa os caches ao final de cada uma). */
     @Cacheable(value = "distribuicao-deputados", sync = true)
-    public DeputyQueries.Distribution distribution(int legislatura) {
-        return distribution.execute(legislatura);
+    public DeputyQueries.Distribution distribution(int term) {
+        return distribution.execute(term);
     }
 
     public List<DeputyQueries.Mandate> trajectory(int id) {
@@ -92,11 +92,11 @@ public class DeputiesService {
         return mandates;
     }
 
-    public List<AnalysisQueries.Similarity> similarItems(int id, int legislatura, int limite, boolean maisDiferentes) {
-        return similarItems.execute(new FindSimilarDeputiesUsecase.Input(id, legislatura, limite, maisDiferentes));
+    public List<AnalysisQueries.Similarity> similarItems(int id, int term, int limit, boolean mostDifferent) {
+        return similarItems.execute(new FindSimilarDeputiesUsecase.Input(id, term, limit, mostDifferent));
     }
 
-    public DeputyComparisonDTO compare(List<Integer> ids, int legislatura, Integer ano) {
-        return compare.execute(new CompareDeputiesUsecase.Input(ids, legislatura, ano));
+    public DeputyComparisonDTO compare(List<Integer> ids, int term, Integer year) {
+        return compare.execute(new CompareDeputiesUsecase.Input(ids, term, year));
     }
 }

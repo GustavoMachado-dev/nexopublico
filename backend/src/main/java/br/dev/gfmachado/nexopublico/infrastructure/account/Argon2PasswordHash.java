@@ -15,12 +15,12 @@ public class Argon2PasswordHash implements PasswordHashPort {
     private final Argon2PasswordEncoder encoder = Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8();
 
     @Override
-    public String generate(String senha) {
-        return encoder.encode(senha);
+    public String generate(String password) {
+        return encoder.encode(password);
     }
 
     @Override
-    public boolean matches(String senha, String hash) {
-        return encoder.matches(senha, hash);
+    public boolean matches(String password, String hash) {
+        return encoder.matches(password, hash);
     }
 }

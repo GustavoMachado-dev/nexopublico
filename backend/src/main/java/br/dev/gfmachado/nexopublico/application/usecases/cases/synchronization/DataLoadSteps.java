@@ -17,18 +17,18 @@ final class DataLoadSteps {
 
     private DataLoadSteps() {}
 
-    static List<DataLoadResultDTO> execute(List<Supplier<DataLoadResultDTO>> etapas) {
-        return execute(etapas, r -> {});
+    static List<DataLoadResultDTO> execute(List<Supplier<DataLoadResultDTO>> steps) {
+        return execute(steps, r -> {});
     }
 
     /**
      * @param onStepCompleted chamado assim que cada etapa termina (concluída, pulada ou falha), para acompanhar o
      *                        progresso ao vivo. Roda na thread da carga; deve ser rápido e não lançar.
      */
-    static List<DataLoadResultDTO> execute(List<Supplier<DataLoadResultDTO>> etapas,
+    static List<DataLoadResultDTO> execute(List<Supplier<DataLoadResultDTO>> steps,
                                             Consumer<DataLoadResultDTO> onStepCompleted) {
         List<DataLoadResultDTO> results = new ArrayList<>();
-        for (Supplier<DataLoadResultDTO> etapa : etapas) {
+        for (Supplier<DataLoadResultDTO> etapa : steps) {
             DataLoadResultDTO r;
             try {
                 r = etapa.get();
@@ -41,9 +41,9 @@ final class DataLoadSteps {
             }
             results.add(r);
             onStepCompleted.accept(r);
-            if (r.situacao() == DataLoadResultDTO.Situation.RECUSADA) {
-                log.warn("Carga de {} ({}) recusada; as seguintes não foram executadas: {}", r.recurso(),
-                        r.referencia(), r.erro());
+            if (r.situation() == DataLoadResultDTO.Situation.RECUSADA) {
+                log.warn("Carga de {} ({}) recusada; as seguintes não foram executadas: {}", r.resource(),
+                        r.reference(), r.error());
                 break;
             }
         }

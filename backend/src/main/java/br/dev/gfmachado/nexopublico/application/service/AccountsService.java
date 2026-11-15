@@ -97,7 +97,7 @@ public class AccountsService {
 
     public void signOut(SignOutUsecase.Input p) { signOut.execute(p); }
 
-    public List<ListSessionsUsecase.Session> sessoes(ListSessionsUsecase.Input p) { return listSessions.execute(p); }
+    public List<ListSessionsUsecase.Session> sessions(ListSessionsUsecase.Input p) { return listSessions.execute(p); }
 
     public void endSession(EndSessionUsecase.Input p) { endSession.execute(p); }
 
@@ -117,7 +117,7 @@ public class AccountsService {
     public ExportAccountDataUsecase.Data export(long userId) { return export.execute(userId); }
 
     @Transactional(readOnly = true, timeout = 5)
-    public QueryPublicUsageUsecase.PublicStats publicUsage(java.time.LocalDate hoje) { return publicUsage.execute(hoje); }
+    public QueryPublicUsageUsecase.PublicStats publicUsage(java.time.LocalDate today) { return publicUsage.execute(today); }
 
     @Transactional(timeout = 120)
     public CleanUpAccountsUsecase.Summary clear() { return clear.execute(null); }

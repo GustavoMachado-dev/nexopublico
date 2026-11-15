@@ -22,23 +22,23 @@ import java.util.stream.Collectors;
 @Component
 public class RepairDatasetExportsUsecase implements Usecase<Void, List<DatasetExport>> {
 
-    private final DatasetExportRecordPort registro;
+    private final DatasetExportRecordPort registryEntry;
     private final ExportStoragePort storage;
     private final GenerateDatasetExportsUsecase generate;
 
-    public RepairDatasetExportsUsecase(DatasetExportRecordPort registro, ExportStoragePort storage,
+    public RepairDatasetExportsUsecase(DatasetExportRecordPort registryEntry, ExportStoragePort storage,
                                      GenerateDatasetExportsUsecase generate) {
-        this.registro = registro;
+        this.registryEntry = registryEntry;
         this.storage = storage;
         this.generate = generate;
     }
 
     @Override
     public List<DatasetExport> execute(Void entry) {
-        Map<Integer, Set<ExportDataset>> missing = registro.current().stream()
-                .filter(e -> !storage.exists(e.arquivo()))
-                .collect(Collectors.groupingBy(DatasetExport::ano, TreeMap::new,
-                        Collectors.mapping(DatasetExport::conjunto, Collectors.toSet())));
+        Map<Integer, Set<ExportDataset>> missing = registryEntry.allCurrent().stream()
+                .filter(e -> !storage.exists(e.file()))
+                .collect(Collectors.groupingBy(DatasetExport::year, TreeMap::new,
+                        Collectors.mapping(DatasetExport::dataset, Collectors.toSet())));
         return missing.entrySet().stream()
                 .flatMap(a -> generate.execute(new GenerateDatasetExportsUsecase.Input(a.getKey(), a.getValue())).stream())
                 .toList();

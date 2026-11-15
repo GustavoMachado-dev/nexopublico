@@ -47,12 +47,12 @@ public class CacheWarmUp {
     }
 
     private void warmUp() {
-        long inicio = System.nanoTime();
-        warmUp("mapa de proximidade", () -> analyses.proximityMap(references.legislaturaAtual()));
-        warmUp("laboratório de outliers", () -> analyses.outliers(defaults.anoDespesas(), null, OutlierDetection.Criterion.DEFAULT));
+        long start = System.nanoTime();
+        warmUp("mapa de proximidade", () -> analyses.proximityMap(references.currentTerm()));
+        warmUp("laboratório de outliers", () -> analyses.outliers(defaults.expensesYear(), null, OutlierDetection.Criterion.DEFAULT));
         // gargalos usa os mesmos padrões do endpoint: ano de tramitações, tipos padrão (lista vazia) e mínimo 20.
-        warmUp("gargalos da tramitação", () -> analyses.bottlenecks(defaults.anoTramitacoes(), List.of(), 20));
-        log.info("Aquecimento de caches concluído em {} ms", (System.nanoTime() - inicio) / 1_000_000);
+        warmUp("gargalos da tramitação", () -> analyses.bottlenecks(defaults.proceedingsYear(), List.of(), 20));
+        log.info("Aquecimento de caches concluído em {} ms", (System.nanoTime() - start) / 1_000_000);
     }
 
     private void warmUp(String what, Runnable r) {

@@ -13,12 +13,12 @@ class VotingBehaviorCalculationTest {
 
     @Test
     void loyaltyAlignmentAndScore() {
-        List<CaucusVotingGuidance> orientacoes = List.of(
+        List<CaucusVotingGuidance> guidances = List.of(
                 new CaucusVotingGuidance(1, "Fdr PT-PCdoB-PV", "Sim"),
                 new CaucusVotingGuidance(1, "Governo", "Sim"),
                 new CaucusVotingGuidance(2, "Fdr PT-PCdoB-PV", "Liberado"),
                 new CaucusVotingGuidance(2, "Governo", "Não"));
-        List<RollCallVote> votos = List.of(
+        List<RollCallVote> votes = List.of(
                 new RollCallVote(1, 10, 7, "PT", "Sim", true),
                 new RollCallVote(1, 11, 7, "PT", "Não", true),
                 new RollCallVote(1, 12, 8, "PDT", "Sim", true),        // bancada não identificada
@@ -26,11 +26,11 @@ class VotingBehaviorCalculationTest {
                 new RollCallVote(2, 10, 7, "PT", "Sim", true),         // Liberado: não conta na fidelidade
                 new RollCallVote(3, 10, 7, "PT", "Sim", false));       // comissão: só placar
 
-        VotingBehavior r = VotingBehaviorCalculation.calculate(votos, orientacoes);
+        VotingBehavior r = VotingBehaviorCalculation.calculate(votes, guidances);
 
         assertThat(r.plenaryVotes()).isEqualTo(4);
         assertThat(r.votesWithCaucus()).isEqualTo(3);
-        assertThat(r.deputados()).contains(
+        assertThat(r.deputies()).contains(
                 new VotingBehavior.Deputy(10, 1, 1, 2, 1),
                 new VotingBehavior.Deputy(11, 1, 0, 1, 0),
                 new VotingBehavior.Deputy(12, 0, 0, 1, 1));

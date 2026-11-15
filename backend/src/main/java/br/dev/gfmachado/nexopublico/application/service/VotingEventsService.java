@@ -14,18 +14,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class VotingEventsService {
 
     private final ListVotingEventsUsecase list;
-    private final FindVotingEventUsecase detalhe;
+    private final FindVotingEventUsecase detail;
 
-    public VotingEventsService(ListVotingEventsUsecase list, FindVotingEventUsecase detalhe) {
+    public VotingEventsService(ListVotingEventsUsecase list, FindVotingEventUsecase detail) {
         this.list = list;
-        this.detalhe = detalhe;
+        this.detail = detail;
     }
 
     public Page<VotingEventQueries.Listing> list(VotingEventQueries.Filter filter) {
         return list.execute(filter);
     }
 
-    public AnalyzedVotingEventDTO detalhe(String id) {
-        return detalhe.execute(id);
+    public AnalyzedVotingEventDTO detail(String id) {
+        return detail.execute(id);
     }
 }

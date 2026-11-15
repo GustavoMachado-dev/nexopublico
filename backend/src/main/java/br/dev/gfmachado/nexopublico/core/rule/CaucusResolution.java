@@ -36,17 +36,17 @@ public final class CaucusResolution {
 
     private CaucusResolution() {}
 
-    public static Optional<String> partyCaucus(String siglaPartido, Collection<String> caucuses) {
-        if (siglaPartido == null || siglaPartido.isBlank()) return Optional.empty();
-        String partido = normalize(siglaPartido);
+    public static Optional<String> partyCaucus(String partyAcronym, Collection<String> caucuses) {
+        if (partyAcronym == null || partyAcronym.isBlank()) return Optional.empty();
+        String party = normalize(partyAcronym);
 
         for (String b : caucuses) {
-            if (isOwnParty(normalize(b), partido)) return Optional.of(b);
+            if (isOwnParty(normalize(b), party)) return Optional.of(b);
         }
         for (String b : caucuses) {
             if (b.startsWith("Fdr ")) {
                 for (String membro : b.substring(4).split("-")) {
-                    if (normalize(membro).equals(partido)) return Optional.of(b);
+                    if (normalize(membro).equals(party)) return Optional.of(b);
                 }
             }
         }
@@ -58,7 +58,7 @@ public final class CaucusResolution {
             if (!b.startsWith("Bl ")) continue;
             for (String chunk : chunks(b.substring(3))) {
                 String p = normalize(chunk);
-                if (p.length() < MIN_CHUNK || p.equals("FDR") || !matchesChunk(partido, p)) continue;
+                if (p.length() < MIN_CHUNK || p.equals("FDR") || !matchesChunk(party, p)) continue;
                 if (p.length() > bestSize) {
                     best = b;
                     bestSize = p.length();
@@ -72,15 +72,15 @@ public final class CaucusResolution {
     }
 
     /** Sigla igual, nome truncado em 10 letras ("SOLIDARIED") ou nome por extenso da sigla ("PODEMOS"). */
-    static boolean isOwnParty(String bancada, String partido) {
-        if (bancada.equals(partido)) return true;
-        if (bancada.length() >= MIN_TRUNCATION && partido.startsWith(bancada)) return true;
-        return partido.length() >= SHORT_ACRONYM && bancada.startsWith(partido) && !LIDERANCAS.contains(bancada);
+    static boolean isOwnParty(String caucus, String party) {
+        if (caucus.equals(party)) return true;
+        if (caucus.length() >= MIN_TRUNCATION && party.startsWith(caucus)) return true;
+        return party.length() >= SHORT_ACRONYM && caucus.startsWith(party) && !LIDERANCAS.contains(caucus);
     }
 
     /** Sigla curta: só o pedaço exato. Sigla longa: o pedaço pode ser o início dela (nomes abreviados). */
-    static boolean matchesChunk(String partido, String chunk) {
-        return partido.length() <= SHORT_ACRONYM ? partido.equals(chunk) : partido.startsWith(chunk);
+    static boolean matchesChunk(String party, String chunk) {
+        return party.length() <= SHORT_ACRONYM ? party.equals(chunk) : party.startsWith(chunk);
     }
 
     static List<String> chunks(String abbreviation) {

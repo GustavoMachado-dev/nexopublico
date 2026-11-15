@@ -11,50 +11,50 @@ public final class SpendingQueries {
 
     private SpendingQueries() {}
 
-    /** @param partido Sigla do partido na data da despesa. */
-    public record Filter(int ano, Integer mes, String partido, String uf, Integer categoria) {}
+    /** @param party Sigla do partido na data da despesa. */
+    public record Filter(int year, Integer month, String party, String stateCode, Integer category) {}
 
-    public record MonthValue(int mes, long total) {}
+    public record MonthValue(int month, long total) {}
 
-    public record DeputySpending(int id, String nome, String partido, String uf, long total, int lancamentos) {}
+    public record DeputySpending(int id, String name, String party, String stateCode, long total, int entries) {}
 
-    public record PartySpending(String sigla, long total, int deputados) {}
+    public record PartySpending(String acronym, long total, int deputies) {}
 
-    public record StateSpending(String uf, long total, int deputados) {}
+    public record StateSpending(String stateCode, long total, int deputies) {}
 
     /**
-     * @param maioresDeputados Os primeiros de porDeputado.
-     * @param porDeputado      Todos os deputados com gasto no filtro, do maior para o menor.
+     * @param topDeputies Os primeiros de porDeputado.
+     * @param byDeputy      Todos os deputados com gasto no filtro, do maior para o menor.
      */
-    public record Overview(long total, long lancamentos, int deputados, List<MonthValue> serieMensal,
-                           List<CategorySpending> porCategoria, List<DeputySpending> maioresDeputados,
-                           List<PartySpending> porPartido, List<DeputySpending> porDeputado, List<StateSpending> porUf) {}
+    public record Overview(long total, long entries, int deputies, List<MonthValue> monthlySeries,
+                           List<CategorySpending> byCategory, List<DeputySpending> topDeputies,
+                           List<PartySpending> byParty, List<DeputySpending> byDeputy, List<StateSpending> byState) {}
 
     /**
      * Lançamentos acima do limite da própria categoria (laboratório de outliers).
      *
      * @param limits  Por categoria: limite e mediana, em centavos. Categorias fora do mapa não são avaliadas.
-     * @param ordem    "razao" (valor ÷ limite, padrão), "valor" ou "data".
+     * @param order    "razao" (valor ÷ limite, padrão), "valor" ou "data".
      */
-    public record UnusualEntriesFilter(int ano, Map<Integer, long[]> limits, Integer categoria, String ordem, int pagina,
+    public record UnusualEntriesFilter(int year, Map<Integer, long[]> limits, Integer category, String order, int page,
                                  int size) {
-        public long offset() { return (long) (pagina - 1) * size; }
+        public long offset() { return (long) (page - 1) * size; }
     }
 
-    /** @param limite Limite da categoria no critério escolhido; {@code mediana}, a mediana dela (centavos). */
-    public record UnusualEntry(int deputadoId, String deputado, String partido, String uf, int categoriaId,
-                                    String categoria, Integer fornecedorId, String fornecedor, String cnpjCpf,
-                                    LocalDate data, String numDocumento, long valor, long limite, long mediana,
-                                    String urlDocumento) {}
+    /** @param limit Limite da categoria no critério escolhido; {@code mediana}, a mediana dela (centavos). */
+    public record UnusualEntry(int deputyId, String deputy, String party, String stateCode, int categoryId,
+                                    String category, Integer supplierId, String supplier, String cnpjCpf,
+                                    LocalDate date, String numDocumento, long value, long limit, long median,
+                                    String documentUrl) {}
 
-    public record SupplierFilter(int ano, String busca, Integer categoria, int pagina, int size) {
-        public long offset() { return (long) (pagina - 1) * size; }
+    public record SupplierFilter(int year, String search, Integer category, int page, int size) {
+        public long offset() { return (long) (page - 1) * size; }
     }
 
     /** @param id Id interno (fornecedor não tem id na Câmara; o CNPJ/CPF é a identificação pública). */
-    public record Supplier(int id, String nome, String cnpjCpf, long total, int lancamentos, int deputados) {}
+    public record Supplier(int id, String name, String cnpjCpf, long total, int entries, int deputies) {}
 
-    public record SupplierDetail(int id, String nome, String cnpjCpf, int ano, long total, int lancamentos,
-                                    List<DeputySpending> porDeputado, List<MonthValue> serieMensal,
-                                    List<CategorySpending> porCategoria) {}
+    public record SupplierDetail(int id, String name, String cnpjCpf, int year, long total, int entries,
+                                    List<DeputySpending> byDeputy, List<MonthValue> monthlySeries,
+                                    List<CategorySpending> byCategory) {}
 }

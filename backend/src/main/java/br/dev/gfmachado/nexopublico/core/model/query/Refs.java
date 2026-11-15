@@ -7,17 +7,17 @@ public final class Refs {
 
     private Refs() {}
 
-    public record DeputyRef(int id, String nome, String partido, String uf) {}
+    public record DeputyRef(int id, String name, String party, String stateCode) {}
 
-    public record LegislativeBodyRef(int id, String sigla, String nome) {}
+    public record LegislativeBodyRef(int id, String acronym, String name) {}
 
-    /** @param titulo Ex.: "PL 1234/2024". */
-    public record LegislativeProposalRef(int id, String titulo, String ementa) {}
+    /** @param title Ex.: "PL 1234/2024". */
+    public record LegislativeProposalRef(int id, String title, String synopsis) {}
 
-    public record VotingEventRef(String id, LocalDate data, String orgao, String descricao, Boolean aprovada) {}
+    public record VotingEventRef(String id, LocalDate date, String body, String description, Boolean approved) {}
 
-    public record ParliamentaryFrontRef(int id, String titulo) {}
+    public record ParliamentaryFrontRef(int id, String title) {}
 
     /** Item genérico de listas de referência e da busca global. */
-    public record Item(String id, String sigla, String nome) {}
+    public record Item(String id, String acronym, String name) {}
 }

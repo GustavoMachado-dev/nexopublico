@@ -17,16 +17,16 @@ import java.util.Map;
 @Component
 public class ValuesByCategory {
 
-    private final ExpensePort despesas;
+    private final ExpensePort expenses;
     private final HeavyQueries heavy;
 
-    public ValuesByCategory(ExpensePort despesas, HeavyQueries heavy) {
-        this.despesas = despesas;
+    public ValuesByCategory(ExpensePort expenses, HeavyQueries heavy) {
+        this.expenses = expenses;
         this.heavy = heavy;
     }
 
     @Cacheable(value = "valores-categoria", sync = true)
-    public Map<Integer, long[]> ofYear(int ano) {
-        return heavy.execute(() -> despesas.valuesByCategory(ano));
+    public Map<Integer, long[]> ofYear(int year) {
+        return heavy.execute(() -> expenses.valuesByCategory(year));
     }
 }

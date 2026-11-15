@@ -15,22 +15,22 @@ public final class DataLoadResultMapper {
     private DataLoadResultMapper() {}
 
     public static DataLoadResultResponse toResponse(DataLoadResultDTO r) {
-        return new DataLoadResultResponse(r.cargaId(), r.recurso(), r.referencia(), r.situacao().name(),
-                r.linhasLidas(), r.linhasGravadas(), r.linhasIgnoradas(), r.duration().toMillis(), r.erro());
+        return new DataLoadResultResponse(r.loadId(), r.resource(), r.reference(), r.situation().name(),
+                r.rowsRead(), r.rowsWritten(), r.rowsIgnored(), r.duration().toMillis(), r.error());
     }
 
     public static QueueStateResponse toResponse(DataLoadQueue.State e) {
         return new QueueStateResponse(
-                e.executando() == null ? null : toResponse(e.executando()),
-                e.pendentes().stream().map(DataLoadResultMapper::toResponse).toList(),
-                e.concluidas().stream().map(DataLoadResultMapper::toResponse).toList());
+                e.running() == null ? null : toResponse(e.running()),
+                e.pendingCount().stream().map(DataLoadResultMapper::toResponse).toList(),
+                e.completedCount().stream().map(DataLoadResultMapper::toResponse).toList());
     }
 
     public static DataLoadTaskResponse toResponse(DataLoadQueue.Task t) {
         return new DataLoadTaskResponse(
-                t.id(), t.tipo().name().toLowerCase(), t.valor(), t.forcar(), t.descricao(), t.situacao().name(),
-                toDateTime(t.enfileiradaEm()), toDateTime(t.iniciadaEm()), toDateTime(t.concluidaEm()), t.erro(),
-                t.etapas().stream().map(DataLoadResultMapper::toResponse).toList());
+                t.id(), t.kind().name().toLowerCase(), t.value(), t.force(), t.description(), t.situation().name(),
+                toDateTime(t.queuedAt()), toDateTime(t.startedAt()), toDateTime(t.completedAt()), t.error(),
+                t.steps().stream().map(DataLoadResultMapper::toResponse).toList());
     }
 
     private static OffsetDateTime toDateTime(Instant i) {

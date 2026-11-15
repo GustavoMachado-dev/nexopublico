@@ -10,8 +10,8 @@ import java.util.List;
 /**
  * Um conjunto da base para download.
  *
- * @param arquivos Arquivos atuais, um por ano.
- * @param origens  Cargas de origem desses arquivos (arquivo da Câmara, data, SHA-256).
+ * @param files Arquivos atuais, um por ano.
+ * @param origins  Cargas de origem desses arquivos (arquivo da Câmara, data, SHA-256).
  */
-public record DownloadBaseResultDTO(ExportDataset conjunto, DatasetExportPort.Dictionary dicionario,
-                                    List<DatasetExport> arquivos, List<ReferenceQueries.LatestDataLoad> origens) {}
+public record DownloadBaseResultDTO(ExportDataset dataset, DatasetExportPort.Dictionary dictionary,
+                                    List<DatasetExport> files, List<ReferenceQueries.LatestDataLoad> origins) {}

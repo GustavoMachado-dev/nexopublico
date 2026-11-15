@@ -11,13 +11,13 @@ public final class IndexMapper {
 
     private IndexMapper() {}
 
-    public static IndexResponse.Summary resumo(List<IndexQueries.Kind> tipos) {
+    public static IndexResponse.Summary summary(List<IndexQueries.Kind> kinds) {
         return new IndexResponse.Summary(ListIndexUsecase.ITEMS,
-                tipos.stream().map(t -> new IndexResponse.Kind(t.tipo(), t.total(), t.atualizadoEm())).toList());
+                kinds.stream().map(t -> new IndexResponse.Kind(t.kind(), t.total(), t.updatedAt())).toList());
     }
 
-    public static IndexResponse.Page pagina(IndexKind tipo, int pagina, List<IndexQueries.Item> itens) {
-        return new IndexResponse.Page(tipo.caminho(), pagina,
-                itens.stream().map(i -> new IndexResponse.Item(i.id(), i.atualizadoEm())).toList());
+    public static IndexResponse.Page page(IndexKind kind, int page, List<IndexQueries.Item> items) {
+        return new IndexResponse.Page(kind.path(), page,
+                items.stream().map(i -> new IndexResponse.Item(i.id(), i.updatedAt())).toList());
     }
 }

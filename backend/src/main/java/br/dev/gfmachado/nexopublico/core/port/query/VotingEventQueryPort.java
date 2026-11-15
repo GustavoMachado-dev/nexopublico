@@ -10,5 +10,5 @@ public interface VotingEventQueryPort {
     Page<VotingEventQueries.Listing> list(VotingEventQueries.Filter filter);
 
     /** @param id Id da Câmara, ex.: "2313792-92". */
-    Optional<VotingEventQueries.Detail> detalhe(String id);
+    Optional<VotingEventQueries.Detail> detail(String id);
 }

@@ -39,13 +39,13 @@ public class DataLoadQueue {
         t.setDaemon(true);
         return t;
     });
-    private final AtomicLong sequencia = new AtomicLong();
+    private final AtomicLong sequence = new AtomicLong();
     private final AtomicBoolean draining = new AtomicBoolean(false);
 
     /** Fila, tarefa em execução e histórico. Access sob o lock desta instância (os métodos públicos são synchronized). */
-    private final Deque<Task> pendentes = new ArrayDeque<>();
+    private final Deque<Task> pendingCount = new ArrayDeque<>();
     private final Deque<Task> history = new ArrayDeque<>();
-    private volatile Task executando;
+    private volatile Task running;
 
     public DataLoadQueue(SynchronizationService synchronization) {
         this.synchronization = synchronization;
@@ -54,53 +54,53 @@ public class DataLoadQueue {
     /** Task da fila. Mutável durante a execução (situação, etapas, tempos); lida como foto por {@link #photo()}. */
     public static final class Task {
         private final long id;
-        private final Kind tipo;
-        private final int valor;      // legislatura (CADASTROS) ou ano (demais)
-        private final boolean forcar;
-        private final Instant enfileiradaEm;
-        private volatile Situation situacao = Situation.PENDENTE;
-        private volatile Instant iniciadaEm;
-        private volatile Instant concluidaEm;
-        private volatile String erro;
-        private final List<DataLoadResultDTO> etapas = new ArrayList<>(); // guardado sob o lock da fila
+        private final Kind kind;
+        private final int value;      // legislatura (CADASTROS) ou ano (demais)
+        private final boolean force;
+        private final Instant queuedAt;
+        private volatile Situation situation = Situation.PENDENTE;
+        private volatile Instant startedAt;
+        private volatile Instant completedAt;
+        private volatile String error;
+        private final List<DataLoadResultDTO> steps = new ArrayList<>(); // guardado sob o lock da fila
 
-        Task(long id, Kind tipo, int valor, boolean forcar) {
+        Task(long id, Kind kind, int value, boolean force) {
             this.id = id;
-            this.tipo = tipo;
-            this.valor = valor;
-            this.forcar = forcar;
-            this.enfileiradaEm = Instant.now();
+            this.kind = kind;
+            this.value = value;
+            this.force = force;
+            this.queuedAt = Instant.now();
         }
 
         public long id() { return id; }
-        public Kind tipo() { return tipo; }
-        public int valor() { return valor; }
-        public boolean forcar() { return forcar; }
-        public Situation situacao() { return situacao; }
-        public Instant enfileiradaEm() { return enfileiradaEm; }
-        public Instant iniciadaEm() { return iniciadaEm; }
-        public Instant concluidaEm() { return concluidaEm; }
-        public String erro() { return erro; }
-        public String descricao() { return descriptionOf(tipo, valor, forcar); }
+        public Kind kind() { return kind; }
+        public int value() { return value; }
+        public boolean force() { return force; }
+        public Situation situation() { return situation; }
+        public Instant queuedAt() { return queuedAt; }
+        public Instant startedAt() { return startedAt; }
+        public Instant completedAt() { return completedAt; }
+        public String error() { return error; }
+        public String description() { return descriptionOf(kind, value, force); }
         /** Etapas concluídas até agora (foto imutável). */
-        public List<DataLoadResultDTO> etapas() { return List.copyOf(etapas); }
+        public List<DataLoadResultDTO> steps() { return List.copyOf(steps); }
     }
 
     /** Foto da fila para a resposta. */
-    public record State(Task executando, List<Task> pendentes, List<Task> concluidas) {}
+    public record State(Task running, List<Task> pendingCount, List<Task> completedCount) {}
 
     /** Enfileira uma carga e começa a drenar a fila se estiver parada. */
-    public synchronized State enqueue(Kind tipo, int valor, boolean forcar) {
-        if (valor <= 0) throw new IllegalArgumentException("valor inválido: " + valor);
-        pendentes.addLast(new Task(sequencia.incrementAndGet(), tipo, valor, forcar));
+    public synchronized State enqueue(Kind kind, int value, boolean force) {
+        if (value <= 0) throw new IllegalArgumentException("valor inválido: " + value);
+        pendingCount.addLast(new Task(sequence.incrementAndGet(), kind, value, force));
         if (draining.compareAndSet(false, true)) executor.submit(this::drain);
         return photo();
     }
 
     /** Cancela uma tarefa ainda pendente (não a que está executando). */
     public synchronized State cancel(long id) {
-        pendentes.removeIf(t -> {
-            if (t.id == id) { t.situacao = Situation.CANCELADA; t.concluidaEm = Instant.now(); return true; }
+        pendingCount.removeIf(t -> {
+            if (t.id == id) { t.situation = Situation.CANCELADA; t.completedAt = Instant.now(); return true; }
             return false;
         });
         return photo();
@@ -112,13 +112,13 @@ public class DataLoadQueue {
         return photo();
     }
 
-    public synchronized State estado() {
+    public synchronized State state() {
         return photo();
     }
 
     /** Há algo rodando ou esperando? */
     public synchronized boolean active() {
-        return executando != null || !pendentes.isEmpty();
+        return running != null || !pendingCount.isEmpty();
     }
 
     // --- Execução ---
@@ -133,17 +133,17 @@ public class DataLoadQueue {
             draining.set(false);
             // Uma tarefa enfileirada entre o proxima()==null e o drenando=false não ficaria parada.
             synchronized (this) {
-                if (!pendentes.isEmpty() && draining.compareAndSet(false, true)) executor.submit(this::drain);
+                if (!pendingCount.isEmpty() && draining.compareAndSet(false, true)) executor.submit(this::drain);
             }
         }
     }
 
     private synchronized Task nextTask() {
-        Task t = pendentes.pollFirst();
+        Task t = pendingCount.pollFirst();
         if (t != null) {
-            t.situacao = Situation.EXECUTANDO;
-            t.iniciadaEm = Instant.now();
-            executando = t;
+            t.situation = Situation.EXECUTANDO;
+            t.startedAt = Instant.now();
+            running = t;
         }
         return t;
     }
@@ -152,30 +152,30 @@ public class DataLoadQueue {
         try {
             // O progresso é chamado na thread da carga; guarda a etapa sob o lock da fila para a foto ficar consistente.
             java.util.function.Consumer<DataLoadResultDTO> progress = r -> {
-                synchronized (this) { t.etapas.add(r); }
+                synchronized (this) { t.steps.add(r); }
             };
-            switch (t.tipo) {
-                case CADASTROS -> synchronization.loadRegistries(t.valor, t.forcar, progress);
-                case ANO -> synchronization.loadYear(t.valor, t.forcar, progress);
-                case PROPOSICOES -> synchronization.loadProposals(t.valor, t.forcar, progress);
-                case EVENTOS -> synchronization.loadEvents(t.valor, t.forcar, progress);
-                case VOTACOES -> synchronization.loadVotingEvents(t.valor, t.forcar, progress);
-                case DESPESAS -> progress.accept(synchronization.loadExpenses(t.valor));
-                case RESUMOS -> progress.accept(synchronization.recalculateSummaries(t.valor));
+            switch (t.kind) {
+                case CADASTROS -> synchronization.loadRegistries(t.value, t.force, progress);
+                case ANO -> synchronization.loadYear(t.value, t.force, progress);
+                case PROPOSICOES -> synchronization.loadProposals(t.value, t.force, progress);
+                case EVENTOS -> synchronization.loadEvents(t.value, t.force, progress);
+                case VOTACOES -> synchronization.loadVotingEvents(t.value, t.force, progress);
+                case DESPESAS -> progress.accept(synchronization.loadExpenses(t.value));
+                case RESUMOS -> progress.accept(synchronization.recalculateSummaries(t.value));
             }
             boolean failed;
             synchronized (this) {
-                failed = t.etapas.stream().anyMatch(r ->
-                        r.situacao() == DataLoadResultDTO.Situation.FALHOU || r.situacao() == DataLoadResultDTO.Situation.RECUSADA);
+                failed = t.steps.stream().anyMatch(r ->
+                        r.situation() == DataLoadResultDTO.Situation.FALHOU || r.situation() == DataLoadResultDTO.Situation.RECUSADA);
             }
-            t.situacao = failed ? Situation.FALHOU : Situation.CONCLUIDA;
+            t.situation = failed ? Situation.FALHOU : Situation.CONCLUIDA;
         } catch (RuntimeException e) {
-            t.situacao = Situation.FALHOU;
-            t.erro = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            t.situation = Situation.FALHOU;
+            t.error = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
         } finally {
-            t.concluidaEm = Instant.now();
+            t.completedAt = Instant.now();
             synchronized (this) {
-                executando = null;
+                running = null;
                 history.addFirst(t);
                 while (history.size() > MAX_HISTORY) history.removeLast();
             }
@@ -183,25 +183,25 @@ public class DataLoadQueue {
     }
 
     private State photo() {
-        return new State(executando, List.copyOf(pendentes), List.copyOf(history));
+        return new State(running, List.copyOf(pendingCount), List.copyOf(history));
     }
 
-    public static String descriptionOf(Kind tipo, int valor, boolean forcar) {
-        String base = switch (tipo) {
-            case CADASTROS -> "Cadastros · legislatura " + valor;
-            case ANO -> "Ano " + valor;
-            case PROPOSICOES -> "Proposições " + valor;
-            case EVENTOS -> "Eventos " + valor;
-            case VOTACOES -> "Votações " + valor;
-            case DESPESAS -> "Despesas " + valor;
-            case RESUMOS -> "Resumos " + valor;
+    public static String descriptionOf(Kind kind, int value, boolean force) {
+        String base = switch (kind) {
+            case CADASTROS -> "Cadastros · legislatura " + value;
+            case ANO -> "Ano " + value;
+            case PROPOSICOES -> "Proposições " + value;
+            case EVENTOS -> "Eventos " + value;
+            case VOTACOES -> "Votações " + value;
+            case DESPESAS -> "Despesas " + value;
+            case RESUMOS -> "Resumos " + value;
         };
-        return forcar ? base + " (forçado)" : base;
+        return force ? base + " (forçado)" : base;
     }
 
-    public static Optional<Kind> tipo(String nome) {
+    public static Optional<Kind> kind(String name) {
         try {
-            return Optional.of(Kind.valueOf(nome.toUpperCase()));
+            return Optional.of(Kind.valueOf(name.toUpperCase()));
         } catch (RuntimeException e) {
             return Optional.empty();
         }

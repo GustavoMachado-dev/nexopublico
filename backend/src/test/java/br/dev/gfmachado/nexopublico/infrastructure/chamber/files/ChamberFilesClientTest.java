@@ -57,8 +57,8 @@ class ChamberFilesClientTest {
         server.stop(0);
     }
 
-    private ChamberFilesClient client(DataSize maximo) {
-        return new ChamberFilesClient(new FileProperties(raw, base, base + "/cota-{ano}.zip", Duration.ofSeconds(5), maximo));
+    private ChamberFilesClient client(DataSize max) {
+        return new ChamberFilesClient(new FileProperties(raw, base, base + "/cota-{ano}.zip", Duration.ofSeconds(5), max));
     }
 
     @Test
@@ -66,14 +66,14 @@ class ChamberFilesClientTest {
         content.set("x".repeat(2_000));
         assertThatThrownBy(() -> client(DataSize.ofBytes(1_000)).download(base + "/dados.csv", "teste"))
                 .hasStackTraceContaining("acima do máximo");
-        assertThat(arquivos("teste")).isEmpty();
+        assertThat(files("teste")).isEmpty();
     }
 
     @Test
     void fileWithoutContentLengthStopsAtMaxSize() {
         assertThatThrownBy(() -> client(DataSize.ofBytes(1_000)).download(base + "/sem-tamanho.csv", "teste"))
                 .hasStackTraceContaining("tamanho máximo");
-        assertThat(arquivos("teste")).isEmpty();
+        assertThat(files("teste")).isEmpty();
     }
 
     @Test
@@ -88,14 +88,14 @@ class ChamberFilesClientTest {
         Path last = null;
         for (int version = 1; version <= 4; version++) {
             content.set("a;b\n" + version + ";2\n");
-            last = client.download(base + "/dados.csv", "teste").caminho();
+            last = client.download(base + "/dados.csv", "teste").path();
             Thread.sleep(20); // datas de modificação distintas
         }
-        assertThat(arquivos("teste")).hasSize(2).contains(last);
+        assertThat(files("teste")).hasSize(2).contains(last);
         assertThat(Files.readString(last)).contains("4;2");
     }
 
-    private List<Path> arquivos(String folder) {
+    private List<Path> files(String folder) {
         Path dir = raw.resolve(folder);
         if (!Files.exists(dir)) return List.of();
         try (Stream<Path> s = Files.list(dir)) {

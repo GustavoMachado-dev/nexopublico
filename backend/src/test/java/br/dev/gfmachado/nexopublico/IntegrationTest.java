@@ -29,8 +29,8 @@ public abstract class IntegrationTest {
     @Autowired protected JdbcClient jdbc;
 
     @DynamicPropertySource
-    static void chamberFiles(DynamicPropertyRegistry registro) {
-        registro.add("nexopublico.arquivos.url-base", () -> ChamberFileServer.url() + "/arquivos");
-        registro.add("nexopublico.arquivos.url-cota", () -> ChamberFileServer.url() + "/cotas/Ano-{ano}.csv.zip");
+    static void chamberFiles(DynamicPropertyRegistry registryEntry) {
+        registryEntry.add("nexopublico.arquivos.url-base", () -> ChamberFileServer.url() + "/arquivos");
+        registryEntry.add("nexopublico.arquivos.url-cota", () -> ChamberFileServer.url() + "/cotas/Ano-{ano}.csv.zip");
     }
 }

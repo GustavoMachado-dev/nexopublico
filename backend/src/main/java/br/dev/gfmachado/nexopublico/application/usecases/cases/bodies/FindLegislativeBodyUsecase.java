@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class FindLegislativeBodyUsecase implements Usecase<FindLegislativeBodyUsecase.Input, LegislativeBodyQueries.Detail> {
 
-    public record Input(int id, int ano) {}
+    public record Input(int id, int year) {}
 
     private final LegislativeBodyQueryPort port;
 
@@ -19,7 +19,7 @@ public class FindLegislativeBodyUsecase implements Usecase<FindLegislativeBodyUs
     }
 
     @Override
-    public LegislativeBodyQueries.Detail execute(Input pedido) {
-        return port.detalhe(pedido.id(), pedido.ano()).orElseThrow(() -> new ResourceNotFoundException("órgão", pedido.id()));
+    public LegislativeBodyQueries.Detail execute(Input input) {
+        return port.detail(input.id(), input.year()).orElseThrow(() -> new ResourceNotFoundException("órgão", input.id()));
     }
 }

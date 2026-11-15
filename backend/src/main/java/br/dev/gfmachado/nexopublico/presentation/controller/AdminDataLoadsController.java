@@ -31,46 +31,46 @@ public class AdminDataLoadsController implements AdminDataLoadsApi {
     }
 
     @Override
-    public List<QueriesResponse.DataLoad> recent(int limite) {
-        return references.recentLoads(limite).stream().map(QueriesMapper::carga).toList();
+    public List<QueriesResponse.DataLoad> recent(int limit) {
+        return references.recentLoads(limit).stream().map(QueriesMapper::load).toList();
     }
 
     @Override
-    public List<DataLoadResultResponse> cadastros(int legislatura, boolean forcar) {
-        return service.loadRegistries(legislatura, forcar).stream().map(DataLoadResultMapper::toResponse).toList();
+    public List<DataLoadResultResponse> registrations(int term, boolean force) {
+        return service.loadRegistries(term, force).stream().map(DataLoadResultMapper::toResponse).toList();
     }
 
     @Override
-    public List<DataLoadResultResponse> ano(int ano, boolean forcar) {
-        return service.loadYear(ano, forcar).stream().map(DataLoadResultMapper::toResponse).toList();
+    public List<DataLoadResultResponse> year(int year, boolean force) {
+        return service.loadYear(year, force).stream().map(DataLoadResultMapper::toResponse).toList();
     }
 
     @Override
-    public DataLoadResultResponse despesas(int ano) {
-        return DataLoadResultMapper.toResponse(service.loadExpenses(ano));
+    public DataLoadResultResponse expenses(int year) {
+        return DataLoadResultMapper.toResponse(service.loadExpenses(year));
     }
 
     @Override
-    public DataLoadResultResponse summaries(int ano) {
-        return DataLoadResultMapper.toResponse(service.recalculateSummaries(ano));
+    public DataLoadResultResponse summaries(int year) {
+        return DataLoadResultMapper.toResponse(service.recalculateSummaries(year));
     }
 
     @Override
-    public List<DataResponse.DataFile> exports(int ano) {
-        return service.generateExports(ano).stream().map(DataMapper::generated).toList();
+    public List<DataResponse.DataFile> exports(int year) {
+        return service.generateExports(year).stream().map(DataMapper::generated).toList();
     }
 
     @Override
-    public ResponseEntity<QueueStateResponse> enqueue(String tipo, int valor, boolean forcar) {
-        DataLoadQueue.Kind t = DataLoadQueue.tipo(tipo)
-                .orElseThrow(() -> new InvalidParameterException("tipo", "tipo inválido: " + tipo + " (cadastros, ano, despesas ou resumos)"));
-        if (valor <= 0) throw new InvalidParameterException("valor", "valor inválido: " + valor);
-        return ResponseEntity.accepted().body(DataLoadResultMapper.toResponse(queue.enqueue(t, valor, forcar)));
+    public ResponseEntity<QueueStateResponse> enqueue(String kind, int value, boolean force) {
+        DataLoadQueue.Kind t = DataLoadQueue.kind(kind)
+                .orElseThrow(() -> new InvalidParameterException("tipo", "tipo inválido: " + kind + " (cadastros, ano, despesas ou resumos)"));
+        if (value <= 0) throw new InvalidParameterException("valor", "valor inválido: " + value);
+        return ResponseEntity.accepted().body(DataLoadResultMapper.toResponse(queue.enqueue(t, value, force)));
     }
 
     @Override
     public QueueStateResponse queue() {
-        return DataLoadResultMapper.toResponse(queue.estado());
+        return DataLoadResultMapper.toResponse(queue.state());
     }
 
     @Override

@@ -20,16 +20,16 @@ public class AlertsService {
     private final FollowUsecase follow;
     private final UnfollowUsecase unfollow;
     private final ListFollowsUsecase list;
-    private final SetAlertFrequencyUsecase frequencia;
+    private final SetAlertFrequencyUsecase frequency;
     private final UnsubscribeUsecase unsubscribe;
     private final SendAlertsUsecase send;
 
     public AlertsService(FollowUsecase follow, UnfollowUsecase unfollow, ListFollowsUsecase list,
-                          SetAlertFrequencyUsecase frequencia, UnsubscribeUsecase unsubscribe, SendAlertsUsecase send) {
+                          SetAlertFrequencyUsecase frequency, UnsubscribeUsecase unsubscribe, SendAlertsUsecase send) {
         this.follow = follow;
         this.unfollow = unfollow;
         this.list = list;
-        this.frequencia = frequencia;
+        this.frequency = frequency;
         this.unsubscribe = unsubscribe;
         this.send = send;
     }
@@ -41,11 +41,11 @@ public class AlertsService {
     @Transactional(readOnly = true, timeout = 10)
     public ListFollowsUsecase.Following follows(long userId) { return list.execute(userId); }
 
-    public void setFrequency(SetAlertFrequencyUsecase.Input p) { frequencia.execute(p); }
+    public void setFrequency(SetAlertFrequencyUsecase.Input p) { frequency.execute(p); }
 
     public void unsubscribe(UnsubscribeUsecase.Input p) { unsubscribe.execute(p); }
 
     /** Sem transação: cada envio é definitivo, e as marcas de cada conta são gravadas logo depois dele. */
     @Transactional(propagation = Propagation.NEVER)
-    public SendAlertsUsecase.Summary send(LocalDate hoje) { return send.execute(hoje); }
+    public SendAlertsUsecase.Summary send(LocalDate today) { return send.execute(today); }
 }

@@ -12,35 +12,35 @@ import java.util.Optional;
 public interface FollowPort {
 
     /** Conta que recebe alertas: id, e-mail e a última verificação. */
-    record Recipient(long userId, String email, AlertFrequency frequencia, OffsetDateTime verificadoEm) {}
+    record Recipient(long userId, String email, AlertFrequency frequency, OffsetDateTime checkedAt) {}
 
     /** Se o alvo existe na base (deputado, proposição ou tema pelo id da Câmara; Plenário sempre). */
-    boolean targetExists(FollowTargetType tipo, String alvo);
+    boolean targetExists(FollowTargetType kind, String target);
 
     /**
      * Passa a seguir, com as marcas no máximo atual (só o que aparecer depois vira alerta). Seguir de novo o mesmo
      * item não muda nada.
      */
-    void follow(long userId, FollowTargetType tipo, String alvo);
+    void follow(long userId, FollowTargetType kind, String target);
 
-    void unfollow(long userId, FollowTargetType tipo, String alvo);
+    void unfollow(long userId, FollowTargetType kind, String target);
 
     int count(long userId);
 
     /** Itens seguidos, com o nome para exibir, do mais recente para o mais antigo. */
     List<Follow> list(long userId);
 
-    Optional<Follow> find(long userId, FollowTargetType tipo, String alvo);
+    Optional<Follow> find(long userId, FollowTargetType kind, String target);
 
-    AlertFrequency frequencia(long userId);
+    AlertFrequency frequency(long userId);
 
-    void setFrequency(long userId, AlertFrequency frequencia);
+    void setFrequency(long userId, AlertFrequency frequency);
 
     /** Contas com frequência diferente de NENHUMA e pelo menos um item seguido. */
     List<Recipient> recipients();
 
     /** Avança as marcas do item até o que foi enviado. */
-    void advance(long userId, FollowTargetType tipo, String alvo, int votingMark, int proposalMark, int proceedingMark);
+    void advance(long userId, FollowTargetType kind, String target, int votingMark, int proposalMark, int proceedingMark);
 
     void markVerification(long userId);
 }

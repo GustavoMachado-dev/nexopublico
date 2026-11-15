@@ -9,5 +9,5 @@ public interface LegislativeProposalQueryPort {
 
     Page<LegislativeProposalQueries.Listing> list(LegislativeProposalQueries.Filter filter);
 
-    Optional<LegislativeProposalQueries.Detail> detalhe(int id);
+    Optional<LegislativeProposalQueries.Detail> detail(int id);
 }

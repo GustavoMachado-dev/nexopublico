@@ -28,7 +28,7 @@ public class DeputiesClient {
     }
 
     /** GET /deputados/{id}/despesas */
-    public DeputadosRaw.Despesas.ServerResponseRaw despesas(DeputadosRaw.Despesas.ClientRequestRaw request) {
+    public DeputadosRaw.Despesas.ServerResponseRaw expenses(DeputadosRaw.Despesas.ClientRequestRaw request) {
         return http.get(request, DeputadosRaw.Despesas.ServerResponseRaw.class);
     }
 
@@ -38,12 +38,12 @@ public class DeputiesClient {
     }
 
     /** GET /deputados/{id}/eventos */
-    public DeputadosRaw.Eventos.ServerResponseRaw eventos(DeputadosRaw.Eventos.ClientRequestRaw request) {
+    public DeputadosRaw.Eventos.ServerResponseRaw events(DeputadosRaw.Eventos.ClientRequestRaw request) {
         return http.get(request, DeputadosRaw.Eventos.ServerResponseRaw.class);
     }
 
     /** GET /deputados/{id}/frentes */
-    public DeputadosRaw.Frentes.ServerResponseRaw frentes(DeputadosRaw.Frentes.ClientRequestRaw request) {
+    public DeputadosRaw.Frentes.ServerResponseRaw fronts(DeputadosRaw.Frentes.ClientRequestRaw request) {
         return http.get(request, DeputadosRaw.Frentes.ServerResponseRaw.class);
     }
 
@@ -68,7 +68,7 @@ public class DeputiesClient {
     }
 
     /** GET /deputados/{id}/orgaos */
-    public DeputadosRaw.Orgaos.ServerResponseRaw orgaos(DeputadosRaw.Orgaos.ClientRequestRaw request) {
+    public DeputadosRaw.Orgaos.ServerResponseRaw bodies(DeputadosRaw.Orgaos.ClientRequestRaw request) {
         return http.get(request, DeputadosRaw.Orgaos.ServerResponseRaw.class);
     }
 

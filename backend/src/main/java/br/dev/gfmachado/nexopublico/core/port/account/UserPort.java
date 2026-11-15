@@ -11,16 +11,16 @@ import java.util.Optional;
 public interface UserPort {
 
     /** Usuário e o hash da senha, para conferir a entrada. */
-    record WithPassword(User usuario, String passwordHash) {}
+    record WithPassword(User user, String passwordHash) {}
 
     Optional<WithPassword> byEmail(String emailKey);
 
     Optional<WithPassword> byId(long id);
 
     /** Cria a conta; vazio se o e-mail já tem conta (corrida entre dois cadastros). */
-    Optional<Long> create(String email, String passwordHash, UserProfile perfil, String aceiteVersao, OffsetDateTime aceiteEm);
+    Optional<Long> create(String email, String passwordHash, UserProfile profile, String acceptanceVersion, OffsetDateTime acceptedAt);
 
-    void updateProfile(long id, UserProfile perfil);
+    void updateProfile(long id, UserProfile profile);
 
     /** Registra o aceite da versão {@code version} dos termos, agora. */
     void registerAcceptance(long id, String version);
@@ -29,10 +29,10 @@ public interface UserPort {
      * Contas com perfil, por grupo: {@code uf}, {@code faixa} (faixa etária em {@code hoje}: 18-24, 25-34, 35-44,
      * 45-59, 60+) ou {@code perfil}.
      */
-    java.util.Map<String, Long> countBy(String grouping, java.time.LocalDate hoje);
+    java.util.Map<String, Long> countBy(String grouping, java.time.LocalDate today);
 
     /** Como {@link #countBy(String, java.time.LocalDate)}, só entre as contas que usam a funcionalidade. */
-    java.util.Map<String, Long> countBy(String grouping, java.time.LocalDate hoje, br.dev.gfmachado.nexopublico.core.model.AccountFeatureUsage acao);
+    java.util.Map<String, Long> countBy(String grouping, java.time.LocalDate today, br.dev.gfmachado.nexopublico.core.model.AccountFeatureUsage action);
 
     void recordSignIn(long id);
 
@@ -45,7 +45,7 @@ public interface UserPort {
     void remove(long id);
 
     /** Contas sem entrada desde {@code limite} e ainda sem aviso de inatividade. */
-    List<User> unnotifiedAndInactiveSince(OffsetDateTime limite);
+    List<User> unnotifiedAndInactiveSince(OffsetDateTime limit);
 
     void markInactivityNotice(long id);
 

@@ -52,8 +52,8 @@ class HeavyQueriesTest {
 
     @Test
     void nestedQueryUsesSameSlot() {
-        String resultado = heavy.execute(() -> heavy.execute(() -> "aninhada"));
-        assertThat(resultado).isEqualTo("aninhada");
+        String result = heavy.execute(() -> heavy.execute(() -> "aninhada"));
+        assertThat(result).isEqualTo("aninhada");
         assertThat(heavy.free()).isEqualTo(1);
     }
 

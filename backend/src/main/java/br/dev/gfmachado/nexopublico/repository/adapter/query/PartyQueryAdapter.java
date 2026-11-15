@@ -65,23 +65,23 @@ public class PartyQueryAdapter implements PartyQueryPort {
     }
 
     @Override
-    public List<PartyQueries.Listing> list(int legislatura) {
+    public List<PartyQueries.Listing> list(int term) {
         return jdbc.sql(QUERY + " WHERE b.n > 0 OR c.rice IS NOT NULL ORDER BY COALESCE(b.n, 0) DESC, p.sigla")
-                .param("leg", legislatura).param("plenario", PLENARY)
+                .param("leg", term).param("plenario", PLENARY)
                 .query(PartyQueryAdapter::listing).list();
     }
 
     @Override
-    public Optional<PartyQueries.Detail> detalhe(int id, int legislatura) {
-        Optional<PartyQueries.Listing> resumo = jdbc.sql(QUERY + " WHERE p.id_camara = :id")
-                .param("leg", legislatura).param("plenario", PLENARY).param("id", id)
+    public Optional<PartyQueries.Detail> detail(int id, int term) {
+        Optional<PartyQueries.Listing> summary = jdbc.sql(QUERY + " WHERE p.id_camara = :id")
+                .param("leg", term).param("plenario", PLENARY).param("id", id)
                 .query(PartyQueryAdapter::listing).optional();
-        if (resumo.isEmpty()) return Optional.empty();
+        if (summary.isEmpty()) return Optional.empty();
 
         Object[] extras = jdbc.sql("SELECT numero_eleitoral, url_logo FROM core.partido WHERE id_camara = :id")
                 .param("id", id).query((rs, i) -> new Object[]{integerOrNull(rs, 1), rs.getString(2)}).single();
 
-        List<PartyQueries.Member> membros = jdbc.sql("WITH " + CURRENT_CTE + """
+        List<PartyQueries.Member> members = jdbc.sql("WITH " + CURRENT_CTE + """
                          SELECT d.id_camara, d.nome_parlamentar, a.uf, a.situacao
                            FROM atual a
                            JOIN core.deputado d ON d.id = a.deputado_id
@@ -89,7 +89,7 @@ public class PartyQueryAdapter implements PartyQueryPort {
                           WHERE p.id_camara = :id
                           ORDER BY a.situacao = 'Exercício' DESC, d.nome_parlamentar
                         """)
-                .param("leg", legislatura).param("id", id)
+                .param("leg", term).param("id", id)
                 .query((rs, i) -> new PartyQueries.Member(rs.getInt(1), rs.getString(2), rs.getString(3),
                         rs.getString(4))).list();
 
@@ -107,12 +107,12 @@ public class PartyQueryAdapter implements PartyQueryPort {
                    AND %s = (SELECT id FROM alvo)
                  ORDER BY s.inicio DESC
                 """;
-        List<PartyQueries.Migration> entradas = jdbc.sql(migrations.formatted("s.anterior", "s.partido_id"))
-                .param("leg", legislatura).param("id", id).query(PartyQueryAdapter::migration).list();
-        List<PartyQueries.Migration> saidas = jdbc.sql(migrations.formatted("s.partido_id", "s.anterior"))
-                .param("leg", legislatura).param("id", id).query(PartyQueryAdapter::migration).list();
+        List<PartyQueries.Migration> arrivals = jdbc.sql(migrations.formatted("s.anterior", "s.partido_id"))
+                .param("leg", term).param("id", id).query(PartyQueryAdapter::migration).list();
+        List<PartyQueries.Migration> departures = jdbc.sql(migrations.formatted("s.partido_id", "s.anterior"))
+                .param("leg", term).param("id", id).query(PartyQueryAdapter::migration).list();
 
-        List<PartyQueries.CaucusMonth> bancada = jdbc.sql("""
+        List<PartyQueries.CaucusMonth> caucus = jdbc.sql("""
                         SELECT mes::date, (
                                  SELECT count(DISTINCT m.deputado_id) FROM core.deputado_mandato m
                                   WHERE m.partido_id = (SELECT id FROM core.partido WHERE id_camara = :id)
@@ -124,12 +124,12 @@ public class PartyQueryAdapter implements PartyQueryPort {
                          WHERE l.id = :leg
                          ORDER BY mes
                         """)
-                .param("leg", legislatura).param("id", id)
+                .param("leg", term).param("id", id)
                 .query((rs, i) -> new PartyQueries.CaucusMonth(rs.getObject(1, LocalDate.class), rs.getInt(2)))
                 .list();
 
-        return Optional.of(new PartyQueries.Detail(resumo.get(), (Integer) extras[0], (String) extras[1],
-                legislatura, membros, entradas, saidas, bancada));
+        return Optional.of(new PartyQueries.Detail(summary.get(), (Integer) extras[0], (String) extras[1],
+                term, members, arrivals, departures, caucus));
     }
 
     private static PartyQueries.Listing listing(ResultSet rs, int i) throws SQLException {

@@ -65,24 +65,24 @@ class CacheHttpFilterTest {
 
     @Test
     void adminIsNotStored() throws Exception {
-        MockHttpServletRequest pedido = new MockHttpServletRequest("POST", "/admin/cargas/cadastros");
+        MockHttpServletRequest input = new MockHttpServletRequest("POST", "/admin/cargas/cadastros");
 
-        MockHttpServletResponse reply = execute(pedido, 200, "");
+        MockHttpServletResponse reply = execute(input, 200, "");
 
         assertThat(reply.getHeader("Cache-Control")).isEqualTo(CacheHttpFilter.DO_NOT_STORE);
     }
 
-    private static MockHttpServletRequest get(String caminho) {
-        return new MockHttpServletRequest("GET", caminho);
+    private static MockHttpServletRequest get(String path) {
+        return new MockHttpServletRequest("GET", path);
     }
 
-    private MockHttpServletResponse execute(MockHttpServletRequest pedido, int status, String body) throws Exception {
+    private MockHttpServletResponse execute(MockHttpServletRequest input, int status, String body) throws Exception {
         MockHttpServletResponse reply = new MockHttpServletResponse();
         FilterChain chain = (req, res) -> {
             ((jakarta.servlet.http.HttpServletResponse) res).setStatus(status);
             res.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
         };
-        filter.doFilter(pedido, reply, chain);
+        filter.doFilter(input, reply, chain);
         return reply;
     }
 }

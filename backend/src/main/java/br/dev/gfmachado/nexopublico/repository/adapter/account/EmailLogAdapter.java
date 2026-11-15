@@ -20,9 +20,9 @@ public class EmailLogAdapter implements EmailLogPort {
     /** Transação própria: o envio aconteceu (ou falhou) mesmo que a operação que o pediu seja desfeita. */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void register(Long userId, String tipo, Situation situacao) {
+    public void register(Long userId, String kind, Situation situation) {
         jdbc.sql("INSERT INTO conta.envio_email (usuario_id, tipo, situacao) VALUES (:u, :t, :s)")
-                .param("u", userId).param("t", tipo).param("s", situacao.name()).update();
+                .param("u", userId).param("t", kind).param("s", situation.name()).update();
     }
 
     @Override
@@ -31,8 +31,8 @@ public class EmailLogAdapter implements EmailLogPort {
     }
 
     @Override
-    public int sentSince(OffsetDateTime desde) {
+    public int sentSince(OffsetDateTime since) {
         return jdbc.sql("SELECT count(*) FROM conta.envio_email WHERE situacao = 'ENVIADO' AND enviado_em >= :d")
-                .param("d", desde).query(Integer.class).single();
+                .param("d", since).query(Integer.class).single();
     }
 }

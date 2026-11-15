@@ -25,31 +25,31 @@ public final class SpendingAssessment {
     private SpendingAssessment() {}
 
     /** Calcula a estatística de uma categoria a partir dos valores do ano. Ignora valores não positivos. */
-    public static CategoryStatistics calculate(int expenseKindId, long[] valores) {
-        long[] positives = Arrays.stream(valores).filter(v -> v > 0).sorted().toArray();
+    public static CategoryStatistics calculate(int expenseKindId, long[] values) {
+        long[] positives = Arrays.stream(values).filter(v -> v > 0).sorted().toArray();
         if (positives.length == 0) return new CategoryStatistics(expenseKindId, 0, 0, 0, 0);
-        long mediana = Statistics.mediana(positives);
+        long median = Statistics.median(positives);
         return new CategoryStatistics(
                 expenseKindId,
                 positives.length,
-                mediana,
-                Statistics.mad(positives, mediana),
+                median,
+                Statistics.mad(positives, median),
                 Statistics.percentile(positives, 90));
     }
 
-    public static boolean acimaDoPadrao(long valor, CategoryStatistics statistic) {
-        if (statistic == null || statistic.lancamentos() == 0 || valor <= 0) return false;
+    public static boolean aboveNormal(long value, CategoryStatistics statistic) {
+        if (statistic == null || statistic.entries() == 0 || value <= 0) return false;
         if (statistic.mad() == 0) {
-            return valor > statistic.p90() && valor > statistic.mediana();
+            return value > statistic.p90() && value > statistic.median();
         }
-        double z = NORMAL_CONSTANT * (valor - statistic.mediana()) / statistic.mad();
+        double z = NORMAL_CONSTANT * (value - statistic.median()) / statistic.mad();
         return z > Z_LIMIT;
     }
 
     /** Avalia cada lançamento contra a estatística da sua categoria. */
-    public static List<AssessedExpense> evaluate(List<Expense> despesas, Map<Integer, CategoryStatistics> porCategoria) {
-        return despesas.stream()
-                .map(d -> new AssessedExpense(d, acimaDoPadrao(d.valorLiquido(), porCategoria.get(d.expenseKindId()))))
+    public static List<AssessedExpense> evaluate(List<Expense> expenses, Map<Integer, CategoryStatistics> byCategory) {
+        return expenses.stream()
+                .map(d -> new AssessedExpense(d, aboveNormal(d.netAmount(), byCategory.get(d.expenseKindId()))))
                 .toList();
     }
 }

@@ -35,45 +35,45 @@ class ChamberClientsTest {
     @ComponentScan(basePackageClasses = ParliamentaryFrontsClient.class)
     static class Context {}
 
-    @Autowired ParliamentaryFrontsClient      frentes;
-    @Autowired DeputiesClient    deputados;
-    @Autowired LegislativeEventsClient      eventos;
-    @Autowired LegislativeTermsClient legislaturas;
+    @Autowired ParliamentaryFrontsClient      fronts;
+    @Autowired DeputiesClient    deputies;
+    @Autowired LegislativeEventsClient      events;
+    @Autowired LegislativeTermsClient terms;
 
     @Test
     void frontsListFindAndMembers() {
-        var items = frentes.list(new FrentesRaw.Listar.ClientRequestRaw(List.of(57), 1, 5));
+        var items = fronts.list(new FrentesRaw.Listar.ClientRequestRaw(List.of(57), 1, 5));
         assertThat(items.dados()).hasSize(5);
         assertThat(items.temProximaPagina()).isTrue();
 
         Long id = items.dados().getFirst().id();
-        var detalhe = frentes.findById(new FrentesRaw.BuscarPorId.ClientRequestRaw(id));
-        assertThat(detalhe.dados().id()).isEqualTo(id);
-        assertThat(detalhe.dados().titulo()).isNotBlank();
+        var detail = fronts.findById(new FrentesRaw.BuscarPorId.ClientRequestRaw(id));
+        assertThat(detail.dados().id()).isEqualTo(id);
+        assertThat(detail.dados().titulo()).isNotBlank();
 
-        var membros = frentes.membros(new FrentesRaw.Membros.ClientRequestRaw(id));
-        assertThat(membros.dados()).isNotEmpty();
+        var members = fronts.members(new FrentesRaw.Membros.ClientRequestRaw(id));
+        assertThat(members.dados()).isNotEmpty();
 
-        Long deputado = membros.dados().getFirst().id();
-        var deputyFronts = deputados.frentes(new DeputadosRaw.Frentes.ClientRequestRaw(deputado));
+        Long deputy = members.dados().getFirst().id();
+        var deputyFronts = deputies.fronts(new DeputadosRaw.Frentes.ClientRequestRaw(deputy));
         assertThat(deputyFronts.dados()).extracting(FrentesRaw.Listar.ServerResponseRaw.FrenteRaw::id).contains(id);
     }
 
     @Test
     void endpointsWithoutParameters() {
-        assertThat(deputados.codSituacao().dados()).isNotEmpty();
-        assertThat(eventos.tiposEvento().dados()).isNotEmpty();
+        assertThat(deputies.codSituacao().dados()).isNotEmpty();
+        assertThat(events.eventKinds().dados()).isNotEmpty();
     }
 
     @Test
     void deserializedDates() {
-        var legislatura = legislaturas.findById(new LegislaturasRaw.BuscarPorId.ClientRequestRaw(57));
-        assertThat(legislatura.dados().dataInicio()).hasToString("2023-02-01");
+        var term = terms.findById(new LegislaturasRaw.BuscarPorId.ClientRequestRaw(57));
+        assertThat(term.dados().dataInicio()).hasToString("2023-02-01");
     }
 
     @Test
     void missingIdThrowsNotFound() {
-        assertThatThrownBy(() -> frentes.findById(new FrentesRaw.BuscarPorId.ClientRequestRaw(999_999_999L)))
+        assertThatThrownBy(() -> fronts.findById(new FrentesRaw.BuscarPorId.ClientRequestRaw(999_999_999L)))
                 .isInstanceOf(HttpClientErrorException.NotFound.class);
     }
 }

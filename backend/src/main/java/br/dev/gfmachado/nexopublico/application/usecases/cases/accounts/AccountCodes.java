@@ -21,32 +21,32 @@ public class AccountCodes {
     public static final Duration VALIDITY = Duration.ofMinutes(10);
     public static final int ATTEMPTS = 5;
 
-    private final CodePort codigos;
+    private final CodePort codes;
     private final AccountParameters parameters;
 
-    public AccountCodes(CodePort codigos, AccountParameters parameters) {
-        this.codigos = codigos;
+    public AccountCodes(CodePort codes, AccountParameters parameters) {
+        this.codes = codes;
         this.parameters = parameters;
     }
 
     /** Gera e grava um código; devolve o código para o e-mail (não é gravado em claro). */
     String issue(long userId, VerificationPurpose purpose, String datum) {
-        String codigo = VerificationCode.generate();
-        codigos.create(userId, purpose, VerificationCode.hash(parameters.segredoCodigos(), purpose,
-                String.valueOf(userId), codigo), datum, OffsetDateTime.now(ZoneOffset.UTC).plus(VALIDITY));
-        return codigo;
+        String code = VerificationCode.generate();
+        codes.create(userId, purpose, VerificationCode.hash(parameters.codesSecret(), purpose,
+                String.valueOf(userId), code), datum, OffsetDateTime.now(ZoneOffset.UTC).plus(VALIDITY));
+        return code;
     }
 
     /** Confere e consome o código; 400 (sempre a mesma mensagem) se errado, expirado, usado ou esgotado. */
     CodePort.Code consume(long userId, VerificationPurpose purpose, String typed) {
-        CodePort.Code c = codigos.inEffect(userId, purpose, OffsetDateTime.now(ZoneOffset.UTC))
+        CodePort.Code c = codes.inEffect(userId, purpose, OffsetDateTime.now(ZoneOffset.UTC))
                 .orElseThrow(InvalidCodeException::new);
-        if (c.tentativas() >= ATTEMPTS) throw new InvalidCodeException();
-        if (!VerificationCode.matches(c.codeHash(), parameters.segredoCodigos(), purpose, String.valueOf(userId), typed)) {
-            codigos.countAttempt(c.id());
+        if (c.attempts() >= ATTEMPTS) throw new InvalidCodeException();
+        if (!VerificationCode.matches(c.codeHash(), parameters.codesSecret(), purpose, String.valueOf(userId), typed)) {
+            codes.countAttempt(c.id());
             throw new InvalidCodeException();
         }
-        codigos.use(c.id());
+        codes.use(c.id());
         return c;
     }
 }

@@ -36,20 +36,20 @@ class DailySalt {
     private final Cache<String, AtomicInteger> browsersPerIp = Caffeine.newBuilder()
             .maximumSize(MAX_TRACKED_IPS)
             .build();
-    private LocalDate dia;
+    private LocalDate day;
     private byte[] salt;
 
     /** @return o hash do navegador, o do IP e se o sal acabou de ser trocado (dia novo). */
-    synchronized Result identify(LocalDate hoje, String ip, String userAgent) {
-        boolean swapped = !hoje.equals(dia);
+    synchronized Result identify(LocalDate today, String ip, String userAgent) {
+        boolean swapped = !today.equals(day);
         if (swapped) {
-            dia = hoje;
+            day = today;
             salt = new byte[32];
             random.nextBytes(salt);
             browsersPerIp.invalidateAll();
         }
         byte[] browser = sha256(ip + "\n" + userAgent);
-        String ipKey = HexFormat.of().formatHex(sha256(String.valueOf(IpAddress.chave(ip))));
+        String ipKey = HexFormat.of().formatHex(sha256(String.valueOf(IpAddress.key(ip))));
         return new Result(browser, ipKey, swapped);
     }
 
@@ -63,11 +63,11 @@ class DailySalt {
         browsersPerIp.get(ipKey, k -> new AtomicInteger()).incrementAndGet();
     }
 
-    private byte[] sha256(String texto) {
+    private byte[] sha256(String text) {
         try {
             MessageDigest sha = MessageDigest.getInstance("SHA-256");
             sha.update(salt);
-            sha.update(texto.getBytes(StandardCharsets.UTF_8));
+            sha.update(text.getBytes(StandardCharsets.UTF_8));
             return sha.digest();
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 indisponível", e);

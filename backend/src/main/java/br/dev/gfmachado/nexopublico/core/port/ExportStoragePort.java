@@ -9,7 +9,7 @@ import java.nio.file.Path;
 public interface ExportStoragePort {
 
     /** DataFile temporário para escrever; só fica visível depois de {@link #publish}. */
-    Writing created(ExportDataset conjunto, int ano);
+    Writing created(ExportDataset dataset, int year);
 
     /** Torna o arquivo escrito visível com um nome que inclui o início do hash; devolve o nome. */
     String publish(Writing writing, String sha256);
@@ -18,13 +18,13 @@ public interface ExportStoragePort {
     void discard(Writing writing);
 
     /** Caminho de um arquivo publicado. */
-    Path caminho(String arquivo);
+    Path path(String file);
 
     /** Se o arquivo publicado está no disco (o registro pode sobreviver a um volume perdido ou limpo). */
-    boolean exists(String arquivo);
+    boolean exists(String file);
 
     /** Apaga as versões anteriores do conjunto e ano, mantendo {@code atual}. */
-    void deletePrevious(ExportDataset conjunto, int ano, String atual);
+    void deletePrevious(ExportDataset dataset, int year, String current);
 
     interface Writing {
         OutputStream output();

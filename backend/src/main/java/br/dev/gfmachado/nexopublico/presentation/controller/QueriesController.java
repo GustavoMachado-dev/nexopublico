@@ -43,19 +43,19 @@ public final class QueriesController {
 
         @Override
         public QueriesResponse.SpendingOverview overview(QueriesRequest.Spending request) {
-            SpendingQueries.Filter filter = QueriesMapper.filter(request, defaults.anoDespesas());
+            SpendingQueries.Filter filter = QueriesMapper.filter(request, defaults.expensesYear());
             return QueriesMapper.overview(filter, service.overview(filter));
         }
 
         @Override
-        public PageResponse<QueriesResponse.Supplier> fornecedores(QueriesRequest.Suppliers request) {
-            return Conversions.pagina(service.fornecedores(QueriesMapper.filter(request, defaults.anoDespesas())),
-                    QueriesMapper::fornecedor);
+        public PageResponse<QueriesResponse.Supplier> suppliers(QueriesRequest.Suppliers request) {
+            return Conversions.page(service.suppliers(QueriesMapper.filter(request, defaults.expensesYear())),
+                    QueriesMapper::supplier);
         }
 
         @Override
-        public QueriesResponse.SupplierDetail fornecedor(int id, Integer ano) {
-            return QueriesMapper.fornecedor(service.fornecedor(id, ano != null ? ano : defaults.anoDespesas()));
+        public QueriesResponse.SupplierDetail supplier(int id, Integer year) {
+            return QueriesMapper.supplier(service.supplier(id, year != null ? year : defaults.expensesYear()));
         }
     }
 
@@ -71,13 +71,13 @@ public final class QueriesController {
 
         @Override
         public PageResponse<QueriesResponse.VotingEvent> list(QueriesRequest.VotingEvents request) {
-            return Conversions.pagina(service.list(QueriesMapper.filter(request, defaults.votingEnd())),
+            return Conversions.page(service.list(QueriesMapper.filter(request, defaults.votingEnd())),
                     QueriesMapper::votingEvent);
         }
 
         @Override
-        public QueriesResponse.VotingEventDetail detalhe(String id) {
-            return QueriesMapper.votingEvent(service.detalhe(id));
+        public QueriesResponse.VotingEventDetail detail(String id) {
+            return QueriesMapper.votingEvent(service.detail(id));
         }
     }
 
@@ -91,12 +91,12 @@ public final class QueriesController {
 
         @Override
         public PageResponse<QueriesResponse.LegislativeProposal> list(QueriesRequest.LegislativeProposals request) {
-            return Conversions.pagina(service.list(QueriesMapper.filter(request)), QueriesMapper::proposicao);
+            return Conversions.page(service.list(QueriesMapper.filter(request)), QueriesMapper::proposal);
         }
 
         @Override
-        public QueriesResponse.LegislativeProposalDetail detalhe(int id, String client) {
-            return QueriesMapper.proposicao(service.detalhe(id, client));
+        public QueriesResponse.LegislativeProposalDetail detail(int id, String client) {
+            return QueriesMapper.proposal(service.detail(id, client));
         }
     }
 
@@ -111,15 +111,15 @@ public final class QueriesController {
         }
 
         @Override
-        public List<QueriesResponse.Party> list(Integer legislatura) {
-            return service.list(legislatura != null ? legislatura : references.legislaturaAtual()).stream()
-                    .map(QueriesMapper::partido).toList();
+        public List<QueriesResponse.Party> list(Integer term) {
+            return service.list(term != null ? term : references.currentTerm()).stream()
+                    .map(QueriesMapper::party).toList();
         }
 
         @Override
-        public QueriesResponse.PartyDetail detalhe(int id, Integer legislatura) {
-            return QueriesMapper.partido(service.detalhe(id,
-                    legislatura != null ? legislatura : references.legislaturaAtual()));
+        public QueriesResponse.PartyDetail detail(int id, Integer term) {
+            return QueriesMapper.party(service.detail(id,
+                    term != null ? term : references.currentTerm()));
         }
     }
 
@@ -135,17 +135,17 @@ public final class QueriesController {
 
         @Override
         public PageResponse<QueriesResponse.LegislativeBody> list(QueriesRequest.LegislativeBodies request) {
-            return Conversions.pagina(service.list(QueriesMapper.filter(request)), QueriesMapper::orgao);
+            return Conversions.page(service.list(QueriesMapper.filter(request)), QueriesMapper::body);
         }
 
         @Override
-        public QueriesResponse.LegislativeBodyDetail detalhe(int id, Integer ano) {
-            return QueriesMapper.orgao(service.detalhe(id, ano != null ? ano : defaults.eventsYear()));
+        public QueriesResponse.LegislativeBodyDetail detail(int id, Integer year) {
+            return QueriesMapper.body(service.detail(id, year != null ? year : defaults.eventsYear()));
         }
 
         @Override
-        public PageResponse<QueriesResponse.LegislativeEvent> eventos(QueriesRequest.LegislativeEvents request) {
-            return Conversions.pagina(service.eventos(QueriesMapper.filter(request, defaults.agendaStart())),
+        public PageResponse<QueriesResponse.LegislativeEvent> events(QueriesRequest.LegislativeEvents request) {
+            return Conversions.page(service.events(QueriesMapper.filter(request, defaults.agendaStart())),
                     QueriesMapper::event);
         }
     }
@@ -162,13 +162,13 @@ public final class QueriesController {
 
         @Override
         public PageResponse<QueriesResponse.ParliamentaryFront> list(QueriesRequest.ParliamentaryFronts request) {
-            return Conversions.pagina(service.list(QueriesMapper.filter(request, references.legislaturaAtual())),
-                    QueriesMapper::frente);
+            return Conversions.page(service.list(QueriesMapper.filter(request, references.currentTerm())),
+                    QueriesMapper::front);
         }
 
         @Override
-        public QueriesResponse.ParliamentaryFrontDetail detalhe(int id) {
-            return QueriesMapper.frente(service.detalhe(id));
+        public QueriesResponse.ParliamentaryFrontDetail detail(int id) {
+            return QueriesMapper.front(service.detail(id));
         }
     }
 
@@ -185,96 +185,96 @@ public final class QueriesController {
         }
 
         @Override
-        public QueriesResponse.ProximityMap proximity(Integer legislatura) {
+        public QueriesResponse.ProximityMap proximity(Integer term) {
             return QueriesMapper.map(service.proximityMap(
-                    legislatura != null ? legislatura : references.legislaturaAtual()));
+                    term != null ? term : references.currentTerm()));
         }
 
         @Override
-        public List<QueriesResponse.Overlap> frentes(Integer legislatura, int minimoMembros, int limite) {
-            return service.frontOverlap(legislatura != null ? legislatura : references.legislaturaAtual(),
-                    minimoMembros, limite).stream().map(QueriesMapper::overlap).toList();
+        public List<QueriesResponse.Overlap> fronts(Integer term, int minMembers, int limit) {
+            return service.frontOverlap(term != null ? term : references.currentTerm(),
+                    minMembers, limit).stream().map(QueriesMapper::overlap).toList();
         }
 
         @Override
-        public QueriesResponse.OutlierLab outliers(Integer ano, Integer categoria, String metodo, Double parametro,
-                                                              String escala) {
-            return QueriesMapper.outliers(service.outliers(ano != null ? ano : defaults.anoDespesas(), knownCategory(categoria),
-                    QueriesMapper.criterio(metodo, parametro, escala)));
+        public QueriesResponse.OutlierLab outliers(Integer year, Integer category, String method, Double parameter,
+                                                              String scale) {
+            return QueriesMapper.outliers(service.outliers(year != null ? year : defaults.expensesYear(), knownCategory(category),
+                    QueriesMapper.criterion(method, parameter, scale)));
         }
 
         /**
          * Category fora da lista de referência vira null (sem histograma), como um parâmetro desconhecido em
          * /outliers: assim cada id inventado não vira uma entrada nova no cache do laboratório.
          */
-        private Integer knownCategory(Integer categoria) {
-            if (categoria == null) return null;
-            String id = String.valueOf(categoria);
-            boolean known = references.references(references.legislaturaAtual()).categoriasDespesa().stream()
+        private Integer knownCategory(Integer category) {
+            if (category == null) return null;
+            String id = String.valueOf(category);
+            boolean known = references.references(references.currentTerm()).expenseCategories().stream()
                     .anyMatch(c -> id.equals(c.id()));
-            return known ? categoria : null;
+            return known ? category : null;
         }
 
         @Override
         public PageResponse<QueriesResponse.UnusualEntry> unusualEntries(
-                Integer ano, Integer categoria, String metodo, Double parametro, String escala, String ordem,
-                Integer pagina, Integer itens) {
-            return Conversions.pagina(service.unusualEntries(new ListUnusualEntriesUsecase.Input(
-                            ano != null ? ano : defaults.anoDespesas(), knownCategory(categoria),
-                            QueriesMapper.criterio(metodo, parametro, escala), ordem, Pagination.pagina(pagina), Pagination.itens(itens))),
+                Integer year, Integer category, String method, Double parameter, String scale, String order,
+                Integer page, Integer items) {
+            return Conversions.page(service.unusualEntries(new ListUnusualEntriesUsecase.Input(
+                            year != null ? year : defaults.expensesYear(), knownCategory(category),
+                            QueriesMapper.criterion(method, parameter, scale), order, Pagination.page(page), Pagination.items(items))),
                     QueriesMapper::unusualEntry);
         }
 
         @Override
-        public List<QueriesResponse.Bottleneck> bottlenecks(Integer ano, List<String> tipo, int minimoPassagens) {
-            return service.bottlenecks(ano != null ? ano : defaults.anoTramitacoes(), tipo == null ? List.of() : tipo,
-                    minimoPassagens).stream().map(QueriesMapper::bottleneck).toList();
+        public List<QueriesResponse.Bottleneck> bottlenecks(Integer year, List<String> kind, int minPassages) {
+            return service.bottlenecks(year != null ? year : defaults.proceedingsYear(), kind == null ? List.of() : kind,
+                    minPassages).stream().map(QueriesMapper::bottleneck).toList();
         }
     }
 
     @RestController
     public static class References implements QueriesApi.References {
         private final ReferencesService service;
-        private final SourceService fonte;
-        private final VisitsService visitas;
-        private final AccountsService contas;
+        private final SourceService source;
+        private final VisitsService visits;
+        private final AccountsService accounts;
 
-        public References(ReferencesService service, SourceService fonte, VisitsService visitas, AccountsService contas) {
+        public References(ReferencesService service, SourceService source, VisitsService visits, AccountsService accounts) {
             this.service = service;
-            this.fonte = fonte;
-            this.visitas = visitas;
-            this.contas = contas;
+            this.source = source;
+            this.visits = visits;
+            this.accounts = accounts;
         }
 
         @Override
-        public QueriesResponse.References references(Integer legislatura) {
-            int atual = service.legislaturaAtual();
-            return QueriesMapper.references(service.references(legislatura != null ? legislatura : atual), atual);
+        public QueriesResponse.References references(Integer term) {
+            int current = service.currentTerm();
+            return QueriesMapper.references(service.references(term != null ? term : current), current);
         }
 
         @Override
-        public QueriesResponse.Search find(String q, int limite) {
-            return QueriesMapper.busca(q, service.search(q, limite));
+        public QueriesResponse.Search find(String q, int limit) {
+            return QueriesMapper.search(q, service.search(q, limit));
         }
 
         @Override
         public QueriesResponse.DataStatus dataStatus() {
-            return QueriesMapper.situacao(service.dataStatus());
+            return QueriesMapper.situation(service.dataStatus());
         }
 
         @Override
         public QueriesResponse.SourceStatus sourceStatus() {
-            return QueriesMapper.fonte(fonte.situacao());
+            return QueriesMapper.source(source.situation());
         }
 
         @Override
-        public QueriesResponse.Visits visitas() {
-            return QueriesMapper.visitas(visitas.runQuery(Dates.hoje()));
+        public QueriesResponse.Visits visits() {
+            return QueriesMapper.visits(visits.runQuery(Dates.today()));
         }
 
         @Override
         public QueriesResponse.PublicStats publicUsage() {
-            return QueriesMapper.publicUsage(contas.publicUsage(Dates.hoje()));
+            return QueriesMapper.publicUsage(accounts.publicUsage(Dates.today()));
         }
     }
 }

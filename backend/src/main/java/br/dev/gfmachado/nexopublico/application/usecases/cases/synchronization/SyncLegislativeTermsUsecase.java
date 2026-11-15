@@ -22,27 +22,27 @@ public class SyncLegislativeTermsUsecase implements Usecase<Void, DataLoadResult
     private static final int ITEMS_PER_PAGE = 100;
 
     private final LegislativeTermsClient client;
-    private final ReferenceDataPort cadastros;
+    private final ReferenceDataPort registrations;
 
-    public SyncLegislativeTermsUsecase(LegislativeTermsClient client, ReferenceDataPort cadastros) {
+    public SyncLegislativeTermsUsecase(LegislativeTermsClient client, ReferenceDataPort registrations) {
         this.client = client;
-        this.cadastros = cadastros;
+        this.registrations = registrations;
     }
 
     @Override
     public DataLoadResultDTO execute(Void entry) {
-        Instant inicio = Instant.now();
-        List<LegislativeTerm> todas = new ArrayList<>();
-        int pagina = 1;
+        Instant start = Instant.now();
+        List<LegislativeTerm> everyOne = new ArrayList<>();
+        int page = 1;
         LegislaturasRaw.Listar.ServerResponseRaw reply;
         do {
             reply = client.list(new LegislaturasRaw.Listar.ClientRequestRaw(
-                    null, null, pagina++, ITEMS_PER_PAGE, null, null));
-            reply.dados().forEach(l -> todas.add(new LegislativeTerm(l.id(), l.dataInicio(), l.dataFim())));
+                    null, null, page++, ITEMS_PER_PAGE, null, null));
+            reply.dados().forEach(l -> everyOne.add(new LegislativeTerm(l.id(), l.dataInicio(), l.dataFim())));
         } while (reply.temProximaPagina());
 
-        int writtenRows = cadastros.saveTerms(todas);
-        return new DataLoadResultDTO(null, "legislaturas", null, DataLoadResultDTO.Situation.CONCLUIDA, todas.size(),
-                writtenRows, 0, Duration.between(inicio, Instant.now()), null);
+        int writtenRows = registrations.saveTerms(everyOne);
+        return new DataLoadResultDTO(null, "legislaturas", null, DataLoadResultDTO.Situation.CONCLUIDA, everyOne.size(),
+                writtenRows, 0, Duration.between(start, Instant.now()), null);
     }
 }

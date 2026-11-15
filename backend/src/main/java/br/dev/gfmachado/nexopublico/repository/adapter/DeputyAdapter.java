@@ -18,7 +18,7 @@ public class DeputyAdapter implements DeputyPort {
     }
 
     @Override
-    public Optional<DeputySummary> findByChamberId(int idCamara) {
-        return jpa.findByIdCamara(idCamara).map(DeputyEntityMapper::toSummary);
+    public Optional<DeputySummary> findByChamberId(int chamberId) {
+        return jpa.findByIdCamara(chamberId).map(DeputyEntityMapper::toSummary);
     }
 }

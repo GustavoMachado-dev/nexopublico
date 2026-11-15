@@ -3,15 +3,15 @@ package br.dev.gfmachado.nexopublico.core.exception;
 /** O recurso pedido não existe no nosso banco. */
 public class ResourceNotFoundException extends RuntimeException {
 
-    private final String recurso;
+    private final String resource;
     private final Object id;
 
-    public ResourceNotFoundException(String recurso, Object id) {
-        super("Não há " + recurso + " com id " + id);
-        this.recurso = recurso;
+    public ResourceNotFoundException(String resource, Object id) {
+        super("Não há " + resource + " com id " + id);
+        this.resource = resource;
         this.id = id;
     }
 
-    public String recurso() { return recurso; }
+    public String resource() { return resource; }
     public Object id()      { return id; }
 }

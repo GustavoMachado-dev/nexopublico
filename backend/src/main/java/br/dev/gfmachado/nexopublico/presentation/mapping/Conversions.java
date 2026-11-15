@@ -21,25 +21,25 @@ public final class Conversions {
     private Conversions() {}
 
     /** Centavos → reais com 2 casas, sem erro de ponto flutuante. */
-    public static BigDecimal brl(long centavos) {
-        return BigDecimal.valueOf(centavos, 2);
+    public static BigDecimal brl(long cents) {
+        return BigDecimal.valueOf(cents, 2);
     }
 
-    public static BigDecimal brl(Long centavos) {
-        return centavos == null ? null : brl(centavos.longValue());
+    public static BigDecimal brl(Long cents) {
+        return cents == null ? null : brl(cents.longValue());
     }
 
-    public static Common.Indicator indicator(long parte, long total) {
-        return new Common.Indicator(Percentage.from(parte, total), parte, total);
+    public static Common.Indicator indicator(long part, long total) {
+        return new Common.Indicator(Percentage.from(part, total), part, total);
     }
 
-    public static String urlFoto(int deputadoId) {
-        return PHOTO_URL.formatted(deputadoId);
+    public static String photoUrl(int deputyId) {
+        return PHOTO_URL.formatted(deputyId);
     }
 
     /** Result da votação ({@link VotingOutcome}) pelo nome, ou null. */
-    public static String resultado(Boolean aprovada, String descricao) {
-        VotingOutcome r = VotingOutcome.from(aprovada, descricao);
+    public static String result(Boolean approved, String description) {
+        VotingOutcome r = VotingOutcome.from(approved, description);
         return r == null ? null : r.name();
     }
 
@@ -47,24 +47,24 @@ public final class Conversions {
         return moment == null ? null : Duration.between(moment, LocalDateTime.now()).toDays();
     }
 
-    public static <T, R> PageResponse<R> pagina(Page<T> p, Function<T, R> conversion) {
-        return new PageResponse<>(p.itens().stream().map(conversion).toList(), p.pagina(), p.size(), p.total(),
-                p.totalPaginas());
+    public static <T, R> PageResponse<R> page(Page<T> p, Function<T, R> conversion) {
+        return new PageResponse<>(p.items().stream().map(conversion).toList(), p.page(), p.size(), p.total(),
+                p.totalPages());
     }
 
-    static Common.LegislativeProposalRef proposicao(Refs.LegislativeProposalRef r) {
-        return r == null ? null : new Common.LegislativeProposalRef(r.id(), r.titulo(), r.ementa());
+    static Common.LegislativeProposalRef proposal(Refs.LegislativeProposalRef r) {
+        return r == null ? null : new Common.LegislativeProposalRef(r.id(), r.title(), r.synopsis());
     }
 
-    static Common.LegislativeBodyRef orgao(Refs.LegislativeBodyRef r) {
-        return r == null ? null : new Common.LegislativeBodyRef(r.id(), r.sigla(), r.nome());
+    static Common.LegislativeBodyRef body(Refs.LegislativeBodyRef r) {
+        return r == null ? null : new Common.LegislativeBodyRef(r.id(), r.acronym(), r.name());
     }
 
-    static Common.DeputyRef deputado(Refs.DeputyRef r) {
-        return r == null ? null : new Common.DeputyRef(r.id(), r.nome(), r.partido(), r.uf());
+    static Common.DeputyRef deputy(Refs.DeputyRef r) {
+        return r == null ? null : new Common.DeputyRef(r.id(), r.name(), r.party(), r.stateCode());
     }
 
     static Common.Item item(Refs.Item i) {
-        return new Common.Item(i.id(), i.sigla(), i.nome());
+        return new Common.Item(i.id(), i.acronym(), i.name());
     }
 }

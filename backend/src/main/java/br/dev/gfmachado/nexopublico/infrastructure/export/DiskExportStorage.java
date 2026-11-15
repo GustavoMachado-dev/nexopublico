@@ -25,21 +25,21 @@ public class DiskExportStorage implements ExportStoragePort {
 
     private static final Pattern NAME = Pattern.compile("[a-z-]+-\\d{4}-[0-9a-f]{12}\\.csv\\.gz");
 
-    private final Path diretorio;
+    private final Path directory;
 
     public DiskExportStorage(DatasetExportProperties props) {
-        this.diretorio = props.diretorio().toAbsolutePath().normalize();
+        this.directory = props.directory().toAbsolutePath().normalize();
     }
 
-    private record FileWriting(ExportDataset conjunto, int ano, Path temporary, OutputStream output)
+    private record FileWriting(ExportDataset dataset, int year, Path temporary, OutputStream output)
             implements Writing {}
 
     @Override
-    public Writing created(ExportDataset conjunto, int ano) {
+    public Writing created(ExportDataset dataset, int year) {
         try {
-            Files.createDirectories(diretorio);
-            Path temporary = Files.createTempFile(diretorio, conjunto.codigo() + "-" + ano + "-", ".tmp");
-            return new FileWriting(conjunto, ano, temporary, Files.newOutputStream(temporary));
+            Files.createDirectories(directory);
+            Path temporary = Files.createTempFile(directory, dataset.code() + "-" + year + "-", ".tmp");
+            return new FileWriting(dataset, year, temporary, Files.newOutputStream(temporary));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -48,11 +48,11 @@ public class DiskExportStorage implements ExportStoragePort {
     @Override
     public String publish(Writing writing, String sha256) {
         FileWriting e = (FileWriting) writing;
-        String nome = e.conjunto().codigo() + "-" + e.ano() + "-" + sha256.substring(0, 12) + ".csv.gz";
+        String name = e.dataset().code() + "-" + e.year() + "-" + sha256.substring(0, 12) + ".csv.gz";
         try {
             e.output().close();
-            Files.move(e.temporary(), diretorio.resolve(nome), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            return nome;
+            Files.move(e.temporary(), directory.resolve(name), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            return name;
         } catch (IOException ex) {
             throw new UncheckedIOException(ex);
         }
@@ -74,23 +74,23 @@ public class DiskExportStorage implements ExportStoragePort {
     }
 
     @Override
-    public Path caminho(String arquivo) {
-        if (!NAME.matcher(arquivo).matches()) throw new IllegalArgumentException("Nome de arquivo inválido: " + arquivo);
-        return diretorio.resolve(arquivo);
+    public Path path(String file) {
+        if (!NAME.matcher(file).matches()) throw new IllegalArgumentException("Nome de arquivo inválido: " + file);
+        return directory.resolve(file);
     }
 
     @Override
-    public boolean exists(String arquivo) {
-        return NAME.matcher(arquivo).matches() && Files.isRegularFile(diretorio.resolve(arquivo));
+    public boolean exists(String file) {
+        return NAME.matcher(file).matches() && Files.isRegularFile(directory.resolve(file));
     }
 
     @Override
-    public void deletePrevious(ExportDataset conjunto, int ano, String atual) {
-        String prefixo = conjunto.codigo() + "-" + ano + "-";
-        try (Stream<Path> arquivos = Files.list(diretorio)) {
-            for (Path p : arquivos.toList()) {
-                String nome = p.getFileName().toString();
-                if (nome.startsWith(prefixo) && NAME.matcher(nome).matches() && !nome.equals(atual)) Files.deleteIfExists(p);
+    public void deletePrevious(ExportDataset dataset, int year, String current) {
+        String prefix = dataset.code() + "-" + year + "-";
+        try (Stream<Path> files = Files.list(directory)) {
+            for (Path p : files.toList()) {
+                String name = p.getFileName().toString();
+                if (name.startsWith(prefix) && NAME.matcher(name).matches() && !name.equals(current)) Files.deleteIfExists(p);
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);

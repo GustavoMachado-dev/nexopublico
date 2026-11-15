@@ -28,7 +28,7 @@ public class PartiesClient {
     }
 
     /** GET /partidos/{id}/membros */
-    public PartidosRaw.Membros.ServerResponseRaw membros(PartidosRaw.Membros.ClientRequestRaw request) {
+    public PartidosRaw.Membros.ServerResponseRaw members(PartidosRaw.Membros.ClientRequestRaw request) {
         return http.get(request, PartidosRaw.Membros.ServerResponseRaw.class);
     }
 }

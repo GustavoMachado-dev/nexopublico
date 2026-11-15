@@ -13,12 +13,12 @@ public class DataLoadRejectedException extends RuntimeException {
         SANIDADE
     }
 
-    private final Reason motivo;
+    private final Reason reason;
 
-    public DataLoadRejectedException(Reason motivo, String mensagem) {
-        super(mensagem);
-        this.motivo = motivo;
+    public DataLoadRejectedException(Reason reason, String message) {
+        super(message);
+        this.reason = reason;
     }
 
-    public Reason motivo() { return motivo; }
+    public Reason reason() { return reason; }
 }

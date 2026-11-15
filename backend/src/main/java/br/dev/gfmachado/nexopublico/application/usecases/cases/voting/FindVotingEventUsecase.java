@@ -32,26 +32,26 @@ public class FindVotingEventUsecase implements Usecase<String, AnalyzedVotingEve
 
     @Override
     public AnalyzedVotingEventDTO execute(String id) {
-        VotingEventQueries.Detail d = port.detalhe(id)
+        VotingEventQueries.Detail d = port.detail(id)
                 .orElseThrow(() -> new ResourceNotFoundException("votação", id));
 
-        Map<String, Double> coesao = new LinkedHashMap<>();
+        Map<String, Double> cohesion = new LinkedHashMap<>();
         Map<String, String> partyGuidance = new LinkedHashMap<>();
-        for (VotingEventQueries.PartyVoteTally p : d.partidos()) {
-            Double rice = VotingCohesion.rice(p.sim(), p.nao());
-            if (rice != null) coesao.put(p.sigla(), rice);
-            if ("Sim".equals(p.orientacao()) || "Não".equals(p.orientacao())) {
-                partyGuidance.put(p.sigla(), p.orientacao());
+        for (VotingEventQueries.PartyVoteTally p : d.parties()) {
+            Double rice = VotingCohesion.rice(p.yes(), p.no());
+            if (rice != null) cohesion.put(p.acronym(), rice);
+            if ("Sim".equals(p.guidance()) || "Não".equals(p.guidance())) {
+                partyGuidance.put(p.acronym(), p.guidance());
             }
         }
 
-        List<VotingEventQueries.IndividualVote> dissidentes = d.votos().stream()
-                .filter(v -> COUNTED_VOTES.contains(v.voto()))
+        List<VotingEventQueries.IndividualVote> dissenters = d.votes().stream()
+                .filter(v -> COUNTED_VOTES.contains(v.vote()))
                 .filter(v -> {
-                    String orientacao = partyGuidance.get(v.partido());
-                    return orientacao != null && !orientacao.equals(v.voto());
+                    String guidance = partyGuidance.get(v.party());
+                    return guidance != null && !guidance.equals(v.vote());
                 })
                 .toList();
-        return new AnalyzedVotingEventDTO(d, coesao, dissidentes);
+        return new AnalyzedVotingEventDTO(d, cohesion, dissenters);
     }
 }

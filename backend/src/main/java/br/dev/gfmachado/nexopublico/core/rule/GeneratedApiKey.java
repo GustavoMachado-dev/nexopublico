@@ -11,15 +11,15 @@ public final class GeneratedApiKey {
 
     private GeneratedApiKey() {}
 
-    public record NewEntry(String chave, String prefixo, byte[] hash) {}
+    public record NewEntry(String key, String prefix, byte[] hash) {}
 
     public static NewEntry generate() {
-        String chave = START + VerificationCode.token();
-        return new NewEntry(chave, chave.substring(0, PREFIX_LENGTH), VerificationCode.hashToken(chave));
+        String key = START + VerificationCode.token();
+        return new NewEntry(key, key.substring(0, PREFIX_LENGTH), VerificationCode.hashToken(key));
     }
 
     /** Se o texto tem o formato de uma chave (antes de consultar o banco). */
-    public static boolean validFormat(String chave) {
-        return chave != null && chave.matches("nx_[A-Za-z0-9_-]{43}");
+    public static boolean validFormat(String key) {
+        return key != null && key.matches("nx_[A-Za-z0-9_-]{43}");
     }
 }

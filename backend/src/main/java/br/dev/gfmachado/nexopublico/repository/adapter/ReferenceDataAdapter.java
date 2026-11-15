@@ -17,31 +17,31 @@ import java.util.List;
 @Component
 public class ReferenceDataAdapter implements ReferenceDataPort {
 
-    private final LegislativeTermJpaRepository legislaturas;
-    private final PartyJpaRepository partidos;
+    private final LegislativeTermJpaRepository terms;
+    private final PartyJpaRepository parties;
 
-    public ReferenceDataAdapter(LegislativeTermJpaRepository legislaturas, PartyJpaRepository partidos) {
-        this.legislaturas = legislaturas;
-        this.partidos = partidos;
+    public ReferenceDataAdapter(LegislativeTermJpaRepository terms, PartyJpaRepository parties) {
+        this.terms = terms;
+        this.parties = parties;
     }
 
     @Override
     @Transactional
     public int saveTerms(List<LegislativeTerm> items) {
-        legislaturas.saveAll(items.stream()
-                .map(l -> new LegislativeTermEntity((short) l.id(), l.dataInicio(), l.dataFim()))
+        terms.saveAll(items.stream()
+                .map(l -> new LegislativeTermEntity((short) l.id(), l.startDate(), l.endDate()))
                 .toList());
         return items.size();
     }
 
     @Override
     @Transactional
-    public int saveParties(List<Party> items, int cargaId) {
+    public int saveParties(List<Party> items, int loadId) {
         OffsetDateTime now = OffsetDateTime.now();
         for (Party p : items) {
-            PartyEntity entidade = partidos.findByIdCamara(p.idCamara()).orElseGet(PartyEntity::new);
-            entidade.update(p.idCamara(), p.sigla(), p.nome(), cargaId, now);
-            partidos.save(entidade);
+            PartyEntity entity = parties.findByIdCamara(p.chamberId()).orElseGet(PartyEntity::new);
+            entity.update(p.chamberId(), p.acronym(), p.name(), loadId, now);
+            parties.save(entity);
         }
         return items.size();
     }

@@ -17,13 +17,13 @@ public interface ExpensePort {
      * Lançamentos de um deputado, filtrados e paginados, mais recentes primeiro pela competência (mês da
      * cota); a nota pode ter sido emitida em outro mês.
      */
-    Page<Expense> list(ExpenseCriteria criterio);
+    Page<Expense> list(ExpenseCriteria criterion);
 
     /** Total por categoria de um deputado no ano (e mês, se informado). */
-    List<CategorySpending> totalsByCategory(int deputadoId, int ano, Integer mes);
+    List<CategorySpending> totalsByCategory(int deputyId, int year, Integer month);
 
     /** Gasto líquido (centavos) de cada mês do ano, de janeiro a dezembro (12 valores; 0 nos meses sem gasto). */
-    List<Long> totalsByMonth(int deputadoId, int ano);
+    List<Long> totalsByMonth(int deputyId, int year);
 
     /**
      * Substitui todos os lançamentos do ano pelos informados, numa transação. Cria deputados,
@@ -34,8 +34,8 @@ public interface ExpensePort {
      *                         desfeita e o ano continua como estava.
      * @return quantidade de lançamentos gravados.
      */
-    int replaceYear(int ano, Stream<AllowanceEntry> lancamentos, int cargaId, IntConsumer beforeConfirming);
+    int replaceYear(int year, Stream<AllowanceEntry> entries, int loadId, IntConsumer beforeConfirming);
 
     /** Valores líquidos do ano agrupados por categoria (id → valores em centavos). */
-    Map<Integer, long[]> valuesByCategory(int ano);
+    Map<Integer, long[]> valuesByCategory(int year);
 }

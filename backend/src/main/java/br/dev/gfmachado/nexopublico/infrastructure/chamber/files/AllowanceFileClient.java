@@ -31,15 +31,15 @@ import java.util.zip.ZipInputStream;
 public class AllowanceFileClient {
 
     private final FileProperties properties;
-    private final ChamberFilesClient arquivos;
+    private final ChamberFilesClient files;
 
-    public AllowanceFileClient(FileProperties properties, ChamberFilesClient arquivos) {
+    public AllowanceFileClient(FileProperties properties, ChamberFilesClient files) {
         this.properties = properties;
-        this.arquivos = arquivos;
+        this.files = files;
     }
 
-    public DownloadedFile download(int ano) {
-        return arquivos.download(properties.urlCota().replace("{ano}", String.valueOf(ano)), "cota");
+    public DownloadedFile download(int year) {
+        return files.download(properties.urlCota().replace("{ano}", String.valueOf(year)), "cota");
     }
 
     /**
@@ -69,25 +69,25 @@ public class AllowanceFileClient {
             // Antes da primeira linha: com coluna faltando, a carga é recusada sem tocar no banco.
             DataLoadValidation.verifyFormat(COLUMNS, header, Optional.empty());
 
-            Iterator<CotaArquivoRaw> linhas = new Iterator<>() {
-                List<String> atual = csv.nextRecord();
+            Iterator<CotaArquivoRaw> rows = new Iterator<>() {
+                List<String> current = csv.nextRecord();
 
                 @Override public boolean hasNext() {
-                    while (atual != null && atual.size() == 1 && atual.getFirst().isEmpty()) {
-                        atual = csv.nextRecord(); // pula linhas em branco
+                    while (current != null && current.size() == 1 && current.getFirst().isEmpty()) {
+                        current = csv.nextRecord(); // pula linhas em branco
                     }
-                    return atual != null;
+                    return current != null;
                 }
 
                 @Override public CotaArquivoRaw next() {
                     if (!hasNext()) throw new NoSuchElementException();
-                    List<String> r = atual;
-                    atual = csv.nextRecord();
+                    List<String> r = current;
+                    current = csv.nextRecord();
                     return toRaw(r, column);
                 }
             };
 
-            return StreamSupport.stream(Spliterators.spliteratorUnknownSize(linhas, Spliterator.ORDERED), false)
+            return StreamSupport.stream(Spliterators.spliteratorUnknownSize(rows, Spliterator.ORDERED), false)
                     .onClose(() -> {
                         try {
                             reader.close();
@@ -125,9 +125,9 @@ public class AllowanceFileClient {
             "txtFornecedor", "txtCNPJCPF", "datEmissao", "txtNumero", "vlrDocumento", "vlrGlosa", "vlrLiquido", "numMes",
             "numAno", "numParcela", "urlDocumento");
 
-    private static String field(List<String> registro, Map<String, Integer> column, String nome) {
-        Integer i = column.get(nome);
-        if (i == null) throw new IllegalStateException("Coluna ausente no arquivo da cota: " + nome);
-        return i < registro.size() ? registro.get(i) : "";
+    private static String field(List<String> registryEntry, Map<String, Integer> column, String name) {
+        Integer i = column.get(name);
+        if (i == null) throw new IllegalStateException("Coluna ausente no arquivo da cota: " + name);
+        return i < registryEntry.size() ? registryEntry.get(i) : "";
     }
 }

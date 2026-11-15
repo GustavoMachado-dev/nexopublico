@@ -16,7 +16,7 @@ import java.util.Random;
 public final class MultidimensionalScaling {
 
     /** @param variances Fração da variação representada por cada eixo, na ordem dos eixos. */
-    public record Result(double[][] coordinates, double varianciaExplicada, double[] variances) {}
+    public record Result(double[][] coordinates, double explainedVariance, double[] variances) {}
 
     private static final int ITERATIONS = 500;
     private static final double TOLERANCE = 1e-10;
@@ -50,8 +50,8 @@ public final class MultidimensionalScaling {
             if (lambda <= 0) break;
             explained += lambda;
             eigenvalues[k] = lambda;
-            double escala = Math.sqrt(lambda);
-            for (int i = 0; i < n; i++) coords[i][k] = v[i] * escala;
+            double scale = Math.sqrt(lambda);
+            for (int i = 0; i < n; i++) coords[i][k] = v[i] * scale;
             // deflação: remove a componente encontrada para achar a próxima
             for (int i = 0; i < n; i++) {
                 for (int j = 0; j < n; j++) b[i][j] -= lambda * v[i] * v[j];

@@ -40,60 +40,60 @@ public class GenerateDatasetExportsUsecase implements Usecase<GenerateDatasetExp
     private static final Logger log = LoggerFactory.getLogger(GenerateDatasetExportsUsecase.class);
     private static final int BUFFER = 1 << 16;
 
-    public record Input(int ano, Set<ExportDataset> conjuntos) {}
+    public record Input(int year, Set<ExportDataset> datasets) {}
 
-    private final DatasetExportPort exportacao;
+    private final DatasetExportPort export;
     private final ExportStoragePort storage;
-    private final DatasetExportRecordPort registro;
+    private final DatasetExportRecordPort registryEntry;
 
-    public GenerateDatasetExportsUsecase(DatasetExportPort exportacao, ExportStoragePort storage,
-                                   DatasetExportRecordPort registro) {
-        this.exportacao = exportacao;
+    public GenerateDatasetExportsUsecase(DatasetExportPort export, ExportStoragePort storage,
+                                   DatasetExportRecordPort registryEntry) {
+        this.export = export;
         this.storage = storage;
-        this.registro = registro;
+        this.registryEntry = registryEntry;
     }
 
     @Override
-    public List<DatasetExport> execute(Input pedido) {
+    public List<DatasetExport> execute(Input input) {
         List<DatasetExport> generatedExports = new ArrayList<>();
-        for (ExportDataset conjunto : Arrays.stream(ExportDataset.values()).filter(pedido.conjuntos()::contains).toList()) {
-            if (!exportacao.years(conjunto).contains(pedido.ano())) continue;
+        for (ExportDataset dataset : Arrays.stream(ExportDataset.values()).filter(input.datasets()::contains).toList()) {
+            if (!export.years(dataset).contains(input.year())) continue;
             try {
-                generatedExports.add(generate(conjunto, pedido.ano()));
+                generatedExports.add(generate(dataset, input.year()));
             } catch (RuntimeException e) {
-                log.error("Exportação de {} {} falhou; a versão anterior continua publicada", conjunto.codigo(), pedido.ano(), e);
+                log.error("Exportação de {} {} falhou; a versão anterior continua publicada", dataset.code(), input.year(), e);
             }
         }
         return generatedExports;
     }
 
-    private DatasetExport generate(ExportDataset conjunto, int ano) {
-        long inicio = System.nanoTime();
-        ExportStoragePort.Writing writing = storage.created(conjunto, ano);
+    private DatasetExport generate(ExportDataset dataset, int year) {
+        long start = System.nanoTime();
+        ExportStoragePort.Writing writing = storage.created(dataset, year);
         MessageDigest sha = sha256();
-        long linhas;
+        long rows;
         try (OutputStream output = new GZIPOutputStream(
                 new DigestOutputStream(new BufferedOutputStream(writing.output(), BUFFER), sha), BUFFER)) {
-            linhas = exportacao.write(conjunto, ano, output);
+            rows = export.write(dataset, year, output);
         } catch (IOException | RuntimeException e) {
             storage.discard(writing);
             if (e instanceof RuntimeException r) throw r;
             throw new UncheckedIOException((IOException) e);
         }
         String hash = HexFormat.of().formatHex(sha.digest());
-        String arquivo = storage.publish(writing, hash);
+        String file = storage.publish(writing, hash);
         long bytes;
         try {
-            bytes = Files.size(storage.caminho(arquivo));
+            bytes = Files.size(storage.path(file));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        DatasetExport generated = new DatasetExport(conjunto, ano, arquivo, linhas, bytes, hash, exportacao.cargas(conjunto, ano),
+        DatasetExport generated = new DatasetExport(dataset, year, file, rows, bytes, hash, export.loads(dataset, year),
                 OffsetDateTime.now());
-        registro.register(generated);
-        storage.deletePrevious(conjunto, ano, arquivo);
-        log.info("Exportação {} {}: {} linhas, {} bytes em {} ms", conjunto.codigo(), ano, linhas, bytes,
-                (System.nanoTime() - inicio) / 1_000_000);
+        registryEntry.register(generated);
+        storage.deletePrevious(dataset, year, file);
+        log.info("Exportação {} {}: {} linhas, {} bytes em {} ms", dataset.code(), year, rows, bytes,
+                (System.nanoTime() - start) / 1_000_000);
         return generated;
     }
 

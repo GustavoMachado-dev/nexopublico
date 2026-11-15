@@ -8,17 +8,17 @@ public final class ParliamentaryFrontQueries {
 
     private ParliamentaryFrontQueries() {}
 
-    public record Filter(int legislatura, String busca, int pagina, int size) {
-        public long offset() { return (long) (pagina - 1) * size; }
+    public record Filter(int term, String search, int page, int size) {
+        public long offset() { return (long) (page - 1) * size; }
     }
 
-    public record Listing(int id, String titulo, int legislatura, String coordenador, int membros) {}
+    public record Listing(int id, String title, int term, String coordinator, int members) {}
 
-    public record Member(int deputadoId, String nome, String partido, String uf, String titulo) {}
+    public record Member(int deputyId, String name, String party, String stateCode, String title) {}
 
-    public record PartyCount(String sigla, int membros) {}
+    public record PartyCount(String acronym, int members) {}
 
-    public record Detail(int id, String titulo, int legislatura, LocalDate criacao, String telefone, String situacao,
-                          String urlDocumento, Refs.DeputyRef coordenador, List<Member> membros,
-                          List<PartyCount> porPartido) {}
+    public record Detail(int id, String title, int term, LocalDate creation, String phone, String situation,
+                          String documentUrl, Refs.DeputyRef coordinator, List<Member> members,
+                          List<PartyCount> byParty) {}
 }

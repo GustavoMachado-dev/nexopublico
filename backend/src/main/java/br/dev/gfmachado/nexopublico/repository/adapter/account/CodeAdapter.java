@@ -18,7 +18,7 @@ public class CodeAdapter implements CodePort {
     }
 
     @Override
-    public void create(long userId, VerificationPurpose purpose, byte[] codeHash, String datum, OffsetDateTime expiraEm) {
+    public void create(long userId, VerificationPurpose purpose, byte[] codeHash, String datum, OffsetDateTime expiresAt) {
         jdbc.sql("DELETE FROM conta.codigo WHERE usuario_id = :u AND finalidade = :f")
                 .param("u", userId).param("f", purpose.name()).update();
         jdbc.sql("""
@@ -26,7 +26,7 @@ public class CodeAdapter implements CodePort {
                         VALUES (:u, :f, :h, :d, :x)
                         """)
                 .param("u", userId).param("f", purpose.name()).param("h", codeHash).param("d", datum)
-                .param("x", expiraEm).update();
+                .param("x", expiresAt).update();
     }
 
     @Override

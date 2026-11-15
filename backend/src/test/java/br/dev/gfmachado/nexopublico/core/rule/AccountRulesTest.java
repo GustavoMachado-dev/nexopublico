@@ -34,7 +34,7 @@ class AccountRulesTest {
 
     @Test
     void emailKeyIgnoresCase() {
-        assertThat(NormalizedEmail.chave("Fulano@exemplo.com")).isEqualTo("fulano@exemplo.com");
+        assertThat(NormalizedEmail.key("Fulano@exemplo.com")).isEqualTo("fulano@exemplo.com");
     }
 
     @Test

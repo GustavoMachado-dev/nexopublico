@@ -36,32 +36,32 @@ public interface DeputiesApi {
             description = "Valores de cada métrica entre os deputados da legislatura, em ordem crescente (a base das "
                     + "medianas da Câmara). Para mostrar um deputado entre todos.")
     @GetMapping("/distribuicao")
-    DeputiesResponse.Distribution distribution(@RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
+    DeputiesResponse.Distribution distribution(@RequestParam(name = "legislatura", required = false) @Min(1) @Max(99) Integer term);
 
     @Operation(summary = "Perfil do deputado",
             description = "Métricas da legislatura e medianas da Câmara e do partido para comparação.")
     @GetMapping("/{id}")
-    DeputiesResponse.Profile perfil(@PathVariable int id, @RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
+    DeputiesResponse.Profile profile(@PathVariable int id, @RequestParam(name = "legislatura", required = false) @Min(1) @Max(99) Integer term);
 
     @Operation(summary = "Gastos da cota parlamentar",
             description = "Totais por categoria, lançamentos (com \"acima do padrão\") e mediana da Câmara.")
     @GetMapping("/{id}/gastos")
-    DeputySpendingResponse gastos(@PathVariable int id, @Valid @ParameterObject DeputySpendingRequest request);
+    DeputySpendingResponse spending(@PathVariable int id, @Valid @ParameterObject DeputySpendingRequest request);
 
     @Operation(summary = "Votos do deputado",
             description = "Votações nominais, com as orientações do partido e do Governo.")
     @GetMapping("/{id}/votacoes")
-    PageResponse<DeputiesResponse.Vote> votacoes(@PathVariable int id,
+    PageResponse<DeputiesResponse.Vote> votingEvents(@PathVariable int id,
                                                     @Valid @ParameterObject QueriesRequest.DeputyVotes request);
 
     @Operation(summary = "Proposições de autoria do deputado")
     @GetMapping("/{id}/proposicoes")
-    PageResponse<DeputiesResponse.Authorship> proposicoes(@PathVariable int id,
+    PageResponse<DeputiesResponse.Authorship> proposals(@PathVariable int id,
                                                           @Valid @ParameterObject QueriesRequest.DeputyProposals request);
 
     @Operation(summary = "Atuação na legislatura", description = "Órgãos (com cargo e período), frentes e relatorias.")
     @GetMapping("/{id}/atuacao")
-    DeputiesResponse.Activity activity(@PathVariable int id, @RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
+    DeputiesResponse.Activity activity(@PathVariable int id, @RequestParam(name = "legislatura", required = false) @Min(1) @Max(99) Integer term);
 
     @Operation(summary = "Trajetória", description = "Partido, UF e situação ao longo de todas as legislaturas.")
     @GetMapping("/{id}/trajetoria")
@@ -71,14 +71,14 @@ public interface DeputiesApi {
             description = "Os que mais (ou menos, com maisDiferentes=true) votam igual no Plenário.")
     @GetMapping("/{id}/semelhantes")
     List<DeputiesResponse.SimilarDeputy> similarItems(@PathVariable int id,
-                                                   @RequestParam(required = false) @Min(1) @Max(99) Integer legislatura,
-                                                   @RequestParam(defaultValue = "10") @Min(1) @Max(50) int limite,
-                                                   @RequestParam(defaultValue = "false") boolean maisDiferentes);
+                                                   @RequestParam(name = "legislatura", required = false) @Min(1) @Max(99) Integer term,
+                                                   @RequestParam(name = "limite", defaultValue = "10") @Min(1) @Max(50) int limit,
+                                                   @RequestParam(name = "maisDiferentes", defaultValue = "false") boolean mostDifferent);
 
     @Operation(summary = "Comparar deputados",
             description = "De 2 a 4 deputados: perfis lado a lado, concordância de voto entre eles e, com `ano`, os gastos por categoria de cada um.")
     @GetMapping("/comparar")
     DeputiesResponse.DeputyComparison compare(@RequestParam @Size(min = 2, max = 4) List<Integer> ids,
-                                                   @RequestParam(required = false) @Min(1) @Max(99) Integer legislatura,
-                                                   @RequestParam(required = false) @Min(2008) @Max(2100) Integer ano);
+                                                   @RequestParam(name = "legislatura", required = false) @Min(1) @Max(99) Integer term,
+                                                   @RequestParam(name = "ano", required = false) @Min(2008) @Max(2100) Integer year);
 }

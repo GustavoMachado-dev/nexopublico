@@ -20,70 +20,70 @@ public final class DataMapper {
 
     private DataMapper() {}
 
-    public static String caminho(String conjunto, int ano) {
-        return "/api/dados/" + conjunto + "/" + ano + ".csv.gz";
+    public static String path(String dataset, int year) {
+        return "/api/dados/" + dataset + "/" + year + ".csv.gz";
     }
 
-    public static DataResponse.Catalog catalog(List<DownloadBaseResultDTO> conjuntos) {
-        return new DataResponse.Catalog(LICENCA, SOURCE, conjuntos.stream().map(DataMapper::conjunto).toList());
+    public static DataResponse.Catalog catalog(List<DownloadBaseResultDTO> datasets) {
+        return new DataResponse.Catalog(LICENCA, SOURCE, datasets.stream().map(DataMapper::dataset).toList());
     }
 
-    private static DataResponse.Dataset conjunto(DownloadBaseResultDTO c) {
-        String codigo = c.conjunto().codigo();
-        return new DataResponse.Dataset(codigo, c.dicionario().titulo(), c.dicionario().descricao(),
-                c.dicionario().observacoes(),
-                c.dicionario().campos().stream().map(x -> new DataResponse.Field(x.nome(), x.tipo(), x.descricao())).toList(),
-                "/api/dados/" + codigo + "/datapackage.json",
-                c.arquivos().stream().map(a -> new DataResponse.DataFile(a.ano(), caminho(codigo, a.ano()), a.linhas(), a.bytes(),
-                        a.sha256(), a.geradaEm(), origens(a, c.origens()))).toList());
+    private static DataResponse.Dataset dataset(DownloadBaseResultDTO c) {
+        String code = c.dataset().code();
+        return new DataResponse.Dataset(code, c.dictionary().title(), c.dictionary().description(),
+                c.dictionary().notes(),
+                c.dictionary().fields().stream().map(x -> new DataResponse.Field(x.name(), x.kind(), x.description())).toList(),
+                "/api/dados/" + code + "/datapackage.json",
+                c.files().stream().map(a -> new DataResponse.DataFile(a.year(), path(code, a.year()), a.rows(), a.bytes(),
+                        a.sha256(), a.generatedAt(), origins(a, c.origins()))).toList());
     }
 
     /** DataFile recém-gerado (resposta de /admin), sem as origens detalhadas. */
     public static DataResponse.DataFile generated(DatasetExport a) {
-        return new DataResponse.DataFile(a.ano(), caminho(a.conjunto().codigo(), a.ano()), a.linhas(), a.bytes(), a.sha256(),
-                a.geradaEm(), List.of());
+        return new DataResponse.DataFile(a.year(), path(a.dataset().code(), a.year()), a.rows(), a.bytes(), a.sha256(),
+                a.generatedAt(), List.of());
     }
 
-    private static List<DataResponse.Origin> origens(DatasetExport a, List<ReferenceQueries.LatestDataLoad> todas) {
-        return todas.stream().filter(o -> a.cargas().contains(o.cargaId()))
-                .map(o -> new DataResponse.Origin(o.cargaId(), o.recurso(), o.referencia(), o.origem(), o.sha256(), o.concluidaEm()))
+    private static List<DataResponse.Origin> origins(DatasetExport a, List<ReferenceQueries.LatestDataLoad> everyOne) {
+        return everyOne.stream().filter(o -> a.loads().contains(o.loadId()))
+                .map(o -> new DataResponse.Origin(o.loadId(), o.resource(), o.reference(), o.origin(), o.sha256(), o.completedAt()))
                 .toList();
     }
 
     /** Pacote de dados de um conjunto: um recurso por ano, com caminho relativo ao próprio datapackage.json. */
     public static Map<String, Object> dataPackage(DownloadBaseResultDTO c) {
-        String codigo = c.conjunto().codigo();
-        Map<String, Object> schema = Map.of("fields", c.dicionario().campos().stream()
-                .map(x -> Map.of("name", x.nome(), "type", x.tipo(), "description", x.descricao())).toList());
+        String code = c.dataset().code();
+        Map<String, Object> schema = Map.of("fields", c.dictionary().fields().stream()
+                .map(x -> Map.of("name", x.name(), "type", x.kind(), "description", x.description())).toList());
         Map<String, Object> dataPackage = new LinkedHashMap<>();
         dataPackage.put("$schema", "https://datapackage.org/profiles/2.0/datapackage.json");
-        dataPackage.put("name", "nexopublico-" + codigo);
-        dataPackage.put("title", c.dicionario().titulo());
-        dataPackage.put("description", c.dicionario().descricao() + " " + String.join(" ", c.dicionario().observacoes()));
-        dataPackage.put("version", c.arquivos().stream().map(DatasetExport::geradaEm).max(Comparator.naturalOrder())
+        dataPackage.put("name", "nexopublico-" + code);
+        dataPackage.put("title", c.dictionary().title());
+        dataPackage.put("description", c.dictionary().description() + " " + String.join(" ", c.dictionary().notes()));
+        dataPackage.put("version", c.files().stream().map(DatasetExport::generatedAt).max(Comparator.naturalOrder())
                 .map(OffsetDateTime::toString).orElse(null));
-        dataPackage.put("licenses", List.of(Map.of("name", LICENCA.nome(), "path", LICENCA.url(),
+        dataPackage.put("licenses", List.of(Map.of("name", LICENCA.name(), "path", LICENCA.url(),
                 "title", "Creative Commons Atribuição 4.0 Internacional")));
         dataPackage.put("contributors", List.of(Map.of("title", "NexoPúblico", "roles", List.of("publisher")),
                 Map.of("title", "Gustavo Machado", "roles", List.of("maintainer"))));
         dataPackage.put("sources", List.of(Map.of("title", "Câmara dos Deputados — Dados Abertos", "path", SOURCE)));
-        dataPackage.put("resources", c.arquivos().stream().map(a -> {
+        dataPackage.put("resources", c.files().stream().map(a -> {
             Map<String, Object> r = new LinkedHashMap<>();
-            r.put("name", codigo + "-" + a.ano());
+            r.put("name", code + "-" + a.year());
             r.put("type", "table");
-            r.put("path", a.ano() + ".csv.gz");
+            r.put("path", a.year() + ".csv.gz");
             r.put("format", "csv");
             r.put("mediatype", "text/csv");
             r.put("encoding", "utf-8");
             r.put("compression", "gz");
             r.put("bytes", a.bytes());
             r.put("hash", "sha256:" + a.sha256());
-            r.put("sources", origens(a, c.origens()).stream()
+            r.put("sources", origins(a, c.origins()).stream()
                     .map(o -> {
                         Map<String, Object> s = new LinkedHashMap<>();
-                        s.put("title", o.recurso() + (o.ano() != null ? " " + o.ano() : "") + ", carga " + o.cargaId()
-                                + (o.concluidaEm() != null ? " de " + o.concluidaEm().toLocalDate() : ""));
-                        if (o.origem() != null) s.put("path", o.origem());
+                        s.put("title", o.resource() + (o.year() != null ? " " + o.year() : "") + ", carga " + o.loadId()
+                                + (o.completedAt() != null ? " de " + o.completedAt().toLocalDate() : ""));
+                        if (o.origin() != null) s.put("path", o.origin());
                         if (o.sha256() != null) s.put("hash", "sha256:" + o.sha256());
                         return s;
                     }).toList());

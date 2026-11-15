@@ -9,32 +9,32 @@ public final class LegislativeBodyQueries {
 
     private LegislativeBodyQueries() {}
 
-    /** @param tipo Código do tipo de órgão na Câmara. */
-    public record Filter(String busca, Integer tipo, boolean activeOnly, int pagina, int size) {
-        public long offset() { return (long) (pagina - 1) * size; }
+    /** @param kind Código do tipo de órgão na Câmara. */
+    public record Filter(String search, Integer kind, boolean activeOnly, int page, int size) {
+        public long offset() { return (long) (page - 1) * size; }
     }
 
-    public record Listing(int id, String sigla, String nome, String tipo, String situacao, int membrosAtuais) {}
+    public record Listing(int id, String acronym, String name, String kind, String situation, int currentMembers) {}
 
-    public record Member(int deputadoId, String nome, String partido, String uf, String cargo, LocalDate inicio) {}
+    public record Member(int deputyId, String name, String party, String stateCode, String role, LocalDate start) {}
 
-    public record StalledProposal(int id, String titulo, String ementa, LocalDateTime desde, long dias) {}
+    public record StalledProposal(int id, String title, String synopsis, LocalDateTime since, long days) {}
 
     /**
-     * @param presencaMedia Presenças registradas ÷ presenças esperadas (membros na data) nas reuniões
+     * @param averageAttendance Presenças registradas ÷ presenças esperadas (membros na data) nas reuniões
      *                      realizadas do ano; null sem reuniões.
      */
-    public record Detail(int id, String sigla, String nome, String apelido, String tipo, String situacao,
-                          String casa, String sala, int ano, List<Member> membros, int reunioesRealizadas,
-                          int reunioesCanceladas, Double presencaMedia, int proposicoesAguardando,
+    public record Detail(int id, String acronym, String name, String nickname, String kind, String situation,
+                          String house, String room, int year, List<Member> members, int heldMeetings,
+                          int canceledMeetings, Double averageAttendance, int waitingProposals,
                           List<StalledProposal> mostStalled) {}
 
-    /** @param orgao Sigla do órgão. */
-    public record LegislativeEventFilter(LocalDate inicio, LocalDate fim, String orgao, String tipo, String situacao,
-                                int pagina, int size) {
-        public long offset() { return (long) (pagina - 1) * size; }
+    /** @param body Sigla do órgão. */
+    public record LegislativeEventFilter(LocalDate start, LocalDate end, String body, String kind, String situation,
+                                int page, int size) {
+        public long offset() { return (long) (page - 1) * size; }
     }
 
-    public record LegislativeEvent(int id, LocalDateTime inicio, LocalDateTime fim, String tipo, String situacao,
-                         String descricao, String local, List<String> orgaos, String urlPauta) {}
+    public record LegislativeEvent(int id, LocalDateTime start, LocalDateTime end, String kind, String situation,
+                         String description, String local, List<String> bodies, String agendaUrl) {}
 }

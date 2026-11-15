@@ -7,5 +7,5 @@ import java.util.Optional;
 
 public interface DataLoadJpaRepository extends JpaRepository<DataLoadEntity, Integer> {
 
-    Optional<DataLoadEntity> findFirstByRecursoAndOrigemAndStatusOrderByIdDesc(String recurso, String origem, String status);
+    Optional<DataLoadEntity> findFirstByRecursoAndOrigemAndStatusOrderByIdDesc(String resource, String origin, String status);
 }

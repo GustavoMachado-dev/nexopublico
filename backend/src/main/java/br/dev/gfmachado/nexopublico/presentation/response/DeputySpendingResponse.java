@@ -1,5 +1,7 @@
 package br.dev.gfmachado.nexopublico.presentation.response;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -8,46 +10,46 @@ import java.util.List;
  * Resposta de GET /api/deputados/{id}/gastos. Valores em reais.
  */
 public record DeputySpendingResponse(
-        Deputy                          deputado,
-        DatePeriod                           periodo,
-        Summary                            resumo,
-        List<Category>                   porCategoria,
-        List<MonthValue>                    porMes,
-        PageResponse<Entry>        lancamentos
+        @JsonProperty("deputado") Deputy                          deputy,
+        @JsonProperty("periodo") DatePeriod                           period,
+        @JsonProperty("resumo") Summary                            summary,
+        @JsonProperty("porCategoria") List<Category>                   byCategory,
+        @JsonProperty("porMes") List<MonthValue>                    byMonth,
+        @JsonProperty("lancamentos") PageResponse<Entry>        entries
 ) {
 
     /** Gasto de um mês do ano (sempre os 12 meses, sem o filtro de mês). */
-    public record MonthValue(int mes, BigDecimal total) {}
+    public record MonthValue(@JsonProperty("mes") int month, BigDecimal total) {}
 
     /** @param id Id do deputado na Câmara. */
-    public record Deputy(int id, String nome) {}
+    public record Deputy(int id, @JsonProperty("nome") String name) {}
 
-    /** @param mes Null quando o período é o ano inteiro. */
-    public record DatePeriod(int ano, Integer mes) {}
+    /** @param month Null quando o período é o ano inteiro. */
+    public record DatePeriod(@JsonProperty("ano") int year, @JsonProperty("mes") Integer month) {}
 
     /**
-     * @param totalLiquido       Total do período, todas as categorias.
-     * @param medianaCamaraAnual Mediana do gasto anual dos deputados no ano; null com filtro de mês.
+     * @param netTotal       Total do período, todas as categorias.
+     * @param annualChamberMedian Mediana do gasto anual dos deputados no ano; null com filtro de mês.
      */
-    public record Summary(BigDecimal totalLiquido, int lancamentos, BigDecimal medianaCamaraAnual) {}
+    public record Summary(@JsonProperty("totalLiquido") BigDecimal netTotal, @JsonProperty("lancamentos") int entries, @JsonProperty("medianaCamaraAnual") BigDecimal annualChamberMedian) {}
 
-    public record Category(int id, String nome, BigDecimal total, int lancamentos) {}
+    public record Category(int id, @JsonProperty("nome") String name, BigDecimal total, @JsonProperty("lancamentos") int entries) {}
 
     /**
-     * @param acimaDoPadrao Valor atípico para a categoria no ano. Não indica irregularidade.
+     * @param aboveNormal Valor atípico para a categoria no ano. Não indica irregularidade.
      */
     public record Entry(
-            LocalDate  data,
-            int        mes,
-            int        categoriaId,
-            String     categoria,
-            String     fornecedor,
+            @JsonProperty("data") LocalDate  date,
+            @JsonProperty("mes") int        month,
+            @JsonProperty("categoriaId") int        categoryId,
+            @JsonProperty("categoria") String     category,
+            @JsonProperty("fornecedor") String     supplier,
             String     cnpjCpf,
             String     numDocumento,
-            BigDecimal valorDocumento,
-            BigDecimal valorGlosa,
-            BigDecimal valorLiquido,
-            String     urlDocumento,
-            boolean    acimaDoPadrao
+            @JsonProperty("valorDocumento") BigDecimal documentAmount,
+            @JsonProperty("valorGlosa") BigDecimal disallowedAmount,
+            @JsonProperty("valorLiquido") BigDecimal netAmount,
+            @JsonProperty("urlDocumento") String     documentUrl,
+            @JsonProperty("acimaDoPadrao") boolean    aboveNormal
     ) {}
 }

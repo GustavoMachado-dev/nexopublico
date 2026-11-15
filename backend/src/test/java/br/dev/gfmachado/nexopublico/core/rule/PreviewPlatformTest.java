@@ -36,11 +36,11 @@ class PreviewPlatformTest {
 
     @Test
     void accessDetailComesFromFiniteSets() {
-        assertThat(FileAccess.detalhe("imagem", "qualquer", "WhatsApp/2.23")).contains("whatsapp");
-        assertThat(FileAccess.detalhe("sitemap", null, "Googlebot/2.1")).contains("google");
-        assertThat(FileAccess.detalhe("feed", "tema", null)).contains("tema");
-        assertThat(FileAccess.detalhe("feed", "inventado", null)).isEmpty();
-        assertThat(FileAccess.detalhe("download", "despesas", null)).isEqualTo(Optional.empty());
-        assertThat(FileAccess.detalhe(null, null, null)).isEmpty();
+        assertThat(FileAccess.detail("imagem", "qualquer", "WhatsApp/2.23")).contains("whatsapp");
+        assertThat(FileAccess.detail("sitemap", null, "Googlebot/2.1")).contains("google");
+        assertThat(FileAccess.detail("feed", "tema", null)).contains("tema");
+        assertThat(FileAccess.detail("feed", "inventado", null)).isEmpty();
+        assertThat(FileAccess.detail("download", "despesas", null)).isEqualTo(Optional.empty());
+        assertThat(FileAccess.detail(null, null, null)).isEmpty();
     }
 }

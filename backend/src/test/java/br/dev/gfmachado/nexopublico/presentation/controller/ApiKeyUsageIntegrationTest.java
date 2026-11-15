@@ -18,13 +18,13 @@ class ApiKeyUsageIntegrationTest extends AccountIntegrationTest {
 
     @Test
     void countsRequestsPerKeyAndAddsToAccount() throws Exception {
-        String sessao = newAccount();
-        String body = account("/chaves/criar", Map.of("sessao", sessao, "nome", "Script"))
+        String session = newAccount();
+        String body = account("/chaves/criar", Map.of("sessao", session, "nome", "Script"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         long id = ((Number) JsonPath.read(body, "$.id")).longValue();
 
         // Sem uso ainda: a chave aparece com total zero.
-        account("/uso", Map.of("sessao", sessao))
+        account("/uso", Map.of("sessao", session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dias").value(30))
                 .andExpect(jsonPath("$.total").value(0))
@@ -39,7 +39,7 @@ class ApiKeyUsageIntegrationTest extends AccountIntegrationTest {
         counter.register(id);
         counter.flush();
 
-        account("/uso", Map.of("sessao", sessao))
+        account("/uso", Map.of("sessao", session))
                 .andExpect(jsonPath("$.total").value(3))
                 .andExpect(jsonPath("$.chaves[0].total").value(3))
                 .andExpect(jsonPath("$.chaves[0].serie.length()").value(1))
@@ -48,7 +48,7 @@ class ApiKeyUsageIntegrationTest extends AccountIntegrationTest {
         // NewEntry descarga soma ao total do mesmo dia (upsert), não substitui.
         counter.register(id);
         counter.flush();
-        account("/uso", Map.of("sessao", sessao)).andExpect(jsonPath("$.total").value(4));
+        account("/uso", Map.of("sessao", session)).andExpect(jsonPath("$.total").value(4));
     }
 
     @Test

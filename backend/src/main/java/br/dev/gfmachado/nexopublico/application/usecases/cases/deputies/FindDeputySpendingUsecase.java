@@ -27,44 +27,44 @@ import java.util.OptionalLong;
 @Component
 public class FindDeputySpendingUsecase implements Usecase<DeputySpendingFilterDTO, DeputySpendingResultDTO> {
 
-    private final DeputyPort deputados;
-    private final ExpensePort despesas;
+    private final DeputyPort deputies;
+    private final ExpensePort expenses;
     private final SpendingSummaryPort summaries;
 
-    public FindDeputySpendingUsecase(DeputyPort deputados, ExpensePort despesas, SpendingSummaryPort summaries) {
-        this.deputados = deputados;
-        this.despesas = despesas;
+    public FindDeputySpendingUsecase(DeputyPort deputies, ExpensePort expenses, SpendingSummaryPort summaries) {
+        this.deputies = deputies;
+        this.expenses = expenses;
         this.summaries = summaries;
     }
 
     @Override
     public DeputySpendingResultDTO execute(DeputySpendingFilterDTO filter) {
         // 1. o deputado existe?
-        DeputySummary deputado = deputados.findByChamberId(filter.idCamara())
-                .orElseThrow(() -> new ResourceNotFoundException("deputado", filter.idCamara()));
+        DeputySummary deputy = deputies.findByChamberId(filter.chamberId())
+                .orElseThrow(() -> new ResourceNotFoundException("deputado", filter.chamberId()));
 
         // 2. totais por categoria (de leitura.gasto_mensal, já agregado)
-        List<CategorySpending> porCategoria = despesas.totalsByCategory(deputado.id(), filter.ano(), filter.mes());
-        long total = porCategoria.stream().mapToLong(CategorySpending::totalLiquido).sum();
-        int lancamentos = porCategoria.stream().mapToInt(CategorySpending::lancamentos).sum();
+        List<CategorySpending> byCategory = expenses.totalsByCategory(deputy.id(), filter.year(), filter.month());
+        long total = byCategory.stream().mapToLong(CategorySpending::netTotal).sum();
+        int entries = byCategory.stream().mapToInt(CategorySpending::entries).sum();
 
         // 3. lançamentos filtrados e paginados
-        Page<Expense> pagina = despesas.list(filter.toCriterion(deputado.id()));
+        Page<Expense> page = expenses.list(filter.toCriterion(deputy.id()));
 
         // 4. avaliação de cada lançamento contra a estatística da sua categoria (regra pura do core)
-        Map<Integer, CategoryStatistics> statistics = summaries.statistics(filter.ano());
-        List<AssessedExpense> evaluated = SpendingAssessment.evaluate(pagina.itens(), statistics);
+        Map<Integer, CategoryStatistics> statistics = summaries.statistics(filter.year());
+        List<AssessedExpense> evaluated = SpendingAssessment.evaluate(page.items(), statistics);
 
         // 5. mediana da Câmara, só comparável com o ano inteiro
-        Long mediana = null;
-        if (filter.mes() == null) {
-            OptionalLong m = summaries.annualSpendingMedian(filter.ano());
-            mediana = m.isPresent() ? m.getAsLong() : null;
+        Long median = null;
+        if (filter.month() == null) {
+            OptionalLong m = summaries.annualSpendingMedian(filter.year());
+            median = m.isPresent() ? m.getAsLong() : null;
         }
 
         return new DeputySpendingResultDTO(
-                deputado, filter.ano(), filter.mes(), total, lancamentos, mediana, porCategoria,
-                despesas.totalsByMonth(deputado.id(), filter.ano()),
-                new Page<>(evaluated, pagina.pagina(), pagina.size(), pagina.total()));
+                deputy, filter.year(), filter.month(), total, entries, median, byCategory,
+                expenses.totalsByMonth(deputy.id(), filter.year()),
+                new Page<>(evaluated, page.page(), page.size(), page.total()));
     }
 }

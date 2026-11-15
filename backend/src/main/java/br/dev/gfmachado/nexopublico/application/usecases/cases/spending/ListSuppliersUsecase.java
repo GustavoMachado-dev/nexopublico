@@ -18,6 +18,6 @@ public class ListSuppliersUsecase implements Usecase<SpendingQueries.SupplierFil
 
     @Override
     public Page<SpendingQueries.Supplier> execute(SpendingQueries.SupplierFilter entry) {
-        return port.fornecedores(entry);
+        return port.suppliers(entry);
     }
 }

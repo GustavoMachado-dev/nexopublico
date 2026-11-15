@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class FindPartyUsecase implements Usecase<FindPartyUsecase.Input, PartyQueries.Detail> {
 
-    public record Input(int id, int legislatura) {}
+    public record Input(int id, int term) {}
 
     private final PartyQueryPort port;
 
@@ -19,7 +19,7 @@ public class FindPartyUsecase implements Usecase<FindPartyUsecase.Input, PartyQu
     }
 
     @Override
-    public PartyQueries.Detail execute(Input pedido) {
-        return port.detalhe(pedido.id(), pedido.legislatura()).orElseThrow(() -> new ResourceNotFoundException("partido", pedido.id()));
+    public PartyQueries.Detail execute(Input input) {
+        return port.detail(input.id(), input.term()).orElseThrow(() -> new ResourceNotFoundException("partido", input.id()));
     }
 }

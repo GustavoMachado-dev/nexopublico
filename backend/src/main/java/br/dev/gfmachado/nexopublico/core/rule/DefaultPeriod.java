@@ -20,21 +20,21 @@ public final class DefaultPeriod {
     private DefaultPeriod() {}
 
     /** Ano padrão: o mais recente com dados, sem passar do ano corrente; sem dados, o ano corrente. */
-    public static int ano(Integer latest, LocalDate hoje) {
-        return latest == null ? hoje.getYear() : Math.min(latest, hoje.getYear());
+    public static int year(Integer latest, LocalDate today) {
+        return latest == null ? today.getYear() : Math.min(latest, today.getYear());
     }
 
     /** Fim padrão de um período: a data mais recente com dados, sem passar de hoje. */
-    public static LocalDate fim(LocalDate latest, LocalDate hoje) {
-        return latest == null || latest.isAfter(hoje) ? hoje : latest;
+    public static LocalDate end(LocalDate latest, LocalDate today) {
+        return latest == null || latest.isAfter(today) ? today : latest;
     }
 
     /**
      * Início padrão da agenda: hoje, se há eventos de hoje em diante; senão, a segunda-feira da semana do último
      * evento da base.
      */
-    public static LocalDate agendaStart(LocalDate ultimoEvento, LocalDate hoje) {
-        if (ultimoEvento == null || !ultimoEvento.isBefore(hoje)) return hoje;
-        return ultimoEvento.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    public static LocalDate agendaStart(LocalDate lastEvent, LocalDate today) {
+        if (lastEvent == null || !lastEvent.isBefore(today)) return today;
+        return lastEvent.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 }

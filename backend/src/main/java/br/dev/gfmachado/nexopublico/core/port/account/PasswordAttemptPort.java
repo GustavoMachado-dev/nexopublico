@@ -8,9 +8,9 @@ public interface PasswordAttemptPort {
     /** @param userId null quando o e-mail não tem conta (conta só por IP). */
     void register(Long userId, String ipKey);
 
-    int ofUserSince(long userId, OffsetDateTime desde);
+    int ofUserSince(long userId, OffsetDateTime since);
 
-    int forIpSince(String ipKey, OffsetDateTime desde);
+    int forIpSince(String ipKey, OffsetDateTime since);
 
     void clearForUser(long userId);
 

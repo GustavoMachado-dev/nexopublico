@@ -12,10 +12,10 @@ public interface SourceCheckPort {
     void register(SourceCheck verification);
 
     /** As mais recentes do alvo, da mais nova para a mais antiga. */
-    List<SourceCheck> recent(SourceCheck.Target alvo, int limite);
+    List<SourceCheck> recent(SourceCheck.Target target, int limit);
 
     /** A última verificação bem-sucedida do alvo, mesmo fora da janela de {@link #recent}. */
-    Optional<SourceCheck> lastOk(SourceCheck.Target alvo);
+    Optional<SourceCheck> lastOk(SourceCheck.Target target);
 
-    void deleteBefore(OffsetDateTime limite);
+    void deleteBefore(OffsetDateTime limit);
 }

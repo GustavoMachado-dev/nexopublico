@@ -14,12 +14,12 @@ public final class PasswordPolicy {
     private PasswordPolicy() {}
 
     /** Message do problema, ou vazio se a senha atende à política. Conta caracteres, não bytes. */
-    public static Optional<String> problem(String senha) {
-        if (senha == null) return Optional.of("Informe uma senha.");
-        int size = senha.codePointCount(0, senha.length());
+    public static Optional<String> problem(String password) {
+        if (password == null) return Optional.of("Informe uma senha.");
+        int size = password.codePointCount(0, password.length());
         if (size < MIN) return Optional.of("A senha precisa ter pelo menos " + MIN + " caracteres.");
         if (size > MAX) return Optional.of("A senha pode ter no máximo " + MAX + " caracteres.");
-        if (senha.isBlank()) return Optional.of("Senha inválida.");
+        if (password.isBlank()) return Optional.of("Senha inválida.");
         return Optional.empty();
     }
 }

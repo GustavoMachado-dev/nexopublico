@@ -7,14 +7,14 @@ import java.util.List;
 
 /**
  * @param pairs  :: Concordância de voto no Plenário entre cada par (null semvotações em comum).
- * @param ano    :: Ano dos gastos comparados (null quando não pedido).
- * @param gastos :: Totals por categoria de cada deputado no ano, na ordem dos ids pedidos.
+ * @param year    :: Ano dos gastos comparados (null quando não pedido).
+ * @param spending :: Totals por categoria de cada deputado no ano, na ordem dos ids pedidos.
  */
-public record DeputyComparisonDTO(int legislatura, List<DeputyQueries.ComparedProfile> profiles,
+public record DeputyComparisonDTO(int term, List<DeputyQueries.ComparedProfile> profiles,
         List<Pair> pairs,
-        Integer ano, List<Spending> gastos) {
-    public record Pair(int deputadoA, int deputadoB, Double concordancia, int votacoesEmComum) {
+        Integer year, List<Spending> spending) {
+    public record Pair(int deputyA, int deputyB, Double agreement, int votingEventsInCommon) {
     }
-    public record Spending(int idCamara, List<CategorySpending> porCategoria) {
+    public record Spending(int chamberId, List<CategorySpending> byCategory) {
     }
 }

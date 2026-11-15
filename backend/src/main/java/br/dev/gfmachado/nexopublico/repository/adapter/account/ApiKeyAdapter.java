@@ -19,9 +19,9 @@ public class ApiKeyAdapter implements ApiKeyPort {
     }
 
     @Override
-    public long create(long userId, String nome, String prefixo, byte[] hash) {
+    public long create(long userId, String name, String prefix, byte[] hash) {
         return jdbc.sql("INSERT INTO conta.chave_api (usuario_id, nome, prefixo, hash) VALUES (:u, :n, :p, :h) RETURNING id")
-                .param("u", userId).param("n", nome).param("p", prefixo).param("h", hash).query(Long.class).single();
+                .param("u", userId).param("n", name).param("p", prefix).param("h", hash).query(Long.class).single();
     }
 
     @Override

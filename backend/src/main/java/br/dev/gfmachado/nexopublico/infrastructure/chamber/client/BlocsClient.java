@@ -28,7 +28,7 @@ public class BlocsClient {
     }
 
     /** GET /blocos/{id}/partidos */
-    public BlocosRaw.Partidos.ServerResponseRaw partidos(BlocosRaw.Partidos.ClientRequestRaw request) {
+    public BlocosRaw.Partidos.ServerResponseRaw parties(BlocosRaw.Partidos.ClientRequestRaw request) {
         return http.get(request, BlocosRaw.Partidos.ServerResponseRaw.class);
     }
 }

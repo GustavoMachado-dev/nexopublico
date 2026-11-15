@@ -17,7 +17,7 @@ import java.time.LocalDate;
 public class RecordFileAccessUsecase implements Usecase<RecordFileAccessUsecase.Input, Boolean> {
 
     /** @param userAgent Usado só para deduzir a plataforma; não é gravado. */
-    public record Input(LocalDate dia, String tipo, String detalhe, String userAgent) {}
+    public record Input(LocalDate day, String kind, String detail, String userAgent) {}
 
     private final FileAccessPort accesses;
 
@@ -26,11 +26,11 @@ public class RecordFileAccessUsecase implements Usecase<RecordFileAccessUsecase.
     }
 
     @Override
-    public Boolean execute(Input pedido) {
-        if (!FileAccess.SITE_KINDS.contains(pedido.tipo())) return false;
-        return FileAccess.detalhe(pedido.tipo(), pedido.detalhe(), pedido.userAgent())
-                .map(detalhe -> {
-                    accesses.register(pedido.dia(), pedido.tipo(), detalhe);
+    public Boolean execute(Input input) {
+        if (!FileAccess.SITE_KINDS.contains(input.kind())) return false;
+        return FileAccess.detail(input.kind(), input.detail(), input.userAgent())
+                .map(detail -> {
+                    accesses.register(input.day(), input.kind(), detail);
                     return true;
                 })
                 .orElse(false);

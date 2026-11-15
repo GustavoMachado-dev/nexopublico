@@ -27,8 +27,8 @@ public class ParliamentaryFrontQueryAdapter implements ParliamentaryFrontQueryPo
     @Override
     public Page<ParliamentaryFrontQueries.Listing> list(ParliamentaryFrontQueries.Filter f) {
         Map<String, Object> p = new HashMap<>();
-        p.put("leg", f.legislatura());
-        p.put("busca", emptyToNull(f.busca()));
+        p.put("leg", f.term());
+        p.put("busca", emptyToNull(f.search()));
         String fromWhere = """
                   FROM core.frente fr
                   LEFT JOIN core.deputado c ON c.id = fr.coordenador_id
@@ -38,20 +38,20 @@ public class ParliamentaryFrontQueryAdapter implements ParliamentaryFrontQueryPo
         long total = jdbc.sql("SELECT count(*) " + fromWhere).params(p).query(Long.class).single();
         p.put("limite", f.size());
         p.put("deslocamento", f.offset());
-        List<ParliamentaryFrontQueries.Listing> itens = jdbc.sql("""
+        List<ParliamentaryFrontQueries.Listing> items = jdbc.sql("""
                         SELECT fr.id_camara, fr.titulo, fr.legislatura_id, c.nome_parlamentar,
                                (SELECT count(*) FROM core.membro_frente mf WHERE mf.frente_id = fr.id) AS membros
                         """ + fromWhere + " ORDER BY membros DESC, fr.titulo LIMIT :limite OFFSET :deslocamento")
                 .params(p)
                 .query((rs, i) -> new ParliamentaryFrontQueries.Listing(rs.getInt(1), rs.getString(2), rs.getInt(3),
                         rs.getString(4), rs.getInt(5))).list();
-        return new Page<>(itens, f.pagina(), f.size(), total);
+        return new Page<>(items, f.page(), f.size(), total);
     }
 
     @Override
-    public Optional<ParliamentaryFrontQueries.Detail> detalhe(int id) {
-        record Cab(int internal, int legislatura, String titulo, LocalDate criacao, String telefone, String situacao,
-                   String url, Refs.DeputyRef coordenador) {}
+    public Optional<ParliamentaryFrontQueries.Detail> detail(int id) {
+        record Cab(int internal, int term, String title, LocalDate creation, String phone, String situation,
+                   String url, Refs.DeputyRef coordinator) {}
         Optional<Cab> hdr = jdbc.sql("""
                         SELECT fr.id, fr.legislatura_id, fr.titulo, fr.data_criacao, fr.telefone, fr.situacao,
                                fr.url_documento, c.id_camara, c.nome_parlamentar
@@ -66,7 +66,7 @@ public class ParliamentaryFrontQueryAdapter implements ParliamentaryFrontQueryPo
         if (hdr.isEmpty()) return Optional.empty();
         Cab c = hdr.get();
 
-        List<ParliamentaryFrontQueries.Member> membros = jdbc.sql("""
+        List<ParliamentaryFrontQueries.Member> members = jdbc.sql("""
                         SELECT d.id_camara, d.nome_parlamentar, p.sigla, mm.uf, mf.titulo
                           FROM core.membro_frente mf
                           JOIN core.deputado d ON d.id = mf.deputado_id
@@ -78,18 +78,18 @@ public class ParliamentaryFrontQueryAdapter implements ParliamentaryFrontQueryPo
                          WHERE mf.frente_id = :f
                          ORDER BY mf.titulo = 'Coordenador' DESC, d.nome_parlamentar
                         """)
-                .param("f", c.internal()).param("leg", c.legislatura())
+                .param("f", c.internal()).param("leg", c.term())
                 .query((rs, i) -> new ParliamentaryFrontQueries.Member(rs.getInt(1), rs.getString(2), rs.getString(3),
                         rs.getString(4), rs.getString(5))).list();
 
         Map<String, Integer> counted = new java.util.TreeMap<>();
-        membros.forEach(m -> counted.merge(m.partido() == null ? "Sem partido" : m.partido(), 1, Integer::sum));
-        List<ParliamentaryFrontQueries.PartyCount> porPartido = counted.entrySet().stream()
+        members.forEach(m -> counted.merge(m.party() == null ? "Sem partido" : m.party(), 1, Integer::sum));
+        List<ParliamentaryFrontQueries.PartyCount> byParty = counted.entrySet().stream()
                 .map(e -> new ParliamentaryFrontQueries.PartyCount(e.getKey(), e.getValue()))
-                .sorted((a, b) -> Integer.compare(b.membros(), a.membros()))
+                .sorted((a, b) -> Integer.compare(b.members(), a.members()))
                 .toList();
 
-        return Optional.of(new ParliamentaryFrontQueries.Detail(id, c.titulo(), c.legislatura(), c.criacao(), c.telefone(),
-                c.situacao(), c.url(), c.coordenador(), membros, porPartido));
+        return Optional.of(new ParliamentaryFrontQueries.Detail(id, c.title(), c.term(), c.creation(), c.phone(),
+                c.situation(), c.url(), c.coordinator(), members, byParty));
     }
 }

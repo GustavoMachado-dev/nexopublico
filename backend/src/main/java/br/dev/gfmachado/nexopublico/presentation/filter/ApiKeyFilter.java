@@ -29,12 +29,12 @@ public class ApiKeyFilter extends OncePerRequestFilter {
     static final String KEY_ATTRIBUTE = "nexopublico.chaveApi";
     static final String REJECTED_KEY_ATTRIBUTE = "nexopublico.chaveApiRecusada";
 
-    private final ApiKeysService chaves;
-    private final ApiKeyUsageCounter uso;
+    private final ApiKeysService keys;
+    private final ApiKeyUsageCounter usage;
 
-    public ApiKeyFilter(ApiKeysService chaves, ApiKeyUsageCounter uso) {
-        this.chaves = chaves;
-        this.uso = uso;
+    public ApiKeyFilter(ApiKeysService keys, ApiKeyUsageCounter usage) {
+        this.keys = keys;
+        this.usage = usage;
     }
 
     @Override
@@ -45,10 +45,10 @@ public class ApiKeyFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        chaves.validate(request.getHeader(HEADER).strip()).ifPresentOrElse(
+        keys.validate(request.getHeader(HEADER).strip()).ifPresentOrElse(
                 id -> {
                     request.setAttribute(KEY_ATTRIBUTE, id);
-                    uso.register(id);
+                    usage.register(id);
                 },
                 () -> request.setAttribute(REJECTED_KEY_ATTRIBUTE, Boolean.TRUE));
         chain.doFilter(request, response);

@@ -15,27 +15,27 @@ public class CreateApiKeyUsecase implements Usecase<CreateApiKeyUsecase.Input, C
 
     public static final int MAX_ACTIVE = 3;
 
-    public record Input(long userId, String nome) {}
+    public record Input(long userId, String name) {}
 
-    /** @param chave A chave inteira, mostrada uma única vez. */
-    public record Created(long id, String chave, String prefixo) {}
+    /** @param key A chave inteira, mostrada uma única vez. */
+    public record Created(long id, String key, String prefix) {}
 
-    private final ApiKeyPort chaves;
+    private final ApiKeyPort keys;
 
-    public CreateApiKeyUsecase(ApiKeyPort chaves) {
-        this.chaves = chaves;
+    public CreateApiKeyUsecase(ApiKeyPort keys) {
+        this.keys = keys;
     }
 
     @Override
     public Created execute(Input p) {
-        String nome = p.nome() == null ? "" : p.nome().strip().replaceAll("\\s+", " ");
-        if (nome.isEmpty()) nome = "Chave de API";
-        if (nome.length() > 60) throw new InvalidDataException("nome", "Use um nome mais curto.");
-        if (chaves.allActive(p.userId()).size() >= MAX_ACTIVE) {
+        String name = p.name() == null ? "" : p.name().strip().replaceAll("\\s+", " ");
+        if (name.isEmpty()) name = "Chave de API";
+        if (name.length() > 60) throw new InvalidDataException("nome", "Use um nome mais curto.");
+        if (keys.allActive(p.userId()).size() >= MAX_ACTIVE) {
             throw new InvalidDataException("nome", "Você já tem o número máximo de chaves. Revogue uma para criar outra.");
         }
         GeneratedApiKey.NewEntry created = GeneratedApiKey.generate();
-        long id = chaves.create(p.userId(), nome, created.prefixo(), created.hash());
-        return new Created(id, created.chave(), created.prefixo());
+        long id = keys.create(p.userId(), name, created.prefix(), created.hash());
+        return new Created(id, created.key(), created.prefix());
     }
 }

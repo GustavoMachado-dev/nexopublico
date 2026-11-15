@@ -18,24 +18,24 @@ public class FileAccessAdapter implements FileAccessPort {
     }
 
     @Override
-    public void register(LocalDate dia, String tipo, String detalhe) {
+    public void register(LocalDate day, String kind, String detail) {
         jdbc.sql("""
                         INSERT INTO leitura.acessos_arquivo_dia AS a (dia, tipo, detalhe, requisicoes)
                         VALUES (:dia, :tipo, :detalhe, 1)
                         ON CONFLICT (dia, tipo, detalhe) DO UPDATE SET requisicoes = a.requisicoes + 1
                         """)
-                .param("dia", dia).param("tipo", tipo).param("detalhe", detalhe)
+                .param("dia", day).param("tipo", kind).param("detalhe", detail)
                 .update();
     }
 
     @Override
-    public List<OriginsAndAccesses.Access> accesses(LocalDate inicio, LocalDate fim) {
+    public List<OriginsAndAccesses.Access> accesses(LocalDate start, LocalDate end) {
         return jdbc.sql("""
                         SELECT tipo, detalhe, sum(requisicoes) FROM leitura.acessos_arquivo_dia
                          WHERE dia BETWEEN :inicio AND :fim
                          GROUP BY tipo, detalhe ORDER BY tipo, sum(requisicoes) DESC, detalhe
                         """)
-                .param("inicio", inicio).param("fim", fim)
+                .param("inicio", start).param("fim", end)
                 .query((rs, i) -> new OriginsAndAccesses.Access(rs.getString(1), rs.getString(2), rs.getLong(3)))
                 .list();
     }

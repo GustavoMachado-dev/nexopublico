@@ -9,5 +9,5 @@ public interface ParliamentaryFrontQueryPort {
 
     Page<ParliamentaryFrontQueries.Listing> list(ParliamentaryFrontQueries.Filter filter);
 
-    Optional<ParliamentaryFrontQueries.Detail> detalhe(int id);
+    Optional<ParliamentaryFrontQueries.Detail> detail(int id);
 }

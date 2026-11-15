@@ -19,48 +19,48 @@ import java.util.List;
 @Component
 public class CompareDeputiesUsecase implements Usecase<CompareDeputiesUsecase.Input, DeputyComparisonDTO> {
 
-    /** @param ano Ano dos gastos; null para não compará-los. */
-    public record Input(List<Integer> ids, int legislatura, Integer ano) {}
+    /** @param year Ano dos gastos; null para não compará-los. */
+    public record Input(List<Integer> ids, int term, Integer year) {}
 
     private final FindDeputyProfileUsecase profiles;
     private final TermVoteMatrix matrices;
-    private final DeputyPort deputados;
-    private final ExpensePort despesas;
+    private final DeputyPort deputies;
+    private final ExpensePort expenses;
 
     public CompareDeputiesUsecase(FindDeputyProfileUsecase profiles, TermVoteMatrix matrices,
-                                    DeputyPort deputados, ExpensePort despesas) {
+                                    DeputyPort deputies, ExpensePort expenses) {
         this.profiles = profiles;
         this.matrices = matrices;
-        this.deputados = deputados;
-        this.despesas = despesas;
+        this.deputies = deputies;
+        this.expenses = expenses;
     }
 
     @Override
-    public DeputyComparisonDTO execute(Input pedido) {
-        List<DeputyQueries.ComparedProfile> items = pedido.ids().stream()
-                .map(id -> profiles.execute(new FindDeputyProfileUsecase.Input(id, pedido.legislatura())))
+    public DeputyComparisonDTO execute(Input input) {
+        List<DeputyQueries.ComparedProfile> items = input.ids().stream()
+                .map(id -> profiles.execute(new FindDeputyProfileUsecase.Input(id, input.term())))
                 .toList();
 
-        AgreementMatrix matrix = matrices.load(pedido.legislatura()).matrix();
+        AgreementMatrix matrix = matrices.load(input.term()).matrix();
         List<DeputyComparisonDTO.Pair> pairs = new ArrayList<>();
-        for (int i = 0; i < pedido.ids().size(); i++) {
-            for (int j = i + 1; j < pedido.ids().size(); j++) {
-                Integer a = matrix.indexOf(pedido.ids().get(i));
-                Integer b = matrix.indexOf(pedido.ids().get(j));
+        for (int i = 0; i < input.ids().size(); i++) {
+            for (int j = i + 1; j < input.ids().size(); j++) {
+                Integer a = matrix.indexOf(input.ids().get(i));
+                Integer b = matrix.indexOf(input.ids().get(j));
                 int common = a == null || b == null ? 0 : matrix.inCommon(a, b);
-                Double concordancia = common == 0 ? null : Math.round(1000.0 * matrix.agreed(a, b) / common) / 1000.0;
-                pairs.add(new DeputyComparisonDTO.Pair(pedido.ids().get(i), pedido.ids().get(j), concordancia, common));
+                Double agreement = common == 0 ? null : Math.round(1000.0 * matrix.agreed(a, b) / common) / 1000.0;
+                pairs.add(new DeputyComparisonDTO.Pair(input.ids().get(i), input.ids().get(j), agreement, common));
             }
         }
-        return new DeputyComparisonDTO(pedido.legislatura(), items, pairs, pedido.ano(), gastos(pedido));
+        return new DeputyComparisonDTO(input.term(), items, pairs, input.year(), spending(input));
     }
 
     /** Totals por categoria, já agregados em leitura.gasto_mensal: uma consulta leve por deputado. */
-    private List<DeputyComparisonDTO.Spending> gastos(Input pedido) {
-        if (pedido.ano() == null) return List.of();
-        return pedido.ids().stream()
-                .map(id -> new DeputyComparisonDTO.Spending(id, deputados.findByChamberId(id)
-                        .map(d -> despesas.totalsByCategory(d.id(), pedido.ano(), null))
+    private List<DeputyComparisonDTO.Spending> spending(Input input) {
+        if (input.year() == null) return List.of();
+        return input.ids().stream()
+                .map(id -> new DeputyComparisonDTO.Spending(id, deputies.findByChamberId(id)
+                        .map(d -> expenses.totalsByCategory(d.id(), input.year(), null))
                         .orElse(List.of())))
                 .toList();
     }

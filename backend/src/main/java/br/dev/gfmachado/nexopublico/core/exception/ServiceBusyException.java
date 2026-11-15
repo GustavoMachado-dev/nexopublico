@@ -9,8 +9,8 @@ public class ServiceBusyException extends RuntimeException {
         this("O servidor está calculando outras análises. Tente de novo em instantes.", 5);
     }
 
-    public ServiceBusyException(String mensagem, int seconds) {
-        super(mensagem);
+    public ServiceBusyException(String message, int seconds) {
+        super(message);
         this.seconds = seconds;
     }
 

@@ -38,16 +38,16 @@ class PersistedCodeCompatibilityTest extends IntegrationTest {
     void readsLegacyProfileAndWritesTheExistingPortugueseCode() {
         long userId = insertLegacyUser();
 
-        var legacyUser = users.byId(userId).orElseThrow().usuario();
-        assertThat(legacyUser.perfil().perfil()).isEqualTo(UsageProfile.PESQUISADOR);
-        assertThat(legacyUser.perfil().uf()).isEqualTo("SP");
+        var legacyUser = users.byId(userId).orElseThrow().user();
+        assertThat(legacyUser.profile().profile()).isEqualTo(UsageProfile.PESQUISADOR);
+        assertThat(legacyUser.profile().stateCode()).isEqualTo("SP");
 
         users.updateProfile(userId, new UserProfile("Compatibility fixture", LocalDate.of(1990, 1, 1),
                 "SP", UsageProfile.JORNALISTA));
 
         assertThat(jdbc.sql("SELECT perfil FROM conta.usuario WHERE id = :id").param("id", userId)
                 .query(String.class).single()).isEqualTo("JORNALISTA");
-        assertThat(users.byId(userId).orElseThrow().usuario().perfil().perfil()).isEqualTo(UsageProfile.JORNALISTA);
+        assertThat(users.byId(userId).orElseThrow().user().profile().profile()).isEqualTo(UsageProfile.JORNALISTA);
     }
 
     @Test
@@ -62,21 +62,21 @@ class PersistedCodeCompatibilityTest extends IntegrationTest {
                         """)
                 .param("user", userId).update();
 
-        assertThat(subscriptions.list(userId)).extracting(Follow::tipo)
+        assertThat(subscriptions.list(userId)).extracting(Follow::kind)
                 .containsExactlyInAnyOrder(FollowTargetType.DEPUTADO, FollowTargetType.PROPOSICAO,
                         FollowTargetType.TEMA, FollowTargetType.PLENARIO);
-        assertThat(subscriptions.frequencia(userId)).isEqualTo(AlertFrequency.DIARIA);
+        assertThat(subscriptions.frequency(userId)).isEqualTo(AlertFrequency.DIARIA);
 
         subscriptions.setFrequency(userId, AlertFrequency.SEMANAL);
         assertThat(jdbc.sql("SELECT frequencia_alertas FROM conta.usuario WHERE id = :id").param("id", userId)
                 .query(String.class).single()).isEqualTo("SEMANAL");
-        assertThat(subscriptions.frequencia(userId)).isEqualTo(AlertFrequency.SEMANAL);
+        assertThat(subscriptions.frequency(userId)).isEqualTo(AlertFrequency.SEMANAL);
 
         subscriptions.unfollow(userId, FollowTargetType.TEMA, "900001");
         subscriptions.follow(userId, FollowTargetType.TEMA, "900001");
         assertThat(jdbc.sql("SELECT tipo FROM conta.seguimento WHERE usuario_id = :id AND alvo = '900001' AND tipo = 'TEMA'")
                 .param("id", userId).query(String.class).single()).isEqualTo("TEMA");
-        assertThat(subscriptions.find(userId, FollowTargetType.TEMA, "900001").orElseThrow().tipo())
+        assertThat(subscriptions.find(userId, FollowTargetType.TEMA, "900001").orElseThrow().kind())
                 .isEqualTo(FollowTargetType.TEMA);
         assertThat(subscriptions.count(userId)).isEqualTo(4);
     }

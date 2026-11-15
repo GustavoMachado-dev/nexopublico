@@ -19,7 +19,7 @@ public class FindDistributionUsecase implements Usecase<Integer, DeputyQueries.D
     }
 
     @Override
-    public DeputyQueries.Distribution execute(Integer legislatura) {
-        return port.distribution(legislatura);
+    public DeputyQueries.Distribution execute(Integer term) {
+        return port.distribution(term);
     }
 }

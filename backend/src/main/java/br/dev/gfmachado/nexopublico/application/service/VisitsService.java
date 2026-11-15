@@ -17,28 +17,28 @@ public class VisitsService {
     private final RecordVisitUsecase register;
     private final RecordFileAccessUsecase recordAccess;
     private final QueryVisitsUsecase runQuery;
-    private final QueryOriginsUsecase origens;
+    private final QueryOriginsUsecase origins;
 
     public VisitsService(RecordVisitUsecase register, RecordFileAccessUsecase recordAccess,
-                          QueryVisitsUsecase runQuery, QueryOriginsUsecase origens) {
+                          QueryVisitsUsecase runQuery, QueryOriginsUsecase origins) {
         this.register = register;
         this.recordAccess = recordAccess;
         this.runQuery = runQuery;
-        this.origens = origens;
+        this.origins = origins;
     }
 
     @Transactional(timeout = 5)
-    public RecordVisitUsecase.Situation register(RecordVisitUsecase.Input pedido) {
-        return register.execute(pedido);
+    public RecordVisitUsecase.Situation register(RecordVisitUsecase.Input input) {
+        return register.execute(input);
     }
 
     @Transactional(timeout = 5)
-    public boolean recordAccess(RecordFileAccessUsecase.Input pedido) {
-        return recordAccess.execute(pedido);
+    public boolean recordAccess(RecordFileAccessUsecase.Input input) {
+        return recordAccess.execute(input);
     }
 
     @Transactional(readOnly = true, timeout = 5)
-    public VisitsResultDTO runQuery(LocalDate hoje) {
-        return new VisitsResultDTO(runQuery.execute(hoje), origens.execute(hoje));
+    public VisitsResultDTO runQuery(LocalDate today) {
+        return new VisitsResultDTO(runQuery.execute(today), origins.execute(today));
     }
 }

@@ -37,24 +37,24 @@ public enum ChamberFile {
 
     public enum Scope { UNICO, LEGISLATURA, ANO }
 
-    private final String recurso;
-    private final String caminho;
+    private final String resource;
+    private final String path;
     private final Scope scope;
 
-    ChamberFile(String recurso, String caminho, Scope scope) {
-        this.recurso = recurso;
-        this.caminho = caminho;
+    ChamberFile(String resource, String path, Scope scope) {
+        this.resource = resource;
+        this.path = path;
         this.scope = scope;
     }
 
-    public String recurso() { return recurso; }
+    public String resource() { return resource; }
     public Scope scope()  { return scope; }
 
     /** Caminho relativo do arquivo; {@code referencia} é o ano ou a legislatura (ignorado se UNICO). */
-    public String caminho(Integer referencia) {
-        if (scope != Scope.UNICO && referencia == null) {
+    public String path(Integer reference) {
+        if (scope != Scope.UNICO && reference == null) {
             throw new IllegalArgumentException(name() + " exige " + scope.name().toLowerCase());
         }
-        return scope == Scope.UNICO ? caminho : caminho.replace("{ref}", String.valueOf(referencia));
+        return scope == Scope.UNICO ? path : path.replace("{ref}", String.valueOf(reference));
     }
 }

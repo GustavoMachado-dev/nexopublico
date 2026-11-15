@@ -8,15 +8,15 @@ public final class IndexQueries {
     private IndexQueries() {}
 
     /**
-     * @param tipo         Caminho das páginas (ex.: "deputados").
+     * @param kind         Caminho das páginas (ex.: "deputados").
      * @param total        Itens listados.
-     * @param atualizadoEm DataLoad mais recente entre os itens.
+     * @param updatedAt DataLoad mais recente entre os itens.
      */
-    public record Kind(String tipo, long total, OffsetDateTime atualizadoEm) {}
+    public record Kind(String kind, long total, OffsetDateTime updatedAt) {}
 
     /**
      * @param id           Identificador da URL da página (o da Câmara; nos fornecedores, o do NexoPúblico).
-     * @param atualizadoEm Conclusão da carga que gravou o item por último.
+     * @param updatedAt Conclusão da carga que gravou o item por último.
      */
-    public record Item(String id, OffsetDateTime atualizadoEm) {}
+    public record Item(String id, OffsetDateTime updatedAt) {}
 }

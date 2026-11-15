@@ -16,32 +16,32 @@ import org.springframework.stereotype.Component;
 @Component
 public class ConfirmPasswordRecoveryUsecase implements Usecase<ConfirmPasswordRecoveryUsecase.Input, Void> {
 
-    public record Input(String email, String codigo, String novaSenha) {}
+    public record Input(String email, String code, String newPasswordValue) {}
 
     private final UserPort users;
-    private final AccountCodes codigos;
+    private final AccountCodes codes;
     private final NewPassword newPassword;
-    private final SessionPort sessoes;
-    private final PasswordAttemptPort tentativas;
+    private final SessionPort sessions;
+    private final PasswordAttemptPort attempts;
 
-    public ConfirmPasswordRecoveryUsecase(UserPort users, AccountCodes codigos, NewPassword newPassword, SessionPort sessoes,
-                                       PasswordAttemptPort tentativas) {
+    public ConfirmPasswordRecoveryUsecase(UserPort users, AccountCodes codes, NewPassword newPassword, SessionPort sessions,
+                                       PasswordAttemptPort attempts) {
         this.users = users;
-        this.codigos = codigos;
+        this.codes = codes;
         this.newPassword = newPassword;
-        this.sessoes = sessoes;
-        this.tentativas = tentativas;
+        this.sessions = sessions;
+        this.attempts = attempts;
     }
 
     @Override
     public Void execute(Input p) {
-        String passwordHash = newPassword.validateAndHash(p.novaSenha());
-        long id = NormalizedEmail.from(p.email()).map(NormalizedEmail::chave).flatMap(users::byEmail)
-                .map(c -> c.usuario().id()).orElseThrow(InvalidCodeException::new);
-        codigos.consume(id, VerificationPurpose.RECUPERACAO, p.codigo());
+        String passwordHash = newPassword.validateAndHash(p.newPasswordValue());
+        long id = NormalizedEmail.from(p.email()).map(NormalizedEmail::key).flatMap(users::byEmail)
+                .map(c -> c.user().id()).orElseThrow(InvalidCodeException::new);
+        codes.consume(id, VerificationPurpose.RECUPERACAO, p.code());
         users.changePassword(id, passwordHash);
-        sessoes.closeAll(id);
-        tentativas.clearForUser(id);
+        sessions.closeAll(id);
+        attempts.clearForUser(id);
         return null;
     }
 }

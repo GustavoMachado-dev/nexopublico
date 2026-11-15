@@ -18,6 +18,6 @@ public class ListLegislativeEventsUsecase implements Usecase<LegislativeBodyQuer
 
     @Override
     public Page<LegislativeBodyQueries.LegislativeEvent> execute(LegislativeBodyQueries.LegislativeEventFilter entry) {
-        return port.eventos(entry);
+        return port.events(entry);
     }
 }

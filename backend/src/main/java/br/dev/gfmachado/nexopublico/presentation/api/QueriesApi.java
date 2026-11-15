@@ -37,13 +37,13 @@ public final class QueriesApi {
 
         @Operation(summary = "Fornecedores", description = "Os que mais receberam no ano, com busca por nome ou CNPJ/CPF.")
         @GetMapping("/fornecedores")
-        PageResponse<QueriesResponse.Supplier> fornecedores(@Valid @ParameterObject QueriesRequest.Suppliers request);
+        PageResponse<QueriesResponse.Supplier> suppliers(@Valid @ParameterObject QueriesRequest.Suppliers request);
 
         @Operation(summary = "Detalhe de um fornecedor",
                 description = "Id interno (da lista de fornecedores): deputados que pagaram, série mensal e categorias.")
         @GetMapping("/fornecedores/{id}")
-        QueriesResponse.SupplierDetail fornecedor(@PathVariable int id,
-                                                       @RequestParam(required = false) @Min(2008) @Max(2100) Integer ano);
+        QueriesResponse.SupplierDetail supplier(@PathVariable int id,
+                                                       @RequestParam(name = "ano", required = false) @Min(2008) @Max(2100) Integer year);
     }
 
     @Tag(name = "Votações")
@@ -58,7 +58,7 @@ public final class QueriesApi {
         @Operation(summary = "Detalhe da votação",
                 description = "Placar por partido, coesão, orientações, votos e dissidentes. Id ex.: 2313792-92.")
         @GetMapping("/{id}")
-        QueriesResponse.VotingEventDetail detalhe(@PathVariable @Size(max = 30) String id);
+        QueriesResponse.VotingEventDetail detail(@PathVariable @Size(max = 30) String id);
     }
 
     @Tag(name = "Proposições")
@@ -74,7 +74,7 @@ public final class QueriesApi {
                 description = "Autores, temas, tramitação e votações. Se ainda não estiver no banco, é pedida à Câmara "
                         + "e a resposta é 202 com Retry-After.")
         @GetMapping("/{id}")
-        QueriesResponse.LegislativeProposalDetail detalhe(
+        QueriesResponse.LegislativeProposalDetail detail(
                 @PathVariable @Min(1) @Max(99_999_999) int id,
                 // Posto pelo filtro de limite (IP do visitante); não é parâmetro da API.
                 @Parameter(hidden = true) @RequestAttribute(name = RateLimitFilter.CLIENT_ATTRIBUTE, required = false)
@@ -87,12 +87,12 @@ public final class QueriesApi {
 
         @Operation(summary = "Partidos da legislatura", description = "Bancada, coesão, alinhamento com o governo e gastos.")
         @GetMapping
-        List<QueriesResponse.Party> list(@RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
+        List<QueriesResponse.Party> list(@RequestParam(name = "legislatura", required = false) @Min(1) @Max(99) Integer term);
 
         @Operation(summary = "Detalhe do partido", description = "Membros, entradas e saídas e bancada ao longo do tempo.")
         @GetMapping("/{id}")
-        QueriesResponse.PartyDetail detalhe(@PathVariable int id,
-                                                 @RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
+        QueriesResponse.PartyDetail detail(@PathVariable int id,
+                                                 @RequestParam(name = "legislatura", required = false) @Min(1) @Max(99) Integer term);
     }
 
     @Tag(name = "Órgãos e agenda")
@@ -106,12 +106,12 @@ public final class QueriesApi {
         @Operation(summary = "Detalhe do órgão",
                 description = "Membros, reuniões realizadas e canceladas, presença média e proposições paradas.")
         @GetMapping("/orgaos/{id}")
-        QueriesResponse.LegislativeBodyDetail detalhe(@PathVariable int id,
-                                               @RequestParam(required = false) @Min(2000) @Max(2100) Integer ano);
+        QueriesResponse.LegislativeBodyDetail detail(@PathVariable int id,
+                                               @RequestParam(name = "ano", required = false) @Min(2000) @Max(2100) Integer year);
 
         @Operation(summary = "Agenda", description = "Reuniões, sessões e audiências no período (padrão: 7 dias a partir de hoje; sem eventos de hoje em diante, a semana do último evento da base).")
         @GetMapping("/eventos")
-        PageResponse<QueriesResponse.LegislativeEvent> eventos(@Valid @ParameterObject QueriesRequest.LegislativeEvents request);
+        PageResponse<QueriesResponse.LegislativeEvent> events(@Valid @ParameterObject QueriesRequest.LegislativeEvents request);
     }
 
     @Tag(name = "Frentes parlamentares")
@@ -124,7 +124,7 @@ public final class QueriesApi {
 
         @Operation(summary = "Detalhe da frente", description = "Coordenador, membros e membros por partido.")
         @GetMapping("/{id}")
-        QueriesResponse.ParliamentaryFrontDetail detalhe(@PathVariable int id);
+        QueriesResponse.ParliamentaryFrontDetail detail(@PathVariable int id);
     }
 
     @Tag(name = "Análises")
@@ -134,21 +134,21 @@ public final class QueriesApi {
         @Operation(summary = "Mapa de proximidade de voto",
                 description = "Escalonamento multidimensional sobre a concordância nas votações do Plenário.")
         @GetMapping("/proximidade")
-        QueriesResponse.ProximityMap proximity(@RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
+        QueriesResponse.ProximityMap proximity(@RequestParam(name = "legislatura", required = false) @Min(1) @Max(99) Integer term);
 
         @Operation(summary = "Sobreposição de frentes",
                 description = "Pares de frentes com mais membros em comum (índice de Jaccard).")
         @GetMapping("/frentes")
-        List<QueriesResponse.Overlap> frentes(@RequestParam(required = false) @Min(1) @Max(99) Integer legislatura,
-                                                     @RequestParam(defaultValue = "20") @Min(2) @Max(513) int minimoMembros,
-                                                     @RequestParam(defaultValue = "30") @Min(1) @Max(200) int limite);
+        List<QueriesResponse.Overlap> fronts(@RequestParam(name = "legislatura", required = false) @Min(1) @Max(99) Integer term,
+                                                     @RequestParam(name = "minimoMembros", defaultValue = "20") @Min(2) @Max(513) int minMembers,
+                                                     @RequestParam(name = "limite", defaultValue = "30") @Min(1) @Max(200) int limit);
 
         @Operation(summary = "Gargalos da tramitação",
                 description = "Órgãos onde as proposições ficam mais tempo paradas (passagens encerradas no ano).")
         @GetMapping("/gargalos")
-        List<QueriesResponse.Bottleneck> bottlenecks(@RequestParam(required = false) @Min(2000) @Max(2100) Integer ano,
-                                                 @RequestParam(required = false) @Size(max = 10) List<@Pattern(regexp = "[A-Za-z]{1,10}") String> tipo,
-                                                 @RequestParam(defaultValue = "20") @Min(1) @Max(1000) int minimoPassagens);
+        List<QueriesResponse.Bottleneck> bottlenecks(@RequestParam(name = "ano", required = false) @Min(2000) @Max(2100) Integer year,
+                                                 @RequestParam(name = "tipo", required = false) @Size(max = 10) List<@Pattern(regexp = "[A-Za-z]{1,10}") String> kind,
+                                                 @RequestParam(name = "minimoPassagens", defaultValue = "20") @Min(1) @Max(1000) int minPassages);
 
         @Operation(summary = "Laboratório de outliers da cota",
                 description = "Distribuição dos lançamentos de cada categoria de despesa no ano e o limite a partir do "
@@ -157,25 +157,25 @@ public final class QueriesApi {
                         + "O padrão (MAD 3.5, VALOR) é a regra \"acima do padrão\" do site. Valor incomum não indica "
                         + "irregularidade. Com categoria, inclui o histograma dela.")
         @GetMapping("/outliers")
-        QueriesResponse.OutlierLab outliers(@RequestParam(required = false) @Min(2000) @Max(2100) Integer ano,
-                                                       @RequestParam(required = false) @Min(1) Integer categoria,
-                                                       @RequestParam(defaultValue = "MAD") String metodo,
-                                                       @RequestParam(required = false) Double parametro,
-                                                       @RequestParam(defaultValue = "VALOR") String escala);
+        QueriesResponse.OutlierLab outliers(@RequestParam(name = "ano", required = false) @Min(2000) @Max(2100) Integer year,
+                                                       @RequestParam(name = "categoria", required = false) @Min(1) Integer category,
+                                                       @RequestParam(name = "metodo", defaultValue = "MAD") String method,
+                                                       @RequestParam(name = "parametro", required = false) Double parameter,
+                                                       @RequestParam(name = "escala", defaultValue = "VALOR") String scale);
 
         @Operation(summary = "Lançamentos incomuns",
                 description = "Lançamentos acima do limite da própria categoria, no mesmo critério de /outliers. "
                         + "ordem: razao (valor ÷ limite, padrão), valor ou data.")
         @GetMapping("/outliers/lancamentos")
         PageResponse<QueriesResponse.UnusualEntry> unusualEntries(
-                @RequestParam(required = false) @Min(2000) @Max(2100) Integer ano,
-                @RequestParam(required = false) @Min(1) Integer categoria,
-                @RequestParam(defaultValue = "MAD") String metodo,
-                @RequestParam(required = false) Double parametro,
-                @RequestParam(defaultValue = "VALOR") String escala,
-                @RequestParam(defaultValue = "razao") @Pattern(regexp = "razao|valor|data") String ordem,
-                @RequestParam(required = false) @Min(1) @Max(2000) Integer pagina,
-                @RequestParam(required = false) @Min(1) @Max(100) Integer itens);
+                @RequestParam(name = "ano", required = false) @Min(2000) @Max(2100) Integer year,
+                @RequestParam(name = "categoria", required = false) @Min(1) Integer category,
+                @RequestParam(name = "metodo", defaultValue = "MAD") String method,
+                @RequestParam(name = "parametro", required = false) Double parameter,
+                @RequestParam(name = "escala", defaultValue = "VALOR") String scale,
+                @RequestParam(name = "ordem", defaultValue = "razao") @Pattern(regexp = "razao|valor|data") String order,
+                @RequestParam(name = "pagina", required = false) @Min(1) @Max(2000) Integer page,
+                @RequestParam(name = "itens", required = false) @Min(1) @Max(100) Integer items);
     }
 
     @Tag(name = "Referências")
@@ -185,14 +185,14 @@ public final class QueriesApi {
         @Operation(summary = "Valores para os filtros",
                 description = "Legislaturas, UFs, partidos, temas, categorias, tipos, situações e comissões.")
         @GetMapping("/referencias")
-        QueriesResponse.References references(@RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
+        QueriesResponse.References references(@RequestParam(name = "legislatura", required = false) @Min(1) @Max(99) Integer term);
 
         @Operation(summary = "Busca global",
                 description = "Deputados, proposições, partidos, órgãos, frentes e fornecedores. Aceita a identificação "
                         + "de proposições (ex.: \"PL 1234/2024\").")
         @GetMapping("/busca")
         QueriesResponse.Search find(@RequestParam @Size(max = 100) String q,
-                                       @RequestParam(defaultValue = "5") @Min(1) @Max(20) int limite);
+                                       @RequestParam(name = "limite", defaultValue = "5") @Min(1) @Max(20) int limit);
 
         @Operation(summary = "Situação dos dados", description = "Quando cada conjunto foi atualizado e quanto há no banco.")
         @GetMapping("/sobre/dados")
@@ -213,7 +213,7 @@ public final class QueriesApi {
                         + "Referer da primeira página do dia; o Referer falta com frequência e pode ser falsificado) e "
                         + "requisições de arquivos que não são páginas (imagens de prévia, sitemaps, feeds, downloads).")
         @GetMapping("/sobre/visitas")
-        QueriesResponse.Visits visitas();
+        QueriesResponse.Visits visits();
 
         @Operation(summary = "Público cadastrado",
                 description = "Contas com perfil completo por UF, faixa etária (anos completos na data de hoje) e perfil de "

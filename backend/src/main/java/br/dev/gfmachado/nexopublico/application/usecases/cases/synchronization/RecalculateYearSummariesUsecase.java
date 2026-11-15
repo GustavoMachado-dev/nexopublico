@@ -34,19 +34,19 @@ public class RecalculateYearSummariesUsecase implements Usecase<Integer, DataLoa
     }
 
     @Override
-    public DataLoadResultDTO execute(Integer ano) {
-        Instant inicio = Instant.now();
-        List<RollCallVote> votos = summaries.rollCallVotes(ano);
-        List<CaucusVotingGuidance> orientacoes = summaries.plenaryGuidances(ano);
+    public DataLoadResultDTO execute(Integer year) {
+        Instant start = Instant.now();
+        List<RollCallVote> votes = summaries.rollCallVotes(year);
+        List<CaucusVotingGuidance> guidances = summaries.plenaryGuidances(year);
 
-        VotingBehavior behavior = VotingBehaviorCalculation.calculate(votos, orientacoes);
-        summaries.persistBehavior(ano, behavior);
-        summaries.recalculateAttendanceAndOutput(ano);
+        VotingBehavior behavior = VotingBehaviorCalculation.calculate(votes, guidances);
+        summaries.persistBehavior(year, behavior);
+        summaries.recalculateAttendanceAndOutput(year);
 
         int withoutCaucus = behavior.plenaryVotes() - behavior.votesWithCaucus();
         log.info("Resumos de {}: {} votos nominais; no Plenário, {} de {} com a bancada do partido identificada",
-                ano, votos.size(), behavior.votesWithCaucus(), behavior.plenaryVotes());
-        return DataLoadResultDTO.completed(0, "resumos", ano, votos.size(), behavior.deputados().size(),
-                withoutCaucus, Duration.between(inicio, Instant.now()));
+                year, votes.size(), behavior.votesWithCaucus(), behavior.plenaryVotes());
+        return DataLoadResultDTO.completed(0, "resumos", year, votes.size(), behavior.deputies().size(),
+                withoutCaucus, Duration.between(start, Instant.now()));
     }
 }

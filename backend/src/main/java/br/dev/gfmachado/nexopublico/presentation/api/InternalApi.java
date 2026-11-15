@@ -1,5 +1,7 @@
 package br.dev.gfmachado.nexopublico.presentation.api;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -25,17 +27,17 @@ public interface InternalApi {
      * @param ip        IP do visitante, como o servidor do site recebeu (só entra no hash do dia).
      * @param userAgent User-Agent do navegador (idem).
      * @param referer   Cabeçalho Referer, só quando aponta para outro site (só o host é gravado, ver VisitOrigin).
-     * @param tipo      'pagina' (padrão) ou 'incorporado' (gráfico exibido em outro site).
+     * @param kind      'pagina' (padrão) ou 'incorporado' (gráfico exibido em outro site).
      */
     record Visit(@Size(max = 64) String ip, @NotBlank @Size(max = 512) String userAgent, @Size(max = 2048) String referer,
-                  @Pattern(regexp = "pagina|incorporado") String tipo) {}
+                  @JsonProperty("tipo") @Pattern(regexp = "pagina|incorporado") String kind) {}
 
     /**
-     * @param tipo      'imagem', 'sitemap' ou 'feed'.
-     * @param detalhe   Qual feed ('votacoes', 'deputado', 'tema'); ignorado nos demais tipos.
+     * @param kind      'imagem', 'sitemap' ou 'feed'.
+     * @param detail   Qual feed ('votacoes', 'deputado', 'tema'); ignorado nos demais tipos.
      * @param userAgent Do robô ou leitor que pediu o arquivo; só serve para deduzir a plataforma.
      */
-    record Access(@NotBlank @Pattern(regexp = "imagem|sitemap|feed") String tipo, @Size(max = 40) String detalhe,
+    record Access(@JsonProperty("tipo") @NotBlank @Pattern(regexp = "imagem|sitemap|feed") String kind, @JsonProperty("detalhe") @Size(max = 40) String detail,
                   @Size(max = 512) String userAgent) {}
 
     /** Registra uma página vista; 204 sempre, para o site não depender da resposta. */
@@ -48,12 +50,12 @@ public interface InternalApi {
 
     /** Tipos do índice do sitemap, com total de itens e data da carga mais recente. */
     @GetMapping("/indice")
-    IndexResponse.Summary indice();
+    IndexResponse.Summary index();
 
     /**
      * Uma página do índice de um tipo (10.000 itens, em ordem de id). Kind desconhecido: 404. Página além do
      * total: lista vazia.
      */
     @GetMapping("/indice/{tipo}")
-    IndexResponse.Page indice(@PathVariable String tipo, @RequestParam(defaultValue = "1") @Min(1) @Max(1000) int pagina);
+    IndexResponse.Page index(@PathVariable("tipo") String kind, @RequestParam(name = "pagina", defaultValue = "1") @Min(1) @Max(1000) int page);
 }

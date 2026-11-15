@@ -13,8 +13,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class FindDeputyProfileUsecase implements Usecase<FindDeputyProfileUsecase.Input, DeputyQueries.ComparedProfile> {
 
-    /** @param legislatura Null = a última legislatura do deputado. */
-    public record Input(int id, Integer legislatura) {}
+    /** @param term Null = a última legislatura do deputado. */
+    public record Input(int id, Integer term) {}
 
     private final DeputyQueryPort port;
 
@@ -23,14 +23,14 @@ public class FindDeputyProfileUsecase implements Usecase<FindDeputyProfileUsecas
     }
 
     @Override
-    public DeputyQueries.ComparedProfile execute(Input pedido) {
-        DeputyQueries.Profile perfil = port.perfil(pedido.id(), pedido.legislatura())
-                .orElseThrow(() -> new ResourceNotFoundException("deputado", pedido.id()));
-        DeputyQueries.Medians camara = port.medians(perfil.legislatura(), null);
-        DeputyQueries.Mandate mandate = perfil.mandatoAtual();
-        DeputyQueries.Medians partido = mandate != null && mandate.partido() != null
-                && mandate.legislatura() == perfil.legislatura()
-                ? port.medians(perfil.legislatura(), mandate.partido()) : null;
-        return new DeputyQueries.ComparedProfile(perfil, camara, partido);
+    public DeputyQueries.ComparedProfile execute(Input input) {
+        DeputyQueries.Profile profile = port.profile(input.id(), input.term())
+                .orElseThrow(() -> new ResourceNotFoundException("deputado", input.id()));
+        DeputyQueries.Medians chamber = port.medians(profile.term(), null);
+        DeputyQueries.Mandate mandate = profile.currentMandate();
+        DeputyQueries.Medians party = mandate != null && mandate.party() != null
+                && mandate.term() == profile.term()
+                ? port.medians(profile.term(), mandate.party()) : null;
+        return new DeputyQueries.ComparedProfile(profile, chamber, party);
     }
 }

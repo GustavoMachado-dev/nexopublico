@@ -27,11 +27,11 @@ class DailySaltTest {
     @Test
     void nextDaySaltChangesAndVisitsCannotBeLinked() {
         DailySalt salt = new DailySalt();
-        byte[] hoje = salt.identify(TODAY, "200.1.2.3", UA).hash();
+        byte[] today = salt.identify(TODAY, "200.1.2.3", UA).hash();
         DailySalt.Result tomorrow = salt.identify(TODAY.plusDays(1), "200.1.2.3", UA);
 
         assertThat(tomorrow.newSalt()).isTrue();
-        assertThat(tomorrow.hash()).isNotEqualTo(hoje);
+        assertThat(tomorrow.hash()).isNotEqualTo(today);
     }
 
     @Test

@@ -21,8 +21,8 @@ public class PendingRegistrationAdapter implements PendingRegistrationPort {
     }
 
     @Override
-    public void save(String emailKey, String email, String passwordHash, UserProfile perfil, String aceiteVersao,
-                       byte[] codeHash, OffsetDateTime expiraEm) {
+    public void save(String emailKey, String email, String passwordHash, UserProfile profile, String acceptanceVersion,
+                       byte[] codeHash, OffsetDateTime expiresAt) {
         jdbc.sql("""
                         INSERT INTO conta.cadastro_pendente (email, email_exibicao, senha_hash, nome, nascimento, uf, perfil,
                                                              aceite_versao, aceite_em, codigo_hash, expira_em)
@@ -34,8 +34,8 @@ public class PendingRegistrationAdapter implements PendingRegistrationPort {
                             expira_em = EXCLUDED.expira_em
                         """)
                 .param("c", emailKey).param("e", email).param("s", passwordHash)
-                .param("n", perfil.nome()).param("d", perfil.nascimento()).param("u", perfil.uf()).param("p", perfil.perfil().name())
-                .param("v", aceiteVersao).param("h", codeHash).param("x", expiraEm)
+                .param("n", profile.name()).param("d", profile.birth()).param("u", profile.stateCode()).param("p", profile.profile().name())
+                .param("v", acceptanceVersion).param("h", codeHash).param("x", expiresAt)
                 .update();
     }
 

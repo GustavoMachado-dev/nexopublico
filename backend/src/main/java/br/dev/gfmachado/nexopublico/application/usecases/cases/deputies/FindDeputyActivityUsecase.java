@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class FindDeputyActivityUsecase implements Usecase<FindDeputyActivityUsecase.Input, DeputyQueries.Activity> {
 
-    public record Input(int id, int legislatura) {}
+    public record Input(int id, int term) {}
 
     private final DeputyQueryPort port;
 
@@ -19,8 +19,8 @@ public class FindDeputyActivityUsecase implements Usecase<FindDeputyActivityUsec
     }
 
     @Override
-    public DeputyQueries.Activity execute(Input pedido) {
-        if (!port.exists(pedido.id())) throw new ResourceNotFoundException("deputado", pedido.id());
-        return port.activity(pedido.id(), pedido.legislatura());
+    public DeputyQueries.Activity execute(Input input) {
+        if (!port.exists(input.id())) throw new ResourceNotFoundException("deputado", input.id());
+        return port.activity(input.id(), input.term());
     }
 }

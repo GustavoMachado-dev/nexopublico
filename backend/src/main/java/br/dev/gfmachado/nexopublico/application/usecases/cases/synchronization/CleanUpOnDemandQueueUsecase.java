@@ -20,7 +20,7 @@ public class CleanUpOnDemandQueueUsecase implements Usecase<Integer, Integer> {
     }
 
     @Override
-    public Integer execute(Integer dias) {
-        return queue.deleteResolved(dias);
+    public Integer execute(Integer days) {
+        return queue.deleteResolved(days);
     }
 }

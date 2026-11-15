@@ -25,16 +25,16 @@ public final class AllowanceRawMapper {
         return Optional.of(new AllowanceEntry(
                 Integer.parseInt(raw.ideCadastro().trim()),
                 raw.txNomeParlamentar().trim(),
-                uf(raw.sgUF()),
+                stateCode(raw.sgUF()),
                 empty(raw.sgPartido()) ? null : raw.sgPartido().trim(),
                 raw.txtDescricao().trim(),
                 empty(raw.txtFornecedor()) ? null : raw.txtFornecedor().trim(),
                 digitsOnly(raw.txtCNPJCPF()),
-                data(raw.datEmissao()),
+                date(raw.datEmissao()),
                 empty(raw.txtNumero()) ? null : raw.txtNumero().trim(),
-                centavos(raw.vlrDocumento()),
-                centavos(raw.vlrGlosa()),
-                centavos(raw.vlrLiquido()),
+                cents(raw.vlrDocumento()),
+                cents(raw.vlrGlosa()),
+                cents(raw.vlrLiquido()),
                 Integer.parseInt(raw.numAno().trim()),
                 Integer.parseInt(raw.numMes().trim()),
                 empty(raw.numParcela()) ? 0 : Integer.parseInt(raw.numParcela().trim()),
@@ -42,32 +42,32 @@ public final class AllowanceRawMapper {
     }
 
     /** "1148.7" → 114870. Vazio → 0. */
-    static long centavos(String valor) {
-        if (empty(valor)) return 0;
-        return new BigDecimal(valor.trim()).setScale(2, RoundingMode.HALF_UP).movePointRight(2).longValueExact();
+    static long cents(String value) {
+        if (empty(value)) return 0;
+        return new BigDecimal(value.trim()).setScale(2, RoundingMode.HALF_UP).movePointRight(2).longValueExact();
     }
 
     /** "2024-02-07T00:00:00" → 2024-02-07. Vazio → null. */
-    static LocalDate data(String valor) {
-        if (empty(valor)) return null;
-        String v = valor.trim();
+    static LocalDate date(String value) {
+        if (empty(value)) return null;
+        String v = value.trim();
         return LocalDate.parse(v.length() > 10 ? v.substring(0, 10) : v);
     }
 
-    static String digitsOnly(String valor) {
-        if (valor == null) return null;
-        String digits = valor.replaceAll("\\D", "");
+    static String digitsOnly(String value) {
+        if (value == null) return null;
+        String digits = value.replaceAll("\\D", "");
         return digits.isEmpty() ? null : digits;
     }
 
     /** Lideranças vêm com "NA"; só siglas de 2 letras são UFs. */
-    static String uf(String valor) {
-        if (empty(valor)) return null;
-        String v = valor.trim().toUpperCase();
+    static String stateCode(String value) {
+        if (empty(value)) return null;
+        String v = value.trim().toUpperCase();
         return v.length() == 2 && !v.equals("NA") ? v : null;
     }
 
-    private static boolean empty(String valor) {
-        return valor == null || valor.isBlank();
+    private static boolean empty(String value) {
+        return value == null || value.isBlank();
     }
 }

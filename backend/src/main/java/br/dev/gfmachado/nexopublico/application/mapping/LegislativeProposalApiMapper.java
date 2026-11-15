@@ -16,9 +16,9 @@ public final class LegislativeProposalApiMapper {
     private LegislativeProposalApiMapper() {}
 
     public static CompleteProposal toModel(ProposicoesRaw.BuscarPorId.ServerResponseRaw.ProposicaoDetalheRaw p,
-                                             List<ProposicoesRaw.Autores.ServerResponseRaw.AutorRaw> autores,
-                                             List<ProposicoesRaw.Temas.ServerResponseRaw.TemaRaw> temas,
-                                             List<ProposicoesRaw.Tramitacoes.ServerResponseRaw.TramitacaoRaw> tramitacoes) {
+                                             List<ProposicoesRaw.Autores.ServerResponseRaw.AutorRaw> authors,
+                                             List<ProposicoesRaw.Temas.ServerResponseRaw.TemaRaw> themes,
+                                             List<ProposicoesRaw.Tramitacoes.ServerResponseRaw.TramitacaoRaw> proceedings) {
         var s = p.statusProposicao();
         return new CompleteProposal(
                 p.id().intValue(), p.codTipo(), p.siglaTipo(), p.descricaoTipo(), p.numero(),
@@ -26,15 +26,15 @@ public final class LegislativeProposalApiMapper {
                 emptyToNull(p.urlInteiroTeor()), idFromUri(p.uriPropPrincipal()),
                 s == null ? null : new CompleteProposal.Status(s.dataHora(), idFromUri(s.uriOrgao()),
                         idFromUri(s.uriUltimoRelator()), s.codSituacao(), s.descricaoSituacao(), s.regime(), s.despacho()),
-                autores.stream().map(a -> new CompleteProposal.Author(a.nome(),
+                authors.stream().map(a -> new CompleteProposal.Author(a.nome(),
                         a.uri() != null && a.uri().contains("/deputados/") ? idFromUri(a.uri()) : null,
                         a.uri() != null && a.uri().contains("/orgaos/") ? idFromUri(a.uri()) : null,
                         a.codTipo() == null ? null : a.codTipo().intValue(), a.tipo(),
                         a.ordemAssinatura() == null ? 0 : a.ordemAssinatura(),
                         a.proponente() != null && a.proponente() == 1)).toList(),
-                temas.stream().filter(t -> t.codTema() != null)
+                themes.stream().filter(t -> t.codTema() != null)
                         .map(t -> new CompleteProposal.Topic(t.codTema(), t.tema(), t.relevancia())).toList(),
-                tramitacoes.stream().filter(t -> t.sequencia() != null && t.dataHora() != null)
+                proceedings.stream().filter(t -> t.sequencia() != null && t.dataHora() != null)
                         .map(t -> new CompleteProposal.ProcessingStep(t.sequencia(), t.dataHora(), idFromUri(t.uriOrgao()),
                                 emptyToNull(t.descricaoTramitacao()), emptyToNull(t.codTipoTramitacao()),
                                 t.codSituacao(), t.descricaoSituacao(), t.regime(), t.despacho())).toList());
@@ -43,9 +43,9 @@ public final class LegislativeProposalApiMapper {
     /** ["https://.../orgaos/180"] → 180; vazio ou não numérico → null. */
     static Integer idFromUri(String uri) {
         if (uri == null || uri.isBlank()) return null;
-        String fim = uri.replaceAll("/+$", "");
-        fim = fim.substring(fim.lastIndexOf('/') + 1);
-        return fim.matches("\\d+") ? Integer.valueOf(fim) : null;
+        String end = uri.replaceAll("/+$", "");
+        end = end.substring(end.lastIndexOf('/') + 1);
+        return end.matches("\\d+") ? Integer.valueOf(end) : null;
     }
 
     private static String emptyToNull(String s) {
