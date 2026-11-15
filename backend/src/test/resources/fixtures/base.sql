@@ -62,8 +62,12 @@ SELECT v.id_camara, v.nome, v.civil, v.sexo, v.nascimento, v.uf, v.municipio, 'S
        v(id_camara, nome, civil, sexo, nascimento, uf, municipio, inicial)
  CROSS JOIN controle.carga c WHERE c.recurso = 'base_de_teste';
 
+-- A legislatura 56 está encerrada: como na Câmara, o registro mais recente de quem a concluiu fica em
+-- 'Fim de Mandato' (não 'Exercício'). A 57 está em curso, em 'Exercício'.
 INSERT INTO core.deputado_mandato (deputado_id, legislatura_id, partido_id, uf, situacao, condicao_eleitoral, inicio, fim)
-SELECT d.id, v.legislatura, p.id, v.uf, 'Exercício', 'Titular', v.inicio, v.fim
+SELECT d.id, v.legislatura, p.id, v.uf,
+       CASE WHEN v.legislatura = 56 AND v.fim IS NOT NULL THEN 'Fim de Mandato' ELSE 'Exercício' END,
+       'Titular', v.inicio, v.fim
   FROM (VALUES (10001, 56, 'MDN', 'SP', date '2019-02-01', date '2023-01-31'),
                (10001, 57, 'MDN', 'SP', date '2023-02-01', date '2023-12-31'),
                (10001, 57, 'PAB', 'SP', date '2024-01-01', NULL),

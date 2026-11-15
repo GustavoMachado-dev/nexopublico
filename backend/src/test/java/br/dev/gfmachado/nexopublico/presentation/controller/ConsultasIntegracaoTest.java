@@ -150,6 +150,15 @@ class ConsultasIntegracaoTest extends IntegracaoTest {
     }
 
     @Test
+    void bancadaContaLegislaturaEncerrada() throws Exception {
+        // Numa legislatura encerrada, o registro mais recente de cada deputado está em 'Fim de Mandato', não
+        // 'Exercício'. A bancada precisa contá-los — senão vem 0 para todos (João Ação era MDN na 56).
+        mvc.perform(get("/api/partidos").param("legislatura", "56"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.sigla == 'MDN')].bancada").value(contains(1)));
+    }
+
+    @Test
     void orgaosEAgenda() throws Exception {
         mvc.perform(get("/api/orgaos"))
                 .andExpect(jsonPath("$.itens[*].sigla").value(contains("CEDU")));
