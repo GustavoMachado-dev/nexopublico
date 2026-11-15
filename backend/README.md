@@ -1,0 +1,115 @@
+# NexoPúblico — backend
+
+![Java](https://img.shields.io/badge/Java-21-007396?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1-6DB33F?logo=springboot&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+
+**NexoPúblico** is a civic-tech platform that turns the Brazilian Chamber of Deputies' open data into
+explainable metrics — expenses, roll-call votes, bills, parliamentary fronts and statistical analyses — with the
+source of every number. This repository is the API and data pipeline; the website lives in
+[`nexopublico-frontend`](../nexopublico-frontend).
+
+> 🇧🇷 Product and domain docs are in Portuguese (the product serves Brazilian citizens). An English translation of
+> the code is on the roadmap — see [Language](#language).
+
+## Engineering highlights
+
+- **Hexagonal architecture (Ports & Adapters).** Domain rules in `core`, use cases in `application`, adapters in
+  `infrastructure` / `repository`, HTTP in `presentation`. Dependencies point inward.
+- **Anti-corruption layer.** The Chamber's API speaks Portuguese and its own model; raw DTOs stay isolated in
+  `infrastructure/camara` and are mapped into the internal domain at the boundary.
+- **Security-first.** Argon2id password hashing; HMAC-SHA256 verification codes with constant-time comparison;
+  stateless Spring Security; token-bucket rate limiting; a BFF pattern where the session token never reaches the
+  browser; least-privilege database roles (the app role cannot run DDL); admin/internal routes never exposed at the edge.
+- **A real data pipeline.** Hundreds of thousands of expense rows per year, a year-partitioned table, bulk loads with
+  PostgreSQL `COPY`, and Flyway migrations.
+- **Performance under load.** Bounded Caffeine caches, `@Cacheable(sync = true)` to collapse concurrent identical work,
+  a semaphore that protects the connection pool from CPU-heavy analyses, cache warm-up on boot, and DB reads split
+  from CPU computation so connections are released early. See [`docs/desempenho.md`](docs/desempenho.md).
+- **Well tested.** 57 test classes — unit tests plus integration tests against an embedded PostgreSQL, including
+  security and concurrency scenarios.
+- **Standard APIs.** REST + OpenAPI (Swagger UI), errors as RFC 9457 Problem Details, per-route `Cache-Control`.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    V[Visitor] --> CF[Cloudflare] --> C[Caddy]
+    C -->|pages| FE[Frontend SSR<br/>React Router]
+    C -->|/api| BE[Backend<br/>Spring Boot]
+    FE -->|BFF: /api + /interno| BE
+    BE --> PG[(PostgreSQL 18)]
+    BE -->|scheduled loads| CAM[Chamber of Deputies<br/>Open Data API]
+```
+
+```mermaid
+flowchart TB
+    P[presentation<br/>controllers, filters, mappers] --> A[application<br/>services, use cases]
+    A --> CO[core<br/>domain model, rules, ports]
+    I[infrastructure<br/>Chamber client, security, cache] --> CO
+    R[repository<br/>JDBC/JPA adapters] --> CO
+```
+
+## Tech stack
+
+Java 21 · Spring Boot 4.1 (Web, Security, Data JPA, Cache, Actuator) · PostgreSQL 18 · Flyway · Caffeine ·
+Maven · JUnit 5 + embedded PostgreSQL · Docker / Docker Compose · Caddy · Cloudflare.
+
+## Getting started
+
+**Prerequisites:** JDK 21+ and Docker.
+
+```sh
+./mvnw spring-boot:run
+```
+
+`spring-boot-docker-compose` starts PostgreSQL and Mailpit (a local SMTP inbox at http://localhost:18025) from
+`compose.yaml`. The API listens on http://localhost:8080 and the Swagger UI is at
+http://localhost:8080/swagger-ui.html. On Windows, `dev.ps1` starts the backend with user accounts enabled.
+
+```sh
+./mvnw test             # unit + integration tests (embedded PostgreSQL, no Docker needed)
+./mvnw spotless:check   # code hygiene gate used in CI
+```
+
+Data is loaded through the admin endpoints (`/admin/cargas/*`) — see [`docs/cargas.md`](docs/cargas.md).
+
+## Project structure
+
+```
+src/main/java/br/dev/gfmachado/nexopublico/
+├── core/            domain model, rules (statistics, security policies) and ports
+├── application/     services and use cases
+├── infrastructure/  Chamber API client, security, cache, accounts
+├── repository/      persistence adapters
+└── presentation/    REST controllers, filters, request/response mapping, schedulers
+src/main/resources/db/migration/   Flyway migrations (V1…V15)
+implantacao/                       production Compose, Caddyfile and deployment guide
+docs/                              architecture, specs, performance and data-loading notes
+```
+
+## Deployment
+
+Single VPS with Docker Compose behind Cloudflare; only Caddy has a public port. The full guide is in
+[`implantacao/README.md`](implantacao/README.md).
+
+## Documentation
+
+| Document | Topic |
+|---|---|
+| [`docs/arquitetura.md`](docs/arquitetura.md) | Architecture and layering |
+| [`docs/desempenho.md`](docs/desempenho.md) | Performance analysis and the optimizations applied |
+| [`docs/cargas.md`](docs/cargas.md) | Data loading from the Chamber |
+| [`docs/conformidade-legal.md`](docs/conformidade-legal.md) | LGPD (Brazilian data-protection law) compliance |
+| [`docs/spec-contas-ia-infra.md`](docs/spec-contas-ia-infra.md) | Accounts, AI reports and API keys |
+
+## Language
+
+Identifiers and comments are currently in Portuguese. The plan is to translate the internal code to English while
+keeping the Chamber's Portuguese vocabulary confined to the external DTOs — the anti-corruption layer makes that
+boundary explicit. User-facing text stays in Portuguese.
+
+## License
+
+[MIT](LICENSE) © 2026 Gustavo Machado

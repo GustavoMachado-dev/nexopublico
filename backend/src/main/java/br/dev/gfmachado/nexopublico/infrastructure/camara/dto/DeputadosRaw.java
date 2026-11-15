@@ -218,7 +218,7 @@ public final class DeputadosRaw {
             ) {}
         }
     }
-    
+
     /**
      * @api [METHOD :: GET] /deputados/{id}/discursos
      */
@@ -333,7 +333,7 @@ public final class DeputadosRaw {
     }
 
     /**
-     * @api [METHOD :: GET] /deputados/{id}/historico 
+     * @api [METHOD :: GET] /deputados/{id}/historico
      */
     public static final class Historico {
 
