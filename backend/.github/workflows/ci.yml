@@ -27,8 +27,8 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Build and run tests
-        run: ./mvnw --batch-mode --no-transfer-progress test
+      - name: Verify tests and package
+        run: ./mvnw --batch-mode --no-transfer-progress verify
 
       - name: Code hygiene (Spotless)
         run: ./mvnw --batch-mode --no-transfer-progress spotless:check

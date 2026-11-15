@@ -1,0 +1,20 @@
+{
+  "itens": [
+    {
+      "id": 10001,
+      "nome": "João Ação",
+      "partido": "PAB",
+      "uf": "SP",
+      "metricas": {
+        "gasto": 10300.40,
+        "lancamentos": 4,
+        "presencaVotacoes": { "percentual": 100.0, "parte": 35, "total": 35 }
+      },
+      "gastoMensal": { "ano": 2024 }
+    }
+  ],
+  "pagina": 1,
+  "itensPorPagina": 2,
+  "total": 1,
+  "totalPaginas": 1
+}
