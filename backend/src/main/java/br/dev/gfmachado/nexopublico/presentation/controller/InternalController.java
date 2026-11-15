@@ -16,36 +16,36 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class InternalController implements InternalApi {
 
-    private final VisitsService visitas;
+    private final VisitsService visits;
     private final ReferencesService references;
 
-    public InternalController(VisitsService visitas, ReferencesService references) {
-        this.visitas = visitas;
+    public InternalController(VisitsService visits, ReferencesService references) {
+        this.visits = visits;
         this.references = references;
     }
 
     @Override
     public ResponseEntity<Void> recordVisit(Visit visit) {
-        visitas.register(new RecordVisitUsecase.Input(Dates.hoje(), visit.ip(), visit.userAgent(), visit.referer(),
-                visit.tipo()));
+        visits.register(new RecordVisitUsecase.Input(Dates.today(), visit.ip(), visit.userAgent(), visit.referer(),
+                visit.kind()));
         return ResponseEntity.noContent().build();
     }
 
     @Override
     public ResponseEntity<Void> recordAccess(Access access) {
-        visitas.recordAccess(new RecordFileAccessUsecase.Input(Dates.hoje(), access.tipo(), access.detalhe(),
+        visits.recordAccess(new RecordFileAccessUsecase.Input(Dates.today(), access.kind(), access.detail(),
                 access.userAgent()));
         return ResponseEntity.noContent().build();
     }
 
     @Override
-    public IndexResponse.Summary indice() {
-        return IndexMapper.resumo(references.indice());
+    public IndexResponse.Summary index() {
+        return IndexMapper.summary(references.index());
     }
 
     @Override
-    public IndexResponse.Page indice(String tipo, int pagina) {
-        IndexKind t = IndexKind.fromPath(tipo).orElseThrow(() -> new ResourceNotFoundException("tipo do índice", tipo));
-        return IndexMapper.pagina(t, pagina, references.indice(t, pagina));
+    public IndexResponse.Page index(String kind, int page) {
+        IndexKind t = IndexKind.fromPath(kind).orElseThrow(() -> new ResourceNotFoundException("tipo do índice", kind));
+        return IndexMapper.page(t, page, references.index(t, page));
     }
 }

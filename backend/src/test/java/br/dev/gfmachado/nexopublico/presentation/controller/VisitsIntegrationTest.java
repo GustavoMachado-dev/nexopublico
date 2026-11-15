@@ -39,9 +39,9 @@ class VisitsIntegrationTest extends IntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hoje.visitas").value(2))
                 .andExpect(jsonPath("$.hoje.paginas").value(3))
-                .andExpect(jsonPath("$.hoje.inicio").value(Dates.hoje().toString()))
+                .andExpect(jsonPath("$.hoje.inicio").value(Dates.today().toString()))
                 .andExpect(jsonPath("$.total.visitas").value(2))
-                .andExpect(jsonPath("$.desde").value(Dates.hoje().toString()));
+                .andExpect(jsonPath("$.desde").value(Dates.today().toString()));
     }
 
     @Test
@@ -59,16 +59,16 @@ class VisitsIntegrationTest extends IntegrationTest {
 
     @Test
     void periodsSumDailyVisits() throws Exception {
-        var hoje = Dates.hoje();
+        var today = Dates.today();
         jdbc.sql("INSERT INTO leitura.visitas_dia (dia, visitas, paginas) VALUES (:a, 10, 30), (:b, 5, 9)")
-                .param("a", hoje.minusYears(1)).param("b", hoje).update();
+                .param("a", today.minusYears(1)).param("b", today).update();
 
         mvc.perform(get("/api/sobre/visitas"))
                 .andExpect(jsonPath("$.hoje.visitas").value(5))
                 .andExpect(jsonPath("$.ano.visitas").value(5))
                 .andExpect(jsonPath("$.total.visitas").value(15))
                 .andExpect(jsonPath("$.total.paginas").value(39))
-                .andExpect(jsonPath("$.desde").value(hoje.minusYears(1).toString()));
+                .andExpect(jsonPath("$.desde").value(today.minusYears(1).toString()));
     }
 
     @Test
@@ -78,22 +78,22 @@ class VisitsIntegrationTest extends IntegrationTest {
         visit("200.2.2.3", FIREFOX, null, null).andExpect(status().isNoContent());
         visit("200.2.2.4", FIREFOX, "https://jornal.exemplo.com.br/materia", "incorporado").andExpect(status().isNoContent());
 
-        assertThat(origens()).containsExactlyInAnyOrder("pagina|g1.globo.com|1", "pagina||1", "incorporado|jornal.exemplo.com.br|1");
+        assertThat(origins()).containsExactlyInAnyOrder("pagina|g1.globo.com|1", "pagina||1", "incorporado|jornal.exemplo.com.br|1");
     }
 
     @Test
     void originsBelowMinimumAreSummedIntoOthers() throws Exception {
-        var hoje = Dates.hoje();
+        var today = Dates.today();
         jdbc.sql("""
                 INSERT INTO leitura.origens_dia (dia, tipo, origem, visitas) VALUES
                     (:hoje, 'pagina', 'google.com', 7), (:ontem, 'pagina', 'google.com', 1),
                     (:hoje, 'pagina', 'blog.exemplo.com', 2), (:hoje, 'pagina', 'intranet.exemplo.com', 1),
                     (:hoje, 'pagina', '', 3), (:antigo, 'pagina', 'antigo.com', 50)
-                """).param("hoje", hoje).param("ontem", hoje.minusDays(1)).param("antigo", hoje.minusDays(30)).update();
+                """).param("hoje", today).param("ontem", today.minusDays(1)).param("antigo", today.minusDays(30)).update();
 
         mvc.perform(get("/api/sobre/visitas"))
                 .andExpect(jsonPath("$.origens.minimoPorOrigem").value(5))
-                .andExpect(jsonPath("$.origens.inicio").value(hoje.minusDays(29).toString()))
+                .andExpect(jsonPath("$.origens.inicio").value(today.minusDays(29).toString()))
                 .andExpect(jsonPath("$.origens.visitas.length()").value(3))
                 .andExpect(jsonPath("$.origens.visitas[0].origem").value("google.com"))
                 .andExpect(jsonPath("$.origens.visitas[0].visitas").value(8))
@@ -107,12 +107,12 @@ class VisitsIntegrationTest extends IntegrationTest {
         jdbc.sql("""
                 INSERT INTO leitura.origens_dia (dia, tipo, origem, visitas)
                 SELECT :hoje, 'pagina', 'site' || g || '.com', 1 FROM generate_series(1, 500) g
-                """).param("hoje", Dates.hoje()).update();
+                """).param("hoje", Dates.today()).update();
 
         visit("200.3.3.3", FIREFOX, "https://site1.com/", null).andExpect(status().isNoContent());
         visit("200.3.3.4", FIREFOX, "https://novo.com/", null).andExpect(status().isNoContent());
 
-        assertThat(origens()).contains("pagina|site1.com|2", "pagina|*|1").doesNotContain("pagina|novo.com|1");
+        assertThat(origins()).contains("pagina|site1.com|2", "pagina|*|1").doesNotContain("pagina|novo.com|1");
     }
 
     @Test
@@ -146,33 +146,33 @@ class VisitsIntegrationTest extends IntegrationTest {
         return visit(ip, userAgent, null, null);
     }
 
-    private ResultActions visit(String ip, String userAgent, String referer, String tipo) throws Exception {
+    private ResultActions visit(String ip, String userAgent, String referer, String kind) throws Exception {
         var body = new java.util.LinkedHashMap<String, String>();
         body.put("ip", ip);
         body.put("userAgent", userAgent);
         if (referer != null) body.put("referer", referer);
-        if (tipo != null) body.put("tipo", tipo);
+        if (kind != null) body.put("tipo", kind);
         return mvc.perform(post("/interno/visitas").with(httpBasic("frontend", "teste-interno"))
                 .contentType(MediaType.APPLICATION_JSON).content(json(body)));
     }
 
-    private ResultActions access(String tipo, String detalhe, String userAgent) throws Exception {
+    private ResultActions access(String kind, String detail, String userAgent) throws Exception {
         var body = new java.util.LinkedHashMap<String, String>();
-        body.put("tipo", tipo);
-        if (detalhe != null) body.put("detalhe", detalhe);
+        body.put("tipo", kind);
+        if (detail != null) body.put("detalhe", detail);
         body.put("userAgent", userAgent);
         return mvc.perform(post("/interno/acessos").with(httpBasic("frontend", "teste-interno"))
                 .contentType(MediaType.APPLICATION_JSON).content(json(body)));
     }
 
     /** Objeto JSON de valores de texto simples (sem aspas nem barras), suficiente para estes testes. */
-    private static String json(java.util.Map<String, String> campos) {
-        return campos.entrySet().stream().map(e -> "\"" + e.getKey() + "\":\"" + e.getValue() + "\"")
+    private static String json(java.util.Map<String, String> fields) {
+        return fields.entrySet().stream().map(e -> "\"" + e.getKey() + "\":\"" + e.getValue() + "\"")
                 .collect(java.util.stream.Collectors.joining(",", "{", "}"));
     }
 
     /** Linhas de leitura.origens_dia como "tipo|origem|visitas". */
-    private java.util.List<String> origens() {
+    private java.util.List<String> origins() {
         return jdbc.sql("SELECT tipo || '|' || origem || '|' || visitas FROM leitura.origens_dia").query(String.class).list();
     }
 }

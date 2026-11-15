@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicLong;
  *      {@value #CABECALHO_INTERNO}, vale o IP do visitante informado em {@value #CABECALHO_VISITANTE}, e cada
  *      visitante tem o próprio balde. Sem esse cabeçalho (consultas compartilhadas, guardadas em cache pelo
  *      site), não há limite. Senha errada: 401.
- *   2. proxy reverso: o cabeçalho de {@link RateLimitProperties#cabecalhoIp()}, quando configurado.
+ *   2. proxy reverso: o cabeçalho de {@link RateLimitProperties#ipHeader()}, quando configurado.
  *   3. conexão direta: o IP da conexão.
  * IPv6 conta por prefixo /64 (ver IpAddress). A rota é decidida pelo caminho decodificado (ver
  * RequestPath). Uma senha interna errada gasta uma ficha do IP de origem antes do 401.
@@ -68,21 +68,21 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static final int MAX_IP_LENGTH = 64;
     private static final long CLEANUP_INTERVAL_NANOS = 1_000_000_000L;
 
-    private final RateLimitProperties limite;
+    private final RateLimitProperties limit;
     /** SHA-256 da senha interna, ou null sem senha (o cabeçalho interno é sempre recusado). */
     private final byte[] internalPassword;
     private final ConcurrentHashMap<String, Bucket> buckets = new ConcurrentHashMap<>();
     private final AtomicLong lastCleanup = new AtomicLong(System.nanoTime());
-    private final HourlySummary resumo = new HourlySummary(RateLimitFilter::recordSummary);
+    private final HourlySummary summary = new HourlySummary(RateLimitFilter::recordSummary);
 
-    public RateLimitFilter(RateLimitProperties limite, InternalProperties internal) {
-        this.limite = limite;
-        this.internalPassword = internal.senha() == null || internal.senha().isBlank() ? null : sha256(internal.senha());
+    public RateLimitFilter(RateLimitProperties limit, InternalProperties internal) {
+        this.limit = limit;
+        this.internalPassword = internal.password() == null || internal.password().isBlank() ? null : sha256(internal.password());
     }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !limite.habilitado() || !RequestPath.fromApi(request);
+        return !limit.enabled() || !RequestPath.fromApi(request);
     }
 
     @Override
@@ -96,7 +96,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
         if (request.getAttribute(KEY_ATTRIBUTE) instanceof Long id) {
             String client = "chave:" + id;
-            if (!consume(client, "Esta chave de API", false, limite.porMinutoChave(), limite.rajadaChave(), response)) return;
+            if (!consume(client, "Esta chave de API", false, limit.perMinuteKey(), limit.keyBurst(), response)) return;
             request.setAttribute(CLIENT_ATTRIBUTE, client);
             chain.doFilter(request, response);
             return;
@@ -124,13 +124,13 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
 
         if (!consume(ip, site, response)) return;
-        request.setAttribute(CLIENT_ATTRIBUTE, IpAddress.chave(ip));
+        request.setAttribute(CLIENT_ATTRIBUTE, IpAddress.key(ip));
         chain.doFilter(request, response);
     }
 
     /** IP de quem fez a requisição: o do proxy reverso, se configurado; senão, o da conexão. */
     private String originIp(HttpServletRequest request) {
-        String ip = limite.cabecalhoIp().isBlank() ? null : header(request, limite.cabecalhoIp());
+        String ip = limit.ipHeader().isBlank() ? null : header(request, limit.ipHeader());
         return ip != null ? ip : request.getRemoteAddr();
     }
 
@@ -139,31 +139,31 @@ public class RateLimitFilter extends OncePerRequestFilter {
      * @param site Se a requisição veio do servidor do site em nome de um visitante (só para o resumo por hora).
      */
     private boolean consume(String ip, boolean site, HttpServletResponse response) throws IOException {
-        return consume(IpAddress.chave(ip), "Este endereço IP", site, limite.porMinuto(), limite.rajada(), response);
+        return consume(IpAddress.key(ip), "Este endereço IP", site, limit.perMinute(), limit.burst(), response);
     }
 
     /** Gasta uma ficha do balde {@code chave} com o ritmo e a capacidade dados; sem ficha, responde 429. */
-    private boolean consume(String chave, String who, boolean site, int porMinuto, int rajada, HttpServletResponse response)
+    private boolean consume(String key, String who, boolean site, int perMinute, int burst, HttpServletResponse response)
             throws IOException {
         long now = System.nanoTime();
         clearIfNeeded(now);
 
-        Bucket bucket = buckets.computeIfAbsent(chave, k -> new Bucket(rajada, porMinuto, now));
+        Bucket bucket = buckets.computeIfAbsent(key, k -> new Bucket(burst, perMinute, now));
         long waitSeconds = bucket.consume(now);
-        resumo.register(System.currentTimeMillis(), chave, site, waitSeconds > 0);
+        summary.register(System.currentTimeMillis(), key, site, waitSeconds > 0);
         if (waitSeconds == 0) return true;
         response.setHeader("Retry-After", String.valueOf(waitSeconds));
         respond(response, HttpStatus.TOO_MANY_REQUESTS, """
                 {"title":"Limite de requisições atingido","status":429,"limite":"requisicoes","detail":"%s passou de %d requisições por minuto à API (até %d seguidas). O cabeçalho Retry-After informa quantos segundos esperar."}"""
-                .formatted(who, porMinuto, rajada));
+                .formatted(who, perMinute, burst));
         return false;
     }
 
     private static void recordSummary(HourlySummary.Summary r) {
         log.info("Limite de requisições: hora={} requisicoes_site={} requisicoes_diretas={} enderecos={}{} "
                         + "recusadas_site={} recusadas_diretas={} enderecos_recusados={}",
-                r.inicio(), r.requisicoesSite(), r.requisicoesDiretas(), r.enderecos(), r.enderecosCortados() ? "+" : "",
-                r.recusadasSite(), r.recusadasDiretas(), r.enderecosRecusados());
+                r.start(), r.siteRequests(), r.directRequests(), r.addresses(), r.truncatedAddresses() ? "+" : "",
+                r.rejectedSite(), r.rejectedDirect(), r.rejectedAddresses());
     }
 
     /**
@@ -186,11 +186,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     /** Valor do cabeçalho sem espaços nas pontas, cortado no tamanho de um IP; null se ausente ou vazio. */
-    private static String header(HttpServletRequest request, String nome) {
-        String valor = request.getHeader(nome);
-        if (valor == null || valor.isBlank()) return null;
-        valor = valor.strip();
-        return valor.length() > MAX_IP_LENGTH ? valor.substring(0, MAX_IP_LENGTH) : valor;
+    private static String header(HttpServletRequest request, String name) {
+        String value = request.getHeader(name);
+        if (value == null || value.isBlank()) return null;
+        value = value.strip();
+        return value.length() > MAX_IP_LENGTH ? value.substring(0, MAX_IP_LENGTH) : value;
     }
 
     /** Compara os hashes, em tempo constante, para o tempo de resposta não revelar a senha. */
@@ -198,9 +198,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         return internalPassword != null && MessageDigest.isEqual(internalPassword, sha256(credential));
     }
 
-    private static byte[] sha256(String texto) {
+    private static byte[] sha256(String text) {
         try {
-            return MessageDigest.getInstance("SHA-256").digest(texto.getBytes(StandardCharsets.UTF_8));
+            return MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
@@ -208,16 +208,16 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     /** Bucket de fichas de um IP ou de uma chave de API. */
     static final class Bucket {
-        private final int rajada;
-        private final int porMinuto;
+        private final int burst;
+        private final int perMinute;
         private double tokens;
-        private long atualizadoEm;
+        private long updatedAt;
 
-        Bucket(int rajada, int porMinuto, long now) {
-            this.rajada = rajada;
-            this.porMinuto = porMinuto;
-            this.tokens = rajada;
-            this.atualizadoEm = now;
+        Bucket(int burst, int perMinute, long now) {
+            this.burst = burst;
+            this.perMinute = perMinute;
+            this.tokens = burst;
+            this.updatedAt = now;
         }
 
         /** @return 0 se consumiu uma ficha; senão, segundos até haver uma. */
@@ -227,19 +227,19 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 tokens -= 1;
                 return 0;
             }
-            double perSecond = porMinuto / 60.0;
+            double perSecond = perMinute / 60.0;
             return Math.max(1, (long) Math.ceil((1 - tokens) / perSecond));
         }
 
         synchronized boolean full(long now) {
             rebuild(now);
-            return tokens >= rajada;
+            return tokens >= burst;
         }
 
         private void rebuild(long now) {
-            double seconds = (now - atualizadoEm) / 1e9;
-            tokens = Math.min(rajada, tokens + seconds * porMinuto / 60.0);
-            atualizadoEm = now;
+            double seconds = (now - updatedAt) / 1e9;
+            tokens = Math.min(burst, tokens + seconds * perMinute / 60.0);
+            updatedAt = now;
         }
     }
 }

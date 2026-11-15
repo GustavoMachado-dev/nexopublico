@@ -26,12 +26,12 @@ public class ApiKeyUsageAdapter implements ApiKeyUsagePort {
                     INSERT INTO conta.uso_chave_api (chave_id, dia, requisicoes) VALUES (:c, :d, :n)
                     ON CONFLICT (chave_id, dia) DO UPDATE SET requisicoes = conta.uso_chave_api.requisicoes + EXCLUDED.requisicoes
                     """)
-                    .param("c", i.keyId()).param("d", i.dia()).param("n", i.requisicoes()).update();
+                    .param("c", i.keyId()).param("d", i.day()).param("n", i.requestCount()).update();
         }
     }
 
     @Override
-    public List<KeyDay> uso(long userId, LocalDate desde) {
+    public List<KeyDay> usage(long userId, LocalDate since) {
         return jdbc.sql("""
                         SELECT u.chave_id, u.dia, u.requisicoes
                           FROM conta.uso_chave_api u
@@ -39,7 +39,7 @@ public class ApiKeyUsageAdapter implements ApiKeyUsagePort {
                          WHERE c.usuario_id = :u AND u.dia >= :desde
                          ORDER BY u.chave_id, u.dia
                         """)
-                .param("u", userId).param("desde", desde)
+                .param("u", userId).param("desde", since)
                 .query((rs, i) -> new KeyDay(rs.getLong(1), rs.getObject(2, LocalDate.class), rs.getLong(3)))
                 .list();
     }

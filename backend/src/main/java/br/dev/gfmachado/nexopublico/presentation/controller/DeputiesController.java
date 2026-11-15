@@ -33,43 +33,43 @@ public class DeputiesController implements DeputiesApi {
 
     @Override
     public PageResponse<DeputiesResponse.Listing> list(QueriesRequest.Deputies request) {
-        return Conversions.pagina(service.list(DeputiesMapper.filter(request, references.legislaturaAtual())),
+        return Conversions.page(service.list(DeputiesMapper.filter(request, references.currentTerm())),
                 DeputiesMapper::listing);
     }
 
     @Override
-    public DeputiesResponse.Profile perfil(int id, Integer legislatura) {
-        return DeputiesMapper.perfil(service.perfil(id, legislatura));
+    public DeputiesResponse.Profile profile(int id, Integer term) {
+        return DeputiesMapper.profile(service.profile(id, term));
     }
 
     @Override
-    public DeputySpendingResponse gastos(int id, DeputySpendingRequest request) {
-        return spendingMapper.toResponse(service.gastos(spendingMapper.toDto(id, request)));
+    public DeputySpendingResponse spending(int id, DeputySpendingRequest request) {
+        return spendingMapper.toResponse(service.spending(spendingMapper.toDto(id, request)));
     }
 
     @Override
-    public PageResponse<DeputiesResponse.Vote> votacoes(int id, QueriesRequest.DeputyVotes r) {
-        return Conversions.pagina(service.votos(new DeputyQueries.VoteFilter(id, r.ano(),
-                        Boolean.TRUE.equals(r.divergencias()), Pagination.pagina(r.pagina()), Pagination.itens(r.itens()))),
-                DeputiesMapper::voto);
+    public PageResponse<DeputiesResponse.Vote> votingEvents(int id, QueriesRequest.DeputyVotes r) {
+        return Conversions.page(service.votes(new DeputyQueries.VoteFilter(id, r.year(),
+                        Boolean.TRUE.equals(r.divergences()), Pagination.page(r.page()), Pagination.items(r.items()))),
+                DeputiesMapper::vote);
     }
 
     @Override
-    public PageResponse<DeputiesResponse.Authorship> proposicoes(int id, QueriesRequest.DeputyProposals r) {
-        return Conversions.pagina(service.authorships(new DeputyQueries.AuthorshipFilter(id, r.tipo(), r.proponente(),
-                        Pagination.pagina(r.pagina()), Pagination.itens(r.itens()))),
+    public PageResponse<DeputiesResponse.Authorship> proposals(int id, QueriesRequest.DeputyProposals r) {
+        return Conversions.page(service.authorships(new DeputyQueries.AuthorshipFilter(id, r.kind(), r.proponent(),
+                        Pagination.page(r.page()), Pagination.items(r.items()))),
                 DeputiesMapper::authorship);
     }
 
     @Override
-    public DeputiesResponse.Activity activity(int id, Integer legislatura) {
-        int leg = legislatura != null ? legislatura : references.legislaturaAtual();
+    public DeputiesResponse.Activity activity(int id, Integer term) {
+        int leg = term != null ? term : references.currentTerm();
         return DeputiesMapper.activity(service.activity(id, leg), leg);
     }
 
     @Override
-    public DeputiesResponse.Distribution distribution(Integer legislatura) {
-        int leg = legislatura != null ? legislatura : references.legislaturaAtual();
+    public DeputiesResponse.Distribution distribution(Integer term) {
+        int leg = term != null ? term : references.currentTerm();
         return DeputiesMapper.distribution(service.distribution(leg));
     }
 
@@ -79,14 +79,14 @@ public class DeputiesController implements DeputiesApi {
     }
 
     @Override
-    public List<DeputiesResponse.SimilarDeputy> similarItems(int id, Integer legislatura, int limite, boolean maisDiferentes) {
-        int leg = legislatura != null ? legislatura : references.legislaturaAtual();
-        return service.similarItems(id, leg, limite, maisDiferentes).stream().map(DeputiesMapper::similar).toList();
+    public List<DeputiesResponse.SimilarDeputy> similarItems(int id, Integer term, int limit, boolean mostDifferent) {
+        int leg = term != null ? term : references.currentTerm();
+        return service.similarItems(id, leg, limit, mostDifferent).stream().map(DeputiesMapper::similar).toList();
     }
 
     @Override
-    public DeputiesResponse.DeputyComparison compare(List<Integer> ids, Integer legislatura, Integer ano) {
-        int leg = legislatura != null ? legislatura : references.legislaturaAtual();
-        return DeputiesMapper.comparacao(service.compare(ids.stream().distinct().toList(), leg, ano));
+    public DeputiesResponse.DeputyComparison compare(List<Integer> ids, Integer term, Integer year) {
+        int leg = term != null ? term : references.currentTerm();
+        return DeputiesMapper.comparison(service.compare(ids.stream().distinct().toList(), leg, year));
     }
 }

@@ -24,9 +24,9 @@ public class SessionAdapter implements SessionPort {
     }
 
     @Override
-    public void create(byte[] tokenHash, long userId, OffsetDateTime expiraEm, String descricao) {
+    public void create(byte[] tokenHash, long userId, OffsetDateTime expiresAt, String description) {
         jdbc.sql("INSERT INTO conta.sessao (token_hash, usuario_id, expira_em, descricao) VALUES (:t, :u, :x, :d)")
-                .param("t", tokenHash).param("u", userId).param("x", expiraEm).param("d", descricao).update();
+                .param("t", tokenHash).param("u", userId).param("x", expiresAt).param("d", description).update();
     }
 
     @Override
@@ -36,8 +36,8 @@ public class SessionAdapter implements SessionPort {
     }
 
     @Override
-    public void renew(byte[] tokenHash, OffsetDateTime expiraEm) {
-        jdbc.sql("UPDATE conta.sessao SET expira_em = :x WHERE token_hash = :t").param("x", expiraEm).param("t", tokenHash).update();
+    public void renew(byte[] tokenHash, OffsetDateTime expiresAt) {
+        jdbc.sql("UPDATE conta.sessao SET expira_em = :x WHERE token_hash = :t").param("x", expiresAt).param("t", tokenHash).update();
     }
 
     @Override

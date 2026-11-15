@@ -28,12 +28,12 @@ public class LegislativeEventsClient {
     }
 
     /** GET /eventos/{id}/deputados */
-    public EventosRaw.Deputados.ServerResponseRaw deputados(EventosRaw.Deputados.ClientRequestRaw request) {
+    public EventosRaw.Deputados.ServerResponseRaw deputies(EventosRaw.Deputados.ClientRequestRaw request) {
         return http.get(request, EventosRaw.Deputados.ServerResponseRaw.class);
     }
 
     /** GET /eventos/{id}/orgaos */
-    public EventosRaw.Orgaos.ServerResponseRaw orgaos(EventosRaw.Orgaos.ClientRequestRaw request) {
+    public EventosRaw.Orgaos.ServerResponseRaw bodies(EventosRaw.Orgaos.ClientRequestRaw request) {
         return http.get(request, EventosRaw.Orgaos.ServerResponseRaw.class);
     }
 
@@ -43,7 +43,7 @@ public class LegislativeEventsClient {
     }
 
     /** GET /eventos/{id}/votacoes */
-    public EventosRaw.Votacoes.ServerResponseRaw votacoes(EventosRaw.Votacoes.ClientRequestRaw request) {
+    public EventosRaw.Votacoes.ServerResponseRaw votingEvents(EventosRaw.Votacoes.ClientRequestRaw request) {
         return http.get(request, EventosRaw.Votacoes.ServerResponseRaw.class);
     }
 
@@ -78,12 +78,12 @@ public class LegislativeEventsClient {
     }
 
     /** GET /referencias/tiposEvento */
-    public EventosRaw.TiposEvento.ServerResponseRaw tiposEvento(EventosRaw.TiposEvento.ClientRequestRaw request) {
+    public EventosRaw.TiposEvento.ServerResponseRaw eventKinds(EventosRaw.TiposEvento.ClientRequestRaw request) {
         return http.get(request, EventosRaw.TiposEvento.ServerResponseRaw.class);
     }
 
     /** GET /referencias/tiposEvento */
-    public EventosRaw.TiposEvento.ServerResponseRaw tiposEvento() {
-        return tiposEvento(new EventosRaw.TiposEvento.ClientRequestRaw());
+    public EventosRaw.TiposEvento.ServerResponseRaw eventKinds() {
+        return eventKinds(new EventosRaw.TiposEvento.ClientRequestRaw());
     }
 }

@@ -28,21 +28,21 @@ public class SmtpEmailSender implements EmailSendingPort {
     public void send(Email email) {
         JavaMailSender smtp = sender.getIfAvailable();
         if (smtp == null) throw new IllegalStateException("SMTP não configurado (NEXO_SMTP_HOST)");
-        MimeMessage mensagem = smtp.createMimeMessage();
+        MimeMessage message = smtp.createMimeMessage();
         try {
-            MimeMessageHelper m = new MimeMessageHelper(mensagem, email.html() != null, "UTF-8");
-            m.setFrom(props.emailRemetente());
+            MimeMessageHelper m = new MimeMessageHelper(message, email.html() != null, "UTF-8");
+            m.setFrom(props.senderEmail());
             m.setTo(email.to());
             m.setSubject(email.subject());
-            if (email.html() != null) m.setText(email.texto(), email.html());
-            else m.setText(email.texto());
+            if (email.html() != null) m.setText(email.text(), email.html());
+            else m.setText(email.text());
             if (email.unsubscription() != null) {
-                mensagem.setHeader("List-Unsubscribe", "<" + email.unsubscription() + ">");
-                mensagem.setHeader("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
+                message.setHeader("List-Unsubscribe", "<" + email.unsubscription() + ">");
+                message.setHeader("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
             }
         } catch (MessagingException e) {
             throw new MailPreparationException(e);
         }
-        smtp.send(mensagem);
+        smtp.send(message);
     }
 }

@@ -79,15 +79,15 @@ public class ChamberFilesClient {
     public DownloadedFile download(String url, String folder) {
         Path temporary = null;
         try {
-            Path destinationFolder = Files.createDirectories(properties.diretorioBruto().resolve(folder));
-            String nome = url.substring(url.lastIndexOf('/') + 1);
-            temporary = Files.createTempFile(destinationFolder, nome + "-", ".part");
+            Path destinationFolder = Files.createDirectories(properties.rawDirectory().resolve(folder));
+            String name = url.substring(url.lastIndexOf('/') + 1);
+            temporary = Files.createTempFile(destinationFolder, name + "-", ".part");
             downloadWithResume(url, temporary);
 
             byte[] hash = sha256(temporary);
-            int point = nome.indexOf('.');
-            String base = point > 0 ? nome.substring(0, point) : nome;
-            String extension = point > 0 ? nome.substring(point) : "";
+            int point = name.indexOf('.');
+            String base = point > 0 ? name.substring(0, point) : name;
+            String extension = point > 0 ? name.substring(point) : "";
             Path destination = destinationFolder.resolve(base + "-" + HexFormat.of().formatHex(hash, 0, 6) + extension);
             Files.move(temporary, destination, StandardCopyOption.REPLACE_EXISTING);
             deleteOldVersions(destinationFolder, base, extension);
@@ -101,7 +101,7 @@ public class ChamberFilesClient {
         }
     }
 
-    private void downloadWithResume(String url, Path arquivo) throws IOException {
+    private void downloadWithResume(String url, Path file) throws IOException {
         long receivedItems = 0;
         Long total = null;
         String etag = null;
@@ -142,37 +142,37 @@ public class ChamberFilesClient {
             } else if (total == null) {
                 total = contentRangeTotal(response).orElse(null);
             }
-            long maximo = properties.maxSize().toBytes();
-            if (total != null && total > maximo) {
+            long max = properties.maxSize().toBytes();
+            if (total != null && total > max) {
                 response.body().close();
-                throw new IOException("Arquivo " + url + " tem " + total + " bytes, acima do máximo de " + maximo);
+                throw new IOException("Arquivo " + url + " tem " + total + " bytes, acima do máximo de " + max);
             }
 
             OpenOptions mode = status == 200 ? OpenOptions.SUBSTITUIR : OpenOptions.ACRESCENTAR;
-            try (InputStream in = response.body(); OutputStream out = Files.newOutputStream(arquivo, mode.options)) {
-                copyUpTo(in, out, maximo - (status == 200 ? 0 : receivedItems), url);
+            try (InputStream in = response.body(); OutputStream out = Files.newOutputStream(file, mode.options)) {
+                copyUpTo(in, out, max - (status == 200 ? 0 : receivedItems), url);
             } catch (SizeExceededException e) {
                 throw e;
             } catch (IOException e) {
-                receivedItems = Files.size(arquivo);
+                receivedItems = Files.size(file);
                 if (attempt >= ATTEMPTS) throw e;
                 log.info("Download de {} interrompido em {} de {} bytes; retomando (tentativa {})",
                         url, receivedItems, total, attempt + 1);
                 continue;
             }
-            receivedItems = Files.size(arquivo);
+            receivedItems = Files.size(file);
             if (total == null || receivedItems >= total) return;
             if (attempt >= ATTEMPTS) throw new IOException("Download incompleto: " + receivedItems + " de " + total);
         }
     }
 
     /** Copia até {@code limite} bytes; um byte além disso interrompe o download (sem Content-Length confiável). */
-    private static void copyUpTo(InputStream in, OutputStream out, long limite, String url) throws IOException {
+    private static void copyUpTo(InputStream in, OutputStream out, long limit, String url) throws IOException {
         byte[] buffer = new byte[1 << 16];
         long copied = 0;
         for (int n; (n = in.read(buffer)) > 0; ) {
             copied += n;
-            if (copied > limite) throw new SizeExceededException(url);
+            if (copied > limit) throw new SizeExceededException(url);
             out.write(buffer, 0, n);
         }
     }
@@ -183,8 +183,8 @@ public class ChamberFilesClient {
      */
     private static void deleteOldVersions(Path folder, String base, String extension) {
         String pattern = Pattern.quote(base) + "-[0-9a-f]{12}" + Pattern.quote(extension);
-        try (Stream<Path> arquivos = Files.list(folder)) {
-            List<Path> versions = arquivos.filter(a -> a.getFileName().toString().matches(pattern))
+        try (Stream<Path> files = Files.list(folder)) {
+            List<Path> versions = files.filter(a -> a.getFileName().toString().matches(pattern))
                     .sorted(Comparator.comparing(ChamberFilesClient::modifiedAt).reversed())
                     .toList();
             versions.stream().skip(RETAINED_VERSIONS).forEach(ChamberFilesClient::delete);
@@ -193,9 +193,9 @@ public class ChamberFilesClient {
         }
     }
 
-    private static FileTime modifiedAt(Path arquivo) {
+    private static FileTime modifiedAt(Path file) {
         try {
-            return Files.getLastModifiedTime(arquivo);
+            return Files.getLastModifiedTime(file);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -223,10 +223,10 @@ public class ChamberFilesClient {
                 .map(Long::valueOf);
     }
 
-    private static byte[] sha256(Path arquivo) throws IOException {
+    private static byte[] sha256(Path file) throws IOException {
         try {
             MessageDigest sha = MessageDigest.getInstance("SHA-256");
-            try (InputStream in = Files.newInputStream(arquivo)) {
+            try (InputStream in = Files.newInputStream(file)) {
                 byte[] buffer = new byte[1 << 16];
                 for (int n; (n = in.read(buffer)) > 0; ) sha.update(buffer, 0, n);
             }
@@ -236,10 +236,10 @@ public class ChamberFilesClient {
         }
     }
 
-    private static void delete(Path arquivo) {
-        if (arquivo == null) return;
+    private static void delete(Path file) {
+        if (file == null) return;
         try {
-            Files.deleteIfExists(arquivo);
+            Files.deleteIfExists(file);
         } catch (IOException ignored) {
             // arquivo parcial em pasta temporária
         }

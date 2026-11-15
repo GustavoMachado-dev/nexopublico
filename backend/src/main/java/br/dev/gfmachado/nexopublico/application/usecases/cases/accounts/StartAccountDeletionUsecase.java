@@ -10,26 +10,26 @@ import org.springframework.stereotype.Component;
 @Component
 public class StartAccountDeletionUsecase implements Usecase<StartAccountDeletionUsecase.Input, Void> {
 
-    public record Input(long userId, String senha, String ipKey) {}
+    public record Input(long userId, String password, String ipKey) {}
 
     private final CurrentPasswordCheck currentPassword;
-    private final AccountCodes codigos;
+    private final AccountCodes codes;
     private final AccountLimits limits;
     private final AccountMail mail;
 
-    public StartAccountDeletionUsecase(CurrentPasswordCheck currentPassword, AccountCodes codigos, AccountLimits limits, AccountMail mail) {
+    public StartAccountDeletionUsecase(CurrentPasswordCheck currentPassword, AccountCodes codes, AccountLimits limits, AccountMail mail) {
         this.currentPassword = currentPassword;
-        this.codigos = codigos;
+        this.codes = codes;
         this.limits = limits;
         this.mail = mail;
     }
 
     @Override
     public Void execute(Input p) {
-        User u = currentPassword.check(p.userId(), p.senha());
-        limits.codeSending(NormalizedEmail.chave(u.email()), p.ipKey());
-        var m = AccountMessages.deletionCode(codigos.issue(u.id(), VerificationPurpose.EXCLUSAO, null));
-        mail.codigo("CODIGO_EXCLUSAO", u.id(), u.email(), m);
+        User u = currentPassword.check(p.userId(), p.password());
+        limits.codeSending(NormalizedEmail.key(u.email()), p.ipKey());
+        var m = AccountMessages.deletionCode(codes.issue(u.id(), VerificationPurpose.EXCLUSAO, null));
+        mail.code("CODIGO_EXCLUSAO", u.id(), u.email(), m);
         return null;
     }
 }

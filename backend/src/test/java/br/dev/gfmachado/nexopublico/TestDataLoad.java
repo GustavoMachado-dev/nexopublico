@@ -23,23 +23,23 @@ import javax.sql.DataSource;
 class TestDataLoad {
 
     @Bean
-    ApplicationRunner loadTestDatabase(DataSource dataSource, LoadFileUsecase arquivos,
+    ApplicationRunner loadTestDatabase(DataSource dataSource, LoadFileUsecase files,
                                           SynchronizationService synchronization) {
         return args -> {
             ResourceDatabasePopulator sql = new ResourceDatabasePopulator(new ClassPathResource("fixtures/base.sql"));
             sql.setSqlScriptEncoding("UTF-8");
             sql.execute(dataSource);
 
-            completed(arquivos.execute(new LoadFileUsecase.Input(ChamberFile.FRENTES, null, false)));
-            completed(arquivos.execute(new LoadFileUsecase.Input(ChamberFile.FRENTES_DEPUTADOS, null, false)));
+            completed(files.execute(new LoadFileUsecase.Input(ChamberFile.FRENTES, null, false)));
+            completed(files.execute(new LoadFileUsecase.Input(ChamberFile.FRENTES_DEPUTADOS, null, false)));
             completed(synchronization.loadExpenses(IntegrationTest.YEAR));
             completed(synchronization.recalculateSummaries(IntegrationTest.YEAR));
         };
     }
 
-    private static void completed(DataLoadResultDTO resultado) {
-        if (resultado.situacao() != DataLoadResultDTO.Situation.CONCLUIDA) {
-            throw new IllegalStateException("Carga da base de teste não concluiu: " + resultado);
+    private static void completed(DataLoadResultDTO result) {
+        if (result.situation() != DataLoadResultDTO.Situation.CONCLUIDA) {
+            throw new IllegalStateException("Carga da base de teste não concluiu: " + result);
         }
     }
 }

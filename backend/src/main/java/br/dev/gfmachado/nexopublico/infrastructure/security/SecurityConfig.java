@@ -51,15 +51,15 @@ public class SecurityConfig {
     @Bean
     UserDetailsService users(AdminProperties admin, InternalProperties internal, PasswordEncoder encoder) {
         InMemoryUserDetailsManager users = new InMemoryUserDetailsManager();
-        if (admin.senha() != null && !admin.senha().isBlank()) {
-            users.createUser(User.withUsername(admin.usuario())
-                    .password(encoder.encode(admin.senha()))
+        if (admin.password() != null && !admin.password().isBlank()) {
+            users.createUser(User.withUsername(admin.user())
+                    .password(encoder.encode(admin.password()))
                     .roles("ADMIN")
                     .build());
         }
-        if (internal.senha() != null && !internal.senha().isBlank()) {
-            users.createUser(User.withUsername(internal.usuario())
-                    .password(encoder.encode(internal.senha()))
+        if (internal.password() != null && !internal.password().isBlank()) {
+            users.createUser(User.withUsername(internal.user())
+                    .password(encoder.encode(internal.password()))
                     .roles("INTERNO")
                     .build());
         }

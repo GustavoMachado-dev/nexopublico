@@ -30,13 +30,13 @@ class AccountsIntegrationTest extends IntegrationTest {
 
     @Test
     void confirmedRegistrationOpensSession() throws Exception {
-        String email = novoEmail();
+        String email = newEmail();
         account("/cadastro", registration(email, PASSWORD, "198.51.100.1")).andExpect(status().isAccepted());
         assertThat(jdbc.sql("SELECT count(*) FROM conta.usuario WHERE email = :e").param("e", email).query(Integer.class).single())
                 .as("a conta só existe depois do código").isZero();
 
-        String sessao = confirmRegistration(email);
-        account("/sessao", Map.of("sessao", sessao))
+        String session = confirmRegistration(email);
+        account("/sessao", Map.of("sessao", session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(email));
         // No banco, só o hash do token e o hash da senha.
@@ -56,7 +56,7 @@ class AccountsIntegrationTest extends IntegrationTest {
 
     @Test
     void wrongCodeFiveTimesInvalidatesRegistration() throws Exception {
-        String email = novoEmail();
+        String email = newEmail();
         account("/cadastro", registration(email, PASSWORD, "198.51.100.3")).andExpect(status().isAccepted());
         String correct = EmailCapture.codeFor(email);
         String wrong = correct.equals("000000") ? "111111" : "000000";
@@ -70,7 +70,7 @@ class AccountsIntegrationTest extends IntegrationTest {
 
     @Test
     void weakPasswordOrInvalidEmailReturn400WithField() throws Exception {
-        account("/cadastro", registration(novoEmail(), "curta", "198.51.100.4"))
+        account("/cadastro", registration(newEmail(), "curta", "198.51.100.4"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erros[0].campo").value("senha"));
         account("/cadastro", registration("sem-arroba", PASSWORD, "198.51.100.4"))
@@ -80,29 +80,29 @@ class AccountsIntegrationTest extends IntegrationTest {
 
     @Test
     void registrationProfileGoesToAccountAndCanBeChanged() throws Exception {
-        String email = novoEmail();
+        String email = newEmail();
         account("/cadastro", registration(email, PASSWORD, "198.51.100.20")).andExpect(status().isAccepted());
-        String sessao = confirmRegistration(email);
-        account("/sessao", Map.of("sessao", sessao))
+        String session = confirmRegistration(email);
+        account("/sessao", Map.of("sessao", session))
                 .andExpect(jsonPath("$.perfil.nome").value("Maria da Silva"))
                 .andExpect(jsonPath("$.perfil.nascimento").value("1990-05-17"))
                 .andExpect(jsonPath("$.perfil.uf").value("PE"))
                 .andExpect(jsonPath("$.perfil.perfil").value("PESQUISADOR"));
 
-        account("/perfil", Map.of("sessao", sessao, "nome", "  Maria   da Silva Souza ", "nascimento", "1990-05-17", "uf", "SP", "perfil", "PROFESSOR"))
+        account("/perfil", Map.of("sessao", session, "nome", "  Maria   da Silva Souza ", "nascimento", "1990-05-17", "uf", "SP", "perfil", "PROFESSOR"))
                 .andExpect(status().isNoContent());
-        account("/sessao", Map.of("sessao", sessao))
+        account("/sessao", Map.of("sessao", session))
                 .andExpect(jsonPath("$.perfil.nome").value("Maria da Silva Souza"))
                 .andExpect(jsonPath("$.perfil.uf").value("SP"))
                 .andExpect(jsonPath("$.perfil.perfil").value("PROFESSOR"));
-        account("/perfil", Map.of("sessao", sessao, "nome", "Maria", "nascimento", "1990-05-17", "uf", "SP", "perfil", "PROFESSOR"))
+        account("/perfil", Map.of("sessao", session, "nome", "Maria", "nascimento", "1990-05-17", "uf", "SP", "perfil", "PROFESSOR"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erros[0].campo").value("nome"));
     }
 
     @Test
     void invalidRegistrationProfileReturns400WithField() throws Exception {
-        var body = new LinkedHashMap<String, Object>(registration(novoEmail(), PASSWORD, "198.51.100.21"));
+        var body = new LinkedHashMap<String, Object>(registration(newEmail(), PASSWORD, "198.51.100.21"));
         body.put("uf", "XX");
         account("/cadastro", body).andExpect(status().isBadRequest()).andExpect(jsonPath("$.erros[0].campo").value("uf"));
         body.put("uf", "RJ");
@@ -119,22 +119,22 @@ class AccountsIntegrationTest extends IntegrationTest {
     @Test
     void accountWithoutCurrentAcceptanceSavesProfileOnlyWithAcceptance() throws Exception {
         String email = signUp();
-        String sessao = signIn(email, PASSWORD, "198.51.100.22");
-        account("/sessao", Map.of("sessao", sessao)).andExpect(jsonPath("$.aceitePendente").value(false))
+        String session = signIn(email, PASSWORD, "198.51.100.22");
+        account("/sessao", Map.of("sessao", session)).andExpect(jsonPath("$.aceitePendente").value(false))
                 .andExpect(jsonPath("$.aceiteVersao").value(br.dev.gfmachado.nexopublico.core.rule.PrivacyPolicy.VERSION));
         jdbc.sql("UPDATE conta.usuario SET aceite_versao = NULL, aceite_em = NULL WHERE email = :e").param("e", email).update();
-        account("/sessao", Map.of("sessao", sessao)).andExpect(jsonPath("$.aceitePendente").value(true));
-        var perfil = new LinkedHashMap<String, Object>(Map.of("sessao", sessao, "nome", "Maria da Silva", "nascimento", "1990-05-17",
+        account("/sessao", Map.of("sessao", session)).andExpect(jsonPath("$.aceitePendente").value(true));
+        var profile = new LinkedHashMap<String, Object>(Map.of("sessao", session, "nome", "Maria da Silva", "nascimento", "1990-05-17",
                 "uf", "PE", "perfil", "OUTRO"));
-        account("/perfil", perfil).andExpect(status().isBadRequest()).andExpect(jsonPath("$.erros[0].campo").value("aceite"));
-        perfil.put("aceite", true);
-        account("/perfil", perfil).andExpect(status().isNoContent());
-        account("/sessao", Map.of("sessao", sessao)).andExpect(jsonPath("$.aceitePendente").value(false));
+        account("/perfil", profile).andExpect(status().isBadRequest()).andExpect(jsonPath("$.erros[0].campo").value("aceite"));
+        profile.put("aceite", true);
+        account("/perfil", profile).andExpect(status().isNoContent());
+        account("/sessao", Map.of("sessao", session)).andExpect(jsonPath("$.aceitePendente").value(false));
     }
 
     @Test
     void secondCodeWithinAMinuteReturns429() throws Exception {
-        String email = novoEmail();
+        String email = newEmail();
         account("/cadastro", registration(email, PASSWORD, "198.51.100.5")).andExpect(status().isAccepted());
         account("/cadastro", registration(email, PASSWORD, "198.51.100.5"))
                 .andExpect(status().isTooManyRequests())
@@ -147,15 +147,15 @@ class AccountsIntegrationTest extends IntegrationTest {
         account("/entrada", Map.of("email", email, "senha", "senha errada qualquer", "ip", "198.51.100.6"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.detail").value("E-mail ou senha incorretos."));
-        account("/entrada", Map.of("email", novoEmail(), "senha", PASSWORD, "ip", "198.51.100.6"))
+        account("/entrada", Map.of("email", newEmail(), "senha", PASSWORD, "ip", "198.51.100.6"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.detail").value("E-mail ou senha incorretos."));
         String body = account("/entrada", Map.of("email", email, "senha", PASSWORD, "ip", "198.51.100.6", "userAgent", "Mozilla/5.0 (X11; Linux) Firefox/140.0"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.usuario.email").value(email))
                 .andReturn().getResponse().getContentAsString();
-        String sessao = JsonPath.read(body, "$.sessao");
-        account("/sessoes", Map.of("sessao", sessao))
+        String session = JsonPath.read(body, "$.sessao");
+        account("/sessoes", Map.of("sessao", session))
                 .andExpect(jsonPath("$[?(@.atual == true)].descricao").value(hasItem("Firefox em Linux")));
     }
 
@@ -172,50 +172,50 @@ class AccountsIntegrationTest extends IntegrationTest {
     @Test
     void recoveryChangesPasswordAndEndsSessions() throws Exception {
         String email = signUp();
-        String sessao = signIn(email, PASSWORD, "198.51.100.41");
+        String session = signIn(email, PASSWORD, "198.51.100.41");
         waitInterval();
         account("/senha/recuperar", Map.of("email", email, "ip", "198.51.100.41")).andExpect(status().isAccepted());
-        String codigo = EmailCapture.codeFor(email);
+        String code = EmailCapture.codeFor(email);
         String created = "outra senha bem comprida";
-        account("/senha/recuperar/confirmar", Map.of("email", email, "codigo", codigo, "novaSenha", created)).andExpect(status().isNoContent());
+        account("/senha/recuperar/confirmar", Map.of("email", email, "codigo", code, "novaSenha", created)).andExpect(status().isNoContent());
 
-        account("/sessao", Map.of("sessao", sessao)).andExpect(status().isUnauthorized());
+        account("/sessao", Map.of("sessao", session)).andExpect(status().isUnauthorized());
         account("/entrada", Map.of("email", email, "senha", PASSWORD, "ip", "198.51.100.42")).andExpect(status().isUnauthorized());
         signIn(email, created, "198.51.100.42");
         // E-mail sem conta: mesma resposta, nenhum envio.
         int before = EmailCapture.ENVIADOS.size();
-        account("/senha/recuperar", Map.of("email", novoEmail(), "ip", "198.51.100.43")).andExpect(status().isAccepted());
+        account("/senha/recuperar", Map.of("email", newEmail(), "ip", "198.51.100.43")).andExpect(status().isAccepted());
         assertThat(EmailCapture.ENVIADOS).hasSize(before);
     }
 
     @Test
     void emailChangeWithCodeToNewAndNoticeToOld() throws Exception {
         String email = signUp();
-        String sessao = signIn(email, PASSWORD, "198.51.100.44");
-        String newValue = novoEmail();
-        account("/email/trocar", Map.of("sessao", sessao, "senha", "senha incorreta xx", "novoEmail", newValue, "ip", "198.51.100.44"))
+        String session = signIn(email, PASSWORD, "198.51.100.44");
+        String newValue = newEmail();
+        account("/email/trocar", Map.of("sessao", session, "senha", "senha incorreta xx", "novoEmail", newValue, "ip", "198.51.100.44"))
                 .andExpect(status().isUnauthorized());
-        account("/email/trocar", Map.of("sessao", sessao, "senha", PASSWORD, "novoEmail", newValue, "ip", "198.51.100.44"))
+        account("/email/trocar", Map.of("sessao", session, "senha", PASSWORD, "novoEmail", newValue, "ip", "198.51.100.44"))
                 .andExpect(status().isAccepted());
-        account("/email/trocar/confirmar", Map.of("sessao", sessao, "codigo", EmailCapture.codeFor(newValue))).andExpect(status().isNoContent());
+        account("/email/trocar/confirmar", Map.of("sessao", session, "codigo", EmailCapture.codeFor(newValue))).andExpect(status().isNoContent());
 
-        account("/sessao", Map.of("sessao", sessao)).andExpect(jsonPath("$.email").value(newValue));
+        account("/sessao", Map.of("sessao", session)).andExpect(jsonPath("$.email").value(newValue));
         assertThat(EmailCapture.lastFor(email).orElseThrow().subject()).contains("foi trocado");
     }
 
     @Test
     void deletionWithCodeErasesAccountAndSessions() throws Exception {
         String email = signUp();
-        String sessao = signIn(email, PASSWORD, "198.51.100.45");
-        account("/exportar", Map.of("sessao", sessao))
+        String session = signIn(email, PASSWORD, "198.51.100.45");
+        account("/exportar", Map.of("sessao", session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.usuario.email").value(email))
                 .andExpect(jsonPath("$.sessoes.length()").value(2));
         waitInterval();
-        account("/excluir", Map.of("sessao", sessao, "senha", PASSWORD, "ip", "198.51.100.45")).andExpect(status().isAccepted());
-        account("/excluir/confirmar", Map.of("sessao", sessao, "codigo", EmailCapture.codeFor(email))).andExpect(status().isNoContent());
+        account("/excluir", Map.of("sessao", session, "senha", PASSWORD, "ip", "198.51.100.45")).andExpect(status().isAccepted());
+        account("/excluir/confirmar", Map.of("sessao", session, "codigo", EmailCapture.codeFor(email))).andExpect(status().isNoContent());
 
-        account("/sessao", Map.of("sessao", sessao)).andExpect(status().isUnauthorized());
+        account("/sessao", Map.of("sessao", session)).andExpect(status().isUnauthorized());
         assertThat(jdbc.sql("SELECT count(*) FROM conta.usuario WHERE lower(email) = lower(:e)").param("e", email)
                 .query(Integer.class).single()).isZero();
         assertThat(jdbc.sql("SELECT count(*) FROM conta.sessao s WHERE NOT EXISTS (SELECT 1 FROM conta.usuario u WHERE u.id = s.usuario_id)")
@@ -245,18 +245,18 @@ class AccountsIntegrationTest extends IntegrationTest {
     }
 
     /** Corpo de /cadastro com um perfil válido. */
-    private static Map<String, Object> registration(String email, String senha, String ip) {
-        return Map.of("email", email, "senha", senha, "ip", ip,
+    private static Map<String, Object> registration(String email, String password, String ip) {
+        return Map.of("email", email, "senha", password, "ip", ip,
                 "nome", "Maria da Silva", "nascimento", "1990-05-17", "uf", "pe", "perfil", "PESQUISADOR", "aceite", true);
     }
 
-    private static String novoEmail() {
+    private static String newEmail() {
         return "teste-" + UUID.randomUUID().toString().substring(0, 8) + "@exemplo.com";
     }
 
     /** Cadastra e confirma; devolve o e-mail. */
     private String signUp() throws Exception {
-        String email = novoEmail();
+        String email = newEmail();
         account("/cadastro", registration(email, PASSWORD, "203.0.113." + (Math.abs(email.hashCode()) % 250)))
                 .andExpect(status().isAccepted());
         confirmRegistration(email);
@@ -270,20 +270,20 @@ class AccountsIntegrationTest extends IntegrationTest {
         return JsonPath.read(body, "$.sessao");
     }
 
-    private String signIn(String email, String senha, String ip) throws Exception {
-        String body = account("/entrada", Map.of("email", email, "senha", senha, "ip", ip))
+    private String signIn(String email, String password, String ip) throws Exception {
+        String body = account("/entrada", Map.of("email", email, "senha", password, "ip", ip))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return JsonPath.read(body, "$.sessao");
     }
 
-    private ResultActions account(String caminho, Map<String, ?> body) throws Exception {
-        return mvc.perform(post("/interno/conta" + caminho).with(httpBasic("frontend", "teste-interno"))
+    private ResultActions account(String path, Map<String, ?> body) throws Exception {
+        return mvc.perform(post("/interno/conta" + path).with(httpBasic("frontend", "teste-interno"))
                 .contentType(MediaType.APPLICATION_JSON).content(json(body)));
     }
 
     /** JSON de valores simples (texto sem aspas nem barras, booleanos). */
-    private static String json(Map<String, ?> campos) {
-        return new LinkedHashMap<>(campos).entrySet().stream()
+    private static String json(Map<String, ?> fields) {
+        return new LinkedHashMap<>(fields).entrySet().stream()
                 .map(e -> "\"" + e.getKey() + "\":" + (e.getValue() instanceof Boolean b ? b.toString() : "\"" + e.getValue() + "\""))
                 .collect(Collectors.joining(",", "{", "}"));
     }

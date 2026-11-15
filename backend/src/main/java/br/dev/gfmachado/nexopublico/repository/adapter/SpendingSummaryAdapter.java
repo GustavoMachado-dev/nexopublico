@@ -22,12 +22,12 @@ public class SpendingSummaryAdapter implements SpendingSummaryPort {
     }
 
     @Override
-    public Map<Integer, CategoryStatistics> statistics(int ano) {
+    public Map<Integer, CategoryStatistics> statistics(int year) {
         return jdbc.sql("""
                         SELECT tipo_despesa_id, lancamentos, mediana, mad, p90
                           FROM leitura.estatistica_categoria WHERE ano = :ano
                         """)
-                .param("ano", ano)
+                .param("ano", year)
                 .query((rs, i) -> new CategoryStatistics(
                         rs.getInt(1), rs.getInt(2), rs.getLong(3), rs.getLong(4), rs.getLong(5)))
                 .stream()
@@ -35,45 +35,45 @@ public class SpendingSummaryAdapter implements SpendingSummaryPort {
     }
 
     @Override
-    public OptionalLong annualSpendingMedian(int ano) {
-        Double mediana = jdbc.sql("""
+    public OptionalLong annualSpendingMedian(int year) {
+        Double median = jdbc.sql("""
                         SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY gasto_liquido)
                           FROM leitura.resumo_deputado WHERE ano = :ano AND lancamentos > 0
                         """)
-                .param("ano", ano)
+                .param("ano", year)
                 .query((rs, i) -> rs.getObject(1) == null ? null : rs.getDouble(1)).list().getFirst();
-        return mediana == null ? OptionalLong.empty() : OptionalLong.of(Math.round(mediana));
+        return median == null ? OptionalLong.empty() : OptionalLong.of(Math.round(median));
     }
 
     @Override
     @Transactional
-    public void recalculateYear(int ano, Collection<CategoryStatistics> statistics) {
-        Integer legislatura = jdbc.sql("""
+    public void recalculateYear(int year, Collection<CategoryStatistics> statistics) {
+        Integer term = jdbc.sql("""
                         SELECT id FROM core.legislatura
                          WHERE make_date(:ano, 7, 1) BETWEEN data_inicio AND data_fim
                         """)
-                .param("ano", ano)
+                .param("ano", year)
                 .query(Integer.class).optional()
                 .orElseThrow(() -> new IllegalStateException(
-                        "Legislatura de " + ano + " não cadastrada: rode a carga de cadastros básicos antes"));
+                        "Legislatura de " + year + " não cadastrada: rode a carga de cadastros básicos antes"));
 
-        jdbc.sql("DELETE FROM leitura.estatistica_categoria WHERE ano = :ano").param("ano", ano).update();
+        jdbc.sql("DELETE FROM leitura.estatistica_categoria WHERE ano = :ano").param("ano", year).update();
         for (CategoryStatistics e : statistics) {
             jdbc.sql("""
                     INSERT INTO leitura.estatistica_categoria (ano, tipo_despesa_id, lancamentos, mediana, mad, p90)
                     VALUES (:ano, :tipo, :lancamentos, :mediana, :mad, :p90)
                     """)
-                    .param("ano", ano)
+                    .param("ano", year)
                     .param("tipo", e.expenseKindId())
-                    .param("lancamentos", e.lancamentos())
-                    .param("mediana", e.mediana())
+                    .param("lancamentos", e.entries())
+                    .param("mediana", e.median())
                     .param("mad", e.mad())
                     .param("p90", e.p90())
                     .update();
         }
 
         // Party e UF do mês: o mais frequente (o deputado pode ter trocado de partido no mês).
-        jdbc.sql("DELETE FROM leitura.gasto_mensal WHERE ano = :ano").param("ano", ano).update();
+        jdbc.sql("DELETE FROM leitura.gasto_mensal WHERE ano = :ano").param("ano", year).update();
         jdbc.sql("""
                 INSERT INTO leitura.gasto_mensal (ano, mes, deputado_id, tipo_despesa_id, partido_id, uf,
                                                   total_liquido, lancamentos)
@@ -83,13 +83,13 @@ public class SpendingSummaryAdapter implements SpendingSummaryPort {
                        sum(valor_liquido), count(*)
                   FROM core.despesa WHERE ano = :ano
                  GROUP BY ano, mes, deputado_id, tipo_despesa_id
-                """).param("ano", ano).update();
+                """).param("ano", year).update();
 
         // Zera o ano e regrava: deputado que deixou de ter lançamentos também fica correto.
         jdbc.sql("""
                 UPDATE leitura.resumo_deputado SET gasto_liquido = 0, lancamentos = 0, calculado_em = now()
                  WHERE ano = :ano
-                """).param("ano", ano).update();
+                """).param("ano", year).update();
         jdbc.sql("""
                 INSERT INTO leitura.resumo_deputado (deputado_id, ano, legislatura_id, gasto_liquido, lancamentos)
                 SELECT deputado_id, ano, :legislatura, sum(valor_liquido), count(*)
@@ -100,8 +100,8 @@ public class SpendingSummaryAdapter implements SpendingSummaryPort {
                        lancamentos   = EXCLUDED.lancamentos,
                        calculado_em  = now()
                 """)
-                .param("ano", ano)
-                .param("legislatura", legislatura)
+                .param("ano", year)
+                .param("legislatura", term)
                 .update();
     }
 }

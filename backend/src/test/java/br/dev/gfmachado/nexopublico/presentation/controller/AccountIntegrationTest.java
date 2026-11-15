@@ -21,12 +21,12 @@ abstract class AccountIntegrationTest extends IntegrationTest {
 
     static final String PASSWORD = "uma senha longa o bastante";
 
-    static String novoEmail() {
+    static String newEmail() {
         return "conta-" + UUID.randomUUID().toString().substring(0, 8) + "@exemplo.com";
     }
 
     String newAccount() throws Exception {
-        return newAccount(novoEmail());
+        return newAccount(newEmail());
     }
 
     /** Cadastra, confirma e devolve a sessão. */
@@ -39,8 +39,8 @@ abstract class AccountIntegrationTest extends IntegrationTest {
         return JsonPath.read(body, "$.sessao");
     }
 
-    ResultActions account(String caminho, Map<String, ?> body) throws Exception {
-        return mvc.perform(post("/interno/conta" + caminho).with(httpBasic("frontend", "teste-interno"))
+    ResultActions account(String path, Map<String, ?> body) throws Exception {
+        return mvc.perform(post("/interno/conta" + path).with(httpBasic("frontend", "teste-interno"))
                 .contentType(MediaType.APPLICATION_JSON).content(json(body)));
     }
 

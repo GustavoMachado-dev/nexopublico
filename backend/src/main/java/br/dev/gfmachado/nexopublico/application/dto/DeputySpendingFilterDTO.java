@@ -5,13 +5,13 @@ import br.dev.gfmachado.nexopublico.core.model.ExpenseCriteria;
 /**
  * SignIn de FindDeputySpendingUsecase, já com padrões aplicados.
  *
- * @param idCamara    Id do deputado na Câmara.
- * @param mes         Opcional.
- * @param categoriaId Opcional (id de core.tipo_despesa).
+ * @param chamberId    Id do deputado na Câmara.
+ * @param month         Opcional.
+ * @param categoryId Opcional (id de core.tipo_despesa).
  */
-public record DeputySpendingFilterDTO(int idCamara, int ano, Integer mes, Integer categoriaId, int pagina, int itens) {
+public record DeputySpendingFilterDTO(int chamberId, int year, Integer month, Integer categoryId, int page, int items) {
 
-    public ExpenseCriteria toCriterion(int deputadoId) {
-        return new ExpenseCriteria(deputadoId, ano, mes, categoriaId, pagina, itens);
+    public ExpenseCriteria toCriterion(int deputyId) {
+        return new ExpenseCriteria(deputyId, year, month, categoryId, page, items);
     }
 }

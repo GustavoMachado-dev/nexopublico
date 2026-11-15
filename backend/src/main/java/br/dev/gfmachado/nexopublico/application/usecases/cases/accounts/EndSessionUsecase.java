@@ -11,16 +11,16 @@ public class EndSessionUsecase implements Usecase<EndSessionUsecase.Input, Void>
 
     public record Input(long userId, String id) {}
 
-    private final SessionPort sessoes;
+    private final SessionPort sessions;
 
-    public EndSessionUsecase(SessionPort sessoes) {
-        this.sessoes = sessoes;
+    public EndSessionUsecase(SessionPort sessions) {
+        this.sessions = sessions;
     }
 
     @Override
     public Void execute(Input p) {
         if (p.id() == null || !p.id().matches("[0-9a-f]{" + ListSessionsUsecase.ID_LENGTH + "}")
-                || !sessoes.closeByPrefix(p.userId(), p.id())) {
+                || !sessions.closeByPrefix(p.userId(), p.id())) {
             throw new ResourceNotFoundException("sessão", p.id());
         }
         return null;

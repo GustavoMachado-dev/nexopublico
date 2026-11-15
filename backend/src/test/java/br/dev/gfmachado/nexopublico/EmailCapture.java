@@ -33,7 +33,7 @@ public class EmailCapture {
     /** Código de 6 dígitos do último e-mail enviado ao endereço. */
     public static String codeFor(String to) {
         EmailSendingPort.Email e = lastFor(to).orElseThrow(() -> new AssertionError("nenhum e-mail para " + to));
-        Matcher m = CODE.matcher(e.texto());
+        Matcher m = CODE.matcher(e.text());
         if (!m.find()) throw new AssertionError("e-mail sem código: " + e.subject());
         return m.group(1);
     }

@@ -18,22 +18,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ImportIntegrationTest extends IntegrationTest {
 
     @Autowired SynchronizationService synchronization;
-    @Autowired LoadFileUsecase arquivos;
+    @Autowired LoadFileUsecase files;
 
     @Test
     void loadsRecordedWithHashAndCounts() {
-        List<Map<String, Object>> cargas = jdbc.sql("""
+        List<Map<String, Object>> loads = jdbc.sql("""
                         SELECT recurso, status, linhas_lidas, linhas_gravadas, hash_conteudo IS NOT NULL AS com_hash
                           FROM controle.carga WHERE fonte = 'ARQUIVO_ANUAL' AND recurso <> 'base_de_teste' ORDER BY id
                         """).query().listOfRows();
 
-        assertThat(cargas).extracting(c -> c.get("recurso")).containsExactly("frentes", "frentes_deputados", "despesas");
-        assertThat(cargas).allSatisfy(c -> {
+        assertThat(loads).extracting(c -> c.get("recurso")).containsExactly("frentes", "frentes_deputados", "despesas");
+        assertThat(loads).allSatisfy(c -> {
             assertThat(c.get("status")).isEqualTo("CONCLUIDA");
             assertThat(c.get("com_hash")).isEqualTo(true);
         });
         // A linha da liderança partidária (sem deputado) é lida e ignorada.
-        assertThat(cargas.get(2)).containsEntry("linhas_lidas", 16).containsEntry("linhas_gravadas", 15);
+        assertThat(loads.get(2)).containsEntry("linhas_lidas", 16).containsEntry("linhas_gravadas", 15);
     }
 
     @Test
@@ -50,30 +50,30 @@ class ImportIntegrationTest extends IntegrationTest {
                 .containsEntry("sigla", "PAB")
                 .containsEntry("uf", "SP");
 
-        int categorias = jdbc.sql("SELECT count(*) FROM leitura.estatistica_categoria WHERE ano = 2024")
+        int categories = jdbc.sql("SELECT count(*) FROM leitura.estatistica_categoria WHERE ano = 2024")
                 .query(Integer.class).single();
-        assertThat(categorias).isEqualTo(2);
+        assertThat(categories).isEqualTo(2);
     }
 
     @Test
     void frontsWithCoordinatorAndMembers() {
-        List<Map<String, Object>> frentes = jdbc.sql("""
+        List<Map<String, Object>> fronts = jdbc.sql("""
                         SELECT f.id_camara, f.legislatura_id, d.id_camara AS coordenador,
                                (SELECT count(*) FROM core.membro_frente m WHERE m.frente_id = f.id) AS membros
                           FROM core.frente f LEFT JOIN core.deputado d ON d.id = f.coordenador_id
                          ORDER BY f.id_camara
                         """).query().listOfRows();
 
-        assertThat(frentes).extracting(f -> f.get("coordenador")).containsExactly(10001, 10003, null);
-        assertThat(frentes).extracting(f -> ((Number) f.get("membros")).intValue()).containsExactly(3, 3, 0);
+        assertThat(fronts).extracting(f -> f.get("coordenador")).containsExactly(10001, 10003, null);
+        assertThat(fronts).extracting(f -> ((Number) f.get("membros")).intValue()).containsExactly(3, 3, 0);
     }
 
     @Test
     void unchangedFileIsNotReloaded() {
         int before = loadCount();
 
-        assertThat(synchronization.loadExpenses(YEAR).situacao()).isEqualTo(Situation.SEM_MUDANCAS);
-        assertThat(arquivos.execute(new LoadFileUsecase.Input(ChamberFile.FRENTES, null, false)).situacao())
+        assertThat(synchronization.loadExpenses(YEAR).situation()).isEqualTo(Situation.SEM_MUDANCAS);
+        assertThat(files.execute(new LoadFileUsecase.Input(ChamberFile.FRENTES, null, false)).situation())
                 .isEqualTo(Situation.SEM_MUDANCAS);
 
         assertThat(loadCount()).isEqualTo(before);
@@ -83,7 +83,7 @@ class ImportIntegrationTest extends IntegrationTest {
     void yearWithoutFileIsUnavailable() {
         int before = loadCount();
 
-        assertThat(synchronization.loadExpenses(2023).situacao()).isEqualTo(Situation.INDISPONIVEL);
+        assertThat(synchronization.loadExpenses(2023).situation()).isEqualTo(Situation.INDISPONIVEL);
 
         assertThat(loadCount()).isEqualTo(before);
     }

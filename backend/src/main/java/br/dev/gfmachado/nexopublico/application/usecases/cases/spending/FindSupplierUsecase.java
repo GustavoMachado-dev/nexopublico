@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class FindSupplierUsecase implements Usecase<FindSupplierUsecase.Input, SpendingQueries.SupplierDetail> {
 
-    public record Input(int id, int ano) {}
+    public record Input(int id, int year) {}
 
     private final SpendingQueryPort port;
 
@@ -19,7 +19,7 @@ public class FindSupplierUsecase implements Usecase<FindSupplierUsecase.Input, S
     }
 
     @Override
-    public SpendingQueries.SupplierDetail execute(Input pedido) {
-        return port.fornecedor(pedido.id(), pedido.ano()).orElseThrow(() -> new ResourceNotFoundException("fornecedor", pedido.id()));
+    public SpendingQueries.SupplierDetail execute(Input input) {
+        return port.supplier(input.id(), input.year()).orElseThrow(() -> new ResourceNotFoundException("fornecedor", input.id()));
     }
 }

@@ -7,5 +7,5 @@ import java.util.Optional;
 
 public interface DeputyJpaRepository extends JpaRepository<DeputyEntity, Integer> {
 
-    Optional<DeputyEntity> findByIdCamara(Integer idCamara);
+    Optional<DeputyEntity> findByIdCamara(Integer chamberId);
 }

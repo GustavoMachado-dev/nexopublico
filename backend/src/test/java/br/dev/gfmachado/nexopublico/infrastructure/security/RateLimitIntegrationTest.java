@@ -68,20 +68,20 @@ class RateLimitIntegrationTest extends IntegrationTest {
 
     @Test
     void apiKeyHasOwnBucket() throws Exception {
-        String chave = newKey(false);
+        String key = newKey(false);
         // O IP já sem fichas não impede quem envia a chave; a chave tem a própria capacidade (6).
         exhaust(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.20"));
         for (int i = 0; i < 6; i++) {
-            mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.20").header("X-Nexo-Chave", chave)).andExpect(status().isOk());
+            mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.20").header("X-Nexo-Chave", key)).andExpect(status().isOk());
         }
-        mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.21").header("X-Nexo-Chave", chave))
+        mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.21").header("X-Nexo-Chave", key))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.startsWith("Esta chave de API")));
     }
 
     @Test
     void missingOrRevokedKeyReturns401() throws Exception {
-        mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.22").header("X-Nexo-Chave", GeneratedApiKey.generate().chave()))
+        mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.22").header("X-Nexo-Chave", GeneratedApiKey.generate().key()))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.title").value("Chave de API inválida"));
         mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.22").header("X-Nexo-Chave", newKey(true)))
@@ -145,12 +145,12 @@ class RateLimitIntegrationTest extends IntegrationTest {
 
     /** Conta e chave gravadas direto no banco; devolve a chave inteira. */
     private String newKey(boolean revoked) {
-        long usuario = jdbc.sql("INSERT INTO conta.usuario (email, senha_hash) VALUES (:e, 'x') RETURNING id")
+        long user = jdbc.sql("INSERT INTO conta.usuario (email, senha_hash) VALUES (:e, 'x') RETURNING id")
                 .param("e", "chave-" + System.nanoTime() + "@exemplo.com").query(Long.class).single();
         GeneratedApiKey.NewEntry created = GeneratedApiKey.generate();
         jdbc.sql("INSERT INTO conta.chave_api (usuario_id, nome, prefixo, hash, revogada_em) VALUES (:u, 'teste', :p, :h, :r)")
-                .param("u", usuario).param("p", created.prefixo()).param("h", created.hash())
+                .param("u", user).param("p", created.prefix()).param("h", created.hash())
                 .param("r", revoked ? java.time.OffsetDateTime.now() : null, java.sql.Types.TIMESTAMP_WITH_TIMEZONE).update();
-        return created.chave();
+        return created.key();
     }
 }

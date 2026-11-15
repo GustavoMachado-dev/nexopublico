@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 
 /**
  * Normalização de e-mail para o cadastro: sem espaços nas pontas e com o domínio em minúsculas. A parte local é
- * mantida como digitada (alguns provedores diferenciam maiúsculas); a unicidade compara {@link #chave} (tudo em
+ * mantida como digitada (alguns provedores diferenciam maiúsculas); a unicidade compara {@link #key} (tudo em
  * minúsculas), igual ao índice único de conta.usuario.
  *
  * A validação é de formato, não de existência: só o código enviado prova que o endereço é de quem o digitou.
@@ -34,7 +34,7 @@ public final class NormalizedEmail {
     }
 
     /** Chave de unicidade: o e-mail inteiro em minúsculas. */
-    public static String chave(String normalized) {
+    public static String key(String normalized) {
         return normalized.toLowerCase(Locale.ROOT);
     }
 }

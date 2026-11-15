@@ -1,5 +1,7 @@
 package br.dev.gfmachado.nexopublico.presentation.response;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.util.List;
 
 /**
@@ -7,7 +9,7 @@ import java.util.List;
  * (mais recentes primeiro).
  */
 public record QueueStateResponse(
-        DataLoadTaskResponse executando,
-        List<DataLoadTaskResponse> pendentes,
-        List<DataLoadTaskResponse> concluidas
+        @JsonProperty("executando") DataLoadTaskResponse running,
+        @JsonProperty("pendentes") List<DataLoadTaskResponse> pendingCount,
+        @JsonProperty("concluidas") List<DataLoadTaskResponse> completedCount
 ) {}

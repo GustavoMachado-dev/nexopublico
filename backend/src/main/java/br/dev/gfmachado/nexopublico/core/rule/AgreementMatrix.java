@@ -19,24 +19,24 @@ import java.util.TreeSet;
  */
 public final class AgreementMatrix {
 
-    private final int[] deputados;              // índice → id do deputado
-    private final Map<Integer, Integer> indice; // id → índice
-    private final long[][] sim;
-    private final long[][] nao;
-    private final int votacoes;
+    private final int[] deputies;              // índice → id do deputado
+    private final Map<Integer, Integer> index; // id → índice
+    private final long[][] yes;
+    private final long[][] no;
+    private final int votingEvents;
 
-    private AgreementMatrix(int[] deputados, long[][] sim, long[][] nao, int votacoes) {
-        this.deputados = deputados;
-        this.sim = sim;
-        this.nao = nao;
-        this.votacoes = votacoes;
-        this.indice = new HashMap<>();
-        for (int i = 0; i < deputados.length; i++) indice.put(deputados[i], i);
+    private AgreementMatrix(int[] deputies, long[][] yes, long[][] no, int votingEvents) {
+        this.deputies = deputies;
+        this.yes = yes;
+        this.no = no;
+        this.votingEvents = votingEvents;
+        this.index = new HashMap<>();
+        for (int i = 0; i < deputies.length; i++) index.put(deputies[i], i);
     }
 
-    public static AgreementMatrix from(List<BinaryVote> votos) {
-        int[] deps = votos.stream().mapToInt(BinaryVote::deputadoId).distinct().sorted().toArray();
-        int[] votes = new TreeSet<>(votos.stream().map(BinaryVote::votacaoId).toList()).stream()
+    public static AgreementMatrix from(List<BinaryVote> binaryVotes) {
+        int[] deps = binaryVotes.stream().mapToInt(BinaryVote::deputyId).distinct().sorted().toArray();
+        int[] votes = new TreeSet<>(binaryVotes.stream().map(BinaryVote::votingEventId).toList()).stream()
                 .mapToInt(Integer::intValue).toArray();
         Map<Integer, Integer> iDep = new HashMap<>();
         for (int i = 0; i < deps.length; i++) iDep.put(deps[i], i);
@@ -44,47 +44,47 @@ public final class AgreementMatrix {
         for (int i = 0; i < votes.length; i++) iVote.put(votes[i], i);
 
         int words = (votes.length + 63) / 64;
-        long[][] sim = new long[deps.length][words];
-        long[][] nao = new long[deps.length][words];
-        for (BinaryVote v : votos) {
-            int d = iDep.get(v.deputadoId());
-            int b = iVote.get(v.votacaoId());
-            long[][] alvo = v.sim() ? sim : nao;
-            alvo[d][b >>> 6] |= 1L << (b & 63);
+        long[][] yes = new long[deps.length][words];
+        long[][] no = new long[deps.length][words];
+        for (BinaryVote v : binaryVotes) {
+            int d = iDep.get(v.deputyId());
+            int b = iVote.get(v.votingEventId());
+            long[][] target = v.yes() ? yes : no;
+            target[d][b >>> 6] |= 1L << (b & 63);
         }
-        return new AgreementMatrix(deps, sim, nao, votes.length);
+        return new AgreementMatrix(deps, yes, no, votes.length);
     }
 
-    public int deputados() { return deputados.length; }
-    public int votacoes()  { return votacoes; }
-    public int deputyInIndex(int i) { return deputados[i]; }
-    public Integer indexOf(int deputadoId) { return indice.get(deputadoId); }
+    public int deputies() { return deputies.length; }
+    public int votingEvents()  { return votingEvents; }
+    public int deputyInIndex(int i) { return deputies[i]; }
+    public Integer indexOf(int deputyId) { return index.get(deputyId); }
 
     /** Votações (Sim ou Não) do deputado no índice. */
-    public int votos(int i) {
+    public int votes(int i) {
         int n = 0;
-        for (int w = 0; w < sim[i].length; w++) n += Long.bitCount(sim[i][w] | nao[i][w]);
+        for (int w = 0; w < yes[i].length; w++) n += Long.bitCount(yes[i][w] | no[i][w]);
         return n;
     }
 
     public int inCommon(int a, int b) {
         int n = 0;
-        for (int w = 0; w < sim[a].length; w++) {
-            n += Long.bitCount((sim[a][w] | nao[a][w]) & (sim[b][w] | nao[b][w]));
+        for (int w = 0; w < yes[a].length; w++) {
+            n += Long.bitCount((yes[a][w] | no[a][w]) & (yes[b][w] | no[b][w]));
         }
         return n;
     }
 
     public int agreed(int a, int b) {
         int n = 0;
-        for (int w = 0; w < sim[a].length; w++) {
-            n += Long.bitCount(sim[a][w] & sim[b][w]) + Long.bitCount(nao[a][w] & nao[b][w]);
+        for (int w = 0; w < yes[a].length; w++) {
+            n += Long.bitCount(yes[a][w] & yes[b][w]) + Long.bitCount(no[a][w] & no[b][w]);
         }
         return n;
     }
 
     /** Concordância de 0 a 1, ou NaN com menos de {@code minInCommon} votações em comum. */
-    public double concordancia(int a, int b, int minInCommon) {
+    public double agreement(int a, int b, int minInCommon) {
         int common = inCommon(a, b);
         return common < minInCommon ? Double.NaN : (double) agreed(a, b) / common;
     }
@@ -100,7 +100,7 @@ public final class AgreementMatrix {
         int knownCount = 0;
         for (int i = 0; i < n; i++) {
             for (int j = i + 1; j < n; j++) {
-                double c = concordancia(indexes[i], indexes[j], minInCommon);
+                double c = agreement(indexes[i], indexes[j], minInCommon);
                 d[i][j] = d[j][i] = Double.isNaN(c) ? Double.NaN : 1 - c;
                 if (!Double.isNaN(c)) {
                     sum += 1 - c;
@@ -117,7 +117,7 @@ public final class AgreementMatrix {
 
     @Override
     public String toString() {
-        return "MatrizConcordancia[" + deputados.length + " deputados × " + votacoes + " votações, "
-                + Arrays.stream(sim).mapToInt(l -> l.length).sum() * 16 + " bytes]";
+        return "MatrizConcordancia[" + deputies.length + " deputados × " + votingEvents + " votações, "
+                + Arrays.stream(yes).mapToInt(l -> l.length).sum() * 16 + " bytes]";
     }
 }

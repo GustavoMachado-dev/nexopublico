@@ -11,15 +11,15 @@ public class RevokeApiKeyUsecase implements Usecase<RevokeApiKeyUsecase.Input, V
 
     public record Input(long userId, long id) {}
 
-    private final ApiKeyPort chaves;
+    private final ApiKeyPort keys;
 
-    public RevokeApiKeyUsecase(ApiKeyPort chaves) {
-        this.chaves = chaves;
+    public RevokeApiKeyUsecase(ApiKeyPort keys) {
+        this.keys = keys;
     }
 
     @Override
     public Void execute(Input p) {
-        if (!chaves.revoke(p.userId(), p.id())) throw new ResourceNotFoundException("chave", p.id());
+        if (!keys.revoke(p.userId(), p.id())) throw new ResourceNotFoundException("chave", p.id());
         return null;
     }
 }

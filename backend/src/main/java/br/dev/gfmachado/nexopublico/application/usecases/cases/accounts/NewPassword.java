@@ -19,14 +19,14 @@ public class NewPassword {
     }
 
     /** Hash da senha; 400 se não atende à política ou aparece em vazamentos. */
-    String validateAndHash(String senha) {
-        PasswordPolicy.problem(senha).ifPresent(p -> {
+    String validateAndHash(String password) {
+        PasswordPolicy.problem(password).ifPresent(p -> {
             throw new InvalidDataException("senha", p);
         });
-        if (leakedItems.leaked(senha)) {
+        if (leakedItems.leaked(password)) {
             throw new InvalidDataException("senha",
                     "Senha muito comum. Escolha outra senha.");
         }
-        return hash.generate(senha);
+        return hash.generate(password);
     }
 }

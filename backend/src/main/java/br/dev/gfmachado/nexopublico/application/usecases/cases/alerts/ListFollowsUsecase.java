@@ -12,7 +12,7 @@ import java.util.List;
 @Component
 public class ListFollowsUsecase implements Usecase<Long, ListFollowsUsecase.Following> {
 
-    public record Following(AlertFrequency frequencia, List<Follow> itens, int maximo) {}
+    public record Following(AlertFrequency frequency, List<Follow> items, int max) {}
 
     private final FollowPort follows;
 
@@ -22,6 +22,6 @@ public class ListFollowsUsecase implements Usecase<Long, ListFollowsUsecase.Foll
 
     @Override
     public Following execute(Long userId) {
-        return new Following(follows.frequencia(userId), follows.list(userId), FollowUsecase.MAX);
+        return new Following(follows.frequency(userId), follows.list(userId), FollowUsecase.MAX);
     }
 }

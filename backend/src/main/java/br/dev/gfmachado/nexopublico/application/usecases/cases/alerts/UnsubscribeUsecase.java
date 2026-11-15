@@ -27,7 +27,7 @@ public class UnsubscribeUsecase implements Usecase<UnsubscribeUsecase.Input, Voi
 
     @Override
     public Void execute(Input p) {
-        if (!UnsubscribeToken.matches(parameters.segredoCodigos(), p.userId(), p.token())) {
+        if (!UnsubscribeToken.matches(parameters.codesSecret(), p.userId(), p.token())) {
             throw new InvalidDataException("token", "Link inválido.");
         }
         follows.setFrequency(p.userId(), AlertFrequency.NENHUMA);

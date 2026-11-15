@@ -11,9 +11,9 @@ public interface NewsPort {
     /**
      * Um fato novo, já em texto.
      *
-     * @param caminho Página do site com o fato (ex.: "/votacoes/2355879-47").
+     * @param path Página do site com o fato (ex.: "/votacoes/2355879-47").
      */
-    record NewsItem(LocalDate data, String texto, String caminho) {}
+    record NewsItem(LocalDate date, String text, String path) {}
 
     /**
      * Novidades do item e as marcas que as cobrem. Só fatos com data a partir de {@code desde}: uma carga de anos
@@ -21,5 +21,5 @@ public interface NewsPort {
      */
     record Result(List<NewsItem> news, int votingMark, int proposalMark, int proceedingMark) {}
 
-    Result find(Follow followEntry, LocalDate desde, int limite);
+    Result find(Follow followEntry, LocalDate since, int limit);
 }

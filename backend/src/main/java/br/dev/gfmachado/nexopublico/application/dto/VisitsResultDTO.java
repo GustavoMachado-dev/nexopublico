@@ -4,4 +4,4 @@ import br.dev.gfmachado.nexopublico.core.model.OriginsAndAccesses;
 import br.dev.gfmachado.nexopublico.core.model.Visits;
 
 /** Contagens de visitas por período, mais a origem das visitas e os acessos a arquivos dos últimos 30 dias. */
-public record VisitsResultDTO(Visits counts, OriginsAndAccesses origens) {}
+public record VisitsResultDTO(Visits counts, OriginsAndAccesses origins) {}

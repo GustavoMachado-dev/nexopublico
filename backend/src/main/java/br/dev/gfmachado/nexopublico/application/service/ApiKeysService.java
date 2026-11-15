@@ -25,15 +25,15 @@ public class ApiKeysService {
     private final ListApiKeysUsecase list;
     private final RevokeApiKeyUsecase revoke;
     private final ValidateApiKeyUsecase validate;
-    private final ApiKeyUsagePort uso;
+    private final ApiKeyUsagePort usage;
 
     public ApiKeysService(CreateApiKeyUsecase create, ListApiKeysUsecase list, RevokeApiKeyUsecase revoke,
-                            ValidateApiKeyUsecase validate, ApiKeyUsagePort uso) {
+                            ValidateApiKeyUsecase validate, ApiKeyUsagePort usage) {
         this.create = create;
         this.list = list;
         this.revoke = revoke;
         this.validate = validate;
-        this.uso = uso;
+        this.usage = usage;
     }
 
     public CreateApiKeyUsecase.Created create(CreateApiKeyUsecase.Input p) { return create.execute(p); }
@@ -43,7 +43,7 @@ public class ApiKeysService {
 
     /** Usage diário das chaves da conta, de {@code desde} em diante (página de uso). */
     @Transactional(readOnly = true, timeout = 10)
-    public List<ApiKeyUsagePort.KeyDay> uso(long userId, LocalDate desde) { return uso.uso(userId, desde); }
+    public List<ApiKeyUsagePort.KeyDay> usage(long userId, LocalDate since) { return usage.usage(userId, since); }
 
     /** Revoga e, depois do commit, esquece as validações em cache: a chave deixa de valer na hora. */
     public void revoke(RevokeApiKeyUsecase.Input p) {
@@ -58,5 +58,5 @@ public class ApiKeysService {
 
     /** Chamado a cada requisição com chave: sem transação, para só usar uma conexão quando o cache não tem a chave. */
     @Transactional(propagation = Propagation.SUPPORTS)
-    public Optional<Long> validate(String chave) { return validate.execute(chave); }
+    public Optional<Long> validate(String key) { return validate.execute(key); }
 }

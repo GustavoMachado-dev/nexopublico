@@ -39,15 +39,16 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ErrorHandling.class);
 
-    /** Pairâmetros inválidos: diz qual campo falhou e por quê (inclui tipo errado, ex.: ano=abc). */
+    /** Parâmetros inválidos: diz qual campo falhou e por quê (inclui tipo errado, ex.: ano=abc). */
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException e, HttpHeaders headers,
                                                                   HttpStatusCode status, WebRequest request) {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Parâmetros inválidos");
         p.setTitle("Requisição inválida");
+        Class<?> target = e.getParameter().getParameterType();
         p.setProperty("erros", e.getFieldErrors().stream()
                 .map(f -> Map.of(
-                        "campo", f.getField(),
+                        "campo", PublishedNames.field(target, f.getField()),
                         "valor", String.valueOf(f.getRejectedValue()),
                         "mensagem", f.isBindingFailure() ? "tipo inválido" : String.valueOf(f.getDefaultMessage())))
                 .toList());
@@ -62,13 +63,14 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
         List<Map<String, String>> errors = new ArrayList<>();
         for (ParameterValidationResult r : e.getParameterValidationResults()) {
             if (r instanceof ParameterErrors pe) {
-                pe.getFieldErrors().forEach(f -> errors.add(Map.of("campo", f.getField(),
+                Class<?> target = pe.getArgument() != null ? pe.getArgument().getClass() : r.getMethodParameter().getParameterType();
+                pe.getFieldErrors().forEach(f -> errors.add(Map.of("campo", PublishedNames.field(target, f.getField()),
                         "valor", String.valueOf(f.getRejectedValue()),
                         "mensagem", f.isBindingFailure() ? "tipo inválido" : String.valueOf(f.getDefaultMessage()))));
             } else {
-                String nome = r.getMethodParameter().getParameterName();
-                r.getResolvableErrors().forEach(erro -> errors.add(Map.of("campo", String.valueOf(nome),
-                        "valor", String.valueOf(r.getArgument()), "mensagem", String.valueOf(erro.getDefaultMessage()))));
+                String name = PublishedNames.parameter(r.getMethodParameter());
+                r.getResolvableErrors().forEach(error -> errors.add(Map.of("campo", String.valueOf(name),
+                        "valor", String.valueOf(r.getArgument()), "mensagem", String.valueOf(error.getDefaultMessage()))));
             }
         }
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Parâmetros inválidos");
@@ -114,7 +116,7 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
     ProblemDetail notFound(ResourceNotFoundException e) {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
         p.setTitle("Recurso não encontrado");
-        p.setProperty("recurso", e.recurso());
+        p.setProperty("recurso", e.resource());
         p.setProperty("id", e.id());
         return p;
     }
@@ -124,7 +126,7 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> loading(DataBeingLoadedException e) {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.ACCEPTED, e.getMessage());
         p.setTitle("Carregando da Câmara");
-        p.setProperty("recurso", e.recurso());
+        p.setProperty("recurso", e.resource());
         p.setProperty("id", e.id());
         return ResponseEntity.accepted().header("Retry-After", "20").body(p);
     }

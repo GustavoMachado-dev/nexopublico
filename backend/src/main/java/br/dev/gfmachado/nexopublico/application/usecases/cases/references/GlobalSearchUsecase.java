@@ -14,7 +14,7 @@ import java.util.List;
 @Component
 public class GlobalSearchUsecase implements Usecase<GlobalSearchUsecase.Input, ReferenceQueries.GlobalSearch> {
 
-    public record Input(String texto, int limite) {}
+    public record Input(String text, int limit) {}
 
     static final int MIN = 2;
 
@@ -25,10 +25,10 @@ public class GlobalSearchUsecase implements Usecase<GlobalSearchUsecase.Input, R
     }
 
     @Override
-    public ReferenceQueries.GlobalSearch execute(Input pedido) {
-        if (pedido.texto() == null || pedido.texto().strip().length() < MIN) {
+    public ReferenceQueries.GlobalSearch execute(Input input) {
+        if (input.text() == null || input.text().strip().length() < MIN) {
             return new ReferenceQueries.GlobalSearch(List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
         }
-        return port.search(pedido.texto().strip(), pedido.limite());
+        return port.search(input.text().strip(), input.limit());
     }
 }

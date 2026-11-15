@@ -15,7 +15,7 @@ public class FollowUsecase implements Usecase<FollowUsecase.Input, Void> {
 
     public static final int MAX = 50;
 
-    public record Input(long userId, String tipo, String alvo) {}
+    public record Input(long userId, String kind, String target) {}
 
     private final FollowPort follows;
 
@@ -25,15 +25,15 @@ public class FollowUsecase implements Usecase<FollowUsecase.Input, Void> {
 
     @Override
     public Void execute(Input p) {
-        FollowedItem item = FollowedItem.from(p.tipo(), p.alvo());
-        if (follows.find(p.userId(), item.tipo(), item.alvo()).isPresent()) return null;
-        if (!follows.targetExists(item.tipo(), item.alvo())) {
-            throw new ResourceNotFoundException(item.tipo().name().toLowerCase(), item.alvo());
+        FollowedItem item = FollowedItem.from(p.kind(), p.target());
+        if (follows.find(p.userId(), item.kind(), item.target()).isPresent()) return null;
+        if (!follows.targetExists(item.kind(), item.target())) {
+            throw new ResourceNotFoundException(item.kind().name().toLowerCase(), item.target());
         }
         if (follows.count(p.userId()) >= MAX) {
             throw new InvalidDataException("alvo", "Você já segue o número máximo de itens. Deixe de seguir algum para continuar.");
         }
-        follows.follow(p.userId(), item.tipo(), item.alvo());
+        follows.follow(p.userId(), item.kind(), item.target());
         return null;
     }
 }

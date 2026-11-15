@@ -43,21 +43,21 @@ public class FindLegislativeProposalUsecase implements Usecase<FindLegislativePr
     }
 
     @Override
-    public LegislativeProposalQueries.Detail execute(Input pedido) {
-        return port.detalhe(pedido.id()).orElseThrow(() -> requestFromChamber(pedido));
+    public LegislativeProposalQueries.Detail execute(Input input) {
+        return port.detail(input.id()).orElseThrow(() -> requestFromChamber(input));
     }
 
-    private RuntimeException requestFromChamber(Input pedido) {
-        boolean canRequest = byClient.canRequest(pedido.client());
-        return switch (queue.ask(RESOURCE, String.valueOf(pedido.id()), MAX_PENDING, canRequest)) {
-            case FALHOU_RECENTEMENTE -> new ResourceNotFoundException("proposição", pedido.id());
+    private RuntimeException requestFromChamber(Input input) {
+        boolean canRequest = byClient.canRequest(input.client());
+        return switch (queue.ask(RESOURCE, String.valueOf(input.id()), MAX_PENDING, canRequest)) {
+            case FALHOU_RECENTEMENTE -> new ResourceNotFoundException("proposição", input.id());
             case FILA_CHEIA -> new ServiceBusyException(
                     "Há muitas proposições sendo pedidas à Câmara agora. Tente de novo em alguns minutos.", 120);
             case ENFILEIRADO -> {
-                byClient.register(pedido.client());
-                yield new DataBeingLoadedException("proposição", pedido.id());
+                byClient.register(input.client());
+                yield new DataBeingLoadedException("proposição", input.id());
             }
-            case JA_NA_FILA -> new DataBeingLoadedException("proposição", pedido.id());
+            case JA_NA_FILA -> new DataBeingLoadedException("proposição", input.id());
             case SEM_COTA -> new LimitExceededException("Este endereço IP atingiu o máximo de "
                     + RequestsPerClient.MAX_PER_HOUR + " proposições pedidas à Câmara por hora. Tente de novo mais tarde.", 600);
         };

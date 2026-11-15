@@ -20,25 +20,25 @@ public class ProcessOnDemandQueueUsecase implements Usecase<Integer, Integer> {
     private static final Logger log = LoggerFactory.getLogger(ProcessOnDemandQueueUsecase.class);
 
     private final OnDemandQueuePort queue;
-    private final LoadProposalOnDemandUsecase proposicao;
+    private final LoadProposalOnDemandUsecase proposal;
 
-    public ProcessOnDemandQueueUsecase(OnDemandQueuePort queue, LoadProposalOnDemandUsecase proposicao) {
+    public ProcessOnDemandQueueUsecase(OnDemandQueuePort queue, LoadProposalOnDemandUsecase proposal) {
         this.queue = queue;
-        this.proposicao = proposicao;
+        this.proposal = proposal;
     }
 
     @Override
-    public Integer execute(Integer limite) {
-        List<OnDemandQueuePort.Input> requests = queue.reserve(limite);
+    public Integer execute(Integer limit) {
+        List<OnDemandQueuePort.Input> requests = queue.reserve(limit);
         int finished = 0;
         for (OnDemandQueuePort.Input p : requests) {
             try {
-                if (!"proposicao".equals(p.recurso())) throw new IllegalArgumentException("Recurso sem carga sob demanda: " + p.recurso());
-                int cargaId = proposicao.execute(Integer.valueOf(p.externalId()));
-                queue.complete(p.id(), cargaId);
+                if (!"proposicao".equals(p.resource())) throw new IllegalArgumentException("Recurso sem carga sob demanda: " + p.resource());
+                int loadId = proposal.execute(Integer.valueOf(p.externalId()));
+                queue.complete(p.id(), loadId);
                 finished++;
             } catch (RuntimeException e) {
-                log.warn("Pedido {} ({} {}) falhou: {}", p.id(), p.recurso(), p.externalId(), e.toString());
+                log.warn("Pedido {} ({} {}) falhou: {}", p.id(), p.resource(), p.externalId(), e.toString());
                 queue.markFailed(p.id(), e.toString());
             }
         }

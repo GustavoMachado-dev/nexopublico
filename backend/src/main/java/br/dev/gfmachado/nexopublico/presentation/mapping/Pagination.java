@@ -8,11 +8,11 @@ public final class Pagination {
 
     private Pagination() {}
 
-    public static int pagina(Integer pagina) {
-        return pagina == null ? DEFAULT_PAGE : pagina;
+    public static int page(Integer page) {
+        return page == null ? DEFAULT_PAGE : page;
     }
 
-    public static int itens(Integer itens) {
-        return itens == null ? DEFAULT_ITEMS : itens;
+    public static int items(Integer items) {
+        return items == null ? DEFAULT_ITEMS : items;
     }
 }

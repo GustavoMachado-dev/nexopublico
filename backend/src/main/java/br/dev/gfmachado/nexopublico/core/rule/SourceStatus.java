@@ -21,7 +21,7 @@ public final class SourceStatus {
 
     public enum State { ONLINE, LENTA, INSTAVEL, FORA, SEM_DADOS }
 
-    public record Result(State estado, OffsetDateTime desde, SourceCheck last, SourceCheck lastOk) {}
+    public record Result(State state, OffsetDateTime since, SourceCheck last, SourceCheck lastOk) {}
 
     static final int FAILURES_UNTIL_DOWN = 3;
     static final Duration SLOWNESS = Duration.ofSeconds(3);
@@ -39,20 +39,20 @@ public final class SourceStatus {
         }
 
         // Início da sequência atual: a verificação mais antiga com o mesmo resultado (ok ou falha) da última.
-        OffsetDateTime desde = last.verifiedAt();
+        OffsetDateTime since = last.verifiedAt();
         int equal = 0;
         for (SourceCheck v : recent) {
             if (v.ok() != last.ok()) break;
-            desde = v.verifiedAt();
+            since = v.verifiedAt();
             equal++;
         }
         if (!last.ok()) {
-            return new Result(equal >= FAILURES_UNTIL_DOWN ? State.FORA : State.INSTAVEL, desde, last, lastOk);
+            return new Result(equal >= FAILURES_UNTIL_DOWN ? State.FORA : State.INSTAVEL, since, last, lastOk);
         }
-        if (recent.stream().anyMatch(v -> !v.ok())) return new Result(State.INSTAVEL, desde, last, lastOk);
-        if (last.latenciaMs() != null && last.latenciaMs() > SLOWNESS.toMillis()) {
-            return new Result(State.LENTA, desde, last, lastOk);
+        if (recent.stream().anyMatch(v -> !v.ok())) return new Result(State.INSTAVEL, since, last, lastOk);
+        if (last.latencyMs() != null && last.latencyMs() > SLOWNESS.toMillis()) {
+            return new Result(State.LENTA, since, last, lastOk);
         }
-        return new Result(State.ONLINE, desde, last, lastOk);
+        return new Result(State.ONLINE, since, last, lastOk);
     }
 }

@@ -25,34 +25,34 @@ public class SourceCheckAdapter implements SourceCheckPort {
     @Override
     public void register(SourceCheck v) {
         jdbc.sql("INSERT INTO controle.verificacao_fonte (" + COLUMNS + ") VALUES (:alvo, :em, :ok, :status, :latencia, :publicado, :detalhe)")
-                .param("alvo", v.alvo().name())
+                .param("alvo", v.target().name())
                 .param("em", v.verifiedAt())
                 .param("ok", v.ok())
                 .param("status", v.httpStatus())
-                .param("latencia", v.latenciaMs())
-                .param("publicado", v.publicadoEm())
-                .param("detalhe", v.detalhe())
+                .param("latencia", v.latencyMs())
+                .param("publicado", v.publishedAt())
+                .param("detalhe", v.detail())
                 .update();
     }
 
     @Override
-    public List<SourceCheck> recent(SourceCheck.Target alvo, int limite) {
+    public List<SourceCheck> recent(SourceCheck.Target target, int limit) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM controle.verificacao_fonte WHERE alvo = :alvo ORDER BY verificada_em DESC LIMIT :limite")
-                .param("alvo", alvo.name())
-                .param("limite", limite)
+                .param("alvo", target.name())
+                .param("limite", limit)
                 .query((rs, i) -> read(rs)).list();
     }
 
     @Override
-    public Optional<SourceCheck> lastOk(SourceCheck.Target alvo) {
+    public Optional<SourceCheck> lastOk(SourceCheck.Target target) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM controle.verificacao_fonte WHERE alvo = :alvo AND ok ORDER BY verificada_em DESC LIMIT 1")
-                .param("alvo", alvo.name())
+                .param("alvo", target.name())
                 .query((rs, i) -> read(rs)).optional();
     }
 
     @Override
-    public void deleteBefore(OffsetDateTime limite) {
-        jdbc.sql("DELETE FROM controle.verificacao_fonte WHERE verificada_em < :limite").param("limite", limite).update();
+    public void deleteBefore(OffsetDateTime limit) {
+        jdbc.sql("DELETE FROM controle.verificacao_fonte WHERE verificada_em < :limite").param("limite", limit).update();
     }
 
     private static SourceCheck read(ResultSet rs) throws SQLException {

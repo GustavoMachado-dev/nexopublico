@@ -10,7 +10,7 @@ public class InvalidCredentialsException extends RuntimeException {
         super("E-mail ou senha incorretos.");
     }
 
-    public InvalidCredentialsException(String mensagem) {
-        super(mensagem);
+    public InvalidCredentialsException(String message) {
+        super(message);
     }
 }

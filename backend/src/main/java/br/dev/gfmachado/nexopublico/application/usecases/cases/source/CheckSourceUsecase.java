@@ -32,7 +32,7 @@ public class CheckSourceUsecase implements Usecase<Void, List<SourceCheck>> {
         List<SourceCheck> results = Arrays.stream(SourceCheck.Target.values()).map(probe::runProbe).toList();
         results.forEach(v -> {
             verifications.register(v);
-            if (!v.ok()) log.warn("Câmara ({}) não respondeu como esperado: {}", v.alvo(), v.detalhe());
+            if (!v.ok()) log.warn("Câmara ({}) não respondeu como esperado: {}", v.target(), v.detail());
         });
         verifications.deleteBefore(OffsetDateTime.now().minusDays(HISTORY_DAYS));
         return results;

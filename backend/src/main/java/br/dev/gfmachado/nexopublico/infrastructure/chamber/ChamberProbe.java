@@ -41,41 +41,41 @@ public class ChamberProbe implements SourceProbePort {
     private final String fileUrl;
     private final JsonMapper json;
 
-    public ChamberProbe(ChamberProperties api, FileProperties arquivos, JsonMapper json) {
+    public ChamberProbe(ChamberProperties api, FileProperties files, JsonMapper json) {
         this.apiUrl = api.baseUrl() + API_PATH;
-        this.fileUrl = arquivos.urlBase() + FILE_PATH;
+        this.fileUrl = files.urlBase() + FILE_PATH;
         this.json = json;
     }
 
     @Override
-    public SourceCheck runProbe(Target alvo) {
+    public SourceCheck runProbe(Target target) {
         OffsetDateTime now = OffsetDateTime.now();
-        long inicio = System.nanoTime();
+        long start = System.nanoTime();
         try {
-            HttpRequest.Builder pedido = HttpRequest.newBuilder(URI.create(alvo == Target.API ? apiUrl : fileUrl)).timeout(TIMEOUT);
-            if (alvo == Target.API) {
-                HttpResponse<String> r = http.send(pedido.header("Accept", "application/json").GET().build(),
+            HttpRequest.Builder input = HttpRequest.newBuilder(URI.create(target == Target.API ? apiUrl : fileUrl)).timeout(TIMEOUT);
+            if (target == Target.API) {
+                HttpResponse<String> r = http.send(input.header("Accept", "application/json").GET().build(),
                         HttpResponse.BodyHandlers.ofString());
-                int ms = millis(inicio);
-                if (r.statusCode() != 200) return failure(alvo, now, r.statusCode(), ms, "HTTP " + r.statusCode());
+                int ms = millis(start);
+                if (r.statusCode() != 200) return failure(target, now, r.statusCode(), ms, "HTTP " + r.statusCode());
                 String problem = formatProblem(r.body());
                 return problem == null
-                        ? new SourceCheck(alvo, now, true, 200, ms, null, null)
-                        : failure(alvo, now, 200, ms, problem);
+                        ? new SourceCheck(target, now, true, 200, ms, null, null)
+                        : failure(target, now, 200, ms, problem);
             }
-            HttpResponse<Void> r = http.send(pedido.method("HEAD", HttpRequest.BodyPublishers.noBody()).build(),
+            HttpResponse<Void> r = http.send(input.method("HEAD", HttpRequest.BodyPublishers.noBody()).build(),
                     HttpResponse.BodyHandlers.discarding());
-            int ms = millis(inicio);
-            if (r.statusCode() != 200) return failure(alvo, now, r.statusCode(), ms, "HTTP " + r.statusCode());
-            OffsetDateTime published = r.headers().firstValue("Last-Modified").map(ChamberProbe::data).orElse(null);
-            return new SourceCheck(alvo, now, true, 200, ms, published, null);
+            int ms = millis(start);
+            if (r.statusCode() != 200) return failure(target, now, r.statusCode(), ms, "HTTP " + r.statusCode());
+            OffsetDateTime published = r.headers().firstValue("Last-Modified").map(ChamberProbe::date).orElse(null);
+            return new SourceCheck(target, now, true, 200, ms, published, null);
         } catch (HttpTimeoutException e) {
-            return failure(alvo, now, null, millis(inicio), "Sem resposta em " + TIMEOUT.toSeconds() + " s");
+            return failure(target, now, null, millis(start), "Sem resposta em " + TIMEOUT.toSeconds() + " s");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return failure(alvo, now, null, millis(inicio), "Verificação interrompida");
+            return failure(target, now, null, millis(start), "Verificação interrompida");
         } catch (Exception e) {
-            return failure(alvo, now, null, millis(inicio), "Sem conexão: " + e.getClass().getSimpleName()
+            return failure(target, now, null, millis(start), "Sem conexão: " + e.getClass().getSimpleName()
                     + (e.getMessage() == null ? "" : " (" + e.getMessage() + ")"));
         }
     }
@@ -88,26 +88,26 @@ public class ChamberProbe implements SourceProbePort {
         } catch (Exception e) {
             return "Resposta não é JSON";
         }
-        JsonNode dados = root.path("dados");
-        if (!dados.isArray() || dados.isEmpty()) return "Resposta sem a lista \"dados\"";
-        JsonNode item = dados.get(0);
+        JsonNode data = root.path("dados");
+        if (!data.isArray() || data.isEmpty()) return "Resposta sem a lista \"dados\"";
+        JsonNode item = data.get(0);
         if (!item.path("id").isNumber() || !item.path("dataInicio").isString()) {
             return "Item de \"dados\" sem os campos esperados (id, dataInicio)";
         }
         return null;
     }
 
-    private static SourceCheck failure(Target alvo, OffsetDateTime at, Integer status, int ms, String detalhe) {
-        return new SourceCheck(alvo, at, false, status, ms, null, detalhe);
+    private static SourceCheck failure(Target target, OffsetDateTime at, Integer status, int ms, String detail) {
+        return new SourceCheck(target, at, false, status, ms, null, detail);
     }
 
-    private static int millis(long inicio) {
-        return (int) ((System.nanoTime() - inicio) / 1_000_000);
+    private static int millis(long start) {
+        return (int) ((System.nanoTime() - start) / 1_000_000);
     }
 
-    private static OffsetDateTime data(String valor) {
+    private static OffsetDateTime date(String value) {
         try {
-            return ZonedDateTime.parse(valor, DateTimeFormatter.RFC_1123_DATE_TIME).toOffsetDateTime();
+            return ZonedDateTime.parse(value, DateTimeFormatter.RFC_1123_DATE_TIME).toOffsetDateTime();
         } catch (DateTimeParseException e) {
             return null;
         }

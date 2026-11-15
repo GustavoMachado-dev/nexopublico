@@ -6,24 +6,24 @@ import java.time.LocalDate;
  * Lançamento da cota parlamentar já normalizado para gravação: ids da Câmara, siglas a resolver,
  * valores em centavos, CNPJ/CPF só com dígitos.
  *
- * @param uf           Sigla da UF ou null.
- * @param siglaPartido Sigla do partido na data, resolvida para id na gravação; pode ser null.
+ * @param stateCode           Sigla da UF ou null.
+ * @param partyAcronym Sigla do partido na data, resolvida para id na gravação; pode ser null.
  */
 public record AllowanceEntry(
         int       deputyChamberId,
-        String    nomeParlamentar,
-        String    uf,
-        String    siglaPartido,
-        String    categoria,
-        String    fornecedor,
+        String    parliamentaryName,
+        String    stateCode,
+        String    partyAcronym,
+        String    category,
+        String    supplier,
         String    cnpjCpf,
-        LocalDate dataDocumento,
+        LocalDate documentDate,
         String    numDocumento,
-        long      valorDocumento,
-        long      valorGlosa,
-        long      valorLiquido,
-        int       ano,
-        int       mes,
-        int       parcela,
-        String    urlDocumento
+        long      documentAmount,
+        long      disallowedAmount,
+        long      netAmount,
+        int       year,
+        int       month,
+        int       installment,
+        String    documentUrl
 ) {}

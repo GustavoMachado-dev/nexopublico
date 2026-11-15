@@ -41,30 +41,30 @@ public class AnalysisService {
     }
 
     /** Em cache no próprio caso de uso; a leitura do banco passa por {@link ValuesByCategory}. */
-    public AnalysisQueries.OutlierLab outliers(int ano, Integer categoria, OutlierDetection.Criterion criterio) {
-        return outliers.execute(new AnalyzeOutliersUsecase.Input(ano, categoria, criterio));
+    public AnalysisQueries.OutlierLab outliers(int year, Integer category, OutlierDetection.Criterion criterion) {
+        return outliers.execute(new AnalyzeOutliersUsecase.Input(year, category, criterion));
     }
 
     @Cacheable(value = "lancamentos-incomuns", sync = true)
-    public Page<SpendingQueries.UnusualEntry> unusualEntries(ListUnusualEntriesUsecase.Input pedido) {
-        return heavy.execute(() -> unusual.execute(pedido));
+    public Page<SpendingQueries.UnusualEntry> unusualEntries(ListUnusualEntriesUsecase.Input input) {
+        return heavy.execute(() -> unusual.execute(input));
     }
 
     @Cacheable(value = "mapa-proximidade", sync = true)
-    public AnalysisQueries.ProximityMap proximityMap(int legislatura) {
+    public AnalysisQueries.ProximityMap proximityMap(int term) {
         // B2: só a leitura da matriz roda na transação (libera a conexão); o cálculo pesado (MDS, k-medoides) vem fora.
-        return heavy.execute(() -> map.load(legislatura), dados -> map.calculate(legislatura, dados));
+        return heavy.execute(() -> map.load(term), data -> map.calculate(term, data));
     }
 
     @Cacheable(value = "sobreposicao-frentes", sync = true)
-    public List<AnalysisQueries.Overlap> frontOverlap(int legislatura, int minimoMembros, int limite) {
+    public List<AnalysisQueries.Overlap> frontOverlap(int term, int minMembers, int limit) {
         // B2: lê as frentes na transação; os ~51 mil pares (Jaccard) são calculados fora dela.
-        var pedido = new CalculateFrontOverlapUsecase.Input(legislatura, minimoMembros, limite);
-        return heavy.execute(() -> overlap.read(legislatura), frentes -> overlap.calculate(pedido, frentes));
+        var input = new CalculateFrontOverlapUsecase.Input(term, minMembers, limit);
+        return heavy.execute(() -> overlap.read(term), fronts -> overlap.calculate(input, fronts));
     }
 
     @Cacheable(value = "gargalos", sync = true)
-    public List<AnalysisQueries.Bottleneck> bottlenecks(int ano, List<String> tipos, int minimoPassagens) {
-        return heavy.execute(() -> bottlenecks.execute(new CalculateBottlenecksUsecase.Input(ano, tipos, minimoPassagens)));
+    public List<AnalysisQueries.Bottleneck> bottlenecks(int year, List<String> kinds, int minPassages) {
+        return heavy.execute(() -> bottlenecks.execute(new CalculateBottlenecksUsecase.Input(year, kinds, minPassages)));
     }
 }

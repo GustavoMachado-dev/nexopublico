@@ -10,20 +10,20 @@ import java.util.List;
 public interface ActivitySummaryPort {
 
     /** Votos de todas as votações nominais do ano, marcando as do Plenário. */
-    List<RollCallVote> rollCallVotes(int ano);
+    List<RollCallVote> rollCallVotes(int year);
 
     /** Orientações das votações nominais do Plenário no ano. */
-    List<CaucusVotingGuidance> plenaryGuidances(int ano);
+    List<CaucusVotingGuidance> plenaryGuidances(int year);
 
     /**
      * Grava, numa transação: fidelidade e alinhamento em resumo_deputado e o placar por partido em
      * votacao_partido, para as votações do ano.
      */
-    void persistBehavior(int ano, VotingBehavior behavior);
+    void persistBehavior(int year, VotingBehavior behavior);
 
     /**
      * Recalcula em resumo_deputado, numa transação: presença em votações nominais do Plenário (só quando o
      * deputado estava em exercício), presença em reuniões dos órgãos de que era membro e produção legislativa.
      */
-    void recalculateAttendanceAndOutput(int ano);
+    void recalculateAttendanceAndOutput(int year);
 }

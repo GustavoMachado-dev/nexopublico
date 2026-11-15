@@ -19,18 +19,18 @@ public class QueryOriginsUsecase implements Usecase<LocalDate, OriginsAndAccesse
     static final int DAYS = 30;
     static final int MIN_PER_ORIGIN = 5;
 
-    private final VisitPort visitas;
+    private final VisitPort visits;
     private final FileAccessPort accesses;
 
-    public QueryOriginsUsecase(VisitPort visitas, FileAccessPort accesses) {
-        this.visitas = visitas;
+    public QueryOriginsUsecase(VisitPort visits, FileAccessPort accesses) {
+        this.visits = visits;
         this.accesses = accesses;
     }
 
     @Override
-    public OriginsAndAccesses execute(LocalDate hoje) {
-        LocalDate inicio = hoje.minusDays(DAYS - 1);
-        return new OriginsAndAccesses(inicio, hoje, MIN_PER_ORIGIN, visitas.origens(inicio, hoje, MIN_PER_ORIGIN),
-                accesses.accesses(inicio, hoje));
+    public OriginsAndAccesses execute(LocalDate today) {
+        LocalDate start = today.minusDays(DAYS - 1);
+        return new OriginsAndAccesses(start, today, MIN_PER_ORIGIN, visits.origins(start, today, MIN_PER_ORIGIN),
+                accesses.accesses(start, today));
     }
 }

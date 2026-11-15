@@ -14,11 +14,11 @@ import java.util.List;
 public class SourceService {
 
     private final CheckSourceUsecase verify;
-    private final FindSourceStatusUsecase situacao;
+    private final FindSourceStatusUsecase situation;
 
-    public SourceService(CheckSourceUsecase verify, FindSourceStatusUsecase situacao) {
+    public SourceService(CheckSourceUsecase verify, FindSourceStatusUsecase situation) {
         this.verify = verify;
-        this.situacao = situacao;
+        this.situation = situation;
     }
 
     /** Chamadas de rede fora de transação; cada registro é um comando próprio. */
@@ -27,7 +27,7 @@ public class SourceService {
     }
 
     @Transactional(readOnly = true, timeout = 10)
-    public ReferenceQueries.SourceStatus situacao() {
-        return situacao.execute(null);
+    public ReferenceQueries.SourceStatus situation() {
+        return situation.execute(null);
     }
 }

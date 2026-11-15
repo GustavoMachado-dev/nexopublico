@@ -16,40 +16,40 @@ import java.util.function.Supplier;
 @Component
 public class LoadReferenceDataUsecase implements Usecase<LoadReferenceDataUsecase.Input, List<DataLoadResultDTO>> {
 
-    public record Input(int legislatura, boolean forcar) {}
+    public record Input(int term, boolean force) {}
 
-    private final SyncLegislativeTermsUsecase legislaturas;
-    private final SyncPartiesUsecase partidos;
-    private final LoadFileUsecase arquivo;
+    private final SyncLegislativeTermsUsecase terms;
+    private final SyncPartiesUsecase parties;
+    private final LoadFileUsecase file;
 
-    public LoadReferenceDataUsecase(SyncLegislativeTermsUsecase legislaturas, SyncPartiesUsecase partidos,
-                                    LoadFileUsecase arquivo) {
-        this.legislaturas = legislaturas;
-        this.partidos = partidos;
-        this.arquivo = arquivo;
+    public LoadReferenceDataUsecase(SyncLegislativeTermsUsecase terms, SyncPartiesUsecase parties,
+                                    LoadFileUsecase file) {
+        this.terms = terms;
+        this.parties = parties;
+        this.file = file;
     }
 
     @Override
-    public List<DataLoadResultDTO> execute(Input pedido) {
-        return execute(pedido, r -> {});
+    public List<DataLoadResultDTO> execute(Input input) {
+        return execute(input, r -> {});
     }
 
     /** @param onStepCompleted chamado a cada etapa concluída, para o acompanhamento ao vivo (ver {@link DataLoadSteps}). */
-    public List<DataLoadResultDTO> execute(Input pedido, Consumer<DataLoadResultDTO> onStepCompleted) {
-        int l = pedido.legislatura();
-        List<Supplier<DataLoadResultDTO>> etapas = List.of(
-                () -> legislaturas.execute(null),
-                () -> partidos.execute(List.of(l - 2, l - 1, l)),
-                () -> arquivo(ChamberFile.DEPUTADOS, null, pedido.forcar()),
-                () -> arquivo(ChamberFile.DEPUTADOS_HISTORICO, null, pedido.forcar()),
-                () -> arquivo(ChamberFile.ORGAOS, null, pedido.forcar()),
-                () -> arquivo(ChamberFile.ORGAOS_DEPUTADOS, l, pedido.forcar()),
-                () -> arquivo(ChamberFile.FRENTES, null, pedido.forcar()),
-                () -> arquivo(ChamberFile.FRENTES_DEPUTADOS, null, pedido.forcar()));
-        return DataLoadSteps.execute(etapas, onStepCompleted);
+    public List<DataLoadResultDTO> execute(Input input, Consumer<DataLoadResultDTO> onStepCompleted) {
+        int l = input.term();
+        List<Supplier<DataLoadResultDTO>> steps = List.of(
+                () -> terms.execute(null),
+                () -> parties.execute(List.of(l - 2, l - 1, l)),
+                () -> file(ChamberFile.DEPUTADOS, null, input.force()),
+                () -> file(ChamberFile.DEPUTADOS_HISTORICO, null, input.force()),
+                () -> file(ChamberFile.ORGAOS, null, input.force()),
+                () -> file(ChamberFile.ORGAOS_DEPUTADOS, l, input.force()),
+                () -> file(ChamberFile.FRENTES, null, input.force()),
+                () -> file(ChamberFile.FRENTES_DEPUTADOS, null, input.force()));
+        return DataLoadSteps.execute(steps, onStepCompleted);
     }
 
-    private DataLoadResultDTO arquivo(ChamberFile a, Integer referencia, boolean forcar) {
-        return arquivo.execute(new LoadFileUsecase.Input(a, referencia, forcar));
+    private DataLoadResultDTO file(ChamberFile a, Integer reference, boolean force) {
+        return file.execute(new LoadFileUsecase.Input(a, reference, force));
     }
 }

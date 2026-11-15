@@ -12,22 +12,22 @@ public final class PublishedGroups {
 
     public static final String OTHERS = "OUTROS";
 
-    public record Group(String chave, long contas) {}
+    public record Group(String key, long accounts) {}
 
     private PublishedGroups() {}
 
     /** Grupos publicáveis, na ordem da contagem, com {@value #OUTROS} no fim; vazio se o total for menor que o mínimo. */
-    public static List<Group> publish(Map<String, Long> counted, int minimo) {
+    public static List<Group> publish(Map<String, Long> counted, int min) {
         long total = counted.values().stream().mapToLong(Long::longValue).sum();
-        if (total < minimo) return List.of();
-        List<Group> grupos = new ArrayList<>();
-        long outros = 0;
+        if (total < min) return List.of();
+        List<Group> groups = new ArrayList<>();
+        long others = 0;
         for (var e : counted.entrySet()) {
-            if (e.getValue() >= minimo) grupos.add(new Group(e.getKey(), e.getValue()));
-            else outros += e.getValue();
+            if (e.getValue() >= min) groups.add(new Group(e.getKey(), e.getValue()));
+            else others += e.getValue();
         }
-        grupos.sort((a, b) -> Long.compare(b.contas(), a.contas()));
-        if (outros > 0) grupos.add(new Group(OTHERS, outros));
-        return grupos;
+        groups.sort((a, b) -> Long.compare(b.accounts(), a.accounts()));
+        if (others > 0) groups.add(new Group(OTHERS, others));
+        return groups;
     }
 }

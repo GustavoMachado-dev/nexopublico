@@ -72,11 +72,11 @@ class QueriesIntegrationTest extends IntegrationTest {
     @Test
     void votingResultInFilterAndResponse() throws Exception {
         // O resultado de cada item da resposta é o mesmo que o filtro usa (regra em Java e em SQL).
-        for (String resultado : new String[] {"aprovada", "rejeitada", "texto-mantido", "texto-suprimido"}) {
+        for (String result : new String[] {"aprovada", "rejeitada", "texto-mantido", "texto-suprimido"}) {
             mvc.perform(get("/api/votacoes").param("dataInicio", "2024-01-01").param("dataFim", "2024-12-31")
-                            .param("resultado", resultado).param("itens", "50"))
+                            .param("resultado", result).param("itens", "50"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.itens[*].resultado").value(everyItem(is(resultado.toUpperCase().replace('-', '_')))));
+                    .andExpect(jsonPath("$.itens[*].resultado").value(everyItem(is(result.toUpperCase().replace('-', '_')))));
         }
         mvc.perform(get("/api/votacoes").param("resultado", "talvez")).andExpect(status().isBadRequest());
     }

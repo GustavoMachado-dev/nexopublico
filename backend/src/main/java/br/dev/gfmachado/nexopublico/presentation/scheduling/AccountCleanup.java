@@ -17,15 +17,15 @@ public class AccountCleanup {
 
     private static final Logger log = LoggerFactory.getLogger(AccountCleanup.class);
 
-    private final AccountsService contas;
+    private final AccountsService accounts;
 
-    public AccountCleanup(AccountsService contas) {
-        this.contas = contas;
+    public AccountCleanup(AccountsService accounts) {
+        this.accounts = accounts;
     }
 
     @Scheduled(cron = "0 30 4 * * *", zone = "America/Sao_Paulo")
     public void clear() {
-        CleanUpAccountsUsecase.Summary r = contas.clear();
+        CleanUpAccountsUsecase.Summary r = accounts.clear();
         log.info("Limpeza das contas: {}", r);
     }
 }

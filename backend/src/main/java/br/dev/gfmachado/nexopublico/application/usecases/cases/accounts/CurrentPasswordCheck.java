@@ -18,9 +18,9 @@ public class CurrentPasswordCheck {
         this.hash = hash;
     }
 
-    User check(long userId, String senha) {
+    User check(long userId, String password) {
         UserPort.WithPassword c = users.byId(userId).orElseThrow(InvalidCredentialsException::new);
-        if (senha == null || !hash.matches(senha, c.passwordHash())) throw new InvalidCredentialsException("Senha incorreta.");
-        return c.usuario();
+        if (password == null || !hash.matches(password, c.passwordHash())) throw new InvalidCredentialsException("Senha incorreta.");
+        return c.user();
     }
 }

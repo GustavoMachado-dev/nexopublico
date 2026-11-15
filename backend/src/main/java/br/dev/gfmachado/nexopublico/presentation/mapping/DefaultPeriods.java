@@ -21,29 +21,29 @@ public class DefaultPeriods {
         this.references = references;
     }
 
-    public int anoDespesas() {
-        return DefaultPeriod.ano(datas().anoDespesas(), Dates.hoje());
+    public int expensesYear() {
+        return DefaultPeriod.year(dates().expensesYear(), Dates.today());
     }
 
-    public int anoTramitacoes() {
-        return DefaultPeriod.ano(datas().anoTramitacoes(), Dates.hoje());
+    public int proceedingsYear() {
+        return DefaultPeriod.year(dates().proceedingsYear(), Dates.today());
     }
 
     /** Ano das reuniões de um órgão: o do último evento da base. */
     public int eventsYear() {
-        LocalDate lastItem = datas().ultimoEvento();
-        return DefaultPeriod.ano(lastItem == null ? null : lastItem.getYear(), Dates.hoje());
+        LocalDate lastItem = dates().lastEvent();
+        return DefaultPeriod.year(lastItem == null ? null : lastItem.getYear(), Dates.today());
     }
 
     public LocalDate votingEnd() {
-        return DefaultPeriod.fim(datas().ultimaVotacao(), Dates.hoje());
+        return DefaultPeriod.end(dates().lastVotingEvent(), Dates.today());
     }
 
     public LocalDate agendaStart() {
-        return DefaultPeriod.agendaStart(datas().ultimoEvento(), Dates.hoje());
+        return DefaultPeriod.agendaStart(dates().lastEvent(), Dates.today());
     }
 
-    private ReferenceQueries.DatabaseDates datas() {
-        return references.dataStatus().datas();
+    private ReferenceQueries.DatabaseDates dates() {
+        return references.dataStatus().dates();
     }
 }

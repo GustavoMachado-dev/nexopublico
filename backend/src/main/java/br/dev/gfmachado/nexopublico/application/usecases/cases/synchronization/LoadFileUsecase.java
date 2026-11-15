@@ -38,76 +38,76 @@ import java.util.Optional;
 public class LoadFileUsecase implements Usecase<LoadFileUsecase.Input, DataLoadResultDTO> {
 
     /**
-     * @param referencia Ano (Scope.ANO), legislatura (Scope.LEGISLATURA) ou null (Scope.UNICO).
-     * @param forcar     Recarrega mesmo que o arquivo não tenha mudado (ex.: depois de mudar um script).
+     * @param reference Ano (Scope.ANO), legislatura (Scope.LEGISLATURA) ou null (Scope.UNICO).
+     * @param force     Recarrega mesmo que o arquivo não tenha mudado (ex.: depois de mudar um script).
      */
-    public record Input(ChamberFile arquivo, Integer referencia, boolean forcar) {}
+    public record Input(ChamberFile file, Integer reference, boolean force) {}
 
     private static final Logger log = LoggerFactory.getLogger(LoadFileUsecase.class);
 
-    private final ChamberFilesClient arquivos;
-    private final DataLoadPort cargas;
+    private final ChamberFilesClient files;
+    private final DataLoadPort loads;
     private final FileImportPort fileImport;
 
-    public LoadFileUsecase(ChamberFilesClient arquivos, DataLoadPort cargas, FileImportPort fileImport) {
-        this.arquivos = arquivos;
-        this.cargas = cargas;
+    public LoadFileUsecase(ChamberFilesClient files, DataLoadPort loads, FileImportPort fileImport) {
+        this.files = files;
+        this.loads = loads;
         this.fileImport = fileImport;
     }
 
     @Override
-    public DataLoadResultDTO execute(Input pedido) {
-        Instant inicio = Instant.now();
-        ChamberFile arquivo = pedido.arquivo();
-        Integer ref = pedido.referencia();
-        String url = arquivos.url(arquivo.caminho(ref));
+    public DataLoadResultDTO execute(Input input) {
+        Instant start = Instant.now();
+        ChamberFile file = input.file();
+        Integer ref = input.reference();
+        String url = files.url(file.path(ref));
 
         // 1. download + hash
         DownloadedFile downloaded;
         try {
-            downloaded = arquivos.download(url, arquivo.recurso());
+            downloaded = files.download(url, file.resource());
         } catch (FileUnavailableException e) {
-            log.warn("{} ({}): arquivo indisponível ({})", arquivo.recurso(), ref, e.getMessage());
-            return DataLoadResultDTO.unavailable(arquivo.recurso(), ref, Duration.between(inicio, Instant.now()));
+            log.warn("{} ({}): arquivo indisponível ({})", file.resource(), ref, e.getMessage());
+            return DataLoadResultDTO.unavailable(file.resource(), ref, Duration.between(start, Instant.now()));
         }
-        Optional<DataLoadPort.LatestDataLoad> previous = cargas.lastCompleted(arquivo.recurso(), url);
-        if (!pedido.forcar() && previous.isPresent() && Arrays.equals(previous.get().hash(), downloaded.sha256())) {
-            log.info("{} ({}): arquivo idêntico à última carga", arquivo.recurso(), ref);
-            return DataLoadResultDTO.unchanged(arquivo.recurso(), ref, Duration.between(inicio, Instant.now()));
+        Optional<DataLoadPort.LatestDataLoad> previous = loads.lastCompleted(file.resource(), url);
+        if (!input.force() && previous.isPresent() && Arrays.equals(previous.get().hash(), downloaded.sha256())) {
+            log.info("{} ({}): arquivo idêntico à última carga", file.resource(), ref);
+            return DataLoadResultDTO.unchanged(file.resource(), ref, Duration.between(start, Instant.now()));
         }
 
         // 2. abre a carga
-        int cargaId = cargas.start(new NewDataLoad(
-                NewDataLoad.LoadSource.ARQUIVO_ANUAL, arquivo.recurso(), url, ChamberFile.SCRIPTS_VERSION,
-                arquivo.scope() == ChamberFile.Scope.ANO ? LocalDate.of(ref, 1, 1) : null,
-                arquivo.scope() == ChamberFile.Scope.ANO ? LocalDate.of(ref, 12, 31) : null,
-                downloaded.sha256(), downloaded.caminho().toString()));
+        int loadId = loads.start(new NewDataLoad(
+                NewDataLoad.LoadSource.ARQUIVO_ANUAL, file.resource(), url, ChamberFile.SCRIPTS_VERSION,
+                file.scope() == ChamberFile.Scope.ANO ? LocalDate.of(ref, 1, 1) : null,
+                file.scope() == ChamberFile.Scope.ANO ? LocalDate.of(ref, 12, 31) : null,
+                downloaded.sha256(), downloaded.path().toString()));
 
         // 3. importação
-        try (InputStream csv = Files.newInputStream(downloaded.caminho())) {
+        try (InputStream csv = Files.newInputStream(downloaded.path())) {
             Map<String, Object> parameters = new HashMap<>();
-            parameters.put("ano", arquivo.scope() == ChamberFile.Scope.ANO ? ref : null);
-            parameters.put("legislatura", arquivo.scope() == ChamberFile.Scope.LEGISLATURA ? ref : null);
-            ImportResult r = fileImport.importFile(arquivo.recurso(), csv, parameters, cargaId,
+            parameters.put("ano", file.scope() == ChamberFile.Scope.ANO ? ref : null);
+            parameters.put("legislatura", file.scope() == ChamberFile.Scope.LEGISLATURA ? ref : null);
+            ImportResult r = fileImport.importFile(file.resource(), csv, parameters, loadId,
                     previous.flatMap(a -> a.forValidation(ChamberFile.SCRIPTS_VERSION)));
 
             // 4. conclui
-            cargas.complete(cargaId, r.linhasLidas(), r.linhasGravadas(), r.colunas(), r.aviso());
-            if (r.aviso() != null) log.warn("{} ({}): {}", arquivo.recurso(), ref, r.aviso());
-            Duration duration = Duration.between(inicio, Instant.now());
-            log.info("{} ({}): {} lidas, {} gravadas em {}", arquivo.recurso(), ref, r.linhasLidas(),
-                    r.linhasGravadas(), duration);
-            return DataLoadResultDTO.completed(cargaId, arquivo.recurso(), ref, r.linhasLidas(), r.linhasGravadas(),
+            loads.complete(loadId, r.rowsRead(), r.rowsWritten(), r.columns(), r.warning());
+            if (r.warning() != null) log.warn("{} ({}): {}", file.resource(), ref, r.warning());
+            Duration duration = Duration.between(start, Instant.now());
+            log.info("{} ({}): {} lidas, {} gravadas em {}", file.resource(), ref, r.rowsRead(),
+                    r.rowsWritten(), duration);
+            return DataLoadResultDTO.completed(loadId, file.resource(), ref, r.rowsRead(), r.rowsWritten(),
                     0, duration);
         } catch (DataLoadRejectedException e) {
-            cargas.reject(cargaId, e.motivo(), e.getMessage());
-            log.warn("{} ({}): carga recusada ({}): {}", arquivo.recurso(), ref, e.motivo(), e.getMessage());
-            return DataLoadResultDTO.rejected(cargaId, arquivo.recurso(), ref, Duration.between(inicio, Instant.now()), e);
+            loads.reject(loadId, e.reason(), e.getMessage());
+            log.warn("{} ({}): carga recusada ({}): {}", file.resource(), ref, e.reason(), e.getMessage());
+            return DataLoadResultDTO.rejected(loadId, file.resource(), ref, Duration.between(start, Instant.now()), e);
         } catch (IOException e) {
-            cargas.markFailed(cargaId, e.toString());
+            loads.markFailed(loadId, e.toString());
             throw new UncheckedIOException(e);
         } catch (RuntimeException e) {
-            cargas.markFailed(cargaId, rootCause(e));
+            loads.markFailed(loadId, rootCause(e));
             throw e;
         }
     }

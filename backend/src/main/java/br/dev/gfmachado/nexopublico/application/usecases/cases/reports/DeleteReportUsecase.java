@@ -11,15 +11,15 @@ public class DeleteReportUsecase implements Usecase<DeleteReportUsecase.Input, V
 
     public record Input(long userId, long id) {}
 
-    private final ReportPort relatorios;
+    private final ReportPort reports;
 
-    public DeleteReportUsecase(ReportPort relatorios) {
-        this.relatorios = relatorios;
+    public DeleteReportUsecase(ReportPort reports) {
+        this.reports = reports;
     }
 
     @Override
     public Void execute(Input p) {
-        if (!relatorios.remove(p.userId(), p.id())) throw new ResourceNotFoundException("relatório", p.id());
+        if (!reports.remove(p.userId(), p.id())) throw new ResourceNotFoundException("relatório", p.id());
         return null;
     }
 }

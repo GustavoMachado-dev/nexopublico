@@ -1,12 +1,14 @@
 package br.dev.gfmachado.nexopublico.infrastructure.security;
 
+import org.springframework.boot.context.properties.bind.Name;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
  * Credencial dos endpoints /admin (prefixo "nexopublico.admin").
  *
- * @param senha Sem senha, nenhum usuário é criado e /admin fica inacessível.
+ * @param password Sem senha, nenhum usuário é criado e /admin fica inacessível.
  */
 @ConfigurationProperties("nexopublico.admin")
-public record AdminProperties(@DefaultValue("admin") String usuario, String senha) {}
+public record AdminProperties(@Name("usuario") @DefaultValue("admin") String user, @Name("senha") String password) {}

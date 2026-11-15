@@ -33,20 +33,20 @@ public interface AdminDataLoadsApi {
     @Operation(summary = "Carregar cadastros",
             description = "Legislaturas, partidos, deputados e histórico, órgãos e composição, frentes e membros.")
     @PostMapping("/cadastros")
-    List<DataLoadResultResponse> cadastros(@RequestParam(defaultValue = "57") int legislatura,
-                                           @RequestParam(defaultValue = "false") boolean forcar);
+    List<DataLoadResultResponse> registrations(@RequestParam(name = "legislatura", defaultValue = "57") int term,
+                                           @RequestParam(name = "forcar", defaultValue = "false") boolean force);
 
     @Operation(summary = "Carregar um ano", description = "Proposições, eventos, votações e despesas do ano, e os resumos.")
     @PostMapping("/anos/{ano}")
-    List<DataLoadResultResponse> ano(@PathVariable int ano, @RequestParam(defaultValue = "false") boolean forcar);
+    List<DataLoadResultResponse> year(@PathVariable("ano") int year, @RequestParam(name = "forcar", defaultValue = "false") boolean force);
 
     @Operation(summary = "Carregar só as despesas da cota do ano")
     @PostMapping("/despesas/{ano}")
-    DataLoadResultResponse despesas(@PathVariable int ano);
+    DataLoadResultResponse expenses(@PathVariable("ano") int year);
 
     @Operation(summary = "Cargas recentes", description = "Registradas em controle.carga (sucesso, falha, linhas).")
     @GetMapping
-    List<QueriesResponse.DataLoad> recent(@RequestParam(defaultValue = "50") @Min(1) @Max(500) int limite);
+    List<QueriesResponse.DataLoad> recent(@RequestParam(name = "limite", defaultValue = "50") @Min(1) @Max(500) int limit);
 
     // Fila do painel: enfileira cargas que rodam uma de cada vez, em segundo plano. Cada tarefa acompanha as suas
     // etapas (recursos da Câmara) ao vivo. 202 ao enfileirar; a foto da fila vem no corpo e em GET /admin/cargas/fila.
@@ -54,9 +54,9 @@ public interface AdminDataLoadsApi {
     @Operation(summary = "Enfileirar uma carga",
             description = "tipo: cadastros | ano | despesas | resumos. valor: legislatura (cadastros) ou ano (demais).")
     @PostMapping("/fila")
-    ResponseEntity<QueueStateResponse> enqueue(@RequestParam String tipo,
-                                                  @RequestParam int valor,
-                                                  @RequestParam(defaultValue = "false") boolean forcar);
+    ResponseEntity<QueueStateResponse> enqueue(@RequestParam("tipo") String kind,
+                                                  @RequestParam("valor") int value,
+                                                  @RequestParam(name = "forcar", defaultValue = "false") boolean force);
 
     @Operation(summary = "Estado da fila", description = "Em execução (com etapas ao vivo), pendentes e terminadas.")
     @GetMapping("/fila")
@@ -72,10 +72,10 @@ public interface AdminDataLoadsApi {
 
     @Operation(summary = "Recalcular resumos do ano", description = "Presença, fidelidade, alinhamento e produção.")
     @PostMapping("/resumos/{ano}")
-    DataLoadResultResponse summaries(@PathVariable int ano);
+    DataLoadResultResponse summaries(@PathVariable("ano") int year);
 
     @Operation(summary = "Gerar a base para download do ano",
             description = "Regenera os arquivos de todos os conjuntos do ano, sem carregar dados. As cargas já fazem isso.")
     @PostMapping("/exportacoes/{ano}")
-    List<DataResponse.DataFile> exports(@PathVariable int ano);
+    List<DataResponse.DataFile> exports(@PathVariable("ano") int year);
 }

@@ -24,7 +24,7 @@ public class ActivitySummaryAdapter implements ActivitySummaryPort {
 
     @Override
     @Transactional(readOnly = true)
-    public List<RollCallVote> rollCallVotes(int ano) {
+    public List<RollCallVote> rollCallVotes(int year) {
         return jdbc.sql("""
                         SELECT v.votacao_id, v.deputado_id, v.partido_id, p.sigla, ov.nome, o.id_camara = :plenario
                           FROM core.votacao vt
@@ -34,7 +34,7 @@ public class ActivitySummaryAdapter implements ActivitySummaryPort {
                           LEFT JOIN core.partido p ON p.id = v.partido_id
                          WHERE vt.nominal AND vt.data >= make_date(:ano, 1, 1) AND vt.data < make_date(:ano + 1, 1, 1)
                         """)
-                .param("ano", ano)
+                .param("ano", year)
                 .param("plenario", PLENARY)
                 .query((rs, i) -> new RollCallVote(rs.getInt(1), rs.getInt(2), (Integer) rs.getObject(3),
                         rs.getString(4), rs.getString(5), rs.getBoolean(6)))
@@ -43,7 +43,7 @@ public class ActivitySummaryAdapter implements ActivitySummaryPort {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CaucusVotingGuidance> plenaryGuidances(int ano) {
+    public List<CaucusVotingGuidance> plenaryGuidances(int year) {
         return jdbc.sql("""
                         SELECT ori.votacao_id, ori.sigla, ov.nome
                           FROM core.orientacao ori
@@ -52,7 +52,7 @@ public class ActivitySummaryAdapter implements ActivitySummaryPort {
                           JOIN core.opcao_voto ov ON ov.id = ori.opcao_voto_id
                          WHERE vt.nominal AND vt.data >= make_date(:ano, 1, 1) AND vt.data < make_date(:ano + 1, 1, 1)
                         """)
-                .param("ano", ano)
+                .param("ano", year)
                 .param("plenario", PLENARY)
                 .query((rs, i) -> new CaucusVotingGuidance(rs.getInt(1), rs.getString(2), rs.getString(3)))
                 .list();
@@ -60,16 +60,16 @@ public class ActivitySummaryAdapter implements ActivitySummaryPort {
 
     @Override
     @Transactional(timeout = 600)
-    public void persistBehavior(int ano, VotingBehavior c) {
-        int legislatura = termOfYear(ano);
+    public void persistBehavior(int year, VotingBehavior c) {
+        int term = termOfYear(year);
 
         jdbc.sql("""
                 UPDATE leitura.resumo_deputado
                    SET votos_com_orientacao_partido = 0, votos_fieis_ao_partido = 0,
                        votos_com_orientacao_governo = 0, votos_alinhados_ao_governo = 0, calculado_em = now()
                  WHERE ano = :ano
-                """).param("ano", ano).update();
-        for (VotingBehavior.Deputy d : c.deputados()) {
+                """).param("ano", year).update();
+        for (VotingBehavior.Deputy d : c.deputies()) {
             jdbc.sql("""
                     INSERT INTO leitura.resumo_deputado (deputado_id, ano, legislatura_id, votos_com_orientacao_partido,
                                                          votos_fieis_ao_partido, votos_com_orientacao_governo,
@@ -82,16 +82,16 @@ public class ActivitySummaryAdapter implements ActivitySummaryPort {
                            votos_alinhados_ao_governo   = EXCLUDED.votos_alinhados_ao_governo,
                            calculado_em = now()
                     """)
-                    .param("deputado", d.deputadoId()).param("ano", ano).param("legislatura", legislatura)
-                    .param("op", d.comOrientacaoPartido()).param("fieis", d.fieisAoPartido())
-                    .param("og", d.comOrientacaoGoverno()).param("alinhados", d.alinhadosAoGoverno())
+                    .param("deputado", d.deputyId()).param("ano", year).param("legislatura", term)
+                    .param("op", d.withPartyGuidance()).param("fieis", d.loyalToParty())
+                    .param("og", d.withGovernmentGuidance()).param("alinhados", d.governmentAligned())
                     .update();
         }
 
         jdbc.sql("""
                 DELETE FROM leitura.votacao_partido vp USING core.votacao vt
                  WHERE vp.votacao_id = vt.id AND vt.data >= make_date(:ano, 1, 1) AND vt.data < make_date(:ano + 1, 1, 1)
-                """).param("ano", ano).update();
+                """).param("ano", year).update();
         for (VotingBehavior.PartyVoteTally p : c.scores()) {
             jdbc.sql("""
                     INSERT INTO leitura.votacao_partido (votacao_id, partido_id, sim, nao, abstencao, obstrucao,
@@ -99,24 +99,24 @@ public class ActivitySummaryAdapter implements ActivitySummaryPort {
                     VALUES (:votacao, :partido, :sim, :nao, :abst, :obst,
                             (SELECT id FROM core.opcao_voto WHERE nome = :orientacao))
                     """)
-                    .param("votacao", p.votacaoId()).param("partido", p.partidoId())
-                    .param("sim", p.sim()).param("nao", p.nao()).param("abst", p.abstencao())
-                    .param("obst", p.obstrucao()).param("orientacao", p.orientacao())
+                    .param("votacao", p.votingEventId()).param("partido", p.partyId())
+                    .param("sim", p.yes()).param("nao", p.no()).param("abst", p.abstention())
+                    .param("obst", p.obstruction()).param("orientacao", p.guidance())
                     .update();
         }
     }
 
     @Override
     @Transactional(timeout = 600)
-    public void recalculateAttendanceAndOutput(int ano) {
-        int legislatura = termOfYear(ano);
+    public void recalculateAttendanceAndOutput(int year) {
+        int term = termOfYear(year);
         jdbc.sql("""
                 UPDATE leitura.resumo_deputado
                    SET votacoes_em_exercicio = 0, votos_registrados = 0, reunioes_como_membro = 0,
                        presencas_em_reunioes = 0, proposicoes_apresentadas = 0, proposicoes_transformadas = 0,
                        calculado_em = now()
                  WHERE ano = :ano
-                """).param("ano", ano).update();
+                """).param("ano", year).update();
 
         // Presença: votações nominais do Plenário em dias em que o deputado estava em exercício.
         jdbc.sql("""
@@ -141,7 +141,7 @@ public class ActivitySummaryAdapter implements ActivitySummaryPort {
                 ON CONFLICT (deputado_id, ano) DO UPDATE SET
                        votacoes_em_exercicio = EXCLUDED.votacoes_em_exercicio,
                        votos_registrados     = EXCLUDED.votos_registrados, calculado_em = now()
-                """).param("ano", ano).param("legislatura", legislatura).param("plenario", PLENARY).update();
+                """).param("ano", year).param("legislatura", term).param("plenario", PLENARY).update();
 
         // Reuniões realizadas dos órgãos de que o deputado era membro na data.
         jdbc.sql("""
@@ -167,7 +167,7 @@ public class ActivitySummaryAdapter implements ActivitySummaryPort {
                 ON CONFLICT (deputado_id, ano) DO UPDATE SET
                        reunioes_como_membro  = EXCLUDED.reunioes_como_membro,
                        presencas_em_reunioes = EXCLUDED.presencas_em_reunioes, calculado_em = now()
-                """).param("ano", ano).param("legislatura", legislatura).update();
+                """).param("ano", year).param("legislatura", term).update();
 
         // Produção: proposições que podem virar norma, apresentadas no ano, de que é autor proponente.
         jdbc.sql("""
@@ -189,7 +189,7 @@ public class ActivitySummaryAdapter implements ActivitySummaryPort {
                 ON CONFLICT (deputado_id, ano) DO UPDATE SET
                        proposicoes_apresentadas  = EXCLUDED.proposicoes_apresentadas,
                        proposicoes_transformadas = EXCLUDED.proposicoes_transformadas, calculado_em = now()
-                """).param("ano", ano).param("legislatura", legislatura).update();
+                """).param("ano", year).param("legislatura", term).update();
 
         // O histórico da Câmara nem sempre registra a saída do mandato (ex.: renúncia para assumir uma prefeitura): o
         // último registro continua "Exercício", sem data de fim. Sem nenhum voto e nenhuma presença em reunião no
@@ -199,12 +199,12 @@ public class ActivitySummaryAdapter implements ActivitySummaryPort {
                    SET votacoes_em_exercicio = 0, reunioes_como_membro = 0, calculado_em = now()
                  WHERE ano = :ano AND votacoes_em_exercicio > 0
                    AND votos_registrados = 0 AND presencas_em_reunioes = 0
-                """).param("ano", ano).update();
+                """).param("ano", year).update();
     }
 
-    private int termOfYear(int ano) {
+    private int termOfYear(int year) {
         return jdbc.sql("SELECT id FROM core.legislatura WHERE make_date(:ano, 7, 1) BETWEEN data_inicio AND data_fim")
-                .param("ano", ano).query(Integer.class).optional()
-                .orElseThrow(() -> new IllegalStateException("Legislatura de " + ano + " não cadastrada"));
+                .param("ano", year).query(Integer.class).optional()
+                .orElseThrow(() -> new IllegalStateException("Legislatura de " + year + " não cadastrada"));
     }
 }

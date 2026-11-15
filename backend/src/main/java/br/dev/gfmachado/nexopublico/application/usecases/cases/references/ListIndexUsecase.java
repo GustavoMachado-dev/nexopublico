@@ -17,7 +17,7 @@ public class ListIndexUsecase implements Usecase<ListIndexUsecase.Input, List<In
 
     public static final int ITEMS = 10_000;
 
-    public record Input(IndexKind tipo, int pagina) {}
+    public record Input(IndexKind kind, int page) {}
 
     private final IndexQueryPort port;
 
@@ -26,7 +26,7 @@ public class ListIndexUsecase implements Usecase<ListIndexUsecase.Input, List<In
     }
 
     @Override
-    public List<IndexQueries.Item> execute(Input pedido) {
-        return port.itens(pedido.tipo(), pedido.pagina(), ITEMS);
+    public List<IndexQueries.Item> execute(Input input) {
+        return port.items(input.kind(), input.page(), ITEMS);
     }
 }

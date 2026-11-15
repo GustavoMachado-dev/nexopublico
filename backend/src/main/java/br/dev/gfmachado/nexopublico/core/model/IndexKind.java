@@ -13,17 +13,17 @@ public enum IndexKind {
     ORGAOS("orgaos"),
     FORNECEDORES("fornecedores");
 
-    private final String caminho;
+    private final String path;
 
-    IndexKind(String caminho) {
-        this.caminho = caminho;
+    IndexKind(String path) {
+        this.path = path;
     }
 
-    public String caminho() {
-        return caminho;
+    public String path() {
+        return path;
     }
 
-    public static Optional<IndexKind> fromPath(String caminho) {
-        return Arrays.stream(values()).filter(t -> t.caminho.equals(caminho)).findFirst();
+    public static Optional<IndexKind> fromPath(String path) {
+        return Arrays.stream(values()).filter(t -> t.path.equals(path)).findFirst();
     }
 }

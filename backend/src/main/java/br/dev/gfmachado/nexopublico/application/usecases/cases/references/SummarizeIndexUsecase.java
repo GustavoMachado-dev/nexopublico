@@ -21,6 +21,6 @@ public class SummarizeIndexUsecase implements Usecase<Void, List<IndexQueries.Ki
 
     @Override
     public List<IndexQueries.Kind> execute(Void entry) {
-        return Arrays.stream(IndexKind.values()).map(port::tipo).toList();
+        return Arrays.stream(IndexKind.values()).map(port::kind).toList();
     }
 }

@@ -8,7 +8,7 @@ import java.util.Optional;
 /** Chaves de API pessoais (conta.chave_api). */
 public interface ApiKeyPort {
 
-    long create(long userId, String nome, String prefixo, byte[] hash);
+    long create(long userId, String name, String prefix, byte[] hash);
 
     /** Chaves ativas da conta, da mais recente para a mais antiga. */
     List<ApiKey> allActive(long userId);

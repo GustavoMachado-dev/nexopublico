@@ -28,7 +28,7 @@ public class ParliamentaryFrontsClient {
     }
 
     /** GET /frentes/{id}/membros */
-    public FrentesRaw.Membros.ServerResponseRaw membros(FrentesRaw.Membros.ClientRequestRaw request) {
+    public FrentesRaw.Membros.ServerResponseRaw members(FrentesRaw.Membros.ClientRequestRaw request) {
         return http.get(request, FrentesRaw.Membros.ServerResponseRaw.class);
     }
 }

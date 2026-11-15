@@ -19,15 +19,15 @@ class ProfilePolicyTest {
     @Test
     void normalizesNameAndState() {
         var p = ProfilePolicy.validate("  João   D’Ávila-Neto  ", ADULT, " ba", "ESTUDANTE", TODAY);
-        assertThat(p.nome()).isEqualTo("João D’Ávila-Neto");
-        assertThat(p.uf()).isEqualTo("BA");
-        assertThat(p.perfil()).isEqualTo(UsageProfile.ESTUDANTE);
+        assertThat(p.name()).isEqualTo("João D’Ávila-Neto");
+        assertThat(p.stateCode()).isEqualTo("BA");
+        assertThat(p.profile()).isEqualTo(UsageProfile.ESTUDANTE);
     }
 
     @ParameterizedTest(name = "nome \"{0}\" recusado")
     @CsvSource(nullValues = "NULO", value = {"NULO", "''", "Maria", "Ma Li 3", "<script> x", "@ Silva"})
-    void rejectsIncompleteOrSymbolName(String nome) {
-        assertThatThrownBy(() -> ProfilePolicy.validate(nome, ADULT, "SP", "OUTRO", TODAY))
+    void rejectsIncompleteOrSymbolName(String fullName) {
+        assertThatThrownBy(() -> ProfilePolicy.validate(fullName, ADULT, "SP", "OUTRO", TODAY))
                 .isInstanceOfSatisfying(InvalidDataException.class, e -> assertThat(e.field()).isEqualTo("nome"));
     }
 

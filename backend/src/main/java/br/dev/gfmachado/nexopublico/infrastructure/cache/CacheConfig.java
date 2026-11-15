@@ -52,7 +52,7 @@ public class CacheConfig {
         // Lista vazia desliga a criação de caches sob demanda. Vem antes do registro: setCacheNames recria os
         // caches que nomeia com a configuração padrão, sem teto.
         manager.setCacheNames(Set.of());
-        CAPS.forEach((nome, teto) -> manager.registerCustomCache(nome,
+        CAPS.forEach((name, teto) -> manager.registerCustomCache(name,
                 Caffeine.newBuilder().maximumSize(teto).expireAfterWrite(VALIDITY).build()));
         return manager;
     }

@@ -23,7 +23,7 @@ public class LeadersClient {
     }
 
     /** GET /partidos/{id}/lideres */
-    public LideresRaw.PorPartido.ServerResponseRaw porPartido(LideresRaw.PorPartido.ClientRequestRaw request) {
+    public LideresRaw.PorPartido.ServerResponseRaw byParty(LideresRaw.PorPartido.ClientRequestRaw request) {
         return http.get(request, LideresRaw.PorPartido.ServerResponseRaw.class);
     }
 }

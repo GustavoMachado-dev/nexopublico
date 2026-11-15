@@ -12,34 +12,34 @@ public final class LegislativeProposalQueries {
     public enum SortOrder { RELEVANCIA, APRESENTACAO, ULTIMA_TRAMITACAO }
 
     /**
-     * @param texto         Search textual na ementa e nas palavras-chave (português, sem acento).
-     * @param tipos         Siglas de tipo (PL, PEC...).
-     * @param autor         Id do deputado autor.
-     * @param partidoAutor  Sigla do partido de algum deputado autor na data da apresentação.
-     * @param tema          Código do tema na Câmara.
-     * @param situacao      Código da situação na Câmara.
-     * @param orgao         Id do órgão onde está agora.
-     * @param paradaHaDias  Sem tramitação há pelo menos N dias.
+     * @param text         Search textual na ementa e nas palavras-chave (português, sem acento).
+     * @param kinds         Siglas de tipo (PL, PEC...).
+     * @param author         Id do deputado autor.
+     * @param authorParty  Sigla do partido de algum deputado autor na data da apresentação.
+     * @param theme          Código do tema na Câmara.
+     * @param situation      Código da situação na Câmara.
+     * @param body         Id do órgão onde está agora.
+     * @param stalledForDays  Sem tramitação há pelo menos N dias.
      */
-    public record Filter(String texto, List<String> tipos, Integer ano, Integer numero, Integer autor,
-                         String partidoAutor, Integer tema, Integer situacao, Integer orgao, Integer paradaHaDias,
-                         LocalDate apresentacaoInicio, LocalDate apresentacaoFim, SortOrder ordem, int pagina,
+    public record Filter(String text, List<String> kinds, Integer year, Integer number, Integer author,
+                         String authorParty, Integer theme, Integer situation, Integer body, Integer stalledForDays,
+                         LocalDate submissionStart, LocalDate submissionEnd, SortOrder order, int page,
                          int size) {
-        public long offset() { return (long) (pagina - 1) * size; }
+        public long offset() { return (long) (page - 1) * size; }
     }
 
-    public record Listing(int id, String titulo, String tipo, String ementa, LocalDateTime apresentacao,
-                           String situacao, String orgaoAtual, LocalDateTime ultimaTramitacao, String primeiroAutor) {}
+    public record Listing(int id, String title, String kind, String synopsis, LocalDateTime submission,
+                           String situation, String currentBody, LocalDateTime lastProceeding, String firstAuthor) {}
 
-    /** @param deputadoId Null quando o autor não é deputado (órgão, Senado, Executivo...). */
-    public record Author(String nome, Integer deputadoId, String tipo, boolean proponente) {}
+    /** @param deputyId Null quando o autor não é deputado (órgão, Senado, Executivo...). */
+    public record Author(String name, Integer deputyId, String kind, boolean proponent) {}
 
-    public record ProcessingStep(int sequencia, LocalDateTime dataHora, String orgao, String tipo, String situacao,
-                             String despacho) {}
+    public record ProcessingStep(int sequence, LocalDateTime dateTime, String body, String kind, String situation,
+                             String dispatch) {}
 
-    public record Detail(int id, String titulo, String siglaTipo, String tipo, int numero, int ano, String ementa,
-                          String keywords, LocalDateTime apresentacao, String situacao, Refs.LegislativeBodyRef orgaoAtual,
-                          Refs.DeputyRef relator, String regime, String despacho, LocalDateTime ultimaTramitacao,
-                          String urlInteiroTeor, Refs.LegislativeProposalRef principal, int apensadas, List<Author> autores,
-                          List<String> temas, List<ProcessingStep> tramitacoes, List<Refs.VotingEventRef> votacoes) {}
+    public record Detail(int id, String title, String kindAcronym, String kind, int number, int year, String synopsis,
+                          String keywords, LocalDateTime submission, String situation, Refs.LegislativeBodyRef currentBody,
+                          Refs.DeputyRef rapporteur, String regime, String dispatch, LocalDateTime lastProceeding,
+                          String fullTextUrl, Refs.LegislativeProposalRef principal, int attached, List<Author> authors,
+                          List<String> themes, List<ProcessingStep> proceedings, List<Refs.VotingEventRef> votingEvents) {}
 }

@@ -39,9 +39,9 @@ public class DataController implements DataApi {
     }
 
     @Override
-    public Map<String, Object> dataPackage(String conjunto) {
-        ExportDataset c = conjunto(conjunto);
-        return service.catalog().stream().filter(x -> x.conjunto() == c).findFirst()
+    public Map<String, Object> dataPackage(String dataset) {
+        ExportDataset c = dataset(dataset);
+        return service.catalog().stream().filter(x -> x.dataset() == c).findFirst()
                 .map(DataMapper::dataPackage).orElseThrow();
     }
 
@@ -50,24 +50,24 @@ public class DataController implements DataApi {
      * Fica fora de CacheHttpFilter, que guardaria o arquivo inteiro em memória para calcular um ETag.
      */
     @Override
-    public ResponseEntity<Resource> arquivo(String conjunto, String arquivo, String range, String unlessMatching,
+    public ResponseEntity<Resource> file(String dataset, String file, String range, String unlessMatching,
                                             String client) {
-        ExportDataset c = conjunto(conjunto);
-        Matcher m = FILE.matcher(arquivo);
-        if (!m.matches()) throw new ResourceNotFoundException("arquivo da base", conjunto + "/" + arquivo);
-        int ano = Integer.parseInt(m.group(1));
+        ExportDataset c = dataset(dataset);
+        Matcher m = FILE.matcher(file);
+        if (!m.matches()) throw new ResourceNotFoundException("arquivo da base", dataset + "/" + file);
+        int year = Integer.parseInt(m.group(1));
         boolean newValue = unlessMatching == null && (range == null || range.strip().startsWith("bytes=0-"));
-        OpenDatasetExportUsecase.DataFile a = service.open(new OpenDatasetExportUsecase.Input(c, ano, client, newValue, Dates.hoje()));
+        OpenDatasetExportUsecase.DataFile a = service.open(new OpenDatasetExportUsecase.Input(c, year, client, newValue, Dates.today()));
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("application/gzip"))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
-                        .filename("nexopublico-" + c.codigo() + "-" + ano + ".csv.gz").build().toString())
-                .eTag(a.exportacao().sha256())
+                        .filename("nexopublico-" + c.code() + "-" + year + ".csv.gz").build().toString())
+                .eTag(a.export().sha256())
                 .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePublic())
-                .body(new FileSystemResource(a.caminho()));
+                .body(new FileSystemResource(a.path()));
     }
 
-    private static ExportDataset conjunto(String codigo) {
-        return ExportDataset.fromCode(codigo).orElseThrow(() -> new ResourceNotFoundException("conjunto da base", codigo));
+    private static ExportDataset dataset(String code) {
+        return ExportDataset.fromCode(code).orElseThrow(() -> new ResourceNotFoundException("conjunto da base", code));
     }
 }

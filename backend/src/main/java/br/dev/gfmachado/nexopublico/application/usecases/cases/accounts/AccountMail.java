@@ -24,61 +24,61 @@ public class AccountMail {
     private static final Logger log = LoggerFactory.getLogger(AccountMail.class);
 
     private final EmailSendingPort sending;
-    private final EmailLogPort registro;
+    private final EmailLogPort registryEntry;
     private final AccountParameters parameters;
 
-    public AccountMail(EmailSendingPort sending, EmailLogPort registro, AccountParameters parameters) {
+    public AccountMail(EmailSendingPort sending, EmailLogPort registryEntry, AccountParameters parameters) {
         this.sending = sending;
-        this.registro = registro;
+        this.registryEntry = registryEntry;
         this.parameters = parameters;
     }
 
     /** E-mail no modelo do site: texto simples e HTML com a identidade visual. */
     public EmailSendingPort.Email email(String to, Message m, String unsubscription) {
-        return new EmailSendingPort.Email(to, m.subject(), m.texto(), EmailTemplate.html(m, parameters.siteUrl()), unsubscription);
+        return new EmailSendingPort.Email(to, m.subject(), m.text(), EmailTemplate.html(m, parameters.siteUrl()), unsubscription);
     }
 
     /** E-mail com código: 503 se não couber no teto ou se o envio falhar. */
-    public void codigo(String tipo, Long userId, String to, Message m) {
-        if (sentToday() >= parameters.emailTetoDiario()) {
-            registro.register(userId, tipo, EmailLogPort.Situation.RECUSADO_TETO);
+    public void code(String kind, Long userId, String to, Message m) {
+        if (sentToday() >= parameters.emailDailyCap()) {
+            registryEntry.register(userId, kind, EmailLogPort.Situation.RECUSADO_TETO);
             throw unavailable();
         }
         try {
             sending.send(email(to, m, null));
-            registro.register(userId, tipo, EmailLogPort.Situation.ENVIADO);
+            registryEntry.register(userId, kind, EmailLogPort.Situation.ENVIADO);
         } catch (RuntimeException e) {
-            log.error("Falha ao enviar e-mail {}: {}", tipo, e.toString());
-            registro.register(userId, tipo, EmailLogPort.Situation.FALHOU);
+            log.error("Falha ao enviar e-mail {}: {}", kind, e.toString());
+            registryEntry.register(userId, kind, EmailLogPort.Situation.FALHOU);
             throw unavailable();
         }
     }
 
     /** E-mail de aviso (sem código): devolve false se não coube no teto ou falhou, sem interromper quem chamou. */
-    public boolean aviso(String tipo, Long userId, String to, Message m) {
-        return aviso(tipo, userId, email(to, m, null));
+    public boolean warning(String kind, Long userId, String to, Message m) {
+        return warning(kind, userId, email(to, m, null));
     }
 
     /** Aviso com o e-mail completo (alertas, com o endereço de descadastro). */
-    public boolean aviso(String tipo, Long userId, EmailSendingPort.Email email) {
-        if (sentToday() >= parameters.emailTetoDiario() - parameters.emailReservaCodigos()) {
-            registro.register(userId, tipo, EmailLogPort.Situation.RECUSADO_TETO);
+    public boolean warning(String kind, Long userId, EmailSendingPort.Email email) {
+        if (sentToday() >= parameters.emailDailyCap() - parameters.codesFallbackEmail()) {
+            registryEntry.register(userId, kind, EmailLogPort.Situation.RECUSADO_TETO);
             return false;
         }
         try {
             sending.send(email);
-            registro.register(userId, tipo, EmailLogPort.Situation.ENVIADO);
+            registryEntry.register(userId, kind, EmailLogPort.Situation.ENVIADO);
             return true;
         } catch (RuntimeException e) {
-            log.error("Falha ao enviar e-mail {}: {}", tipo, e.toString());
-            registro.register(userId, tipo, EmailLogPort.Situation.FALHOU);
+            log.error("Falha ao enviar e-mail {}: {}", kind, e.toString());
+            registryEntry.register(userId, kind, EmailLogPort.Situation.FALHOU);
             return false;
         }
     }
 
     /** Enviados desde a meia-noite UTC (o dia dos planos gratuitos dos serviços de e-mail). */
     private int sentToday() {
-        return registro.sentSince(LocalDate.now(ZoneOffset.UTC).atStartOfDay().atOffset(ZoneOffset.UTC));
+        return registryEntry.sentSince(LocalDate.now(ZoneOffset.UTC).atStartOfDay().atOffset(ZoneOffset.UTC));
     }
 
     private static ServiceBusyException unavailable() {

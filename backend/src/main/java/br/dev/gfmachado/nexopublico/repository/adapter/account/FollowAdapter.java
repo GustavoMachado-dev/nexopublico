@@ -39,19 +39,19 @@ public class FollowAdapter implements FollowPort {
     }
 
     @Override
-    public boolean targetExists(FollowTargetType tipo, String alvo) {
-        String sql = switch (tipo) {
+    public boolean targetExists(FollowTargetType kind, String target) {
+        String sql = switch (kind) {
             case DEPUTADO -> "SELECT EXISTS (SELECT 1 FROM core.deputado WHERE id_camara = :a)";
             case PROPOSICAO -> "SELECT EXISTS (SELECT 1 FROM core.proposicao WHERE id_camara = :a)";
             case TEMA -> "SELECT EXISTS (SELECT 1 FROM core.tema WHERE cod_camara = :a)";
             case PLENARIO -> null;
         };
         if (sql == null) return true;
-        return jdbc.sql(sql).param("a", Integer.parseInt(alvo)).query(Boolean.class).single();
+        return jdbc.sql(sql).param("a", Integer.parseInt(target)).query(Boolean.class).single();
     }
 
     @Override
-    public void follow(long userId, FollowTargetType tipo, String alvo) {
+    public void follow(long userId, FollowTargetType kind, String target) {
         jdbc.sql("""
                         INSERT INTO conta.seguimento (usuario_id, tipo, alvo, marca_votacao, marca_proposicao, marca_tramitacao)
                         SELECT :u, :t, :a,
@@ -64,13 +64,13 @@ public class FollowAdapter implements FollowPort {
                                ELSE 0 END
                         ON CONFLICT DO NOTHING
                         """)
-                .param("u", userId).param("t", tipo.name()).param("a", alvo).update();
+                .param("u", userId).param("t", kind.name()).param("a", target).update();
     }
 
     @Override
-    public void unfollow(long userId, FollowTargetType tipo, String alvo) {
+    public void unfollow(long userId, FollowTargetType kind, String target) {
         jdbc.sql("DELETE FROM conta.seguimento WHERE usuario_id = :u AND tipo = :t AND alvo = :a")
-                .param("u", userId).param("t", tipo.name()).param("a", alvo).update();
+                .param("u", userId).param("t", kind.name()).param("a", target).update();
     }
 
     @Override
@@ -84,20 +84,20 @@ public class FollowAdapter implements FollowPort {
     }
 
     @Override
-    public Optional<Follow> find(long userId, FollowTargetType tipo, String alvo) {
+    public Optional<Follow> find(long userId, FollowTargetType kind, String target) {
         return jdbc.sql(SELECT + " WHERE s.usuario_id = :u AND s.tipo = :t AND s.alvo = :a")
-                .param("u", userId).param("t", tipo.name()).param("a", alvo).query(LINE).optional();
+                .param("u", userId).param("t", kind.name()).param("a", target).query(LINE).optional();
     }
 
     @Override
-    public AlertFrequency frequencia(long userId) {
+    public AlertFrequency frequency(long userId) {
         return AlertFrequency.valueOf(jdbc.sql("SELECT frequencia_alertas FROM conta.usuario WHERE id = :u")
                 .param("u", userId).query(String.class).single());
     }
 
     @Override
-    public void setFrequency(long userId, AlertFrequency frequencia) {
-        jdbc.sql("UPDATE conta.usuario SET frequencia_alertas = :f WHERE id = :u").param("f", frequencia.name()).param("u", userId).update();
+    public void setFrequency(long userId, AlertFrequency frequency) {
+        jdbc.sql("UPDATE conta.usuario SET frequencia_alertas = :f WHERE id = :u").param("f", frequency.name()).param("u", userId).update();
     }
 
     @Override
@@ -115,7 +115,7 @@ public class FollowAdapter implements FollowPort {
     }
 
     @Override
-    public void advance(long userId, FollowTargetType tipo, String alvo, int votingMark, int proposalMark, int proceedingMark) {
+    public void advance(long userId, FollowTargetType kind, String target, int votingMark, int proposalMark, int proceedingMark) {
         jdbc.sql("""
                         UPDATE conta.seguimento
                            SET marca_votacao = greatest(marca_votacao, :v), marca_proposicao = greatest(marca_proposicao, :p),
@@ -123,7 +123,7 @@ public class FollowAdapter implements FollowPort {
                          WHERE usuario_id = :u AND tipo = :t AND alvo = :a
                         """)
                 .param("v", votingMark).param("p", proposalMark).param("tr", proceedingMark)
-                .param("u", userId).param("t", tipo.name()).param("a", alvo).update();
+                .param("u", userId).param("t", kind.name()).param("a", target).update();
     }
 
     @Override

@@ -20,22 +20,22 @@ public class ListSessionsUsecase implements Usecase<ListSessionsUsecase.Input, L
 
     public record Input(long userId, String currentToken) {}
 
-    public record Session(String id, String descricao, OffsetDateTime criadaEm, OffsetDateTime expiraEm, boolean atual) {}
+    public record Session(String id, String description, OffsetDateTime createdAt, OffsetDateTime expiresAt, boolean current) {}
 
     static final int ID_LENGTH = 12;
 
-    private final SessionPort sessoes;
+    private final SessionPort sessions;
 
-    public ListSessionsUsecase(SessionPort sessoes) {
-        this.sessoes = sessoes;
+    public ListSessionsUsecase(SessionPort sessions) {
+        this.sessions = sessions;
     }
 
     @Override
     public List<Session> execute(Input p) {
-        byte[] atual = p.currentToken() == null ? new byte[0] : VerificationCode.hashToken(p.currentToken());
-        return sessoes.ofUser(p.userId(), OffsetDateTime.now(ZoneOffset.UTC)).stream()
-                .map(s -> new Session(HexFormat.of().formatHex(s.tokenHash()).substring(0, ID_LENGTH), s.descricao(),
-                        s.criadaEm(), s.expiraEm(), Arrays.equals(s.tokenHash(), atual)))
+        byte[] current = p.currentToken() == null ? new byte[0] : VerificationCode.hashToken(p.currentToken());
+        return sessions.ofUser(p.userId(), OffsetDateTime.now(ZoneOffset.UTC)).stream()
+                .map(s -> new Session(HexFormat.of().formatHex(s.tokenHash()).substring(0, ID_LENGTH), s.description(),
+                        s.createdAt(), s.expiresAt(), Arrays.equals(s.tokenHash(), current)))
                 .toList();
     }
 }

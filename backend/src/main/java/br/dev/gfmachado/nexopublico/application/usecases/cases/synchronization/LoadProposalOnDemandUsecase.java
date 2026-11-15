@@ -20,34 +20,34 @@ import org.springframework.stereotype.Component;
 public class LoadProposalOnDemandUsecase implements Usecase<Integer, Integer> {
 
     private final LegislativeProposalsClient client;
-    private final StandaloneProposalPort proposicoes;
-    private final DataLoadPort cargas;
+    private final StandaloneProposalPort proposals;
+    private final DataLoadPort loads;
 
-    public LoadProposalOnDemandUsecase(LegislativeProposalsClient client, StandaloneProposalPort proposicoes,
-                                               DataLoadPort cargas) {
+    public LoadProposalOnDemandUsecase(LegislativeProposalsClient client, StandaloneProposalPort proposals,
+                                               DataLoadPort loads) {
         this.client = client;
-        this.proposicoes = proposicoes;
-        this.cargas = cargas;
+        this.proposals = proposals;
+        this.loads = loads;
     }
 
     @Override
     public Integer execute(Integer id) {
-        long idCamara = id;
-        int cargaId = cargas.start(new NewDataLoad(NewDataLoad.LoadSource.SOB_DEMANDA, "proposicao",
+        long chamberId = id;
+        int loadId = loads.start(new NewDataLoad(NewDataLoad.LoadSource.SOB_DEMANDA, "proposicao",
                 "/proposicoes/" + id, LegislativeProposalApiMapper.VERSION, null, null, null, null));
         try {
-            var detalhe = client.findById(new ProposicoesRaw.BuscarPorId.ClientRequestRaw(idCamara)).dados();
-            var autores = client.autores(new ProposicoesRaw.Autores.ClientRequestRaw(idCamara)).dados();
-            var temas = client.temas(new ProposicoesRaw.Temas.ClientRequestRaw(idCamara)).dados();
-            var tramitacoes = client.tramitacoes(new ProposicoesRaw.Tramitacoes.ClientRequestRaw(idCamara, null, null)).dados();
+            var detail = client.findById(new ProposicoesRaw.BuscarPorId.ClientRequestRaw(chamberId)).dados();
+            var authors = client.authors(new ProposicoesRaw.Autores.ClientRequestRaw(chamberId)).dados();
+            var themes = client.themes(new ProposicoesRaw.Temas.ClientRequestRaw(chamberId)).dados();
+            var proceedings = client.proceedings(new ProposicoesRaw.Tramitacoes.ClientRequestRaw(chamberId, null, null)).dados();
 
-            CompleteProposal p = LegislativeProposalApiMapper.toModel(detalhe, autores, temas, tramitacoes);
-            proposicoes.persist(p, cargaId);
-            cargas.complete(cargaId, 1 + autores.size() + temas.size() + tramitacoes.size(),
-                    1 + p.autores().size() + p.temas().size() + p.tramitacoes().size());
-            return cargaId;
+            CompleteProposal p = LegislativeProposalApiMapper.toModel(detail, authors, themes, proceedings);
+            proposals.persist(p, loadId);
+            loads.complete(loadId, 1 + authors.size() + themes.size() + proceedings.size(),
+                    1 + p.authors().size() + p.themes().size() + p.proceedings().size());
+            return loadId;
         } catch (RuntimeException e) {
-            cargas.markFailed(cargaId, e.toString());
+            loads.markFailed(loadId, e.toString());
             throw e;
         }
     }

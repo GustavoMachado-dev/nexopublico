@@ -21,16 +21,16 @@ public class StandaloneProposalAdapter implements StandaloneProposalPort {
 
     @Override
     @Transactional
-    public void persist(CompleteProposal p, int cargaId) {
+    public void persist(CompleteProposal p, int loadId) {
         jdbc.sql("""
                 INSERT INTO core.tipo_proposicao (cod_camara, sigla, nome, pode_virar_norma)
                 VALUES (:cod, :sigla, :nome, CAST(:sigla AS text) IN ('PL', 'PLP', 'PEC', 'MPV', 'PDL'))
                 ON CONFLICT (cod_camara) DO NOTHING
-                """).param("cod", p.codTipo()).param("sigla", p.siglaTipo())
-                .param("nome", p.descricaoTipo() == null ? p.siglaTipo() : p.descricaoTipo()).update();
+                """).param("cod", p.codTipo()).param("sigla", p.kindAcronym())
+                .param("nome", p.kindDescription() == null ? p.kindAcronym() : p.kindDescription()).update();
 
         CompleteProposal.Status s = p.status();
-        if (s != null && s.codSituacao() != null) situacao(s.codSituacao(), s.descricaoSituacao());
+        if (s != null && s.codSituacao() != null) situation(s.codSituacao(), s.situationDescription());
 
         jdbc.sql("""
                 INSERT INTO core.proposicao (id_camara, tipo_proposicao_id, numero, ano, ementa, keywords, data_apresentacao,
@@ -52,27 +52,27 @@ public class StandaloneProposalAdapter implements StandaloneProposalPort {
                        proposicao_principal_id = EXCLUDED.proposicao_principal_id, carga_id = EXCLUDED.carga_id,
                        atualizado_em = now()
                 """)
-                .param("id", p.idCamara()).param("codTipo", p.codTipo()).param("numero", p.numero())
-                .param("ano", p.ano()).param("ementa", p.ementa() == null ? "" : p.ementa())
-                .param("keywords", p.keywords()).param("apresentacao", p.dataApresentacao())
+                .param("id", p.chamberId()).param("codTipo", p.codTipo()).param("numero", p.number())
+                .param("ano", p.year()).param("ementa", p.synopsis() == null ? "" : p.synopsis())
+                .param("keywords", p.keywords()).param("apresentacao", p.submissionDate())
                 .param("codSituacao", s == null ? null : s.codSituacao())
-                .param("orgao", s == null ? null : s.idOrgaoCamara())
-                .param("ultima", s == null ? null : s.dataHora())
-                .param("url", p.urlInteiroTeor())
+                .param("orgao", s == null ? null : s.chamberBodyId())
+                .param("ultima", s == null ? null : s.dateTime())
+                .param("url", p.fullTextUrl())
                 .param("relator", s == null ? null : s.rapporteurChamberId())
                 .param("regime", s == null ? null : s.regime())
-                .param("despacho", s == null ? null : s.despacho())
+                .param("despacho", s == null ? null : s.dispatch())
                 .param("principal", p.chamberMainId())
-                .param("carga", cargaId)
+                .param("carga", loadId)
                 .update();
-        int internal = jdbc.sql("SELECT id FROM core.proposicao WHERE id_camara = :id").param("id", p.idCamara())
+        int internal = jdbc.sql("SELECT id FROM core.proposicao WHERE id_camara = :id").param("id", p.chamberId())
                 .query(Integer.class).single();
 
         jdbc.sql("DELETE FROM core.autoria WHERE proposicao_id = :p").param("p", internal).update();
-        for (CompleteProposal.Author a : p.autores()) {
+        for (CompleteProposal.Author a : p.authors()) {
             if (a.codTipo() != null) {
                 jdbc.sql("INSERT INTO core.tipo_autor (cod_camara, nome) VALUES (:cod, :nome) ON CONFLICT (cod_camara) DO NOTHING")
-                        .param("cod", a.codTipo()).param("nome", a.tipo() == null ? "Tipo " + a.codTipo() : a.tipo())
+                        .param("cod", a.codTipo()).param("nome", a.kind() == null ? "Tipo " + a.codTipo() : a.kind())
                         .update();
             }
             jdbc.sql("""
@@ -82,27 +82,27 @@ public class StandaloneProposalAdapter implements StandaloneProposalPort {
                             (SELECT id FROM core.tipo_autor WHERE cod_camara = CAST(:tipo AS integer)), :proponente)
                     ON CONFLICT (proposicao_id, ordem) DO NOTHING
                     """)
-                    .param("p", internal).param("ordem", a.ordem()).param("dep", a.idDeputadoCamara())
-                    .param("org", a.idOrgaoCamara()).param("nome", a.nome()).param("tipo", a.codTipo())
-                    .param("proponente", a.proponente()).update();
+                    .param("p", internal).param("ordem", a.order()).param("dep", a.chamberDeputyId())
+                    .param("org", a.chamberBodyId()).param("nome", a.name()).param("tipo", a.codTipo())
+                    .param("proponente", a.proponent()).update();
         }
 
         jdbc.sql("DELETE FROM core.proposicao_tema WHERE proposicao_id = :p").param("p", internal).update();
-        for (CompleteProposal.Topic t : p.temas()) {
+        for (CompleteProposal.Topic t : p.themes()) {
             jdbc.sql("INSERT INTO core.tema (cod_camara, nome) VALUES (:cod, :nome) ON CONFLICT (cod_camara) DO NOTHING")
-                    .param("cod", t.cod()).param("nome", t.nome()).update();
+                    .param("cod", t.cod()).param("nome", t.name()).update();
             jdbc.sql("""
                     INSERT INTO core.proposicao_tema (proposicao_id, tema_id, relevancia)
                     VALUES (:p, (SELECT id FROM core.tema WHERE cod_camara = :cod), :rel) ON CONFLICT DO NOTHING
-                    """).param("p", internal).param("cod", t.cod()).param("rel", t.relevancia()).update();
+                    """).param("p", internal).param("cod", t.cod()).param("rel", t.relevance()).update();
         }
 
-        for (CompleteProposal.ProcessingStep t : p.tramitacoes()) {
-            if (t.descricaoTramitacao() != null) {
+        for (CompleteProposal.ProcessingStep t : p.proceedings()) {
+            if (t.proceedingDescription() != null) {
                 jdbc.sql("INSERT INTO core.tipo_tramitacao (cod_camara, nome) VALUES (:cod, :nome) ON CONFLICT DO NOTHING")
-                        .param("cod", t.codTipoTramitacao()).param("nome", t.descricaoTramitacao()).update();
+                        .param("cod", t.codTipoTramitacao()).param("nome", t.proceedingDescription()).update();
             }
-            if (t.codSituacao() != null) situacao(t.codSituacao(), t.descricaoSituacao());
+            if (t.codSituacao() != null) situation(t.codSituacao(), t.situationDescription());
             jdbc.sql("""
                     INSERT INTO core.tramitacao (proposicao_id, sequencia, data_hora, orgao_id, tipo_tramitacao_id,
                                                  situacao_id, regime, despacho)
@@ -115,18 +115,18 @@ public class StandaloneProposalAdapter implements StandaloneProposalPort {
                            tipo_tramitacao_id = EXCLUDED.tipo_tramitacao_id, situacao_id = EXCLUDED.situacao_id,
                            regime = EXCLUDED.regime, despacho = EXCLUDED.despacho
                     """)
-                    .param("p", internal).param("seq", t.sequencia()).param("data", t.dataHora())
-                    .param("org", t.idOrgaoCamara()).param("tipo", t.descricaoTramitacao())
-                    .param("sit", t.codSituacao()).param("regime", t.regime()).param("despacho", t.despacho())
+                    .param("p", internal).param("seq", t.sequence()).param("data", t.dateTime())
+                    .param("org", t.chamberBodyId()).param("tipo", t.proceedingDescription())
+                    .param("sit", t.codSituacao()).param("regime", t.regime()).param("despacho", t.dispatch())
                     .update();
         }
     }
 
-    private void situacao(int cod, String nome) {
+    private void situation(int cod, String name) {
         jdbc.sql("""
                 INSERT INTO core.situacao_proposicao (cod_camara, nome) VALUES (:cod, :nome)
                 ON CONFLICT (cod_camara) DO UPDATE SET nome = EXCLUDED.nome
                  WHERE core.situacao_proposicao.nome LIKE 'Situação %' AND EXCLUDED.nome NOT LIKE 'Situação %'
-                """).param("cod", cod).param("nome", nome == null ? "Situação " + cod : nome).update();
+                """).param("cod", cod).param("nome", name == null ? "Situação " + cod : name).update();
     }
 }

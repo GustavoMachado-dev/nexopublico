@@ -28,7 +28,7 @@ public class LegislativeProposalsClient {
     }
 
     /** GET /proposicoes/{id}/autores */
-    public ProposicoesRaw.Autores.ServerResponseRaw autores(ProposicoesRaw.Autores.ClientRequestRaw request) {
+    public ProposicoesRaw.Autores.ServerResponseRaw authors(ProposicoesRaw.Autores.ClientRequestRaw request) {
         return http.get(request, ProposicoesRaw.Autores.ServerResponseRaw.class);
     }
 
@@ -38,17 +38,17 @@ public class LegislativeProposalsClient {
     }
 
     /** GET /proposicoes/{id}/temas */
-    public ProposicoesRaw.Temas.ServerResponseRaw temas(ProposicoesRaw.Temas.ClientRequestRaw request) {
+    public ProposicoesRaw.Temas.ServerResponseRaw themes(ProposicoesRaw.Temas.ClientRequestRaw request) {
         return http.get(request, ProposicoesRaw.Temas.ServerResponseRaw.class);
     }
 
     /** GET /proposicoes/{id}/tramitacoes */
-    public ProposicoesRaw.Tramitacoes.ServerResponseRaw tramitacoes(ProposicoesRaw.Tramitacoes.ClientRequestRaw request) {
+    public ProposicoesRaw.Tramitacoes.ServerResponseRaw proceedings(ProposicoesRaw.Tramitacoes.ClientRequestRaw request) {
         return http.get(request, ProposicoesRaw.Tramitacoes.ServerResponseRaw.class);
     }
 
     /** GET /proposicoes/{id}/votacoes */
-    public ProposicoesRaw.Votacoes.ServerResponseRaw votacoes(ProposicoesRaw.Votacoes.ClientRequestRaw request) {
+    public ProposicoesRaw.Votacoes.ServerResponseRaw votingEvents(ProposicoesRaw.Votacoes.ClientRequestRaw request) {
         return http.get(request, ProposicoesRaw.Votacoes.ServerResponseRaw.class);
     }
 
@@ -63,13 +63,13 @@ public class LegislativeProposalsClient {
     }
 
     /** GET /referencias/situacoesProposicao */
-    public ProposicoesRaw.SituacoesProposicao.ServerResponseRaw situacoesProposicao(ProposicoesRaw.SituacoesProposicao.ClientRequestRaw request) {
+    public ProposicoesRaw.SituacoesProposicao.ServerResponseRaw proposalSituations(ProposicoesRaw.SituacoesProposicao.ClientRequestRaw request) {
         return http.get(request, ProposicoesRaw.SituacoesProposicao.ServerResponseRaw.class);
     }
 
     /** GET /referencias/situacoesProposicao */
-    public ProposicoesRaw.SituacoesProposicao.ServerResponseRaw situacoesProposicao() {
-        return situacoesProposicao(new ProposicoesRaw.SituacoesProposicao.ClientRequestRaw());
+    public ProposicoesRaw.SituacoesProposicao.ServerResponseRaw proposalSituations() {
+        return proposalSituations(new ProposicoesRaw.SituacoesProposicao.ClientRequestRaw());
     }
 
     /** GET /referencias/proposicoes/codTema */
@@ -113,32 +113,32 @@ public class LegislativeProposalsClient {
     }
 
     /** GET /referencias/tiposTramitacao */
-    public ProposicoesRaw.TiposTramitacao.ServerResponseRaw tiposTramitacao(ProposicoesRaw.TiposTramitacao.ClientRequestRaw request) {
+    public ProposicoesRaw.TiposTramitacao.ServerResponseRaw proceedingKinds(ProposicoesRaw.TiposTramitacao.ClientRequestRaw request) {
         return http.get(request, ProposicoesRaw.TiposTramitacao.ServerResponseRaw.class);
     }
 
     /** GET /referencias/tiposTramitacao */
-    public ProposicoesRaw.TiposTramitacao.ServerResponseRaw tiposTramitacao() {
-        return tiposTramitacao(new ProposicoesRaw.TiposTramitacao.ClientRequestRaw());
+    public ProposicoesRaw.TiposTramitacao.ServerResponseRaw proceedingKinds() {
+        return proceedingKinds(new ProposicoesRaw.TiposTramitacao.ClientRequestRaw());
     }
 
     /** GET /referencias/proposicoes/siglaTipo */
-    public ProposicoesRaw.SiglaTipo.ServerResponseRaw siglaTipo(ProposicoesRaw.SiglaTipo.ClientRequestRaw request) {
+    public ProposicoesRaw.SiglaTipo.ServerResponseRaw kindAcronym(ProposicoesRaw.SiglaTipo.ClientRequestRaw request) {
         return http.get(request, ProposicoesRaw.SiglaTipo.ServerResponseRaw.class);
     }
 
     /** GET /referencias/proposicoes/siglaTipo */
-    public ProposicoesRaw.SiglaTipo.ServerResponseRaw siglaTipo() {
-        return siglaTipo(new ProposicoesRaw.SiglaTipo.ClientRequestRaw());
+    public ProposicoesRaw.SiglaTipo.ServerResponseRaw kindAcronym() {
+        return kindAcronym(new ProposicoesRaw.SiglaTipo.ClientRequestRaw());
     }
 
     /** GET /referencias/tiposProposicao */
-    public ProposicoesRaw.TiposProposicao.ServerResponseRaw tiposProposicao(ProposicoesRaw.TiposProposicao.ClientRequestRaw request) {
+    public ProposicoesRaw.TiposProposicao.ServerResponseRaw proposalKinds(ProposicoesRaw.TiposProposicao.ClientRequestRaw request) {
         return http.get(request, ProposicoesRaw.TiposProposicao.ServerResponseRaw.class);
     }
 
     /** GET /referencias/tiposProposicao */
-    public ProposicoesRaw.TiposProposicao.ServerResponseRaw tiposProposicao() {
-        return tiposProposicao(new ProposicoesRaw.TiposProposicao.ClientRequestRaw());
+    public ProposicoesRaw.TiposProposicao.ServerResponseRaw proposalKinds() {
+        return proposalKinds(new ProposicoesRaw.TiposProposicao.ClientRequestRaw());
     }
 }

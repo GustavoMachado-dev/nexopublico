@@ -19,7 +19,7 @@ public class FindParliamentaryFrontUsecase implements Usecase<FindParliamentaryF
     }
 
     @Override
-    public ParliamentaryFrontQueries.Detail execute(Input pedido) {
-        return port.detalhe(pedido.id()).orElseThrow(() -> new ResourceNotFoundException("frente", pedido.id()));
+    public ParliamentaryFrontQueries.Detail execute(Input input) {
+        return port.detail(input.id()).orElseThrow(() -> new ResourceNotFoundException("frente", input.id()));
     }
 }

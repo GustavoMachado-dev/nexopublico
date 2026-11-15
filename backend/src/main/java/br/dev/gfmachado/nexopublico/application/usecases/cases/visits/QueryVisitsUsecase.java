@@ -11,14 +11,14 @@ import java.time.LocalDate;
 @Component
 public class QueryVisitsUsecase implements Usecase<LocalDate, Visits> {
 
-    private final VisitPort visitas;
+    private final VisitPort visits;
 
-    public QueryVisitsUsecase(VisitPort visitas) {
-        this.visitas = visitas;
+    public QueryVisitsUsecase(VisitPort visits) {
+        this.visits = visits;
     }
 
     @Override
-    public Visits execute(LocalDate hoje) {
-        return visitas.counts(hoje);
+    public Visits execute(LocalDate today) {
+        return visits.counts(today);
     }
 }

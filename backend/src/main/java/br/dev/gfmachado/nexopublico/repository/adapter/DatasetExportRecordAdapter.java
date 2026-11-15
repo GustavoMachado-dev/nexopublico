@@ -30,27 +30,27 @@ public class DatasetExportRecordAdapter implements DatasetExportRecordPort {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void register(DatasetExport e) {
         jdbc.sql("UPDATE controle.exportacao SET atual = false WHERE conjunto = :conjunto AND ano = :ano AND atual")
-                .param("conjunto", e.conjunto().codigo()).param("ano", e.ano()).update();
+                .param("conjunto", e.dataset().code()).param("ano", e.year()).update();
         jdbc.sql("""
                         INSERT INTO controle.exportacao (conjunto, ano, arquivo, linhas, bytes, sha256, cargas, gerada_em)
                         VALUES (:conjunto, :ano, :arquivo, :linhas, :bytes, :sha256, :cargas, :gerada)
                         """)
-                .param("conjunto", e.conjunto().codigo()).param("ano", e.ano()).param("arquivo", e.arquivo())
-                .param("linhas", e.linhas()).param("bytes", e.bytes()).param("sha256", HexFormat.of().parseHex(e.sha256()))
-                .param("cargas", e.cargas().toArray(Integer[]::new)).param("gerada", e.geradaEm())
+                .param("conjunto", e.dataset().code()).param("ano", e.year()).param("arquivo", e.file())
+                .param("linhas", e.rows()).param("bytes", e.bytes()).param("sha256", HexFormat.of().parseHex(e.sha256()))
+                .param("cargas", e.loads().toArray(Integer[]::new)).param("gerada", e.generatedAt())
                 .update();
     }
 
     @Override
-    public List<DatasetExport> current() {
+    public List<DatasetExport> allCurrent() {
         return jdbc.sql("SELECT " + COLUMNS + " FROM controle.exportacao WHERE atual ORDER BY conjunto, ano")
                 .query(LINE).list().stream().filter(e -> e != null).toList();
     }
 
     @Override
-    public Optional<DatasetExport> atual(ExportDataset conjunto, int ano) {
+    public Optional<DatasetExport> current(ExportDataset dataset, int year) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM controle.exportacao WHERE atual AND conjunto = :conjunto AND ano = :ano")
-                .param("conjunto", conjunto.codigo()).param("ano", ano)
+                .param("conjunto", dataset.code()).param("ano", year)
                 .query(LINE).optional();
     }
 
@@ -58,9 +58,9 @@ public class DatasetExportRecordAdapter implements DatasetExportRecordPort {
     private static final RowMapper<DatasetExport> LINE = (rs, i) -> ExportDataset.fromCode(rs.getString(1))
             .map(c -> {
                 try {
-                    Integer[] cargas = (Integer[]) rs.getArray(7).getArray();
+                    Integer[] loads = (Integer[]) rs.getArray(7).getArray();
                     return new DatasetExport(c, rs.getInt(2), rs.getString(3), rs.getLong(4), rs.getLong(5),
-                            HexFormat.of().formatHex(rs.getBytes(6)), Arrays.asList(cargas),
+                            HexFormat.of().formatHex(rs.getBytes(6)), Arrays.asList(loads),
                             rs.getObject(8, OffsetDateTime.class));
                 } catch (java.sql.SQLException e) {
                     throw new IllegalStateException(e);

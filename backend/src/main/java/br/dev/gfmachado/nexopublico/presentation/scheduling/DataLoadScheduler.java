@@ -35,29 +35,29 @@ public class DataLoadScheduler {
 
     private final SynchronizationService synchronization;
     private final ReferencesService references;
-    private final AlertsService alertas;
-    private final boolean contas;
+    private final AlertsService alerts;
+    private final boolean accounts;
 
-    public DataLoadScheduler(SynchronizationService synchronization, ReferencesService references, AlertsService alertas,
-                             @Value("${nexopublico.contas.habilitado:false}") boolean contas) {
+    public DataLoadScheduler(SynchronizationService synchronization, ReferencesService references, AlertsService alerts,
+                             @Value("${nexopublico.contas.habilitado:false}") boolean accounts) {
         this.synchronization = synchronization;
         this.references = references;
-        this.alertas = alertas;
-        this.contas = contas;
+        this.alerts = alerts;
+        this.accounts = accounts;
     }
 
     @Scheduled(cron = "${nexopublico.agendamento.diario:0 30 5 * * *}", zone = "America/Sao_Paulo")
     public void daily() {
-        LocalDate hoje = Dates.hoje();
-        if (hoje.getMonth() == Month.JANUARY) execute("ano " + (hoje.getYear() - 1),
-                () -> synchronization.loadYear(hoje.getYear() - 1, false));
-        execute("ano " + hoje.getYear(), () -> synchronization.loadYear(hoje.getYear(), false));
-        if (contas) sendAlerts(hoje);
+        LocalDate today = Dates.today();
+        if (today.getMonth() == Month.JANUARY) execute("ano " + (today.getYear() - 1),
+                () -> synchronization.loadYear(today.getYear() - 1, false));
+        execute("ano " + today.getYear(), () -> synchronization.loadYear(today.getYear(), false));
+        if (accounts) sendAlerts(today);
     }
 
-    private void sendAlerts(LocalDate hoje) {
+    private void sendAlerts(LocalDate today) {
         try {
-            log.info("Alertas por e-mail: {}", alertas.send(hoje));
+            log.info("Alertas por e-mail: {}", alerts.send(today));
         } catch (RuntimeException e) {
             log.error("Alertas por e-mail falharam", e);
         }
@@ -65,20 +65,20 @@ public class DataLoadScheduler {
 
     @Scheduled(cron = "${nexopublico.agendamento.semanal:0 0 4 * * SUN}", zone = "America/Sao_Paulo")
     public void weekly() {
-        execute("cadastros", () -> synchronization.loadRegistries(references.legislaturaAtual(), false));
+        execute("cadastros", () -> synchronization.loadRegistries(references.currentTerm(), false));
     }
 
-    private void execute(String nome, java.util.function.Supplier<List<DataLoadResultDTO>> carga) {
+    private void execute(String jobName, java.util.function.Supplier<List<DataLoadResultDTO>> load) {
         try {
-            List<DataLoadResultDTO> results = carga.get();
-            long failures = results.stream().filter(r -> r.situacao() == DataLoadResultDTO.Situation.FALHOU).count();
-            long concluidas = results.stream().filter(r -> r.situacao() == DataLoadResultDTO.Situation.CONCLUIDA).count();
-            log.info("Carga agendada ({}): {} etapas, {} com dados novos, {} falhas", nome, results.size(),
-                    concluidas, failures);
+            List<DataLoadResultDTO> results = load.get();
+            long failures = results.stream().filter(r -> r.situation() == DataLoadResultDTO.Situation.FALHOU).count();
+            long completedCount = results.stream().filter(r -> r.situation() == DataLoadResultDTO.Situation.CONCLUIDA).count();
+            log.info("Carga agendada ({}): {} etapas, {} com dados novos, {} falhas", jobName, results.size(),
+                    completedCount, failures);
         } catch (SynchronizationService.DataLoadInProgressException e) {
-            log.warn("Carga agendada ({}) pulada: já havia uma carga em andamento", nome);
+            log.warn("Carga agendada ({}) pulada: já havia uma carga em andamento", jobName);
         } catch (RuntimeException e) {
-            log.error("Carga agendada ({}) falhou", nome, e);
+            log.error("Carga agendada ({}) falhou", jobName, e);
         }
     }
 }

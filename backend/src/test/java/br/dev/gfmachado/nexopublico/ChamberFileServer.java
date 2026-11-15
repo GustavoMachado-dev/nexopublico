@@ -53,12 +53,12 @@ public final class ChamberFileServer {
         }
     }
 
-    private static byte[] content(String caminho) throws IOException {
-        byte[] arquivo = recurso(ROOT + caminho);
-        if (arquivo != null || !caminho.endsWith(".zip")) return arquivo;
+    private static byte[] content(String path) throws IOException {
+        byte[] file = resource(ROOT + path);
+        if (file != null || !path.endsWith(".zip")) return file;
 
-        String csv = caminho.substring(0, caminho.length() - ".zip".length());
-        byte[] csvContent = recurso(ROOT + csv);
+        String csv = path.substring(0, path.length() - ".zip".length());
+        byte[] csvContent = resource(ROOT + csv);
         if (csvContent == null) return null;
         ByteArrayOutputStream zip = new ByteArrayOutputStream();
         try (ZipOutputStream out = new ZipOutputStream(zip)) {
@@ -71,8 +71,8 @@ public final class ChamberFileServer {
         return zip.toByteArray();
     }
 
-    private static byte[] recurso(String nome) throws IOException {
-        try (InputStream in = ChamberFileServer.class.getClassLoader().getResourceAsStream(nome)) {
+    private static byte[] resource(String name) throws IOException {
+        try (InputStream in = ChamberFileServer.class.getClassLoader().getResourceAsStream(name)) {
             return in == null ? null : in.readAllBytes();
         }
     }

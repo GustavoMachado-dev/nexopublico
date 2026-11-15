@@ -12,15 +12,15 @@ import java.util.Map;
 @ConditionalOnProperty(name = "nexopublico.contas.habilitado", havingValue = "true")
 public class AdminAlertsController implements AdminAlertsApi {
 
-    private final AlertsService alertas;
+    private final AlertsService alerts;
 
-    public AdminAlertsController(AlertsService alertas) {
-        this.alertas = alertas;
+    public AdminAlertsController(AlertsService alerts) {
+        this.alerts = alerts;
     }
 
     @Override
     public Map<String, Integer> send() {
-        var r = alertas.send(Dates.hoje());
-        return Map.of("verificadas", r.verificadas(), "enviados", r.enviados(), "naoEnviados", r.naoEnviados());
+        var r = alerts.send(Dates.today());
+        return Map.of("verificadas", r.verified(), "enviados", r.sent(), "naoEnviados", r.unsent());
     }
 }

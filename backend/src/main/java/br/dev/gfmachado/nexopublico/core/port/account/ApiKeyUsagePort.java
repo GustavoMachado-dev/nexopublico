@@ -10,9 +10,9 @@ public interface ApiKeyUsagePort {
     void accumulate(List<Increment> increments);
 
     /** Usage por chave e dia das chaves de uma conta, de {@code desde} (inclusive) em diante. */
-    List<KeyDay> uso(long userId, LocalDate desde);
+    List<KeyDay> usage(long userId, LocalDate since);
 
-    record Increment(long keyId, LocalDate dia, long requisicoes) {}
+    record Increment(long keyId, LocalDate day, long requestCount) {}
 
-    record KeyDay(long keyId, LocalDate dia, long requisicoes) {}
+    record KeyDay(long keyId, LocalDate day, long requestCount) {}
 }

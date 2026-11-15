@@ -12,19 +12,19 @@ import java.util.List;
 @Component
 public class ExportAccountDataUsecase implements Usecase<Long, ExportAccountDataUsecase.Data> {
 
-    public record Data(User usuario, List<ListSessionsUsecase.Session> sessoes) {}
+    public record Data(User user, List<ListSessionsUsecase.Session> sessions) {}
 
     private final UserPort users;
-    private final ListSessionsUsecase sessoes;
+    private final ListSessionsUsecase sessions;
 
-    public ExportAccountDataUsecase(UserPort users, ListSessionsUsecase sessoes) {
+    public ExportAccountDataUsecase(UserPort users, ListSessionsUsecase sessions) {
         this.users = users;
-        this.sessoes = sessoes;
+        this.sessions = sessions;
     }
 
     @Override
     public Data execute(Long userId) {
-        User u = users.byId(userId).orElseThrow(InvalidCredentialsException::new).usuario();
-        return new Data(u, sessoes.execute(new ListSessionsUsecase.Input(userId, null)));
+        User u = users.byId(userId).orElseThrow(InvalidCredentialsException::new).user();
+        return new Data(u, sessions.execute(new ListSessionsUsecase.Input(userId, null)));
     }
 }

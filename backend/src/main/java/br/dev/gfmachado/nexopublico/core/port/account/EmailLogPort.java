@@ -7,9 +7,9 @@ public interface EmailLogPort {
 
     enum Situation { ENVIADO, RECUSADO_TETO, FALHOU }
 
-    void register(Long userId, String tipo, Situation situacao);
+    void register(Long userId, String kind, Situation situation);
 
-    int sentSince(OffsetDateTime desde);
+    int sentSince(OffsetDateTime since);
 
     int deleteBefore(OffsetDateTime beforeTime);
 }

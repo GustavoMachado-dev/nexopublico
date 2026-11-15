@@ -39,8 +39,8 @@ public class DatasetExportService {
     }
 
     /** Sem transação própria: cada conjunto lê numa transação somente leitura e registra noutra (ver adapters). */
-    public List<DatasetExport> generate(int ano, Set<ExportDataset> conjuntos) {
-        return generate.execute(new GenerateDatasetExportsUsecase.Input(ano, conjuntos));
+    public List<DatasetExport> generate(int year, Set<ExportDataset> datasets) {
+        return generate.execute(new GenerateDatasetExportsUsecase.Input(year, datasets));
     }
 
     @Transactional(readOnly = true, timeout = 10)
@@ -49,7 +49,7 @@ public class DatasetExportService {
     }
 
     @Transactional(timeout = 5)
-    public OpenDatasetExportUsecase.DataFile open(OpenDatasetExportUsecase.Input pedido) {
-        return open.execute(pedido);
+    public OpenDatasetExportUsecase.DataFile open(OpenDatasetExportUsecase.Input input) {
+        return open.execute(input);
     }
 }

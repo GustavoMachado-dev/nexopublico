@@ -45,8 +45,8 @@ public class DatasetExportAdapter implements DatasetExportPort {
     }
 
     @Override
-    public List<Integer> years(ExportDataset conjunto) {
-        if (conjunto == ExportDataset.METRICAS_DEPUTADOS) {
+    public List<Integer> years(ExportDataset dataset) {
+        if (dataset == ExportDataset.METRICAS_DEPUTADOS) {
             return jdbc.sql("SELECT DISTINCT ano FROM leitura.resumo_deputado ORDER BY 1").query(Integer.class).list();
         }
         // Anos com carga concluída do arquivo principal do conjunto.
@@ -54,45 +54,45 @@ public class DatasetExportAdapter implements DatasetExportPort {
                         SELECT DISTINCT extract(year FROM referencia_inicio)::int FROM controle.carga
                          WHERE status = 'CONCLUIDA' AND recurso = :recurso AND referencia_inicio IS NOT NULL ORDER BY 1
                         """)
-                .param("recurso", conjunto.resources().getFirst()).query(Integer.class).list();
+                .param("recurso", dataset.resources().getFirst()).query(Integer.class).list();
     }
 
     @Override
     @Transactional(readOnly = true, timeout = 600)
-    public long write(ExportDataset conjunto, int ano, OutputStream output) {
-        String sql = queries.computeIfAbsent(conjunto, this::readQuery).replace("{ano}", Integer.toString(ano));
+    public long write(ExportDataset dataset, int year, OutputStream output) {
+        String sql = queries.computeIfAbsent(dataset, this::readQuery).replace("{ano}", Integer.toString(year));
         try {
             // A conexão da transação atual (DataSourceUtils), para valer o timeout e o modo somente leitura.
             return DataSourceUtils.getConnection(dataSource).unwrap(PGConnection.class).getCopyAPI()
                     .copyOut("COPY (" + sql + ") TO STDOUT WITH (FORMAT csv, HEADER, ENCODING 'UTF8')", output);
         } catch (SQLException e) {
-            throw new IllegalStateException("Falha ao exportar " + conjunto.codigo() + " de " + ano, e);
+            throw new IllegalStateException("Falha ao exportar " + dataset.code() + " de " + year, e);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
     @Override
-    public List<Integer> cargas(ExportDataset conjunto, int ano) {
+    public List<Integer> loads(ExportDataset dataset, int year) {
         return jdbc.sql("""
                         SELECT DISTINCT ON (recurso) id FROM controle.carga
                          WHERE status = 'CONCLUIDA' AND recurso = ANY(:recursos)
                            AND (referencia_inicio IS NULL OR extract(year FROM referencia_inicio) = :ano)
                          ORDER BY recurso, id DESC
                         """)
-                .param("recursos", conjunto.resources().toArray(String[]::new)).param("ano", ano)
+                .param("recursos", dataset.resources().toArray(String[]::new)).param("ano", year)
                 .query(Integer.class).list().stream().sorted().toList();
     }
 
     @Override
-    public List<ReferenceQueries.LatestDataLoad> origens(List<Integer> cargas) {
-        if (cargas.isEmpty()) return List.of();
+    public List<ReferenceQueries.LatestDataLoad> origins(List<Integer> loads) {
+        if (loads.isEmpty()) return List.of();
         return jdbc.sql("""
                         SELECT recurso, extract(year FROM referencia_inicio)::int, concluida_em, linhas_gravadas, id, origem,
                                encode(hash_conteudo, 'hex')
                           FROM controle.carga WHERE id = ANY(:ids) ORDER BY recurso, referencia_inicio
                         """)
-                .param("ids", cargas.toArray(Integer[]::new))
+                .param("ids", loads.toArray(Integer[]::new))
                 .query((rs, i) -> new ReferenceQueries.LatestDataLoad(rs.getString(1), (Integer) rs.getObject(2),
                         rs.getObject(3, OffsetDateTime.class), (Integer) rs.getObject(4), rs.getInt(5), rs.getString(6),
                         rs.getString(7)))
@@ -100,9 +100,9 @@ public class DatasetExportAdapter implements DatasetExportPort {
     }
 
     @Override
-    public Dictionary dicionario(ExportDataset conjunto) {
-        return dictionaries.computeIfAbsent(conjunto, c -> {
-            try (InputStream in = recurso(c, ".json")) {
+    public Dictionary dictionary(ExportDataset dataset) {
+        return dictionaries.computeIfAbsent(dataset, c -> {
+            try (InputStream in = resource(c, ".json")) {
                 return JSON.readValue(in, Dictionary.class);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
@@ -111,8 +111,8 @@ public class DatasetExportAdapter implements DatasetExportPort {
     }
 
     /** O SQL sem as linhas de comentário. */
-    private String readQuery(ExportDataset conjunto) {
-        try (InputStream in = recurso(conjunto, ".sql")) {
+    private String readQuery(ExportDataset dataset) {
+        try (InputStream in = resource(dataset, ".sql")) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines()
                     .filter(l -> !l.stripLeading().startsWith("--"))
                     .collect(Collectors.joining("\n"));
@@ -121,7 +121,7 @@ public class DatasetExportAdapter implements DatasetExportPort {
         }
     }
 
-    private static InputStream recurso(ExportDataset conjunto, String extension) throws IOException {
-        return new ClassPathResource("exportacao/" + conjunto.codigo() + extension).getInputStream();
+    private static InputStream resource(ExportDataset dataset, String extension) throws IOException {
+        return new ClassPathResource("exportacao/" + dataset.code() + extension).getInputStream();
     }
 }

@@ -27,50 +27,50 @@ public class SignInUsecase implements Usecase<SignInUsecase.Input, AccountSessio
     static final int PER_IP = 30;
     static final Duration WINDOW = Duration.ofMinutes(15);
 
-    public record Input(String email, String senha, String ipKey, String userAgent) {}
+    public record Input(String email, String password, String ipKey, String userAgent) {}
 
     private final UserPort users;
     private final PasswordHashPort hash;
-    private final PasswordAttemptPort tentativas;
-    private final AccountSessions sessoes;
+    private final PasswordAttemptPort attempts;
+    private final AccountSessions sessions;
     private volatile String dummyHash;
 
-    public SignInUsecase(UserPort users, PasswordHashPort hash, PasswordAttemptPort tentativas, AccountSessions sessoes) {
+    public SignInUsecase(UserPort users, PasswordHashPort hash, PasswordAttemptPort attempts, AccountSessions sessions) {
         this.users = users;
         this.hash = hash;
-        this.tentativas = tentativas;
-        this.sessoes = sessoes;
+        this.attempts = attempts;
+        this.sessions = sessions;
     }
 
     @Override
     public AccountSessions.OpenSession execute(Input p) {
         String ip = p.ipKey() == null ? "desconhecido" : p.ipKey();
-        OffsetDateTime desde = OffsetDateTime.now(ZoneOffset.UTC).minus(WINDOW);
-        if (tentativas.forIpSince(ip, desde) >= PER_IP) throw limite();
+        OffsetDateTime since = OffsetDateTime.now(ZoneOffset.UTC).minus(WINDOW);
+        if (attempts.forIpSince(ip, since) >= PER_IP) throw limit();
 
-        Optional<UserPort.WithPassword> account = NormalizedEmail.from(p.email()).map(NormalizedEmail::chave).flatMap(users::byEmail);
-        if (account.isPresent() && tentativas.ofUserSince(account.get().usuario().id(), desde) >= PER_ACCOUNT) throw limite();
+        Optional<UserPort.WithPassword> account = NormalizedEmail.from(p.email()).map(NormalizedEmail::key).flatMap(users::byEmail);
+        if (account.isPresent() && attempts.ofUserSince(account.get().user().id(), since) >= PER_ACCOUNT) throw limit();
 
-        String senha = p.senha() == null ? "" : p.senha();
-        boolean matches = account.isPresent() ? hash.matches(senha, account.get().passwordHash()) : dummyMatches(senha);
+        String password = p.password() == null ? "" : p.password();
+        boolean matches = account.isPresent() ? hash.matches(password, account.get().passwordHash()) : dummyMatches(password);
         if (!matches) {
-            tentativas.register(account.map(c -> c.usuario().id()).orElse(null), ip);
+            attempts.register(account.map(c -> c.user().id()).orElse(null), ip);
             throw new InvalidCredentialsException();
         }
-        long id = account.get().usuario().id();
+        long id = account.get().user().id();
         users.recordSignIn(id);
-        tentativas.clearForUser(id);
-        return sessoes.open(account.get().usuario(), p.userAgent());
+        attempts.clearForUser(id);
+        return sessions.open(account.get().user(), p.userAgent());
     }
 
     /** Mesmo custo de uma conferência real, para conta inexistente; o resultado é sempre falso. */
-    private boolean dummyMatches(String senha) {
+    private boolean dummyMatches(String password) {
         if (dummyHash == null) dummyHash = hash.generate("senha-ficticia-para-igualar-o-tempo");
-        hash.matches(senha, dummyHash);
+        hash.matches(password, dummyHash);
         return false;
     }
 
-    private static LimitExceededException limite() {
+    private static LimitExceededException limit() {
         return new LimitExceededException("Muitas tentativas. Tente novamente mais tarde ou recupere a senha.", 900);
     }
 }

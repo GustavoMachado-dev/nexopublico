@@ -29,13 +29,13 @@ public interface DataApi {
     @Operation(summary = "Pacote de dados (Frictionless Data Package)",
             description = "Descrição legível por máquina de um conjunto: arquivos, esquema das colunas, fontes e licença.")
     @GetMapping("/{conjunto}/datapackage.json")
-    Map<String, Object> dataPackage(@PathVariable String conjunto);
+    Map<String, Object> dataPackage(@PathVariable("conjunto") String dataset);
 
     @Operation(summary = "Arquivo de um ano",
             description = "CSV UTF-8 com cabeçalho, separador vírgula, comprimido com gzip. Aceita Range (continuar um "
                     + "download) e If-None-Match (o ETag é o SHA-256). Cota: 30 downloads novos por IP por hora (429).")
     @GetMapping("/{conjunto}/{arquivo}")
-    ResponseEntity<Resource> arquivo(@PathVariable String conjunto, @PathVariable String arquivo,
+    ResponseEntity<Resource> file(@PathVariable("conjunto") String dataset, @PathVariable("arquivo") String file,
                                      @Parameter(hidden = true) @RequestHeader(name = "Range", required = false) String range,
                                      @Parameter(hidden = true) @RequestHeader(name = "If-None-Match", required = false) String unlessMatching,
                                      @Parameter(hidden = true) @RequestAttribute(name = RateLimitFilter.CLIENT_ATTRIBUTE, required = false)

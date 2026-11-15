@@ -21,7 +21,7 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
     }
 
     @Override
-    public List<AnalysisQueries.BinaryVote> plenaryVotes(int legislatura) {
+    public List<AnalysisQueries.BinaryVote> plenaryVotes(int term) {
         return jdbc.sql("""
                         SELECT d.id_camara, v.votacao_id, ov.nome = 'Sim'
                           FROM core.voto v
@@ -31,13 +31,13 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
                           JOIN core.deputado d    ON d.id = v.deputado_id
                          WHERE v.legislatura_id = :leg
                         """)
-                .param("leg", legislatura).param("plenario", PLENARY)
+                .param("leg", term).param("plenario", PLENARY)
                 .query((rs, i) -> new AnalysisQueries.BinaryVote(rs.getInt(1), rs.getInt(2), rs.getBoolean(3)))
                 .list();
     }
 
     @Override
-    public List<AnalysisQueries.DeputyRef> deputados(int legislatura) {
+    public List<AnalysisQueries.DeputyRef> deputies(int term) {
         // Inclui quem votou na legislatura sem mandato registrado nela (o histórico da Câmara não traz alguns
         // suplentes): o nome vem do cadastro, e partido e UF ficam nulos.
         return jdbc.sql("WITH " + CURRENT_CTE + """
@@ -48,13 +48,13 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
                           WHERE a.deputado_id IS NOT NULL
                              OR EXISTS (SELECT 1 FROM core.voto v WHERE v.deputado_id = d.id AND v.legislatura_id = :leg)
                         """)
-                .param("leg", legislatura)
+                .param("leg", term)
                 .query((rs, i) -> new AnalysisQueries.DeputyRef(rs.getInt(1), rs.getString(2), rs.getString(3),
                         rs.getString(4))).list();
     }
 
     @Override
-    public List<AnalysisQueries.FrontMembers> frontMembers(int legislatura) {
+    public List<AnalysisQueries.FrontMembers> frontMembers(int term) {
         return jdbc.sql("""
                         SELECT f.id_camara, f.titulo, array_agg(d.id_camara ORDER BY d.id_camara)
                           FROM core.frente f
@@ -63,12 +63,12 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
                          WHERE f.legislatura_id = :leg
                          GROUP BY f.id_camara, f.titulo
                         """)
-                .param("leg", legislatura)
+                .param("leg", term)
                 .query((rs, i) -> {
                     Integer[] ids = (Integer[]) rs.getArray(3).getArray();
-                    int[] membros = new int[ids.length];
-                    for (int k = 0; k < ids.length; k++) membros[k] = ids[k];
-                    return new AnalysisQueries.FrontMembers(rs.getInt(1), rs.getString(2), membros);
+                    int[] members = new int[ids.length];
+                    for (int k = 0; k < ids.length; k++) members[k] = ids[k];
+                    return new AnalysisQueries.FrontMembers(rs.getInt(1), rs.getString(2), members);
                 }).list();
     }
 
@@ -77,8 +77,8 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
      * primeira tramitação em outro órgão. Entram as passagens encerradas no ano.
      */
     @Override
-    public List<AnalysisQueries.Bottleneck> bottlenecks(int ano, List<String> tipos, int minimoPassagens) {
-        boolean withoutKinds = tipos == null || tipos.isEmpty();
+    public List<AnalysisQueries.Bottleneck> bottlenecks(int year, List<String> kinds, int minPassages) {
+        boolean withoutKinds = kinds == null || kinds.isEmpty();
         return jdbc.sql("""
                         WITH base AS (
                             SELECT tr.proposicao_id, tr.sequencia, tr.data_hora, tr.orgao_id,
@@ -107,9 +107,9 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
                          ORDER BY 5 DESC
                         """)
                 .param("semTipos", withoutKinds)
-                .param("tipos", withoutKinds ? List.of("") : tipos.stream().map(String::toUpperCase).toList())
-                .param("ano", ano)
-                .param("minimo", minimoPassagens)
+                .param("tipos", withoutKinds ? List.of("") : kinds.stream().map(String::toUpperCase).toList())
+                .param("ano", year)
+                .param("minimo", minPassages)
                 .query((rs, i) -> new AnalysisQueries.Bottleneck(rs.getInt(1), rs.getString(2), rs.getString(3),
                         rs.getInt(4), Math.round(rs.getDouble(5) * 10) / 10.0, Math.round(rs.getDouble(6) * 10) / 10.0,
                         rs.getInt(7))).list();

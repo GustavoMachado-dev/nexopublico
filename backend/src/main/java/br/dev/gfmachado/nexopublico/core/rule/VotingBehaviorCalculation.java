@@ -26,28 +26,28 @@ public final class VotingBehaviorCalculation {
 
     private VotingBehaviorCalculation() {}
 
-    public static VotingBehavior calculate(List<RollCallVote> votos, List<CaucusVotingGuidance> orientacoes) {
-        Map<Integer, Map<String, String>> byVotingEvent = orientacoes.stream().collect(Collectors.groupingBy(
-                CaucusVotingGuidance::votacaoId,
-                Collectors.toMap(CaucusVotingGuidance::sigla, CaucusVotingGuidance::option, (a, b) -> a)));
+    public static VotingBehavior calculate(List<RollCallVote> votes, List<CaucusVotingGuidance> guidances) {
+        Map<Integer, Map<String, String>> byVotingEvent = guidances.stream().collect(Collectors.groupingBy(
+                CaucusVotingGuidance::votingEventId,
+                Collectors.toMap(CaucusVotingGuidance::acronym, CaucusVotingGuidance::option, (a, b) -> a)));
 
-        Map<Integer, int[]> deputados = new HashMap<>();          // [orientPartido, fieis, orientGov, alinhados]
+        Map<Integer, int[]> deputies = new HashMap<>();          // [orientPartido, fieis, orientGov, alinhados]
         Map<Long, int[]> scores = new HashMap<>();              // chave (votação, partido) → [sim, não, abst, obstr]
         Map<Long, String> scoreGuidance = new HashMap<>();
         Map<String, Optional<String>> caucusCache = new HashMap<>();
         int plenaryVotes = 0;
         int votesWithCaucus = 0;
 
-        for (RollCallVote v : votos) {
-            Map<String, String> caucuses = byVotingEvent.getOrDefault(v.votacaoId(), Map.of());
-            Optional<String> bancada = caucuses.isEmpty() || v.siglaPartido() == null ? Optional.empty()
-                    : caucusCache.computeIfAbsent(v.siglaPartido() + "|" + String.join(",", caucuses.keySet()),
-                            k -> CaucusResolution.partyCaucus(v.siglaPartido(), caucuses.keySet()));
-            String orientacaoPartido = bancada.map(caucuses::get).orElse(null);
+        for (RollCallVote v : votes) {
+            Map<String, String> caucuses = byVotingEvent.getOrDefault(v.votingEventId(), Map.of());
+            Optional<String> caucus = caucuses.isEmpty() || v.partyAcronym() == null ? Optional.empty()
+                    : caucusCache.computeIfAbsent(v.partyAcronym() + "|" + String.join(",", caucuses.keySet()),
+                            k -> CaucusResolution.partyCaucus(v.partyAcronym(), caucuses.keySet()));
+            String partyGuidanceVote = caucus.map(caucuses::get).orElse(null);
 
-            if (v.partidoId() != null) {
-                long chave = ((long) v.votacaoId() << 32) | v.partidoId();
-                int[] p = scores.computeIfAbsent(chave, k -> new int[4]);
+            if (v.partyId() != null) {
+                long key = ((long) v.votingEventId() << 32) | v.partyId();
+                int[] p = scores.computeIfAbsent(key, k -> new int[4]);
                 switch (v.option()) {
                     case "Sim" -> p[0]++;
                     case "Não" -> p[1]++;
@@ -55,31 +55,31 @@ public final class VotingBehaviorCalculation {
                     case "Obstrução" -> p[3]++;
                     default -> { }
                 }
-                if (orientacaoPartido != null) scoreGuidance.putIfAbsent(chave, orientacaoPartido);
+                if (partyGuidanceVote != null) scoreGuidance.putIfAbsent(key, partyGuidanceVote);
             }
 
             if (!v.plenary() || "Artigo 17".equals(v.option())) continue;
             plenaryVotes++;
-            if (bancada.isPresent()) votesWithCaucus++;
+            if (caucus.isPresent()) votesWithCaucus++;
 
-            int[] d = deputados.computeIfAbsent(v.deputadoId(), k -> new int[4]);
-            if (yesOrNo(orientacaoPartido)) {
+            int[] d = deputies.computeIfAbsent(v.deputyId(), k -> new int[4]);
+            if (yesOrNo(partyGuidanceVote)) {
                 d[0]++;
-                if (orientacaoPartido.equals(v.option())) d[1]++;
+                if (partyGuidanceVote.equals(v.option())) d[1]++;
             }
-            String orientacaoGoverno = caucuses.get(GOVERNMENT);
-            if (yesOrNo(orientacaoGoverno)) {
+            String governmentGuidance = caucuses.get(GOVERNMENT);
+            if (yesOrNo(governmentGuidance)) {
                 d[2]++;
-                if (orientacaoGoverno.equals(v.option())) d[3]++;
+                if (governmentGuidance.equals(v.option())) d[3]++;
             }
         }
 
         List<VotingBehavior.Deputy> deputyList = new ArrayList<>();
-        deputados.forEach((id, d) -> deputyList.add(new VotingBehavior.Deputy(id, d[0], d[1], d[2], d[3])));
+        deputies.forEach((id, d) -> deputyList.add(new VotingBehavior.Deputy(id, d[0], d[1], d[2], d[3])));
         List<VotingBehavior.PartyVoteTally> scoreList = new ArrayList<>();
-        scores.forEach((chave, p) -> scoreList.add(new VotingBehavior.PartyVoteTally(
-                (int) (chave >>> 32), (int) (chave & 0xFFFFFFFFL), p[0], p[1], p[2], p[3],
-                scoreGuidance.get(chave))));
+        scores.forEach((key, p) -> scoreList.add(new VotingBehavior.PartyVoteTally(
+                (int) (key >>> 32), (int) (key & 0xFFFFFFFFL), p[0], p[1], p[2], p[3],
+                scoreGuidance.get(key))));
         return new VotingBehavior(deputyList, scoreList, plenaryVotes, votesWithCaucus);
     }
 

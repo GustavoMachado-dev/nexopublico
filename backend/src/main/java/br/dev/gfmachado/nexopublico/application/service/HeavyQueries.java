@@ -75,8 +75,8 @@ public class HeavyQueries {
         }
         withSlot.set(true);
         try {
-            D dados = tx.execute(status -> reading.get());
-            return calculation.apply(dados);
+            D data = tx.execute(status -> reading.get());
+            return calculation.apply(data);
         } finally {
             withSlot.remove();
             slots.release();

@@ -26,15 +26,15 @@ public class PasswordAttemptAdapter implements PasswordAttemptPort {
     }
 
     @Override
-    public int ofUserSince(long userId, OffsetDateTime desde) {
+    public int ofUserSince(long userId, OffsetDateTime since) {
         return jdbc.sql("SELECT count(*) FROM conta.tentativa_senha WHERE usuario_id = :u AND em >= :d")
-                .param("u", userId).param("d", desde).query(Integer.class).single();
+                .param("u", userId).param("d", since).query(Integer.class).single();
     }
 
     @Override
-    public int forIpSince(String ipKey, OffsetDateTime desde) {
+    public int forIpSince(String ipKey, OffsetDateTime since) {
         return jdbc.sql("SELECT count(*) FROM conta.tentativa_senha WHERE ip_chave = :ip AND em >= :d")
-                .param("ip", ipKey).param("d", desde).query(Integer.class).single();
+                .param("ip", ipKey).param("d", since).query(Integer.class).single();
     }
 
     @Override

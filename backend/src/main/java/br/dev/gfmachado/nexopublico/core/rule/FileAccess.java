@@ -22,11 +22,11 @@ public final class FileAccess {
     private FileAccess() {}
 
     /** Detail de um acesso informado pelo servidor do site; vazio se o tipo ou o detalhe não for aceito. */
-    public static Optional<String> detalhe(String tipo, String detalhe, String userAgent) {
-        if (tipo == null) return Optional.empty();
-        return switch (tipo) {
+    public static Optional<String> detail(String kind, String detail, String userAgent) {
+        if (kind == null) return Optional.empty();
+        return switch (kind) {
             case "imagem", "sitemap" -> Optional.of(PreviewPlatform.from(userAgent));
-            case "feed" -> Optional.ofNullable(detalhe).filter(FEEDS::contains);
+            case "feed" -> Optional.ofNullable(detail).filter(FEEDS::contains);
             default -> Optional.empty();
         };
     }

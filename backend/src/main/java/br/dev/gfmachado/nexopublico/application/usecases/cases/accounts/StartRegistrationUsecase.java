@@ -27,22 +27,22 @@ public class StartRegistrationUsecase implements Usecase<StartRegistrationUsecas
 
     /**
      * @param ipKey IPv4 ou /64 de quem pediu (IpAddress); null se desconhecido.
-     * @param hoje    Data de hoje em Brasília, para a idade.
+     * @param today    Data de hoje em Brasília, para a idade.
      */
-    public record Input(String email, String senha, String nome, LocalDate nascimento, String uf, String perfil, boolean aceite,
-                         String ipKey, LocalDate hoje) {}
+    public record Input(String email, String password, String name, LocalDate birth, String stateCode, String profile, boolean acceptance,
+                         String ipKey, LocalDate today) {}
 
     private final UserPort users;
-    private final PendingRegistrationPort pendentes;
+    private final PendingRegistrationPort pendingCount;
     private final NewPassword newPassword;
     private final AccountLimits limits;
     private final AccountMail mail;
     private final AccountParameters parameters;
 
-    public StartRegistrationUsecase(UserPort users, PendingRegistrationPort pendentes, NewPassword newPassword,
+    public StartRegistrationUsecase(UserPort users, PendingRegistrationPort pendingCount, NewPassword newPassword,
                                   AccountLimits limits, AccountMail mail, AccountParameters parameters) {
         this.users = users;
-        this.pendentes = pendentes;
+        this.pendingCount = pendingCount;
         this.newPassword = newPassword;
         this.limits = limits;
         this.mail = mail;
@@ -53,24 +53,24 @@ public class StartRegistrationUsecase implements Usecase<StartRegistrationUsecas
     public Void execute(Input p) {
         String email = NormalizedEmail.from(p.email())
                 .orElseThrow(() -> new InvalidDataException("email", "Informe um e-mail válido."));
-        String chave = NormalizedEmail.chave(email);
-        UserProfile perfil = ProfilePolicy.validate(p.nome(), p.nascimento(), p.uf(), p.perfil(), p.hoje());
-        if (!p.aceite()) throw new InvalidDataException("aceite", "Aceite os Termos de uso e a Política de privacidade para continuar.");
-        String passwordHash = newPassword.validateAndHash(p.senha());
-        limits.codeSending(chave, p.ipKey());
+        String key = NormalizedEmail.key(email);
+        UserProfile profile = ProfilePolicy.validate(p.name(), p.birth(), p.stateCode(), p.profile(), p.today());
+        if (!p.acceptance()) throw new InvalidDataException("aceite", "Aceite os Termos de uso e a Política de privacidade para continuar.");
+        String passwordHash = newPassword.validateAndHash(p.password());
+        limits.codeSending(key, p.ipKey());
 
-        if (users.byEmail(chave).isPresent()) {
+        if (users.byEmail(key).isPresent()) {
             var m = AccountMessages.registrationAlreadyExists(parameters.siteUrl());
-            mail.aviso("AVISO_CADASTRO_EXISTENTE", null, email, m);
+            mail.warning("AVISO_CADASTRO_EXISTENTE", null, email, m);
             return null;
         }
         limits.registration(p.ipKey());
-        String codigo = VerificationCode.generate();
-        pendentes.save(chave, email, passwordHash, perfil, PrivacyPolicy.VERSION,
-                VerificationCode.hash(parameters.segredoCodigos(), VerificationPurpose.CADASTRO, chave, codigo),
+        String code = VerificationCode.generate();
+        pendingCount.save(key, email, passwordHash, profile, PrivacyPolicy.VERSION,
+                VerificationCode.hash(parameters.codesSecret(), VerificationPurpose.CADASTRO, key, code),
                 OffsetDateTime.now(ZoneOffset.UTC).plus(AccountCodes.VALIDITY));
-        var m = AccountMessages.registrationCode(codigo);
-        mail.codigo("CODIGO_CADASTRO", null, email, m);
+        var m = AccountMessages.registrationCode(code);
+        mail.code("CODIGO_CADASTRO", null, email, m);
         return null;
     }
 }

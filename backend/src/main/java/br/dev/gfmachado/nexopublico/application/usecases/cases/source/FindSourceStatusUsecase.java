@@ -32,21 +32,21 @@ public class FindSourceStatusUsecase implements Usecase<Void, ReferenceQueries.S
     @Override
     public ReferenceQueries.SourceStatus execute(Void entry) {
         OffsetDateTime now = OffsetDateTime.now();
-        ReferenceQueries.DataLoadsStatus cargas = references.loadsStatus();
-        return new ReferenceQueries.SourceStatus(estado(SourceCheck.Target.API, now),
-                estado(SourceCheck.Target.ARQUIVOS, now), cargas.dadosAtualizadosEm(), cargas.recusas(),
-                cargas.avisos());
+        ReferenceQueries.DataLoadsStatus loads = references.loadsStatus();
+        return new ReferenceQueries.SourceStatus(state(SourceCheck.Target.API, now),
+                state(SourceCheck.Target.ARQUIVOS, now), loads.dataUpdatedAt(), loads.rejections(),
+                loads.warnings());
     }
 
-    private ReferenceQueries.TargetState estado(SourceCheck.Target alvo, OffsetDateTime now) {
-        List<SourceCheck> recent = verifications.recent(alvo, WINDOW);
+    private ReferenceQueries.TargetState state(SourceCheck.Target target, OffsetDateTime now) {
+        List<SourceCheck> recent = verifications.recent(target, WINDOW);
         SourceStatus.Result r = SourceStatus.evaluate(recent, now);
         // A última resposta boa pode ser mais antiga que a janela (ex.: fora do ar há horas).
-        SourceCheck ok = r.lastOk() != null ? r.lastOk() : verifications.lastOk(alvo).orElse(null);
+        SourceCheck ok = r.lastOk() != null ? r.lastOk() : verifications.lastOk(target).orElse(null);
         SourceCheck last = r.last();
-        return new ReferenceQueries.TargetState(r.estado().name(), r.desde(),
-                last == null ? null : last.verifiedAt(), last == null ? null : last.latenciaMs(),
-                last == null ? null : last.detalhe(), ok == null ? null : ok.verifiedAt(),
-                ok == null ? null : ok.publicadoEm());
+        return new ReferenceQueries.TargetState(r.state().name(), r.since(),
+                last == null ? null : last.verifiedAt(), last == null ? null : last.latencyMs(),
+                last == null ? null : last.detail(), ok == null ? null : ok.verifiedAt(),
+                ok == null ? null : ok.publishedAt());
     }
 }

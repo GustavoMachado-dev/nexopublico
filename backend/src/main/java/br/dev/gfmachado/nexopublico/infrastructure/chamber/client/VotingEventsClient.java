@@ -28,12 +28,12 @@ public class VotingEventsClient {
     }
 
     /** GET /votacoes/{id}/orientacoes */
-    public VotacoesRaw.Orientacoes.ServerResponseRaw orientacoes(VotacoesRaw.Orientacoes.ClientRequestRaw request) {
+    public VotacoesRaw.Orientacoes.ServerResponseRaw guidances(VotacoesRaw.Orientacoes.ClientRequestRaw request) {
         return http.get(request, VotacoesRaw.Orientacoes.ServerResponseRaw.class);
     }
 
     /** GET /votacoes/{id}/votos */
-    public VotacoesRaw.Votos.ServerResponseRaw votos(VotacoesRaw.Votos.ClientRequestRaw request) {
+    public VotacoesRaw.Votos.ServerResponseRaw votes(VotacoesRaw.Votos.ClientRequestRaw request) {
         return http.get(request, VotacoesRaw.Votos.ServerResponseRaw.class);
     }
 }

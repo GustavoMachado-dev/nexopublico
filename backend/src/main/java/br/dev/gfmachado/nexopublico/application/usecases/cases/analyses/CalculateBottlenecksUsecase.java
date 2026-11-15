@@ -14,7 +14,7 @@ import java.util.List;
 @Component
 public class CalculateBottlenecksUsecase implements Usecase<CalculateBottlenecksUsecase.Input, List<AnalysisQueries.Bottleneck>> {
 
-    public record Input(int ano, List<String> tipos, int minimoPassagens) {}
+    public record Input(int year, List<String> kinds, int minPassages) {}
 
     static final List<String> DEFAULT_KINDS = List.of("PL", "PLP", "PEC", "MPV", "PDL");
 
@@ -25,8 +25,8 @@ public class CalculateBottlenecksUsecase implements Usecase<CalculateBottlenecks
     }
 
     @Override
-    public List<AnalysisQueries.Bottleneck> execute(Input pedido) {
-        List<String> tipos = pedido.tipos() == null || pedido.tipos().isEmpty() ? DEFAULT_KINDS : pedido.tipos();
-        return port.bottlenecks(pedido.ano(), tipos, pedido.minimoPassagens());
+    public List<AnalysisQueries.Bottleneck> execute(Input input) {
+        List<String> kinds = input.kinds() == null || input.kinds().isEmpty() ? DEFAULT_KINDS : input.kinds();
+        return port.bottlenecks(input.year(), kinds, input.minPassages());
     }
 }

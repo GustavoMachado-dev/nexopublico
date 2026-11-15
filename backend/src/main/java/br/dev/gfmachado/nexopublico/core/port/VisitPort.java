@@ -18,19 +18,19 @@ public interface VisitPort {
      *
      * @return true se contou uma visita.
      */
-    boolean register(LocalDate dia, byte[] hash, boolean acceptNewVisit);
+    boolean register(LocalDate day, byte[] hash, boolean acceptNewVisit);
 
-    Visits counts(LocalDate hoje);
+    Visits counts(LocalDate today);
 
     /**
      * Soma uma visita à origem no dia. Se o dia já tem {@code originsCap} origens distintas no tipo e esta não é
      * uma delas, soma em '*' (outras).
      */
-    void recordOrigin(LocalDate dia, String tipo, String origem, int originsCap);
+    void recordOrigin(LocalDate day, String kind, String origin, int originsCap);
 
     /** Visits por tipo e origem no período; origens abaixo de {@code minimo} vêm somadas em '*'. */
-    List<OriginsAndAccesses.Origin> origens(LocalDate inicio, LocalDate fim, int minimo);
+    List<OriginsAndAccesses.Origin> origins(LocalDate start, LocalDate end, int min);
 
     /** Apaga os hashes de dias anteriores: sem o sal daquele dia, eles não servem para nada. */
-    void deleteHashesBefore(LocalDate dia);
+    void deleteHashesBefore(LocalDate day);
 }

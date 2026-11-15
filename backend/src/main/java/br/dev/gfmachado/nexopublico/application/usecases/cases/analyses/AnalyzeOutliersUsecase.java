@@ -22,49 +22,49 @@ import java.util.Map;
 @Component
 public class AnalyzeOutliersUsecase implements Usecase<AnalyzeOutliersUsecase.Input, AnalysisQueries.OutlierLab> {
 
-    public record Input(int ano, Integer categoria, OutlierDetection.Criterion criterio) {}
+    public record Input(int year, Integer category, OutlierDetection.Criterion criterion) {}
 
     static final int HISTOGRAM_BINS = 30;
 
     private final ValuesByCategory valuesByCategory;
-    private final SpendingQueryPort gastos;
+    private final SpendingQueryPort spending;
 
-    public AnalyzeOutliersUsecase(ValuesByCategory valuesByCategory, SpendingQueryPort gastos) {
+    public AnalyzeOutliersUsecase(ValuesByCategory valuesByCategory, SpendingQueryPort spending) {
         this.valuesByCategory = valuesByCategory;
-        this.gastos = gastos;
+        this.spending = spending;
     }
 
     @Override
     @Cacheable(value = "outliers", sync = true)
-    public AnalysisQueries.OutlierLab execute(Input pedido) {
-        Map<Integer, long[]> valores = valuesByCategory.ofYear(pedido.ano());
-        Map<Integer, String> names = gastos.categorias();
+    public AnalysisQueries.OutlierLab execute(Input input) {
+        Map<Integer, long[]> values = valuesByCategory.ofYear(input.year());
+        Map<Integer, String> names = spending.categories();
 
-        List<AnalysisQueries.CategoryOutliers> categorias = valores.entrySet().stream()
+        List<AnalysisQueries.CategoryOutliers> categories = values.entrySet().stream()
                 .map(e -> new AnalysisQueries.CategoryOutliers(e.getKey(), names.getOrDefault(e.getKey(), "Categoria " + e.getKey()),
-                        OutlierDetection.summarize(e.getValue(), pedido.criterio())))
-                .filter(c -> c.resumo().quantidade() > 0)
-                .sorted(Comparator.comparingInt((AnalysisQueries.CategoryOutliers c) -> c.resumo().acima()).reversed()
-                        .thenComparing(AnalysisQueries.CategoryOutliers::nome))
+                        OutlierDetection.summarize(e.getValue(), input.criterion())))
+                .filter(c -> c.summary().quantity() > 0)
+                .sorted(Comparator.comparingInt((AnalysisQueries.CategoryOutliers c) -> c.summary().above()).reversed()
+                        .thenComparing(AnalysisQueries.CategoryOutliers::name))
                 .toList();
 
-        int lancamentos = 0, avaliados = 0, acima = 0;
-        long valorAcima = 0;
-        for (AnalysisQueries.CategoryOutliers c : categorias) {
-            OutlierDetection.Summary r = c.resumo();
-            lancamentos += r.quantidade();
-            if (r.limite() != null) avaliados += r.quantidade();
-            acima += r.acima();
-            valorAcima += r.valorAcima();
+        int entries = 0, evaluatedCount = 0, above = 0;
+        long valueAbove = 0;
+        for (AnalysisQueries.CategoryOutliers c : categories) {
+            OutlierDetection.Summary r = c.summary();
+            entries += r.quantity();
+            if (r.limit() != null) evaluatedCount += r.quantity();
+            above += r.above();
+            valueAbove += r.valueAbove();
         }
 
-        List<OutlierDetection.Bin> histograma = List.of();
-        if (pedido.categoria() != null && valores.containsKey(pedido.categoria())) {
-            Long limite = categorias.stream().filter(c -> c.id() == pedido.categoria()).findFirst()
-                    .map(c -> c.resumo().limite()).orElse(null);
-            histograma = OutlierDetection.histograma(valores.get(pedido.categoria()), limite, HISTOGRAM_BINS);
+        List<OutlierDetection.Bin> histogram = List.of();
+        if (input.category() != null && values.containsKey(input.category())) {
+            Long limit = categories.stream().filter(c -> c.id() == input.category()).findFirst()
+                    .map(c -> c.summary().limit()).orElse(null);
+            histogram = OutlierDetection.histogram(values.get(input.category()), limit, HISTOGRAM_BINS);
         }
-        return new AnalysisQueries.OutlierLab(pedido.ano(), pedido.criterio(), pedido.categoria(), lancamentos,
-                avaliados, acima, valorAcima, categorias, histograma);
+        return new AnalysisQueries.OutlierLab(input.year(), input.criterion(), input.category(), entries,
+                evaluatedCount, above, valueAbove, categories, histogram);
     }
 }

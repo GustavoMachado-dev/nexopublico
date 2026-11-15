@@ -19,8 +19,8 @@ import java.time.LocalDate;
 @Component
 public class UpdateProfileUsecase implements Usecase<UpdateProfileUsecase.Input, Void> {
 
-    /** @param hoje Data de hoje em Brasília, para a idade. */
-    public record Input(long userId, String nome, LocalDate nascimento, String uf, String perfil, boolean aceite, LocalDate hoje) {}
+    /** @param today Data de hoje em Brasília, para a idade. */
+    public record Input(long userId, String name, LocalDate birth, String stateCode, String profile, boolean acceptance, LocalDate today) {}
 
     private final UserPort users;
 
@@ -30,11 +30,11 @@ public class UpdateProfileUsecase implements Usecase<UpdateProfileUsecase.Input,
 
     @Override
     public Void execute(Input p) {
-        User u = users.byId(p.userId()).orElseThrow(InvalidCredentialsException::new).usuario();
-        UserProfile perfil = ProfilePolicy.validate(p.nome(), p.nascimento(), p.uf(), p.perfil(), p.hoje());
-        boolean inEffect = PrivacyPolicy.currentAcceptance(u.aceiteVersao());
-        if (!inEffect && !p.aceite()) throw new InvalidDataException("aceite", "Aceite os Termos de uso e a Política de privacidade para continuar.");
-        users.updateProfile(p.userId(), perfil);
+        User u = users.byId(p.userId()).orElseThrow(InvalidCredentialsException::new).user();
+        UserProfile profile = ProfilePolicy.validate(p.name(), p.birth(), p.stateCode(), p.profile(), p.today());
+        boolean inEffect = PrivacyPolicy.currentAcceptance(u.acceptanceVersion());
+        if (!inEffect && !p.acceptance()) throw new InvalidDataException("aceite", "Aceite os Termos de uso e a Política de privacidade para continuar.");
+        users.updateProfile(p.userId(), profile);
         if (!inEffect) users.registerAcceptance(p.userId(), PrivacyPolicy.VERSION);
         return null;
     }

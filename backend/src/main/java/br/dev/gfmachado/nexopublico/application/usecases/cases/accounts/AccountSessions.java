@@ -20,18 +20,18 @@ public class AccountSessions {
     public static final Duration VALIDITY = Duration.ofDays(30);
 
     /** @param token Só existe aqui e no cookie de quem entrou. */
-    public record OpenSession(String token, OffsetDateTime expiraEm, User usuario) {}
+    public record OpenSession(String token, OffsetDateTime expiresAt, User user) {}
 
-    private final SessionPort sessoes;
+    private final SessionPort sessions;
 
-    public AccountSessions(SessionPort sessoes) {
-        this.sessoes = sessoes;
+    public AccountSessions(SessionPort sessions) {
+        this.sessions = sessions;
     }
 
-    OpenSession open(User usuario, String userAgent) {
+    OpenSession open(User user, String userAgent) {
         String token = VerificationCode.token();
         OffsetDateTime expires = OffsetDateTime.now(ZoneOffset.UTC).plus(VALIDITY);
-        sessoes.create(VerificationCode.hashToken(token), usuario.id(), expires, BrowserDescription.from(userAgent));
-        return new OpenSession(token, expires, usuario);
+        sessions.create(VerificationCode.hashToken(token), user.id(), expires, BrowserDescription.from(userAgent));
+        return new OpenSession(token, expires, user);
     }
 }

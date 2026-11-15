@@ -11,14 +11,14 @@ import java.util.List;
 @Component
 public class ListReportsUsecase implements Usecase<Long, List<Report.Summary>> {
 
-    private final ReportPort relatorios;
+    private final ReportPort reports;
 
-    public ListReportsUsecase(ReportPort relatorios) {
-        this.relatorios = relatorios;
+    public ListReportsUsecase(ReportPort reports) {
+        this.reports = reports;
     }
 
     @Override
     public List<Report.Summary> execute(Long userId) {
-        return relatorios.list(userId);
+        return reports.list(userId);
     }
 }

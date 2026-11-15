@@ -30,29 +30,29 @@ public final class ProfilePolicy {
     private ProfilePolicy() {}
 
     /** Profile normalizado (espaços do nome reduzidos, UF em maiúsculas), ou InvalidDataException no primeiro problema. */
-    public static UserProfile validate(String nome, LocalDate nascimento, String uf, String perfil, LocalDate hoje) {
-        String n = nome == null ? "" : Normalizer.normalize(nome, Normalizer.Form.NFC).strip().replaceAll("\\s+", " ");
+    public static UserProfile validate(String name, LocalDate birth, String stateCode, String profile, LocalDate today) {
+        String n = name == null ? "" : Normalizer.normalize(name, Normalizer.Form.NFC).strip().replaceAll("\\s+", " ");
         if (n.isEmpty()) throw new InvalidDataException("nome", "Informe o nome completo.");
         int size = n.codePointCount(0, n.length());
         if (size > MAX_NAME) throw new InvalidDataException("nome", "O nome pode ter no máximo " + MAX_NAME + " caracteres.");
         if (!NAME.matcher(n).matches()) throw new InvalidDataException("nome", "O nome contém caracteres inválidos.");
         if (size < MIN_NAME || n.split(" ").length < 2) throw new InvalidDataException("nome", "Informe nome e sobrenome.");
 
-        if (nascimento == null) throw new InvalidDataException("nascimento", "Informe a data de nascimento.");
-        if (nascimento.isAfter(hoje)) throw new InvalidDataException("nascimento", "Data de nascimento inválida.");
-        int age = Period.between(nascimento, hoje).getYears();
+        if (birth == null) throw new InvalidDataException("nascimento", "Informe a data de nascimento.");
+        if (birth.isAfter(today)) throw new InvalidDataException("nascimento", "Data de nascimento inválida.");
+        int age = Period.between(birth, today).getYears();
         if (age < MIN_AGE) throw new InvalidDataException("nascimento", "É preciso ter pelo menos " + MIN_AGE + " anos para criar uma conta.");
         if (age > MAX_AGE) throw new InvalidDataException("nascimento", "Data de nascimento inválida.");
 
-        String u = uf == null ? "" : uf.strip().toUpperCase(Locale.ROOT);
+        String u = stateCode == null ? "" : stateCode.strip().toUpperCase(Locale.ROOT);
         if (!STATES.contains(u)) throw new InvalidDataException("uf", "Selecione a UF de residência.");
 
         UsageProfile p;
         try {
-            p = UsageProfile.valueOf(perfil == null ? "" : perfil.strip());
+            p = UsageProfile.valueOf(profile == null ? "" : profile.strip());
         } catch (IllegalArgumentException e) {
             throw new InvalidDataException("perfil", "Selecione o perfil de uso.");
         }
-        return new UserProfile(n, nascimento, u, p);
+        return new UserProfile(n, birth, u, p);
     }
 }

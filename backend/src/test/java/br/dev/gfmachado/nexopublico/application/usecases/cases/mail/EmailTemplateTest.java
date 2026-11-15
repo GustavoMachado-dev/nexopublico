@@ -34,7 +34,7 @@ class EmailTemplateTest {
 
     @Test
     void plainTextHasSameContent() {
-        assertThat(m.texto())
+        assertThat(m.text())
                 .contains("Use este código <agora> & já:")
                 .contains("    123456")
                 .contains("  - 01/10/2026 · Votou \"Sim\"\n    https://site/votacoes/1?a=1&b=2")

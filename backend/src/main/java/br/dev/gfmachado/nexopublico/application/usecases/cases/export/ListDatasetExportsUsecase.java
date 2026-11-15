@@ -22,27 +22,27 @@ import java.util.stream.Collectors;
 @Component
 public class ListDatasetExportsUsecase implements Usecase<Void, List<DownloadBaseResultDTO>> {
 
-    private final DatasetExportRecordPort registro;
-    private final DatasetExportPort exportacao;
+    private final DatasetExportRecordPort registryEntry;
+    private final DatasetExportPort export;
     private final ExportStoragePort storage;
 
-    public ListDatasetExportsUsecase(DatasetExportRecordPort registro, DatasetExportPort exportacao,
+    public ListDatasetExportsUsecase(DatasetExportRecordPort registryEntry, DatasetExportPort export,
                                     ExportStoragePort storage) {
-        this.registro = registro;
-        this.exportacao = exportacao;
+        this.registryEntry = registryEntry;
+        this.export = export;
         this.storage = storage;
     }
 
     @Override
     public List<DownloadBaseResultDTO> execute(Void entry) {
         Map<ExportDataset, List<DatasetExport>> byDataset =
-                registro.current().stream().filter(e -> storage.exists(e.arquivo()))
-                        .collect(Collectors.groupingBy(DatasetExport::conjunto));
+                registryEntry.allCurrent().stream().filter(e -> storage.exists(e.file()))
+                        .collect(Collectors.groupingBy(DatasetExport::dataset));
         return Arrays.stream(ExportDataset.values())
                 .map(c -> {
-                    List<DatasetExport> arquivos = byDataset.getOrDefault(c, List.of());
-                    List<Integer> cargas = arquivos.stream().flatMap(a -> a.cargas().stream()).distinct().sorted().toList();
-                    return new DownloadBaseResultDTO(c, exportacao.dicionario(c), arquivos, exportacao.origens(cargas));
+                    List<DatasetExport> files = byDataset.getOrDefault(c, List.of());
+                    List<Integer> loads = files.stream().flatMap(a -> a.loads().stream()).distinct().sorted().toList();
+                    return new DownloadBaseResultDTO(c, export.dictionary(c), files, export.origins(loads));
                 })
                 .toList();
     }

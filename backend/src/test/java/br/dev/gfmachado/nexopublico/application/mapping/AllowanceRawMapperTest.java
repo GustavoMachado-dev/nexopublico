@@ -10,10 +10,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class AllowanceRawMapperTest {
 
-    private static CotaArquivoRaw line(String ideCadastro, String uf, String partido, String cnpj, String data,
-                                        String valor, String url) {
-        return new CotaArquivoRaw(ideCadastro, "Fulano de Tal", uf, partido, "COMBUSTÍVEIS E LUBRIFICANTES.",
-                "Auto Posto Exemplo", cnpj, data, "123", valor, "0", valor, "7", "2024", "0", url);
+    private static CotaArquivoRaw line(String ideCadastro, String stateCode, String party, String cnpj, String date,
+                                        String value, String url) {
+        return new CotaArquivoRaw(ideCadastro, "Fulano de Tal", stateCode, party, "COMBUSTÍVEIS E LUBRIFICANTES.",
+                "Auto Posto Exemplo", cnpj, date, "123", value, "0", value, "7", "2024", "0", url);
     }
 
     @Test
@@ -22,13 +22,13 @@ class AllowanceRawMapperTest {
                 "2024-02-07T00:00:00", "1148.7", "https://exemplo/1.pdf")).orElseThrow();
 
         assertThat(l.deputyChamberId()).isEqualTo(62881);
-        assertThat(l.uf()).isEqualTo("CE");
-        assertThat(l.siglaPartido()).isEqualTo("UNIÃO");
+        assertThat(l.stateCode()).isEqualTo("CE");
+        assertThat(l.partyAcronym()).isEqualTo("UNIÃO");
         assertThat(l.cnpjCpf()).isEqualTo("08532429000131");
-        assertThat(l.dataDocumento()).isEqualTo(LocalDate.of(2024, 2, 7));
-        assertThat(l.valorLiquido()).isEqualTo(114_870);
-        assertThat(l.ano()).isEqualTo(2024);
-        assertThat(l.mes()).isEqualTo(7);
+        assertThat(l.documentDate()).isEqualTo(LocalDate.of(2024, 2, 7));
+        assertThat(l.netAmount()).isEqualTo(114_870);
+        assertThat(l.year()).isEqualTo(2024);
+        assertThat(l.month()).isEqualTo(7);
     }
 
     @Test
@@ -39,18 +39,18 @@ class AllowanceRawMapperTest {
     @Test
     void emptyFieldsBecomeNull() {
         AllowanceEntry l = AllowanceRawMapper.toEntry(line("1", "NA", " ", "", "", "-35.12", "")).orElseThrow();
-        assertThat(l.uf()).isNull();
-        assertThat(l.siglaPartido()).isNull();
+        assertThat(l.stateCode()).isNull();
+        assertThat(l.partyAcronym()).isNull();
         assertThat(l.cnpjCpf()).isNull();
-        assertThat(l.dataDocumento()).isNull();
-        assertThat(l.urlDocumento()).isNull();
-        assertThat(l.valorLiquido()).isEqualTo(-3_512);
+        assertThat(l.documentDate()).isNull();
+        assertThat(l.documentUrl()).isNull();
+        assertThat(l.netAmount()).isEqualTo(-3_512);
     }
 
     @Test
     void centsWithoutFloatingPointError() {
-        assertThat(AllowanceRawMapper.centavos("0.1")).isEqualTo(10);
-        assertThat(AllowanceRawMapper.centavos("184428")).isEqualTo(18_442_800);
-        assertThat(AllowanceRawMapper.centavos("19.995")).isEqualTo(2_000);
+        assertThat(AllowanceRawMapper.cents("0.1")).isEqualTo(10);
+        assertThat(AllowanceRawMapper.cents("184428")).isEqualTo(18_442_800);
+        assertThat(AllowanceRawMapper.cents("19.995")).isEqualTo(2_000);
     }
 }

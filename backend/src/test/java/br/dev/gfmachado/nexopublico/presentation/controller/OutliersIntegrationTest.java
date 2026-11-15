@@ -42,9 +42,9 @@ class OutliersIntegrationTest extends IntegrationTest {
 
     @Test
     void chosenCategoryIncludesHistogram() throws Exception {
-        String categoria = jdbc.sql("SELECT min(tipo_despesa_id)::text FROM core.despesa WHERE ano = :ano")
+        String category = jdbc.sql("SELECT min(tipo_despesa_id)::text FROM core.despesa WHERE ano = :ano")
                 .param("ano", YEAR).query(String.class).single();
-        mvc.perform(get("/api/analises/outliers").param("ano", String.valueOf(YEAR)).param("categoria", categoria)
+        mvc.perform(get("/api/analises/outliers").param("ano", String.valueOf(YEAR)).param("categoria", category)
                         .param("metodo", "iqr").param("escala", "log"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.criterio.metodo").value("IQR"))

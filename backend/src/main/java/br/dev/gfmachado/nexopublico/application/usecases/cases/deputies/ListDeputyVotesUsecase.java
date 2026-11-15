@@ -18,6 +18,6 @@ public class ListDeputyVotesUsecase implements Usecase<DeputyQueries.VoteFilter,
 
     @Override
     public Page<DeputyQueries.Vote> execute(DeputyQueries.VoteFilter entry) {
-        return port.votos(entry);
+        return port.votes(entry);
     }
 }

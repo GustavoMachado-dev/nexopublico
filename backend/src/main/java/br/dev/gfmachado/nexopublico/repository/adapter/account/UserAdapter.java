@@ -47,14 +47,14 @@ public class UserAdapter implements UserPort {
     }
 
     @Override
-    public Optional<Long> create(String email, String passwordHash, UserProfile perfil, String aceiteVersao, OffsetDateTime aceiteEm) {
+    public Optional<Long> create(String email, String passwordHash, UserProfile profile, String acceptanceVersion, OffsetDateTime acceptedAt) {
         return jdbc.sql("""
                         INSERT INTO conta.usuario (email, senha_hash, nome, nascimento, uf, perfil, aceite_versao, aceite_em)
                         VALUES (:e, :s, :n, :d, :u, :p, :v, :a)
                         ON CONFLICT DO NOTHING RETURNING id
                         """)
-                .param("e", email).param("s", passwordHash).param("n", perfil.nome()).param("d", perfil.nascimento())
-                .param("u", perfil.uf()).param("p", perfil.perfil().name()).param("v", aceiteVersao).param("a", aceiteEm)
+                .param("e", email).param("s", passwordHash).param("n", profile.name()).param("d", profile.birth())
+                .param("u", profile.stateCode()).param("p", profile.profile().name()).param("v", acceptanceVersion).param("a", acceptedAt)
                 .query(Long.class).optional();
     }
 
@@ -64,18 +64,18 @@ public class UserAdapter implements UserPort {
     }
 
     @Override
-    public Map<String, Long> countBy(String grouping, LocalDate hoje) {
-        return countBy(grouping, hoje, null);
+    public Map<String, Long> countBy(String grouping, LocalDate today) {
+        return countBy(grouping, today, null);
     }
 
     @Override
-    public Map<String, Long> countBy(String grouping, LocalDate hoje, AccountFeatureUsage acao) {
-        String filter = acao == null ? "true" : switch (acao) {
+    public Map<String, Long> countBy(String grouping, LocalDate today, AccountFeatureUsage action) {
+        String filter = action == null ? "true" : switch (action) {
             case ALERTAS -> "u.frequencia_alertas <> 'NENHUMA' AND EXISTS (SELECT 1 FROM conta.seguimento s WHERE s.usuario_id = u.id)";
             case RELATORIOS -> "EXISTS (SELECT 1 FROM conta.relatorio r WHERE r.usuario_id = u.id)";
             case CHAVES -> "EXISTS (SELECT 1 FROM conta.chave_api k WHERE k.usuario_id = u.id AND k.revogada_em IS NULL)";
         };
-        String grupo = switch (grouping) {
+        String group = switch (grouping) {
             case "uf" -> "uf";
             case "perfil" -> "perfil";
             case "faixa" -> """
@@ -89,16 +89,16 @@ public class UserAdapter implements UserPort {
                             SELECT u.uf, u.perfil, date_part('year', age(:hoje, u.nascimento))::int AS idade
                               FROM conta.usuario u WHERE u.perfil IS NOT NULL AND %s) c
                          GROUP BY 1 ORDER BY 2 DESC, 1
-                        """.formatted(grupo, filter))
-                .param("hoje", hoje)
+                        """.formatted(group, filter))
+                .param("hoje", today)
                 .query((rs, i) -> counted.put(rs.getString(1), rs.getLong(2))).list();
         return counted;
     }
 
     @Override
-    public void updateProfile(long id, UserProfile perfil) {
+    public void updateProfile(long id, UserProfile profile) {
         jdbc.sql("UPDATE conta.usuario SET nome = :n, nascimento = :d, uf = :u, perfil = :p WHERE id = :id")
-                .param("n", perfil.nome()).param("d", perfil.nascimento()).param("u", perfil.uf()).param("p", perfil.perfil().name())
+                .param("n", profile.name()).param("d", profile.birth()).param("u", profile.stateCode()).param("p", profile.profile().name())
                 .param("id", id).update();
     }
 
@@ -129,9 +129,9 @@ public class UserAdapter implements UserPort {
     }
 
     @Override
-    public List<User> unnotifiedAndInactiveSince(OffsetDateTime limite) {
+    public List<User> unnotifiedAndInactiveSince(OffsetDateTime limit) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM conta.usuario WHERE ultima_entrada < :l AND aviso_inatividade_em IS NULL")
-                .param("l", limite).query(LINE).list().stream().map(WithPassword::usuario).toList();
+                .param("l", limit).query(LINE).list().stream().map(WithPassword::user).toList();
     }
 
     @Override

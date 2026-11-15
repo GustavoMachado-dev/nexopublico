@@ -13,33 +13,33 @@ import java.util.Optional;
  */
 public interface DataLoadPort {
 
-    int start(NewDataLoad carga);
+    int start(NewDataLoad load);
 
-    void complete(int cargaId, int linhasLidas, int linhasGravadas);
+    void complete(int loadId, int rowsRead, int rowsWritten);
 
-    /** @param colunas Cabeçalho recebido; @param aviso diferença que não impediu a carga, ou null. */
-    void complete(int cargaId, int linhasLidas, int linhasGravadas, List<String> colunas, String aviso);
+    /** @param columns Cabeçalho recebido; @param warning diferença que não impediu a carga, ou null. */
+    void complete(int loadId, int rowsRead, int rowsWritten, List<String> columns, String warning);
 
-    void markFailed(int cargaId, String erro);
+    void markFailed(int loadId, String error);
 
     /** A validação recusou o arquivo; nada dele foi gravado. */
-    void reject(int cargaId, DataLoadRejectedException.Reason motivo, String mensagem);
+    void reject(int loadId, DataLoadRejectedException.Reason reason, String message);
 
     /** Última carga concluída do recurso a partir da mesma origem (URL), se houver. */
-    Optional<LatestDataLoad> lastCompleted(String recurso, String origem);
+    Optional<LatestDataLoad> lastCompleted(String resource, String origin);
 
     /**
-     * @param versaoMapeamento Versão dos scripts ou do conversor usada naquela carga.
-     * @param colunas          Cabeçalho recebido (null em cargas anteriores à validação).
+     * @param mappingVersion Versão dos scripts ou do conversor usada naquela carga.
+     * @param columns          Cabeçalho recebido (null em cargas anteriores à validação).
      */
-    record LatestDataLoad(byte[] hash, int versaoMapeamento, Integer linhasLidas, Integer linhasGravadas,
-                       List<String> colunas) {
+    record LatestDataLoad(byte[] hash, int mappingVersion, Integer rowsRead, Integer rowsWritten,
+                       List<String> columns) {
 
         /** Base da validação da próxima carga, se esta tiver os números necessários. */
         public Optional<DataLoadValidation.Previous> forValidation(int currentVersion) {
-            if (linhasLidas == null || linhasGravadas == null) return Optional.empty();
-            return Optional.of(new DataLoadValidation.Previous(linhasLidas, linhasGravadas, versaoMapeamento == currentVersion,
-                    colunas));
+            if (rowsRead == null || rowsWritten == null) return Optional.empty();
+            return Optional.of(new DataLoadValidation.Previous(rowsRead, rowsWritten, mappingVersion == currentVersion,
+                    columns));
         }
     }
 }

@@ -34,9 +34,9 @@ public class IndexQueryAdapter implements IndexQueryPort {
      * @param before  CTE opcional, antes do SELECT.
      * @param from     FROM e WHERE, com o alias x.
      * @param id     Expressão do id da URL.
-     * @param carga  Expressão do carga_id.
+     * @param load  Expressão do carga_id.
      */
-    private record Query(String before, String from, String id, String carga) {}
+    private record Query(String before, String from, String id, String load) {}
 
     private static final Map<IndexKind, Query> QUERIES = Map.of(
             IndexKind.DEPUTADOS, new Query("",
@@ -66,19 +66,19 @@ public class IndexQueryAdapter implements IndexQueryPort {
     }
 
     @Override
-    public IndexQueries.Kind tipo(IndexKind tipo) {
-        Query c = QUERIES.get(tipo);
-        return jdbc.sql(c.before() + "SELECT count(*), max(" + LOAD.formatted(c.carga()) + ") FROM " + c.from())
-                .query((rs, i) -> new IndexQueries.Kind(tipo.caminho(), rs.getLong(1), rs.getObject(2, OffsetDateTime.class)))
+    public IndexQueries.Kind kind(IndexKind kind) {
+        Query c = QUERIES.get(kind);
+        return jdbc.sql(c.before() + "SELECT count(*), max(" + LOAD.formatted(c.load()) + ") FROM " + c.from())
+                .query((rs, i) -> new IndexQueries.Kind(kind.path(), rs.getLong(1), rs.getObject(2, OffsetDateTime.class)))
                 .single();
     }
 
     @Override
-    public List<IndexQueries.Item> itens(IndexKind tipo, int pagina, int itens) {
-        Query c = QUERIES.get(tipo);
-        return jdbc.sql(c.before() + "SELECT " + c.id() + "::text, " + LOAD.formatted(c.carga()) + " FROM " + c.from()
+    public List<IndexQueries.Item> items(IndexKind kind, int page, int items) {
+        Query c = QUERIES.get(kind);
+        return jdbc.sql(c.before() + "SELECT " + c.id() + "::text, " + LOAD.formatted(c.load()) + " FROM " + c.from()
                         + " ORDER BY " + c.id() + " LIMIT :itens OFFSET :deslocamento")
-                .param("itens", itens).param("deslocamento", (long) (pagina - 1) * itens)
+                .param("itens", items).param("deslocamento", (long) (page - 1) * items)
                 .query((rs, i) -> new IndexQueries.Item(rs.getString(1), rs.getObject(2, OffsetDateTime.class)))
                 .list();
     }

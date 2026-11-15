@@ -15,19 +15,19 @@ import java.util.List;
 public class PartiesService {
 
     private final ListPartiesUsecase list;
-    private final FindPartyUsecase detalhe;
+    private final FindPartyUsecase detail;
 
-    public PartiesService(ListPartiesUsecase list, FindPartyUsecase detalhe) {
+    public PartiesService(ListPartiesUsecase list, FindPartyUsecase detail) {
         this.list = list;
-        this.detalhe = detalhe;
+        this.detail = detail;
     }
 
     @Cacheable("partidos")
-    public List<PartyQueries.Listing> list(int legislatura) {
-        return list.execute(legislatura);
+    public List<PartyQueries.Listing> list(int term) {
+        return list.execute(term);
     }
 
-    public PartyQueries.Detail detalhe(int id, int legislatura) {
-        return detalhe.execute(new FindPartyUsecase.Input(id, legislatura));
+    public PartyQueries.Detail detail(int id, int term) {
+        return detail.execute(new FindPartyUsecase.Input(id, term));
     }
 }

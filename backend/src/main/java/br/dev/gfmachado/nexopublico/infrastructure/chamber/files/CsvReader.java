@@ -26,14 +26,14 @@ final class CsvReader {
         int c = read();
         if (c == -1) return null;
 
-        List<String> campos = new ArrayList<>();
+        List<String> fields = new ArrayList<>();
         StringBuilder field = new StringBuilder();
         boolean quoted = false;
 
         while (true) {
             if (c == -1) {
-                campos.add(field.toString());
-                return campos;
+                fields.add(field.toString());
+                return fields;
             }
             char ch = (char) c;
             if (quoted) {
@@ -52,15 +52,15 @@ final class CsvReader {
             } else if (ch == '"') {
                 quoted = true;
             } else if (ch == separator) {
-                campos.add(field.toString());
+                fields.add(field.toString());
                 field.setLength(0);
             } else if (ch == '\n' || ch == '\r') {
                 if (ch == '\r') {
                     int following = read();
                     if (following != '\n') giveBack(following);
                 }
-                campos.add(field.toString());
-                return campos;
+                fields.add(field.toString());
+                return fields;
             } else {
                 field.append(ch);
             }

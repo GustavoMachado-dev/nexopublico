@@ -18,43 +18,43 @@ public class ReferencesClient {
     }
 
     /** GET /referencias/deputados */
-    public ReferenciasRaw.Deputados.ServerResponseRaw deputados(ReferenciasRaw.Deputados.ClientRequestRaw request) {
+    public ReferenciasRaw.Deputados.ServerResponseRaw deputies(ReferenciasRaw.Deputados.ClientRequestRaw request) {
         return http.get(request, ReferenciasRaw.Deputados.ServerResponseRaw.class);
     }
 
     /** GET /referencias/deputados */
-    public ReferenciasRaw.Deputados.ServerResponseRaw deputados() {
-        return deputados(new ReferenciasRaw.Deputados.ClientRequestRaw());
+    public ReferenciasRaw.Deputados.ServerResponseRaw deputies() {
+        return deputies(new ReferenciasRaw.Deputados.ClientRequestRaw());
     }
 
     /** GET /referencias/eventos */
-    public ReferenciasRaw.Eventos.ServerResponseRaw eventos(ReferenciasRaw.Eventos.ClientRequestRaw request) {
+    public ReferenciasRaw.Eventos.ServerResponseRaw events(ReferenciasRaw.Eventos.ClientRequestRaw request) {
         return http.get(request, ReferenciasRaw.Eventos.ServerResponseRaw.class);
     }
 
     /** GET /referencias/eventos */
-    public ReferenciasRaw.Eventos.ServerResponseRaw eventos() {
-        return eventos(new ReferenciasRaw.Eventos.ClientRequestRaw());
+    public ReferenciasRaw.Eventos.ServerResponseRaw events() {
+        return events(new ReferenciasRaw.Eventos.ClientRequestRaw());
     }
 
     /** GET /referencias/orgaos */
-    public ReferenciasRaw.Orgaos.ServerResponseRaw orgaos(ReferenciasRaw.Orgaos.ClientRequestRaw request) {
+    public ReferenciasRaw.Orgaos.ServerResponseRaw bodies(ReferenciasRaw.Orgaos.ClientRequestRaw request) {
         return http.get(request, ReferenciasRaw.Orgaos.ServerResponseRaw.class);
     }
 
     /** GET /referencias/orgaos */
-    public ReferenciasRaw.Orgaos.ServerResponseRaw orgaos() {
-        return orgaos(new ReferenciasRaw.Orgaos.ClientRequestRaw());
+    public ReferenciasRaw.Orgaos.ServerResponseRaw bodies() {
+        return bodies(new ReferenciasRaw.Orgaos.ClientRequestRaw());
     }
 
     /** GET /referencias/proposicoes */
-    public ReferenciasRaw.Proposicoes.ServerResponseRaw proposicoes(ReferenciasRaw.Proposicoes.ClientRequestRaw request) {
+    public ReferenciasRaw.Proposicoes.ServerResponseRaw proposals(ReferenciasRaw.Proposicoes.ClientRequestRaw request) {
         return http.get(request, ReferenciasRaw.Proposicoes.ServerResponseRaw.class);
     }
 
     /** GET /referencias/proposicoes */
-    public ReferenciasRaw.Proposicoes.ServerResponseRaw proposicoes() {
-        return proposicoes(new ReferenciasRaw.Proposicoes.ClientRequestRaw());
+    public ReferenciasRaw.Proposicoes.ServerResponseRaw proposals() {
+        return proposals(new ReferenciasRaw.Proposicoes.ClientRequestRaw());
     }
 
     /** GET /referencias/deputados/codTipoProfissao */
@@ -78,23 +78,23 @@ public class ReferencesClient {
     }
 
     /** GET /referencias/uf */
-    public ReferenciasRaw.Uf.ServerResponseRaw uf(ReferenciasRaw.Uf.ClientRequestRaw request) {
+    public ReferenciasRaw.Uf.ServerResponseRaw stateCode(ReferenciasRaw.Uf.ClientRequestRaw request) {
         return http.get(request, ReferenciasRaw.Uf.ServerResponseRaw.class);
     }
 
     /** GET /referencias/uf */
-    public ReferenciasRaw.Uf.ServerResponseRaw uf() {
-        return uf(new ReferenciasRaw.Uf.ClientRequestRaw());
+    public ReferenciasRaw.Uf.ServerResponseRaw stateCode() {
+        return stateCode(new ReferenciasRaw.Uf.ClientRequestRaw());
     }
 
     /** GET /referencias/deputados/tipoDespesa */
-    public ReferenciasRaw.TipoDespesa.ServerResponseRaw tipoDespesa(ReferenciasRaw.TipoDespesa.ClientRequestRaw request) {
+    public ReferenciasRaw.TipoDespesa.ServerResponseRaw expenseKind(ReferenciasRaw.TipoDespesa.ClientRequestRaw request) {
         return http.get(request, ReferenciasRaw.TipoDespesa.ServerResponseRaw.class);
     }
 
     /** GET /referencias/deputados/tipoDespesa */
-    public ReferenciasRaw.TipoDespesa.ServerResponseRaw tipoDespesa() {
-        return tipoDespesa(new ReferenciasRaw.TipoDespesa.ClientRequestRaw());
+    public ReferenciasRaw.TipoDespesa.ServerResponseRaw expenseKind() {
+        return expenseKind(new ReferenciasRaw.TipoDespesa.ClientRequestRaw());
     }
 
     /** GET /referencias/orgaos/codTipoOrgao */

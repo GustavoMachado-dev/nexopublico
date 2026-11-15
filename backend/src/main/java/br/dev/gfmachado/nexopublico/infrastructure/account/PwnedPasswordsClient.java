@@ -35,18 +35,18 @@ public class PwnedPasswordsClient implements LeakedPasswordPort {
     }
 
     @Override
-    public boolean leaked(String senha) {
-        if (!props.verificarSenhaVazada()) return false;
-        String sha1 = sha1(senha);
-        String prefixo = sha1.substring(0, 5);
+    public boolean leaked(String password) {
+        if (!props.checkLeakedPassword()) return false;
+        String sha1 = sha1(password);
+        String prefix = sha1.substring(0, 5);
         String suffix = sha1.substring(5);
         try {
-            HttpRequest pedido = HttpRequest.newBuilder(URI.create("https://api.pwnedpasswords.com/range/" + prefixo))
+            HttpRequest input = HttpRequest.newBuilder(URI.create("https://api.pwnedpasswords.com/range/" + prefix))
                     .timeout(Duration.ofSeconds(MAX_TIME_S))
                     .header("Add-Padding", "true")
                     .header("User-Agent", "NexoPublico")
                     .GET().build();
-            HttpResponse<String> reply = http.send(pedido, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            HttpResponse<String> reply = http.send(input, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (reply.statusCode() != 200) {
                 log.warn("Pwned Passwords respondeu {}; senha aceita sem verificação", reply.statusCode());
                 return false;
@@ -63,9 +63,9 @@ public class PwnedPasswordsClient implements LeakedPasswordPort {
         }
     }
 
-    private static String sha1(String texto) {
+    private static String sha1(String text) {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(texto.getBytes(StandardCharsets.UTF_8)))
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(text.getBytes(StandardCharsets.UTF_8)))
                     .toUpperCase(Locale.ROOT);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);

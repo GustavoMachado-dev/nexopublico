@@ -29,22 +29,22 @@ class FindLegislativeProposalUsecaseTest {
 
     private final OnDemandQueuePort queue = new OnDemandQueuePort() {
         // Como o adaptador: sem cota, só o pedido que seria inserido é recusado.
-        @Override public QueueRequest ask(String recurso, String externalId, int maxPending, boolean canEnqueue) {
+        @Override public QueueRequest ask(String resource, String externalId, int maxPending, boolean canEnqueue) {
             if (queueReply == QueueRequest.ENFILEIRADO && !canEnqueue) return QueueRequest.SEM_COTA;
-            if (queueReply == QueueRequest.ENFILEIRADO) requested.add(recurso + ":" + externalId);
+            if (queueReply == QueueRequest.ENFILEIRADO) requested.add(resource + ":" + externalId);
             return queueReply;
         }
-        @Override public List<Input> reserve(int limite) { throw new UnsupportedOperationException(); }
-        @Override public void complete(long requestId, int cargaId) { throw new UnsupportedOperationException(); }
-        @Override public void markFailed(long requestId, String erro) { throw new UnsupportedOperationException(); }
-        @Override public int deleteResolved(int dias) { throw new UnsupportedOperationException(); }
+        @Override public List<Input> reserve(int limit) { throw new UnsupportedOperationException(); }
+        @Override public void complete(long requestId, int loadId) { throw new UnsupportedOperationException(); }
+        @Override public void markFailed(long requestId, String error) { throw new UnsupportedOperationException(); }
+        @Override public int deleteResolved(int days) { throw new UnsupportedOperationException(); }
     };
 
     private final LegislativeProposalQueryPort queries = new LegislativeProposalQueryPort() {
         @Override public Page<LegislativeProposalQueries.Listing> list(LegislativeProposalQueries.Filter f) {
             throw new UnsupportedOperationException();
         }
-        @Override public Optional<LegislativeProposalQueries.Detail> detalhe(int id) {
+        @Override public Optional<LegislativeProposalQueries.Detail> detail(int id) {
             return id == DETALHE.id() ? Optional.of(DETALHE) : Optional.empty();
         }
     };

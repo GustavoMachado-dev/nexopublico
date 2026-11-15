@@ -34,7 +34,7 @@ public class SendAlertsUsecase implements Usecase<LocalDate, SendAlertsUsecase.S
     static final int SLACK_DAYS = 7;
     private static final ZoneId BRASILIA = ZoneId.of("America/Sao_Paulo");
 
-    public record Summary(int verificadas, int enviados, int naoEnviados) {}
+    public record Summary(int verified, int sent, int unsent) {}
 
     private final FollowPort follows;
     private final NewsPort news;
@@ -49,48 +49,48 @@ public class SendAlertsUsecase implements Usecase<LocalDate, SendAlertsUsecase.S
     }
 
     @Override
-    public Summary execute(LocalDate hoje) {
-        int verificadas = 0, enviados = 0, naoEnviados = 0;
+    public Summary execute(LocalDate today) {
+        int verified = 0, sent = 0, unsent = 0;
         for (FollowPort.Recipient d : follows.recipients()) {
-            if (!due(d, hoje)) continue;
-            verificadas++;
+            if (!due(d, today)) continue;
+            verified++;
             List<AlertMessages.Section> sections = new ArrayList<>();
             List<Runnable> advances = new ArrayList<>();
             int total = 0;
             for (Follow s : follows.list(d.userId())) {
-                LocalDate desde = s.criadoEm().atZoneSameInstant(BRASILIA).toLocalDate().minusDays(SLACK_DAYS);
-                NewsPort.Result r = news.find(s, desde, PER_ITEM);
+                LocalDate since = s.createdOn().atZoneSameInstant(BRASILIA).toLocalDate().minusDays(SLACK_DAYS);
+                NewsPort.Result r = news.find(s, since, PER_ITEM);
                 if (r.news().isEmpty()) continue;
                 sections.add(new AlertMessages.Section(s, r.news()));
                 total += r.news().size();
-                advances.add(() -> follows.advance(d.userId(), s.tipo(), s.alvo(), r.votingMark(), r.proposalMark(), r.proceedingMark()));
+                advances.add(() -> follows.advance(d.userId(), s.kind(), s.target(), r.votingMark(), r.proposalMark(), r.proceedingMark()));
             }
             if (sections.isEmpty()) {
                 follows.markVerification(d.userId());
                 continue;
             }
             String unsubscription = parameters.siteUrl() + "/descadastro?u=" + d.userId() + "&t="
-                    + UnsubscribeToken.generate(parameters.segredoCodigos(), d.userId());
-            var email = mail.email(d.email(), AlertMessages.mensagem(total, hoje, sections, parameters.siteUrl(), unsubscription), unsubscription);
-            if (mail.aviso("ALERTA", d.userId(), email)) {
+                    + UnsubscribeToken.generate(parameters.codesSecret(), d.userId());
+            var email = mail.email(d.email(), AlertMessages.message(total, today, sections, parameters.siteUrl(), unsubscription), unsubscription);
+            if (mail.warning("ALERTA", d.userId(), email)) {
                 advances.forEach(Runnable::run);
                 follows.markVerification(d.userId());
-                enviados++;
+                sent++;
             } else {
                 // Teto do dia ou falha do serviço de e-mail: as próximas contas teriam o mesmo destino.
-                naoEnviados++;
+                unsent++;
                 break;
             }
         }
-        return new Summary(verificadas, enviados, naoEnviados);
+        return new Summary(verified, sent, unsent);
     }
 
-    private static boolean due(FollowPort.Recipient d, LocalDate hoje) {
-        LocalDate last = d.verificadoEm() == null ? null : d.verificadoEm().atZoneSameInstant(BRASILIA).toLocalDate();
-        if (last != null && !last.isBefore(hoje)) return false;
-        return switch (d.frequencia()) {
+    private static boolean due(FollowPort.Recipient d, LocalDate today) {
+        LocalDate last = d.checkedAt() == null ? null : d.checkedAt().atZoneSameInstant(BRASILIA).toLocalDate();
+        if (last != null && !last.isBefore(today)) return false;
+        return switch (d.frequency()) {
             case DIARIA -> true;
-            case SEMANAL -> hoje.getDayOfWeek() == DayOfWeek.MONDAY || (last != null && last.isBefore(hoje.minusDays(7)));
+            case SEMANAL -> today.getDayOfWeek() == DayOfWeek.MONDAY || (last != null && last.isBefore(today.minusDays(7)));
             case NENHUMA -> false;
         };
     }

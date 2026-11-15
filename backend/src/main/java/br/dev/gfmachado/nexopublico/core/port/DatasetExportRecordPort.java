@@ -10,9 +10,9 @@ import java.util.Optional;
 public interface DatasetExportRecordPort {
 
     /** Registra o arquivo como o atual do conjunto e ano (o anterior deixa de ser o atual). */
-    void register(DatasetExport exportacao);
+    void register(DatasetExport export);
 
-    List<DatasetExport> current();
+    List<DatasetExport> allCurrent();
 
-    Optional<DatasetExport> atual(ExportDataset conjunto, int ano);
+    Optional<DatasetExport> current(ExportDataset dataset, int year);
 }

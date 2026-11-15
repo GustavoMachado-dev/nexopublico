@@ -8,16 +8,16 @@ import java.time.LocalDate;
  */
 public record Expense(
         long      id,
-        int       ano,
-        int       mes,
-        LocalDate dataDocumento,
+        int       year,
+        int       month,
+        LocalDate documentDate,
         int       expenseKindId,
-        String    categoria,
-        String    fornecedor,
+        String    category,
+        String    supplier,
         String    cnpjCpf,
         String    numDocumento,
-        long      valorDocumento,
-        long      valorGlosa,
-        long      valorLiquido,
-        String    urlDocumento
+        long      documentAmount,
+        long      disallowedAmount,
+        long      netAmount,
+        String    documentUrl
 ) {}

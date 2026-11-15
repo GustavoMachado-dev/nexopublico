@@ -70,18 +70,18 @@ public class CacheHttpFilter extends OncePerRequestFilter {
         reply.copyBodyToResponse();
     }
 
-    static String policy(String caminho) {
-        if (caminho.startsWith("/api/referencias")) return REFERENCES;
-        if (caminho.startsWith("/api/sobre/")) return SITUATION;
+    static String policy(String path) {
+        if (path.startsWith("/api/referencias")) return REFERENCES;
+        if (path.startsWith("/api/sobre/")) return SITUATION;
         return QUERIES;
     }
 
     /** If-None-Match compara ETags de forma fraca (RFC 9110, 13.1.2): ignora o prefixo W/. */
     private static boolean corresponds(String ifNoneMatch, String etag) {
         if (ifNoneMatch == null) return false;
-        String valor = etag.substring(2);
+        String value = etag.substring(2);
         return Arrays.stream(ifNoneMatch.split(","))
                 .map(String::strip)
-                .anyMatch(t -> t.equals("*") || t.equals(valor) || t.equals(etag));
+                .anyMatch(t -> t.equals("*") || t.equals(value) || t.equals(etag));
     }
 }

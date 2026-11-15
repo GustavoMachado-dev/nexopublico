@@ -16,27 +16,27 @@ import java.util.Map;
 public class ListUnusualEntriesUsecase
         implements Usecase<ListUnusualEntriesUsecase.Input, Page<SpendingQueries.UnusualEntry>> {
 
-    public record Input(int ano, Integer categoria, OutlierDetection.Criterion criterio, String ordem, int pagina,
-                         int itens) {}
+    public record Input(int year, Integer category, OutlierDetection.Criterion criterion, String order, int page,
+                         int items) {}
 
     private final AnalyzeOutliersUsecase laboratory;
-    private final SpendingQueryPort gastos;
+    private final SpendingQueryPort spending;
 
-    public ListUnusualEntriesUsecase(AnalyzeOutliersUsecase laboratory, SpendingQueryPort gastos) {
+    public ListUnusualEntriesUsecase(AnalyzeOutliersUsecase laboratory, SpendingQueryPort spending) {
         this.laboratory = laboratory;
-        this.gastos = gastos;
+        this.spending = spending;
     }
 
     @Override
-    public Page<SpendingQueries.UnusualEntry> execute(Input pedido) {
+    public Page<SpendingQueries.UnusualEntry> execute(Input input) {
         // Os limites saem do laboratório do ano inteiro (em cache), não dependem da categoria filtrada.
         AnalysisQueries.OutlierLab lab = laboratory.execute(
-                new AnalyzeOutliersUsecase.Input(pedido.ano(), null, pedido.criterio()));
+                new AnalyzeOutliersUsecase.Input(input.year(), null, input.criterion()));
         Map<Integer, long[]> limits = new HashMap<>();
-        for (AnalysisQueries.CategoryOutliers c : lab.categorias()) {
-            if (c.resumo().limite() != null) limits.put(c.id(), new long[]{c.resumo().limite(), c.resumo().mediana()});
+        for (AnalysisQueries.CategoryOutliers c : lab.categories()) {
+            if (c.summary().limit() != null) limits.put(c.id(), new long[]{c.summary().limit(), c.summary().median()});
         }
-        return gastos.unusualEntries(new SpendingQueries.UnusualEntriesFilter(pedido.ano(), limits, pedido.categoria(),
-                pedido.ordem(), pedido.pagina(), pedido.itens()));
+        return spending.unusualEntries(new SpendingQueries.UnusualEntriesFilter(input.year(), limits, input.category(),
+                input.order(), input.page(), input.items()));
     }
 }

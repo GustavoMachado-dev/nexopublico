@@ -28,25 +28,25 @@ public class CleanUpAccountsUsecase implements Usecase<Void, CleanUpAccountsUsec
     static final Period INACTIVITY = Period.ofMonths(12);
     static final Duration DEADLINE_AFTER_NOTICE = Duration.ofDays(30);
 
-    public record Summary(int cadastros, int codigos, int sessoes, int tentativas, int envios, int avisadas, int excluidas) {}
+    public record Summary(int registrations, int codes, int sessions, int attempts, int sendings, int notified, int deleted) {}
 
-    private final PendingRegistrationPort pendentes;
-    private final CodePort codigos;
-    private final SessionPort sessoes;
-    private final PasswordAttemptPort tentativas;
+    private final PendingRegistrationPort pendingCount;
+    private final CodePort codes;
+    private final SessionPort sessions;
+    private final PasswordAttemptPort attempts;
     private final UserPort users;
-    private final EmailLogPort envios;
+    private final EmailLogPort sendings;
     private final AccountMail mail;
     private final AccountParameters parameters;
 
-    public CleanUpAccountsUsecase(PendingRegistrationPort pendentes, CodePort codigos, SessionPort sessoes,
-                               PasswordAttemptPort tentativas, UserPort users, EmailLogPort envios,
+    public CleanUpAccountsUsecase(PendingRegistrationPort pendingCount, CodePort codes, SessionPort sessions,
+                               PasswordAttemptPort attempts, UserPort users, EmailLogPort sendings,
                                AccountMail mail, AccountParameters parameters) {
-        this.envios = envios;
-        this.pendentes = pendentes;
-        this.codigos = codigos;
-        this.sessoes = sessoes;
-        this.tentativas = tentativas;
+        this.sendings = sendings;
+        this.pendingCount = pendingCount;
+        this.codes = codes;
+        this.sessions = sessions;
+        this.attempts = attempts;
         this.users = users;
         this.mail = mail;
         this.parameters = parameters;
@@ -55,21 +55,21 @@ public class CleanUpAccountsUsecase implements Usecase<Void, CleanUpAccountsUsec
     @Override
     public Summary execute(Void entry) {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-        int cadastros = pendentes.deleteExpiredCodes(now.minusHours(24));
-        int codes = codigos.deleteExpiredCodes(now.minusHours(24));
-        int sess = sessoes.deleteExpired(now.minusDays(7));
-        int att = tentativas.deleteBefore(now.minusDays(1));
-        int env = envios.deleteBefore(now.minusDays(90));
-        int avisadas = 0;
+        int registrations = pendingCount.deleteExpiredCodes(now.minusHours(24));
+        int deletedCodes = codes.deleteExpiredCodes(now.minusHours(24));
+        int sess = sessions.deleteExpired(now.minusDays(7));
+        int att = attempts.deleteBefore(now.minusDays(1));
+        int env = sendings.deleteBefore(now.minusDays(90));
+        int notified = 0;
         for (User u : users.unnotifiedAndInactiveSince(now.minus(INACTIVITY))) {
             var m = AccountMessages.inactivityNotice(parameters.siteUrl());
             // Só marca o aviso se o e-mail saiu: sem aviso, a conta não é excluída.
-            if (mail.aviso("AVISO_INATIVIDADE", u.id(), u.email(), m)) {
+            if (mail.warning("AVISO_INATIVIDADE", u.id(), u.email(), m)) {
                 users.markInactivityNotice(u.id());
-                avisadas++;
+                notified++;
             }
         }
-        int excluidas = users.deleteInactiveNotifiedBefore(now.minus(DEADLINE_AFTER_NOTICE));
-        return new Summary(cadastros, codes, sess, att, env, avisadas, excluidas);
+        int deleted = users.deleteInactiveNotifiedBefore(now.minus(DEADLINE_AFTER_NOTICE));
+        return new Summary(registrations, deletedCodes, sess, att, env, notified, deleted);
     }
 }

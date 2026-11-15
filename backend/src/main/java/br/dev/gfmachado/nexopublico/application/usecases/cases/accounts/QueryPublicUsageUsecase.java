@@ -24,12 +24,12 @@ public class QueryPublicUsageUsecase implements Usecase<LocalDate, QueryPublicUs
     public static final int MIN = 5;
 
     /** @param total Null quando há menos de {@value #MINIMO} contas: nada é publicado. */
-    public record PublicStats(Long total, List<PublishedGroups.Group> porUf, List<PublishedGroups.Group> porFaixa,
-                          List<PublishedGroups.Group> porPerfil, List<Usage> uso) {}
+    public record PublicStats(Long total, List<PublishedGroups.Group> byState, List<PublishedGroups.Group> byBin,
+                          List<PublishedGroups.Group> byProfile, List<Usage> usage) {}
 
-    /** @param contas Null com menos de {@value #MINIMO} contas usando a funcionalidade. */
-    public record Usage(AccountFeatureUsage acao, Long contas, List<PublishedGroups.Group> porUf, List<PublishedGroups.Group> porFaixa,
-                      List<PublishedGroups.Group> porPerfil) {}
+    /** @param accounts Null com menos de {@value #MINIMO} contas usando a funcionalidade. */
+    public record Usage(AccountFeatureUsage action, Long accounts, List<PublishedGroups.Group> byState, List<PublishedGroups.Group> byBin,
+                      List<PublishedGroups.Group> byProfile) {}
 
     private final UserPort users;
 
@@ -38,22 +38,22 @@ public class QueryPublicUsageUsecase implements Usecase<LocalDate, QueryPublicUs
     }
 
     @Override
-    public PublicStats execute(LocalDate hoje) {
-        Map<String, Long> uf = users.countBy("uf", hoje);
-        long total = uf.values().stream().mapToLong(Long::longValue).sum();
+    public PublicStats execute(LocalDate today) {
+        Map<String, Long> stateCode = users.countBy("uf", today);
+        long total = stateCode.values().stream().mapToLong(Long::longValue).sum();
         if (total < MIN) return new PublicStats(null, List.of(), List.of(), List.of(), List.of());
-        List<Usage> uso = Arrays.stream(AccountFeatureUsage.values()).map(a -> uso(a, hoje)).toList();
-        return new PublicStats(total, PublishedGroups.publish(uf, MIN),
-                PublishedGroups.publish(users.countBy("faixa", hoje), MIN),
-                PublishedGroups.publish(users.countBy("perfil", hoje), MIN), uso);
+        List<Usage> usage = Arrays.stream(AccountFeatureUsage.values()).map(a -> usage(a, today)).toList();
+        return new PublicStats(total, PublishedGroups.publish(stateCode, MIN),
+                PublishedGroups.publish(users.countBy("faixa", today), MIN),
+                PublishedGroups.publish(users.countBy("perfil", today), MIN), usage);
     }
 
-    private Usage uso(AccountFeatureUsage acao, LocalDate hoje) {
-        Map<String, Long> uf = users.countBy("uf", hoje, acao);
-        long contas = uf.values().stream().mapToLong(Long::longValue).sum();
-        if (contas < MIN) return new Usage(acao, null, List.of(), List.of(), List.of());
-        return new Usage(acao, contas, PublishedGroups.publish(uf, MIN),
-                PublishedGroups.publish(users.countBy("faixa", hoje, acao), MIN),
-                PublishedGroups.publish(users.countBy("perfil", hoje, acao), MIN));
+    private Usage usage(AccountFeatureUsage action, LocalDate today) {
+        Map<String, Long> stateCode = users.countBy("uf", today, action);
+        long accounts = stateCode.values().stream().mapToLong(Long::longValue).sum();
+        if (accounts < MIN) return new Usage(action, null, List.of(), List.of(), List.of());
+        return new Usage(action, accounts, PublishedGroups.publish(stateCode, MIN),
+                PublishedGroups.publish(users.countBy("faixa", today, action), MIN),
+                PublishedGroups.publish(users.countBy("perfil", today, action), MIN));
     }
 }

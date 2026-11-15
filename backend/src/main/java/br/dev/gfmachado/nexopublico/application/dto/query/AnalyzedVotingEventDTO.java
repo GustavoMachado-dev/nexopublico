@@ -8,11 +8,11 @@ import java.util.Map;
 /**
  * Detail da votação com o que é calculado sobre ela.
  *
- * @param coesao      :: Índice de Rice de cada partido (sigla → 0 a 1); só
+ * @param cohesion      :: Índice de Rice de cada partido (sigla → 0 a 1); só
  *                    partidos com votos Sim ou Não.
- * @param dissidentes :: Votos diferentes da orientação Sim/Não recebida pelo
+ * @param dissenters :: Votos diferentes da orientação Sim/Não recebida pelo
  *                    próprio partido.
  */
-public record AnalyzedVotingEventDTO(VotingEventQueries.Detail detalhe, Map<String, Double> coesao,
-        List<VotingEventQueries.IndividualVote> dissidentes) {
+public record AnalyzedVotingEventDTO(VotingEventQueries.Detail detail, Map<String, Double> cohesion,
+        List<VotingEventQueries.IndividualVote> dissenters) {
 }

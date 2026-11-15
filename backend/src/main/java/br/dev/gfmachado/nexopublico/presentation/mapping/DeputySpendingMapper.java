@@ -26,46 +26,46 @@ public class DeputySpendingMapper {
         this.defaults = defaults;
     }
 
-    public DeputySpendingFilterDTO toDto(int idCamara, DeputySpendingRequest r) {
+    public DeputySpendingFilterDTO toDto(int chamberId, DeputySpendingRequest r) {
         return new DeputySpendingFilterDTO(
-                idCamara,
-                r.ano() != null ? r.ano() : defaults.anoDespesas(),
-                r.mes(),
-                r.categoria(),
-                r.pagina() != null ? r.pagina() : DEFAULT_PAGE,
-                r.itens() != null ? r.itens() : DEFAULT_ITEMS);
+                chamberId,
+                r.year() != null ? r.year() : defaults.expensesYear(),
+                r.month(),
+                r.category(),
+                r.page() != null ? r.page() : DEFAULT_PAGE,
+                r.items() != null ? r.items() : DEFAULT_ITEMS);
     }
 
     public DeputySpendingResponse toResponse(DeputySpendingResultDTO r) {
         Page<AssessedExpense> p = r.entriesPage();
         return new DeputySpendingResponse(
-                new DeputySpendingResponse.Deputy(r.deputado().idCamara(), r.deputado().nomeParlamentar()),
-                new DeputySpendingResponse.DatePeriod(r.ano(), r.mes()),
+                new DeputySpendingResponse.Deputy(r.deputy().chamberId(), r.deputy().parliamentaryName()),
+                new DeputySpendingResponse.DatePeriod(r.year(), r.month()),
                 new DeputySpendingResponse.Summary(
-                        brl(r.totalLiquido()), r.lancamentos(),
-                        r.medianaCamaraAnual() == null ? null : brl(r.medianaCamaraAnual())),
-                r.porCategoria().stream()
+                        brl(r.netTotal()), r.entries(),
+                        r.annualChamberMedian() == null ? null : brl(r.annualChamberMedian())),
+                r.byCategory().stream()
                         .map(c -> new DeputySpendingResponse.Category(
-                                c.expenseKindId(), c.categoria(), brl(c.totalLiquido()), c.lancamentos()))
+                                c.expenseKindId(), c.category(), brl(c.netTotal()), c.entries()))
                         .toList(),
-                IntStream.range(0, r.porMes().size())
-                        .mapToObj(i -> new DeputySpendingResponse.MonthValue(i + 1, brl(r.porMes().get(i))))
+                IntStream.range(0, r.byMonth().size())
+                        .mapToObj(i -> new DeputySpendingResponse.MonthValue(i + 1, brl(r.byMonth().get(i))))
                         .toList(),
                 new PageResponse<>(
-                        p.itens().stream().map(DeputySpendingMapper::entry).toList(),
-                        p.pagina(), p.size(), p.total(), p.totalPaginas()));
+                        p.items().stream().map(DeputySpendingMapper::entry).toList(),
+                        p.page(), p.size(), p.total(), p.totalPages()));
     }
 
     private static DeputySpendingResponse.Entry entry(AssessedExpense a) {
         Expense d = a.expense();
         return new DeputySpendingResponse.Entry(
-                d.dataDocumento(), d.mes(), d.expenseKindId(), d.categoria(), d.fornecedor(), d.cnpjCpf(),
-                d.numDocumento(), brl(d.valorDocumento()), brl(d.valorGlosa()), brl(d.valorLiquido()),
-                d.urlDocumento(), a.acimaDoPadrao());
+                d.documentDate(), d.month(), d.expenseKindId(), d.category(), d.supplier(), d.cnpjCpf(),
+                d.numDocumento(), brl(d.documentAmount()), brl(d.disallowedAmount()), brl(d.netAmount()),
+                d.documentUrl(), a.aboveNormal());
     }
 
     /** Centavos → reais com 2 casas, sem erro de ponto flutuante. */
-    static BigDecimal brl(long centavos) {
-        return BigDecimal.valueOf(centavos, 2);
+    static BigDecimal brl(long cents) {
+        return BigDecimal.valueOf(cents, 2);
     }
 }

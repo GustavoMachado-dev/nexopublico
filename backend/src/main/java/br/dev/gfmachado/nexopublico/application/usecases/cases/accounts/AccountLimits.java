@@ -30,7 +30,7 @@ public class AccountLimits {
     private final Cache<String, Deque<Instant>> registrationsPerIp = window(Duration.ofDays(1));
 
     public AccountLimits(AccountParameters parameters) {
-        this.interval = parameters.intervaloCodigos();
+        this.interval = parameters.codesInterval();
     }
 
     private static Cache<String, Deque<Instant>> window(Duration d) {

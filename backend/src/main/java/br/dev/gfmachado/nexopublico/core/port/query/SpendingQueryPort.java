@@ -11,12 +11,12 @@ public interface SpendingQueryPort {
     /** Overview a partir de leitura.gasto_mensal. @param rankingLimit Tamanho do ranking de deputados. */
     SpendingQueries.Overview overview(SpendingQueries.Filter filter, int rankingLimit);
 
-    Page<SpendingQueries.Supplier> fornecedores(SpendingQueries.SupplierFilter filter);
+    Page<SpendingQueries.Supplier> suppliers(SpendingQueries.SupplierFilter filter);
 
-    Optional<SpendingQueries.SupplierDetail> fornecedor(int id, int ano);
+    Optional<SpendingQueries.SupplierDetail> supplier(int id, int year);
 
     Page<SpendingQueries.UnusualEntry> unusualEntries(SpendingQueries.UnusualEntriesFilter filter);
 
     /** Categorias de despesa (id → nome). */
-    Map<Integer, String> categorias();
+    Map<Integer, String> categories();
 }

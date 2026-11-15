@@ -5,8 +5,8 @@ public class LimitExceededException extends RuntimeException {
 
     private final int seconds;
 
-    public LimitExceededException(String mensagem, int seconds) {
-        super(mensagem);
+    public LimitExceededException(String message, int seconds) {
+        super(message);
         this.seconds = seconds;
     }
 

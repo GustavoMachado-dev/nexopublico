@@ -22,7 +22,7 @@ public class VisitAdapter implements VisitPort {
     }
 
     @Override
-    public boolean register(LocalDate dia, byte[] hash, boolean acceptNewVisit) {
+    public boolean register(LocalDate day, byte[] hash, boolean acceptNewVisit) {
         // Um comando só: o hash novo vira visita; toda chamada é uma página vista. Concorrência resolvida pelas chaves.
         return jdbc.sql("""
                         WITH novo AS (
@@ -35,17 +35,17 @@ public class VisitAdapter implements VisitPort {
                         )
                         SELECT EXISTS (SELECT 1 FROM novo)
                         """)
-                .param("dia", dia)
+                .param("dia", day)
                 .param("hash", hash)
                 .param("aceitar", acceptNewVisit)
                 .query(Boolean.class).single();
     }
 
     @Override
-    public Visits counts(LocalDate hoje) {
-        LocalDate semana = hoje.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        LocalDate mes = hoje.withDayOfMonth(1);
-        LocalDate ano = hoje.withDayOfYear(1);
+    public Visits counts(LocalDate today) {
+        LocalDate week = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate month = today.withDayOfMonth(1);
+        LocalDate year = today.withDayOfYear(1);
         return jdbc.sql("""
                         SELECT coalesce(sum(visitas) FILTER (WHERE dia = :hoje), 0),
                                coalesce(sum(paginas) FILTER (WHERE dia = :hoje), 0),
@@ -58,21 +58,21 @@ public class VisitAdapter implements VisitPort {
                                coalesce(sum(visitas), 0), coalesce(sum(paginas), 0), min(dia)
                           FROM leitura.visitas_dia
                         """)
-                .param("hoje", hoje).param("semana", semana).param("mes", mes).param("ano", ano)
+                .param("hoje", today).param("semana", week).param("mes", month).param("ano", year)
                 .query((rs, i) -> {
-                    LocalDate desde = rs.getObject(11, LocalDate.class);
+                    LocalDate since = rs.getObject(11, LocalDate.class);
                     return new Visits(
-                            new Visits.DatePeriod(hoje, rs.getLong(1), rs.getLong(2)),
-                            new Visits.DatePeriod(semana, rs.getLong(3), rs.getLong(4)),
-                            new Visits.DatePeriod(mes, rs.getLong(5), rs.getLong(6)),
-                            new Visits.DatePeriod(ano, rs.getLong(7), rs.getLong(8)),
-                            new Visits.DatePeriod(desde, rs.getLong(9), rs.getLong(10)),
-                            desde);
+                            new Visits.DatePeriod(today, rs.getLong(1), rs.getLong(2)),
+                            new Visits.DatePeriod(week, rs.getLong(3), rs.getLong(4)),
+                            new Visits.DatePeriod(month, rs.getLong(5), rs.getLong(6)),
+                            new Visits.DatePeriod(year, rs.getLong(7), rs.getLong(8)),
+                            new Visits.DatePeriod(since, rs.getLong(9), rs.getLong(10)),
+                            since);
                 }).single();
     }
 
     @Override
-    public void recordOrigin(LocalDate dia, String tipo, String origem, int originsCap) {
+    public void recordOrigin(LocalDate day, String kind, String origin, int originsCap) {
         // O teto é conferido no próprio INSERT; duas visitas simultâneas podem passá-lo em uma, o que não importa.
         jdbc.sql("""
                         INSERT INTO leitura.origens_dia AS o (dia, tipo, origem, visitas)
@@ -85,13 +85,13 @@ public class VisitAdapter implements VisitPort {
                                1
                         ON CONFLICT (dia, tipo, origem) DO UPDATE SET visitas = o.visitas + 1
                         """)
-                .param("dia", dia).param("tipo", tipo).param("origem", origem).param("teto", originsCap)
+                .param("dia", day).param("tipo", kind).param("origem", origin).param("teto", originsCap)
                 .param("direta", VisitOrigin.DIRECT).param("outras", VisitOrigin.OTHERS)
                 .update();
     }
 
     @Override
-    public List<OriginsAndAccesses.Origin> origens(LocalDate inicio, LocalDate fim, int minimo) {
+    public List<OriginsAndAccesses.Origin> origins(LocalDate start, LocalDate end, int min) {
         return jdbc.sql("""
                         WITH soma AS (
                             SELECT tipo, origem, sum(visitas) AS visitas FROM leitura.origens_dia
@@ -101,14 +101,14 @@ public class VisitAdapter implements VisitPort {
                                sum(visitas)
                           FROM soma GROUP BY tipo, o ORDER BY tipo, sum(visitas) DESC, o
                         """)
-                .param("inicio", inicio).param("fim", fim).param("minimo", minimo)
+                .param("inicio", start).param("fim", end).param("minimo", min)
                 .param("direta", VisitOrigin.DIRECT).param("outras", VisitOrigin.OTHERS)
                 .query((rs, i) -> new OriginsAndAccesses.Origin(rs.getString(1), rs.getString(2), rs.getLong(3)))
                 .list();
     }
 
     @Override
-    public void deleteHashesBefore(LocalDate dia) {
-        jdbc.sql("DELETE FROM controle.visita_hash WHERE dia < :dia").param("dia", dia).update();
+    public void deleteHashesBefore(LocalDate day) {
+        jdbc.sql("DELETE FROM controle.visita_hash WHERE dia < :dia").param("dia", day).update();
     }
 }

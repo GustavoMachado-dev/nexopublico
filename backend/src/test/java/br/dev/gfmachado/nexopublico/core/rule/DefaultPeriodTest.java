@@ -12,17 +12,17 @@ class DefaultPeriodTest {
 
     @Test
     void yearIsLatestWithDataNotBeyondCurrent() {
-        assertThat(DefaultPeriod.ano(2025, TODAY)).isEqualTo(2025);
-        assertThat(DefaultPeriod.ano(2026, TODAY)).isEqualTo(2026);
-        assertThat(DefaultPeriod.ano(2027, TODAY)).isEqualTo(2026);
-        assertThat(DefaultPeriod.ano(null, TODAY)).isEqualTo(2026);
+        assertThat(DefaultPeriod.year(2025, TODAY)).isEqualTo(2025);
+        assertThat(DefaultPeriod.year(2026, TODAY)).isEqualTo(2026);
+        assertThat(DefaultPeriod.year(2027, TODAY)).isEqualTo(2026);
+        assertThat(DefaultPeriod.year(null, TODAY)).isEqualTo(2026);
     }
 
     @Test
     void endIsLatestDateWithData() {
-        assertThat(DefaultPeriod.fim(LocalDate.of(2025, 12, 23), TODAY)).isEqualTo(LocalDate.of(2025, 12, 23));
-        assertThat(DefaultPeriod.fim(LocalDate.of(2026, 11, 1), TODAY)).isEqualTo(TODAY);
-        assertThat(DefaultPeriod.fim(null, TODAY)).isEqualTo(TODAY);
+        assertThat(DefaultPeriod.end(LocalDate.of(2025, 12, 23), TODAY)).isEqualTo(LocalDate.of(2025, 12, 23));
+        assertThat(DefaultPeriod.end(LocalDate.of(2026, 11, 1), TODAY)).isEqualTo(TODAY);
+        assertThat(DefaultPeriod.end(null, TODAY)).isEqualTo(TODAY);
     }
 
     @Test

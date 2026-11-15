@@ -32,9 +32,9 @@ public class ReportAdapter implements ReportPort {
                         VALUES (:u, :t, :p, CAST(:r AS jsonb), :m, :e, :v, :x, CAST(:uso AS jsonb))
                         RETURNING id
                         """)
-                .param("u", userId).param("t", r.titulo()).param("p", r.pedido()).param("r", JSON.writeValueAsString(r.recortes()))
-                .param("m", r.modelo()).param("e", r.esforco()).param("v", r.versaoSistema()).param("x", r.texto())
-                .param("uso", r.uso() == null ? null : JSON.writeValueAsString(r.uso()))
+                .param("u", userId).param("t", r.title()).param("p", r.input()).param("r", JSON.writeValueAsString(r.slices()))
+                .param("m", r.model()).param("e", r.effort()).param("v", r.systemVersion()).param("x", r.text())
+                .param("uso", r.usage() == null ? null : JSON.writeValueAsString(r.usage()))
                 .query(Long.class).single();
     }
 

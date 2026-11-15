@@ -7,21 +7,21 @@ import java.time.Duration;
 /**
  * Result de uma carga.
  *
- * @param cargaId         Row de controle.carga; null quando nada foi gravado (sem mudanças, indisponível).
- * @param referencia      Ano ou legislatura da carga; null para arquivos únicos.
- * @param linhasIgnoradas Lidas mas não gravadas (ex.: lançamentos de lideranças, sem deputado).
- * @param erro            Message quando a situação é FALHOU ou RECUSADA (com o motivo).
+ * @param loadId         Row de controle.carga; null quando nada foi gravado (sem mudanças, indisponível).
+ * @param reference      Ano ou legislatura da carga; null para arquivos únicos.
+ * @param rowsIgnored Lidas mas não gravadas (ex.: lançamentos de lideranças, sem deputado).
+ * @param error            Message quando a situação é FALHOU ou RECUSADA (com o motivo).
  */
 public record DataLoadResultDTO(
-        Integer  cargaId,
-        String   recurso,
-        Integer  referencia,
-        Situation situacao,
-        int      linhasLidas,
-        int      linhasGravadas,
-        int      linhasIgnoradas,
+        Integer  loadId,
+        String   resource,
+        Integer  reference,
+        Situation situation,
+        int      rowsRead,
+        int      rowsWritten,
+        int      rowsIgnored,
         Duration duration,
-        String   erro
+        String   error
 ) {
 
     public enum Situation {
@@ -35,28 +35,28 @@ public record DataLoadResultDTO(
         RECUSADA
     }
 
-    public static DataLoadResultDTO completed(int cargaId, String recurso, Integer referencia, int readRows, int writtenRows,
+    public static DataLoadResultDTO completed(int loadId, String resource, Integer reference, int readRows, int writtenRows,
                                               int ignoredItems, Duration duration) {
-        return new DataLoadResultDTO(cargaId, recurso, referencia, Situation.CONCLUIDA, readRows, writtenRows, ignoredItems,
+        return new DataLoadResultDTO(loadId, resource, reference, Situation.CONCLUIDA, readRows, writtenRows, ignoredItems,
                 duration, null);
     }
 
-    public static DataLoadResultDTO unchanged(String recurso, Integer referencia, Duration duration) {
-        return new DataLoadResultDTO(null, recurso, referencia, Situation.SEM_MUDANCAS, 0, 0, 0, duration, null);
+    public static DataLoadResultDTO unchanged(String resource, Integer reference, Duration duration) {
+        return new DataLoadResultDTO(null, resource, reference, Situation.SEM_MUDANCAS, 0, 0, 0, duration, null);
     }
 
-    public static DataLoadResultDTO unavailable(String recurso, Integer referencia, Duration duration) {
-        return new DataLoadResultDTO(null, recurso, referencia, Situation.INDISPONIVEL, 0, 0, 0, duration, null);
+    public static DataLoadResultDTO unavailable(String resource, Integer reference, Duration duration) {
+        return new DataLoadResultDTO(null, resource, reference, Situation.INDISPONIVEL, 0, 0, 0, duration, null);
     }
 
-    public static DataLoadResultDTO rejected(int cargaId, String recurso, Integer referencia, Duration duration,
+    public static DataLoadResultDTO rejected(int loadId, String resource, Integer reference, Duration duration,
                                              DataLoadRejectedException e) {
-        return new DataLoadResultDTO(cargaId, recurso, referencia, Situation.RECUSADA, 0, 0, 0, duration,
-                e.motivo() + ": " + e.getMessage());
+        return new DataLoadResultDTO(loadId, resource, reference, Situation.RECUSADA, 0, 0, 0, duration,
+                e.reason() + ": " + e.getMessage());
     }
 
-    public static DataLoadResultDTO failed(Integer cargaId, String recurso, Integer referencia, Duration duration,
-                                           String erro) {
-        return new DataLoadResultDTO(cargaId, recurso, referencia, Situation.FALHOU, 0, 0, 0, duration, erro);
+    public static DataLoadResultDTO failed(Integer loadId, String resource, Integer reference, Duration duration,
+                                           String error) {
+        return new DataLoadResultDTO(loadId, resource, reference, Situation.FALHOU, 0, 0, 0, duration, error);
     }
 }
