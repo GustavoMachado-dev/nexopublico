@@ -9,6 +9,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Duration;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -52,6 +53,30 @@ public class ConsultasPesadas {
         comVaga.set(true);
         try {
             return transacao.execute(status -> consulta.get());
+        } finally {
+            comVaga.remove();
+            vagas.release();
+        }
+    }
+
+    /**
+     * Para análises com cálculo de CPU pesado: só a {@code leitura} do banco roda na transação (a conexão volta ao
+     * pool assim que ela termina); o {@code calculo} roda depois, fora da transação, ainda sob a vaga — assim uma
+     * análise não segura uma conexão ociosa durante o processamento. Reentrante como {@link #executar(Supplier)}:
+     * chamada de dentro de outra consulta pesada reaproveita a vaga e a transação já abertas.
+     */
+    public <D, R> R executar(Supplier<D> leitura, Function<D, R> calculo) {
+        if (comVaga.get()) return calculo.apply(leitura.get());
+        try {
+            if (!vagas.tryAcquire(esperaMillis, TimeUnit.MILLISECONDS)) throw new ServicoOcupadoException();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ServicoOcupadoException();
+        }
+        comVaga.set(true);
+        try {
+            D dados = transacao.execute(status -> leitura.get());
+            return calculo.apply(dados);
         } finally {
             comVaga.remove();
             vagas.release();
