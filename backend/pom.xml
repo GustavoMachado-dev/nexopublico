@@ -235,6 +235,22 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+			<!-- Higiene de código, leniente: não reformata (os comentários seguem como escritos), só remove imports
+			     não usados, espaços no fim da linha e garante a quebra de linha final. Verificado no CI (spotless:check). -->
+			<plugin>
+				<groupId>com.diffplug.spotless</groupId>
+				<artifactId>spotless-maven-plugin</artifactId>
+				<version>2.44.4</version>
+				<configuration>
+					<!-- O repositório é todo LF (inclusive no Windows): compara sempre em LF, local e no CI. -->
+					<lineEndings>UNIX</lineEndings>
+					<java>
+						<removeUnusedImports/>
+						<trimTrailingWhitespace/>
+						<endWithNewline/>
+					</java>
+				</configuration>
+			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
