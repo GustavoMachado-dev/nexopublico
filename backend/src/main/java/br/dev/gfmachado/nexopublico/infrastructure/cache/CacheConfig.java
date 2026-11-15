@@ -13,7 +13,7 @@ import java.util.Set;
 
 /**
  * Cache em memória (Caffeine) para leituras caras e estáveis entre cargas: referências, análises.
- * Os dados só mudam nas cargas, e SincronizacaoService limpa todos os caches ao final de cada uma.
+ * Os dados só mudam nas cargas, e SynchronizationService limpa todos os caches ao final de cada uma.
  *
  * Cada cache tem um número máximo de entradas: parte das chaves vem de parâmetros da API, e sem teto um
  * cliente que varie os parâmetros faria o cache crescer até esgotar a memória. Acima do teto, saem as

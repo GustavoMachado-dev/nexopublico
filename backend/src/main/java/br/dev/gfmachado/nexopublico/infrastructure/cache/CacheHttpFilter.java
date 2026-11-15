@@ -1,6 +1,6 @@
 package br.dev.gfmachado.nexopublico.infrastructure.cache;
 
-import br.dev.gfmachado.nexopublico.infrastructure.seguranca.CaminhoRequisicao;
+import br.dev.gfmachado.nexopublico.infrastructure.seguranca.RequestPath;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
  * corpo não mudou, a resposta é 304 sem corpo.
  *
  * Todo o resto é no-store: erros, 202 ("pedido à Câmara", que muda em segundos), 429 e /admin/**. Por isso
- * o cabeçalho padrão do Spring Security fica desligado em SegurancaConfig, e a decisão é toda daqui.
+ * o cabeçalho padrão do Spring Security fica desligado em SecurityConfig, e a decisão é toda daqui.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 2) // logo depois do limite de requisições: o 304 também gasta ficha
@@ -45,8 +45,8 @@ public class CacheHttpFilter extends OncePerRequestFilter {
         response.setHeader(HttpHeaders.CACHE_CONTROL, NAO_GUARDAR);
         // Arquivos da base: o controller define ETag (o SHA-256) e Cache-Control; guardar o corpo para calcular um
         // ETag carregaria dezenas de MB em memória por download.
-        if (!HttpMethod.GET.matches(request.getMethod()) || !CaminhoRequisicao.daApi(request)
-                || ARQUIVO_DA_BASE.matcher(CaminhoRequisicao.de(request)).matches()) {
+        if (!HttpMethod.GET.matches(request.getMethod()) || !RequestPath.daApi(request)
+                || ARQUIVO_DA_BASE.matcher(RequestPath.de(request)).matches()) {
             chain.doFilter(request, response);
             return;
         }
@@ -61,7 +61,7 @@ public class CacheHttpFilter extends OncePerRequestFilter {
 
         // Fraco: a compressão do servidor muda os bytes, mas não o conteúdo.
         String etag = "W/\"" + DigestUtils.md5DigestAsHex(resposta.getContentAsByteArray()) + "\"";
-        resposta.setHeader(HttpHeaders.CACHE_CONTROL, politica(CaminhoRequisicao.de(request)));
+        resposta.setHeader(HttpHeaders.CACHE_CONTROL, politica(RequestPath.de(request)));
         resposta.setHeader(HttpHeaders.ETAG, etag);
         if (corresponde(request.getHeader(HttpHeaders.IF_NONE_MATCH), etag)) {
             resposta.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
