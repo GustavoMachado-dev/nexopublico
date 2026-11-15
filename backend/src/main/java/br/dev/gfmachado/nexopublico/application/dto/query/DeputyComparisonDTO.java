@@ -6,12 +6,12 @@ import br.dev.gfmachado.nexopublico.core.model.query.DeputyQueries;
 import java.util.List;
 
 /**
- * @param pares  :: Concordância de voto no Plenário entre cada par (null semvotações em comum).
+ * @param pairs  :: Concordância de voto no Plenário entre cada par (null semvotações em comum).
  * @param ano    :: Ano dos gastos comparados (null quando não pedido).
  * @param gastos :: Totals por categoria de cada deputado no ano, na ordem dos ids pedidos.
  */
-public record DeputyComparisonDTO(int legislatura, List<DeputyQueries.ComparedProfile> perfis,
-        List<Pair> pares,
+public record DeputyComparisonDTO(int legislatura, List<DeputyQueries.ComparedProfile> profiles,
+        List<Pair> pairs,
         Integer ano, List<Spending> gastos) {
     public record Pair(int deputadoA, int deputadoB, Double concordancia, int votacoesEmComum) {
     }

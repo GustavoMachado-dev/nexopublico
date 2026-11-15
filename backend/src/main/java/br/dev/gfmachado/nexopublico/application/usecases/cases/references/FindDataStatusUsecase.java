@@ -9,14 +9,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class FindDataStatusUsecase implements Usecase<Void, ReferenceQueries.DataStatus> {
 
-    private final ReferencesQueryPort porta;
+    private final ReferencesQueryPort port;
 
-    public FindDataStatusUsecase(ReferencesQueryPort porta) {
-        this.porta = porta;
+    public FindDataStatusUsecase(ReferencesQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public ReferenceQueries.DataStatus executar(Void entrada) {
-        return porta.situacaoDados();
+    public ReferenceQueries.DataStatus execute(Void entry) {
+        return port.dataStatus();
     }
 }

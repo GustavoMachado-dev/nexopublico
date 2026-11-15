@@ -3,14 +3,14 @@ package br.dev.gfmachado.nexopublico.core.exception;
 /** Um dado enviado não atende a uma regra do domínio (ex.: senha curta demais); 400, com o campo. */
 public class InvalidDataException extends RuntimeException {
 
-    private final String campo;
+    private final String field;
 
-    public InvalidDataException(String campo, String mensagem) {
+    public InvalidDataException(String field, String mensagem) {
         super(mensagem);
-        this.campo = campo;
+        this.field = field;
     }
 
-    public String campo() {
-        return campo;
+    public String field() {
+        return field;
     }
 }

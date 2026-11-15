@@ -14,7 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ParameterLimitsIntegrationTest extends IntegrationTest {
 
     @Test
-    void parametrosForaDaFaixaDao400() throws Exception {
+    void outOfRangeParametersReturn400() throws Exception {
         mvc.perform(get("/api/analises/proximidade").param("legislatura", "100")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/partidos").param("legislatura", "100")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/analises/frentes").param("minimoMembros", "514")).andExpect(status().isBadRequest());
@@ -25,7 +25,7 @@ class ParameterLimitsIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void parametrosNaFaixaContinuamAceitos() throws Exception {
+    void inRangeParametersRemainAccepted() throws Exception {
         mvc.perform(get("/api/analises/frentes").param("minimoMembros", "513")).andExpect(status().isOk());
         mvc.perform(get("/api/analises/gargalos").param("minimoPassagens", "1000").param("tipo", "PL", "PEC"))
                 .andExpect(status().isOk());
@@ -34,8 +34,8 @@ class ParameterLimitsIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void categoriaDesconhecidaNoLaboratorioViraNula() throws Exception {
-        mvc.perform(get("/api/analises/outliers").param("ano", String.valueOf(ANO)).param("categoria", "987654"))
+    void unknownCategoryInLabBecomesNull() throws Exception {
+        mvc.perform(get("/api/analises/outliers").param("ano", String.valueOf(YEAR)).param("categoria", "987654"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.categoria").doesNotExist())
                 .andExpect(jsonPath("$.histograma").isEmpty());

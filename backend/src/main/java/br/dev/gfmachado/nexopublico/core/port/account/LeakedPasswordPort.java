@@ -6,5 +6,5 @@ package br.dev.gfmachado.nexopublico.core.port.account;
  */
 public interface LeakedPasswordPort {
 
-    boolean vazada(String senha);
+    boolean leaked(String senha);
 }

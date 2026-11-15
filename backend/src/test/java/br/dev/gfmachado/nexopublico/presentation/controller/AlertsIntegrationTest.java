@@ -22,109 +22,109 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AlertsIntegrationTest extends AccountIntegrationTest {
 
     /** Uma quinta-feira: a frequência diária envia, a semanal não. */
-    private static final LocalDate HOJE = LocalDate.of(2026, 10, 22);
+    private static final LocalDate TODAY = LocalDate.of(2026, 10, 22);
 
     @Autowired AlertsService alertas;
 
     @Test
-    void seguirValidaOItemENaoDuplica() throws Exception {
-        String sessao = novaConta();
-        conta("/seguir", item(sessao, "DEPUTADO", "10001")).andExpect(status().isNoContent());
-        conta("/seguir", item(sessao, "DEPUTADO", "10001")).andExpect(status().isNoContent());
-        conta("/seguir", item(sessao, "PLENARIO", "")).andExpect(status().isNoContent());
-        conta("/seguir", item(sessao, "DEPUTADO", "99999")).andExpect(status().isNotFound());
-        conta("/seguir", item(sessao, "PARTIDO", "1")).andExpect(status().isBadRequest())
+    void followValidatesItemAndDoesNotDuplicate() throws Exception {
+        String sessao = newAccount();
+        account("/seguir", item(sessao, "DEPUTADO", "10001")).andExpect(status().isNoContent());
+        account("/seguir", item(sessao, "DEPUTADO", "10001")).andExpect(status().isNoContent());
+        account("/seguir", item(sessao, "PLENARIO", "")).andExpect(status().isNoContent());
+        account("/seguir", item(sessao, "DEPUTADO", "99999")).andExpect(status().isNotFound());
+        account("/seguir", item(sessao, "PARTIDO", "1")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erros[0].campo").value("tipo"));
-        conta("/seguir", item(sessao, "TEMA", "abc")).andExpect(status().isBadRequest())
+        account("/seguir", item(sessao, "TEMA", "abc")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erros[0].campo").value("alvo"));
 
-        conta("/seguimentos", Map.of("sessao", sessao))
+        account("/seguimentos", Map.of("sessao", sessao))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.frequencia").value("DIARIA"))
                 .andExpect(jsonPath("$.itens.length()").value(2))
                 .andExpect(jsonPath("$.itens[?(@.tipo == 'DEPUTADO')].nome").value("João Ação"))
                 .andExpect(jsonPath("$.itens[?(@.tipo == 'PLENARIO')].nome").value("Votações do Plenário"));
 
-        conta("/deixar-de-seguir", item(sessao, "PLENARIO", "")).andExpect(status().isNoContent());
-        conta("/seguimentos", Map.of("sessao", sessao)).andExpect(jsonPath("$.itens.length()").value(1));
+        account("/deixar-de-seguir", item(sessao, "PLENARIO", "")).andExpect(status().isNoContent());
+        account("/seguimentos", Map.of("sessao", sessao)).andExpect(jsonPath("$.itens.length()").value(1));
     }
 
     @Test
-    void novidadeViraUmEmailEAsMarcasAvancam() throws Exception {
+    void newsBecomesOneEmailAndMarksAdvance() throws Exception {
         String email = novoEmail();
-        String sessao = novaConta(email);
-        conta("/seguir", item(sessao, "DEPUTADO", "10001")).andExpect(status().isNoContent());
+        String sessao = newAccount(email);
+        account("/seguir", item(sessao, "DEPUTADO", "10001")).andExpect(status().isNoContent());
         // Seguido desde 01/04/2024, avisado até a 33ª votação: a 34ª e a 35ª são novidade.
-        recuarMarcas(email, "50001-33");
+        rewindMarks(email, "50001-33");
 
-        int antes = EmailCapture.ENVIADOS.size();
-        alertas.enviar(HOJE);
-        EmailSendingPort.Email alerta = EmailCapture.ultimoPara(email).orElseThrow();
-        assertThat(alerta.assunto()).isEqualTo("NexoPúblico: 2 novidades no que você segue (22/10/2026)");
-        assertThat(alerta.texto()).contains("João Ação (deputado)", "Votou Sim: Votação nominal de teste nº 34",
+        int before = EmailCapture.ENVIADOS.size();
+        alertas.send(TODAY);
+        EmailSendingPort.Email alert = EmailCapture.lastFor(email).orElseThrow();
+        assertThat(alert.subject()).isEqualTo("NexoPúblico: 2 novidades no que você segue (22/10/2026)");
+        assertThat(alert.texto()).contains("João Ação (deputado)", "Votou Sim: Votação nominal de teste nº 34",
                 "/votacoes/50001-35", "/descadastro?u=");
-        assertThat(alerta.descadastro()).isNotNull();
+        assertThat(alert.unsubscription()).isNotNull();
 
         // No mesmo dia, nada mais; no dia seguinte, sem novidade, nada é enviado.
-        alertas.enviar(HOJE);
-        alertas.enviar(HOJE.plusDays(1));
-        assertThat(EmailCapture.ENVIADOS.stream().filter(e -> e.para().equals(email) && e.assunto().contains("novidade")).count()).isEqualTo(1);
-        assertThat(EmailCapture.ENVIADOS.size()).isGreaterThan(antes);
-        int marca = jdbc.sql("SELECT s.marca_votacao FROM conta.seguimento s JOIN conta.usuario u ON u.id = s.usuario_id WHERE u.email = :e")
+        alertas.send(TODAY);
+        alertas.send(TODAY.plusDays(1));
+        assertThat(EmailCapture.ENVIADOS.stream().filter(e -> e.to().equals(email) && e.subject().contains("novidade")).count()).isEqualTo(1);
+        assertThat(EmailCapture.ENVIADOS.size()).isGreaterThan(before);
+        int mark = jdbc.sql("SELECT s.marca_votacao FROM conta.seguimento s JOIN conta.usuario u ON u.id = s.usuario_id WHERE u.email = :e")
                 .param("e", email).query(Integer.class).single();
-        int ultima = jdbc.sql("SELECT id FROM core.votacao WHERE id_camara = '50001-35'").query(Integer.class).single();
-        assertThat(marca).isEqualTo(ultima);
+        int last = jdbc.sql("SELECT id FROM core.votacao WHERE id_camara = '50001-35'").query(Integer.class).single();
+        assertThat(mark).isEqualTo(last);
     }
 
     @Test
-    void semanalSoNaSegundaENenhumaNunca() throws Exception {
+    void weeklyOnlyOnMondayAndNoneNever() throws Exception {
         String email = novoEmail();
-        String sessao = novaConta(email);
-        conta("/seguir", item(sessao, "PLENARIO", "")).andExpect(status().isNoContent());
-        recuarMarcas(email, "50001-34");
-        conta("/frequencia", Map.of("sessao", sessao, "frequencia", "SEMANAL")).andExpect(status().isNoContent());
+        String sessao = newAccount(email);
+        account("/seguir", item(sessao, "PLENARIO", "")).andExpect(status().isNoContent());
+        rewindMarks(email, "50001-34");
+        account("/frequencia", Map.of("sessao", sessao, "frequencia", "SEMANAL")).andExpect(status().isNoContent());
 
-        alertas.enviar(HOJE);
-        assertThat(EmailCapture.ultimoPara(email).orElseThrow().assunto()).as("quinta-feira: só o código do cadastro")
+        alertas.send(TODAY);
+        assertThat(EmailCapture.lastFor(email).orElseThrow().subject()).as("quinta-feira: só o código do cadastro")
                 .doesNotContain("novidade");
-        alertas.enviar(LocalDate.of(2026, 10, 26));
-        assertThat(EmailCapture.ultimoPara(email).orElseThrow().assunto()).contains("1 novidade");
+        alertas.send(LocalDate.of(2026, 10, 26));
+        assertThat(EmailCapture.lastFor(email).orElseThrow().subject()).contains("1 novidade");
 
-        conta("/frequencia", Map.of("sessao", sessao, "frequencia", "QUINZENAL")).andExpect(status().isBadRequest());
+        account("/frequencia", Map.of("sessao", sessao, "frequencia", "QUINZENAL")).andExpect(status().isBadRequest());
     }
 
     @Test
-    void descadastroPeloLinkDesligaOsAlertas() throws Exception {
+    void unsubscribeLinkTurnsOffAlerts() throws Exception {
         String email = novoEmail();
-        String sessao = novaConta(email);
-        conta("/seguir", item(sessao, "PLENARIO", "")).andExpect(status().isNoContent());
-        recuarMarcas(email, "50001-34");
-        alertas.enviar(HOJE);
+        String sessao = newAccount(email);
+        account("/seguir", item(sessao, "PLENARIO", "")).andExpect(status().isNoContent());
+        rewindMarks(email, "50001-34");
+        alertas.send(TODAY);
 
-        Map<String, String> link = parametros(EmailCapture.ultimoPara(email).orElseThrow().descadastro());
-        conta("/descadastro", Map.of("usuario", Long.parseLong(link.get("u")) + 1, "token", link.get("t"))).andExpect(status().isBadRequest());
-        conta("/descadastro", Map.of("usuario", link.get("u"), "token", link.get("t"))).andExpect(status().isNoContent());
-        conta("/seguimentos", Map.of("sessao", sessao)).andExpect(jsonPath("$.frequencia").value("NENHUMA"))
+        Map<String, String> link = parameters(EmailCapture.lastFor(email).orElseThrow().unsubscription());
+        account("/descadastro", Map.of("usuario", Long.parseLong(link.get("u")) + 1, "token", link.get("t"))).andExpect(status().isBadRequest());
+        account("/descadastro", Map.of("usuario", link.get("u"), "token", link.get("t"))).andExpect(status().isNoContent());
+        account("/seguimentos", Map.of("sessao", sessao)).andExpect(jsonPath("$.frequencia").value("NENHUMA"))
                 .andExpect(jsonPath("$.itens.length()").value(1));
-        conta("/exportar", Map.of("sessao", sessao)).andExpect(jsonPath("$.alertas.itens[0].tipo").value("PLENARIO"));
+        account("/exportar", Map.of("sessao", sessao)).andExpect(jsonPath("$.alertas.itens[0].tipo").value("PLENARIO"));
     }
 
     // ---------------------------------------------------------------- auxiliares
 
-    private void recuarMarcas(String email, String votacao) {
+    private void rewindMarks(String email, String votingEvent) {
         jdbc.sql("""
                         UPDATE conta.seguimento SET criado_em = timestamptz '2024-04-01 12:00-03',
                                marca_votacao = (SELECT id FROM core.votacao WHERE id_camara = :v)
                          WHERE usuario_id = (SELECT id FROM conta.usuario WHERE email = :e)
                         """)
-                .param("v", votacao).param("e", email).update();
+                .param("v", votingEvent).param("e", email).update();
     }
 
     private static Map<String, Object> item(String sessao, String tipo, String alvo) {
         return Map.of("sessao", sessao, "tipo", tipo, "alvo", alvo);
     }
 
-    private static Map<String, String> parametros(String url) {
+    private static Map<String, String> parameters(String url) {
         return java.util.Arrays.stream(URI.create(url).getQuery().split("&"))
                 .map(p -> p.split("=", 2)).collect(Collectors.toMap(p -> p[0], p -> p[1]));
     }

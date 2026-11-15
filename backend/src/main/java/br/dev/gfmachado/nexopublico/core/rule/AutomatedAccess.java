@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
  */
 public final class AutomatedAccess {
 
-    private static final Pattern AUTOMATIZADO = Pattern.compile(
+    private static final Pattern AUTOMATED = Pattern.compile(
             "bot|crawl|spider|slurp|archiver|monitor|uptime|preview|headless|lighthouse|pagespeed|"
                     + "curl|wget|python|java/|okhttp|go-http|httpclient|axios|node-fetch|undici|postman|insomnia|"
                     + "facebookexternalhit|whatsapp|telegram|slack|discord|embedly|bingpreview|google-inspectiontool",
@@ -18,7 +18,7 @@ public final class AutomatedAccess {
     private AutomatedAccess() {}
 
     /** Sem User-Agent também conta como automatizado: navegadores sempre enviam um. */
-    public static boolean eh(String userAgent) {
-        return userAgent == null || userAgent.isBlank() || AUTOMATIZADO.matcher(userAgent).find();
+    public static boolean is(String userAgent) {
+        return userAgent == null || userAgent.isBlank() || AUTOMATED.matcher(userAgent).find();
     }
 }

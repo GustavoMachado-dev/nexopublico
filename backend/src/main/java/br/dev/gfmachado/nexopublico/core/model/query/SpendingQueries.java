@@ -33,12 +33,12 @@ public final class SpendingQueries {
     /**
      * Lançamentos acima do limite da própria categoria (laboratório de outliers).
      *
-     * @param limites  Por categoria: limite e mediana, em centavos. Categorias fora do mapa não são avaliadas.
+     * @param limits  Por categoria: limite e mediana, em centavos. Categorias fora do mapa não são avaliadas.
      * @param ordem    "razao" (valor ÷ limite, padrão), "valor" ou "data".
      */
-    public record UnusualEntriesFilter(int ano, Map<Integer, long[]> limites, Integer categoria, String ordem, int pagina,
-                                 int tamanho) {
-        public long deslocamento() { return (long) (pagina - 1) * tamanho; }
+    public record UnusualEntriesFilter(int ano, Map<Integer, long[]> limits, Integer categoria, String ordem, int pagina,
+                                 int size) {
+        public long offset() { return (long) (pagina - 1) * size; }
     }
 
     /** @param limite Limite da categoria no critério escolhido; {@code mediana}, a mediana dela (centavos). */
@@ -47,8 +47,8 @@ public final class SpendingQueries {
                                     LocalDate data, String numDocumento, long valor, long limite, long mediana,
                                     String urlDocumento) {}
 
-    public record SupplierFilter(int ano, String busca, Integer categoria, int pagina, int tamanho) {
-        public long deslocamento() { return (long) (pagina - 1) * tamanho; }
+    public record SupplierFilter(int ano, String busca, Integer categoria, int pagina, int size) {
+        public long offset() { return (long) (pagina - 1) * size; }
     }
 
     /** @param id Id interno (fornecedor não tem id na Câmara; o CNPJ/CPF é a identificação pública). */

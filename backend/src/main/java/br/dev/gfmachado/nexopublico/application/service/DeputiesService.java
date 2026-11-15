@@ -27,76 +27,76 @@ import java.util.List;
 @Transactional(readOnly = true, timeout = 10)
 public class DeputiesService {
 
-    private final ListDeputiesUsecase listar;
+    private final ListDeputiesUsecase list;
     private final FindDeputyProfileUsecase perfil;
     private final FindDeputySpendingUsecase gastos;
     private final ListDeputyVotesUsecase votos;
-    private final ListDeputyProposalsUsecase autorias;
-    private final FindDeputyActivityUsecase atuacao;
-    private final FindDeputyTrajectoryUsecase trajetoria;
-    private final FindDistributionUsecase distribuicao;
-    private final FindSimilarDeputiesUsecase semelhantes;
-    private final CompareDeputiesUsecase comparar;
+    private final ListDeputyProposalsUsecase authorships;
+    private final FindDeputyActivityUsecase activity;
+    private final FindDeputyTrajectoryUsecase trajectory;
+    private final FindDistributionUsecase distribution;
+    private final FindSimilarDeputiesUsecase similarItems;
+    private final CompareDeputiesUsecase compare;
 
-    public DeputiesService(ListDeputiesUsecase listar, FindDeputyProfileUsecase perfil,
+    public DeputiesService(ListDeputiesUsecase list, FindDeputyProfileUsecase perfil,
                             FindDeputySpendingUsecase gastos, ListDeputyVotesUsecase votos,
-                            ListDeputyProposalsUsecase autorias, FindDeputyActivityUsecase atuacao,
-                            FindDeputyTrajectoryUsecase trajetoria, FindDistributionUsecase distribuicao,
-                            FindSimilarDeputiesUsecase semelhantes,
-                            CompareDeputiesUsecase comparar) {
-        this.listar = listar;
+                            ListDeputyProposalsUsecase authorships, FindDeputyActivityUsecase activity,
+                            FindDeputyTrajectoryUsecase trajectory, FindDistributionUsecase distribution,
+                            FindSimilarDeputiesUsecase similarItems,
+                            CompareDeputiesUsecase compare) {
+        this.list = list;
         this.perfil = perfil;
         this.gastos = gastos;
         this.votos = votos;
-        this.autorias = autorias;
-        this.atuacao = atuacao;
-        this.trajetoria = trajetoria;
-        this.distribuicao = distribuicao;
-        this.semelhantes = semelhantes;
-        this.comparar = comparar;
+        this.authorships = authorships;
+        this.activity = activity;
+        this.trajectory = trajectory;
+        this.distribution = distribution;
+        this.similarItems = similarItems;
+        this.compare = compare;
     }
 
-    public Page<DeputyQueries.Listing> listar(DeputyQueries.Filter filtro) {
-        return listar.executar(filtro);
+    public Page<DeputyQueries.Listing> list(DeputyQueries.Filter filter) {
+        return list.execute(filter);
     }
 
     public DeputyQueries.ComparedProfile perfil(int id, Integer legislatura) {
-        return perfil.executar(new FindDeputyProfileUsecase.Input(id, legislatura));
+        return perfil.execute(new FindDeputyProfileUsecase.Input(id, legislatura));
     }
 
-    public DeputySpendingResultDTO gastos(DeputySpendingFilterDTO filtro) {
-        return gastos.executar(filtro);
+    public DeputySpendingResultDTO gastos(DeputySpendingFilterDTO filter) {
+        return gastos.execute(filter);
     }
 
-    public Page<DeputyQueries.Vote> votos(DeputyQueries.VoteFilter filtro) {
-        return votos.executar(filtro);
+    public Page<DeputyQueries.Vote> votos(DeputyQueries.VoteFilter filter) {
+        return votos.execute(filter);
     }
 
-    public Page<DeputyQueries.Authorship> autorias(DeputyQueries.AuthorshipFilter filtro) {
-        return autorias.executar(filtro);
+    public Page<DeputyQueries.Authorship> authorships(DeputyQueries.AuthorshipFilter filter) {
+        return authorships.execute(filter);
     }
 
-    public DeputyQueries.Activity atuacao(int id, int legislatura) {
-        return atuacao.executar(new FindDeputyActivityUsecase.Input(id, legislatura));
+    public DeputyQueries.Activity activity(int id, int legislatura) {
+        return activity.execute(new FindDeputyActivityUsecase.Input(id, legislatura));
     }
 
     /** Muda só nas cargas (SynchronizationService limpa os caches ao final de cada uma). */
     @Cacheable(value = "distribuicao-deputados", sync = true)
-    public DeputyQueries.Distribution distribuicao(int legislatura) {
-        return distribuicao.executar(legislatura);
+    public DeputyQueries.Distribution distribution(int legislatura) {
+        return distribution.execute(legislatura);
     }
 
-    public List<DeputyQueries.Mandate> trajetoria(int id) {
-        List<DeputyQueries.Mandate> mandatos = trajetoria.executar(id);
-        if (mandatos.isEmpty()) throw new ResourceNotFoundException("deputado", id);
-        return mandatos;
+    public List<DeputyQueries.Mandate> trajectory(int id) {
+        List<DeputyQueries.Mandate> mandates = trajectory.execute(id);
+        if (mandates.isEmpty()) throw new ResourceNotFoundException("deputado", id);
+        return mandates;
     }
 
-    public List<AnalysisQueries.Similarity> semelhantes(int id, int legislatura, int limite, boolean maisDiferentes) {
-        return semelhantes.executar(new FindSimilarDeputiesUsecase.Input(id, legislatura, limite, maisDiferentes));
+    public List<AnalysisQueries.Similarity> similarItems(int id, int legislatura, int limite, boolean maisDiferentes) {
+        return similarItems.execute(new FindSimilarDeputiesUsecase.Input(id, legislatura, limite, maisDiferentes));
     }
 
-    public DeputyComparisonDTO comparar(List<Integer> ids, int legislatura, Integer ano) {
-        return comparar.executar(new CompareDeputiesUsecase.Input(ids, legislatura, ano));
+    public DeputyComparisonDTO compare(List<Integer> ids, int legislatura, Integer ano) {
+        return compare.execute(new CompareDeputiesUsecase.Input(ids, legislatura, ano));
     }
 }

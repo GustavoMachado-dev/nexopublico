@@ -38,21 +38,21 @@ public class AllowanceFileClient {
         this.arquivos = arquivos;
     }
 
-    public DownloadedFile baixar(int ano) {
-        return arquivos.baixar(properties.urlCota().replace("{ano}", String.valueOf(ano)), "cota");
+    public DownloadedFile download(int ano) {
+        return arquivos.download(properties.urlCota().replace("{ano}", String.valueOf(ano)), "cota");
     }
 
     /**
      * Lê as linhas do CSV dentro do zip, uma por vez. O stream precisa ser fechado (try-with-resources).
      */
-    public Stream<CotaArquivoRaw> ler(Path zip) {
+    public Stream<CotaArquivoRaw> read(Path zip) {
         try {
             ZipInputStream zis = new ZipInputStream(Files.newInputStream(zip));
-            ZipEntry entrada;
+            ZipEntry entry;
             do {
-                entrada = zis.getNextEntry();
-            } while (entrada != null && !entrada.getName().toLowerCase().endsWith(".csv"));
-            if (entrada == null) {
+                entry = zis.getNextEntry();
+            } while (entry != null && !entry.getName().toLowerCase().endsWith(".csv"));
+            if (entry == null) {
                 zis.close();
                 throw new IllegalStateException("Nenhum CSV dentro de " + zip);
             }
@@ -62,19 +62,19 @@ public class AllowanceFileClient {
             if (reader.read() != '﻿') reader.reset(); // descarta o BOM
 
             CsvReader csv = new CsvReader(reader, ';');
-            List<String> cabecalho = csv.proximoRegistro();
-            if (cabecalho == null) throw new IllegalStateException("CSV vazio em " + zip);
-            Map<String, Integer> coluna = new HashMap<>();
-            for (int i = 0; i < cabecalho.size(); i++) coluna.put(cabecalho.get(i), i);
+            List<String> header = csv.nextRecord();
+            if (header == null) throw new IllegalStateException("CSV vazio em " + zip);
+            Map<String, Integer> column = new HashMap<>();
+            for (int i = 0; i < header.size(); i++) column.put(header.get(i), i);
             // Antes da primeira linha: com coluna faltando, a carga é recusada sem tocar no banco.
-            DataLoadValidation.verificarFormato(COLUNAS, cabecalho, Optional.empty());
+            DataLoadValidation.verifyFormat(COLUMNS, header, Optional.empty());
 
             Iterator<CotaArquivoRaw> linhas = new Iterator<>() {
-                List<String> atual = csv.proximoRegistro();
+                List<String> atual = csv.nextRecord();
 
                 @Override public boolean hasNext() {
                     while (atual != null && atual.size() == 1 && atual.getFirst().isEmpty()) {
-                        atual = csv.proximoRegistro(); // pula linhas em branco
+                        atual = csv.nextRecord(); // pula linhas em branco
                     }
                     return atual != null;
                 }
@@ -82,8 +82,8 @@ public class AllowanceFileClient {
                 @Override public CotaArquivoRaw next() {
                     if (!hasNext()) throw new NoSuchElementException();
                     List<String> r = atual;
-                    atual = csv.proximoRegistro();
-                    return paraRaw(r, coluna);
+                    atual = csv.nextRecord();
+                    return toRaw(r, column);
                 }
             };
 
@@ -100,33 +100,33 @@ public class AllowanceFileClient {
         }
     }
 
-    private static CotaArquivoRaw paraRaw(List<String> r, Map<String, Integer> coluna) {
+    private static CotaArquivoRaw toRaw(List<String> r, Map<String, Integer> column) {
         return new CotaArquivoRaw(
-                campo(r, coluna, "ideCadastro"),
-                campo(r, coluna, "txNomeParlamentar"),
-                campo(r, coluna, "sgUF"),
-                campo(r, coluna, "sgPartido"),
-                campo(r, coluna, "txtDescricao"),
-                campo(r, coluna, "txtFornecedor"),
-                campo(r, coluna, "txtCNPJCPF"),
-                campo(r, coluna, "datEmissao"),
-                campo(r, coluna, "txtNumero"),
-                campo(r, coluna, "vlrDocumento"),
-                campo(r, coluna, "vlrGlosa"),
-                campo(r, coluna, "vlrLiquido"),
-                campo(r, coluna, "numMes"),
-                campo(r, coluna, "numAno"),
-                campo(r, coluna, "numParcela"),
-                campo(r, coluna, "urlDocumento"));
+                field(r, column, "ideCadastro"),
+                field(r, column, "txNomeParlamentar"),
+                field(r, column, "sgUF"),
+                field(r, column, "sgPartido"),
+                field(r, column, "txtDescricao"),
+                field(r, column, "txtFornecedor"),
+                field(r, column, "txtCNPJCPF"),
+                field(r, column, "datEmissao"),
+                field(r, column, "txtNumero"),
+                field(r, column, "vlrDocumento"),
+                field(r, column, "vlrGlosa"),
+                field(r, column, "vlrLiquido"),
+                field(r, column, "numMes"),
+                field(r, column, "numAno"),
+                field(r, column, "numParcela"),
+                field(r, column, "urlDocumento"));
     }
 
-    /** Colunas do arquivo da cota que a carga usa (as de {@link #paraRaw}). */
-    static final List<String> COLUNAS = List.of("ideCadastro", "txNomeParlamentar", "sgUF", "sgPartido", "txtDescricao",
+    /** Colunas do arquivo da cota que a carga usa (as de {@link #toRaw}). */
+    static final List<String> COLUMNS = List.of("ideCadastro", "txNomeParlamentar", "sgUF", "sgPartido", "txtDescricao",
             "txtFornecedor", "txtCNPJCPF", "datEmissao", "txtNumero", "vlrDocumento", "vlrGlosa", "vlrLiquido", "numMes",
             "numAno", "numParcela", "urlDocumento");
 
-    private static String campo(List<String> registro, Map<String, Integer> coluna, String nome) {
-        Integer i = coluna.get(nome);
+    private static String field(List<String> registro, Map<String, Integer> column, String nome) {
+        Integer i = column.get(nome);
         if (i == null) throw new IllegalStateException("Coluna ausente no arquivo da cota: " + nome);
         return i < registro.size() ? registro.get(i) : "";
     }

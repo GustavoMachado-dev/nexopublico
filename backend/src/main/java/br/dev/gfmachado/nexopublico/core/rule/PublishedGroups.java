@@ -10,24 +10,24 @@ import java.util.Map;
  */
 public final class PublishedGroups {
 
-    public static final String OUTROS = "OUTROS";
+    public static final String OTHERS = "OUTROS";
 
     public record Group(String chave, long contas) {}
 
     private PublishedGroups() {}
 
     /** Grupos publicáveis, na ordem da contagem, com {@value #OUTROS} no fim; vazio se o total for menor que o mínimo. */
-    public static List<Group> publicar(Map<String, Long> contagem, int minimo) {
-        long total = contagem.values().stream().mapToLong(Long::longValue).sum();
+    public static List<Group> publish(Map<String, Long> counted, int minimo) {
+        long total = counted.values().stream().mapToLong(Long::longValue).sum();
         if (total < minimo) return List.of();
         List<Group> grupos = new ArrayList<>();
         long outros = 0;
-        for (var e : contagem.entrySet()) {
+        for (var e : counted.entrySet()) {
             if (e.getValue() >= minimo) grupos.add(new Group(e.getKey(), e.getValue()));
             else outros += e.getValue();
         }
         grupos.sort((a, b) -> Long.compare(b.contas(), a.contas()));
-        if (outros > 0) grupos.add(new Group(OUTROS, outros));
+        if (outros > 0) grupos.add(new Group(OTHERS, outros));
         return grupos;
     }
 }

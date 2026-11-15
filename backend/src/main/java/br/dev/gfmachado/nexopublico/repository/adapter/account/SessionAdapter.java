@@ -13,9 +13,9 @@ import java.util.Optional;
 @Component
 public class SessionAdapter implements SessionPort {
 
-    private static final RowMapper<UserSession> LINHA = (rs, i) -> new UserSession(rs.getBytes(1), rs.getLong(2),
+    private static final RowMapper<UserSession> LINE = (rs, i) -> new UserSession(rs.getBytes(1), rs.getLong(2),
             rs.getObject(3, OffsetDateTime.class), rs.getObject(4, OffsetDateTime.class), rs.getString(5));
-    private static final String COLUNAS = "token_hash, usuario_id, criada_em, expira_em, descricao";
+    private static final String COLUMNS = "token_hash, usuario_id, criada_em, expira_em, descricao";
 
     private final JdbcClient jdbc;
 
@@ -24,46 +24,46 @@ public class SessionAdapter implements SessionPort {
     }
 
     @Override
-    public void criar(byte[] tokenHash, long usuarioId, OffsetDateTime expiraEm, String descricao) {
+    public void create(byte[] tokenHash, long userId, OffsetDateTime expiraEm, String descricao) {
         jdbc.sql("INSERT INTO conta.sessao (token_hash, usuario_id, expira_em, descricao) VALUES (:t, :u, :x, :d)")
-                .param("t", tokenHash).param("u", usuarioId).param("x", expiraEm).param("d", descricao).update();
+                .param("t", tokenHash).param("u", userId).param("x", expiraEm).param("d", descricao).update();
     }
 
     @Override
-    public Optional<UserSession> buscar(byte[] tokenHash) {
-        return jdbc.sql("SELECT " + COLUNAS + " FROM conta.sessao WHERE token_hash = :t").param("t", tokenHash)
-                .query(LINHA).optional();
+    public Optional<UserSession> find(byte[] tokenHash) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM conta.sessao WHERE token_hash = :t").param("t", tokenHash)
+                .query(LINE).optional();
     }
 
     @Override
-    public void renovar(byte[] tokenHash, OffsetDateTime expiraEm) {
+    public void renew(byte[] tokenHash, OffsetDateTime expiraEm) {
         jdbc.sql("UPDATE conta.sessao SET expira_em = :x WHERE token_hash = :t").param("x", expiraEm).param("t", tokenHash).update();
     }
 
     @Override
-    public void encerrar(byte[] tokenHash) {
+    public void close(byte[] tokenHash) {
         jdbc.sql("DELETE FROM conta.sessao WHERE token_hash = :t").param("t", tokenHash).update();
     }
 
     @Override
-    public boolean encerrarPorPrefixo(long usuarioId, String prefixoHex) {
+    public boolean closeByPrefix(long userId, String hexPrefix) {
         return jdbc.sql("DELETE FROM conta.sessao WHERE usuario_id = :u AND encode(token_hash, 'hex') LIKE :p")
-                .param("u", usuarioId).param("p", prefixoHex + "%").update() > 0;
+                .param("u", userId).param("p", hexPrefix + "%").update() > 0;
     }
 
     @Override
-    public void encerrarTodas(long usuarioId) {
-        jdbc.sql("DELETE FROM conta.sessao WHERE usuario_id = :u").param("u", usuarioId).update();
+    public void closeAll(long userId) {
+        jdbc.sql("DELETE FROM conta.sessao WHERE usuario_id = :u").param("u", userId).update();
     }
 
     @Override
-    public List<UserSession> doUsuario(long usuarioId, OffsetDateTime agora) {
-        return jdbc.sql("SELECT " + COLUNAS + " FROM conta.sessao WHERE usuario_id = :u AND expira_em > :agora ORDER BY criada_em DESC")
-                .param("u", usuarioId).param("agora", agora).query(LINHA).list();
+    public List<UserSession> ofUser(long userId, OffsetDateTime now) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM conta.sessao WHERE usuario_id = :u AND expira_em > :agora ORDER BY criada_em DESC")
+                .param("u", userId).param("agora", now).query(LINE).list();
     }
 
     @Override
-    public int apagarExpiradas(OffsetDateTime antesDe) {
-        return jdbc.sql("DELETE FROM conta.sessao WHERE expira_em < :a").param("a", antesDe).update();
+    public int deleteExpired(OffsetDateTime beforeTime) {
+        return jdbc.sql("DELETE FROM conta.sessao WHERE expira_em < :a").param("a", beforeTime).update();
     }
 }

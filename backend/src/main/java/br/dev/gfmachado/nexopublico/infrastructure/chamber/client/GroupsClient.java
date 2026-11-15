@@ -18,17 +18,17 @@ public class GroupsClient {
     }
 
     /** GET /grupos */
-    public GruposRaw.Listar.ServerResponseRaw listar(GruposRaw.Listar.ClientRequestRaw request) {
+    public GruposRaw.Listar.ServerResponseRaw list(GruposRaw.Listar.ClientRequestRaw request) {
         return http.get(request, GruposRaw.Listar.ServerResponseRaw.class);
     }
 
     /** GET /grupos/{id} */
-    public GruposRaw.BuscarPorId.ServerResponseRaw buscarPorId(GruposRaw.BuscarPorId.ClientRequestRaw request) {
+    public GruposRaw.BuscarPorId.ServerResponseRaw findById(GruposRaw.BuscarPorId.ClientRequestRaw request) {
         return http.get(request, GruposRaw.BuscarPorId.ServerResponseRaw.class);
     }
 
     /** GET /grupos/{id}/historico */
-    public GruposRaw.Historico.ServerResponseRaw historico(GruposRaw.Historico.ClientRequestRaw request) {
+    public GruposRaw.Historico.ServerResponseRaw history(GruposRaw.Historico.ClientRequestRaw request) {
         return http.get(request, GruposRaw.Historico.ServerResponseRaw.class);
     }
 

@@ -6,15 +6,15 @@ import java.util.List;
  * Result do cálculo de comportamento nas votações de um período.
  *
  * @param deputados          Contagens de fidelidade e alinhamento por deputado (só Plenário).
- * @param placares           VoteTally de cada partido em cada votação nominal, com a orientação que recebeu.
- * @param votosPlenario      Votos considerados no Plenário (exceto "Artigo 17").
- * @param votosComBancada    Desses, quantos tiveram a bancada do partido identificada.
+ * @param scores           VoteTally de cada partido em cada votação nominal, com a orientação que recebeu.
+ * @param plenaryVotes      Votos considerados no Plenário (exceto "Artigo 17").
+ * @param votesWithCaucus    Desses, quantos tiveram a bancada do partido identificada.
  */
 public record VotingBehavior(
         List<Deputy> deputados,
-        List<PartyVoteTally> placares,
-        int votosPlenario,
-        int votosComBancada
+        List<PartyVoteTally> scores,
+        int plenaryVotes,
+        int votesWithCaucus
 ) {
 
     /** Contagens, não percentuais: somar períodos continua correto. */

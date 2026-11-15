@@ -12,7 +12,7 @@ import java.util.List;
 @Component
 public class OnDemandQueueAdapter implements OnDemandQueuePort {
 
-    private static final int TAMANHO_MAXIMO_ERRO = 2000;
+    private static final int MAX_ERROR_SIZE = 2000;
 
     private final JdbcClient jdbc;
 
@@ -22,35 +22,35 @@ public class OnDemandQueueAdapter implements OnDemandQueuePort {
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public QueueRequest solicitar(String recurso, String idExterno, int maximoPendentes, boolean podeEnfileirar) {
-        boolean falhouRecente = jdbc.sql("""
+    public QueueRequest ask(String recurso, String externalId, int maxPending, boolean canEnqueue) {
+        boolean failedRecently = jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM controle.fila_sob_demanda
                                         WHERE recurso = :r AND id_externo = :id AND status = 'FALHOU'
                                           AND processado_em > now() - interval '24 hours')
                         """)
-                .param("r", recurso).param("id", idExterno).query(Boolean.class).single();
-        if (falhouRecente) return QueueRequest.FALHOU_RECENTEMENTE;
-        boolean naFila = jdbc.sql("""
+                .param("r", recurso).param("id", externalId).query(Boolean.class).single();
+        if (failedRecently) return QueueRequest.FALHOU_RECENTEMENTE;
+        boolean queued = jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM controle.fila_sob_demanda
                                         WHERE recurso = :r AND id_externo = :id AND status IN ('PENDENTE', 'PROCESSANDO'))
                         """)
-                .param("r", recurso).param("id", idExterno).query(Boolean.class).single();
-        if (naFila) return QueueRequest.JA_NA_FILA;
-        if (!podeEnfileirar) return QueueRequest.SEM_COTA;
+                .param("r", recurso).param("id", externalId).query(Boolean.class).single();
+        if (queued) return QueueRequest.JA_NA_FILA;
+        if (!canEnqueue) return QueueRequest.SEM_COTA;
         // O teto é conferido no próprio INSERT; dois pedidos simultâneos podem passá-lo em um, o que não importa.
-        int inseridos = jdbc.sql("""
+        int inserted = jdbc.sql("""
                         INSERT INTO controle.fila_sob_demanda (recurso, id_externo)
                         SELECT :r, :id
                          WHERE (SELECT count(*) FROM controle.fila_sob_demanda WHERE status = 'PENDENTE') < :maximo
                         ON CONFLICT (recurso, id_externo) WHERE status IN ('PENDENTE', 'PROCESSANDO') DO NOTHING
                         """)
-                .param("r", recurso).param("id", idExterno).param("maximo", maximoPendentes).update();
-        return inseridos == 1 ? QueueRequest.ENFILEIRADO : QueueRequest.FILA_CHEIA;
+                .param("r", recurso).param("id", externalId).param("maximo", maxPending).update();
+        return inserted == 1 ? QueueRequest.ENFILEIRADO : QueueRequest.FILA_CHEIA;
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public List<Input> reservar(int limite) {
+    public List<Input> reserve(int limite) {
         return jdbc.sql("""
                         UPDATE controle.fila_sob_demanda f SET status = 'PROCESSANDO', tentativas = f.tentativas + 1
                          WHERE f.id IN (SELECT id FROM controle.fila_sob_demanda WHERE status = 'PENDENTE'
@@ -64,28 +64,28 @@ public class OnDemandQueueAdapter implements OnDemandQueuePort {
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void concluir(long pedidoId, int cargaId) {
+    public void complete(long requestId, int cargaId) {
         jdbc.sql("""
                 UPDATE controle.fila_sob_demanda SET status = 'CONCLUIDO', processado_em = now(), carga_id = :carga
                  WHERE id = :id
-                """).param("id", pedidoId).param("carga", cargaId).update();
+                """).param("id", requestId).param("carga", cargaId).update();
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void falhar(long pedidoId, String erro) {
+    public void markFailed(long requestId, String erro) {
         jdbc.sql("""
                 UPDATE controle.fila_sob_demanda SET status = 'FALHOU', processado_em = now(), erro = :erro
                  WHERE id = :id
                 """)
-                .param("id", pedidoId)
-                .param("erro", erro == null ? null : erro.substring(0, Math.min(erro.length(), TAMANHO_MAXIMO_ERRO)))
+                .param("id", requestId)
+                .param("erro", erro == null ? null : erro.substring(0, Math.min(erro.length(), MAX_ERROR_SIZE)))
                 .update();
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public int apagarResolvidos(int dias) {
+    public int deleteResolved(int dias) {
         return jdbc.sql("""
                 DELETE FROM controle.fila_sob_demanda
                  WHERE status IN ('CONCLUIDO', 'FALHOU') AND processado_em < now() - make_interval(days => :dias)

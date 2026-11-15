@@ -19,15 +19,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** O aviso de situação da fonte, montado a partir das verificações registradas e das cargas da base de teste. */
 class SourceStatusIntegrationTest extends IntegrationTest {
 
-    @Autowired SourceCheckPort verificacoes;
+    @Autowired SourceCheckPort verifications;
 
     @AfterEach
-    void limpar() {
+    void clear() {
         jdbc.sql("DELETE FROM controle.verificacao_fonte").update();
     }
 
     @Test
-    void semVerificacoesASituacaoEDesconhecidaMasOsDadosTemData() throws Exception {
+    void withoutChecksStatusIsUnknownButDataHasDate() throws Exception {
         mvc.perform(get("/api/sobre/fonte"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "public, max-age=60"))
@@ -37,14 +37,14 @@ class SourceStatusIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void apiForaEArquivosNoArComDataDePublicacao() throws Exception {
-        OffsetDateTime agora = OffsetDateTime.now();
-        OffsetDateTime publicado = agora.minusHours(9).withNano(0);
-        verificacoes.registrar(new SourceCheck(Target.API, agora.minusMinutes(20), true, 200, 150, null, null));
+    void apiDownAndFilesUpWithPublicationDate() throws Exception {
+        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime published = now.minusHours(9).withNano(0);
+        verifications.register(new SourceCheck(Target.API, now.minusMinutes(20), true, 200, 150, null, null));
         for (int i = 3; i >= 1; i--) {
-            verificacoes.registrar(new SourceCheck(Target.API, agora.minusMinutes(5L * i - 5), false, 503, 80, null, "HTTP 503"));
+            verifications.register(new SourceCheck(Target.API, now.minusMinutes(5L * i - 5), false, 503, 80, null, "HTTP 503"));
         }
-        verificacoes.registrar(new SourceCheck(Target.ARQUIVOS, agora, true, 200, 120, publicado, null));
+        verifications.register(new SourceCheck(Target.ARQUIVOS, now, true, 200, 120, published, null));
 
         mvc.perform(get("/api/sobre/fonte"))
                 .andExpect(jsonPath("$.api.estado").value("FORA"))

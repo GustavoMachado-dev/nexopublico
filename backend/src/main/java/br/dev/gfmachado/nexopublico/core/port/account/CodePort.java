@@ -8,18 +8,18 @@ import java.util.Optional;
 /** Códigos de verificação de contas existentes (conta.codigo): recuperação, troca de e-mail, exclusão. */
 public interface CodePort {
 
-    record Code(long id, long usuarioId, VerificationPurpose finalidade, byte[] codigoHash, String dado, int tentativas,
+    record Code(long id, long userId, VerificationPurpose purpose, byte[] codeHash, String datum, int tentativas,
                   OffsetDateTime expiraEm) {}
 
     /** Grava um código novo e invalida os anteriores da mesma finalidade. */
-    void criar(long usuarioId, VerificationPurpose finalidade, byte[] codigoHash, String dado, OffsetDateTime expiraEm);
+    void create(long userId, VerificationPurpose purpose, byte[] codeHash, String datum, OffsetDateTime expiraEm);
 
-    /** O código vigente (não usado, não expirado em {@code agora}). */
-    Optional<Code> vigente(long usuarioId, VerificationPurpose finalidade, OffsetDateTime agora);
+    /** O código vigente (não usado, não expirado em {@code now}). */
+    Optional<Code> inEffect(long userId, VerificationPurpose purpose, OffsetDateTime now);
 
-    void contarTentativa(long id);
+    void countAttempt(long id);
 
-    void usar(long id);
+    void use(long id);
 
-    int apagarExpirados(OffsetDateTime antesDe);
+    int deleteExpiredCodes(OffsetDateTime beforeTime);
 }

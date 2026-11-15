@@ -18,11 +18,11 @@ import java.util.List;
 @Component
 public class ListSessionsUsecase implements Usecase<ListSessionsUsecase.Input, List<ListSessionsUsecase.Session>> {
 
-    public record Input(long usuarioId, String tokenAtual) {}
+    public record Input(long userId, String currentToken) {}
 
     public record Session(String id, String descricao, OffsetDateTime criadaEm, OffsetDateTime expiraEm, boolean atual) {}
 
-    static final int TAMANHO_ID = 12;
+    static final int ID_LENGTH = 12;
 
     private final SessionPort sessoes;
 
@@ -31,10 +31,10 @@ public class ListSessionsUsecase implements Usecase<ListSessionsUsecase.Input, L
     }
 
     @Override
-    public List<Session> executar(Input p) {
-        byte[] atual = p.tokenAtual() == null ? new byte[0] : VerificationCode.hashToken(p.tokenAtual());
-        return sessoes.doUsuario(p.usuarioId(), OffsetDateTime.now(ZoneOffset.UTC)).stream()
-                .map(s -> new Session(HexFormat.of().formatHex(s.tokenHash()).substring(0, TAMANHO_ID), s.descricao(),
+    public List<Session> execute(Input p) {
+        byte[] atual = p.currentToken() == null ? new byte[0] : VerificationCode.hashToken(p.currentToken());
+        return sessoes.ofUser(p.userId(), OffsetDateTime.now(ZoneOffset.UTC)).stream()
+                .map(s -> new Session(HexFormat.of().formatHex(s.tokenHash()).substring(0, ID_LENGTH), s.descricao(),
                         s.criadaEm(), s.expiraEm(), Arrays.equals(s.tokenHash(), atual)))
                 .toList();
     }

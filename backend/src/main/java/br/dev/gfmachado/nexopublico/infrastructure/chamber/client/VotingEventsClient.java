@@ -18,12 +18,12 @@ public class VotingEventsClient {
     }
 
     /** GET /votacoes */
-    public VotacoesRaw.Listar.ServerResponseRaw listar(VotacoesRaw.Listar.ClientRequestRaw request) {
+    public VotacoesRaw.Listar.ServerResponseRaw list(VotacoesRaw.Listar.ClientRequestRaw request) {
         return http.get(request, VotacoesRaw.Listar.ServerResponseRaw.class);
     }
 
     /** GET /votacoes/{id} */
-    public VotacoesRaw.BuscarPorId.ServerResponseRaw buscarPorId(VotacoesRaw.BuscarPorId.ClientRequestRaw request) {
+    public VotacoesRaw.BuscarPorId.ServerResponseRaw findById(VotacoesRaw.BuscarPorId.ClientRequestRaw request) {
         return http.get(request, VotacoesRaw.BuscarPorId.ServerResponseRaw.class);
     }
 

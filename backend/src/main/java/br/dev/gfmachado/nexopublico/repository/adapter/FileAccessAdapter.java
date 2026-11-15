@@ -18,7 +18,7 @@ public class FileAccessAdapter implements FileAccessPort {
     }
 
     @Override
-    public void registrar(LocalDate dia, String tipo, String detalhe) {
+    public void register(LocalDate dia, String tipo, String detalhe) {
         jdbc.sql("""
                         INSERT INTO leitura.acessos_arquivo_dia AS a (dia, tipo, detalhe, requisicoes)
                         VALUES (:dia, :tipo, :detalhe, 1)
@@ -29,7 +29,7 @@ public class FileAccessAdapter implements FileAccessPort {
     }
 
     @Override
-    public List<OriginsAndAccesses.Access> acessos(LocalDate inicio, LocalDate fim) {
+    public List<OriginsAndAccesses.Access> accesses(LocalDate inicio, LocalDate fim) {
         return jdbc.sql("""
                         SELECT tipo, detalhe, sum(requisicoes) FROM leitura.acessos_arquivo_dia
                          WHERE dia BETWEEN :inicio AND :fim

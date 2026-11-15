@@ -18,12 +18,12 @@ public class BlocsClient {
     }
 
     /** GET /blocos */
-    public BlocosRaw.Listar.ServerResponseRaw listar(BlocosRaw.Listar.ClientRequestRaw request) {
+    public BlocosRaw.Listar.ServerResponseRaw list(BlocosRaw.Listar.ClientRequestRaw request) {
         return http.get(request, BlocosRaw.Listar.ServerResponseRaw.class);
     }
 
     /** GET /blocos/{id} */
-    public BlocosRaw.BuscarPorId.ServerResponseRaw buscarPorId(BlocosRaw.BuscarPorId.ClientRequestRaw request) {
+    public BlocosRaw.BuscarPorId.ServerResponseRaw findById(BlocosRaw.BuscarPorId.ClientRequestRaw request) {
         return http.get(request, BlocosRaw.BuscarPorId.ServerResponseRaw.class);
     }
 

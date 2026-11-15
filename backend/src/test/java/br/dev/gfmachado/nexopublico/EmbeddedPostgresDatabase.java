@@ -20,8 +20,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class EmbeddedPostgresDatabase {
 
-    private static final AtomicInteger BANCOS = new AtomicInteger();
-    private static EmbeddedPostgres testes;
+    private static final AtomicInteger DATABASES = new AtomicInteger();
+    private static EmbeddedPostgres tests;
 
     private EmbeddedPostgresDatabase() {}
 
@@ -30,8 +30,8 @@ public final class EmbeddedPostgresDatabase {
     public static class Tests {
 
         @Bean
-        JdbcConnectionDetails postgresEmbutido() {
-            return conexao(servidorDeTestes(), "teste_" + BANCOS.incrementAndGet());
+        JdbcConnectionDetails embeddedPostgres() {
+            return connection(testServer(), "teste_" + DATABASES.incrementAndGet());
         }
     }
 
@@ -39,47 +39,47 @@ public final class EmbeddedPostgresDatabase {
      * App local ({@link TestNexopublicoApplication}): os dados ficam entre execuções, porque a carga de uma
      * legislatura leva minutos. Porta fixa para conectar outras ferramentas (psql, DBeaver).
      * <p>
-     * Os dados ficam em {@link #DADOS}, não no tmpdir: em muitos Linux o /tmp é um tmpfs, que mora na RAM, é
+     * Os dados ficam em {@link #DATA}, não no tmpdir: em muitos Linux o /tmp é um tmpfs, que mora na RAM, é
      * pequeno demais para vários anos de carga e se perde ao reiniciar. NEXO_DIRETORIO_DADOS muda o local.
      */
     @TestConfiguration(proxyBeanMethods = false)
     public static class Development {
 
-        static final Path DADOS = Path.of(System.getenv().getOrDefault("NEXO_DIRETORIO_DADOS",
+        static final Path DATA = Path.of(System.getenv().getOrDefault("NEXO_DIRETORIO_DADOS",
                 Path.of(System.getProperty("user.home"), ".local", "share", "nexopublico").toString()));
-        static final Path DIRETORIO = DADOS.resolve("pgdata");
-        static final Path BRUTO = DADOS.resolve("bruto");
-        static final int PORTA = 55432;
+        static final Path DIRECTORY = DATA.resolve("pgdata");
+        static final Path RAW = DATA.resolve("bruto");
+        static final int PORT = 55432;
 
         @Bean(destroyMethod = "close")
-        EmbeddedPostgres servidorDesenvolvimento() throws IOException {
+        EmbeddedPostgres developmentServer() throws IOException {
             return EmbeddedPostgres.builder()
-                    .setDataDirectory(DIRETORIO)
+                    .setDataDirectory(DIRECTORY)
                     .setCleanDataDirectory(false)
-                    .setPort(PORTA)
+                    .setPort(PORT)
                     .start();
         }
 
         @Bean
-        JdbcConnectionDetails postgresEmbutido(EmbeddedPostgres servidorDesenvolvimento) {
-            return conexao(servidorDesenvolvimento, "nexopublico");
+        JdbcConnectionDetails embeddedPostgres(EmbeddedPostgres developmentServer) {
+            return connection(developmentServer, "nexopublico");
         }
     }
 
-    private static synchronized EmbeddedPostgres servidorDeTestes() {
-        if (testes == null) {
+    private static synchronized EmbeddedPostgres testServer() {
+        if (tests == null) {
             try {
-                testes = EmbeddedPostgres.builder().start();
+                tests = EmbeddedPostgres.builder().start();
             } catch (IOException e) {
                 throw new UncheckedIOException("Falha ao iniciar o Postgres embutido", e);
             }
         }
-        return testes;
+        return tests;
     }
 
-    private static JdbcConnectionDetails conexao(EmbeddedPostgres servidor, String banco) {
-        criarSeNaoExistir(servidor, banco);
-        String url = servidor.getJdbcUrl("postgres", banco);
+    private static JdbcConnectionDetails connection(EmbeddedPostgres server, String database) {
+        createIfMissing(server, database);
+        String url = server.getJdbcUrl("postgres", database);
         return new JdbcConnectionDetails() {
             @Override public String getUsername() { return "postgres"; }
             @Override public String getPassword() { return "postgres"; } // autenticação "trust": ignorada
@@ -87,12 +87,12 @@ public final class EmbeddedPostgresDatabase {
         };
     }
 
-    private static void criarSeNaoExistir(EmbeddedPostgres servidor, String banco) {
-        try (Connection c = servidor.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
-            var existe = s.executeQuery("SELECT 1 FROM pg_database WHERE datname = '" + banco + "'");
-            if (!existe.next()) s.execute("CREATE DATABASE " + banco);
+    private static void createIfMissing(EmbeddedPostgres server, String database) {
+        try (Connection c = server.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
+            var exists = s.executeQuery("SELECT 1 FROM pg_database WHERE datname = '" + database + "'");
+            if (!exists.next()) s.execute("CREATE DATABASE " + database);
         } catch (SQLException e) {
-            throw new IllegalStateException("Falha ao criar o banco " + banco, e);
+            throw new IllegalStateException("Falha ao criar o banco " + database, e);
         }
     }
 }

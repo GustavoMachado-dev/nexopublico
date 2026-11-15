@@ -43,58 +43,58 @@ public class GenerateDatasetExportsUsecase implements Usecase<GenerateDatasetExp
     public record Input(int ano, Set<ExportDataset> conjuntos) {}
 
     private final DatasetExportPort exportacao;
-    private final ExportStoragePort armazenamento;
+    private final ExportStoragePort storage;
     private final DatasetExportRecordPort registro;
 
-    public GenerateDatasetExportsUsecase(DatasetExportPort exportacao, ExportStoragePort armazenamento,
+    public GenerateDatasetExportsUsecase(DatasetExportPort exportacao, ExportStoragePort storage,
                                    DatasetExportRecordPort registro) {
         this.exportacao = exportacao;
-        this.armazenamento = armazenamento;
+        this.storage = storage;
         this.registro = registro;
     }
 
     @Override
-    public List<DatasetExport> executar(Input pedido) {
-        List<DatasetExport> geradas = new ArrayList<>();
+    public List<DatasetExport> execute(Input pedido) {
+        List<DatasetExport> generatedExports = new ArrayList<>();
         for (ExportDataset conjunto : Arrays.stream(ExportDataset.values()).filter(pedido.conjuntos()::contains).toList()) {
-            if (!exportacao.anos(conjunto).contains(pedido.ano())) continue;
+            if (!exportacao.years(conjunto).contains(pedido.ano())) continue;
             try {
-                geradas.add(gerar(conjunto, pedido.ano()));
+                generatedExports.add(generate(conjunto, pedido.ano()));
             } catch (RuntimeException e) {
                 log.error("Exportação de {} {} falhou; a versão anterior continua publicada", conjunto.codigo(), pedido.ano(), e);
             }
         }
-        return geradas;
+        return generatedExports;
     }
 
-    private DatasetExport gerar(ExportDataset conjunto, int ano) {
+    private DatasetExport generate(ExportDataset conjunto, int ano) {
         long inicio = System.nanoTime();
-        ExportStoragePort.Writing escrita = armazenamento.nova(conjunto, ano);
+        ExportStoragePort.Writing writing = storage.created(conjunto, ano);
         MessageDigest sha = sha256();
         long linhas;
-        try (OutputStream saida = new GZIPOutputStream(
-                new DigestOutputStream(new BufferedOutputStream(escrita.saida(), BUFFER), sha), BUFFER)) {
-            linhas = exportacao.escrever(conjunto, ano, saida);
+        try (OutputStream output = new GZIPOutputStream(
+                new DigestOutputStream(new BufferedOutputStream(writing.output(), BUFFER), sha), BUFFER)) {
+            linhas = exportacao.write(conjunto, ano, output);
         } catch (IOException | RuntimeException e) {
-            armazenamento.descartar(escrita);
+            storage.discard(writing);
             if (e instanceof RuntimeException r) throw r;
             throw new UncheckedIOException((IOException) e);
         }
         String hash = HexFormat.of().formatHex(sha.digest());
-        String arquivo = armazenamento.publicar(escrita, hash);
+        String arquivo = storage.publish(writing, hash);
         long bytes;
         try {
-            bytes = Files.size(armazenamento.caminho(arquivo));
+            bytes = Files.size(storage.caminho(arquivo));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        DatasetExport gerada = new DatasetExport(conjunto, ano, arquivo, linhas, bytes, hash, exportacao.cargas(conjunto, ano),
+        DatasetExport generated = new DatasetExport(conjunto, ano, arquivo, linhas, bytes, hash, exportacao.cargas(conjunto, ano),
                 OffsetDateTime.now());
-        registro.registrar(gerada);
-        armazenamento.apagarAnteriores(conjunto, ano, arquivo);
+        registro.register(generated);
+        storage.deletePrevious(conjunto, ano, arquivo);
         log.info("Exportação {} {}: {} linhas, {} bytes em {} ms", conjunto.codigo(), ano, linhas, bytes,
                 (System.nanoTime() - inicio) / 1_000_000);
-        return gerada;
+        return generated;
     }
 
     private static MessageDigest sha256() {

@@ -12,43 +12,43 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class SourceStatusTest {
 
-    private static final OffsetDateTime AGORA = OffsetDateTime.parse("2026-10-17T12:00:00-03:00");
+    private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-10-17T12:00:00-03:00");
 
     @Test
-    void semVerificacoesOuComVerificacaoAntigaNaoHaComoDizer() {
-        assertThat(SourceStatus.avaliar(List.of(), AGORA).estado()).isEqualTo(State.SEM_DADOS);
-        assertThat(SourceStatus.avaliar(sequencia(true), AGORA.plusHours(1)).estado()).isEqualTo(State.SEM_DADOS);
+    void withoutChecksOrWithOldCheckCannotTell() {
+        assertThat(SourceStatus.evaluate(List.of(), NOW).estado()).isEqualTo(State.SEM_DADOS);
+        assertThat(SourceStatus.evaluate(sequencia(true), NOW.plusHours(1)).estado()).isEqualTo(State.SEM_DADOS);
     }
 
     @Test
-    void tresFalhasSeguidasEFora() {
-        SourceStatus.Result r = SourceStatus.avaliar(sequencia(false, false, false, true), AGORA);
+    void threeConsecutiveFailuresIsDown() {
+        SourceStatus.Result r = SourceStatus.evaluate(sequencia(false, false, false, true), NOW);
         assertThat(r.estado()).isEqualTo(State.FORA);
-        assertThat(r.desde()).isEqualTo(AGORA.minusMinutes(10)); // a mais antiga das três falhas
-        assertThat(r.ultimaOk().verificadaEm()).isEqualTo(AGORA.minusMinutes(15));
+        assertThat(r.desde()).isEqualTo(NOW.minusMinutes(10)); // a mais antiga das três falhas
+        assertThat(r.lastOk().verifiedAt()).isEqualTo(NOW.minusMinutes(15));
     }
 
     @Test
-    void falhaIsoladaOuRecenteEInstavel() {
-        assertThat(SourceStatus.avaliar(sequencia(false, true), AGORA).estado()).isEqualTo(State.INSTAVEL);
-        assertThat(SourceStatus.avaliar(sequencia(true, true, false, true), AGORA).estado()).isEqualTo(State.INSTAVEL);
+    void isolatedOrRecentFailureIsUnstable() {
+        assertThat(SourceStatus.evaluate(sequencia(false, true), NOW).estado()).isEqualTo(State.INSTAVEL);
+        assertThat(SourceStatus.evaluate(sequencia(true, true, false, true), NOW).estado()).isEqualTo(State.INSTAVEL);
     }
 
     @Test
-    void respostaLentaOuNormal() {
-        assertThat(SourceStatus.avaliar(sequencia(true, true), AGORA).estado()).isEqualTo(State.ONLINE);
-        List<SourceCheck> lenta = new ArrayList<>(sequencia(true));
-        lenta.set(0, new SourceCheck(SourceCheck.Target.API, AGORA, true, 200, 4500, null, null));
-        assertThat(SourceStatus.avaliar(lenta, AGORA).estado()).isEqualTo(State.LENTA);
+    void slowOrNormalResponse() {
+        assertThat(SourceStatus.evaluate(sequencia(true, true), NOW).estado()).isEqualTo(State.ONLINE);
+        List<SourceCheck> slow = new ArrayList<>(sequencia(true));
+        slow.set(0, new SourceCheck(SourceCheck.Target.API, NOW, true, 200, 4500, null, null));
+        assertThat(SourceStatus.evaluate(slow, NOW).estado()).isEqualTo(State.LENTA);
     }
 
     /** Verificações a cada 5 minutos, da mais nova (AGORA) para a mais antiga. */
     private static List<SourceCheck> sequencia(boolean... ok) {
-        List<SourceCheck> lista = new ArrayList<>();
+        List<SourceCheck> items = new ArrayList<>();
         for (int i = 0; i < ok.length; i++) {
-            lista.add(new SourceCheck(SourceCheck.Target.API, AGORA.minusMinutes(5L * i), ok[i],
+            items.add(new SourceCheck(SourceCheck.Target.API, NOW.minusMinutes(5L * i), ok[i],
                     ok[i] ? 200 : null, 200, null, ok[i] ? null : "Sem resposta"));
         }
-        return lista;
+        return items;
     }
 }

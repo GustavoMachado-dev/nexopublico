@@ -18,7 +18,7 @@ public class ListApiKeysUsecase implements Usecase<Long, List<ApiKey>> {
     }
 
     @Override
-    public List<ApiKey> executar(Long usuarioId) {
-        return chaves.ativas(usuarioId);
+    public List<ApiKey> execute(Long userId) {
+        return chaves.allActive(userId);
     }
 }

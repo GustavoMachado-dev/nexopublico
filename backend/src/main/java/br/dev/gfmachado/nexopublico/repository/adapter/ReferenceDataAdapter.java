@@ -27,22 +27,22 @@ public class ReferenceDataAdapter implements ReferenceDataPort {
 
     @Override
     @Transactional
-    public int salvarLegislaturas(List<LegislativeTerm> lista) {
-        legislaturas.saveAll(lista.stream()
+    public int saveTerms(List<LegislativeTerm> items) {
+        legislaturas.saveAll(items.stream()
                 .map(l -> new LegislativeTermEntity((short) l.id(), l.dataInicio(), l.dataFim()))
                 .toList());
-        return lista.size();
+        return items.size();
     }
 
     @Override
     @Transactional
-    public int salvarPartidos(List<Party> lista, int cargaId) {
-        OffsetDateTime agora = OffsetDateTime.now();
-        for (Party p : lista) {
+    public int saveParties(List<Party> items, int cargaId) {
+        OffsetDateTime now = OffsetDateTime.now();
+        for (Party p : items) {
             PartyEntity entidade = partidos.findByIdCamara(p.idCamara()).orElseGet(PartyEntity::new);
-            entidade.atualizar(p.idCamara(), p.sigla(), p.nome(), cargaId, agora);
+            entidade.update(p.idCamara(), p.sigla(), p.nome(), cargaId, now);
             partidos.save(entidade);
         }
-        return lista.size();
+        return items.size();
     }
 }

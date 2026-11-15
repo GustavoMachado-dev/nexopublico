@@ -15,16 +15,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Component
 public class DownloadsPerClient {
 
-    static final int MAXIMO_POR_HORA = 30;
+    static final int MAX_PER_HOUR = 30;
 
-    private final Cache<String, AtomicInteger> contagens = Caffeine.newBuilder()
+    private final Cache<String, AtomicInteger> counts = Caffeine.newBuilder()
             .expireAfterWrite(Duration.ofHours(1))
             .maximumSize(100_000)
             .build();
 
     /** Conta um download; false se o cliente já chegou ao máximo da hora. Cliente desconhecido não é limitado. */
-    public boolean contar(String cliente) {
-        if (cliente == null) return true;
-        return contagens.get(cliente, k -> new AtomicInteger()).incrementAndGet() <= MAXIMO_POR_HORA;
+    public boolean count(String client) {
+        if (client == null) return true;
+        return counts.get(client, k -> new AtomicInteger()).incrementAndGet() <= MAX_PER_HOUR;
     }
 }

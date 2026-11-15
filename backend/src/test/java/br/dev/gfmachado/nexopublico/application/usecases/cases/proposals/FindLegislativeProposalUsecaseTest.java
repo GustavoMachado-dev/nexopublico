@@ -24,24 +24,24 @@ class FindLegislativeProposalUsecaseTest {
             2_000_000, "PL 1/2024", "PL", "Projeto de Lei", 1, 2024, "Ementa", null, null, null, null, null,
             null, null, null, null, null, 0, List.of(), List.of(), List.of(), List.of());
 
-    private final List<String> solicitados = new ArrayList<>();
-    private OnDemandQueuePort.QueueRequest respostaDaFila = OnDemandQueuePort.QueueRequest.ENFILEIRADO;
+    private final List<String> requested = new ArrayList<>();
+    private OnDemandQueuePort.QueueRequest queueReply = OnDemandQueuePort.QueueRequest.ENFILEIRADO;
 
-    private final OnDemandQueuePort fila = new OnDemandQueuePort() {
+    private final OnDemandQueuePort queue = new OnDemandQueuePort() {
         // Como o adaptador: sem cota, só o pedido que seria inserido é recusado.
-        @Override public QueueRequest solicitar(String recurso, String idExterno, int maximoPendentes, boolean podeEnfileirar) {
-            if (respostaDaFila == QueueRequest.ENFILEIRADO && !podeEnfileirar) return QueueRequest.SEM_COTA;
-            if (respostaDaFila == QueueRequest.ENFILEIRADO) solicitados.add(recurso + ":" + idExterno);
-            return respostaDaFila;
+        @Override public QueueRequest ask(String recurso, String externalId, int maxPending, boolean canEnqueue) {
+            if (queueReply == QueueRequest.ENFILEIRADO && !canEnqueue) return QueueRequest.SEM_COTA;
+            if (queueReply == QueueRequest.ENFILEIRADO) requested.add(recurso + ":" + externalId);
+            return queueReply;
         }
-        @Override public List<Input> reservar(int limite) { throw new UnsupportedOperationException(); }
-        @Override public void concluir(long pedidoId, int cargaId) { throw new UnsupportedOperationException(); }
-        @Override public void falhar(long pedidoId, String erro) { throw new UnsupportedOperationException(); }
-        @Override public int apagarResolvidos(int dias) { throw new UnsupportedOperationException(); }
+        @Override public List<Input> reserve(int limite) { throw new UnsupportedOperationException(); }
+        @Override public void complete(long requestId, int cargaId) { throw new UnsupportedOperationException(); }
+        @Override public void markFailed(long requestId, String erro) { throw new UnsupportedOperationException(); }
+        @Override public int deleteResolved(int dias) { throw new UnsupportedOperationException(); }
     };
 
-    private final LegislativeProposalQueryPort consultas = new LegislativeProposalQueryPort() {
-        @Override public Page<LegislativeProposalQueries.Listing> listar(LegislativeProposalQueries.Filter f) {
+    private final LegislativeProposalQueryPort queries = new LegislativeProposalQueryPort() {
+        @Override public Page<LegislativeProposalQueries.Listing> list(LegislativeProposalQueries.Filter f) {
             throw new UnsupportedOperationException();
         }
         @Override public Optional<LegislativeProposalQueries.Detail> detalhe(int id) {
@@ -49,83 +49,83 @@ class FindLegislativeProposalUsecaseTest {
         }
     };
 
-    private final FindLegislativeProposalUsecase usecase = new FindLegislativeProposalUsecase(consultas, fila, new RequestsPerClient());
+    private final FindLegislativeProposalUsecase usecase = new FindLegislativeProposalUsecase(queries, queue, new RequestsPerClient());
 
     @Test
-    void noBancoNaoMexeNaFila() {
-        assertThat(usecase.executar(new FindLegislativeProposalUsecase.Input(2_000_000, "203.0.113.1"))).isSameAs(DETALHE);
-        assertThat(solicitados).isEmpty();
+    void inDatabaseDoesNotTouchQueue() {
+        assertThat(usecase.execute(new FindLegislativeProposalUsecase.Input(2_000_000, "203.0.113.1"))).isSameAs(DETALHE);
+        assertThat(requested).isEmpty();
     }
 
     @Test
-    void foraDoBancoEnfileiraERespondeEmCarga() {
-        assertThatThrownBy(() -> usecase.executar(new FindLegislativeProposalUsecase.Input(123, "203.0.113.1")))
+    void outsideDatabaseEnqueuesAndRespondsLoading() {
+        assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(123, "203.0.113.1")))
                 .isInstanceOf(DataBeingLoadedException.class);
-        assertThat(solicitados).containsExactly("proposicao:123");
+        assertThat(requested).containsExactly("proposicao:123");
     }
 
     @Test
-    void jaNaFilaTambemRespondeEmCarga() {
-        respostaDaFila = OnDemandQueuePort.QueueRequest.JA_NA_FILA;
-        assertThatThrownBy(() -> usecase.executar(new FindLegislativeProposalUsecase.Input(123, "203.0.113.1")))
+    void alreadyQueuedAlsoRespondsLoading() {
+        queueReply = OnDemandQueuePort.QueueRequest.JA_NA_FILA;
+        assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(123, "203.0.113.1")))
                 .isInstanceOf(DataBeingLoadedException.class);
     }
 
     @Test
-    void filaCheiaDa503() {
-        respostaDaFila = OnDemandQueuePort.QueueRequest.FILA_CHEIA;
-        assertThatThrownBy(() -> usecase.executar(new FindLegislativeProposalUsecase.Input(123, "203.0.113.1")))
+    void fullQueueReturns503() {
+        queueReply = OnDemandQueuePort.QueueRequest.FILA_CHEIA;
+        assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(123, "203.0.113.1")))
                 .isInstanceOf(ServiceBusyException.class);
     }
 
     @Test
-    void clienteTemTetoDePedidosNovosPorHora() {
-        for (int i = 0; i < RequestsPerClient.MAXIMO_POR_HORA; i++) {
+    void clientHasHourlyNewRequestCap() {
+        for (int i = 0; i < RequestsPerClient.MAX_PER_HOUR; i++) {
             int id = 1000 + i;
-            assertThatThrownBy(() -> usecase.executar(new FindLegislativeProposalUsecase.Input(id, "203.0.113.2")))
+            assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(id, "203.0.113.2")))
                     .isInstanceOf(DataBeingLoadedException.class);
         }
-        assertThatThrownBy(() -> usecase.executar(new FindLegislativeProposalUsecase.Input(2000, "203.0.113.2")))
+        assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(2000, "203.0.113.2")))
                 .isInstanceOf(LimitExceededException.class);
-        assertThat(solicitados).hasSize(RequestsPerClient.MAXIMO_POR_HORA);
+        assertThat(requested).hasSize(RequestsPerClient.MAX_PER_HOUR);
 
         // Outro cliente e o detalhe do que já está no banco continuam disponíveis.
-        assertThatThrownBy(() -> usecase.executar(new FindLegislativeProposalUsecase.Input(2000, "203.0.113.3")))
+        assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(2000, "203.0.113.3")))
                 .isInstanceOf(DataBeingLoadedException.class);
-        assertThat(usecase.executar(new FindLegislativeProposalUsecase.Input(2_000_000, "203.0.113.2"))).isSameAs(DETALHE);
+        assertThat(usecase.execute(new FindLegislativeProposalUsecase.Input(2_000_000, "203.0.113.2"))).isSameAs(DETALHE);
     }
 
     @Test
-    void pedidoQueJaEstavaNaFilaNaoContaParaOCliente() {
-        respostaDaFila = OnDemandQueuePort.QueueRequest.JA_NA_FILA;
-        for (int i = 0; i < RequestsPerClient.MAXIMO_POR_HORA + 5; i++) {
-            assertThatThrownBy(() -> usecase.executar(new FindLegislativeProposalUsecase.Input(123, "203.0.113.4")))
+    void alreadyQueuedRequestDoesNotCountForClient() {
+        queueReply = OnDemandQueuePort.QueueRequest.JA_NA_FILA;
+        for (int i = 0; i < RequestsPerClient.MAX_PER_HOUR + 5; i++) {
+            assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(123, "203.0.113.4")))
                     .isInstanceOf(DataBeingLoadedException.class);
         }
     }
 
     @Test
-    void clienteSemCotaAindaAcompanhaOQueJaEstaNaFila() {
-        for (int i = 0; i < RequestsPerClient.MAXIMO_POR_HORA; i++) {
+    void clientWithoutQuotaStillTracksQueuedItems() {
+        for (int i = 0; i < RequestsPerClient.MAX_PER_HOUR; i++) {
             int id = 3000 + i;
-            assertThatThrownBy(() -> usecase.executar(new FindLegislativeProposalUsecase.Input(id, "203.0.113.5")))
+            assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(id, "203.0.113.5")))
                     .isInstanceOf(DataBeingLoadedException.class);
         }
-        assertThatThrownBy(() -> usecase.executar(new FindLegislativeProposalUsecase.Input(3999, "203.0.113.5")))
+        assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(3999, "203.0.113.5")))
                 .isInstanceOf(LimitExceededException.class);
 
-        respostaDaFila = OnDemandQueuePort.QueueRequest.JA_NA_FILA;
-        assertThatThrownBy(() -> usecase.executar(new FindLegislativeProposalUsecase.Input(3000, "203.0.113.5")))
+        queueReply = OnDemandQueuePort.QueueRequest.JA_NA_FILA;
+        assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(3000, "203.0.113.5")))
                 .isInstanceOf(DataBeingLoadedException.class);
-        respostaDaFila = OnDemandQueuePort.QueueRequest.FALHOU_RECENTEMENTE;
-        assertThatThrownBy(() -> usecase.executar(new FindLegislativeProposalUsecase.Input(3001, "203.0.113.5")))
+        queueReply = OnDemandQueuePort.QueueRequest.FALHOU_RECENTEMENTE;
+        assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(3001, "203.0.113.5")))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
-    void falhaRecenteViraNaoEncontrado() {
-        respostaDaFila = OnDemandQueuePort.QueueRequest.FALHOU_RECENTEMENTE;
-        assertThatThrownBy(() -> usecase.executar(new FindLegislativeProposalUsecase.Input(123, "203.0.113.1")))
+    void recentFailureBecomesNotFound() {
+        queueReply = OnDemandQueuePort.QueueRequest.FALHOU_RECENTEMENTE;
+        assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(123, "203.0.113.1")))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 }

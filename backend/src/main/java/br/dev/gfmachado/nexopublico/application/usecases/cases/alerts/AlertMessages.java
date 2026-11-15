@@ -12,31 +12,31 @@ import java.util.List;
 /** E-mail de alertas (texto simples e HTML, EmailTemplate): fatos com data e link, uma seção por item seguido, sem avaliação. */
 final class AlertMessages {
 
-    record Section(Follow seguimento, List<NewsPort.NewsItem> novidades) {}
+    record Section(Follow followEntry, List<NewsPort.NewsItem> news) {}
 
-    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private AlertMessages() {}
 
-    static String assunto(int total, LocalDate hoje) {
-        return "NexoPúblico: " + total + (total == 1 ? " novidade" : " novidades") + " no que você segue (" + DATA.format(hoje) + ")";
+    static String subject(int total, LocalDate hoje) {
+        return "NexoPúblico: " + total + (total == 1 ? " novidade" : " novidades") + " no que você segue (" + DATE.format(hoje) + ")";
     }
 
     /** Uma seção por item seguido, com as novidades datadas e o link de cada uma; rodapé com gestão e descadastro. */
-    static Message mensagem(int total, LocalDate hoje, List<Section> secoes, String siteUrl, String descadastro) {
-        List<Message.ParliamentaryBloc> blocos = new ArrayList<>();
-        blocos.add(new Message.Paragraph("Novidades nos itens que você segue no NexoPúblico."));
-        for (Section s : secoes) {
-            blocos.add(new Message.Title(titulo(s.seguimento())));
-            for (NewsPort.NewsItem n : s.novidades()) {
-                blocos.add(new Message.Item(DATA.format(n.data()), n.texto(), siteUrl + n.caminho()));
+    static Message mensagem(int total, LocalDate hoje, List<Section> sections, String siteUrl, String unsubscription) {
+        List<Message.ParliamentaryBloc> blocks = new ArrayList<>();
+        blocks.add(new Message.Paragraph("Novidades nos itens que você segue no NexoPúblico."));
+        for (Section s : sections) {
+            blocks.add(new Message.Title(titulo(s.followEntry())));
+            for (NewsPort.NewsItem n : s.news()) {
+                blocks.add(new Message.Item(DATE.format(n.data()), n.texto(), siteUrl + n.caminho()));
             }
         }
-        List<Message.ParliamentaryBloc> rodape = List.of(
+        List<Message.ParliamentaryBloc> footer = List.of(
                 new Message.Paragraph("Dados abertos da Câmara dos Deputados, atualizados uma vez por dia."),
                 new Message.Link("Itens seguidos e frequência dos alertas", siteUrl + "/conta/seguindo"),
-                new Message.Link("Para não receber mais estes e-mails", descadastro));
-        return new Message(assunto(total, hoje), blocos, rodape);
+                new Message.Link("Para não receber mais estes e-mails", unsubscription));
+        return new Message(subject(total, hoje), blocks, footer);
     }
 
     private static String titulo(Follow s) {

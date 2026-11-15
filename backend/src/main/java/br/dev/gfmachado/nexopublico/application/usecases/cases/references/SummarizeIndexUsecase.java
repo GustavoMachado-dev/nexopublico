@@ -13,14 +13,14 @@ import java.util.List;
 @Component
 public class SummarizeIndexUsecase implements Usecase<Void, List<IndexQueries.Kind>> {
 
-    private final IndexQueryPort porta;
+    private final IndexQueryPort port;
 
-    public SummarizeIndexUsecase(IndexQueryPort porta) {
-        this.porta = porta;
+    public SummarizeIndexUsecase(IndexQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public List<IndexQueries.Kind> executar(Void entrada) {
-        return Arrays.stream(IndexKind.values()).map(porta::tipo).toList();
+    public List<IndexQueries.Kind> execute(Void entry) {
+        return Arrays.stream(IndexKind.values()).map(port::tipo).toList();
     }
 }

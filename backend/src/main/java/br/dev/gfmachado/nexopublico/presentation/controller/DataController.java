@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 @RestController
 public class DataController implements DataApi {
 
-    private static final Pattern ARQUIVO = Pattern.compile("(\\d{4})\\.csv\\.gz");
+    private static final Pattern FILE = Pattern.compile("(\\d{4})\\.csv\\.gz");
 
     private final DatasetExportService service;
 
@@ -34,15 +34,15 @@ public class DataController implements DataApi {
     }
 
     @Override
-    public DataResponse.Catalog catalogo() {
-        return DataMapper.catalogo(service.catalogo());
+    public DataResponse.Catalog catalog() {
+        return DataMapper.catalog(service.catalog());
     }
 
     @Override
-    public Map<String, Object> pacote(String conjunto) {
+    public Map<String, Object> dataPackage(String conjunto) {
         ExportDataset c = conjunto(conjunto);
-        return service.catalogo().stream().filter(x -> x.conjunto() == c).findFirst()
-                .map(DataMapper::pacote).orElseThrow();
+        return service.catalog().stream().filter(x -> x.conjunto() == c).findFirst()
+                .map(DataMapper::dataPackage).orElseThrow();
     }
 
     /**
@@ -50,14 +50,14 @@ public class DataController implements DataApi {
      * Fica fora de CacheHttpFilter, que guardaria o arquivo inteiro em memória para calcular um ETag.
      */
     @Override
-    public ResponseEntity<Resource> arquivo(String conjunto, String arquivo, String range, String seNaoCorresponder,
-                                            String cliente) {
+    public ResponseEntity<Resource> arquivo(String conjunto, String arquivo, String range, String unlessMatching,
+                                            String client) {
         ExportDataset c = conjunto(conjunto);
-        Matcher m = ARQUIVO.matcher(arquivo);
+        Matcher m = FILE.matcher(arquivo);
         if (!m.matches()) throw new ResourceNotFoundException("arquivo da base", conjunto + "/" + arquivo);
         int ano = Integer.parseInt(m.group(1));
-        boolean novo = seNaoCorresponder == null && (range == null || range.strip().startsWith("bytes=0-"));
-        OpenDatasetExportUsecase.DataFile a = service.abrir(new OpenDatasetExportUsecase.Input(c, ano, cliente, novo, Dates.hoje()));
+        boolean newValue = unlessMatching == null && (range == null || range.strip().startsWith("bytes=0-"));
+        OpenDatasetExportUsecase.DataFile a = service.open(new OpenDatasetExportUsecase.Input(c, ano, client, newValue, Dates.hoje()));
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("application/gzip"))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
@@ -68,6 +68,6 @@ public class DataController implements DataApi {
     }
 
     private static ExportDataset conjunto(String codigo) {
-        return ExportDataset.doCodigo(codigo).orElseThrow(() -> new ResourceNotFoundException("conjunto da base", codigo));
+        return ExportDataset.fromCode(codigo).orElseThrow(() -> new ResourceNotFoundException("conjunto da base", codigo));
     }
 }

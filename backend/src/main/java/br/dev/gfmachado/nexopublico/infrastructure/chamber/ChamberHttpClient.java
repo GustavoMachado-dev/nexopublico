@@ -19,8 +19,8 @@ public class ChamberHttpClient {
     private final RestClient restClient;
     private final String     baseUrl;
 
-    public ChamberHttpClient(RestClient camaraRestClient, ChamberProperties properties) {
-        this.restClient = camaraRestClient;
+    public ChamberHttpClient(RestClient chamberRestClient, ChamberProperties properties) {
+        this.restClient = chamberRestClient;
         this.baseUrl    = properties.baseUrl();
     }
 

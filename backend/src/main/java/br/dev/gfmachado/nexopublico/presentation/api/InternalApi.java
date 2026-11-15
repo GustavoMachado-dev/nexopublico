@@ -40,11 +40,11 @@ public interface InternalApi {
 
     /** Registra uma página vista; 204 sempre, para o site não depender da resposta. */
     @PostMapping("/visitas")
-    ResponseEntity<Void> registrarVisita(@Valid @RequestBody Visit visita);
+    ResponseEntity<Void> recordVisit(@Valid @RequestBody Visit visit);
 
     /** Conta uma requisição de arquivo que não é página; 204 sempre, como as visitas. */
     @PostMapping("/acessos")
-    ResponseEntity<Void> registrarAcesso(@Valid @RequestBody Access acesso);
+    ResponseEntity<Void> recordAccess(@Valid @RequestBody Access access);
 
     /** Tipos do índice do sitemap, com total de itens e data da carga mais recente. */
     @GetMapping("/indice")

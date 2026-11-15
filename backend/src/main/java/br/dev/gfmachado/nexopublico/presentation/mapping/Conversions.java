@@ -16,39 +16,39 @@ import java.util.function.Function;
 public final class Conversions {
 
     /** Padrão das fotos oficiais da Câmara. */
-    static final String URL_FOTO = "https://www.camara.leg.br/internet/deputado/bandep/%d.jpg";
+    static final String PHOTO_URL = "https://www.camara.leg.br/internet/deputado/bandep/%d.jpg";
 
     private Conversions() {}
 
     /** Centavos → reais com 2 casas, sem erro de ponto flutuante. */
-    public static BigDecimal reais(long centavos) {
+    public static BigDecimal brl(long centavos) {
         return BigDecimal.valueOf(centavos, 2);
     }
 
-    public static BigDecimal reais(Long centavos) {
-        return centavos == null ? null : reais(centavos.longValue());
+    public static BigDecimal brl(Long centavos) {
+        return centavos == null ? null : brl(centavos.longValue());
     }
 
-    public static Common.Indicator indicador(long parte, long total) {
-        return new Common.Indicator(Percentage.de(parte, total), parte, total);
+    public static Common.Indicator indicator(long parte, long total) {
+        return new Common.Indicator(Percentage.from(parte, total), parte, total);
     }
 
     public static String urlFoto(int deputadoId) {
-        return URL_FOTO.formatted(deputadoId);
+        return PHOTO_URL.formatted(deputadoId);
     }
 
     /** Result da votação ({@link VotingOutcome}) pelo nome, ou null. */
     public static String resultado(Boolean aprovada, String descricao) {
-        VotingOutcome r = VotingOutcome.de(aprovada, descricao);
+        VotingOutcome r = VotingOutcome.from(aprovada, descricao);
         return r == null ? null : r.name();
     }
 
-    public static Long diasDesde(LocalDateTime momento) {
-        return momento == null ? null : Duration.between(momento, LocalDateTime.now()).toDays();
+    public static Long daysSince(LocalDateTime moment) {
+        return moment == null ? null : Duration.between(moment, LocalDateTime.now()).toDays();
     }
 
-    public static <T, R> PageResponse<R> pagina(Page<T> p, Function<T, R> conversao) {
-        return new PageResponse<>(p.itens().stream().map(conversao).toList(), p.pagina(), p.tamanho(), p.total(),
+    public static <T, R> PageResponse<R> pagina(Page<T> p, Function<T, R> conversion) {
+        return new PageResponse<>(p.itens().stream().map(conversion).toList(), p.pagina(), p.size(), p.total(),
                 p.totalPaginas());
     }
 

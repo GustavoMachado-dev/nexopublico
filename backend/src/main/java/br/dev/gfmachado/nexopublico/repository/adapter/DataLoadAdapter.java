@@ -17,7 +17,7 @@ import java.util.Optional;
 @Component
 public class DataLoadAdapter implements DataLoadPort {
 
-    private static final int TAMANHO_MAXIMO_ERRO = 4000;
+    private static final int MAX_ERROR_SIZE = 4000;
 
     private final DataLoadJpaRepository jpa;
 
@@ -27,68 +27,68 @@ public class DataLoadAdapter implements DataLoadPort {
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public int iniciar(NewDataLoad nova) {
+    public int start(NewDataLoad created) {
         DataLoadEntity c = new DataLoadEntity();
-        c.setFonte(nova.fonte().name());
-        c.setRecurso(nova.recurso());
-        c.setOrigem(nova.origem());
-        c.setVersaoApi("v2");
-        c.setVersaoMapeamento((short) nova.versaoMapeamento());
-        c.setReferenciaInicio(nova.referenciaInicio());
-        c.setReferenciaFim(nova.referenciaFim());
-        c.setHashConteudo(nova.hashConteudo());
-        c.setArquivoBruto(nova.arquivoBruto());
+        c.setSource(created.fonte().name());
+        c.setResource(created.recurso());
+        c.setOrigin(created.origem());
+        c.setApiVersion("v2");
+        c.setMappingVersion((short) created.versaoMapeamento());
+        c.setReferenceStart(created.referenciaInicio());
+        c.setReferenceEnd(created.referenciaFim());
+        c.setContentHash(created.hashConteudo());
+        c.setRawFile(created.arquivoBruto());
         c.setStatus("EM_ANDAMENTO");
-        c.setIniciadaEm(OffsetDateTime.now());
+        c.setStartedAt(OffsetDateTime.now());
         return jpa.save(c).getId();
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void concluir(int cargaId, int linhasLidas, int linhasGravadas) {
-        concluir(cargaId, linhasLidas, linhasGravadas, null, null);
+    public void complete(int cargaId, int linhasLidas, int linhasGravadas) {
+        complete(cargaId, linhasLidas, linhasGravadas, null, null);
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void concluir(int cargaId, int linhasLidas, int linhasGravadas, List<String> colunas, String aviso) {
+    public void complete(int cargaId, int linhasLidas, int linhasGravadas, List<String> colunas, String aviso) {
         DataLoadEntity c = jpa.getReferenceById(cargaId);
         c.setStatus("CONCLUIDA");
-        c.setConcluidaEm(OffsetDateTime.now());
-        c.setLinhasLidas(linhasLidas);
-        c.setLinhasGravadas(linhasGravadas);
-        c.setColunas(colunas);
-        c.setAviso(aviso);
+        c.setCompletedAt(OffsetDateTime.now());
+        c.setRowsRead(linhasLidas);
+        c.setRowsWritten(linhasGravadas);
+        c.setColumns(colunas);
+        c.setWarning(aviso);
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void falhar(int cargaId, String erro) {
+    public void markFailed(int cargaId, String erro) {
         DataLoadEntity c = jpa.getReferenceById(cargaId);
         c.setStatus("FALHOU");
-        c.setConcluidaEm(OffsetDateTime.now());
-        c.setErro(limitar(erro));
+        c.setCompletedAt(OffsetDateTime.now());
+        c.setError(clamp(erro));
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void recusar(int cargaId, DataLoadRejectedException.Reason motivo, String mensagem) {
+    public void reject(int cargaId, DataLoadRejectedException.Reason motivo, String mensagem) {
         DataLoadEntity c = jpa.getReferenceById(cargaId);
         c.setStatus("RECUSADA");
-        c.setMotivo(motivo.name());
-        c.setConcluidaEm(OffsetDateTime.now());
-        c.setErro(limitar(mensagem));
+        c.setReason(motivo.name());
+        c.setCompletedAt(OffsetDateTime.now());
+        c.setError(clamp(mensagem));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<LatestDataLoad> ultimaConcluida(String recurso, String origem) {
+    public Optional<LatestDataLoad> lastCompleted(String recurso, String origem) {
         return jpa.findFirstByRecursoAndOrigemAndStatusOrderByIdDesc(recurso, origem, "CONCLUIDA")
-                .map(c -> new LatestDataLoad(c.getHashConteudo(), c.getVersaoMapeamento(), c.getLinhasLidas(),
-                        c.getLinhasGravadas(), c.getColunas()));
+                .map(c -> new LatestDataLoad(c.getContentHash(), c.getMappingVersion(), c.getRowsRead(),
+                        c.getRowsWritten(), c.getColumns()));
     }
 
-    private static String limitar(String texto) {
-        return texto == null ? null : texto.substring(0, Math.min(texto.length(), TAMANHO_MAXIMO_ERRO));
+    private static String clamp(String texto) {
+        return texto == null ? null : texto.substring(0, Math.min(texto.length(), MAX_ERROR_SIZE));
     }
 }

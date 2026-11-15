@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class RevokeApiKeyUsecase implements Usecase<RevokeApiKeyUsecase.Input, Void> {
 
-    public record Input(long usuarioId, long id) {}
+    public record Input(long userId, long id) {}
 
     private final ApiKeyPort chaves;
 
@@ -18,8 +18,8 @@ public class RevokeApiKeyUsecase implements Usecase<RevokeApiKeyUsecase.Input, V
     }
 
     @Override
-    public Void executar(Input p) {
-        if (!chaves.revogar(p.usuarioId(), p.id())) throw new ResourceNotFoundException("chave", p.id());
+    public Void execute(Input p) {
+        if (!chaves.revoke(p.userId(), p.id())) throw new ResourceNotFoundException("chave", p.id());
         return null;
     }
 }

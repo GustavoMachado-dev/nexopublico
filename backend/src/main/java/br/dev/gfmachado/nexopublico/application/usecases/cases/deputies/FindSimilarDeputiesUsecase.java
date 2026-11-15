@@ -19,34 +19,34 @@ public class FindSimilarDeputiesUsecase implements Usecase<FindSimilarDeputiesUs
     public record Input(int deputadoId, int legislatura, int limite, boolean maisDiferentes) {}
 
     /** Votações em comum mínimas para a concordância ser considerada. */
-    static final int MINIMO_EM_COMUM = 30;
+    static final int MIN_IN_COMMON = 30;
 
-    private final TermVoteMatrix matrizes;
+    private final TermVoteMatrix matrices;
 
-    public FindSimilarDeputiesUsecase(TermVoteMatrix matrizes) {
-        this.matrizes = matrizes;
+    public FindSimilarDeputiesUsecase(TermVoteMatrix matrices) {
+        this.matrices = matrices;
     }
 
     @Override
-    public List<AnalysisQueries.Similarity> executar(Input p) {
-        TermVoteMatrix.AnalysisBase dados = matrizes.carregar(p.legislatura());
-        AgreementMatrix matriz = dados.matriz();
-        Integer alvo = matriz.indiceDe(p.deputadoId());
+    public List<AnalysisQueries.Similarity> execute(Input p) {
+        TermVoteMatrix.AnalysisBase dados = matrices.load(p.legislatura());
+        AgreementMatrix matrix = dados.matrix();
+        Integer alvo = matrix.indexOf(p.deputadoId());
         if (alvo == null) throw new ResourceNotFoundException("votos do deputado na legislatura", p.deputadoId());
 
-        List<AnalysisQueries.Similarity> todos = new ArrayList<>();
-        for (int i = 0; i < matriz.deputados(); i++) {
+        List<AnalysisQueries.Similarity> all = new ArrayList<>();
+        for (int i = 0; i < matrix.deputados(); i++) {
             if (i == alvo) continue;
-            int comum = matriz.emComum(alvo, i);
-            if (comum < MINIMO_EM_COMUM) continue;
-            int id = matriz.deputadoNoIndice(i);
+            int common = matrix.inCommon(alvo, i);
+            if (common < MIN_IN_COMMON) continue;
+            int id = matrix.deputyInIndex(i);
             AnalysisQueries.DeputyRef info = dados.deputados().get(id);
-            todos.add(new AnalysisQueries.Similarity(id, info == null ? null : info.nome(),
+            all.add(new AnalysisQueries.Similarity(id, info == null ? null : info.nome(),
                     info == null ? null : info.partido(), info == null ? null : info.uf(),
-                    Math.round(1000.0 * matriz.concordaram(alvo, i) / comum) / 1000.0, comum));
+                    Math.round(1000.0 * matrix.agreed(alvo, i) / common) / 1000.0, common));
         }
         Comparator<AnalysisQueries.Similarity> ordem = Comparator.comparingDouble(AnalysisQueries.Similarity::concordancia);
-        todos.sort(p.maisDiferentes() ? ordem : ordem.reversed());
-        return todos.subList(0, Math.min(p.limite(), todos.size()));
+        all.sort(p.maisDiferentes() ? ordem : ordem.reversed());
+        return all.subList(0, Math.min(p.limite(), all.size()));
     }
 }

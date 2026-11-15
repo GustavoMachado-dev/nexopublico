@@ -24,25 +24,25 @@ public class AnalyzeOutliersUsecase implements Usecase<AnalyzeOutliersUsecase.In
 
     public record Input(int ano, Integer categoria, OutlierDetection.Criterion criterio) {}
 
-    static final int FAIXAS_HISTOGRAMA = 30;
+    static final int HISTOGRAM_BINS = 30;
 
-    private final ValuesByCategory valoresPorCategoria;
+    private final ValuesByCategory valuesByCategory;
     private final SpendingQueryPort gastos;
 
-    public AnalyzeOutliersUsecase(ValuesByCategory valoresPorCategoria, SpendingQueryPort gastos) {
-        this.valoresPorCategoria = valoresPorCategoria;
+    public AnalyzeOutliersUsecase(ValuesByCategory valuesByCategory, SpendingQueryPort gastos) {
+        this.valuesByCategory = valuesByCategory;
         this.gastos = gastos;
     }
 
     @Override
     @Cacheable(value = "outliers", sync = true)
-    public AnalysisQueries.OutlierLab executar(Input pedido) {
-        Map<Integer, long[]> valores = valoresPorCategoria.doAno(pedido.ano());
-        Map<Integer, String> nomes = gastos.categorias();
+    public AnalysisQueries.OutlierLab execute(Input pedido) {
+        Map<Integer, long[]> valores = valuesByCategory.ofYear(pedido.ano());
+        Map<Integer, String> names = gastos.categorias();
 
         List<AnalysisQueries.CategoryOutliers> categorias = valores.entrySet().stream()
-                .map(e -> new AnalysisQueries.CategoryOutliers(e.getKey(), nomes.getOrDefault(e.getKey(), "Categoria " + e.getKey()),
-                        OutlierDetection.resumir(e.getValue(), pedido.criterio())))
+                .map(e -> new AnalysisQueries.CategoryOutliers(e.getKey(), names.getOrDefault(e.getKey(), "Categoria " + e.getKey()),
+                        OutlierDetection.summarize(e.getValue(), pedido.criterio())))
                 .filter(c -> c.resumo().quantidade() > 0)
                 .sorted(Comparator.comparingInt((AnalysisQueries.CategoryOutliers c) -> c.resumo().acima()).reversed()
                         .thenComparing(AnalysisQueries.CategoryOutliers::nome))
@@ -62,7 +62,7 @@ public class AnalyzeOutliersUsecase implements Usecase<AnalyzeOutliersUsecase.In
         if (pedido.categoria() != null && valores.containsKey(pedido.categoria())) {
             Long limite = categorias.stream().filter(c -> c.id() == pedido.categoria()).findFirst()
                     .map(c -> c.resumo().limite()).orElse(null);
-            histograma = OutlierDetection.histograma(valores.get(pedido.categoria()), limite, FAIXAS_HISTOGRAMA);
+            histograma = OutlierDetection.histograma(valores.get(pedido.categoria()), limite, HISTOGRAM_BINS);
         }
         return new AnalysisQueries.OutlierLab(pedido.ano(), pedido.criterio(), pedido.categoria(), lancamentos,
                 avaliados, acima, valorAcima, categorias, histograma);

@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class DeputiesIntegrationTest extends IntegrationTest {
 
     @Test
-    void listaOrdenadaPorNome() throws Exception {
+    void listSortedByName() throws Exception {
         mvc.perform(get("/api/deputados"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(5))
@@ -26,7 +26,7 @@ class DeputiesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void filtroPorNomeIgnoraAcentoEMaiusculas() throws Exception {
+    void nameFilterIgnoresAccentsAndCase() throws Exception {
         mvc.perform(get("/api/deputados").param("nome", "JOAO acao"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1))
@@ -36,7 +36,7 @@ class DeputiesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void filtroPorPartidoUsaOPartidoAtual() throws Exception {
+    void partyFilterUsesCurrentParty() throws Exception {
         // João Ação era do MDN até 2023: conta só no PAB.
         mvc.perform(get("/api/deputados").param("partido", "pab"))
                 .andExpect(jsonPath("$.itens[*].id").value(contains(10001, 10002)));
@@ -45,14 +45,14 @@ class DeputiesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void gastoMensalDoAnoMaisRecenteNaListagem() throws Exception {
+    void monthlySpendingOfLatestYearInListing() throws Exception {
         mvc.perform(get("/api/deputados").param("ordenarPor", "gasto"))
-                .andExpect(jsonPath("$.itens[0].gastoMensal.ano").value(ANO))
+                .andExpect(jsonPath("$.itens[0].gastoMensal.ano").value(YEAR))
                 .andExpect(jsonPath("$.itens[0].gastoMensal.valores", hasSize(12)));
     }
 
     @Test
-    void distribuicaoDasMetricasEmOrdemCrescente() throws Exception {
+    void metricDistributionInAscendingOrder() throws Exception {
         mvc.perform(get("/api/deputados/distribuicao"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.gasto", hasSize(5)))
@@ -62,7 +62,7 @@ class DeputiesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void ordenacaoPorMetricaEMetricasCalculadas() throws Exception {
+    void sortingByMetricAndCalculatedMetrics() throws Exception {
         mvc.perform(get("/api/deputados").param("ordenarPor", "gasto"))
                 .andExpect(jsonPath("$.itens[0].id").value(10001))
                 .andExpect(jsonPath("$.itens[0].metricas.gasto").value(10300.40))
@@ -81,7 +81,7 @@ class DeputiesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void perfilComMetricasEComparacao() throws Exception {
+    void profileWithMetricsAndComparison() throws Exception {
         mvc.perform(get("/api/deputados/10001"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nome").value("João Ação"))
@@ -99,7 +99,7 @@ class DeputiesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void gastosMarcamLancamentoAcimaDoPadrao() throws Exception {
+    void spendingFlagsEntryAboveNormal() throws Exception {
         mvc.perform(get("/api/deputados/10001/gastos").param("ano", "2024"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.resumo.totalLiquido").value(10300.40))
@@ -110,7 +110,7 @@ class DeputiesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void gastosTrazemOs12MesesMesmoComFiltroDeMes() throws Exception {
+    void spendingIncludes12MonthsEvenWithMonthFilter() throws Exception {
         mvc.perform(get("/api/deputados/10001/gastos").param("ano", "2024").param("mes", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.porMes", hasSize(12)))
@@ -119,7 +119,7 @@ class DeputiesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void votosComDivergenciaDoPartido() throws Exception {
+    void votesDivergingFromParty() throws Exception {
         mvc.perform(get("/api/deputados/10002/votacoes").param("ano", "2024").param("itens", "50"))
                 .andExpect(jsonPath("$.total").value(35));
 
@@ -132,7 +132,7 @@ class DeputiesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void proposicoesDeAutoria() throws Exception {
+    void authoredProposals() throws Exception {
         mvc.perform(get("/api/deputados/10001/proposicoes"))
                 .andExpect(jsonPath("$.itens[*].titulo").value(contains("REQ 300/2024", "PL 100/2024")));
         mvc.perform(get("/api/deputados/10001/proposicoes").param("tipo", "pl"))
@@ -140,7 +140,7 @@ class DeputiesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void atuacaoETrajetoria() throws Exception {
+    void activityAndTrajectory() throws Exception {
         mvc.perform(get("/api/deputados/10001/atuacao"))
                 .andExpect(jsonPath("$.orgaos[0].orgao.sigla").value("CEDU"))
                 .andExpect(jsonPath("$.orgaos[0].cargo").value("Presidente"))
@@ -156,7 +156,7 @@ class DeputiesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void semelhantesPorConcordanciaDeVoto() throws Exception {
+    void similarByVoteAgreement() throws Exception {
         mvc.perform(get("/api/deputados/10001/semelhantes").param("limite", "2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].deputado.id").value(contains(10002, 10005)))
@@ -167,7 +167,7 @@ class DeputiesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void comparacaoEntreDeputados() throws Exception {
+    void deputyComparison() throws Exception {
         mvc.perform(get("/api/deputados/comparar").param("ids", "10001", "10003"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.deputados", hasSize(2)))
@@ -176,7 +176,7 @@ class DeputiesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void deputadoInexistenteDa404() throws Exception {
+    void missingDeputyReturns404() throws Exception {
         mvc.perform(get("/api/deputados/99999"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -185,7 +185,7 @@ class DeputiesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void parametrosInvalidosDao400ComOCampo() throws Exception {
+    void invalidParametersReturn400WithField() throws Exception {
         mvc.perform(get("/api/deputados").param("itens", "51"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erros[0].campo").value("itens"));

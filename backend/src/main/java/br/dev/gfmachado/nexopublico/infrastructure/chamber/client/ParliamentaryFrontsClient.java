@@ -18,12 +18,12 @@ public class ParliamentaryFrontsClient {
     }
 
     /** GET /frentes */
-    public FrentesRaw.Listar.ServerResponseRaw listar(FrentesRaw.Listar.ClientRequestRaw request) {
+    public FrentesRaw.Listar.ServerResponseRaw list(FrentesRaw.Listar.ClientRequestRaw request) {
         return http.get(request, FrentesRaw.Listar.ServerResponseRaw.class);
     }
 
     /** GET /frentes/{id} */
-    public FrentesRaw.BuscarPorId.ServerResponseRaw buscarPorId(FrentesRaw.BuscarPorId.ClientRequestRaw request) {
+    public FrentesRaw.BuscarPorId.ServerResponseRaw findById(FrentesRaw.BuscarPorId.ClientRequestRaw request) {
         return http.get(request, FrentesRaw.BuscarPorId.ServerResponseRaw.class);
     }
 

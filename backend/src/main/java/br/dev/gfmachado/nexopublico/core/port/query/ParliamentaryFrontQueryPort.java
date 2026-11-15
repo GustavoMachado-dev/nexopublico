@@ -7,7 +7,7 @@ import java.util.Optional;
 
 public interface ParliamentaryFrontQueryPort {
 
-    Page<ParliamentaryFrontQueries.Listing> listar(ParliamentaryFrontQueries.Filter filtro);
+    Page<ParliamentaryFrontQueries.Listing> list(ParliamentaryFrontQueries.Filter filter);
 
     Optional<ParliamentaryFrontQueries.Detail> detalhe(int id);
 }

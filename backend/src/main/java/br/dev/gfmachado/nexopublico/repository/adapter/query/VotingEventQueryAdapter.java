@@ -14,18 +14,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.inteiroOuNull;
-import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.proposicaoRef;
-import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.vazioParaNull;
+import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.integerOrNull;
+import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.proposalRef;
+import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.emptyToNull;
 
 @Component
 public class VotingEventQueryAdapter implements VotingEventQueryPort {
 
     /**
      * Result da votação em SQL, para o filtro: a mesma regra de {@link
-     * br.dev.gfmachado.nexopublico.core.model.VotingOutcome#de} (aprovação informada; senão, a descrição).
+     * br.dev.gfmachado.nexopublico.core.model.VotingOutcome#from} (aprovação informada; senão, a descrição).
      */
-    static final String RESULTADO = """
+    static final String RESULT = """
             CASE WHEN vt.aprovacao THEN 'APROVADA' WHEN NOT vt.aprovacao THEN 'REJEITADA'
                  WHEN btrim(vt.descricao) ILIKE 'aprovad%' THEN 'APROVADA'
                  WHEN btrim(vt.descricao) ILIKE 'rejeitad%' THEN 'REJEITADA'
@@ -40,24 +40,24 @@ public class VotingEventQueryAdapter implements VotingEventQueryPort {
     }
 
     @Override
-    public Page<VotingEventQueries.Listing> listar(VotingEventQueries.Filter f) {
+    public Page<VotingEventQueries.Listing> list(VotingEventQueries.Filter f) {
         Map<String, Object> p = new HashMap<>();
         p.put("inicio", f.inicio());
         p.put("fim", f.fim());
-        p.put("orgao", vazioParaNull(f.orgao()));
+        p.put("orgao", emptyToNull(f.orgao()));
         p.put("resultado", f.resultado() == null ? null : f.resultado().name());
         p.put("nominal", f.nominal());
         p.put("apertadas", f.apertadas());
         p.put("proposicao", f.proposicao());
-        p.put("busca", vazioParaNull(f.busca()));
-        String deOnde = """
+        p.put("busca", emptyToNull(f.busca()));
+        String fromWhere = """
                   FROM core.votacao vt
                   JOIN core.orgao o ON o.id = vt.orgao_id
                   LEFT JOIN core.proposicao pr      ON pr.id = vt.proposicao_objeto_id
                   LEFT JOIN core.tipo_proposicao tp ON tp.id = pr.tipo_proposicao_id
                  WHERE vt.data BETWEEN :inicio AND :fim
                    AND (CAST(:orgao AS text) IS NULL OR upper(o.sigla) = upper(:orgao))
-                   AND (CAST(:resultado AS text) IS NULL OR (""" + RESULTADO + """
+                   AND (CAST(:resultado AS text) IS NULL OR (""" + RESULT + """
                         ) = :resultado)
                    AND (CAST(:nominal AS boolean) IS NULL OR vt.nominal = :nominal)
                    AND (NOT :apertadas OR (vt.nominal AND vt.votos_sim + vt.votos_nao > 0
@@ -67,30 +67,30 @@ public class VotingEventQueryAdapter implements VotingEventQueryPort {
                                     WHERE vp.votacao_id = vt.id AND px.id_camara = :proposicao))
                    AND (CAST(:busca AS text) IS NULL OR core.normalizar(vt.descricao) LIKE '%' || core.normalizar(:busca) || '%')
                 """;
-        long total = jdbc.sql("SELECT count(*) " + deOnde).params(p).query(Long.class).single();
-        p.put("limite", f.tamanho());
-        p.put("deslocamento", f.deslocamento());
+        long total = jdbc.sql("SELECT count(*) " + fromWhere).params(p).query(Long.class).single();
+        p.put("limite", f.size());
+        p.put("deslocamento", f.offset());
         List<VotingEventQueries.Listing> itens = jdbc.sql("""
                         SELECT vt.id_camara, vt.data, o.sigla, vt.descricao, pr.id_camara,
                                tp.sigla || ' ' || pr.numero || '/' || pr.ano, pr.ementa,
                                vt.aprovacao, vt.votos_sim, vt.votos_nao, vt.votos_outros, vt.nominal
-                        """ + deOnde + " ORDER BY vt.data DESC, vt.data_hora_registro DESC NULLS LAST, vt.id DESC "
+                        """ + fromWhere + " ORDER BY vt.data DESC, vt.data_hora_registro DESC NULLS LAST, vt.id DESC "
                         + "LIMIT :limite OFFSET :deslocamento")
                 .params(p)
                 .query((rs, i) -> new VotingEventQueries.Listing(rs.getString(1), rs.getObject(2, LocalDate.class),
-                        rs.getString(3), rs.getString(4), proposicaoRef(rs, 5, 6, 7), (Boolean) rs.getObject(8),
-                        inteiroOuNull(rs, 9), inteiroOuNull(rs, 10), inteiroOuNull(rs, 11), rs.getBoolean(12)))
+                        rs.getString(3), rs.getString(4), proposalRef(rs, 5, 6, 7), (Boolean) rs.getObject(8),
+                        integerOrNull(rs, 9), integerOrNull(rs, 10), integerOrNull(rs, 11), rs.getBoolean(12)))
                 .list();
-        return new Page<>(itens, f.pagina(), f.tamanho(), total);
+        return new Page<>(itens, f.pagina(), f.size(), total);
     }
 
     @Override
     public Optional<VotingEventQueries.Detail> detalhe(String id) {
-        record Header(int interno, String id, LocalDate data, LocalDateTime registro, Refs.LegislativeBodyRef orgao,
-                         Integer evento, String descricao, Boolean aprovada, Integer sim, Integer nao, Integer outros,
-                         boolean nominal, Refs.LegislativeProposalRef objeto) {}
+        record Header(int internal, String id, LocalDate data, LocalDateTime registro, Refs.LegislativeBodyRef orgao,
+                         Integer event, String descricao, Boolean aprovada, Integer sim, Integer nao, Integer outros,
+                         boolean nominal, Refs.LegislativeProposalRef obj) {}
 
-        Optional<Header> cab = jdbc.sql("""
+        Optional<Header> hdr = jdbc.sql("""
                         SELECT vt.id, vt.id_camara, vt.data, vt.data_hora_registro, o.id_camara, o.sigla, o.nome,
                                e.id_camara, vt.descricao, vt.aprovacao, vt.votos_sim, vt.votos_nao, vt.votos_outros,
                                vt.nominal, pr.id_camara, tp.sigla || ' ' || pr.numero || '/' || pr.ano, pr.ementa
@@ -104,14 +104,14 @@ public class VotingEventQueryAdapter implements VotingEventQueryPort {
                 .param("id", id)
                 .query((rs, i) -> new Header(rs.getInt(1), rs.getString(2), rs.getObject(3, LocalDate.class),
                         rs.getObject(4, LocalDateTime.class),
-                        new Refs.LegislativeBodyRef(rs.getInt(5), rs.getString(6), rs.getString(7)), inteiroOuNull(rs, 8),
-                        rs.getString(9), (Boolean) rs.getObject(10), inteiroOuNull(rs, 11), inteiroOuNull(rs, 12),
-                        inteiroOuNull(rs, 13), rs.getBoolean(14), proposicaoRef(rs, 15, 16, 17)))
+                        new Refs.LegislativeBodyRef(rs.getInt(5), rs.getString(6), rs.getString(7)), integerOrNull(rs, 8),
+                        rs.getString(9), (Boolean) rs.getObject(10), integerOrNull(rs, 11), integerOrNull(rs, 12),
+                        integerOrNull(rs, 13), rs.getBoolean(14), proposalRef(rs, 15, 16, 17)))
                 .optional();
-        if (cab.isEmpty()) return Optional.empty();
-        Header c = cab.get();
+        if (hdr.isEmpty()) return Optional.empty();
+        Header c = hdr.get();
 
-        List<Refs.LegislativeProposalRef> afetadas = jdbc.sql("""
+        List<Refs.LegislativeProposalRef> affected = jdbc.sql("""
                         SELECT pr.id_camara, tp.sigla || ' ' || pr.numero || '/' || pr.ano, pr.ementa
                           FROM core.votacao_proposicao vp
                           JOIN core.proposicao pr      ON pr.id = vp.proposicao_id
@@ -119,14 +119,14 @@ public class VotingEventQueryAdapter implements VotingEventQueryPort {
                          WHERE vp.votacao_id = :v AND vp.papel = 1
                          ORDER BY pr.data_apresentacao
                         """)
-                .param("v", c.interno())
+                .param("v", c.internal())
                 .query((rs, i) -> new Refs.LegislativeProposalRef(rs.getInt(1), rs.getString(2), rs.getString(3))).list();
 
         List<VotingEventQueries.VotingGuidance> orientacoes = jdbc.sql("""
                         SELECT o.sigla, ov.nome FROM core.orientacao o JOIN core.opcao_voto ov ON ov.id = o.opcao_voto_id
                          WHERE o.votacao_id = :v ORDER BY o.tipo_lideranca DESC, o.sigla
                         """)
-                .param("v", c.interno())
+                .param("v", c.internal())
                 .query((rs, i) -> new VotingEventQueries.VotingGuidance(rs.getString(1), rs.getString(2))).list();
 
         List<VotingEventQueries.PartyVoteTally> partidos = jdbc.sql("""
@@ -137,7 +137,7 @@ public class VotingEventQueryAdapter implements VotingEventQueryPort {
                          WHERE vp.votacao_id = :v
                          ORDER BY vp.sim + vp.nao + vp.abstencao + vp.obstrucao DESC, p.sigla
                         """)
-                .param("v", c.interno())
+                .param("v", c.internal())
                 .query((rs, i) -> new VotingEventQueries.PartyVoteTally(rs.getString(1), rs.getInt(2), rs.getInt(3),
                         rs.getInt(4), rs.getInt(5), rs.getString(6))).list();
 
@@ -155,12 +155,12 @@ public class VotingEventQueryAdapter implements VotingEventQueryPort {
                          WHERE v.votacao_id = :v
                          ORDER BY p.sigla, d.nome_parlamentar
                         """)
-                .param("v", c.interno())
+                .param("v", c.internal())
                 .query((rs, i) -> new VotingEventQueries.IndividualVote(rs.getInt(1), rs.getString(2), rs.getString(3),
                         rs.getString(4), rs.getString(5))).list();
 
-        return Optional.of(new VotingEventQueries.Detail(c.id(), c.data(), c.registro(), c.orgao(), c.evento(),
-                c.descricao(), c.aprovada(), c.sim(), c.nao(), c.outros(), c.nominal(), c.objeto(), afetadas,
+        return Optional.of(new VotingEventQueries.Detail(c.id(), c.data(), c.registro(), c.orgao(), c.event(),
+                c.descricao(), c.aprovada(), c.sim(), c.nao(), c.outros(), c.nominal(), c.obj(), affected,
                 orientacoes, partidos, votos));
     }
 }

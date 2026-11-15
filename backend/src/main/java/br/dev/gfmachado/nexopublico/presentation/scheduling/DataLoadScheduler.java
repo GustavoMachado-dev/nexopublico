@@ -33,48 +33,48 @@ import java.util.List;
 public class DataLoadScheduler {
     private static final Logger log = LoggerFactory.getLogger(DataLoadScheduler.class);
 
-    private final SynchronizationService sincronizacao;
-    private final ReferencesService referencias;
+    private final SynchronizationService synchronization;
+    private final ReferencesService references;
     private final AlertsService alertas;
     private final boolean contas;
 
-    public DataLoadScheduler(SynchronizationService sincronizacao, ReferencesService referencias, AlertsService alertas,
+    public DataLoadScheduler(SynchronizationService synchronization, ReferencesService references, AlertsService alertas,
                              @Value("${nexopublico.contas.habilitado:false}") boolean contas) {
-        this.sincronizacao = sincronizacao;
-        this.referencias = referencias;
+        this.synchronization = synchronization;
+        this.references = references;
         this.alertas = alertas;
         this.contas = contas;
     }
 
     @Scheduled(cron = "${nexopublico.agendamento.diario:0 30 5 * * *}", zone = "America/Sao_Paulo")
-    public void diario() {
+    public void daily() {
         LocalDate hoje = Dates.hoje();
-        if (hoje.getMonth() == Month.JANUARY) executar("ano " + (hoje.getYear() - 1),
-                () -> sincronizacao.carregarAno(hoje.getYear() - 1, false));
-        executar("ano " + hoje.getYear(), () -> sincronizacao.carregarAno(hoje.getYear(), false));
-        if (contas) enviarAlertas(hoje);
+        if (hoje.getMonth() == Month.JANUARY) execute("ano " + (hoje.getYear() - 1),
+                () -> synchronization.loadYear(hoje.getYear() - 1, false));
+        execute("ano " + hoje.getYear(), () -> synchronization.loadYear(hoje.getYear(), false));
+        if (contas) sendAlerts(hoje);
     }
 
-    private void enviarAlertas(LocalDate hoje) {
+    private void sendAlerts(LocalDate hoje) {
         try {
-            log.info("Alertas por e-mail: {}", alertas.enviar(hoje));
+            log.info("Alertas por e-mail: {}", alertas.send(hoje));
         } catch (RuntimeException e) {
             log.error("Alertas por e-mail falharam", e);
         }
     }
 
     @Scheduled(cron = "${nexopublico.agendamento.semanal:0 0 4 * * SUN}", zone = "America/Sao_Paulo")
-    public void semanal() {
-        executar("cadastros", () -> sincronizacao.carregarCadastros(referencias.legislaturaAtual(), false));
+    public void weekly() {
+        execute("cadastros", () -> synchronization.loadRegistries(references.legislaturaAtual(), false));
     }
 
-    private void executar(String nome, java.util.function.Supplier<List<DataLoadResultDTO>> carga) {
+    private void execute(String nome, java.util.function.Supplier<List<DataLoadResultDTO>> carga) {
         try {
-            List<DataLoadResultDTO> resultados = carga.get();
-            long falhas = resultados.stream().filter(r -> r.situacao() == DataLoadResultDTO.Situation.FALHOU).count();
-            long concluidas = resultados.stream().filter(r -> r.situacao() == DataLoadResultDTO.Situation.CONCLUIDA).count();
-            log.info("Carga agendada ({}): {} etapas, {} com dados novos, {} falhas", nome, resultados.size(),
-                    concluidas, falhas);
+            List<DataLoadResultDTO> results = carga.get();
+            long failures = results.stream().filter(r -> r.situacao() == DataLoadResultDTO.Situation.FALHOU).count();
+            long concluidas = results.stream().filter(r -> r.situacao() == DataLoadResultDTO.Situation.CONCLUIDA).count();
+            log.info("Carga agendada ({}): {} etapas, {} com dados novos, {} falhas", nome, results.size(),
+                    concluidas, failures);
         } catch (SynchronizationService.DataLoadInProgressException e) {
             log.warn("Carga agendada ({}) pulada: já havia uma carga em andamento", nome);
         } catch (RuntimeException e) {

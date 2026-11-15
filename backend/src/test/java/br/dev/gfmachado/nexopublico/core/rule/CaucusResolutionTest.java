@@ -10,7 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Bancadas reais de uma votação do Plenário em 2024. */
 class CaucusResolutionTest {
 
-    private static final List<String> BANCADAS = List.of(
+    private static final List<String> CAUCUSES = List.of(
             "Bl UniPpFdrPsdbCid...", "Governo", "Minoria", "Maioria", "Bl MdbPsdRepPode", "PL", "Novo",
             "Fdr PT-PCdoB-PV", "PSB", "Oposição", "Fdr PSOL-REDE");
 
@@ -30,12 +30,12 @@ class CaucusResolutionTest {
             "PSDB,         Bl UniPpFdrPsdbCid...",
             "Cidadania,    Bl UniPpFdrPsdbCid..."
     })
-    void encontraABancada(String partido, String bancada) {
-        assertThat(CaucusResolution.bancadaDoPartido(partido, BANCADAS)).contains(bancada);
+    void findsCaucus(String partido, String bancada) {
+        assertThat(CaucusResolution.partyCaucus(partido, CAUCUSES)).contains(bancada);
     }
 
     /** Bancadas reais de 2025: blocos novos e nomes truncados ou por extenso. */
-    private static final List<String> BANCADAS_2025 = List.of(
+    private static final List<String> CAUCUSES_2025 = List.of(
             "Novo", "Oposição", "Minoria", "Fdr PSOL-REDE", "Governo", "Maioria", "Fdr PT-PCdoB-PV", "PDT",
             "Bl UniPpPsd...", "PSB", "Bl AvanSolidPrd...", "Solidaried", "Podemos", "Republican");
 
@@ -50,19 +50,19 @@ class CaucusResolutionTest {
             "PRD,           Bl AvanSolidPrd...",
             "PDT,           PDT"
     })
-    void encontraABancadaEm2025(String partido, String bancada) {
-        assertThat(CaucusResolution.bancadaDoPartido(partido, BANCADAS_2025)).contains(bancada);
+    void findsCaucusIn2025(String partido, String bancada) {
+        assertThat(CaucusResolution.partyCaucus(partido, CAUCUSES_2025)).contains(bancada);
     }
 
     @ParameterizedTest
     @CsvSource({"PSDB", "MDB", "PL"})
-    void siglaCurtaNaoCasaComPedacoParecido2025(String partido) {
-        assertThat(CaucusResolution.bancadaDoPartido(partido, BANCADAS_2025)).isEmpty();
+    void shortAcronymDoesNotMatchSimilarChunk2025(String partido) {
+        assertThat(CaucusResolution.partyCaucus(partido, CAUCUSES_2025)).isEmpty();
     }
 
     @ParameterizedTest
     @CsvSource({"PDT", "SOLIDARIEDADE", "AVANTE"})
-    void partidoNoTrechoTruncadoNaoEhResolvido(String partido) {
-        assertThat(CaucusResolution.bancadaDoPartido(partido, BANCADAS)).isEmpty();
+    void partyInTruncatedSegmentIsNotResolved(String partido) {
+        assertThat(CaucusResolution.partyCaucus(partido, CAUCUSES)).isEmpty();
     }
 }

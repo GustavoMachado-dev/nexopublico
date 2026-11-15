@@ -31,23 +31,23 @@ public class LoadProposalOnDemandUsecase implements Usecase<Integer, Integer> {
     }
 
     @Override
-    public Integer executar(Integer id) {
+    public Integer execute(Integer id) {
         long idCamara = id;
-        int cargaId = cargas.iniciar(new NewDataLoad(NewDataLoad.LoadSource.SOB_DEMANDA, "proposicao",
-                "/proposicoes/" + id, LegislativeProposalApiMapper.VERSAO, null, null, null, null));
+        int cargaId = cargas.start(new NewDataLoad(NewDataLoad.LoadSource.SOB_DEMANDA, "proposicao",
+                "/proposicoes/" + id, LegislativeProposalApiMapper.VERSION, null, null, null, null));
         try {
-            var detalhe = client.buscarPorId(new ProposicoesRaw.BuscarPorId.ClientRequestRaw(idCamara)).dados();
+            var detalhe = client.findById(new ProposicoesRaw.BuscarPorId.ClientRequestRaw(idCamara)).dados();
             var autores = client.autores(new ProposicoesRaw.Autores.ClientRequestRaw(idCamara)).dados();
             var temas = client.temas(new ProposicoesRaw.Temas.ClientRequestRaw(idCamara)).dados();
             var tramitacoes = client.tramitacoes(new ProposicoesRaw.Tramitacoes.ClientRequestRaw(idCamara, null, null)).dados();
 
-            CompleteProposal p = LegislativeProposalApiMapper.toModelo(detalhe, autores, temas, tramitacoes);
-            proposicoes.gravar(p, cargaId);
-            cargas.concluir(cargaId, 1 + autores.size() + temas.size() + tramitacoes.size(),
+            CompleteProposal p = LegislativeProposalApiMapper.toModel(detalhe, autores, temas, tramitacoes);
+            proposicoes.persist(p, cargaId);
+            cargas.complete(cargaId, 1 + autores.size() + temas.size() + tramitacoes.size(),
                     1 + p.autores().size() + p.temas().size() + p.tramitacoes().size());
             return cargaId;
         } catch (RuntimeException e) {
-            cargas.falhar(cargaId, e.toString());
+            cargas.markFailed(cargaId, e.toString());
             throw e;
         }
     }

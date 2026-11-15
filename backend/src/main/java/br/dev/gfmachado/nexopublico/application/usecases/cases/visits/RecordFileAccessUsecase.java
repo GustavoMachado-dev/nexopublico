@@ -19,18 +19,18 @@ public class RecordFileAccessUsecase implements Usecase<RecordFileAccessUsecase.
     /** @param userAgent Usado só para deduzir a plataforma; não é gravado. */
     public record Input(LocalDate dia, String tipo, String detalhe, String userAgent) {}
 
-    private final FileAccessPort acessos;
+    private final FileAccessPort accesses;
 
-    public RecordFileAccessUsecase(FileAccessPort acessos) {
-        this.acessos = acessos;
+    public RecordFileAccessUsecase(FileAccessPort accesses) {
+        this.accesses = accesses;
     }
 
     @Override
-    public Boolean executar(Input pedido) {
-        if (!FileAccess.TIPOS_DO_SITE.contains(pedido.tipo())) return false;
+    public Boolean execute(Input pedido) {
+        if (!FileAccess.SITE_KINDS.contains(pedido.tipo())) return false;
         return FileAccess.detalhe(pedido.tipo(), pedido.detalhe(), pedido.userAgent())
                 .map(detalhe -> {
-                    acessos.registrar(pedido.dia(), pedido.tipo(), detalhe);
+                    accesses.register(pedido.dia(), pedido.tipo(), detalhe);
                     return true;
                 })
                 .orElse(false);

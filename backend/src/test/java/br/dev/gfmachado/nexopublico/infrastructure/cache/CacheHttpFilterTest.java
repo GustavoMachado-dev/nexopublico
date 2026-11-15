@@ -11,78 +11,78 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class CacheHttpFilterTest {
 
-    private final CacheHttpFilter filtro = new CacheHttpFilter();
+    private final CacheHttpFilter filter = new CacheHttpFilter();
 
     @Test
-    void consultaComSucessoPodeSerGuardadaETemEtag() throws Exception {
-        MockHttpServletResponse resposta = executar(get("/api/frentes"), 200, "{\"itens\":[]}");
+    void successfulQueryIsCacheableAndHasEtag() throws Exception {
+        MockHttpServletResponse reply = execute(get("/api/frentes"), 200, "{\"itens\":[]}");
 
-        assertThat(resposta.getStatus()).isEqualTo(200);
-        assertThat(resposta.getHeader("Cache-Control")).isEqualTo(CacheHttpFilter.CONSULTAS);
-        assertThat(resposta.getHeader("ETag")).startsWith("W/\"");
-        assertThat(resposta.getContentAsString()).isEqualTo("{\"itens\":[]}");
+        assertThat(reply.getStatus()).isEqualTo(200);
+        assertThat(reply.getHeader("Cache-Control")).isEqualTo(CacheHttpFilter.QUERIES);
+        assertThat(reply.getHeader("ETag")).startsWith("W/\"");
+        assertThat(reply.getContentAsString()).isEqualTo("{\"itens\":[]}");
     }
 
     @Test
-    void referenciasFicamMaisTempo() throws Exception {
-        MockHttpServletResponse resposta = executar(get("/api/referencias"), 200, "{}");
+    void referencesAreKeptLonger() throws Exception {
+        MockHttpServletResponse reply = execute(get("/api/referencias"), 200, "{}");
 
-        assertThat(resposta.getHeader("Cache-Control")).isEqualTo(CacheHttpFilter.REFERENCIAS);
+        assertThat(reply.getHeader("Cache-Control")).isEqualTo(CacheHttpFilter.REFERENCES);
     }
 
     @Test
-    void etagIgualRespondeNaoModificadoSemCorpo() throws Exception {
-        String etag = executar(get("/api/frentes"), 200, "{\"a\":1}").getHeader("ETag");
-        MockHttpServletRequest revalidacao = get("/api/frentes");
-        revalidacao.addHeader("If-None-Match", etag);
+    void sameEtagRespondsNotModifiedWithoutBody() throws Exception {
+        String etag = execute(get("/api/frentes"), 200, "{\"a\":1}").getHeader("ETag");
+        MockHttpServletRequest revalidation = get("/api/frentes");
+        revalidation.addHeader("If-None-Match", etag);
 
-        MockHttpServletResponse resposta = executar(revalidacao, 200, "{\"a\":1}");
+        MockHttpServletResponse reply = execute(revalidation, 200, "{\"a\":1}");
 
-        assertThat(resposta.getStatus()).isEqualTo(304);
-        assertThat(resposta.getContentLength()).isZero();
-        assertThat(resposta.getHeader("ETag")).isEqualTo(etag);
+        assertThat(reply.getStatus()).isEqualTo(304);
+        assertThat(reply.getContentLength()).isZero();
+        assertThat(reply.getHeader("ETag")).isEqualTo(etag);
     }
 
     @Test
-    void corpoDiferenteRespondeCompleto() throws Exception {
-        String etag = executar(get("/api/frentes"), 200, "{\"a\":1}").getHeader("ETag");
-        MockHttpServletRequest revalidacao = get("/api/frentes");
-        revalidacao.addHeader("If-None-Match", etag);
+    void differentBodyRespondsInFull() throws Exception {
+        String etag = execute(get("/api/frentes"), 200, "{\"a\":1}").getHeader("ETag");
+        MockHttpServletRequest revalidation = get("/api/frentes");
+        revalidation.addHeader("If-None-Match", etag);
 
-        MockHttpServletResponse resposta = executar(revalidacao, 200, "{\"a\":2}");
+        MockHttpServletResponse reply = execute(revalidation, 200, "{\"a\":2}");
 
-        assertThat(resposta.getStatus()).isEqualTo(200);
-        assertThat(resposta.getContentAsString()).isEqualTo("{\"a\":2}");
+        assertThat(reply.getStatus()).isEqualTo(200);
+        assertThat(reply.getContentAsString()).isEqualTo("{\"a\":2}");
     }
 
     @Test
-    void dadoPedidoACamaraNaoEGuardado() throws Exception {
-        MockHttpServletResponse resposta = executar(get("/api/proposicoes/1"), 202, "{}");
+    void dataRequestedFromChamberIsNotStored() throws Exception {
+        MockHttpServletResponse reply = execute(get("/api/proposicoes/1"), 202, "{}");
 
-        assertThat(resposta.getHeader("Cache-Control")).isEqualTo(CacheHttpFilter.NAO_GUARDAR);
-        assertThat(resposta.getHeader("ETag")).isNull();
+        assertThat(reply.getHeader("Cache-Control")).isEqualTo(CacheHttpFilter.DO_NOT_STORE);
+        assertThat(reply.getHeader("ETag")).isNull();
     }
 
     @Test
-    void adminNaoEGuardado() throws Exception {
+    void adminIsNotStored() throws Exception {
         MockHttpServletRequest pedido = new MockHttpServletRequest("POST", "/admin/cargas/cadastros");
 
-        MockHttpServletResponse resposta = executar(pedido, 200, "");
+        MockHttpServletResponse reply = execute(pedido, 200, "");
 
-        assertThat(resposta.getHeader("Cache-Control")).isEqualTo(CacheHttpFilter.NAO_GUARDAR);
+        assertThat(reply.getHeader("Cache-Control")).isEqualTo(CacheHttpFilter.DO_NOT_STORE);
     }
 
     private static MockHttpServletRequest get(String caminho) {
         return new MockHttpServletRequest("GET", caminho);
     }
 
-    private MockHttpServletResponse executar(MockHttpServletRequest pedido, int status, String corpo) throws Exception {
-        MockHttpServletResponse resposta = new MockHttpServletResponse();
-        FilterChain cadeia = (req, res) -> {
+    private MockHttpServletResponse execute(MockHttpServletRequest pedido, int status, String body) throws Exception {
+        MockHttpServletResponse reply = new MockHttpServletResponse();
+        FilterChain chain = (req, res) -> {
             ((jakarta.servlet.http.HttpServletResponse) res).setStatus(status);
-            res.getOutputStream().write(corpo.getBytes(StandardCharsets.UTF_8));
+            res.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
         };
-        filtro.doFilter(pedido, resposta, cadeia);
-        return resposta;
+        filter.doFilter(pedido, reply, chain);
+        return reply;
     }
 }

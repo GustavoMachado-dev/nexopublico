@@ -18,12 +18,12 @@ public class PartiesClient {
     }
 
     /** GET /partidos */
-    public PartidosRaw.Listar.ServerResponseRaw listar(PartidosRaw.Listar.ClientRequestRaw request) {
+    public PartidosRaw.Listar.ServerResponseRaw list(PartidosRaw.Listar.ClientRequestRaw request) {
         return http.get(request, PartidosRaw.Listar.ServerResponseRaw.class);
     }
 
     /** GET /partidos/{id} */
-    public PartidosRaw.BuscarPorId.ServerResponseRaw buscarPorId(PartidosRaw.BuscarPorId.ClientRequestRaw request) {
+    public PartidosRaw.BuscarPorId.ServerResponseRaw findById(PartidosRaw.BuscarPorId.ClientRequestRaw request) {
         return http.get(request, PartidosRaw.BuscarPorId.ServerResponseRaw.class);
     }
 

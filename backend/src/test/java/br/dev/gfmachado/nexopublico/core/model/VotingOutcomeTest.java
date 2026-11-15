@@ -8,30 +8,30 @@ import static org.assertj.core.api.Assertions.assertThat;
 class VotingOutcomeTest {
 
     @Test
-    void aprovacaoInformadaPrevaleceSobreADescricao() {
-        assertThat(de(true, "Mantido o texto.")).isEqualTo(APROVADA);
-        assertThat(de(false, "Aprovado o requerimento.")).isEqualTo(REJEITADA);
+    void providedApprovalOverridesDescription() {
+        assertThat(from(true, "Mantido o texto.")).isEqualTo(APROVADA);
+        assertThat(from(false, "Aprovado o requerimento.")).isEqualTo(REJEITADA);
     }
 
     @Test
-    void semAprovacaoUsaADescricao() {
-        assertThat(de(null, "Mantido o texto. Sim: 286; Não: 116; Total: 402.")).isEqualTo(TEXTO_MANTIDO);
-        assertThat(de(null, "Suprimido o texto. Sim: 120; Não: 300.")).isEqualTo(TEXTO_SUPRIMIDO);
-        assertThat(de(null, "  Aprovada a Subemenda Substitutiva Global")).isEqualTo(APROVADA);
-        assertThat(de(null, "Rejeitado o Requerimento.")).isEqualTo(REJEITADA);
+    void withoutApprovalUsesDescription() {
+        assertThat(from(null, "Mantido o texto. Sim: 286; Não: 116; Total: 402.")).isEqualTo(TEXTO_MANTIDO);
+        assertThat(from(null, "Suprimido o texto. Sim: 120; Não: 300.")).isEqualTo(TEXTO_SUPRIMIDO);
+        assertThat(from(null, "  Aprovada a Subemenda Substitutiva Global")).isEqualTo(APROVADA);
+        assertThat(from(null, "Rejeitado o Requerimento.")).isEqualTo(REJEITADA);
     }
 
     @Test
-    void semInformacaoFicaDesconhecido() {
-        assertThat(de(null, null)).isNull();
-        assertThat(de(null, "")).isNull();
-        assertThat(de(null, "Votação nominal do requerimento")).isNull();
+    void withoutInformationStaysUnknown() {
+        assertThat(from(null, null)).isNull();
+        assertThat(from(null, "")).isNull();
+        assertThat(from(null, "Votação nominal do requerimento")).isNull();
     }
 
     @Test
-    void parametroDoFiltro() {
-        assertThat(doParametro("texto-mantido")).isEqualTo(TEXTO_MANTIDO);
-        assertThat(doParametro("aprovada")).isEqualTo(APROVADA);
-        assertThat(doParametro(null)).isNull();
+    void filterParameter() {
+        assertThat(fromParameter("texto-mantido")).isEqualTo(TEXTO_MANTIDO);
+        assertThat(fromParameter("aprovada")).isEqualTo(APROVADA);
+        assertThat(fromParameter(null)).isNull();
     }
 }

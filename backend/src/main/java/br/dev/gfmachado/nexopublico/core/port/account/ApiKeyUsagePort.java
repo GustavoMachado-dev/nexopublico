@@ -7,12 +7,12 @@ import java.util.List;
 public interface ApiKeyUsagePort {
 
     /** Soma, em lote, os incrementos acumulados em memória ao total de cada (chave, dia). */
-    void acumular(List<Increment> incrementos);
+    void accumulate(List<Increment> increments);
 
     /** Usage por chave e dia das chaves de uma conta, de {@code desde} (inclusive) em diante. */
-    List<KeyDay> uso(long usuarioId, LocalDate desde);
+    List<KeyDay> uso(long userId, LocalDate desde);
 
-    record Increment(long chaveId, LocalDate dia, long requisicoes) {}
+    record Increment(long keyId, LocalDate dia, long requisicoes) {}
 
-    record KeyDay(long chaveId, LocalDate dia, long requisicoes) {}
+    record KeyDay(long keyId, LocalDate dia, long requisicoes) {}
 }

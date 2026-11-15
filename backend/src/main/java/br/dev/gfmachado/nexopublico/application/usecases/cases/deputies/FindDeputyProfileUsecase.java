@@ -16,21 +16,21 @@ public class FindDeputyProfileUsecase implements Usecase<FindDeputyProfileUsecas
     /** @param legislatura Null = a última legislatura do deputado. */
     public record Input(int id, Integer legislatura) {}
 
-    private final DeputyQueryPort porta;
+    private final DeputyQueryPort port;
 
-    public FindDeputyProfileUsecase(DeputyQueryPort porta) {
-        this.porta = porta;
+    public FindDeputyProfileUsecase(DeputyQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public DeputyQueries.ComparedProfile executar(Input pedido) {
-        DeputyQueries.Profile perfil = porta.perfil(pedido.id(), pedido.legislatura())
+    public DeputyQueries.ComparedProfile execute(Input pedido) {
+        DeputyQueries.Profile perfil = port.perfil(pedido.id(), pedido.legislatura())
                 .orElseThrow(() -> new ResourceNotFoundException("deputado", pedido.id()));
-        DeputyQueries.Medians camara = porta.medianas(perfil.legislatura(), null);
-        DeputyQueries.Mandate mandato = perfil.mandatoAtual();
-        DeputyQueries.Medians partido = mandato != null && mandato.partido() != null
-                && mandato.legislatura() == perfil.legislatura()
-                ? porta.medianas(perfil.legislatura(), mandato.partido()) : null;
+        DeputyQueries.Medians camara = port.medians(perfil.legislatura(), null);
+        DeputyQueries.Mandate mandate = perfil.mandatoAtual();
+        DeputyQueries.Medians partido = mandate != null && mandate.partido() != null
+                && mandate.legislatura() == perfil.legislatura()
+                ? port.medians(perfil.legislatura(), mandate.partido()) : null;
         return new DeputyQueries.ComparedProfile(perfil, camara, partido);
     }
 }

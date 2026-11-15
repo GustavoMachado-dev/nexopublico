@@ -10,23 +10,23 @@ import org.springframework.stereotype.Component;
 @Component
 public class NewPassword {
 
-    private final LeakedPasswordPort vazadas;
+    private final LeakedPasswordPort leakedItems;
     private final PasswordHashPort hash;
 
-    public NewPassword(LeakedPasswordPort vazadas, PasswordHashPort hash) {
-        this.vazadas = vazadas;
+    public NewPassword(LeakedPasswordPort leakedItems, PasswordHashPort hash) {
+        this.leakedItems = leakedItems;
         this.hash = hash;
     }
 
     /** Hash da senha; 400 se não atende à política ou aparece em vazamentos. */
-    String validarEGerarHash(String senha) {
-        PasswordPolicy.problema(senha).ifPresent(p -> {
+    String validateAndHash(String senha) {
+        PasswordPolicy.problem(senha).ifPresent(p -> {
             throw new InvalidDataException("senha", p);
         });
-        if (vazadas.vazada(senha)) {
+        if (leakedItems.leaked(senha)) {
             throw new InvalidDataException("senha",
                     "Senha muito comum. Escolha outra senha.");
         }
-        return hash.gerar(senha);
+        return hash.generate(senha);
     }
 }

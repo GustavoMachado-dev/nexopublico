@@ -10,17 +10,17 @@ import org.springframework.stereotype.Component;
 @Component
 public class CurrentPasswordCheck {
 
-    private final UserPort usuarios;
+    private final UserPort users;
     private final PasswordHashPort hash;
 
-    public CurrentPasswordCheck(UserPort usuarios, PasswordHashPort hash) {
-        this.usuarios = usuarios;
+    public CurrentPasswordCheck(UserPort users, PasswordHashPort hash) {
+        this.users = users;
         this.hash = hash;
     }
 
-    User conferir(long usuarioId, String senha) {
-        UserPort.WithPassword c = usuarios.porId(usuarioId).orElseThrow(InvalidCredentialsException::new);
-        if (senha == null || !hash.confere(senha, c.senhaHash())) throw new InvalidCredentialsException("Senha incorreta.");
+    User check(long userId, String senha) {
+        UserPort.WithPassword c = users.byId(userId).orElseThrow(InvalidCredentialsException::new);
+        if (senha == null || !hash.matches(senha, c.passwordHash())) throw new InvalidCredentialsException("Senha incorreta.");
         return c.usuario();
     }
 }

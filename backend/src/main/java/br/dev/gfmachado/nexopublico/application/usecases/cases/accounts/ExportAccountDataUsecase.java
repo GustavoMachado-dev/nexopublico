@@ -14,17 +14,17 @@ public class ExportAccountDataUsecase implements Usecase<Long, ExportAccountData
 
     public record Data(User usuario, List<ListSessionsUsecase.Session> sessoes) {}
 
-    private final UserPort usuarios;
+    private final UserPort users;
     private final ListSessionsUsecase sessoes;
 
-    public ExportAccountDataUsecase(UserPort usuarios, ListSessionsUsecase sessoes) {
-        this.usuarios = usuarios;
+    public ExportAccountDataUsecase(UserPort users, ListSessionsUsecase sessoes) {
+        this.users = users;
         this.sessoes = sessoes;
     }
 
     @Override
-    public Data executar(Long usuarioId) {
-        User u = usuarios.porId(usuarioId).orElseThrow(InvalidCredentialsException::new).usuario();
-        return new Data(u, sessoes.executar(new ListSessionsUsecase.Input(usuarioId, null)));
+    public Data execute(Long userId) {
+        User u = users.byId(userId).orElseThrow(InvalidCredentialsException::new).usuario();
+        return new Data(u, sessoes.execute(new ListSessionsUsecase.Input(userId, null)));
     }
 }

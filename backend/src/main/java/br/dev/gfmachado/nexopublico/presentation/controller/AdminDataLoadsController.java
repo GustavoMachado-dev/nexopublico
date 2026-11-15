@@ -21,65 +21,65 @@ import java.util.List;
 public class AdminDataLoadsController implements AdminDataLoadsApi {
 
     private final SynchronizationService service;
-    private final ReferencesService referencias;
-    private final DataLoadQueue fila;
+    private final ReferencesService references;
+    private final DataLoadQueue queue;
 
-    public AdminDataLoadsController(SynchronizationService service, ReferencesService referencias, DataLoadQueue fila) {
+    public AdminDataLoadsController(SynchronizationService service, ReferencesService references, DataLoadQueue queue) {
         this.service = service;
-        this.referencias = referencias;
-        this.fila = fila;
+        this.references = references;
+        this.queue = queue;
     }
 
     @Override
-    public List<QueriesResponse.DataLoad> recentes(int limite) {
-        return referencias.cargasRecentes(limite).stream().map(QueriesMapper::carga).toList();
+    public List<QueriesResponse.DataLoad> recent(int limite) {
+        return references.recentLoads(limite).stream().map(QueriesMapper::carga).toList();
     }
 
     @Override
     public List<DataLoadResultResponse> cadastros(int legislatura, boolean forcar) {
-        return service.carregarCadastros(legislatura, forcar).stream().map(DataLoadResultMapper::toResponse).toList();
+        return service.loadRegistries(legislatura, forcar).stream().map(DataLoadResultMapper::toResponse).toList();
     }
 
     @Override
     public List<DataLoadResultResponse> ano(int ano, boolean forcar) {
-        return service.carregarAno(ano, forcar).stream().map(DataLoadResultMapper::toResponse).toList();
+        return service.loadYear(ano, forcar).stream().map(DataLoadResultMapper::toResponse).toList();
     }
 
     @Override
     public DataLoadResultResponse despesas(int ano) {
-        return DataLoadResultMapper.toResponse(service.carregarDespesas(ano));
+        return DataLoadResultMapper.toResponse(service.loadExpenses(ano));
     }
 
     @Override
-    public DataLoadResultResponse resumos(int ano) {
-        return DataLoadResultMapper.toResponse(service.recalcularResumos(ano));
+    public DataLoadResultResponse summaries(int ano) {
+        return DataLoadResultMapper.toResponse(service.recalculateSummaries(ano));
     }
 
     @Override
-    public List<DataResponse.DataFile> exportacoes(int ano) {
-        return service.gerarExportacoes(ano).stream().map(DataMapper::gerado).toList();
+    public List<DataResponse.DataFile> exports(int ano) {
+        return service.generateExports(ano).stream().map(DataMapper::generated).toList();
     }
 
     @Override
-    public ResponseEntity<QueueStateResponse> enfileirar(String tipo, int valor, boolean forcar) {
+    public ResponseEntity<QueueStateResponse> enqueue(String tipo, int valor, boolean forcar) {
         DataLoadQueue.Kind t = DataLoadQueue.tipo(tipo)
                 .orElseThrow(() -> new InvalidParameterException("tipo", "tipo inválido: " + tipo + " (cadastros, ano, despesas ou resumos)"));
         if (valor <= 0) throw new InvalidParameterException("valor", "valor inválido: " + valor);
-        return ResponseEntity.accepted().body(DataLoadResultMapper.toResponse(fila.enfileirar(t, valor, forcar)));
+        return ResponseEntity.accepted().body(DataLoadResultMapper.toResponse(queue.enqueue(t, valor, forcar)));
     }
 
     @Override
-    public QueueStateResponse fila() {
-        return DataLoadResultMapper.toResponse(fila.estado());
+    public QueueStateResponse queue() {
+        return DataLoadResultMapper.toResponse(queue.estado());
     }
 
     @Override
-    public QueueStateResponse cancelar(long id) {
-        return DataLoadResultMapper.toResponse(fila.cancelar(id));
+    public QueueStateResponse cancel(long id) {
+        return DataLoadResultMapper.toResponse(queue.cancel(id));
     }
 
     @Override
-    public QueueStateResponse limparHistorico() {
-        return DataLoadResultMapper.toResponse(fila.limparHistorico());
+    public QueueStateResponse clearHistory() {
+        return DataLoadResultMapper.toResponse(queue.clearHistory());
     }
 }

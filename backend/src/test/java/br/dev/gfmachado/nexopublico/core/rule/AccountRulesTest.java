@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Regras puras das contas: e-mail, senha, código, token e descrição do navegador. */
 class AccountRulesTest {
 
-    private static final byte[] SEGREDO = "segredo-com-mais-de-trinta-e-dois-caracteres".getBytes(StandardCharsets.UTF_8);
+    private static final byte[] SECRET = "segredo-com-mais-de-trinta-e-dois-caracteres".getBytes(StandardCharsets.UTF_8);
 
     @ParameterizedTest(name = "{0} → {1}")
     @CsvSource(delimiter = '|', nullValues = "NULO", value = {
@@ -28,45 +28,45 @@ class AccountRulesTest {
             "'a b@b.com'                       | NULO",
             "NULO                              | NULO",
     })
-    void normalizaEmail(String bruto, String esperado) {
-        assertThat(NormalizedEmail.de(bruto).orElse(null)).isEqualTo(esperado);
+    void normalizesEmail(String raw, String expected) {
+        assertThat(NormalizedEmail.from(raw).orElse(null)).isEqualTo(expected);
     }
 
     @Test
-    void chaveDoEmailIgnoraMaiusculas() {
+    void emailKeyIgnoresCase() {
         assertThat(NormalizedEmail.chave("Fulano@exemplo.com")).isEqualTo("fulano@exemplo.com");
     }
 
     @Test
-    void politicaDeSenhaContaCaracteres() {
-        assertThat(PasswordPolicy.problema("curta")).isPresent();
-        assertThat(PasswordPolicy.problema("          ")).isPresent();
-        assertThat(PasswordPolicy.problema("ção-ação-1")).isEmpty(); // 10 caracteres com acentos
-        assertThat(PasswordPolicy.problema("x".repeat(129))).isPresent();
-        assertThat(PasswordPolicy.problema(null)).isPresent();
+    void passwordPolicyCountsCharacters() {
+        assertThat(PasswordPolicy.problem("curta")).isPresent();
+        assertThat(PasswordPolicy.problem("          ")).isPresent();
+        assertThat(PasswordPolicy.problem("ção-ação-1")).isEmpty(); // 10 caracteres com acentos
+        assertThat(PasswordPolicy.problem("x".repeat(129))).isPresent();
+        assertThat(PasswordPolicy.problem(null)).isPresent();
     }
 
     @Test
-    void codigoTemSeisDigitosEConfereSoComMesmaFinalidadeEAlvo() {
-        Set<String> vistos = new HashSet<>();
+    void codeHasSixDigitsAndMatchesOnlySamePurposeAndTarget() {
+        Set<String> seen = new HashSet<>();
         for (int i = 0; i < 200; i++) {
-            String c = VerificationCode.gerar();
+            String c = VerificationCode.generate();
             assertThat(c).matches("\\d{6}");
-            vistos.add(c);
+            seen.add(c);
         }
-        assertThat(vistos.size()).isGreaterThan(190);
+        assertThat(seen.size()).isGreaterThan(190);
 
-        byte[] h = VerificationCode.hash(SEGREDO, VerificationPurpose.RECUPERACAO, "42", "123456");
-        assertThat(VerificationCode.confere(h, SEGREDO, VerificationPurpose.RECUPERACAO, "42", " 123456 ")).isTrue();
-        assertThat(VerificationCode.confere(h, SEGREDO, VerificationPurpose.EXCLUSAO, "42", "123456")).isFalse();
-        assertThat(VerificationCode.confere(h, SEGREDO, VerificationPurpose.RECUPERACAO, "43", "123456")).isFalse();
-        assertThat(VerificationCode.confere(h, "outro-segredo".getBytes(StandardCharsets.UTF_8), VerificationPurpose.RECUPERACAO, "42", "123456")).isFalse();
-        assertThat(VerificationCode.confere(h, SEGREDO, VerificationPurpose.RECUPERACAO, "42", "12345a")).isFalse();
-        assertThat(VerificationCode.confere(h, SEGREDO, VerificationPurpose.RECUPERACAO, "42", null)).isFalse();
+        byte[] h = VerificationCode.hash(SECRET, VerificationPurpose.RECUPERACAO, "42", "123456");
+        assertThat(VerificationCode.matches(h, SECRET, VerificationPurpose.RECUPERACAO, "42", " 123456 ")).isTrue();
+        assertThat(VerificationCode.matches(h, SECRET, VerificationPurpose.EXCLUSAO, "42", "123456")).isFalse();
+        assertThat(VerificationCode.matches(h, SECRET, VerificationPurpose.RECUPERACAO, "43", "123456")).isFalse();
+        assertThat(VerificationCode.matches(h, "outro-segredo".getBytes(StandardCharsets.UTF_8), VerificationPurpose.RECUPERACAO, "42", "123456")).isFalse();
+        assertThat(VerificationCode.matches(h, SECRET, VerificationPurpose.RECUPERACAO, "42", "12345a")).isFalse();
+        assertThat(VerificationCode.matches(h, SECRET, VerificationPurpose.RECUPERACAO, "42", null)).isFalse();
     }
 
     @Test
-    void tokenAleatorioEHashEstavel() {
+    void randomTokenAndStableHash() {
         String t = VerificationCode.token();
         assertThat(t).hasSize(43).matches("[A-Za-z0-9_-]+");
         assertThat(VerificationCode.token()).isNotEqualTo(t);
@@ -81,7 +81,7 @@ class AccountRulesTest {
             "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36 | Chrome em Android",
             "curl/8.0 | Navegador desconhecido",
     })
-    void descreveNavegador(String ua, String esperado) {
-        assertThat(BrowserDescription.de(ua)).isEqualTo(esperado);
+    void describeBrowser(String ua, String expected) {
+        assertThat(BrowserDescription.from(ua)).isEqualTo(expected);
     }
 }

@@ -12,20 +12,20 @@ import org.springframework.stereotype.Component;
 @Component
 public class ConfirmAccountDeletionUsecase implements Usecase<ConfirmAccountDeletionUsecase.Input, Void> {
 
-    public record Input(long usuarioId, String codigo) {}
+    public record Input(long userId, String codigo) {}
 
     private final AccountCodes codigos;
-    private final UserPort usuarios;
+    private final UserPort users;
 
-    public ConfirmAccountDeletionUsecase(AccountCodes codigos, UserPort usuarios) {
+    public ConfirmAccountDeletionUsecase(AccountCodes codigos, UserPort users) {
         this.codigos = codigos;
-        this.usuarios = usuarios;
+        this.users = users;
     }
 
     @Override
-    public Void executar(Input p) {
-        codigos.consumir(p.usuarioId(), VerificationPurpose.EXCLUSAO, p.codigo());
-        usuarios.excluir(p.usuarioId());
+    public Void execute(Input p) {
+        codigos.consume(p.userId(), VerificationPurpose.EXCLUSAO, p.codigo());
+        users.remove(p.userId());
         return null;
     }
 }

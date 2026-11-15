@@ -23,11 +23,11 @@ public class PartyEntity {
     @Column(name = "carga_id", nullable = false) private Integer cargaId;
     @Column(name = "atualizado_em", nullable = false) private OffsetDateTime atualizadoEm;
 
-    public void atualizar(int idCamara, String sigla, String nome, int cargaId, OffsetDateTime agora) {
+    public void update(int idCamara, String sigla, String nome, int cargaId, OffsetDateTime now) {
         this.idCamara = idCamara;
         this.sigla = sigla;
         this.nome = nome;
         this.cargaId = cargaId;
-        this.atualizadoEm = agora;
+        this.atualizadoEm = now;
     }
 }

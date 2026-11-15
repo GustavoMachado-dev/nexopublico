@@ -19,36 +19,36 @@ import java.util.Base64;
  */
 public final class VerificationCode {
 
-    public static final int DIGITOS = 6;
-    private static final SecureRandom ALEATORIO = new SecureRandom();
+    public static final int DIGITS = 6;
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     private VerificationCode() {}
 
     /** "000000" a "999999", uniforme. */
-    public static String gerar() {
-        return String.format("%06d", ALEATORIO.nextInt(1_000_000));
+    public static String generate() {
+        return String.format("%06d", RANDOM.nextInt(1_000_000));
     }
 
-    public static byte[] hash(byte[] segredo, VerificationPurpose finalidade, String alvo, String codigo) {
+    public static byte[] hash(byte[] secret, VerificationPurpose purpose, String alvo, String codigo) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(segredo, "HmacSHA256"));
-            return mac.doFinal((finalidade.name() + "\n" + alvo + "\n" + codigo).getBytes(StandardCharsets.UTF_8));
+            mac.init(new SecretKeySpec(secret, "HmacSHA256"));
+            return mac.doFinal((purpose.name() + "\n" + alvo + "\n" + codigo).getBytes(StandardCharsets.UTF_8));
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("HMAC-SHA-256 indisponível", e);
         }
     }
 
     /** Se o código digitado confere com o hash guardado. Formato fora de 6 dígitos nunca confere. */
-    public static boolean confere(byte[] guardado, byte[] segredo, VerificationPurpose finalidade, String alvo, String digitado) {
-        if (digitado == null || !digitado.strip().matches("\\d{" + DIGITOS + "}")) return false;
-        return MessageDigest.isEqual(guardado, hash(segredo, finalidade, alvo, digitado.strip()));
+    public static boolean matches(byte[] stored, byte[] secret, VerificationPurpose purpose, String alvo, String typed) {
+        if (typed == null || !typed.strip().matches("\\d{" + DIGITS + "}")) return false;
+        return MessageDigest.isEqual(stored, hash(secret, purpose, alvo, typed.strip()));
     }
 
     /** Token de sessão: 32 bytes aleatórios em base64url, sem preenchimento. */
     public static String token() {
         byte[] b = new byte[32];
-        ALEATORIO.nextBytes(b);
+        RANDOM.nextBytes(b);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(b);
     }
 

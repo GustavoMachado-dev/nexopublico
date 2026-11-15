@@ -13,9 +13,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class CreateApiKeyUsecase implements Usecase<CreateApiKeyUsecase.Input, CreateApiKeyUsecase.Created> {
 
-    public static final int MAXIMO_ATIVAS = 3;
+    public static final int MAX_ACTIVE = 3;
 
-    public record Input(long usuarioId, String nome) {}
+    public record Input(long userId, String nome) {}
 
     /** @param chave A chave inteira, mostrada uma única vez. */
     public record Created(long id, String chave, String prefixo) {}
@@ -27,15 +27,15 @@ public class CreateApiKeyUsecase implements Usecase<CreateApiKeyUsecase.Input, C
     }
 
     @Override
-    public Created executar(Input p) {
+    public Created execute(Input p) {
         String nome = p.nome() == null ? "" : p.nome().strip().replaceAll("\\s+", " ");
         if (nome.isEmpty()) nome = "Chave de API";
         if (nome.length() > 60) throw new InvalidDataException("nome", "Use um nome mais curto.");
-        if (chaves.ativas(p.usuarioId()).size() >= MAXIMO_ATIVAS) {
+        if (chaves.allActive(p.userId()).size() >= MAX_ACTIVE) {
             throw new InvalidDataException("nome", "Você já tem o número máximo de chaves. Revogue uma para criar outra.");
         }
-        GeneratedApiKey.NewEntry nova = GeneratedApiKey.gerar();
-        long id = chaves.criar(p.usuarioId(), nome, nova.prefixo(), nova.hash());
-        return new Created(id, nova.chave(), nova.prefixo());
+        GeneratedApiKey.NewEntry created = GeneratedApiKey.generate();
+        long id = chaves.create(p.userId(), nome, created.prefixo(), created.hash());
+        return new Created(id, created.chave(), created.prefixo());
     }
 }

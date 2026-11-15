@@ -18,12 +18,12 @@ public class LegislativeTermsClient {
     }
 
     /** GET /legislaturas */
-    public LegislaturasRaw.Listar.ServerResponseRaw listar(LegislaturasRaw.Listar.ClientRequestRaw request) {
+    public LegislaturasRaw.Listar.ServerResponseRaw list(LegislaturasRaw.Listar.ClientRequestRaw request) {
         return http.get(request, LegislaturasRaw.Listar.ServerResponseRaw.class);
     }
 
     /** GET /legislaturas/{id} */
-    public LegislaturasRaw.BuscarPorId.ServerResponseRaw buscarPorId(LegislaturasRaw.BuscarPorId.ClientRequestRaw request) {
+    public LegislaturasRaw.BuscarPorId.ServerResponseRaw findById(LegislaturasRaw.BuscarPorId.ClientRequestRaw request) {
         return http.get(request, LegislaturasRaw.BuscarPorId.ServerResponseRaw.class);
     }
 }

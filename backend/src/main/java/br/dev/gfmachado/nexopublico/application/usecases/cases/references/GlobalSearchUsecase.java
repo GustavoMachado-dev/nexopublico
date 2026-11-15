@@ -16,19 +16,19 @@ public class GlobalSearchUsecase implements Usecase<GlobalSearchUsecase.Input, R
 
     public record Input(String texto, int limite) {}
 
-    static final int MINIMO = 2;
+    static final int MIN = 2;
 
-    private final ReferencesQueryPort porta;
+    private final ReferencesQueryPort port;
 
-    public GlobalSearchUsecase(ReferencesQueryPort porta) {
-        this.porta = porta;
+    public GlobalSearchUsecase(ReferencesQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public ReferenceQueries.GlobalSearch executar(Input pedido) {
-        if (pedido.texto() == null || pedido.texto().strip().length() < MINIMO) {
+    public ReferenceQueries.GlobalSearch execute(Input pedido) {
+        if (pedido.texto() == null || pedido.texto().strip().length() < MIN) {
             return new ReferenceQueries.GlobalSearch(List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
         }
-        return porta.pesquisar(pedido.texto().strip(), pedido.limite());
+        return port.search(pedido.texto().strip(), pedido.limite());
     }
 }

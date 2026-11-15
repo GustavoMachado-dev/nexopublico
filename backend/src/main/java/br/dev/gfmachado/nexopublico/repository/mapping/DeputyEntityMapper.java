@@ -7,7 +7,7 @@ public final class DeputyEntityMapper {
 
     private DeputyEntityMapper() {}
 
-    public static DeputySummary toResumo(DeputyEntity e) {
-        return new DeputySummary(e.getId(), e.getIdCamara(), e.getNomeParlamentar());
+    public static DeputySummary toSummary(DeputyEntity e) {
+        return new DeputySummary(e.getId(), e.getChamberId(), e.getParliamentaryName());
     }
 }

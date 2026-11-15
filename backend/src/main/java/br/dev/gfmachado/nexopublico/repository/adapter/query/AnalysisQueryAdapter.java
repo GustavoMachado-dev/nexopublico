@@ -7,12 +7,12 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.CTE_ATUAL;
+import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.CURRENT_CTE;
 
 @Component
 public class AnalysisQueryAdapter implements AnalysisQueryPort {
 
-    private static final int PLENARIO = 180;
+    private static final int PLENARY = 180;
 
     private final JdbcClient jdbc;
 
@@ -21,7 +21,7 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
     }
 
     @Override
-    public List<AnalysisQueries.BinaryVote> votosPlenario(int legislatura) {
+    public List<AnalysisQueries.BinaryVote> plenaryVotes(int legislatura) {
         return jdbc.sql("""
                         SELECT d.id_camara, v.votacao_id, ov.nome = 'Sim'
                           FROM core.voto v
@@ -31,7 +31,7 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
                           JOIN core.deputado d    ON d.id = v.deputado_id
                          WHERE v.legislatura_id = :leg
                         """)
-                .param("leg", legislatura).param("plenario", PLENARIO)
+                .param("leg", legislatura).param("plenario", PLENARY)
                 .query((rs, i) -> new AnalysisQueries.BinaryVote(rs.getInt(1), rs.getInt(2), rs.getBoolean(3)))
                 .list();
     }
@@ -40,7 +40,7 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
     public List<AnalysisQueries.DeputyRef> deputados(int legislatura) {
         // Inclui quem votou na legislatura sem mandato registrado nela (o histórico da Câmara não traz alguns
         // suplentes): o nome vem do cadastro, e partido e UF ficam nulos.
-        return jdbc.sql("WITH " + CTE_ATUAL + """
+        return jdbc.sql("WITH " + CURRENT_CTE + """
                          SELECT d.id_camara, d.nome_parlamentar, p.sigla, a.uf
                            FROM core.deputado d
                            LEFT JOIN atual a        ON a.deputado_id = d.id
@@ -54,7 +54,7 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
     }
 
     @Override
-    public List<AnalysisQueries.FrontMembers> membrosFrentes(int legislatura) {
+    public List<AnalysisQueries.FrontMembers> frontMembers(int legislatura) {
         return jdbc.sql("""
                         SELECT f.id_camara, f.titulo, array_agg(d.id_camara ORDER BY d.id_camara)
                           FROM core.frente f
@@ -77,8 +77,8 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
      * primeira tramitação em outro órgão. Entram as passagens encerradas no ano.
      */
     @Override
-    public List<AnalysisQueries.Bottleneck> gargalos(int ano, List<String> tipos, int minimoPassagens) {
-        boolean semTipos = tipos == null || tipos.isEmpty();
+    public List<AnalysisQueries.Bottleneck> bottlenecks(int ano, List<String> tipos, int minimoPassagens) {
+        boolean withoutKinds = tipos == null || tipos.isEmpty();
         return jdbc.sql("""
                         WITH base AS (
                             SELECT tr.proposicao_id, tr.sequencia, tr.data_hora, tr.orgao_id,
@@ -106,8 +106,8 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
                         HAVING count(*) >= :minimo
                          ORDER BY 5 DESC
                         """)
-                .param("semTipos", semTipos)
-                .param("tipos", semTipos ? List.of("") : tipos.stream().map(String::toUpperCase).toList())
+                .param("semTipos", withoutKinds)
+                .param("tipos", withoutKinds ? List.of("") : tipos.stream().map(String::toUpperCase).toList())
                 .param("ano", ano)
                 .param("minimo", minimoPassagens)
                 .query((rs, i) -> new AnalysisQueries.Bottleneck(rs.getInt(1), rs.getString(2), rs.getString(3),

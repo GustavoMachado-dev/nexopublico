@@ -21,7 +21,7 @@ class VisitsIntegrationTest extends IntegrationTest {
     private static final String CHROME = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36";
 
     @AfterEach
-    void limpar() {
+    void clear() {
         jdbc.sql("DELETE FROM controle.visita_hash").update();
         jdbc.sql("DELETE FROM leitura.visitas_dia").update();
         jdbc.sql("DELETE FROM leitura.origens_dia").update();
@@ -29,11 +29,11 @@ class VisitsIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void mesmoNavegadorContaUmaVisitaEVariasPaginas() throws Exception {
-        visita("200.1.2.3", FIREFOX).andExpect(status().isNoContent());
-        visita("200.1.2.3", FIREFOX).andExpect(status().isNoContent());
-        visita("200.1.2.3", CHROME).andExpect(status().isNoContent());
-        visita("200.1.2.3", "Mozilla/5.0 (compatible; Googlebot/2.1)").andExpect(status().isNoContent());
+    void sameBrowserCountsOneVisitAndManyPages() throws Exception {
+        visit("200.1.2.3", FIREFOX).andExpect(status().isNoContent());
+        visit("200.1.2.3", FIREFOX).andExpect(status().isNoContent());
+        visit("200.1.2.3", CHROME).andExpect(status().isNoContent());
+        visit("200.1.2.3", "Mozilla/5.0 (compatible; Googlebot/2.1)").andExpect(status().isNoContent());
 
         mvc.perform(get("/api/sobre/visitas"))
                 .andExpect(status().isOk())
@@ -45,12 +45,12 @@ class VisitsIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void cadaIpSomaNoMaximo30VisitasPorDia() throws Exception {
+    void eachIpAddsAtMost30VisitsPerDay() throws Exception {
         // IP próprio: a contagem por IP fica em memória e dura o contexto inteiro.
         for (int i = 0; i < 35; i++) {
-            visita("200.9.9.9", FIREFOX.replace("140.0", "140." + i)).andExpect(status().isNoContent());
+            visit("200.9.9.9", FIREFOX.replace("140.0", "140." + i)).andExpect(status().isNoContent());
         }
-        visita("200.9.9.10", FIREFOX).andExpect(status().isNoContent());
+        visit("200.9.9.10", FIREFOX).andExpect(status().isNoContent());
 
         mvc.perform(get("/api/sobre/visitas"))
                 .andExpect(jsonPath("$.hoje.visitas").value(31))
@@ -58,7 +58,7 @@ class VisitsIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void periodosSomamAsVisitasDiarias() throws Exception {
+    void periodsSumDailyVisits() throws Exception {
         var hoje = Dates.hoje();
         jdbc.sql("INSERT INTO leitura.visitas_dia (dia, visitas, paginas) VALUES (:a, 10, 30), (:b, 5, 9)")
                 .param("a", hoje.minusYears(1)).param("b", hoje).update();
@@ -72,17 +72,17 @@ class VisitsIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void origemEADaPrimeiraPaginaDoDia() throws Exception {
-        visita("200.2.2.2", FIREFOX, "https://www.g1.globo.com/politica/", null).andExpect(status().isNoContent());
-        visita("200.2.2.2", FIREFOX, "https://t.co/abc", null).andExpect(status().isNoContent());
-        visita("200.2.2.3", FIREFOX, null, null).andExpect(status().isNoContent());
-        visita("200.2.2.4", FIREFOX, "https://jornal.exemplo.com.br/materia", "incorporado").andExpect(status().isNoContent());
+    void originIsFromFirstPageOfDay() throws Exception {
+        visit("200.2.2.2", FIREFOX, "https://www.g1.globo.com/politica/", null).andExpect(status().isNoContent());
+        visit("200.2.2.2", FIREFOX, "https://t.co/abc", null).andExpect(status().isNoContent());
+        visit("200.2.2.3", FIREFOX, null, null).andExpect(status().isNoContent());
+        visit("200.2.2.4", FIREFOX, "https://jornal.exemplo.com.br/materia", "incorporado").andExpect(status().isNoContent());
 
         assertThat(origens()).containsExactlyInAnyOrder("pagina|g1.globo.com|1", "pagina||1", "incorporado|jornal.exemplo.com.br|1");
     }
 
     @Test
-    void origensAbaixoDoMinimoSaemSomadasEmOutras() throws Exception {
+    void originsBelowMinimumAreSummedIntoOthers() throws Exception {
         var hoje = Dates.hoje();
         jdbc.sql("""
                 INSERT INTO leitura.origens_dia (dia, tipo, origem, visitas) VALUES
@@ -103,26 +103,26 @@ class VisitsIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void acimaDoTetoDiarioAOrigemContaEmOutras() throws Exception {
+    void aboveDailyCapOriginCountsAsOthers() throws Exception {
         jdbc.sql("""
                 INSERT INTO leitura.origens_dia (dia, tipo, origem, visitas)
                 SELECT :hoje, 'pagina', 'site' || g || '.com', 1 FROM generate_series(1, 500) g
                 """).param("hoje", Dates.hoje()).update();
 
-        visita("200.3.3.3", FIREFOX, "https://site1.com/", null).andExpect(status().isNoContent());
-        visita("200.3.3.4", FIREFOX, "https://novo.com/", null).andExpect(status().isNoContent());
+        visit("200.3.3.3", FIREFOX, "https://site1.com/", null).andExpect(status().isNoContent());
+        visit("200.3.3.4", FIREFOX, "https://novo.com/", null).andExpect(status().isNoContent());
 
         assertThat(origens()).contains("pagina|site1.com|2", "pagina|*|1").doesNotContain("pagina|novo.com|1");
     }
 
     @Test
-    void acessosAArquivosContamPorPlataformaEFeed() throws Exception {
-        acesso("imagem", null, "WhatsApp/2.23.20.0").andExpect(status().isNoContent());
-        acesso("imagem", null, "facebookexternalhit/1.1").andExpect(status().isNoContent());
-        acesso("imagem", null, "WhatsApp/2.24").andExpect(status().isNoContent());
-        acesso("feed", "deputado", "Feedly/1.0").andExpect(status().isNoContent());
-        acesso("feed", "inventado", "Feedly/1.0").andExpect(status().isNoContent());
-        acesso("download", "despesas", "x").andExpect(status().isBadRequest());
+    void fileAccessesCountByPlatformAndFeed() throws Exception {
+        access("imagem", null, "WhatsApp/2.23.20.0").andExpect(status().isNoContent());
+        access("imagem", null, "facebookexternalhit/1.1").andExpect(status().isNoContent());
+        access("imagem", null, "WhatsApp/2.24").andExpect(status().isNoContent());
+        access("feed", "deputado", "Feedly/1.0").andExpect(status().isNoContent());
+        access("feed", "inventado", "Feedly/1.0").andExpect(status().isNoContent());
+        access("download", "despesas", "x").andExpect(status().isBadRequest());
 
         mvc.perform(get("/api/sobre/visitas"))
                 .andExpect(jsonPath("$.origens.arquivos.length()").value(3))
@@ -133,7 +133,7 @@ class VisitsIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void registroExigeACredencialInterna() throws Exception {
+    void recordingRequiresInternalCredential() throws Exception {
         mvc.perform(post("/interno/visitas").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"ip\":\"1.1.1.1\",\"userAgent\":\"x\"}"))
                 .andExpect(status().isUnauthorized());
@@ -142,27 +142,27 @@ class VisitsIntegrationTest extends IntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
-    private ResultActions visita(String ip, String userAgent) throws Exception {
-        return visita(ip, userAgent, null, null);
+    private ResultActions visit(String ip, String userAgent) throws Exception {
+        return visit(ip, userAgent, null, null);
     }
 
-    private ResultActions visita(String ip, String userAgent, String referer, String tipo) throws Exception {
-        var corpo = new java.util.LinkedHashMap<String, String>();
-        corpo.put("ip", ip);
-        corpo.put("userAgent", userAgent);
-        if (referer != null) corpo.put("referer", referer);
-        if (tipo != null) corpo.put("tipo", tipo);
+    private ResultActions visit(String ip, String userAgent, String referer, String tipo) throws Exception {
+        var body = new java.util.LinkedHashMap<String, String>();
+        body.put("ip", ip);
+        body.put("userAgent", userAgent);
+        if (referer != null) body.put("referer", referer);
+        if (tipo != null) body.put("tipo", tipo);
         return mvc.perform(post("/interno/visitas").with(httpBasic("frontend", "teste-interno"))
-                .contentType(MediaType.APPLICATION_JSON).content(json(corpo)));
+                .contentType(MediaType.APPLICATION_JSON).content(json(body)));
     }
 
-    private ResultActions acesso(String tipo, String detalhe, String userAgent) throws Exception {
-        var corpo = new java.util.LinkedHashMap<String, String>();
-        corpo.put("tipo", tipo);
-        if (detalhe != null) corpo.put("detalhe", detalhe);
-        corpo.put("userAgent", userAgent);
+    private ResultActions access(String tipo, String detalhe, String userAgent) throws Exception {
+        var body = new java.util.LinkedHashMap<String, String>();
+        body.put("tipo", tipo);
+        if (detalhe != null) body.put("detalhe", detalhe);
+        body.put("userAgent", userAgent);
         return mvc.perform(post("/interno/acessos").with(httpBasic("frontend", "teste-interno"))
-                .contentType(MediaType.APPLICATION_JSON).content(json(corpo)));
+                .contentType(MediaType.APPLICATION_JSON).content(json(body)));
     }
 
     /** Objeto JSON de valores de texto simples (sem aspas nem barras), suficiente para estes testes. */

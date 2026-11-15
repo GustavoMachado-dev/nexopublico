@@ -19,8 +19,8 @@ public class AdminAlertsController implements AdminAlertsApi {
     }
 
     @Override
-    public Map<String, Integer> enviar() {
-        var r = alertas.enviar(Dates.hoje());
+    public Map<String, Integer> send() {
+        var r = alertas.send(Dates.hoje());
         return Map.of("verificadas", r.verificadas(), "enviados", r.enviados(), "naoEnviados", r.naoEnviados());
     }
 }

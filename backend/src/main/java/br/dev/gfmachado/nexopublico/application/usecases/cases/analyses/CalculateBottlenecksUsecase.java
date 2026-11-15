@@ -16,17 +16,17 @@ public class CalculateBottlenecksUsecase implements Usecase<CalculateBottlenecks
 
     public record Input(int ano, List<String> tipos, int minimoPassagens) {}
 
-    static final List<String> TIPOS_PADRAO = List.of("PL", "PLP", "PEC", "MPV", "PDL");
+    static final List<String> DEFAULT_KINDS = List.of("PL", "PLP", "PEC", "MPV", "PDL");
 
-    private final AnalysisQueryPort porta;
+    private final AnalysisQueryPort port;
 
-    public CalculateBottlenecksUsecase(AnalysisQueryPort porta) {
-        this.porta = porta;
+    public CalculateBottlenecksUsecase(AnalysisQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public List<AnalysisQueries.Bottleneck> executar(Input pedido) {
-        List<String> tipos = pedido.tipos() == null || pedido.tipos().isEmpty() ? TIPOS_PADRAO : pedido.tipos();
-        return porta.gargalos(pedido.ano(), tipos, pedido.minimoPassagens());
+    public List<AnalysisQueries.Bottleneck> execute(Input pedido) {
+        List<String> tipos = pedido.tipos() == null || pedido.tipos().isEmpty() ? DEFAULT_KINDS : pedido.tipos();
+        return port.bottlenecks(pedido.ano(), tipos, pedido.minimoPassagens());
     }
 }

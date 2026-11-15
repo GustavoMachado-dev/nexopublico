@@ -12,15 +12,15 @@ public class FindDeputyActivityUsecase implements Usecase<FindDeputyActivityUsec
 
     public record Input(int id, int legislatura) {}
 
-    private final DeputyQueryPort porta;
+    private final DeputyQueryPort port;
 
-    public FindDeputyActivityUsecase(DeputyQueryPort porta) {
-        this.porta = porta;
+    public FindDeputyActivityUsecase(DeputyQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public DeputyQueries.Activity executar(Input pedido) {
-        if (!porta.existe(pedido.id())) throw new ResourceNotFoundException("deputado", pedido.id());
-        return porta.atuacao(pedido.id(), pedido.legislatura());
+    public DeputyQueries.Activity execute(Input pedido) {
+        if (!port.exists(pedido.id())) throw new ResourceNotFoundException("deputado", pedido.id());
+        return port.activity(pedido.id(), pedido.legislatura());
     }
 }

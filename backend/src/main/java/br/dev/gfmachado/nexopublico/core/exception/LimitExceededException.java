@@ -1,14 +1,14 @@
 package br.dev.gfmachado.nexopublico.core.exception;
 
-/** O cliente passou de um limite próprio (ex.: pedidos à Câmara por hora); tente de novo depois de {@code segundos}. */
+/** O cliente passou de um limite próprio (ex.: pedidos à Câmara por hora); tente de novo depois de {@code seconds}. */
 public class LimitExceededException extends RuntimeException {
 
-    private final int segundos;
+    private final int seconds;
 
-    public LimitExceededException(String mensagem, int segundos) {
+    public LimitExceededException(String mensagem, int seconds) {
         super(mensagem);
-        this.segundos = segundos;
+        this.seconds = seconds;
     }
 
-    public int segundos() { return segundos; }
+    public int seconds() { return seconds; }
 }

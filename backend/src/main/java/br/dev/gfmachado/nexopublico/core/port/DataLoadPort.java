@@ -13,20 +13,20 @@ import java.util.Optional;
  */
 public interface DataLoadPort {
 
-    int iniciar(NewDataLoad carga);
+    int start(NewDataLoad carga);
 
-    void concluir(int cargaId, int linhasLidas, int linhasGravadas);
+    void complete(int cargaId, int linhasLidas, int linhasGravadas);
 
     /** @param colunas Cabeçalho recebido; @param aviso diferença que não impediu a carga, ou null. */
-    void concluir(int cargaId, int linhasLidas, int linhasGravadas, List<String> colunas, String aviso);
+    void complete(int cargaId, int linhasLidas, int linhasGravadas, List<String> colunas, String aviso);
 
-    void falhar(int cargaId, String erro);
+    void markFailed(int cargaId, String erro);
 
     /** A validação recusou o arquivo; nada dele foi gravado. */
-    void recusar(int cargaId, DataLoadRejectedException.Reason motivo, String mensagem);
+    void reject(int cargaId, DataLoadRejectedException.Reason motivo, String mensagem);
 
     /** Última carga concluída do recurso a partir da mesma origem (URL), se houver. */
-    Optional<LatestDataLoad> ultimaConcluida(String recurso, String origem);
+    Optional<LatestDataLoad> lastCompleted(String recurso, String origem);
 
     /**
      * @param versaoMapeamento Versão dos scripts ou do conversor usada naquela carga.
@@ -36,9 +36,9 @@ public interface DataLoadPort {
                        List<String> colunas) {
 
         /** Base da validação da próxima carga, se esta tiver os números necessários. */
-        public Optional<DataLoadValidation.Previous> paraValidacao(int versaoAtual) {
+        public Optional<DataLoadValidation.Previous> forValidation(int currentVersion) {
             if (linhasLidas == null || linhasGravadas == null) return Optional.empty();
-            return Optional.of(new DataLoadValidation.Previous(linhasLidas, linhasGravadas, versaoMapeamento == versaoAtual,
+            return Optional.of(new DataLoadValidation.Previous(linhasLidas, linhasGravadas, versaoMapeamento == currentVersion,
                     colunas));
         }
     }

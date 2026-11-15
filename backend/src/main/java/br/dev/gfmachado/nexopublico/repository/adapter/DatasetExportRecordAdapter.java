@@ -18,7 +18,7 @@ import java.util.Optional;
 @Component
 public class DatasetExportRecordAdapter implements DatasetExportRecordPort {
 
-    private static final String COLUNAS = "conjunto, ano, arquivo, linhas, bytes, sha256, cargas, gerada_em";
+    private static final String COLUMNS = "conjunto, ano, arquivo, linhas, bytes, sha256, cargas, gerada_em";
 
     private final JdbcClient jdbc;
 
@@ -28,7 +28,7 @@ public class DatasetExportRecordAdapter implements DatasetExportRecordPort {
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void registrar(DatasetExport e) {
+    public void register(DatasetExport e) {
         jdbc.sql("UPDATE controle.exportacao SET atual = false WHERE conjunto = :conjunto AND ano = :ano AND atual")
                 .param("conjunto", e.conjunto().codigo()).param("ano", e.ano()).update();
         jdbc.sql("""
@@ -42,20 +42,20 @@ public class DatasetExportRecordAdapter implements DatasetExportRecordPort {
     }
 
     @Override
-    public List<DatasetExport> atuais() {
-        return jdbc.sql("SELECT " + COLUNAS + " FROM controle.exportacao WHERE atual ORDER BY conjunto, ano")
-                .query(LINHA).list().stream().filter(e -> e != null).toList();
+    public List<DatasetExport> current() {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM controle.exportacao WHERE atual ORDER BY conjunto, ano")
+                .query(LINE).list().stream().filter(e -> e != null).toList();
     }
 
     @Override
     public Optional<DatasetExport> atual(ExportDataset conjunto, int ano) {
-        return jdbc.sql("SELECT " + COLUNAS + " FROM controle.exportacao WHERE atual AND conjunto = :conjunto AND ano = :ano")
+        return jdbc.sql("SELECT " + COLUMNS + " FROM controle.exportacao WHERE atual AND conjunto = :conjunto AND ano = :ano")
                 .param("conjunto", conjunto.codigo()).param("ano", ano)
-                .query(LINHA).optional();
+                .query(LINE).optional();
     }
 
     /** Row de um conjunto que deixou de existir no código vira null e é descartada. */
-    private static final RowMapper<DatasetExport> LINHA = (rs, i) -> ExportDataset.doCodigo(rs.getString(1))
+    private static final RowMapper<DatasetExport> LINE = (rs, i) -> ExportDataset.fromCode(rs.getString(1))
             .map(c -> {
                 try {
                     Integer[] cargas = (Integer[]) rs.getArray(7).getArray();

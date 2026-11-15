@@ -41,13 +41,13 @@ class ChamberClientsTest {
     @Autowired LegislativeTermsClient legislaturas;
 
     @Test
-    void frentesListarBuscarEMembros() {
-        var lista = frentes.listar(new FrentesRaw.Listar.ClientRequestRaw(List.of(57), 1, 5));
-        assertThat(lista.dados()).hasSize(5);
-        assertThat(lista.temProximaPagina()).isTrue();
+    void frontsListFindAndMembers() {
+        var items = frentes.list(new FrentesRaw.Listar.ClientRequestRaw(List.of(57), 1, 5));
+        assertThat(items.dados()).hasSize(5);
+        assertThat(items.temProximaPagina()).isTrue();
 
-        Long id = lista.dados().getFirst().id();
-        var detalhe = frentes.buscarPorId(new FrentesRaw.BuscarPorId.ClientRequestRaw(id));
+        Long id = items.dados().getFirst().id();
+        var detalhe = frentes.findById(new FrentesRaw.BuscarPorId.ClientRequestRaw(id));
         assertThat(detalhe.dados().id()).isEqualTo(id);
         assertThat(detalhe.dados().titulo()).isNotBlank();
 
@@ -55,25 +55,25 @@ class ChamberClientsTest {
         assertThat(membros.dados()).isNotEmpty();
 
         Long deputado = membros.dados().getFirst().id();
-        var frentesDoDeputado = deputados.frentes(new DeputadosRaw.Frentes.ClientRequestRaw(deputado));
-        assertThat(frentesDoDeputado.dados()).extracting(FrentesRaw.Listar.ServerResponseRaw.FrenteRaw::id).contains(id);
+        var deputyFronts = deputados.frentes(new DeputadosRaw.Frentes.ClientRequestRaw(deputado));
+        assertThat(deputyFronts.dados()).extracting(FrentesRaw.Listar.ServerResponseRaw.FrenteRaw::id).contains(id);
     }
 
     @Test
-    void endpointsSemParametros() {
+    void endpointsWithoutParameters() {
         assertThat(deputados.codSituacao().dados()).isNotEmpty();
         assertThat(eventos.tiposEvento().dados()).isNotEmpty();
     }
 
     @Test
-    void datasDesserializadas() {
-        var legislatura = legislaturas.buscarPorId(new LegislaturasRaw.BuscarPorId.ClientRequestRaw(57));
+    void deserializedDates() {
+        var legislatura = legislaturas.findById(new LegislaturasRaw.BuscarPorId.ClientRequestRaw(57));
         assertThat(legislatura.dados().dataInicio()).hasToString("2023-02-01");
     }
 
     @Test
-    void idInexistenteLancaNotFound() {
-        assertThatThrownBy(() -> frentes.buscarPorId(new FrentesRaw.BuscarPorId.ClientRequestRaw(999_999_999L)))
+    void missingIdThrowsNotFound() {
+        assertThatThrownBy(() -> frentes.findById(new FrentesRaw.BuscarPorId.ClientRequestRaw(999_999_999L)))
                 .isInstanceOf(HttpClientErrorException.NotFound.class);
     }
 }

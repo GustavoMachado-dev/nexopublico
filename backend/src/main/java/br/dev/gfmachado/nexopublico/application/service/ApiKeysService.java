@@ -21,42 +21,42 @@ import java.util.Optional;
 @Transactional(timeout = 10)
 public class ApiKeysService {
 
-    private final CreateApiKeyUsecase criar;
-    private final ListApiKeysUsecase listar;
-    private final RevokeApiKeyUsecase revogar;
-    private final ValidateApiKeyUsecase validar;
+    private final CreateApiKeyUsecase create;
+    private final ListApiKeysUsecase list;
+    private final RevokeApiKeyUsecase revoke;
+    private final ValidateApiKeyUsecase validate;
     private final ApiKeyUsagePort uso;
 
-    public ApiKeysService(CreateApiKeyUsecase criar, ListApiKeysUsecase listar, RevokeApiKeyUsecase revogar,
-                            ValidateApiKeyUsecase validar, ApiKeyUsagePort uso) {
-        this.criar = criar;
-        this.listar = listar;
-        this.revogar = revogar;
-        this.validar = validar;
+    public ApiKeysService(CreateApiKeyUsecase create, ListApiKeysUsecase list, RevokeApiKeyUsecase revoke,
+                            ValidateApiKeyUsecase validate, ApiKeyUsagePort uso) {
+        this.create = create;
+        this.list = list;
+        this.revoke = revoke;
+        this.validate = validate;
         this.uso = uso;
     }
 
-    public CreateApiKeyUsecase.Created criar(CreateApiKeyUsecase.Input p) { return criar.executar(p); }
+    public CreateApiKeyUsecase.Created create(CreateApiKeyUsecase.Input p) { return create.execute(p); }
 
     @Transactional(readOnly = true, timeout = 10)
-    public List<ApiKey> listar(long usuarioId) { return listar.executar(usuarioId); }
+    public List<ApiKey> list(long userId) { return list.execute(userId); }
 
     /** Usage diário das chaves da conta, de {@code desde} em diante (página de uso). */
     @Transactional(readOnly = true, timeout = 10)
-    public List<ApiKeyUsagePort.KeyDay> uso(long usuarioId, LocalDate desde) { return uso.uso(usuarioId, desde); }
+    public List<ApiKeyUsagePort.KeyDay> uso(long userId, LocalDate desde) { return uso.uso(userId, desde); }
 
     /** Revoga e, depois do commit, esquece as validações em cache: a chave deixa de valer na hora. */
-    public void revogar(RevokeApiKeyUsecase.Input p) {
-        revogar.executar(p);
+    public void revoke(RevokeApiKeyUsecase.Input p) {
+        revoke.execute(p);
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                validar.esquecer();
+                validate.forget();
             }
         });
     }
 
     /** Chamado a cada requisição com chave: sem transação, para só usar uma conexão quando o cache não tem a chave. */
     @Transactional(propagation = Propagation.SUPPORTS)
-    public Optional<Long> validar(String chave) { return validar.executar(chave); }
+    public Optional<Long> validate(String chave) { return validate.execute(chave); }
 }

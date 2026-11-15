@@ -15,18 +15,18 @@ import java.util.List;
 @Component
 public class ListIndexUsecase implements Usecase<ListIndexUsecase.Input, List<IndexQueries.Item>> {
 
-    public static final int ITENS = 10_000;
+    public static final int ITEMS = 10_000;
 
     public record Input(IndexKind tipo, int pagina) {}
 
-    private final IndexQueryPort porta;
+    private final IndexQueryPort port;
 
-    public ListIndexUsecase(IndexQueryPort porta) {
-        this.porta = porta;
+    public ListIndexUsecase(IndexQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public List<IndexQueries.Item> executar(Input pedido) {
-        return porta.itens(pedido.tipo(), pedido.pagina(), ITENS);
+    public List<IndexQueries.Item> execute(Input pedido) {
+        return port.itens(pedido.tipo(), pedido.pagina(), ITEMS);
     }
 }

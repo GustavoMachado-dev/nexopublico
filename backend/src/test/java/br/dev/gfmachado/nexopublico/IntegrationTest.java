@@ -23,13 +23,13 @@ import org.springframework.test.web.servlet.MockMvc;
 public abstract class IntegrationTest {
 
     /** Ano das despesas e votações da base de teste. */
-    public static final int ANO = 2024;
+    public static final int YEAR = 2024;
 
     @Autowired protected MockMvc mvc;
     @Autowired protected JdbcClient jdbc;
 
     @DynamicPropertySource
-    static void arquivosDaCamara(DynamicPropertyRegistry registro) {
+    static void chamberFiles(DynamicPropertyRegistry registro) {
         registro.add("nexopublico.arquivos.url-base", () -> ChamberFileServer.url() + "/arquivos");
         registro.add("nexopublico.arquivos.url-cota", () -> ChamberFileServer.url() + "/cotas/Ano-{ano}.csv.zip");
     }

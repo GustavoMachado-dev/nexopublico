@@ -8,17 +8,17 @@ import java.util.Optional;
  */
 public final class PasswordPolicy {
 
-    public static final int MINIMO = 10;
-    public static final int MAXIMO = 128;
+    public static final int MIN = 10;
+    public static final int MAX = 128;
 
     private PasswordPolicy() {}
 
     /** Message do problema, ou vazio se a senha atende à política. Conta caracteres, não bytes. */
-    public static Optional<String> problema(String senha) {
+    public static Optional<String> problem(String senha) {
         if (senha == null) return Optional.of("Informe uma senha.");
-        int tamanho = senha.codePointCount(0, senha.length());
-        if (tamanho < MINIMO) return Optional.of("A senha precisa ter pelo menos " + MINIMO + " caracteres.");
-        if (tamanho > MAXIMO) return Optional.of("A senha pode ter no máximo " + MAXIMO + " caracteres.");
+        int size = senha.codePointCount(0, senha.length());
+        if (size < MIN) return Optional.of("A senha precisa ter pelo menos " + MIN + " caracteres.");
+        if (size > MAX) return Optional.of("A senha pode ter no máximo " + MAX + " caracteres.");
         if (senha.isBlank()) return Optional.of("Senha inválida.");
         return Optional.empty();
     }

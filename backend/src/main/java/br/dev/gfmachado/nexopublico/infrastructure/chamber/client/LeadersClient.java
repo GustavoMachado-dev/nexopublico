@@ -18,7 +18,7 @@ public class LeadersClient {
     }
 
     /** GET /legislaturas/{id}/lideres */
-    public LideresRaw.PorLegislatura.ServerResponseRaw porLegislatura(LideresRaw.PorLegislatura.ClientRequestRaw request) {
+    public LideresRaw.PorLegislatura.ServerResponseRaw byTerm(LideresRaw.PorLegislatura.ClientRequestRaw request) {
         return http.get(request, LideresRaw.PorLegislatura.ServerResponseRaw.class);
     }
 

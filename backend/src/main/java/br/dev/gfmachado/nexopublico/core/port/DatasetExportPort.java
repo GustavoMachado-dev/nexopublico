@@ -11,10 +11,10 @@ import java.util.List;
 public interface DatasetExportPort {
 
     /** Anos com dados do conjunto, em ordem crescente. */
-    List<Integer> anos(ExportDataset conjunto);
+    List<Integer> years(ExportDataset conjunto);
 
     /** Escreve o CSV (cabeçalho e linhas, UTF-8) do conjunto no ano; devolve o número de linhas de dados. */
-    long escrever(ExportDataset conjunto, int ano, OutputStream saida);
+    long write(ExportDataset conjunto, int ano, OutputStream output);
 
     /** Cargas concluídas mais recentes dos recursos de origem do conjunto, no ano (e os cadastros). */
     List<Integer> cargas(ExportDataset conjunto, int ano);

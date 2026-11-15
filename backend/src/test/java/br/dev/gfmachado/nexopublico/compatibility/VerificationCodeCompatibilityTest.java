@@ -37,8 +37,8 @@ class VerificationCodeCompatibilityTest {
         byte[] storedHash = HexFormat.of().parseHex(referenceHex);
 
         assertThat(VerificationCode.hash(FIXTURE_SECRET, purpose, TARGET, CODE)).isEqualTo(storedHash);
-        assertThat(VerificationCode.confere(storedHash, FIXTURE_SECRET, purpose, TARGET, CODE)).isTrue();
-        assertThat(VerificationCode.confere(storedHash, FIXTURE_SECRET, purpose, TARGET, "000124")).isFalse();
-        assertThat(VerificationCode.confere(storedHash, FIXTURE_SECRET, purpose, "other@example.invalid", CODE)).isFalse();
+        assertThat(VerificationCode.matches(storedHash, FIXTURE_SECRET, purpose, TARGET, CODE)).isTrue();
+        assertThat(VerificationCode.matches(storedHash, FIXTURE_SECRET, purpose, TARGET, "000124")).isFalse();
+        assertThat(VerificationCode.matches(storedHash, FIXTURE_SECRET, purpose, "other@example.invalid", CODE)).isFalse();
     }
 }

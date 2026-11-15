@@ -8,18 +8,18 @@ import org.springframework.stereotype.Component;
 @Component
 public class UnfollowUsecase implements Usecase<UnfollowUsecase.Input, Void> {
 
-    public record Input(long usuarioId, String tipo, String alvo) {}
+    public record Input(long userId, String tipo, String alvo) {}
 
-    private final FollowPort seguimentos;
+    private final FollowPort follows;
 
-    public UnfollowUsecase(FollowPort seguimentos) {
-        this.seguimentos = seguimentos;
+    public UnfollowUsecase(FollowPort follows) {
+        this.follows = follows;
     }
 
     @Override
-    public Void executar(Input p) {
-        FollowedItem item = FollowedItem.de(p.tipo(), p.alvo());
-        seguimentos.deixarDeSeguir(p.usuarioId(), item.tipo(), item.alvo());
+    public Void execute(Input p) {
+        FollowedItem item = FollowedItem.from(p.tipo(), p.alvo());
+        follows.unfollow(p.userId(), item.tipo(), item.alvo());
         return null;
     }
 }

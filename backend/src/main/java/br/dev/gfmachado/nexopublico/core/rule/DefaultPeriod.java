@@ -11,29 +11,29 @@ import java.time.temporal.TemporalAdjusters;
  */
 public final class DefaultPeriod {
 
-    /** Janela das listagens de votações sem período; com busca por texto ou proposição, {@link #DIAS_BUSCA}. */
-    public static final int DIAS_VOTACOES = 90;
+    /** Janela das listagens de votações sem período; com busca por texto ou proposição, {@link #SEARCH_DAYS}. */
+    public static final int VOTING_DAYS = 90;
     /** Uma busca sem período cobre o maior intervalo aceito (1 ano). */
-    public static final int DIAS_BUSCA = 364;
-    public static final int DIAS_AGENDA = 7;
+    public static final int SEARCH_DAYS = 364;
+    public static final int AGENDA_DAYS = 7;
 
     private DefaultPeriod() {}
 
     /** Ano padrão: o mais recente com dados, sem passar do ano corrente; sem dados, o ano corrente. */
-    public static int ano(Integer maisRecente, LocalDate hoje) {
-        return maisRecente == null ? hoje.getYear() : Math.min(maisRecente, hoje.getYear());
+    public static int ano(Integer latest, LocalDate hoje) {
+        return latest == null ? hoje.getYear() : Math.min(latest, hoje.getYear());
     }
 
     /** Fim padrão de um período: a data mais recente com dados, sem passar de hoje. */
-    public static LocalDate fim(LocalDate maisRecente, LocalDate hoje) {
-        return maisRecente == null || maisRecente.isAfter(hoje) ? hoje : maisRecente;
+    public static LocalDate fim(LocalDate latest, LocalDate hoje) {
+        return latest == null || latest.isAfter(hoje) ? hoje : latest;
     }
 
     /**
      * Início padrão da agenda: hoje, se há eventos de hoje em diante; senão, a segunda-feira da semana do último
      * evento da base.
      */
-    public static LocalDate inicioAgenda(LocalDate ultimoEvento, LocalDate hoje) {
+    public static LocalDate agendaStart(LocalDate ultimoEvento, LocalDate hoje) {
         if (ultimoEvento == null || !ultimoEvento.isBefore(hoje)) return hoje;
         return ultimoEvento.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }

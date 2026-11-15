@@ -15,13 +15,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SecurityIntegrationTest extends IntegrationTest {
 
     @Test
-    void apiPublicaSoAceitaLeitura() throws Exception {
+    void publicApiAcceptsReadOnly() throws Exception {
         mvc.perform(get("/api/sobre/dados")).andExpect(status().isOk());
         mvc.perform(post("/api/deputados")).andExpect(status().isUnauthorized());
     }
 
     @Test
-    void adminExigeCredencial() throws Exception {
+    void adminRequiresCredential() throws Exception {
         mvc.perform(get("/admin/cargas")).andExpect(status().isUnauthorized());
         mvc.perform(get("/admin/cargas").with(httpBasic("admin", "errada"))).andExpect(status().isUnauthorized());
         mvc.perform(get("/admin/cargas").with(httpBasic("admin", "teste")))
@@ -30,15 +30,15 @@ class SecurityIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void adminDisparaCarga() throws Exception {
+    void adminTriggersLoad() throws Exception {
         // Recalcular os resumos com os mesmos dados não muda a base dos outros testes.
-        mvc.perform(post("/admin/cargas/resumos/{ano}", ANO).with(httpBasic("admin", "teste")))
+        mvc.perform(post("/admin/cargas/resumos/{ano}", YEAR).with(httpBasic("admin", "teste")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.situacao").value("CONCLUIDA"));
     }
 
     @Test
-    void filaExigeCredencial() throws Exception {
+    void queueRequiresCredential() throws Exception {
         mvc.perform(get("/admin/cargas/fila")).andExpect(status().isUnauthorized());
         mvc.perform(get("/admin/cargas/fila").with(httpBasic("admin", "teste")))
                 .andExpect(status().isOk())
@@ -47,14 +47,14 @@ class SecurityIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void enfileiraEExecutaCargaComEtapas() throws Exception {
+    void enqueuesAndRunsLoadWithSteps() throws Exception {
         // 202 ao enfileirar; a recarga de resumos roda na fila e não muda a base dos outros testes.
         mvc.perform(post("/admin/cargas/fila")
-                        .param("tipo", "resumos").param("valor", String.valueOf(ANO))
+                        .param("tipo", "resumos").param("valor", String.valueOf(YEAR))
                         .with(httpBasic("admin", "teste")))
                 .andExpect(status().isAccepted());
 
-        aguardarFilaOciosa();
+        awaitIdleQueue();
         mvc.perform(get("/admin/cargas/fila").with(httpBasic("admin", "teste")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.executando").doesNotExist())
@@ -64,7 +64,7 @@ class SecurityIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void enfileirarTipoInvalidoRecusa() throws Exception {
+    void enqueueInvalidKindRejects() throws Exception {
         mvc.perform(post("/admin/cargas/fila")
                         .param("tipo", "xpto").param("valor", "2024")
                         .with(httpBasic("admin", "teste")))
@@ -72,18 +72,18 @@ class SecurityIntegrationTest extends IntegrationTest {
     }
 
     /** Espera a fila (executor de uma thread) voltar ao ocioso: sem tarefa em execução. */
-    private void aguardarFilaOciosa() throws Exception {
+    private void awaitIdleQueue() throws Exception {
         for (int i = 0; i < 100; i++) {
-            String corpo = mvc.perform(get("/admin/cargas/fila").with(httpBasic("admin", "teste")))
+            String body = mvc.perform(get("/admin/cargas/fila").with(httpBasic("admin", "teste")))
                     .andReturn().getResponse().getContentAsString();
-            if (corpo.contains("\"executando\":null") && corpo.contains("\"concluidas\":[{")) return;
+            if (body.contains("\"executando\":null") && body.contains("\"concluidas\":[{")) return;
             Thread.sleep(100);
         }
         throw new AssertionError("A fila não terminou a tarefa a tempo");
     }
 
     @Test
-    void documentacaoOpenApiPublica() throws Exception {
+    void publicOpenApiDocumentation() throws Exception {
         mvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("NexoPúblico API"))
@@ -102,7 +102,7 @@ class SecurityIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void healthPublico() throws Exception {
+    void publicHealth() throws Exception {
         mvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));

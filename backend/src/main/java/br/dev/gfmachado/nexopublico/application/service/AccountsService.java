@@ -35,90 +35,90 @@ import java.util.Optional;
 @Transactional(timeout = 10, noRollbackFor = {InvalidCodeException.class, InvalidCredentialsException.class})
 public class AccountsService {
 
-    private final StartRegistrationUsecase iniciarCadastro;
-    private final ConfirmRegistrationUsecase confirmarCadastro;
-    private final SignInUsecase entrar;
-    private final ValidateSessionUsecase validarSessao;
-    private final SignOutUsecase sair;
-    private final ListSessionsUsecase listarSessoes;
-    private final EndSessionUsecase encerrarSessao;
-    private final StartPasswordRecoveryUsecase iniciarRecuperacao;
-    private final ConfirmPasswordRecoveryUsecase confirmarRecuperacao;
-    private final StartEmailChangeUsecase iniciarTrocaEmail;
-    private final ConfirmEmailChangeUsecase confirmarTrocaEmail;
-    private final StartAccountDeletionUsecase iniciarExclusao;
-    private final ConfirmAccountDeletionUsecase confirmarExclusao;
-    private final ExportAccountDataUsecase exportar;
-    private final CleanUpAccountsUsecase limpar;
-    private final UpdateProfileUsecase atualizarPerfil;
-    private final QueryPublicUsageUsecase publico;
+    private final StartRegistrationUsecase startRegistration;
+    private final ConfirmRegistrationUsecase confirmRegistration;
+    private final SignInUsecase signIn;
+    private final ValidateSessionUsecase validateSession;
+    private final SignOutUsecase signOut;
+    private final ListSessionsUsecase listSessions;
+    private final EndSessionUsecase endSession;
+    private final StartPasswordRecoveryUsecase startRecovery;
+    private final ConfirmPasswordRecoveryUsecase confirmRecovery;
+    private final StartEmailChangeUsecase startEmailChange;
+    private final ConfirmEmailChangeUsecase confirmEmailChange;
+    private final StartAccountDeletionUsecase startDeletion;
+    private final ConfirmAccountDeletionUsecase confirmDeletion;
+    private final ExportAccountDataUsecase export;
+    private final CleanUpAccountsUsecase clear;
+    private final UpdateProfileUsecase updateProfile;
+    private final QueryPublicUsageUsecase publicUsage;
 
-    public AccountsService(StartRegistrationUsecase iniciarCadastro, ConfirmRegistrationUsecase confirmarCadastro,
-                         SignInUsecase entrar, ValidateSessionUsecase validarSessao, SignOutUsecase sair,
-                         ListSessionsUsecase listarSessoes, EndSessionUsecase encerrarSessao,
-                         StartPasswordRecoveryUsecase iniciarRecuperacao, ConfirmPasswordRecoveryUsecase confirmarRecuperacao,
-                         StartEmailChangeUsecase iniciarTrocaEmail, ConfirmEmailChangeUsecase confirmarTrocaEmail,
-                         StartAccountDeletionUsecase iniciarExclusao, ConfirmAccountDeletionUsecase confirmarExclusao,
-                         ExportAccountDataUsecase exportar, CleanUpAccountsUsecase limpar, UpdateProfileUsecase atualizarPerfil,
-                         QueryPublicUsageUsecase publico) {
-        this.iniciarCadastro = iniciarCadastro;
-        this.confirmarCadastro = confirmarCadastro;
-        this.entrar = entrar;
-        this.validarSessao = validarSessao;
-        this.sair = sair;
-        this.listarSessoes = listarSessoes;
-        this.encerrarSessao = encerrarSessao;
-        this.iniciarRecuperacao = iniciarRecuperacao;
-        this.confirmarRecuperacao = confirmarRecuperacao;
-        this.iniciarTrocaEmail = iniciarTrocaEmail;
-        this.confirmarTrocaEmail = confirmarTrocaEmail;
-        this.iniciarExclusao = iniciarExclusao;
-        this.confirmarExclusao = confirmarExclusao;
-        this.exportar = exportar;
-        this.limpar = limpar;
-        this.atualizarPerfil = atualizarPerfil;
-        this.publico = publico;
+    public AccountsService(StartRegistrationUsecase startRegistration, ConfirmRegistrationUsecase confirmRegistration,
+                         SignInUsecase signIn, ValidateSessionUsecase validateSession, SignOutUsecase signOut,
+                         ListSessionsUsecase listSessions, EndSessionUsecase endSession,
+                         StartPasswordRecoveryUsecase startRecovery, ConfirmPasswordRecoveryUsecase confirmRecovery,
+                         StartEmailChangeUsecase startEmailChange, ConfirmEmailChangeUsecase confirmEmailChange,
+                         StartAccountDeletionUsecase startDeletion, ConfirmAccountDeletionUsecase confirmDeletion,
+                         ExportAccountDataUsecase export, CleanUpAccountsUsecase clear, UpdateProfileUsecase updateProfile,
+                         QueryPublicUsageUsecase publicUsage) {
+        this.startRegistration = startRegistration;
+        this.confirmRegistration = confirmRegistration;
+        this.signIn = signIn;
+        this.validateSession = validateSession;
+        this.signOut = signOut;
+        this.listSessions = listSessions;
+        this.endSession = endSession;
+        this.startRecovery = startRecovery;
+        this.confirmRecovery = confirmRecovery;
+        this.startEmailChange = startEmailChange;
+        this.confirmEmailChange = confirmEmailChange;
+        this.startDeletion = startDeletion;
+        this.confirmDeletion = confirmDeletion;
+        this.export = export;
+        this.clear = clear;
+        this.updateProfile = updateProfile;
+        this.publicUsage = publicUsage;
     }
 
-    public void iniciarCadastro(StartRegistrationUsecase.Input p) { iniciarCadastro.executar(p); }
+    public void startRegistration(StartRegistrationUsecase.Input p) { startRegistration.execute(p); }
 
-    public AccountSessions.OpenSession confirmarCadastro(ConfirmRegistrationUsecase.Input p) { return confirmarCadastro.executar(p); }
+    public AccountSessions.OpenSession confirmRegistration(ConfirmRegistrationUsecase.Input p) { return confirmRegistration.execute(p); }
 
-    public AccountSessions.OpenSession entrar(SignInUsecase.Input p) { return entrar.executar(p); }
+    public AccountSessions.OpenSession signIn(SignInUsecase.Input p) { return signIn.execute(p); }
 
-    public Optional<User> usuarioDaSessao(String token) { return validarSessao.executar(token); }
+    public Optional<User> sessionUser(String token) { return validateSession.execute(token); }
 
     /** Usuário da sessão, ou 401: para as operações de quem está logado. */
-    public User exigirSessao(String token) {
-        return validarSessao.executar(token).orElseThrow(() -> new InvalidCredentialsException("Sessão inválida ou expirada."));
+    public User requireSession(String token) {
+        return validateSession.execute(token).orElseThrow(() -> new InvalidCredentialsException("Sessão inválida ou expirada."));
     }
 
-    public void atualizarPerfil(UpdateProfileUsecase.Input p) { atualizarPerfil.executar(p); }
+    public void updateProfile(UpdateProfileUsecase.Input p) { updateProfile.execute(p); }
 
-    public void sair(SignOutUsecase.Input p) { sair.executar(p); }
+    public void signOut(SignOutUsecase.Input p) { signOut.execute(p); }
 
-    public List<ListSessionsUsecase.Session> sessoes(ListSessionsUsecase.Input p) { return listarSessoes.executar(p); }
+    public List<ListSessionsUsecase.Session> sessoes(ListSessionsUsecase.Input p) { return listSessions.execute(p); }
 
-    public void encerrarSessao(EndSessionUsecase.Input p) { encerrarSessao.executar(p); }
+    public void endSession(EndSessionUsecase.Input p) { endSession.execute(p); }
 
-    public void iniciarRecuperacao(StartPasswordRecoveryUsecase.Input p) { iniciarRecuperacao.executar(p); }
+    public void startRecovery(StartPasswordRecoveryUsecase.Input p) { startRecovery.execute(p); }
 
-    public void confirmarRecuperacao(ConfirmPasswordRecoveryUsecase.Input p) { confirmarRecuperacao.executar(p); }
+    public void confirmRecovery(ConfirmPasswordRecoveryUsecase.Input p) { confirmRecovery.execute(p); }
 
-    public void iniciarTrocaEmail(StartEmailChangeUsecase.Input p) { iniciarTrocaEmail.executar(p); }
+    public void startEmailChange(StartEmailChangeUsecase.Input p) { startEmailChange.execute(p); }
 
-    public void confirmarTrocaEmail(ConfirmEmailChangeUsecase.Input p) { confirmarTrocaEmail.executar(p); }
+    public void confirmEmailChange(ConfirmEmailChangeUsecase.Input p) { confirmEmailChange.execute(p); }
 
-    public void iniciarExclusao(StartAccountDeletionUsecase.Input p) { iniciarExclusao.executar(p); }
+    public void startDeletion(StartAccountDeletionUsecase.Input p) { startDeletion.execute(p); }
 
-    public void confirmarExclusao(ConfirmAccountDeletionUsecase.Input p) { confirmarExclusao.executar(p); }
+    public void confirmDeletion(ConfirmAccountDeletionUsecase.Input p) { confirmDeletion.execute(p); }
 
     @Transactional(readOnly = true, timeout = 10)
-    public ExportAccountDataUsecase.Data exportar(long usuarioId) { return exportar.executar(usuarioId); }
+    public ExportAccountDataUsecase.Data export(long userId) { return export.execute(userId); }
 
     @Transactional(readOnly = true, timeout = 5)
-    public QueryPublicUsageUsecase.PublicStats publico(java.time.LocalDate hoje) { return publico.executar(hoje); }
+    public QueryPublicUsageUsecase.PublicStats publicUsage(java.time.LocalDate hoje) { return publicUsage.execute(hoje); }
 
     @Transactional(timeout = 120)
-    public CleanUpAccountsUsecase.Summary limpar() { return limpar.executar(null); }
+    public CleanUpAccountsUsecase.Summary clear() { return clear.execute(null); }
 }

@@ -7,11 +7,11 @@ import java.util.List;
  * visual do site ({@link EmailTemplate#html}); os dois vão juntos (multipart/alternative), e o cliente de e-mail mostra
  * o que souber exibir.
  *
- * @param assunto Assunto.
- * @param blocos  Corpo, na ordem.
- * @param rodape  Rodapé, em letra menor.
+ * @param subject Assunto.
+ * @param blocks  Corpo, na ordem.
+ * @param footer  Rodapé, em letra menor.
  */
-public record Message(String assunto, List<ParliamentaryBloc> blocos, List<ParliamentaryBloc> rodape) {
+public record Message(String subject, List<ParliamentaryBloc> blocks, List<ParliamentaryBloc> footer) {
 
     /** Partes do corpo e do rodapé. */
     public sealed interface ParliamentaryBloc {}
@@ -23,7 +23,7 @@ public record Message(String assunto, List<ParliamentaryBloc> blocos, List<Parli
     public record Code(String codigo) implements ParliamentaryBloc {}
 
     /** Botão (no texto simples, o rótulo seguido do endereço). */
-    public record Button(String rotulo, String url) implements ParliamentaryBloc {}
+    public record Button(String label, String url) implements ParliamentaryBloc {}
 
     /** Título de seção. */
     public record Title(String texto) implements ParliamentaryBloc {}
@@ -32,31 +32,31 @@ public record Message(String assunto, List<ParliamentaryBloc> blocos, List<Parli
     public record Item(String data, String texto, String url) implements ParliamentaryBloc {}
 
     /** Link em linha: rótulo e endereço. */
-    public record Link(String rotulo, String url) implements ParliamentaryBloc {}
+    public record Link(String label, String url) implements ParliamentaryBloc {}
 
     /** Texto simples: blocos separados por linha em branco, rodapé depois de um travessão. */
     public String texto() {
         StringBuilder t = new StringBuilder();
-        for (ParliamentaryBloc b : blocos) {
+        for (ParliamentaryBloc b : blocks) {
             if (!t.isEmpty()) t.append(b instanceof Item ? "\n" : "\n\n");
-            t.append(textoDe(b));
+            t.append(textOf(b));
         }
-        if (!rodape.isEmpty()) {
+        if (!footer.isEmpty()) {
             t.append("\n\n—");
-            for (ParliamentaryBloc b : rodape) t.append("\n").append(textoDe(b));
+            for (ParliamentaryBloc b : footer) t.append("\n").append(textOf(b));
         }
         return t.toString();
     }
 
     /** Um bloco em texto simples. */
-    public static String textoDe(ParliamentaryBloc b) {
+    public static String textOf(ParliamentaryBloc b) {
         return switch (b) {
             case Paragraph p -> p.texto();
             case Code c -> "    " + c.codigo();
-            case Button bt -> bt.rotulo() + ": " + bt.url();
+            case Button bt -> bt.label() + ": " + bt.url();
             case Title ti -> ti.texto();
             case Item i -> "  - " + i.data() + " · " + i.texto() + "\n    " + i.url();
-            case Link l -> l.rotulo() + ": " + l.url();
+            case Link l -> l.label() + ": " + l.url();
         };
     }
 }

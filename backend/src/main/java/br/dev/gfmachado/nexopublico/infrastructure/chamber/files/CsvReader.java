@@ -13,65 +13,65 @@ import java.util.List;
 final class CsvReader {
 
     private final Reader reader;
-    private final char separador;
-    private int proximo = -2; // -2 = ainda não lido
+    private final char separator;
+    private int pushedBack = -2; // -2 = ainda não lido
 
-    CsvReader(Reader reader, char separador) {
+    CsvReader(Reader reader, char separator) {
         this.reader = reader;
-        this.separador = separador;
+        this.separator = separator;
     }
 
     /** Próximo registro, ou null no fim do arquivo. */
-    List<String> proximoRegistro() {
-        int c = ler();
+    List<String> nextRecord() {
+        int c = read();
         if (c == -1) return null;
 
         List<String> campos = new ArrayList<>();
-        StringBuilder campo = new StringBuilder();
-        boolean entreAspas = false;
+        StringBuilder field = new StringBuilder();
+        boolean quoted = false;
 
         while (true) {
             if (c == -1) {
-                campos.add(campo.toString());
+                campos.add(field.toString());
                 return campos;
             }
             char ch = (char) c;
-            if (entreAspas) {
+            if (quoted) {
                 if (ch == '"') {
-                    int seguinte = ler();
-                    if (seguinte == '"') {
-                        campo.append('"');
+                    int following = read();
+                    if (following == '"') {
+                        field.append('"');
                     } else {
-                        entreAspas = false;
-                        c = seguinte;
+                        quoted = false;
+                        c = following;
                         continue;
                     }
                 } else {
-                    campo.append(ch);
+                    field.append(ch);
                 }
             } else if (ch == '"') {
-                entreAspas = true;
-            } else if (ch == separador) {
-                campos.add(campo.toString());
-                campo.setLength(0);
+                quoted = true;
+            } else if (ch == separator) {
+                campos.add(field.toString());
+                field.setLength(0);
             } else if (ch == '\n' || ch == '\r') {
                 if (ch == '\r') {
-                    int seguinte = ler();
-                    if (seguinte != '\n') devolver(seguinte);
+                    int following = read();
+                    if (following != '\n') giveBack(following);
                 }
-                campos.add(campo.toString());
+                campos.add(field.toString());
                 return campos;
             } else {
-                campo.append(ch);
+                field.append(ch);
             }
-            c = ler();
+            c = read();
         }
     }
 
-    private int ler() {
-        if (proximo != -2) {
-            int c = proximo;
-            proximo = -2;
+    private int read() {
+        if (pushedBack != -2) {
+            int c = pushedBack;
+            pushedBack = -2;
             return c;
         }
         try {
@@ -81,7 +81,7 @@ final class CsvReader {
         }
     }
 
-    private void devolver(int c) {
-        proximo = c;
+    private void giveBack(int c) {
+        pushedBack = c;
     }
 }

@@ -22,17 +22,17 @@ public class DatasetExportRepair {
 
     private static final Logger log = LoggerFactory.getLogger(DatasetExportRepair.class);
 
-    private final SynchronizationService sincronizacao;
+    private final SynchronizationService synchronization;
 
-    public DatasetExportRepair(SynchronizationService sincronizacao) {
-        this.sincronizacao = sincronizacao;
+    public DatasetExportRepair(SynchronizationService synchronization) {
+        this.synchronization = synchronization;
     }
 
     @Scheduled(initialDelayString = "30s", fixedDelayString = "6h")
-    public void reparar() {
+    public void repair() {
         try {
-            List<DatasetExport> geradas = sincronizacao.repararExportacoes();
-            if (!geradas.isEmpty()) log.warn("Base para download: {} arquivos faltavam no disco e foram gerados de novo", geradas.size());
+            List<DatasetExport> generatedExports = synchronization.repairExports();
+            if (!generatedExports.isEmpty()) log.warn("Base para download: {} arquivos faltavam no disco e foram gerados de novo", generatedExports.size());
         } catch (SynchronizationService.DataLoadInProgressException e) {
             log.info("Reparo da base para download adiado: há uma carga em andamento");
         }

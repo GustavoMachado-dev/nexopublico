@@ -24,33 +24,33 @@ public class ConfirmRegistrationUsecase implements Usecase<ConfirmRegistrationUs
     public record Input(String email, String codigo, String userAgent) {}
 
     private final PendingRegistrationPort pendentes;
-    private final UserPort usuarios;
+    private final UserPort users;
     private final AccountSessions sessoes;
-    private final AccountParameters parametros;
+    private final AccountParameters parameters;
 
-    public ConfirmRegistrationUsecase(PendingRegistrationPort pendentes, UserPort usuarios, AccountSessions sessoes,
-                                    AccountParameters parametros) {
+    public ConfirmRegistrationUsecase(PendingRegistrationPort pendentes, UserPort users, AccountSessions sessoes,
+                                    AccountParameters parameters) {
         this.pendentes = pendentes;
-        this.usuarios = usuarios;
+        this.users = users;
         this.sessoes = sessoes;
-        this.parametros = parametros;
+        this.parameters = parameters;
     }
 
     @Override
-    public AccountSessions.OpenSession executar(Input p) {
-        String chave = NormalizedEmail.de(p.email()).map(NormalizedEmail::chave).orElseThrow(InvalidCodeException::new);
-        PendingRegistrationPort.Pending pendente = pendentes.buscar(chave)
+    public AccountSessions.OpenSession execute(Input p) {
+        String chave = NormalizedEmail.from(p.email()).map(NormalizedEmail::chave).orElseThrow(InvalidCodeException::new);
+        PendingRegistrationPort.Pending pending = pendentes.find(chave)
                 .filter(x -> x.expiraEm().isAfter(OffsetDateTime.now(ZoneOffset.UTC)))
                 .orElseThrow(InvalidCodeException::new);
-        if (pendente.tentativas() >= AccountCodes.TENTATIVAS) throw new InvalidCodeException();
-        if (!VerificationCode.confere(pendente.codigoHash(), parametros.segredoCodigos(), VerificationPurpose.CADASTRO, chave, p.codigo())) {
-            pendentes.contarTentativa(chave);
+        if (pending.tentativas() >= AccountCodes.ATTEMPTS) throw new InvalidCodeException();
+        if (!VerificationCode.matches(pending.codeHash(), parameters.segredoCodigos(), VerificationPurpose.CADASTRO, chave, p.codigo())) {
+            pendentes.countAttempt(chave);
             throw new InvalidCodeException();
         }
-        pendentes.apagar(chave);
-        long id = usuarios.criar(pendente.email(), pendente.senhaHash(), pendente.perfil(), pendente.aceiteVersao(),
-                pendente.aceiteEm()).orElseThrow(InvalidCodeException::new);
-        User usuario = usuarios.porId(id).orElseThrow().usuario();
-        return sessoes.abrir(usuario, p.userAgent());
+        pendentes.delete(chave);
+        long id = users.create(pending.email(), pending.passwordHash(), pending.perfil(), pending.aceiteVersao(),
+                pending.aceiteEm()).orElseThrow(InvalidCodeException::new);
+        User usuario = users.byId(id).orElseThrow().usuario();
+        return sessoes.open(usuario, p.userAgent());
     }
 }

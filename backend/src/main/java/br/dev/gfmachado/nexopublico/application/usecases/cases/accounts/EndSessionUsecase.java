@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class EndSessionUsecase implements Usecase<EndSessionUsecase.Input, Void> {
 
-    public record Input(long usuarioId, String id) {}
+    public record Input(long userId, String id) {}
 
     private final SessionPort sessoes;
 
@@ -18,9 +18,9 @@ public class EndSessionUsecase implements Usecase<EndSessionUsecase.Input, Void>
     }
 
     @Override
-    public Void executar(Input p) {
-        if (p.id() == null || !p.id().matches("[0-9a-f]{" + ListSessionsUsecase.TAMANHO_ID + "}")
-                || !sessoes.encerrarPorPrefixo(p.usuarioId(), p.id())) {
+    public Void execute(Input p) {
+        if (p.id() == null || !p.id().matches("[0-9a-f]{" + ListSessionsUsecase.ID_LENGTH + "}")
+                || !sessoes.closeByPrefix(p.userId(), p.id())) {
             throw new ResourceNotFoundException("sessão", p.id());
         }
         return null;

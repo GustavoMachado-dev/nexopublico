@@ -22,68 +22,68 @@ import java.util.stream.Collectors;
  */
 public final class VotingBehaviorCalculation {
 
-    static final String GOVERNO = "Governo";
+    static final String GOVERNMENT = "Governo";
 
     private VotingBehaviorCalculation() {}
 
-    public static VotingBehavior calcular(List<RollCallVote> votos, List<CaucusVotingGuidance> orientacoes) {
-        Map<Integer, Map<String, String>> porVotacao = orientacoes.stream().collect(Collectors.groupingBy(
+    public static VotingBehavior calculate(List<RollCallVote> votos, List<CaucusVotingGuidance> orientacoes) {
+        Map<Integer, Map<String, String>> byVotingEvent = orientacoes.stream().collect(Collectors.groupingBy(
                 CaucusVotingGuidance::votacaoId,
-                Collectors.toMap(CaucusVotingGuidance::sigla, CaucusVotingGuidance::opcao, (a, b) -> a)));
+                Collectors.toMap(CaucusVotingGuidance::sigla, CaucusVotingGuidance::option, (a, b) -> a)));
 
         Map<Integer, int[]> deputados = new HashMap<>();          // [orientPartido, fieis, orientGov, alinhados]
-        Map<Long, int[]> placares = new HashMap<>();              // chave (votação, partido) → [sim, não, abst, obstr]
-        Map<Long, String> orientacaoDoPlacar = new HashMap<>();
-        Map<String, Optional<String>> cacheBancada = new HashMap<>();
-        int votosPlenario = 0;
-        int votosComBancada = 0;
+        Map<Long, int[]> scores = new HashMap<>();              // chave (votação, partido) → [sim, não, abst, obstr]
+        Map<Long, String> scoreGuidance = new HashMap<>();
+        Map<String, Optional<String>> caucusCache = new HashMap<>();
+        int plenaryVotes = 0;
+        int votesWithCaucus = 0;
 
         for (RollCallVote v : votos) {
-            Map<String, String> bancadas = porVotacao.getOrDefault(v.votacaoId(), Map.of());
-            Optional<String> bancada = bancadas.isEmpty() || v.siglaPartido() == null ? Optional.empty()
-                    : cacheBancada.computeIfAbsent(v.siglaPartido() + "|" + String.join(",", bancadas.keySet()),
-                            k -> CaucusResolution.bancadaDoPartido(v.siglaPartido(), bancadas.keySet()));
-            String orientacaoPartido = bancada.map(bancadas::get).orElse(null);
+            Map<String, String> caucuses = byVotingEvent.getOrDefault(v.votacaoId(), Map.of());
+            Optional<String> bancada = caucuses.isEmpty() || v.siglaPartido() == null ? Optional.empty()
+                    : caucusCache.computeIfAbsent(v.siglaPartido() + "|" + String.join(",", caucuses.keySet()),
+                            k -> CaucusResolution.partyCaucus(v.siglaPartido(), caucuses.keySet()));
+            String orientacaoPartido = bancada.map(caucuses::get).orElse(null);
 
             if (v.partidoId() != null) {
                 long chave = ((long) v.votacaoId() << 32) | v.partidoId();
-                int[] p = placares.computeIfAbsent(chave, k -> new int[4]);
-                switch (v.opcao()) {
+                int[] p = scores.computeIfAbsent(chave, k -> new int[4]);
+                switch (v.option()) {
                     case "Sim" -> p[0]++;
                     case "Não" -> p[1]++;
                     case "Abstenção" -> p[2]++;
                     case "Obstrução" -> p[3]++;
                     default -> { }
                 }
-                if (orientacaoPartido != null) orientacaoDoPlacar.putIfAbsent(chave, orientacaoPartido);
+                if (orientacaoPartido != null) scoreGuidance.putIfAbsent(chave, orientacaoPartido);
             }
 
-            if (!v.plenario() || "Artigo 17".equals(v.opcao())) continue;
-            votosPlenario++;
-            if (bancada.isPresent()) votosComBancada++;
+            if (!v.plenary() || "Artigo 17".equals(v.option())) continue;
+            plenaryVotes++;
+            if (bancada.isPresent()) votesWithCaucus++;
 
             int[] d = deputados.computeIfAbsent(v.deputadoId(), k -> new int[4]);
-            if (simOuNao(orientacaoPartido)) {
+            if (yesOrNo(orientacaoPartido)) {
                 d[0]++;
-                if (orientacaoPartido.equals(v.opcao())) d[1]++;
+                if (orientacaoPartido.equals(v.option())) d[1]++;
             }
-            String orientacaoGoverno = bancadas.get(GOVERNO);
-            if (simOuNao(orientacaoGoverno)) {
+            String orientacaoGoverno = caucuses.get(GOVERNMENT);
+            if (yesOrNo(orientacaoGoverno)) {
                 d[2]++;
-                if (orientacaoGoverno.equals(v.opcao())) d[3]++;
+                if (orientacaoGoverno.equals(v.option())) d[3]++;
             }
         }
 
-        List<VotingBehavior.Deputy> listaDeputados = new ArrayList<>();
-        deputados.forEach((id, d) -> listaDeputados.add(new VotingBehavior.Deputy(id, d[0], d[1], d[2], d[3])));
-        List<VotingBehavior.PartyVoteTally> listaPlacares = new ArrayList<>();
-        placares.forEach((chave, p) -> listaPlacares.add(new VotingBehavior.PartyVoteTally(
+        List<VotingBehavior.Deputy> deputyList = new ArrayList<>();
+        deputados.forEach((id, d) -> deputyList.add(new VotingBehavior.Deputy(id, d[0], d[1], d[2], d[3])));
+        List<VotingBehavior.PartyVoteTally> scoreList = new ArrayList<>();
+        scores.forEach((chave, p) -> scoreList.add(new VotingBehavior.PartyVoteTally(
                 (int) (chave >>> 32), (int) (chave & 0xFFFFFFFFL), p[0], p[1], p[2], p[3],
-                orientacaoDoPlacar.get(chave))));
-        return new VotingBehavior(listaDeputados, listaPlacares, votosPlenario, votosComBancada);
+                scoreGuidance.get(chave))));
+        return new VotingBehavior(deputyList, scoreList, plenaryVotes, votesWithCaucus);
     }
 
-    private static boolean simOuNao(String opcao) {
-        return "Sim".equals(opcao) || "Não".equals(opcao);
+    private static boolean yesOrNo(String option) {
+        return "Sim".equals(option) || "Não".equals(option);
     }
 }

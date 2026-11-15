@@ -13,19 +13,19 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true, timeout = 10)
 public class VotingEventsService {
 
-    private final ListVotingEventsUsecase listar;
+    private final ListVotingEventsUsecase list;
     private final FindVotingEventUsecase detalhe;
 
-    public VotingEventsService(ListVotingEventsUsecase listar, FindVotingEventUsecase detalhe) {
-        this.listar = listar;
+    public VotingEventsService(ListVotingEventsUsecase list, FindVotingEventUsecase detalhe) {
+        this.list = list;
         this.detalhe = detalhe;
     }
 
-    public Page<VotingEventQueries.Listing> listar(VotingEventQueries.Filter filtro) {
-        return listar.executar(filtro);
+    public Page<VotingEventQueries.Listing> list(VotingEventQueries.Filter filter) {
+        return list.execute(filter);
     }
 
     public AnalyzedVotingEventDTO detalhe(String id) {
-        return detalhe.executar(id);
+        return detalhe.execute(id);
     }
 }

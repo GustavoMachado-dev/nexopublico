@@ -8,21 +8,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class UnsubscribeTokenTest {
 
-    private static final byte[] SEGREDO = "segredo-com-mais-de-32-caracteres-aqui".getBytes(StandardCharsets.UTF_8);
+    private static final byte[] SECRET = "segredo-com-mais-de-32-caracteres-aqui".getBytes(StandardCharsets.UTF_8);
 
     @Test
-    void confereSoParaAContaESegredoCertos() {
-        String token = UnsubscribeToken.gerar(SEGREDO, 42);
+    void matchesOnlyForCorrectAccountAndSecret() {
+        String token = UnsubscribeToken.generate(SECRET, 42);
         assertThat(token).matches("[A-Za-z0-9_-]{22}");
-        assertThat(UnsubscribeToken.confere(SEGREDO, 42, token)).isTrue();
-        assertThat(UnsubscribeToken.confere(SEGREDO, 43, token)).isFalse();
-        assertThat(UnsubscribeToken.confere("outro-segredo-com-mais-de-32-caracteres".getBytes(StandardCharsets.UTF_8), 42, token)).isFalse();
+        assertThat(UnsubscribeToken.matches(SECRET, 42, token)).isTrue();
+        assertThat(UnsubscribeToken.matches(SECRET, 43, token)).isFalse();
+        assertThat(UnsubscribeToken.matches("outro-segredo-com-mais-de-32-caracteres".getBytes(StandardCharsets.UTF_8), 42, token)).isFalse();
     }
 
     @Test
-    void tokenMalformadoNaoConfere() {
-        assertThat(UnsubscribeToken.confere(SEGREDO, 42, null)).isFalse();
-        assertThat(UnsubscribeToken.confere(SEGREDO, 42, "%%%")).isFalse();
-        assertThat(UnsubscribeToken.confere(SEGREDO, 42, "a".repeat(100))).isFalse();
+    void malformedTokenDoesNotMatch() {
+        assertThat(UnsubscribeToken.matches(SECRET, 42, null)).isFalse();
+        assertThat(UnsubscribeToken.matches(SECRET, 42, "%%%")).isFalse();
+        assertThat(UnsubscribeToken.matches(SECRET, 42, "a".repeat(100))).isFalse();
     }
 }

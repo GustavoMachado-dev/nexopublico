@@ -13,31 +13,31 @@ class ProcessOnDemandQueueUsecaseTest {
 
     private final List<String> eventos = new ArrayList<>();
 
-    private final OnDemandQueuePort fila = new OnDemandQueuePort() {
-        @Override public QueueRequest solicitar(String recurso, String idExterno, int maximoPendentes, boolean podeEnfileirar) { throw new UnsupportedOperationException(); }
-        @Override public List<Input> reservar(int limite) {
+    private final OnDemandQueuePort queue = new OnDemandQueuePort() {
+        @Override public QueueRequest ask(String recurso, String externalId, int maxPending, boolean canEnqueue) { throw new UnsupportedOperationException(); }
+        @Override public List<Input> reserve(int limite) {
             eventos.add("reservar " + limite);
             return List.of(new Input(1, "proposicao", "10", 1), new Input(2, "proposicao", "666", 1),
                     new Input(3, "votacao", "abc", 1), new Input(4, "proposicao", "20", 1));
         }
-        @Override public void concluir(long pedidoId, int cargaId) { eventos.add("concluir " + pedidoId + " carga " + cargaId); }
-        @Override public void falhar(long pedidoId, String erro) { eventos.add("falhar " + pedidoId); }
-        @Override public int apagarResolvidos(int dias) { throw new UnsupportedOperationException(); }
+        @Override public void complete(long requestId, int cargaId) { eventos.add("concluir " + requestId + " carga " + cargaId); }
+        @Override public void markFailed(long requestId, String erro) { eventos.add("falhar " + requestId); }
+        @Override public int deleteResolved(int dias) { throw new UnsupportedOperationException(); }
     };
 
     /** DataLoad simulada: devolve 100 + id como id da carga; a proposição 666 não existe na Câmara. */
     private final LoadProposalOnDemandUsecase carga = new LoadProposalOnDemandUsecase(null, null, null) {
-        @Override public Integer executar(Integer id) {
+        @Override public Integer execute(Integer id) {
             if (id == 666) throw new IllegalStateException("404 da Câmara");
             return 100 + id;
         }
     };
 
     @Test
-    void falhaDeUmPedidoNaoInterrompeOLote() {
-        int concluidos = new ProcessOnDemandQueueUsecase(fila, carga).executar(5);
+    void singleRequestFailureDoesNotStopBatch() {
+        int finished = new ProcessOnDemandQueueUsecase(queue, carga).execute(5);
 
-        assertThat(concluidos).isEqualTo(2);
+        assertThat(finished).isEqualTo(2);
         assertThat(eventos).containsExactly(
                 "reservar 5",
                 "concluir 1 carga 110",

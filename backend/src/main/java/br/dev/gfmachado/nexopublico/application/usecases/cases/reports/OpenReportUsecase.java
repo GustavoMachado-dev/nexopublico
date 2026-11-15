@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class OpenReportUsecase implements Usecase<OpenReportUsecase.Input, Report> {
 
-    public record Input(long usuarioId, long id) {}
+    public record Input(long userId, long id) {}
 
     private final ReportPort relatorios;
 
@@ -19,7 +19,7 @@ public class OpenReportUsecase implements Usecase<OpenReportUsecase.Input, Repor
     }
 
     @Override
-    public Report executar(Input p) {
-        return relatorios.buscar(p.usuarioId(), p.id()).orElseThrow(() -> new ResourceNotFoundException("relatório", p.id()));
+    public Report execute(Input p) {
+        return relatorios.find(p.userId(), p.id()).orElseThrow(() -> new ResourceNotFoundException("relatório", p.id()));
     }
 }

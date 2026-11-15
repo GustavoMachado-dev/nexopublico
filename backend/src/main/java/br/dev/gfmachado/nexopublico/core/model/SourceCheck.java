@@ -6,11 +6,11 @@ import java.time.OffsetDateTime;
  * Result de uma chamada leve à Câmara.
  *
  * @param ok          Respondeu 200 no formato esperado.
- * @param statusHttp  Status da resposta, ou null se não houve resposta (tempo esgotado, rede).
+ * @param httpStatus  Status da resposta, ou null se não houve resposta (tempo esgotado, rede).
  * @param publicadoEm Quando a Câmara publicou o arquivo de referência (Last-Modified), só para ARQUIVOS.
  * @param detalhe     Reason da falha, ou null.
  */
-public record SourceCheck(Target alvo, OffsetDateTime verificadaEm, boolean ok, Integer statusHttp,
+public record SourceCheck(Target alvo, OffsetDateTime verifiedAt, boolean ok, Integer httpStatus,
                                Integer latenciaMs, OffsetDateTime publicadoEm, String detalhe) {
 
     public enum Target {

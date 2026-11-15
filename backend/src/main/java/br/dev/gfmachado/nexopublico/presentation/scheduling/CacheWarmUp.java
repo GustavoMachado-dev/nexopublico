@@ -29,38 +29,38 @@ public class CacheWarmUp {
 
     private static final Logger log = LoggerFactory.getLogger(CacheWarmUp.class);
 
-    private final AnalysisService analises;
-    private final ReferencesService referencias;
-    private final DefaultPeriods padrao;
+    private final AnalysisService analyses;
+    private final ReferencesService references;
+    private final DefaultPeriods defaults;
 
-    public CacheWarmUp(AnalysisService analises, ReferencesService referencias, DefaultPeriods padrao) {
-        this.analises = analises;
-        this.referencias = referencias;
-        this.padrao = padrao;
+    public CacheWarmUp(AnalysisService analyses, ReferencesService references, DefaultPeriods defaults) {
+        this.analyses = analyses;
+        this.references = references;
+        this.defaults = defaults;
     }
 
     @EventListener(ApplicationReadyEvent.class)
-    public void aoSubir() {
-        Thread t = new Thread(this::aquecer, "aquecimento-caches");
+    public void onStartup() {
+        Thread t = new Thread(this::warmUp, "aquecimento-caches");
         t.setDaemon(true);
         t.start();
     }
 
-    private void aquecer() {
+    private void warmUp() {
         long inicio = System.nanoTime();
-        aquecer("mapa de proximidade", () -> analises.mapaProximidade(referencias.legislaturaAtual()));
-        aquecer("laboratório de outliers", () -> analises.outliers(padrao.anoDespesas(), null, OutlierDetection.Criterion.PADRAO));
+        warmUp("mapa de proximidade", () -> analyses.proximityMap(references.legislaturaAtual()));
+        warmUp("laboratório de outliers", () -> analyses.outliers(defaults.anoDespesas(), null, OutlierDetection.Criterion.DEFAULT));
         // gargalos usa os mesmos padrões do endpoint: ano de tramitações, tipos padrão (lista vazia) e mínimo 20.
-        aquecer("gargalos da tramitação", () -> analises.gargalos(padrao.anoTramitacoes(), List.of(), 20));
+        warmUp("gargalos da tramitação", () -> analyses.bottlenecks(defaults.anoTramitacoes(), List.of(), 20));
         log.info("Aquecimento de caches concluído em {} ms", (System.nanoTime() - inicio) / 1_000_000);
     }
 
-    private void aquecer(String oQue, Runnable r) {
+    private void warmUp(String what, Runnable r) {
         try {
             r.run();
         } catch (RuntimeException e) {
             // Base ainda vazia (boot sem dados) ou qualquer falha: não deve impedir o boot nem o outro aquecimento.
-            log.info("Aquecimento de {} não concluído agora: {}", oQue, e.toString());
+            log.info("Aquecimento de {} não concluído agora: {}", what, e.toString());
         }
     }
 }

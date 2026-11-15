@@ -8,7 +8,7 @@ import java.util.List;
 /** Requisições de arquivos que não são páginas, por dia, tipo e detalhe (leitura.acessos_arquivo_dia). */
 public interface FileAccessPort {
 
-    void registrar(LocalDate dia, String tipo, String detalhe);
+    void register(LocalDate dia, String tipo, String detalhe);
 
-    List<OriginsAndAccesses.Access> acessos(LocalDate inicio, LocalDate fim);
+    List<OriginsAndAccesses.Access> accesses(LocalDate inicio, LocalDate fim);
 }

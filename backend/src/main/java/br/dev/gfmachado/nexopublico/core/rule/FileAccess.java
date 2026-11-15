@@ -16,7 +16,7 @@ import java.util.Set;
  */
 public final class FileAccess {
 
-    public static final Set<String> TIPOS_DO_SITE = Set.of("imagem", "sitemap", "feed");
+    public static final Set<String> SITE_KINDS = Set.of("imagem", "sitemap", "feed");
     public static final Set<String> FEEDS = Set.of("votacoes", "deputado", "tema");
 
     private FileAccess() {}
@@ -25,7 +25,7 @@ public final class FileAccess {
     public static Optional<String> detalhe(String tipo, String detalhe, String userAgent) {
         if (tipo == null) return Optional.empty();
         return switch (tipo) {
-            case "imagem", "sitemap" -> Optional.of(PreviewPlatform.de(userAgent));
+            case "imagem", "sitemap" -> Optional.of(PreviewPlatform.from(userAgent));
             case "feed" -> Optional.ofNullable(detalhe).filter(FEEDS::contains);
             default -> Optional.empty();
         };

@@ -23,7 +23,7 @@ public enum IndexKind {
         return caminho;
     }
 
-    public static Optional<IndexKind> doCaminho(String caminho) {
+    public static Optional<IndexKind> fromPath(String caminho) {
         return Arrays.stream(values()).filter(t -> t.caminho.equals(caminho)).findFirst();
     }
 }

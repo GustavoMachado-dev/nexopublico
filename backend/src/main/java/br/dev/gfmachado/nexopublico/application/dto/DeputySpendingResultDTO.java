@@ -29,5 +29,5 @@ public record DeputySpendingResultDTO(
                 Long medianaCamaraAnual,
                 List<CategorySpending> porCategoria,
                 List<Long> porMes,
-                Page<AssessedExpense> lancamentosPagina) {
+                Page<AssessedExpense> entriesPage) {
 }

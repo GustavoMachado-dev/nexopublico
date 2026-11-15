@@ -22,47 +22,47 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class ImportValidationIntegrationTest extends IntegrationTest {
 
-    private static final String CABECALHO = "\"id\";\"uri\";\"titulo\";\"dataCriacao\";\"idLegislatura\";\"telefone\";\"email\";"
+    private static final String HEADER = "\"id\";\"uri\";\"titulo\";\"dataCriacao\";\"idLegislatura\";\"telefone\";\"email\";"
             + "\"keywords\";\"idSituacao\";\"situacao\";\"urlWebsite\";\"urlDocumento\";\"coordenador_id\"";
 
-    @Autowired FileImportPort importacao;
+    @Autowired FileImportPort fileImport;
 
     @Test
-    void arquivoSemColunaUsadaPeloScriptERecusadoPorFormato() {
-        String csv = CABECALHO.replace("\"titulo\";", "\"nome\";") + "\n" + linha("80001", "Qualquer");
+    void fileMissingScriptColumnIsRejectedForFormat() {
+        String csv = HEADER.replace("\"titulo\";", "\"nome\";") + "\n" + line("80001", "Qualquer");
 
-        assertThatThrownBy(() -> importar(csv, Optional.empty()))
+        assertThatThrownBy(() -> importFile(csv, Optional.empty()))
                 .isInstanceOf(DataLoadRejectedException.class)
                 .hasMessageContaining("Colunas ausentes no arquivo: titulo")
                 .extracting(e -> ((DataLoadRejectedException) e).motivo()).isEqualTo(Reason.FORMATO);
     }
 
     @Test
-    void valoresQueAConversaoDescartaRecusamEDesfazemAsGravacoes() {
-        String original = tituloDaFrente(80001);
+    void valuesDroppedByConversionRejectAndRollBackWrites() {
+        String original = frontTitle(80001);
         // A Câmara passa a prefixar os ids ("F80002"): o script descarta essas linhas em silêncio.
         // Só a 80001 continua válida e é atualizada dentro da transação, que precisa ser desfeita.
-        StringBuilder csv = new StringBuilder(CABECALHO).append('\n').append(linha("80001", "Título alterado"));
-        for (int i = 0; i < 150; i++) csv.append(linha("F" + (90000 + i), "Frente " + i));
-        Optional<DataLoadValidation.Previous> anterior = Optional.of(new DataLoadValidation.Previous(151, 151, true, null));
+        StringBuilder csv = new StringBuilder(HEADER).append('\n').append(line("80001", "Título alterado"));
+        for (int i = 0; i < 150; i++) csv.append(line("F" + (90000 + i), "Frente " + i));
+        Optional<DataLoadValidation.Previous> previous = Optional.of(new DataLoadValidation.Previous(151, 151, true, null));
 
-        assertThatThrownBy(() -> importar(csv.toString(), anterior))
+        assertThatThrownBy(() -> importFile(csv.toString(), previous))
                 .isInstanceOf(DataLoadRejectedException.class)
                 .hasMessageContaining("Só 0.7% das linhas foram gravadas (1 de 151)")
                 .extracting(e -> ((DataLoadRejectedException) e).motivo()).isEqualTo(Reason.SANIDADE);
-        assertThat(tituloDaFrente(80001)).isEqualTo(original);
+        assertThat(frontTitle(80001)).isEqualTo(original);
     }
 
-    private void importar(String csv, Optional<DataLoadValidation.Previous> anterior) {
+    private void importFile(String csv, Optional<DataLoadValidation.Previous> previous) {
         int carga = jdbc.sql("SELECT min(id) FROM controle.carga WHERE recurso = 'frentes'").query(Integer.class).single();
-        importacao.importar("frentes", new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)), Map.of(), carga, anterior);
+        fileImport.importFile("frentes", new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)), Map.of(), carga, previous);
     }
 
-    private String tituloDaFrente(int idCamara) {
+    private String frontTitle(int idCamara) {
         return jdbc.sql("SELECT titulo FROM core.frente WHERE id_camara = :id").param("id", idCamara).query(String.class).single();
     }
 
-    private static String linha(String id, String titulo) {
+    private static String line(String id, String titulo) {
         return "\"" + id + "\";\"\";\"" + titulo + "\";\"2023-03-15\";\"57\";\"\";\"\";\"\";\"\";\"Ativa\";\"\";\"\";\"0\"\n";
     }
 }

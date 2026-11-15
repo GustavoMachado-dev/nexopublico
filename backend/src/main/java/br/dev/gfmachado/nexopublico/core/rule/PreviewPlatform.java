@@ -7,16 +7,16 @@ import java.util.stream.Stream;
 /**
  * Plataforma que pediu um arquivo do site (imagem de prévia, sitemap), pelo User-Agent do robô dela. Os
  * padrões são os que cada plataforma documenta ou usa de forma estável; um User-Agent que não corresponda a
- * nenhum conta como {@link #OUTRA}. Um robô pode se apresentar com o User-Agent de outro.
+ * nenhum conta como {@link #OTHER}. Um robô pode se apresentar com o User-Agent de outro.
  */
 public final class PreviewPlatform {
 
-    public static final String OUTRA = "outra";
+    public static final String OTHER = "outra";
 
-    private record Default(String plataforma, Pattern padrao) {}
+    private record Default(String platform, Pattern pattern) {}
 
     // A ordem importa: o WhatsApp se apresenta com "WhatsApp/…" e alguns robôs citam outros no User-Agent.
-    private static final List<Default> PADROES = List.of(
+    private static final List<Default> PATTERNS = List.of(
             new Default("whatsapp", Pattern.compile("whatsapp", Pattern.CASE_INSENSITIVE)),
             new Default("telegram", Pattern.compile("telegrambot", Pattern.CASE_INSENSITIVE)),
             new Default("discord", Pattern.compile("discordbot", Pattern.CASE_INSENSITIVE)),
@@ -28,15 +28,15 @@ public final class PreviewPlatform {
             new Default("google", Pattern.compile("googlebot|google-inspectiontool|googleother", Pattern.CASE_INSENSITIVE)),
             new Default("bing", Pattern.compile("bingbot|bingpreview", Pattern.CASE_INSENSITIVE)));
 
-    /** Códigos possíveis, na ordem de busca, mais {@link #OUTRA}. */
-    public static final List<String> CODIGOS =
-            Stream.concat(PADROES.stream().map(Default::plataforma), Stream.of(OUTRA)).toList();
+    /** Códigos possíveis, na ordem de busca, mais {@link #OTHER}. */
+    public static final List<String> CODES =
+            Stream.concat(PATTERNS.stream().map(Default::platform), Stream.of(OTHER)).toList();
 
     private PreviewPlatform() {}
 
-    public static String de(String userAgent) {
-        if (userAgent == null || userAgent.isBlank()) return OUTRA;
-        return PADROES.stream().filter(p -> p.padrao().matcher(userAgent).find()).map(Default::plataforma)
-                .findFirst().orElse(OUTRA);
+    public static String from(String userAgent) {
+        if (userAgent == null || userAgent.isBlank()) return OTHER;
+        return PATTERNS.stream().filter(p -> p.pattern().matcher(userAgent).find()).map(Default::platform)
+                .findFirst().orElse(OTHER);
     }
 }

@@ -16,25 +16,25 @@ import java.util.List;
 @Component
 public class CheckSourceUsecase implements Usecase<Void, List<SourceCheck>> {
 
-    static final int DIAS_DE_HISTORICO = 30;
+    static final int HISTORY_DAYS = 30;
     private static final Logger log = LoggerFactory.getLogger(CheckSourceUsecase.class);
 
-    private final SourceProbePort sonda;
-    private final SourceCheckPort verificacoes;
+    private final SourceProbePort probe;
+    private final SourceCheckPort verifications;
 
-    public CheckSourceUsecase(SourceProbePort sonda, SourceCheckPort verificacoes) {
-        this.sonda = sonda;
-        this.verificacoes = verificacoes;
+    public CheckSourceUsecase(SourceProbePort probe, SourceCheckPort verifications) {
+        this.probe = probe;
+        this.verifications = verifications;
     }
 
     @Override
-    public List<SourceCheck> executar(Void entrada) {
-        List<SourceCheck> resultados = Arrays.stream(SourceCheck.Target.values()).map(sonda::sondar).toList();
-        resultados.forEach(v -> {
-            verificacoes.registrar(v);
+    public List<SourceCheck> execute(Void entry) {
+        List<SourceCheck> results = Arrays.stream(SourceCheck.Target.values()).map(probe::runProbe).toList();
+        results.forEach(v -> {
+            verifications.register(v);
             if (!v.ok()) log.warn("Câmara ({}) não respondeu como esperado: {}", v.alvo(), v.detalhe());
         });
-        verificacoes.apagarAntesDe(OffsetDateTime.now().minusDays(DIAS_DE_HISTORICO));
-        return resultados;
+        verifications.deleteBefore(OffsetDateTime.now().minusDays(HISTORY_DAYS));
+        return results;
     }
 }

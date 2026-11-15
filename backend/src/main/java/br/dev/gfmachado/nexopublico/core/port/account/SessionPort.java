@@ -9,20 +9,20 @@ import java.util.Optional;
 /** Sessões abertas (conta.sessao), pelo SHA-256 do token. */
 public interface SessionPort {
 
-    void criar(byte[] tokenHash, long usuarioId, OffsetDateTime expiraEm, String descricao);
+    void create(byte[] tokenHash, long userId, OffsetDateTime expiraEm, String descricao);
 
-    Optional<UserSession> buscar(byte[] tokenHash);
+    Optional<UserSession> find(byte[] tokenHash);
 
-    void renovar(byte[] tokenHash, OffsetDateTime expiraEm);
+    void renew(byte[] tokenHash, OffsetDateTime expiraEm);
 
-    void encerrar(byte[] tokenHash);
+    void close(byte[] tokenHash);
 
     /** Encerra uma sessão do usuário pelo início do hash (o que a lista de sessões mostra); false se não achou. */
-    boolean encerrarPorPrefixo(long usuarioId, String prefixoHex);
+    boolean closeByPrefix(long userId, String hexPrefix);
 
-    void encerrarTodas(long usuarioId);
+    void closeAll(long userId);
 
-    List<UserSession> doUsuario(long usuarioId, OffsetDateTime agora);
+    List<UserSession> ofUser(long userId, OffsetDateTime now);
 
-    int apagarExpiradas(OffsetDateTime antesDe);
+    int deleteExpired(OffsetDateTime beforeTime);
 }

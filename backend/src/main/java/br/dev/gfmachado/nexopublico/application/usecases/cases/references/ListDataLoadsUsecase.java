@@ -11,14 +11,14 @@ import java.util.List;
 @Component
 public class ListDataLoadsUsecase implements Usecase<Integer, List<ReferenceQueries.DataLoad>> {
 
-    private final ReferencesQueryPort porta;
+    private final ReferencesQueryPort port;
 
-    public ListDataLoadsUsecase(ReferencesQueryPort porta) {
-        this.porta = porta;
+    public ListDataLoadsUsecase(ReferencesQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public List<ReferenceQueries.DataLoad> executar(Integer entrada) {
-        return porta.cargasRecentes(entrada);
+    public List<ReferenceQueries.DataLoad> execute(Integer entry) {
+        return port.recentLoads(entry);
     }
 }

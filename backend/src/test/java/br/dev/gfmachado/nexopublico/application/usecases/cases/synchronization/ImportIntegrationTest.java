@@ -17,11 +17,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ImportIntegrationTest extends IntegrationTest {
 
-    @Autowired SynchronizationService sincronizacao;
+    @Autowired SynchronizationService synchronization;
     @Autowired LoadFileUsecase arquivos;
 
     @Test
-    void cargasRegistradasComHashEContagens() {
+    void loadsRecordedWithHashAndCounts() {
         List<Map<String, Object>> cargas = jdbc.sql("""
                         SELECT recurso, status, linhas_lidas, linhas_gravadas, hash_conteudo IS NOT NULL AS com_hash
                           FROM controle.carga WHERE fonte = 'ARQUIVO_ANUAL' AND recurso <> 'base_de_teste' ORDER BY id
@@ -37,15 +37,15 @@ class ImportIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void despesasGravadasEmCentavosComFornecedorNormalizado() {
-        Map<String, Object> maior = jdbc.sql("""
+    void expensesStoredInCentsWithNormalizedSupplier() {
+        Map<String, Object> largest = jdbc.sql("""
                         SELECT d.valor_liquido, f.cnpj_cpf, p.sigla, d.uf
                           FROM core.despesa d
                           JOIN core.fornecedor f ON f.id = d.fornecedor_id
                           JOIN core.partido p    ON p.id = d.partido_id
                          WHERE d.ano = 2024 ORDER BY d.valor_liquido DESC LIMIT 1
                         """).query().singleRow();
-        assertThat(maior).containsEntry("valor_liquido", 980_000)
+        assertThat(largest).containsEntry("valor_liquido", 980_000)
                 .containsEntry("cnpj_cpf", "11111111000111")
                 .containsEntry("sigla", "PAB")
                 .containsEntry("uf", "SP");
@@ -56,7 +56,7 @@ class ImportIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void frentesComCoordenadorEMembros() {
+    void frontsWithCoordinatorAndMembers() {
         List<Map<String, Object>> frentes = jdbc.sql("""
                         SELECT f.id_camara, f.legislatura_id, d.id_camara AS coordenador,
                                (SELECT count(*) FROM core.membro_frente m WHERE m.frente_id = f.id) AS membros
@@ -69,26 +69,26 @@ class ImportIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void arquivoIgualNaoEhRecarregado() {
-        int antes = totalDeCargas();
+    void unchangedFileIsNotReloaded() {
+        int before = loadCount();
 
-        assertThat(sincronizacao.carregarDespesas(ANO).situacao()).isEqualTo(Situation.SEM_MUDANCAS);
-        assertThat(arquivos.executar(new LoadFileUsecase.Input(ChamberFile.FRENTES, null, false)).situacao())
+        assertThat(synchronization.loadExpenses(YEAR).situacao()).isEqualTo(Situation.SEM_MUDANCAS);
+        assertThat(arquivos.execute(new LoadFileUsecase.Input(ChamberFile.FRENTES, null, false)).situacao())
                 .isEqualTo(Situation.SEM_MUDANCAS);
 
-        assertThat(totalDeCargas()).isEqualTo(antes);
+        assertThat(loadCount()).isEqualTo(before);
     }
 
     @Test
-    void anoSemArquivoFicaIndisponivel() {
-        int antes = totalDeCargas();
+    void yearWithoutFileIsUnavailable() {
+        int before = loadCount();
 
-        assertThat(sincronizacao.carregarDespesas(2023).situacao()).isEqualTo(Situation.INDISPONIVEL);
+        assertThat(synchronization.loadExpenses(2023).situacao()).isEqualTo(Situation.INDISPONIVEL);
 
-        assertThat(totalDeCargas()).isEqualTo(antes);
+        assertThat(loadCount()).isEqualTo(before);
     }
 
-    private int totalDeCargas() {
+    private int loadCount() {
         return jdbc.sql("SELECT count(*) FROM controle.carga").query(Integer.class).single();
     }
 }

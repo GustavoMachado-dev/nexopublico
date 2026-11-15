@@ -9,13 +9,13 @@ import java.util.Optional;
 /** Histórico das verificações da Câmara (controle.verificacao_fonte). */
 public interface SourceCheckPort {
 
-    void registrar(SourceCheck verificacao);
+    void register(SourceCheck verification);
 
     /** As mais recentes do alvo, da mais nova para a mais antiga. */
-    List<SourceCheck> recentes(SourceCheck.Target alvo, int limite);
+    List<SourceCheck> recent(SourceCheck.Target alvo, int limite);
 
-    /** A última verificação bem-sucedida do alvo, mesmo fora da janela de {@link #recentes}. */
-    Optional<SourceCheck> ultimaOk(SourceCheck.Target alvo);
+    /** A última verificação bem-sucedida do alvo, mesmo fora da janela de {@link #recent}. */
+    Optional<SourceCheck> lastOk(SourceCheck.Target alvo);
 
-    void apagarAntesDe(OffsetDateTime limite);
+    void deleteBefore(OffsetDateTime limite);
 }

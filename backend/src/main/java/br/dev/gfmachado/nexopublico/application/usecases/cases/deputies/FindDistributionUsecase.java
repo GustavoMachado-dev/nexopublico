@@ -12,14 +12,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class FindDistributionUsecase implements Usecase<Integer, DeputyQueries.Distribution> {
 
-    private final DeputyQueryPort porta;
+    private final DeputyQueryPort port;
 
-    public FindDistributionUsecase(DeputyQueryPort porta) {
-        this.porta = porta;
+    public FindDistributionUsecase(DeputyQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public DeputyQueries.Distribution executar(Integer legislatura) {
-        return porta.distribuicao(legislatura);
+    public DeputyQueries.Distribution execute(Integer legislatura) {
+        return port.distribution(legislatura);
     }
 }

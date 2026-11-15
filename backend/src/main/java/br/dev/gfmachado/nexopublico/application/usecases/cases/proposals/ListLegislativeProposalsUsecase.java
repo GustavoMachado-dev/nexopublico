@@ -10,14 +10,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class ListLegislativeProposalsUsecase implements Usecase<LegislativeProposalQueries.Filter, Page<LegislativeProposalQueries.Listing>> {
 
-    private final LegislativeProposalQueryPort porta;
+    private final LegislativeProposalQueryPort port;
 
-    public ListLegislativeProposalsUsecase(LegislativeProposalQueryPort porta) {
-        this.porta = porta;
+    public ListLegislativeProposalsUsecase(LegislativeProposalQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public Page<LegislativeProposalQueries.Listing> executar(LegislativeProposalQueries.Filter entrada) {
-        return porta.listar(entrada);
+    public Page<LegislativeProposalQueries.Listing> execute(LegislativeProposalQueries.Filter entry) {
+        return port.list(entry);
     }
 }

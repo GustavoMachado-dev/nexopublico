@@ -13,27 +13,27 @@ import org.springframework.stereotype.Component;
 @Component
 public class ConfirmEmailChangeUsecase implements Usecase<ConfirmEmailChangeUsecase.Input, Void> {
 
-    public record Input(long usuarioId, String codigo) {}
+    public record Input(long userId, String codigo) {}
 
-    private final UserPort usuarios;
+    private final UserPort users;
     private final AccountCodes codigos;
-    private final AccountMail correio;
-    private final AccountParameters parametros;
+    private final AccountMail mail;
+    private final AccountParameters parameters;
 
-    public ConfirmEmailChangeUsecase(UserPort usuarios, AccountCodes codigos, AccountMail correio, AccountParameters parametros) {
-        this.usuarios = usuarios;
+    public ConfirmEmailChangeUsecase(UserPort users, AccountCodes codigos, AccountMail mail, AccountParameters parameters) {
+        this.users = users;
         this.codigos = codigos;
-        this.correio = correio;
-        this.parametros = parametros;
+        this.mail = mail;
+        this.parameters = parameters;
     }
 
     @Override
-    public Void executar(Input p) {
-        User antes = usuarios.porId(p.usuarioId()).orElseThrow(InvalidCodeException::new).usuario();
-        CodePort.Code c = codigos.consumir(p.usuarioId(), VerificationPurpose.TROCA_EMAIL, p.codigo());
-        if (!usuarios.trocarEmail(p.usuarioId(), c.dado())) throw new InvalidCodeException();
-        var m = AccountMessages.emailTrocado(c.dado(), parametros.emailPrivacidade());
-        correio.aviso("AVISO_EMAIL_TROCADO", p.usuarioId(), antes.email(), m);
+    public Void execute(Input p) {
+        User before = users.byId(p.userId()).orElseThrow(InvalidCodeException::new).usuario();
+        CodePort.Code c = codigos.consume(p.userId(), VerificationPurpose.TROCA_EMAIL, p.codigo());
+        if (!users.changeEmail(p.userId(), c.datum())) throw new InvalidCodeException();
+        var m = AccountMessages.changedEmail(c.datum(), parameters.privacyEmail());
+        mail.aviso("AVISO_EMAIL_TROCADO", p.userId(), before.email(), m);
         return null;
     }
 }

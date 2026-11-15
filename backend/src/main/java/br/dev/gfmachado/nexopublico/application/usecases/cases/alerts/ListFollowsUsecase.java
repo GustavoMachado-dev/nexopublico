@@ -14,14 +14,14 @@ public class ListFollowsUsecase implements Usecase<Long, ListFollowsUsecase.Foll
 
     public record Following(AlertFrequency frequencia, List<Follow> itens, int maximo) {}
 
-    private final FollowPort seguimentos;
+    private final FollowPort follows;
 
-    public ListFollowsUsecase(FollowPort seguimentos) {
-        this.seguimentos = seguimentos;
+    public ListFollowsUsecase(FollowPort follows) {
+        this.follows = follows;
     }
 
     @Override
-    public Following executar(Long usuarioId) {
-        return new Following(seguimentos.frequencia(usuarioId), seguimentos.listar(usuarioId), FollowUsecase.MAXIMO);
+    public Following execute(Long userId) {
+        return new Following(follows.frequencia(userId), follows.list(userId), FollowUsecase.MAX);
     }
 }

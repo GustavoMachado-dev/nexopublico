@@ -33,7 +33,7 @@ public final class QueriesApi {
         @Operation(summary = "Panorama da cota parlamentar",
                 description = "Totais, série mensal, categorias e rankings do ano (ou mês).")
         @GetMapping("/gastos")
-        QueriesResponse.SpendingOverview panorama(@Valid @ParameterObject QueriesRequest.Spending request);
+        QueriesResponse.SpendingOverview overview(@Valid @ParameterObject QueriesRequest.Spending request);
 
         @Operation(summary = "Fornecedores", description = "Os que mais receberam no ano, com busca por nome ou CNPJ/CPF.")
         @GetMapping("/fornecedores")
@@ -53,7 +53,7 @@ public final class QueriesApi {
         @Operation(summary = "Lista de votações", description = "Sem período: os 90 dias até a votação mais recente da base (1 ano com busca por texto ou "
                         + "proposição). Intervalo máximo: 1 ano.")
         @GetMapping
-        PageResponse<QueriesResponse.VotingEvent> listar(@Valid @ParameterObject QueriesRequest.VotingEvents request);
+        PageResponse<QueriesResponse.VotingEvent> list(@Valid @ParameterObject QueriesRequest.VotingEvents request);
 
         @Operation(summary = "Detalhe da votação",
                 description = "Placar por partido, coesão, orientações, votos e dissidentes. Id ex.: 2313792-92.")
@@ -68,7 +68,7 @@ public final class QueriesApi {
         @Operation(summary = "Busca de proposições",
                 description = "Texto na ementa, tipo, autor, tema, situação, órgão e tempo parado.")
         @GetMapping
-        PageResponse<QueriesResponse.LegislativeProposal> listar(@Valid @ParameterObject QueriesRequest.LegislativeProposals request);
+        PageResponse<QueriesResponse.LegislativeProposal> list(@Valid @ParameterObject QueriesRequest.LegislativeProposals request);
 
         @Operation(summary = "Detalhe da proposição",
                 description = "Autores, temas, tramitação e votações. Se ainda não estiver no banco, é pedida à Câmara "
@@ -77,8 +77,8 @@ public final class QueriesApi {
         QueriesResponse.LegislativeProposalDetail detalhe(
                 @PathVariable @Min(1) @Max(99_999_999) int id,
                 // Posto pelo filtro de limite (IP do visitante); não é parâmetro da API.
-                @Parameter(hidden = true) @RequestAttribute(name = RateLimitFilter.ATRIBUTO_CLIENTE, required = false)
-                String cliente);
+                @Parameter(hidden = true) @RequestAttribute(name = RateLimitFilter.CLIENT_ATTRIBUTE, required = false)
+                String client);
     }
 
     @Tag(name = "Partidos")
@@ -87,7 +87,7 @@ public final class QueriesApi {
 
         @Operation(summary = "Partidos da legislatura", description = "Bancada, coesão, alinhamento com o governo e gastos.")
         @GetMapping
-        List<QueriesResponse.Party> listar(@RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
+        List<QueriesResponse.Party> list(@RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
 
         @Operation(summary = "Detalhe do partido", description = "Membros, entradas e saídas e bancada ao longo do tempo.")
         @GetMapping("/{id}")
@@ -101,7 +101,7 @@ public final class QueriesApi {
 
         @Operation(summary = "Órgãos", description = "Comissões e demais órgãos; padrão: só os em funcionamento.")
         @GetMapping("/orgaos")
-        PageResponse<QueriesResponse.LegislativeBody> listar(@Valid @ParameterObject QueriesRequest.LegislativeBodies request);
+        PageResponse<QueriesResponse.LegislativeBody> list(@Valid @ParameterObject QueriesRequest.LegislativeBodies request);
 
         @Operation(summary = "Detalhe do órgão",
                 description = "Membros, reuniões realizadas e canceladas, presença média e proposições paradas.")
@@ -120,7 +120,7 @@ public final class QueriesApi {
 
         @Operation(summary = "Frentes da legislatura")
         @GetMapping
-        PageResponse<QueriesResponse.ParliamentaryFront> listar(@Valid @ParameterObject QueriesRequest.ParliamentaryFronts request);
+        PageResponse<QueriesResponse.ParliamentaryFront> list(@Valid @ParameterObject QueriesRequest.ParliamentaryFronts request);
 
         @Operation(summary = "Detalhe da frente", description = "Coordenador, membros e membros por partido.")
         @GetMapping("/{id}")
@@ -134,7 +134,7 @@ public final class QueriesApi {
         @Operation(summary = "Mapa de proximidade de voto",
                 description = "Escalonamento multidimensional sobre a concordância nas votações do Plenário.")
         @GetMapping("/proximidade")
-        QueriesResponse.ProximityMap proximidade(@RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
+        QueriesResponse.ProximityMap proximity(@RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
 
         @Operation(summary = "Sobreposição de frentes",
                 description = "Pares de frentes com mais membros em comum (índice de Jaccard).")
@@ -146,7 +146,7 @@ public final class QueriesApi {
         @Operation(summary = "Gargalos da tramitação",
                 description = "Órgãos onde as proposições ficam mais tempo paradas (passagens encerradas no ano).")
         @GetMapping("/gargalos")
-        List<QueriesResponse.Bottleneck> gargalos(@RequestParam(required = false) @Min(2000) @Max(2100) Integer ano,
+        List<QueriesResponse.Bottleneck> bottlenecks(@RequestParam(required = false) @Min(2000) @Max(2100) Integer ano,
                                                  @RequestParam(required = false) @Size(max = 10) List<@Pattern(regexp = "[A-Za-z]{1,10}") String> tipo,
                                                  @RequestParam(defaultValue = "20") @Min(1) @Max(1000) int minimoPassagens);
 
@@ -167,7 +167,7 @@ public final class QueriesApi {
                 description = "Lançamentos acima do limite da própria categoria, no mesmo critério de /outliers. "
                         + "ordem: razao (valor ÷ limite, padrão), valor ou data.")
         @GetMapping("/outliers/lancamentos")
-        PageResponse<QueriesResponse.UnusualEntry> lancamentosIncomuns(
+        PageResponse<QueriesResponse.UnusualEntry> unusualEntries(
                 @RequestParam(required = false) @Min(2000) @Max(2100) Integer ano,
                 @RequestParam(required = false) @Min(1) Integer categoria,
                 @RequestParam(defaultValue = "MAD") String metodo,
@@ -185,25 +185,25 @@ public final class QueriesApi {
         @Operation(summary = "Valores para os filtros",
                 description = "Legislaturas, UFs, partidos, temas, categorias, tipos, situações e comissões.")
         @GetMapping("/referencias")
-        QueriesResponse.References referencias(@RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
+        QueriesResponse.References references(@RequestParam(required = false) @Min(1) @Max(99) Integer legislatura);
 
         @Operation(summary = "Busca global",
                 description = "Deputados, proposições, partidos, órgãos, frentes e fornecedores. Aceita a identificação "
                         + "de proposições (ex.: \"PL 1234/2024\").")
         @GetMapping("/busca")
-        QueriesResponse.Search buscar(@RequestParam @Size(max = 100) String q,
+        QueriesResponse.Search find(@RequestParam @Size(max = 100) String q,
                                        @RequestParam(defaultValue = "5") @Min(1) @Max(20) int limite);
 
         @Operation(summary = "Situação dos dados", description = "Quando cada conjunto foi atualizado e quanto há no banco.")
         @GetMapping("/sobre/dados")
-        QueriesResponse.DataStatus situacaoDados();
+        QueriesResponse.DataStatus dataStatus();
 
         @Operation(summary = "Situação da fonte",
                 description = "Se a API e o portal de arquivos da Câmara respondem (verificados a cada 5 minutos), até "
                         + "quando vão os dados exibidos e quais arquivos tiveram a carga recusada ou mudaram de formato. "
                         + "O site responde do banco próprio mesmo com a Câmara fora do ar.")
         @GetMapping("/sobre/fonte")
-        QueriesResponse.SourceStatus situacaoFonte();
+        QueriesResponse.SourceStatus sourceStatus();
 
         @Operation(summary = "Visitas ao site",
                 description = "Visitas (navegadores distintos por dia) e páginas vistas de hoje, da semana, do mês e do ano "
@@ -220,6 +220,6 @@ public final class QueriesApi {
                         + "uso declarado. Grupos com menos de 5 contas são somados em OUTROS; com menos de 5 contas no "
                         + "total, nada é publicado (total nulo).")
         @GetMapping("/sobre/publico")
-        QueriesResponse.PublicStats publico();
+        QueriesResponse.PublicStats publicUsage();
     }
 }

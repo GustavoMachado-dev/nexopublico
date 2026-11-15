@@ -108,12 +108,12 @@ public class ReferencesClient {
     }
 
     /** GET /referencias/tiposOrgao */
-    public ReferenciasRaw.TiposOrgao.ServerResponseRaw tiposOrgao(ReferenciasRaw.TiposOrgao.ClientRequestRaw request) {
+    public ReferenciasRaw.TiposOrgao.ServerResponseRaw bodyKinds(ReferenciasRaw.TiposOrgao.ClientRequestRaw request) {
         return http.get(request, ReferenciasRaw.TiposOrgao.ServerResponseRaw.class);
     }
 
     /** GET /referencias/tiposOrgao */
-    public ReferenciasRaw.TiposOrgao.ServerResponseRaw tiposOrgao() {
-        return tiposOrgao(new ReferenciasRaw.TiposOrgao.ClientRequestRaw());
+    public ReferenciasRaw.TiposOrgao.ServerResponseRaw bodyKinds() {
+        return bodyKinds(new ReferenciasRaw.TiposOrgao.ClientRequestRaw());
     }
 }

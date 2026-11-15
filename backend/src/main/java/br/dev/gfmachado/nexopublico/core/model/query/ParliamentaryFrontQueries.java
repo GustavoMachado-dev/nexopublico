@@ -8,8 +8,8 @@ public final class ParliamentaryFrontQueries {
 
     private ParliamentaryFrontQueries() {}
 
-    public record Filter(int legislatura, String busca, int pagina, int tamanho) {
-        public long deslocamento() { return (long) (pagina - 1) * tamanho; }
+    public record Filter(int legislatura, String busca, int pagina, int size) {
+        public long offset() { return (long) (pagina - 1) * size; }
     }
 
     public record Listing(int id, String titulo, int legislatura, String coordenador, int membros) {}

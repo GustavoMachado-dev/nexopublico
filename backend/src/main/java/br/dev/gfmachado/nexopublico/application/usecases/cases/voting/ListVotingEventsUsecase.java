@@ -10,14 +10,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class ListVotingEventsUsecase implements Usecase<VotingEventQueries.Filter, Page<VotingEventQueries.Listing>> {
 
-    private final VotingEventQueryPort porta;
+    private final VotingEventQueryPort port;
 
-    public ListVotingEventsUsecase(VotingEventQueryPort porta) {
-        this.porta = porta;
+    public ListVotingEventsUsecase(VotingEventQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public Page<VotingEventQueries.Listing> executar(VotingEventQueries.Filter entrada) {
-        return porta.listar(entrada);
+    public Page<VotingEventQueries.Listing> execute(VotingEventQueries.Filter entry) {
+        return port.list(entry);
     }
 }

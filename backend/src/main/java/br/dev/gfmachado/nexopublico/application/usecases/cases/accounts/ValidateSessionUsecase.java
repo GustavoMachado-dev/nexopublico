@@ -21,24 +21,24 @@ import java.util.Optional;
 public class ValidateSessionUsecase implements Usecase<String, Optional<User>> {
 
     private final SessionPort sessoes;
-    private final UserPort usuarios;
+    private final UserPort users;
 
-    public ValidateSessionUsecase(SessionPort sessoes, UserPort usuarios) {
+    public ValidateSessionUsecase(SessionPort sessoes, UserPort users) {
         this.sessoes = sessoes;
-        this.usuarios = usuarios;
+        this.users = users;
     }
 
     @Override
-    public Optional<User> executar(String token) {
+    public Optional<User> execute(String token) {
         if (token == null || token.isBlank() || token.length() > 100) return Optional.empty();
         byte[] hash = VerificationCode.hashToken(token);
-        OffsetDateTime agora = OffsetDateTime.now(ZoneOffset.UTC);
-        Optional<UserSession> sessao = sessoes.buscar(hash).filter(s -> s.expiraEm().isAfter(agora));
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        Optional<UserSession> sessao = sessoes.find(hash).filter(s -> s.expiraEm().isAfter(now));
         if (sessao.isEmpty()) return Optional.empty();
-        OffsetDateTime novaValidade = agora.plus(AccountSessions.VALIDADE);
-        if (Duration.between(sessao.get().expiraEm(), novaValidade).compareTo(Duration.ofDays(1)) > 0) {
-            sessoes.renovar(hash, novaValidade);
+        OffsetDateTime newValidity = now.plus(AccountSessions.VALIDITY);
+        if (Duration.between(sessao.get().expiraEm(), newValidity).compareTo(Duration.ofDays(1)) > 0) {
+            sessoes.renew(hash, newValidity);
         }
-        return usuarios.porId(sessao.get().usuarioId()).map(UserPort.WithPassword::usuario);
+        return users.byId(sessao.get().userId()).map(UserPort.WithPassword::usuario);
     }
 }

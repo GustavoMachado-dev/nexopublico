@@ -21,37 +21,37 @@ import java.time.LocalDate;
 @Component
 public class OpenDatasetExportUsecase implements Usecase<OpenDatasetExportUsecase.Input, OpenDatasetExportUsecase.DataFile> {
 
-    /** @param novo Se é o início de um download (ver acima). */
-    public record Input(ExportDataset conjunto, int ano, String cliente, boolean novo, LocalDate dia) {}
+    /** @param newValue Se é o início de um download (ver acima). */
+    public record Input(ExportDataset conjunto, int ano, String client, boolean newValue, LocalDate dia) {}
 
     public record DataFile(DatasetExport exportacao, Path caminho) {}
 
     private final DatasetExportRecordPort registro;
-    private final ExportStoragePort armazenamento;
-    private final DownloadsPerClient porCliente;
-    private final FileAccessPort acessos;
+    private final ExportStoragePort storage;
+    private final DownloadsPerClient byClient;
+    private final FileAccessPort accesses;
 
-    public OpenDatasetExportUsecase(DatasetExportRecordPort registro, ExportStoragePort armazenamento,
-                                  DownloadsPerClient porCliente, FileAccessPort acessos) {
+    public OpenDatasetExportUsecase(DatasetExportRecordPort registro, ExportStoragePort storage,
+                                  DownloadsPerClient byClient, FileAccessPort accesses) {
         this.registro = registro;
-        this.armazenamento = armazenamento;
-        this.porCliente = porCliente;
-        this.acessos = acessos;
+        this.storage = storage;
+        this.byClient = byClient;
+        this.accesses = accesses;
     }
 
     @Override
-    public DataFile executar(Input pedido) {
+    public DataFile execute(Input pedido) {
         // Registro sem arquivo no disco (volume perdido ou limpo): 404, sem gastar a cota; o reparo o gera de novo.
         DatasetExport e = registro.atual(pedido.conjunto(), pedido.ano())
-                .filter(x -> armazenamento.existe(x.arquivo()))
+                .filter(x -> storage.exists(x.arquivo()))
                 .orElseThrow(() -> new ResourceNotFoundException("arquivo da base", pedido.conjunto().codigo() + "/" + pedido.ano()));
-        if (pedido.novo()) {
-            if (!porCliente.contar(pedido.cliente())) {
-                throw new LimitExceededException("Este endereço IP atingiu o máximo de " + DownloadsPerClient.MAXIMO_POR_HORA
+        if (pedido.newValue()) {
+            if (!byClient.count(pedido.client())) {
+                throw new LimitExceededException("Este endereço IP atingiu o máximo de " + DownloadsPerClient.MAX_PER_HOUR
                         + " downloads da base por hora. Tente de novo mais tarde.", 3600);
             }
-            acessos.registrar(pedido.dia(), "download", pedido.conjunto().codigo());
+            accesses.register(pedido.dia(), "download", pedido.conjunto().codigo());
         }
-        return new DataFile(e, armazenamento.caminho(e.arquivo()));
+        return new DataFile(e, storage.caminho(e.arquivo()));
     }
 }

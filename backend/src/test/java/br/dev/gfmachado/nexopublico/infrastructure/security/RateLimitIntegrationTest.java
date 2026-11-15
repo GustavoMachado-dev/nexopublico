@@ -26,11 +26,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "nexopublico.limite.por-minuto-chave=1"})
 class RateLimitIntegrationTest extends IntegrationTest {
 
-    private static final String SENHA_INTERNA = "teste-interno";
+    private static final String INTERNAL_PASSWORD = "teste-interno";
 
     @Test
-    void excessoDeRequisicoesDa429ComRetryAfter() throws Exception {
-        esgotar(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.1"));
+    void tooManyRequestsReturns429WithRetryAfter() throws Exception {
+        exhaust(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.1"));
         mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.1"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"))
@@ -42,35 +42,35 @@ class RateLimitIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void cadaIpDoProxyTemOProprioBalde() throws Exception {
-        esgotar(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.2"));
+    void eachProxyIpHasOwnBucket() throws Exception {
+        exhaust(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.2"));
         mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.3")).andExpect(status().isOk());
     }
 
     @Test
-    void servidorDoSiteLimitaPorVisitante() throws Exception {
-        esgotar(interna("10.0.0.4"));
-        mvc.perform(interna("10.0.0.4")).andExpect(status().isTooManyRequests());
-        mvc.perform(interna("10.0.0.5")).andExpect(status().isOk());
+    void siteServerLimitsPerVisitor() throws Exception {
+        exhaust(internal("10.0.0.4"));
+        mvc.perform(internal("10.0.0.4")).andExpect(status().isTooManyRequests());
+        mvc.perform(internal("10.0.0.5")).andExpect(status().isOk());
 
         // O balde é o do IP: o mesmo visitante, chamando a API direto, já está sem fichas.
         mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.4")).andExpect(status().isTooManyRequests());
     }
 
     @Test
-    void visitanteSemCredencialEhIgnorado() throws Exception {
-        esgotar(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.6"));
+    void visitorWithoutCredentialIsIgnored() throws Exception {
+        exhaust(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.6"));
         mvc.perform(get("/api/sobre/dados")
                         .header("X-Real-IP", "10.0.0.6")
-                        .header(RateLimitFilter.CABECALHO_VISITANTE, "10.0.0.7"))
+                        .header(RateLimitFilter.VISITOR_HEADER, "10.0.0.7"))
                 .andExpect(status().isTooManyRequests());
     }
 
     @Test
-    void chaveDeApiTemBaldeProprio() throws Exception {
-        String chave = chaveNova(false);
+    void apiKeyHasOwnBucket() throws Exception {
+        String chave = newKey(false);
         // O IP já sem fichas não impede quem envia a chave; a chave tem a própria capacidade (6).
-        esgotar(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.20"));
+        exhaust(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.20"));
         for (int i = 0; i < 6; i++) {
             mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.20").header("X-Nexo-Chave", chave)).andExpect(status().isOk());
         }
@@ -80,77 +80,77 @@ class RateLimitIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void chaveInexistenteOuRevogadaDa401() throws Exception {
-        mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.22").header("X-Nexo-Chave", GeneratedApiKey.gerar().chave()))
+    void missingOrRevokedKeyReturns401() throws Exception {
+        mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.22").header("X-Nexo-Chave", GeneratedApiKey.generate().chave()))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.title").value("Chave de API inválida"));
-        mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.22").header("X-Nexo-Chave", chaveNova(true)))
+        mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.22").header("X-Nexo-Chave", newKey(true)))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.22").header("X-Nexo-Chave", "qualquer coisa"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void credencialInternaErradaDa401() throws Exception {
+    void wrongInternalCredentialReturns401() throws Exception {
         mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.12")
-                        .header(RateLimitFilter.CABECALHO_INTERNO, "errada")
-                        .header(RateLimitFilter.CABECALHO_VISITANTE, "10.0.0.8"))
+                        .header(RateLimitFilter.INTERNAL_HEADER, "errada")
+                        .header(RateLimitFilter.VISITOR_HEADER, "10.0.0.8"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.status").value(401));
     }
 
     @Test
-    void servidorDoSiteSemVisitanteNaoTemLimite() throws Exception {
+    void siteServerWithoutVisitorHasNoLimit() throws Exception {
         for (int i = 0; i < 5; i++) {
-            mvc.perform(get("/api/sobre/dados").header(RateLimitFilter.CABECALHO_INTERNO, SENHA_INTERNA))
+            mvc.perform(get("/api/sobre/dados").header(RateLimitFilter.INTERNAL_HEADER, INTERNAL_PASSWORD))
                     .andExpect(status().isOk());
         }
     }
 
     @Test
-    void caminhoCodificadoTambemTemLimite() throws Exception {
-        URI codificado = URI.create("/%61pi/sobre/dados");
-        esgotar(get(codificado).header("X-Real-IP", "10.0.0.10"));
-        mvc.perform(get(codificado).header("X-Real-IP", "10.0.0.10")).andExpect(status().isTooManyRequests());
+    void encodedPathAlsoHasLimit() throws Exception {
+        URI encoded = URI.create("/%61pi/sobre/dados");
+        exhaust(get(encoded).header("X-Real-IP", "10.0.0.10"));
+        mvc.perform(get(encoded).header("X-Real-IP", "10.0.0.10")).andExpect(status().isTooManyRequests());
     }
 
     @Test
-    void ipv6DoMesmoPrefixo64DivideOBalde() throws Exception {
-        esgotar(get("/api/sobre/dados").header("X-Real-IP", "2001:db8:a:1::1"));
+    void ipv6SamePrefix64SharesBucket() throws Exception {
+        exhaust(get("/api/sobre/dados").header("X-Real-IP", "2001:db8:a:1::1"));
         mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "2001:db8:a:1::2")).andExpect(status().isTooManyRequests());
         mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "2001:db8:a:2::1")).andExpect(status().isOk());
     }
 
     @Test
-    void senhaInternaErradaGastaFicha() throws Exception {
+    void wrongInternalPasswordSpendsToken() throws Exception {
         for (int i = 0; i < 3; i++) {
             mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.11")
-                    .header(RateLimitFilter.CABECALHO_INTERNO, "errada-" + i)).andExpect(status().isUnauthorized());
+                    .header(RateLimitFilter.INTERNAL_HEADER, "errada-" + i)).andExpect(status().isUnauthorized());
         }
         mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.11")
-                .header(RateLimitFilter.CABECALHO_INTERNO, "errada-3")).andExpect(status().isTooManyRequests());
+                .header(RateLimitFilter.INTERNAL_HEADER, "errada-3")).andExpect(status().isTooManyRequests());
     }
 
-    private MockHttpServletRequestBuilder interna(String visitante) {
+    private MockHttpServletRequestBuilder internal(String visitor) {
         return get("/api/sobre/dados")
-                .header(RateLimitFilter.CABECALHO_INTERNO, SENHA_INTERNA)
-                .header(RateLimitFilter.CABECALHO_VISITANTE, visitante);
+                .header(RateLimitFilter.INTERNAL_HEADER, INTERNAL_PASSWORD)
+                .header(RateLimitFilter.VISITOR_HEADER, visitor);
     }
 
     /** Gasta as 3 fichas da rajada. */
-    private void esgotar(MockHttpServletRequestBuilder requisicao) throws Exception {
-        for (int i = 0; i < 3; i++) mvc.perform(requisicao).andExpect(status().isOk());
+    private void exhaust(MockHttpServletRequestBuilder httpRequest) throws Exception {
+        for (int i = 0; i < 3; i++) mvc.perform(httpRequest).andExpect(status().isOk());
     }
 
     /** Conta e chave gravadas direto no banco; devolve a chave inteira. */
-    private String chaveNova(boolean revogada) {
+    private String newKey(boolean revoked) {
         long usuario = jdbc.sql("INSERT INTO conta.usuario (email, senha_hash) VALUES (:e, 'x') RETURNING id")
                 .param("e", "chave-" + System.nanoTime() + "@exemplo.com").query(Long.class).single();
-        GeneratedApiKey.NewEntry nova = GeneratedApiKey.gerar();
+        GeneratedApiKey.NewEntry created = GeneratedApiKey.generate();
         jdbc.sql("INSERT INTO conta.chave_api (usuario_id, nome, prefixo, hash, revogada_em) VALUES (:u, 'teste', :p, :h, :r)")
-                .param("u", usuario).param("p", nova.prefixo()).param("h", nova.hash())
-                .param("r", revogada ? java.time.OffsetDateTime.now() : null, java.sql.Types.TIMESTAMP_WITH_TIMEZONE).update();
-        return nova.chave();
+                .param("u", usuario).param("p", created.prefixo()).param("h", created.hash())
+                .param("r", revoked ? java.time.OffsetDateTime.now() : null, java.sql.Types.TIMESTAMP_WITH_TIMEZONE).update();
+        return created.chave();
     }
 }

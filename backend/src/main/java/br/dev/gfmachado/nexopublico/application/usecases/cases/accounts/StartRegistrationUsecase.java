@@ -26,51 +26,51 @@ import java.time.ZoneOffset;
 public class StartRegistrationUsecase implements Usecase<StartRegistrationUsecase.Input, Void> {
 
     /**
-     * @param chaveIp IPv4 ou /64 de quem pediu (IpAddress); null se desconhecido.
+     * @param ipKey IPv4 ou /64 de quem pediu (IpAddress); null se desconhecido.
      * @param hoje    Data de hoje em Brasília, para a idade.
      */
     public record Input(String email, String senha, String nome, LocalDate nascimento, String uf, String perfil, boolean aceite,
-                         String chaveIp, LocalDate hoje) {}
+                         String ipKey, LocalDate hoje) {}
 
-    private final UserPort usuarios;
+    private final UserPort users;
     private final PendingRegistrationPort pendentes;
-    private final NewPassword senhaNova;
-    private final AccountLimits limites;
-    private final AccountMail correio;
-    private final AccountParameters parametros;
+    private final NewPassword newPassword;
+    private final AccountLimits limits;
+    private final AccountMail mail;
+    private final AccountParameters parameters;
 
-    public StartRegistrationUsecase(UserPort usuarios, PendingRegistrationPort pendentes, NewPassword senhaNova,
-                                  AccountLimits limites, AccountMail correio, AccountParameters parametros) {
-        this.usuarios = usuarios;
+    public StartRegistrationUsecase(UserPort users, PendingRegistrationPort pendentes, NewPassword newPassword,
+                                  AccountLimits limits, AccountMail mail, AccountParameters parameters) {
+        this.users = users;
         this.pendentes = pendentes;
-        this.senhaNova = senhaNova;
-        this.limites = limites;
-        this.correio = correio;
-        this.parametros = parametros;
+        this.newPassword = newPassword;
+        this.limits = limits;
+        this.mail = mail;
+        this.parameters = parameters;
     }
 
     @Override
-    public Void executar(Input p) {
-        String email = NormalizedEmail.de(p.email())
+    public Void execute(Input p) {
+        String email = NormalizedEmail.from(p.email())
                 .orElseThrow(() -> new InvalidDataException("email", "Informe um e-mail válido."));
         String chave = NormalizedEmail.chave(email);
-        UserProfile perfil = ProfilePolicy.validar(p.nome(), p.nascimento(), p.uf(), p.perfil(), p.hoje());
+        UserProfile perfil = ProfilePolicy.validate(p.nome(), p.nascimento(), p.uf(), p.perfil(), p.hoje());
         if (!p.aceite()) throw new InvalidDataException("aceite", "Aceite os Termos de uso e a Política de privacidade para continuar.");
-        String senhaHash = senhaNova.validarEGerarHash(p.senha());
-        limites.envioDeCodigo(chave, p.chaveIp());
+        String passwordHash = newPassword.validateAndHash(p.senha());
+        limits.codeSending(chave, p.ipKey());
 
-        if (usuarios.porEmail(chave).isPresent()) {
-            var m = AccountMessages.cadastroJaExiste(parametros.siteUrl());
-            correio.aviso("AVISO_CADASTRO_EXISTENTE", null, email, m);
+        if (users.byEmail(chave).isPresent()) {
+            var m = AccountMessages.registrationAlreadyExists(parameters.siteUrl());
+            mail.aviso("AVISO_CADASTRO_EXISTENTE", null, email, m);
             return null;
         }
-        limites.cadastro(p.chaveIp());
-        String codigo = VerificationCode.gerar();
-        pendentes.salvar(chave, email, senhaHash, perfil, PrivacyPolicy.VERSAO,
-                VerificationCode.hash(parametros.segredoCodigos(), VerificationPurpose.CADASTRO, chave, codigo),
-                OffsetDateTime.now(ZoneOffset.UTC).plus(AccountCodes.VALIDADE));
-        var m = AccountMessages.codigoCadastro(codigo);
-        correio.codigo("CODIGO_CADASTRO", null, email, m);
+        limits.registration(p.ipKey());
+        String codigo = VerificationCode.generate();
+        pendentes.save(chave, email, passwordHash, perfil, PrivacyPolicy.VERSION,
+                VerificationCode.hash(parameters.segredoCodigos(), VerificationPurpose.CADASTRO, chave, codigo),
+                OffsetDateTime.now(ZoneOffset.UTC).plus(AccountCodes.VALIDITY));
+        var m = AccountMessages.registrationCode(codigo);
+        mail.codigo("CODIGO_CADASTRO", null, email, m);
         return null;
     }
 }

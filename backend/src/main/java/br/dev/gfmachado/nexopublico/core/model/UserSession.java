@@ -7,5 +7,5 @@ import java.time.OffsetDateTime;
  *
  * @param descricao Navegador e sistema, derivados do User-Agent na criação ("Firefox em Linux").
  */
-public record UserSession(byte[] tokenHash, long usuarioId, OffsetDateTime criadaEm, OffsetDateTime expiraEm,
+public record UserSession(byte[] tokenHash, long userId, OffsetDateTime criadaEm, OffsetDateTime expiraEm,
                             String descricao) {}

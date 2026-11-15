@@ -42,7 +42,7 @@ import java.util.List;
 @ConditionalOnProperty(name = "nexopublico.contas.habilitado", havingValue = "true")
 public class InternalAccountController implements InternalAccountApi {
 
-    static final int JANELA_USO_DIAS = 30;
+    static final int USAGE_WINDOW_DAYS = 30;
 
     private final AccountsService contas;
     private final AlertsService alertas;
@@ -57,188 +57,188 @@ public class InternalAccountController implements InternalAccountApi {
     }
 
     @Override
-    public ResponseEntity<Void> cadastro(Registration c) {
-        contas.iniciarCadastro(new StartRegistrationUsecase.Input(c.email(), c.senha(), c.nome(), c.nascimento(), c.uf(), c.perfil(),
-                Boolean.TRUE.equals(c.aceite()), chaveIp(c.ip()), Dates.hoje()));
+    public ResponseEntity<Void> registration(Registration c) {
+        contas.startRegistration(new StartRegistrationUsecase.Input(c.email(), c.senha(), c.nome(), c.nascimento(), c.uf(), c.perfil(),
+                Boolean.TRUE.equals(c.aceite()), ipKey(c.ip()), Dates.hoje()));
         return ResponseEntity.accepted().build();
     }
 
     @Override
-    public AccountResponse.OpenSession confirmarCadastro(ConfirmRegistration c) {
-        return AccountMapper.sessao(contas.confirmarCadastro(new ConfirmRegistrationUsecase.Input(c.email(), c.codigo(), c.userAgent())));
+    public AccountResponse.OpenSession confirmRegistration(ConfirmRegistration c) {
+        return AccountMapper.sessao(contas.confirmRegistration(new ConfirmRegistrationUsecase.Input(c.email(), c.codigo(), c.userAgent())));
     }
 
     @Override
-    public AccountResponse.OpenSession entrada(SignIn e) {
-        return AccountMapper.sessao(contas.entrar(new SignInUsecase.Input(e.email(), e.senha(), chaveIp(e.ip()), e.userAgent())));
+    public AccountResponse.OpenSession entry(SignIn e) {
+        return AccountMapper.sessao(contas.signIn(new SignInUsecase.Input(e.email(), e.senha(), ipKey(e.ip()), e.userAgent())));
     }
 
     @Override
     public AccountResponse.User sessao(Session s) {
-        return AccountMapper.usuario(contas.exigirSessao(s.sessao()));
+        return AccountMapper.usuario(contas.requireSession(s.sessao()));
     }
 
     @Override
     public ResponseEntity<Void> perfil(Profile p) {
-        long id = contas.exigirSessao(p.sessao()).id();
-        contas.atualizarPerfil(new UpdateProfileUsecase.Input(id, p.nome(), p.nascimento(), p.uf(), p.perfil(), Boolean.TRUE.equals(p.aceite()), Dates.hoje()));
+        long id = contas.requireSession(p.sessao()).id();
+        contas.updateProfile(new UpdateProfileUsecase.Input(id, p.nome(), p.nascimento(), p.uf(), p.perfil(), Boolean.TRUE.equals(p.aceite()), Dates.hoje()));
         return ResponseEntity.noContent().build();
     }
 
     @Override
-    public ResponseEntity<Void> sair(SignOut s) {
-        contas.sair(new SignOutUsecase.Input(s.sessao(), s.todas()));
+    public ResponseEntity<Void> signOut(SignOut s) {
+        contas.signOut(new SignOutUsecase.Input(s.sessao(), s.todas()));
         return ResponseEntity.noContent().build();
     }
 
     @Override
     public List<AccountResponse.ListedSession> sessoes(Session s) {
-        long id = contas.exigirSessao(s.sessao()).id();
+        long id = contas.requireSession(s.sessao()).id();
         return contas.sessoes(new ListSessionsUsecase.Input(id, s.sessao())).stream().map(AccountMapper::sessao).toList();
     }
 
     @Override
-    public ResponseEntity<Void> encerrarSessao(EndSession e) {
-        long id = contas.exigirSessao(e.sessao()).id();
-        contas.encerrarSessao(new EndSessionUsecase.Input(id, e.id()));
+    public ResponseEntity<Void> endSession(EndSession e) {
+        long id = contas.requireSession(e.sessao()).id();
+        contas.endSession(new EndSessionUsecase.Input(id, e.id()));
         return ResponseEntity.noContent().build();
     }
 
     @Override
-    public ResponseEntity<Void> recuperarSenha(Recovery r) {
-        contas.iniciarRecuperacao(new StartPasswordRecoveryUsecase.Input(r.email(), chaveIp(r.ip())));
+    public ResponseEntity<Void> recoverPassword(Recovery r) {
+        contas.startRecovery(new StartPasswordRecoveryUsecase.Input(r.email(), ipKey(r.ip())));
         return ResponseEntity.accepted().build();
     }
 
     @Override
-    public ResponseEntity<Void> confirmarRecuperacao(ConfirmRecovery c) {
-        contas.confirmarRecuperacao(new ConfirmPasswordRecoveryUsecase.Input(c.email(), c.codigo(), c.novaSenha()));
+    public ResponseEntity<Void> confirmRecovery(ConfirmRecovery c) {
+        contas.confirmRecovery(new ConfirmPasswordRecoveryUsecase.Input(c.email(), c.codigo(), c.novaSenha()));
         return ResponseEntity.noContent().build();
     }
 
     @Override
-    public ResponseEntity<Void> trocarEmail(EmailChange t) {
-        long id = contas.exigirSessao(t.sessao()).id();
-        contas.iniciarTrocaEmail(new StartEmailChangeUsecase.Input(id, t.senha(), t.novoEmail(), chaveIp(t.ip())));
+    public ResponseEntity<Void> changeEmail(EmailChange t) {
+        long id = contas.requireSession(t.sessao()).id();
+        contas.startEmailChange(new StartEmailChangeUsecase.Input(id, t.senha(), t.novoEmail(), ipKey(t.ip())));
         return ResponseEntity.accepted().build();
     }
 
     @Override
-    public ResponseEntity<Void> confirmarTrocaEmail(Code c) {
-        long id = contas.exigirSessao(c.sessao()).id();
-        contas.confirmarTrocaEmail(new ConfirmEmailChangeUsecase.Input(id, c.codigo()));
+    public ResponseEntity<Void> confirmEmailChange(Code c) {
+        long id = contas.requireSession(c.sessao()).id();
+        contas.confirmEmailChange(new ConfirmEmailChangeUsecase.Input(id, c.codigo()));
         return ResponseEntity.noContent().build();
     }
 
     @Override
-    public ResponseEntity<Void> excluir(AccountDeletion e) {
-        long id = contas.exigirSessao(e.sessao()).id();
-        contas.iniciarExclusao(new StartAccountDeletionUsecase.Input(id, e.senha(), chaveIp(e.ip())));
+    public ResponseEntity<Void> remove(AccountDeletion e) {
+        long id = contas.requireSession(e.sessao()).id();
+        contas.startDeletion(new StartAccountDeletionUsecase.Input(id, e.senha(), ipKey(e.ip())));
         return ResponseEntity.accepted().build();
     }
 
     @Override
-    public ResponseEntity<Void> confirmarExclusao(Code c) {
-        long id = contas.exigirSessao(c.sessao()).id();
-        contas.confirmarExclusao(new ConfirmAccountDeletionUsecase.Input(id, c.codigo()));
+    public ResponseEntity<Void> confirmDeletion(Code c) {
+        long id = contas.requireSession(c.sessao()).id();
+        contas.confirmDeletion(new ConfirmAccountDeletionUsecase.Input(id, c.codigo()));
         return ResponseEntity.noContent().build();
     }
 
     @Override
-    public AccountResponse.Following seguimentos(Session s) {
-        return AccountMapper.seguindo(alertas.seguimentos(contas.exigirSessao(s.sessao()).id()));
+    public AccountResponse.Following follows(Session s) {
+        return AccountMapper.following(alertas.follows(contas.requireSession(s.sessao()).id()));
     }
 
     @Override
-    public ResponseEntity<Void> seguir(Item i) {
-        long id = contas.exigirSessao(i.sessao()).id();
-        alertas.seguir(new FollowUsecase.Input(id, i.tipo(), i.alvo()));
+    public ResponseEntity<Void> follow(Item i) {
+        long id = contas.requireSession(i.sessao()).id();
+        alertas.follow(new FollowUsecase.Input(id, i.tipo(), i.alvo()));
         return ResponseEntity.noContent().build();
     }
 
     @Override
-    public ResponseEntity<Void> deixarDeSeguir(Item i) {
-        long id = contas.exigirSessao(i.sessao()).id();
-        alertas.deixarDeSeguir(new UnfollowUsecase.Input(id, i.tipo(), i.alvo()));
+    public ResponseEntity<Void> unfollow(Item i) {
+        long id = contas.requireSession(i.sessao()).id();
+        alertas.unfollow(new UnfollowUsecase.Input(id, i.tipo(), i.alvo()));
         return ResponseEntity.noContent().build();
     }
 
     @Override
     public ResponseEntity<Void> frequencia(Frequency f) {
-        long id = contas.exigirSessao(f.sessao()).id();
-        alertas.definirFrequencia(new SetAlertFrequencyUsecase.Input(id, f.frequencia()));
+        long id = contas.requireSession(f.sessao()).id();
+        alertas.setFrequency(new SetAlertFrequencyUsecase.Input(id, f.frequencia()));
         return ResponseEntity.noContent().build();
     }
 
     @Override
-    public ResponseEntity<Void> descadastro(Unsubscribe d) {
-        alertas.descadastrar(new UnsubscribeUsecase.Input(d.usuario(), d.token()));
+    public ResponseEntity<Void> unsubscription(Unsubscribe d) {
+        alertas.unsubscribe(new UnsubscribeUsecase.Input(d.usuario(), d.token()));
         return ResponseEntity.noContent().build();
     }
 
     @Override
     public List<AccountResponse.ReportSummary> relatorios(Session s) {
-        return relatorios.listar(contas.exigirSessao(s.sessao()).id()).stream().map(AccountMapper::relatorio).toList();
+        return relatorios.list(contas.requireSession(s.sessao()).id()).stream().map(AccountMapper::report).toList();
     }
 
     @Override
-    public AccountResponse.ReportSummary salvarRelatorio(NewReport r) {
-        long usuario = contas.exigirSessao(r.sessao()).id();
+    public AccountResponse.ReportSummary saveReport(NewReport r) {
+        long usuario = contas.requireSession(r.sessao()).id();
         List<Report.DataSlice> recortes = r.recortes() == null ? List.of()
                 : r.recortes().stream().map(x -> new Report.DataSlice(x.fonte(), x.carga())).toList();
-        long id = relatorios.salvar(new SaveReportUsecase.Input(usuario, r.titulo(), r.pedido(), recortes, r.modelo(), r.esforco(),
+        long id = relatorios.save(new SaveReportUsecase.Input(usuario, r.titulo(), r.pedido(), recortes, r.modelo(), r.esforco(),
                 r.versaoSistema(), r.texto(), r.uso()));
-        return AccountMapper.relatorio(new Report.Summary(id, null, r.modelo(), null));
+        return AccountMapper.report(new Report.Summary(id, null, r.modelo(), null));
     }
 
     @Override
-    public AccountResponse.SavedReport abrirRelatorio(ReportId r) {
-        long usuario = contas.exigirSessao(r.sessao()).id();
-        return AccountMapper.relatorio(relatorios.abrir(new OpenReportUsecase.Input(usuario, r.id())));
+    public AccountResponse.SavedReport openReport(ReportId r) {
+        long usuario = contas.requireSession(r.sessao()).id();
+        return AccountMapper.report(relatorios.open(new OpenReportUsecase.Input(usuario, r.id())));
     }
 
     @Override
-    public ResponseEntity<Void> excluirRelatorio(ReportId r) {
-        long usuario = contas.exigirSessao(r.sessao()).id();
-        relatorios.excluir(new DeleteReportUsecase.Input(usuario, r.id()));
+    public ResponseEntity<Void> deleteReport(ReportId r) {
+        long usuario = contas.requireSession(r.sessao()).id();
+        relatorios.remove(new DeleteReportUsecase.Input(usuario, r.id()));
         return ResponseEntity.noContent().build();
     }
 
     @Override
     public List<AccountResponse.ApiKey> chaves(Session s) {
-        return chaves.listar(contas.exigirSessao(s.sessao()).id()).stream().map(AccountMapper::chave).toList();
+        return chaves.list(contas.requireSession(s.sessao()).id()).stream().map(AccountMapper::chave).toList();
     }
 
     @Override
-    public AccountResponse.CreatedKey criarChave(NewApiKey c) {
-        var criada = chaves.criar(new CreateApiKeyUsecase.Input(contas.exigirSessao(c.sessao()).id(), c.nome()));
-        return new AccountResponse.CreatedKey(criada.id(), criada.chave(), criada.prefixo());
+    public AccountResponse.CreatedKey createKey(NewApiKey c) {
+        var created = chaves.create(new CreateApiKeyUsecase.Input(contas.requireSession(c.sessao()).id(), c.nome()));
+        return new AccountResponse.CreatedKey(created.id(), created.chave(), created.prefixo());
     }
 
     @Override
-    public ResponseEntity<Void> revogarChave(KeyId c) {
-        chaves.revogar(new RevokeApiKeyUsecase.Input(contas.exigirSessao(c.sessao()).id(), c.id()));
+    public ResponseEntity<Void> revokeKey(KeyId c) {
+        chaves.revoke(new RevokeApiKeyUsecase.Input(contas.requireSession(c.sessao()).id(), c.id()));
         return ResponseEntity.noContent().build();
     }
 
     /** Usage das chaves de API na janela de {@value #JANELA_USO_DIAS} dias (página de uso da conta). */
     @Override
     public AccountResponse.AccountUsage uso(Session s) {
-        long id = contas.exigirSessao(s.sessao()).id();
-        java.time.LocalDate desde = java.time.LocalDate.now(java.time.ZoneOffset.UTC).minusDays(JANELA_USO_DIAS - 1L);
-        return AccountMapper.uso(chaves.listar(id), chaves.uso(id, desde), JANELA_USO_DIAS);
+        long id = contas.requireSession(s.sessao()).id();
+        java.time.LocalDate desde = java.time.LocalDate.now(java.time.ZoneOffset.UTC).minusDays(USAGE_WINDOW_DAYS - 1L);
+        return AccountMapper.uso(chaves.list(id), chaves.uso(id, desde), USAGE_WINDOW_DAYS);
     }
 
     @Override
-    public AccountResponse.Data exportar(Session s) {
-        long id = contas.exigirSessao(s.sessao()).id();
-        List<Report> salvos = relatorios.listar(id).stream()
-                .map(r -> relatorios.abrir(new OpenReportUsecase.Input(id, r.id()))).toList();
-        return AccountMapper.dados(contas.exportar(id), alertas.seguimentos(id), salvos, chaves.listar(id));
+    public AccountResponse.Data export(Session s) {
+        long id = contas.requireSession(s.sessao()).id();
+        List<Report> saved = relatorios.list(id).stream()
+                .map(r -> relatorios.open(new OpenReportUsecase.Input(id, r.id()))).toList();
+        return AccountMapper.dados(contas.export(id), alertas.follows(id), saved, chaves.list(id));
     }
 
     /** Chave de IP como nos demais limites (IPv6 por /64); vazio vira null (sem limite por IP). */
-    private static String chaveIp(String ip) {
+    private static String ipKey(String ip) {
         return ip == null || ip.isBlank() ? null : IpAddress.chave(ip.strip());
     }
 }

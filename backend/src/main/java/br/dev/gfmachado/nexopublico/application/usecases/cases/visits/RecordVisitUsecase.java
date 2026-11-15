@@ -12,7 +12,7 @@ import java.time.LocalDate;
  * Registra uma página vista e, se for a primeira do navegador no dia, uma visita. Acessos automatizados não
  * contam. O IP e o User-Agent só entram no hash e não são guardados.
  *
- * Teto: cada IP (IPv6 por /64) soma no máximo {@link DailySalt#MAXIMO_NAVEGADORES_POR_IP} visitas por dia.
+ * Teto: cada IP (IPv6 por /64) soma no máximo {@link DailySalt#MAX_BROWSERS_PER_IP} visitas por dia.
  * Sem ele, um laço trocando o User-Agent somaria uma visita a cada requisição. Acima do teto, a página ainda
  * conta como página vista. Limitação: vários visitantes atrás do mesmo IP (rede de empresa, universidade,
  * CGNAT de operadora) acima do teto não são contados como visitas.
@@ -32,28 +32,28 @@ public class RecordVisitUsecase implements Usecase<RecordVisitUsecase.Input, Rec
     public record Input(LocalDate dia, String ip, String userAgent, String referer, String tipo) {}
 
     /** Origens distintas por dia e tipo; acima disso, a visita conta em "outras" (ver V7). */
-    static final int TETO_ORIGENS_POR_DIA = 500;
+    static final int ORIGINS_CAP_PER_DAY = 500;
 
     public enum Situation { VISITA_NOVA, PAGINA_VISTA, IGNORADA_AUTOMATIZADA }
 
-    private final DailySalt sal;
+    private final DailySalt salt;
     private final VisitPort visitas;
 
-    public RecordVisitUsecase(DailySalt sal, VisitPort visitas) {
-        this.sal = sal;
+    public RecordVisitUsecase(DailySalt salt, VisitPort visitas) {
+        this.salt = salt;
         this.visitas = visitas;
     }
 
     @Override
-    public Situation executar(Input pedido) {
-        if (AutomatedAccess.eh(pedido.userAgent())) return Situation.IGNORADA_AUTOMATIZADA;
-        DailySalt.Result id = sal.identificar(pedido.dia(), pedido.ip() == null ? "" : pedido.ip(), pedido.userAgent());
-        if (id.salNovo()) visitas.apagarHashesAntesDe(pedido.dia());
-        boolean nova = visitas.registrar(pedido.dia(), id.hash(), sal.abaixoDoTeto(id.chaveIp()));
-        if (!nova) return Situation.PAGINA_VISTA;
-        sal.contarNavegador(id.chaveIp());
+    public Situation execute(Input pedido) {
+        if (AutomatedAccess.is(pedido.userAgent())) return Situation.IGNORADA_AUTOMATIZADA;
+        DailySalt.Result id = salt.identify(pedido.dia(), pedido.ip() == null ? "" : pedido.ip(), pedido.userAgent());
+        if (id.newSalt()) visitas.deleteHashesBefore(pedido.dia());
+        boolean created = visitas.register(pedido.dia(), id.hash(), salt.belowCap(id.ipKey()));
+        if (!created) return Situation.PAGINA_VISTA;
+        salt.countBrowser(id.ipKey());
         String tipo = "incorporado".equals(pedido.tipo()) ? "incorporado" : "pagina";
-        visitas.registrarOrigem(pedido.dia(), tipo, VisitOrigin.de(pedido.referer()), TETO_ORIGENS_POR_DIA);
+        visitas.recordOrigin(pedido.dia(), tipo, VisitOrigin.from(pedido.referer()), ORIGINS_CAP_PER_DAY);
         return Situation.VISITA_NOVA;
     }
 }

@@ -20,60 +20,60 @@ import java.util.List;
 @Transactional(readOnly = true, timeout = 10)
 public class ReferencesService {
 
-    private final FindReferencesUsecase referencias;
+    private final FindReferencesUsecase references;
     private final GlobalSearchUsecase busca;
     private final FindDataStatusUsecase situacao;
     private final ListDataLoadsUsecase cargas;
-    private final SummarizeIndexUsecase resumoIndice;
+    private final SummarizeIndexUsecase indexSummary;
     private final ListIndexUsecase indice;
-    private final ReferencesQueryPort porta;
+    private final ReferencesQueryPort port;
 
-    public ReferencesService(FindReferencesUsecase referencias, GlobalSearchUsecase busca,
+    public ReferencesService(FindReferencesUsecase references, GlobalSearchUsecase busca,
                               FindDataStatusUsecase situacao, ListDataLoadsUsecase cargas,
-                              SummarizeIndexUsecase resumoIndice, ListIndexUsecase indice,
-                              ReferencesQueryPort porta) {
-        this.referencias = referencias;
+                              SummarizeIndexUsecase indexSummary, ListIndexUsecase indice,
+                              ReferencesQueryPort port) {
+        this.references = references;
         this.busca = busca;
         this.situacao = situacao;
         this.cargas = cargas;
-        this.resumoIndice = resumoIndice;
+        this.indexSummary = indexSummary;
         this.indice = indice;
-        this.porta = porta;
+        this.port = port;
     }
 
     /** LegislativeTerm usada quando a requisição não informa uma. */
     @Cacheable("legislatura-atual")
     public int legislaturaAtual() {
-        return porta.legislaturaAtual();
+        return port.legislaturaAtual();
     }
 
     @Cacheable("referencias")
-    public ReferenceQueries.References referencias(int legislatura) {
-        return referencias.executar(legislatura);
+    public ReferenceQueries.References references(int legislatura) {
+        return references.execute(legislatura);
     }
 
-    public ReferenceQueries.GlobalSearch pesquisar(String texto, int limite) {
-        return busca.executar(new GlobalSearchUsecase.Input(texto, limite));
+    public ReferenceQueries.GlobalSearch search(String texto, int limite) {
+        return busca.execute(new GlobalSearchUsecase.Input(texto, limite));
     }
 
     @Cacheable("situacao-dados")
-    public ReferenceQueries.DataStatus situacaoDados() {
-        return situacao.executar(null);
+    public ReferenceQueries.DataStatus dataStatus() {
+        return situacao.execute(null);
     }
 
     /** Total e atualização de cada tipo do índice do sitemap. */
     @Cacheable("indice")
     public List<IndexQueries.Kind> indice() {
-        return resumoIndice.executar(null);
+        return indexSummary.execute(null);
     }
 
-    /** Uma página do índice do sitemap ({@link ListIndexUsecase#ITENS} itens). */
+    /** Uma página do índice do sitemap ({@link ListIndexUsecase#ITEMS} itens). */
     @Cacheable("indice-pagina")
     public List<IndexQueries.Item> indice(IndexKind tipo, int pagina) {
-        return indice.executar(new ListIndexUsecase.Input(tipo, pagina));
+        return indice.execute(new ListIndexUsecase.Input(tipo, pagina));
     }
 
-    public List<ReferenceQueries.DataLoad> cargasRecentes(int limite) {
-        return cargas.executar(limite);
+    public List<ReferenceQueries.DataLoad> recentLoads(int limite) {
+        return cargas.execute(limite);
     }
 }

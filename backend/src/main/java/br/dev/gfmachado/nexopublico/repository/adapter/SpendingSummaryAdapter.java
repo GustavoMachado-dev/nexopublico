@@ -22,7 +22,7 @@ public class SpendingSummaryAdapter implements SpendingSummaryPort {
     }
 
     @Override
-    public Map<Integer, CategoryStatistics> estatisticas(int ano) {
+    public Map<Integer, CategoryStatistics> statistics(int ano) {
         return jdbc.sql("""
                         SELECT tipo_despesa_id, lancamentos, mediana, mad, p90
                           FROM leitura.estatistica_categoria WHERE ano = :ano
@@ -31,11 +31,11 @@ public class SpendingSummaryAdapter implements SpendingSummaryPort {
                 .query((rs, i) -> new CategoryStatistics(
                         rs.getInt(1), rs.getInt(2), rs.getLong(3), rs.getLong(4), rs.getLong(5)))
                 .stream()
-                .collect(Collectors.toMap(CategoryStatistics::tipoDespesaId, Function.identity()));
+                .collect(Collectors.toMap(CategoryStatistics::expenseKindId, Function.identity()));
     }
 
     @Override
-    public OptionalLong medianaGastoAnual(int ano) {
+    public OptionalLong annualSpendingMedian(int ano) {
         Double mediana = jdbc.sql("""
                         SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY gasto_liquido)
                           FROM leitura.resumo_deputado WHERE ano = :ano AND lancamentos > 0
@@ -47,7 +47,7 @@ public class SpendingSummaryAdapter implements SpendingSummaryPort {
 
     @Override
     @Transactional
-    public void recalcularAno(int ano, Collection<CategoryStatistics> estatisticas) {
+    public void recalculateYear(int ano, Collection<CategoryStatistics> statistics) {
         Integer legislatura = jdbc.sql("""
                         SELECT id FROM core.legislatura
                          WHERE make_date(:ano, 7, 1) BETWEEN data_inicio AND data_fim
@@ -58,13 +58,13 @@ public class SpendingSummaryAdapter implements SpendingSummaryPort {
                         "Legislatura de " + ano + " não cadastrada: rode a carga de cadastros básicos antes"));
 
         jdbc.sql("DELETE FROM leitura.estatistica_categoria WHERE ano = :ano").param("ano", ano).update();
-        for (CategoryStatistics e : estatisticas) {
+        for (CategoryStatistics e : statistics) {
             jdbc.sql("""
                     INSERT INTO leitura.estatistica_categoria (ano, tipo_despesa_id, lancamentos, mediana, mad, p90)
                     VALUES (:ano, :tipo, :lancamentos, :mediana, :mad, :p90)
                     """)
                     .param("ano", ano)
-                    .param("tipo", e.tipoDespesaId())
+                    .param("tipo", e.expenseKindId())
                     .param("lancamentos", e.lancamentos())
                     .param("mediana", e.mediana())
                     .param("mad", e.mad())

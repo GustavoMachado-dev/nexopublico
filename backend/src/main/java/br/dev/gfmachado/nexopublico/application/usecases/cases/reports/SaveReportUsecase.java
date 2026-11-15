@@ -17,10 +17,10 @@ import java.util.Map;
 @Component
 public class SaveReportUsecase implements Usecase<SaveReportUsecase.Input, Long> {
 
-    public static final int MAXIMO_POR_CONTA = 100;
-    static final int MAXIMO_BYTES = 200 * 1024;
+    public static final int MAX_PER_ACCOUNT = 100;
+    static final int MAX_BYTES = 200 * 1024;
 
-    public record Input(long usuarioId, String titulo, String pedido, List<Report.DataSlice> recortes, String modelo, String esforco,
+    public record Input(long userId, String titulo, String pedido, List<Report.DataSlice> recortes, String modelo, String esforco,
                          String versaoSistema, String texto, Map<String, Long> uso) {}
 
     private final ReportPort relatorios;
@@ -30,10 +30,10 @@ public class SaveReportUsecase implements Usecase<SaveReportUsecase.Input, Long>
     }
 
     @Override
-    public Long executar(Input p) {
+    public Long execute(Input p) {
         String texto = p.texto() == null ? "" : p.texto().strip();
         if (texto.isEmpty()) throw new InvalidDataException("texto", "O relatório está vazio.");
-        if (texto.getBytes(StandardCharsets.UTF_8).length > MAXIMO_BYTES) throw new InvalidDataException("texto", "O relatório é grande demais para ser salvo.");
+        if (texto.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) throw new InvalidDataException("texto", "O relatório é grande demais para ser salvo.");
         if (p.pedido() == null || p.pedido().isBlank()) throw new InvalidDataException("pedido", "Pedido ausente.");
         // Claude: o id do modelo; outros provedores: "provedor:modelo", em que o modelo pode ter maiúsculas e barra
         // (ex.: "openrouter:meta-llama/Llama-3.3-70B-Instruct").
@@ -42,12 +42,12 @@ public class SaveReportUsecase implements Usecase<SaveReportUsecase.Input, Long>
         if (recortes.stream().anyMatch(r -> r.fonte() == null || !r.fonte().startsWith("/api/"))) {
             throw new InvalidDataException("recortes", "Dados de origem inválidos.");
         }
-        if (relatorios.contar(p.usuarioId()) >= MAXIMO_POR_CONTA) {
+        if (relatorios.count(p.userId()) >= MAX_PER_ACCOUNT) {
             throw new InvalidDataException("texto", "Você atingiu o número máximo de relatórios salvos. Exclua algum para salvar este.");
         }
         String titulo = p.titulo() == null || p.titulo().isBlank() ? p.pedido().strip() : p.titulo().strip();
         if (titulo.length() > 120) titulo = titulo.substring(0, 117).strip() + "...";
-        return relatorios.salvar(p.usuarioId(), new Report(0, titulo, p.pedido().strip(), recortes, p.modelo(), p.esforco(),
+        return relatorios.save(p.userId(), new Report(0, titulo, p.pedido().strip(), recortes, p.modelo(), p.esforco(),
                 p.versaoSistema() == null ? "" : p.versaoSistema(), texto, p.uso(), null));
     }
 }

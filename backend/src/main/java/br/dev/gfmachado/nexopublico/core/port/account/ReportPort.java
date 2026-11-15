@@ -9,14 +9,14 @@ import java.util.Optional;
 public interface ReportPort {
 
     /** Grava e devolve o id; o id e a data de {@code r} são ignorados. */
-    long salvar(long usuarioId, Report r);
+    long save(long userId, Report r);
 
-    int contar(long usuarioId);
+    int count(long userId);
 
-    List<Report.Summary> listar(long usuarioId);
+    List<Report.Summary> list(long userId);
 
     /** Só da própria conta. */
-    Optional<Report> buscar(long usuarioId, long id);
+    Optional<Report> find(long userId, long id);
 
-    boolean excluir(long usuarioId, long id);
+    boolean remove(long userId, long id);
 }

@@ -33,28 +33,28 @@ public enum ChamberFile {
     VOTACOES_PROPOSICOES("votacoes_proposicoes", "votacoesProposicoes/csv/votacoesProposicoes-{ref}.csv", Scope.ANO);
 
     /** Versão dos scripts de carga; gravada em controle.carga. Incremente ao mudar qualquer script. */
-    public static final int VERSAO_SCRIPTS = 1;
+    public static final int SCRIPTS_VERSION = 1;
 
     public enum Scope { UNICO, LEGISLATURA, ANO }
 
     private final String recurso;
     private final String caminho;
-    private final Scope escopo;
+    private final Scope scope;
 
-    ChamberFile(String recurso, String caminho, Scope escopo) {
+    ChamberFile(String recurso, String caminho, Scope scope) {
         this.recurso = recurso;
         this.caminho = caminho;
-        this.escopo = escopo;
+        this.scope = scope;
     }
 
     public String recurso() { return recurso; }
-    public Scope escopo()  { return escopo; }
+    public Scope scope()  { return scope; }
 
     /** Caminho relativo do arquivo; {@code referencia} é o ano ou a legislatura (ignorado se UNICO). */
     public String caminho(Integer referencia) {
-        if (escopo != Scope.UNICO && referencia == null) {
-            throw new IllegalArgumentException(name() + " exige " + escopo.name().toLowerCase());
+        if (scope != Scope.UNICO && referencia == null) {
+            throw new IllegalArgumentException(name() + " exige " + scope.name().toLowerCase());
         }
-        return escopo == Scope.UNICO ? caminho : caminho.replace("{ref}", String.valueOf(referencia));
+        return scope == Scope.UNICO ? caminho : caminho.replace("{ref}", String.valueOf(referencia));
     }
 }

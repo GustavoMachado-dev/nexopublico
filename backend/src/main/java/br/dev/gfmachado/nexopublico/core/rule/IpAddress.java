@@ -18,17 +18,17 @@ import java.util.regex.Pattern;
  */
 public final class IpAddress {
 
-    private static final Pattern LITERAL_IPV6 = Pattern.compile("[0-9A-Fa-f:.]+(%[0-9A-Za-z]+)?");
+    private static final Pattern IPV6_LITERAL = Pattern.compile("[0-9A-Fa-f:.]+(%[0-9A-Za-z]+)?");
 
     private IpAddress() {}
 
     public static String chave(String ip) {
-        if (ip == null || ip.indexOf(':') < 0 || !LITERAL_IPV6.matcher(ip).matches()) return ip;
+        if (ip == null || ip.indexOf(':') < 0 || !IPV6_LITERAL.matcher(ip).matches()) return ip;
         try {
             // Literal (só dígitos hexadecimais, ':' e '.'): getByName não consulta DNS.
-            InetAddress endereco = InetAddress.getByName(ip);
-            if (!(endereco instanceof Inet6Address)) return endereco.getHostAddress(); // ::ffff:a.b.c.d → IPv4
-            byte[] bytes = endereco.getAddress();
+            InetAddress address = InetAddress.getByName(ip);
+            if (!(address instanceof Inet6Address)) return address.getHostAddress(); // ::ffff:a.b.c.d → IPv4
+            byte[] bytes = address.getAddress();
             return HexFormat.of().formatHex(bytes, 0, 8) + "::/64";
         } catch (UnknownHostException e) {
             return ip;

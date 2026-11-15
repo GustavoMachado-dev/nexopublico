@@ -23,21 +23,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class SlowQueryIntegrationTest extends IntegrationTest {
 
-    @Autowired PlatformTransactionManager transacoes;
+    @Autowired PlatformTransactionManager transactions;
 
     @Test
-    void timeoutDaTransacaoCancelaOComandoNoBanco() {
-        TransactionTemplate leitura = new TransactionTemplate(transacoes);
-        leitura.setReadOnly(true);
-        leitura.setTimeout(1);
+    void transactionTimeoutCancelsDatabaseCommand() {
+        TransactionTemplate reading = new TransactionTemplate(transactions);
+        reading.setReadOnly(true);
+        reading.setTimeout(1);
 
-        assertThatThrownBy(() -> leitura.executeWithoutResult(
+        assertThatThrownBy(() -> reading.executeWithoutResult(
                 s -> jdbc.sql("SELECT pg_sleep(5)").query().singleValue()))
                 .isInstanceOf(QueryTimeoutException.class);
     }
 
     @Test
-    void timeoutViraRespostaDe503() throws Exception {
+    void timeoutBecomes503Response() throws Exception {
         MockMvc api = MockMvcBuilders.standaloneSetup(new QueryThatTimesOut())
                 .setControllerAdvice(new ErrorHandling()).build();
 
@@ -50,7 +50,7 @@ class SlowQueryIntegrationTest extends IntegrationTest {
     @RestController
     static class QueryThatTimesOut {
         @GetMapping("/lenta")
-        String lenta() {
+        String slow() {
             throw new QueryTimeoutException("canceling statement due to user request");
         }
     }

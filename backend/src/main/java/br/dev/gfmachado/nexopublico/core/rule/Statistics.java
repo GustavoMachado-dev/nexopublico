@@ -11,32 +11,32 @@ public final class Statistics {
     private Statistics() {}
 
     /** Mediana de valores já ordenados. Com quantidade par, média dos dois centrais (arredondada para baixo). */
-    public static long mediana(long[] ordenados) {
-        exigirNaoVazio(ordenados);
-        int n = ordenados.length;
+    public static long mediana(long[] sorted) {
+        requireNonEmpty(sorted);
+        int n = sorted.length;
         return n % 2 == 1
-                ? ordenados[n / 2]
-                : Math.floorDiv(ordenados[n / 2 - 1] + ordenados[n / 2], 2);
+                ? sorted[n / 2]
+                : Math.floorDiv(sorted[n / 2 - 1] + sorted[n / 2], 2);
     }
 
     /** Desvio absoluto mediano: mediana de |x - mediana|. */
-    public static long mad(long[] ordenados, long mediana) {
-        exigirNaoVazio(ordenados);
-        long[] desvios = new long[ordenados.length];
-        for (int i = 0; i < ordenados.length; i++) desvios[i] = Math.abs(ordenados[i] - mediana);
-        Arrays.sort(desvios);
-        return mediana(desvios);
+    public static long mad(long[] sorted, long mediana) {
+        requireNonEmpty(sorted);
+        long[] deviations = new long[sorted.length];
+        for (int i = 0; i < sorted.length; i++) deviations[i] = Math.abs(sorted[i] - mediana);
+        Arrays.sort(deviations);
+        return mediana(deviations);
     }
 
     /** Percentil pelo método do posto mais próximo (sempre um valor observado). */
-    public static long percentil(long[] ordenados, int p) {
-        exigirNaoVazio(ordenados);
+    public static long percentile(long[] sorted, int p) {
+        requireNonEmpty(sorted);
         if (p < 0 || p > 100) throw new IllegalArgumentException("Percentil fora de 0..100: " + p);
-        int posto = (int) Math.ceil(p / 100.0 * ordenados.length);
-        return ordenados[Math.max(posto, 1) - 1];
+        int rank = (int) Math.ceil(p / 100.0 * sorted.length);
+        return sorted[Math.max(rank, 1) - 1];
     }
 
-    private static void exigirNaoVazio(long[] valores) {
+    private static void requireNonEmpty(long[] valores) {
         if (valores.length == 0) throw new IllegalArgumentException("Sem valores");
     }
 }

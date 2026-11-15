@@ -7,17 +7,17 @@ import java.util.List;
 public interface ReferencesQueryPort {
 
     /** Valores para os filtros; partidos e órgãos são os com atividade na legislatura. */
-    ReferenceQueries.References referencias(int legislatura);
+    ReferenceQueries.References references(int legislatura);
 
     /** Até {@code limite} resultados por tipo. */
-    ReferenceQueries.GlobalSearch pesquisar(String texto, int limite);
+    ReferenceQueries.GlobalSearch search(String texto, int limite);
 
-    ReferenceQueries.DataStatus situacaoDados();
+    ReferenceQueries.DataStatus dataStatus();
 
     /** Última atualização, recusas e avisos das cargas de arquivo. */
-    ReferenceQueries.DataLoadsStatus situacaoCargas();
+    ReferenceQueries.DataLoadsStatus loadsStatus();
 
-    List<ReferenceQueries.DataLoad> cargasRecentes(int limite);
+    List<ReferenceQueries.DataLoad> recentLoads(int limite);
 
     /** LegislativeTerm mais recente cadastrada. */
     int legislaturaAtual();

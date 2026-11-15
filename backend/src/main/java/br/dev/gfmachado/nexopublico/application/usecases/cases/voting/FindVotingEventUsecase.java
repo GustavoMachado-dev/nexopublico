@@ -22,33 +22,33 @@ import java.util.Set;
 @Component
 public class FindVotingEventUsecase implements Usecase<String, AnalyzedVotingEventDTO> {
 
-    private static final Set<String> VOTOS_CONTADOS = Set.of("Sim", "Não", "Abstenção", "Obstrução");
+    private static final Set<String> COUNTED_VOTES = Set.of("Sim", "Não", "Abstenção", "Obstrução");
 
-    private final VotingEventQueryPort porta;
+    private final VotingEventQueryPort port;
 
-    public FindVotingEventUsecase(VotingEventQueryPort porta) {
-        this.porta = porta;
+    public FindVotingEventUsecase(VotingEventQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public AnalyzedVotingEventDTO executar(String id) {
-        VotingEventQueries.Detail d = porta.detalhe(id)
+    public AnalyzedVotingEventDTO execute(String id) {
+        VotingEventQueries.Detail d = port.detalhe(id)
                 .orElseThrow(() -> new ResourceNotFoundException("votação", id));
 
         Map<String, Double> coesao = new LinkedHashMap<>();
-        Map<String, String> orientacaoDoPartido = new LinkedHashMap<>();
+        Map<String, String> partyGuidance = new LinkedHashMap<>();
         for (VotingEventQueries.PartyVoteTally p : d.partidos()) {
             Double rice = VotingCohesion.rice(p.sim(), p.nao());
             if (rice != null) coesao.put(p.sigla(), rice);
             if ("Sim".equals(p.orientacao()) || "Não".equals(p.orientacao())) {
-                orientacaoDoPartido.put(p.sigla(), p.orientacao());
+                partyGuidance.put(p.sigla(), p.orientacao());
             }
         }
 
         List<VotingEventQueries.IndividualVote> dissidentes = d.votos().stream()
-                .filter(v -> VOTOS_CONTADOS.contains(v.voto()))
+                .filter(v -> COUNTED_VOTES.contains(v.voto()))
                 .filter(v -> {
-                    String orientacao = orientacaoDoPartido.get(v.partido());
+                    String orientacao = partyGuidance.get(v.partido());
                     return orientacao != null && !orientacao.equals(v.voto());
                 })
                 .toList();

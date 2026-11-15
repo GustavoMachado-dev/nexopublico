@@ -7,9 +7,9 @@ import java.time.OffsetDateTime;
  *
  * @param alvo  Id da Câmara do deputado, da proposição ou do tema; vazio no Plenário.
  * @param nome  Nome para exibir (deputado, "PL 1/2024", tema, "Votações do Plenário").
- * @param marcaVotacao    Maior core.votacao.id já avisado.
- * @param marcaProposicao Maior core.proposicao.id já avisado.
- * @param marcaTramitacao Maior sequência de tramitação já avisada (proposição seguida).
+ * @param votingMark    Maior core.votacao.id já avisado.
+ * @param proposalMark Maior core.proposicao.id já avisado.
+ * @param proceedingMark Maior sequência de tramitação já avisada (proposição seguida).
  */
-public record Follow(long usuarioId, FollowTargetType tipo, String alvo, String nome, OffsetDateTime criadoEm,
-                         int marcaVotacao, int marcaProposicao, int marcaTramitacao) {}
+public record Follow(long userId, FollowTargetType tipo, String alvo, String nome, OffsetDateTime criadoEm,
+                         int votingMark, int proposalMark, int proceedingMark) {}

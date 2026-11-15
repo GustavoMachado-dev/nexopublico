@@ -22,7 +22,7 @@ import java.net.http.HttpClient;
 public class ChamberConfig {
 
     @Bean
-    RestClient camaraRestClient(ChamberProperties properties, JsonMapper jsonMapper) {
+    RestClient chamberRestClient(ChamberProperties properties, JsonMapper jsonMapper) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(properties.connectTimeout())
                 .followRedirects(HttpClient.Redirect.NORMAL)

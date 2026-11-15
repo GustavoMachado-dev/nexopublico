@@ -25,9 +25,9 @@ import java.io.IOException;
 @ConditionalOnProperty(name = "nexopublico.contas.habilitado", havingValue = "true")
 public class ApiKeyFilter extends OncePerRequestFilter {
 
-    public static final String CABECALHO = "X-Nexo-Chave";
-    static final String ATRIBUTO_CHAVE = "nexopublico.chaveApi";
-    static final String ATRIBUTO_CHAVE_RECUSADA = "nexopublico.chaveApiRecusada";
+    public static final String HEADER = "X-Nexo-Chave";
+    static final String KEY_ATTRIBUTE = "nexopublico.chaveApi";
+    static final String REJECTED_KEY_ATTRIBUTE = "nexopublico.chaveApiRecusada";
 
     private final ApiKeysService chaves;
     private final ApiKeyUsageCounter uso;
@@ -39,18 +39,18 @@ public class ApiKeyFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return request.getHeader(CABECALHO) == null;
+        return request.getHeader(HEADER) == null;
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        chaves.validar(request.getHeader(CABECALHO).strip()).ifPresentOrElse(
+        chaves.validate(request.getHeader(HEADER).strip()).ifPresentOrElse(
                 id -> {
-                    request.setAttribute(ATRIBUTO_CHAVE, id);
-                    uso.registrar(id);
+                    request.setAttribute(KEY_ATTRIBUTE, id);
+                    uso.register(id);
                 },
-                () -> request.setAttribute(ATRIBUTO_CHAVE_RECUSADA, Boolean.TRUE));
+                () -> request.setAttribute(REJECTED_KEY_ATTRIBUTE, Boolean.TRUE));
         chain.doFilter(request, response);
     }
 }

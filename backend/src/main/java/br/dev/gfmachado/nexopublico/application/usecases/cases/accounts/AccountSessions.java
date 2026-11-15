@@ -12,12 +12,12 @@ import java.time.ZoneOffset;
 
 /**
  * Abertura de sessão: token aleatório devolvido uma vez a quem entrou; no banco, só o SHA-256 dele. Validade de
- * {@link #VALIDADE}, renovada pelo uso (ValidateSessionUsecase).
+ * {@link #VALIDITY}, renovada pelo uso (ValidateSessionUsecase).
  */
 @Component
 public class AccountSessions {
 
-    public static final Duration VALIDADE = Duration.ofDays(30);
+    public static final Duration VALIDITY = Duration.ofDays(30);
 
     /** @param token Só existe aqui e no cookie de quem entrou. */
     public record OpenSession(String token, OffsetDateTime expiraEm, User usuario) {}
@@ -28,10 +28,10 @@ public class AccountSessions {
         this.sessoes = sessoes;
     }
 
-    OpenSession abrir(User usuario, String userAgent) {
+    OpenSession open(User usuario, String userAgent) {
         String token = VerificationCode.token();
-        OffsetDateTime expira = OffsetDateTime.now(ZoneOffset.UTC).plus(VALIDADE);
-        sessoes.criar(VerificationCode.hashToken(token), usuario.id(), expira, BrowserDescription.de(userAgent));
-        return new OpenSession(token, expira, usuario);
+        OffsetDateTime expires = OffsetDateTime.now(ZoneOffset.UTC).plus(VALIDITY);
+        sessoes.create(VerificationCode.hashToken(token), usuario.id(), expires, BrowserDescription.from(userAgent));
+        return new OpenSession(token, expires, usuario);
     }
 }

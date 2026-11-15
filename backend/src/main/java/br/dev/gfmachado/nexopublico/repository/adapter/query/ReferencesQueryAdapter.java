@@ -16,14 +16,14 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.CTE_ATUAL;
-import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.inteiroOuNull;
+import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.CURRENT_CTE;
+import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.integerOrNull;
 
 @Component
 public class ReferencesQueryAdapter implements ReferencesQueryPort {
 
     /** "PL 1234/2024", "pec 45", "PLP1/2023": busca direta pela identificação da proposição. */
-    private static final Pattern IDENTIFICACAO = Pattern.compile("^\\s*([A-Za-z]{2,6})\\s*(\\d+)\\s*(?:/\\s*(\\d{2,4}))?\\s*$");
+    private static final Pattern IDENTIFICATION = Pattern.compile("^\\s*([A-Za-z]{2,6})\\s*(\\d+)\\s*(?:/\\s*(\\d{2,4}))?\\s*$");
 
     private final JdbcClient jdbc;
 
@@ -32,12 +32,12 @@ public class ReferencesQueryAdapter implements ReferencesQueryPort {
     }
 
     @Override
-    public ReferenceQueries.References referencias(int legislatura) {
+    public ReferenceQueries.References references(int legislatura) {
         List<LegislativeTerm> legislaturas = jdbc.sql("SELECT id, data_inicio, data_fim FROM core.legislatura ORDER BY id DESC")
                 .query((rs, i) -> new LegislativeTerm(rs.getInt(1), rs.getObject(2, LocalDate.class),
                         rs.getObject(3, LocalDate.class))).list();
         List<Refs.Item> ufs = itens("SELECT sigla, sigla, nome FROM core.uf ORDER BY sigla");
-        List<Refs.Item> partidos = jdbc.sql("WITH " + CTE_ATUAL + """
+        List<Refs.Item> partidos = jdbc.sql("WITH " + CURRENT_CTE + """
                          SELECT DISTINCT p.id_camara::text, p.sigla, p.nome
                            FROM atual a JOIN core.partido p ON p.id = a.partido_id ORDER BY p.sigla
                         """).param("leg", legislatura).query(ReferencesQueryAdapter::item).list();
@@ -48,7 +48,7 @@ public class ReferencesQueryAdapter implements ReferencesQueryPort {
                  WHERE EXISTS (SELECT 1 FROM core.proposicao p WHERE p.tipo_proposicao_id = tp.id)
                  ORDER BY tp.sigla, tp.pode_virar_norma DESC, tp.cod_camara
                 """);
-        List<Refs.Item> situacoes = itens("""
+        List<Refs.Item> situations = itens("""
                 SELECT cod_camara::text, NULL, nome FROM core.situacao_proposicao
                  WHERE nome NOT LIKE 'Situação %' ORDER BY nome
                 """);
@@ -61,12 +61,12 @@ public class ReferencesQueryAdapter implements ReferencesQueryPort {
                                 AND COALESCE(m.fim, 'infinity'::date) >= current_date)
                  ORDER BY o.sigla
                 """);
-        return new ReferenceQueries.References(legislaturas, ufs, partidos, temas, categorias, tipos, situacoes,
+        return new ReferenceQueries.References(legislaturas, ufs, partidos, temas, categorias, tipos, situations,
                 tiposEvento, orgaos);
     }
 
     @Override
-    public ReferenceQueries.GlobalSearch pesquisar(String texto, int limite) {
+    public ReferenceQueries.GlobalSearch search(String texto, int limite) {
         String t = texto.trim();
         List<Refs.Item> deputados = jdbc.sql("""
                         SELECT d.id_camara::text, NULL, d.nome_parlamentar FROM core.deputado d
@@ -78,7 +78,7 @@ public class ReferencesQueryAdapter implements ReferencesQueryPort {
                         """).param("t", t).param("limite", limite).query(ReferencesQueryAdapter::item).list();
 
         List<Refs.Item> proposicoes;
-        Matcher m = IDENTIFICACAO.matcher(t);
+        Matcher m = IDENTIFICATION.matcher(t);
         if (m.matches()) {
             Integer ano = m.group(3) == null ? null : Integer.valueOf(m.group(3).length() == 2 ? "20" + m.group(3) : m.group(3));
             proposicoes = jdbc.sql("""
@@ -117,20 +117,20 @@ public class ReferencesQueryAdapter implements ReferencesQueryPort {
                          WHERE core.normalizar(f.titulo) LIKE '%' || core.normalizar(:t) || '%'
                          ORDER BY f.legislatura_id DESC, f.titulo LIMIT :limite
                         """).param("t", t).param("limite", limite).query(ReferencesQueryAdapter::item).list();
-        String digitos = t.replaceAll("\\D", "");
+        String digits = t.replaceAll("\\D", "");
         List<Refs.Item> fornecedores = jdbc.sql("""
                         SELECT f.id::text, f.cnpj_cpf, f.nome FROM core.fornecedor f
                          WHERE core.normalizar(f.nome) LIKE '%' || core.normalizar(:t) || '%'
                             OR (length(:digitos) >= 5 AND f.cnpj_cpf LIKE :digitos || '%')
                          ORDER BY f.nome LIMIT :limite
-                        """).param("t", t).param("digitos", digitos).param("limite", limite)
+                        """).param("t", t).param("digitos", digits).param("limite", limite)
                 .query(ReferencesQueryAdapter::item).list();
 
         return new ReferenceQueries.GlobalSearch(deputados, proposicoes, partidos, orgaos, frentes, fornecedores);
     }
 
     @Override
-    public ReferenceQueries.DataStatus situacaoDados() {
+    public ReferenceQueries.DataStatus dataStatus() {
         List<ReferenceQueries.LatestDataLoad> cargas = jdbc.sql("""
                         SELECT DISTINCT ON (recurso, referencia_inicio)
                                recurso, extract(year FROM referencia_inicio)::int, concluida_em, linhas_gravadas,
@@ -138,8 +138,8 @@ public class ReferencesQueryAdapter implements ReferencesQueryPort {
                           FROM controle.carga WHERE status = 'CONCLUIDA'
                          ORDER BY recurso, referencia_inicio, id DESC
                         """)
-                .query((rs, i) -> new ReferenceQueries.LatestDataLoad(rs.getString(1), inteiroOuNull(rs, 2),
-                        rs.getObject(3, OffsetDateTime.class), inteiroOuNull(rs, 4), rs.getInt(5), rs.getString(6),
+                .query((rs, i) -> new ReferenceQueries.LatestDataLoad(rs.getString(1), integerOrNull(rs, 2),
+                        rs.getObject(3, OffsetDateTime.class), integerOrNull(rs, 4), rs.getInt(5), rs.getString(6),
                         rs.getString(7))).list();
         ReferenceQueries.Totals totais = jdbc.sql("""
                         SELECT (SELECT count(*) FROM core.deputado), (SELECT count(*) FROM core.proposicao),
@@ -156,17 +156,17 @@ public class ReferencesQueryAdapter implements ReferencesQueryPort {
                                  WHERE status = 'CONCLUIDA' AND recurso = 'proposicoes_tramitacoes')
                         """)
                 .query((rs, i) -> new ReferenceQueries.DatabaseDates(rs.getObject(1, LocalDate.class),
-                        rs.getObject(2, LocalDate.class), inteiroOuNull(rs, 3), inteiroOuNull(rs, 4))).single();
+                        rs.getObject(2, LocalDate.class), integerOrNull(rs, 3), integerOrNull(rs, 4))).single();
         return new ReferenceQueries.DataStatus(cargas, totais, datas);
     }
 
     @Override
-    public ReferenceQueries.DataLoadsStatus situacaoCargas() {
-        OffsetDateTime atualizados = jdbc.sql(
+    public ReferenceQueries.DataLoadsStatus loadsStatus() {
+        OffsetDateTime updated = jdbc.sql(
                         "SELECT max(concluida_em) FROM controle.carga WHERE status = 'CONCLUIDA' AND fonte = 'ARQUIVO_ANUAL'")
                 .query(OffsetDateTime.class).optional().orElse(null);
         // Por arquivo (recurso + URL), a carga mais recente que terminou: se foi recusada, ou se registrou aviso.
-        List<Map.Entry<String, ReferenceQueries.PendingItem>> pendencias = jdbc.sql("""
+        List<Map.Entry<String, ReferenceQueries.PendingItem>> pendingItems = jdbc.sql("""
                         WITH ultima AS (
                             SELECT DISTINCT ON (recurso, origem) recurso, origem, referencia_inicio, status, motivo,
                                    coalesce(erro, aviso) AS mensagem, aviso, coalesce(concluida_em, iniciada_em) AS quando
@@ -184,15 +184,15 @@ public class ReferencesQueryAdapter implements ReferencesQueryPort {
                          ORDER BY u.quando DESC
                         """)
                 .query((rs, i) -> Map.entry(rs.getString(1), new ReferenceQueries.PendingItem(rs.getString(2),
-                        inteiroOuNull(rs, 3), rs.getObject(4, OffsetDateTime.class), rs.getString(5), rs.getString(6),
+                        integerOrNull(rs, 3), rs.getObject(4, OffsetDateTime.class), rs.getString(5), rs.getString(6),
                         rs.getObject(7, OffsetDateTime.class)))).list();
-        return new ReferenceQueries.DataLoadsStatus(atualizados,
-                pendencias.stream().filter(p -> p.getKey().equals("RECUSADA")).map(Map.Entry::getValue).toList(),
-                pendencias.stream().filter(p -> p.getKey().equals("CONCLUIDA")).map(Map.Entry::getValue).toList());
+        return new ReferenceQueries.DataLoadsStatus(updated,
+                pendingItems.stream().filter(p -> p.getKey().equals("RECUSADA")).map(Map.Entry::getValue).toList(),
+                pendingItems.stream().filter(p -> p.getKey().equals("CONCLUIDA")).map(Map.Entry::getValue).toList());
     }
 
     @Override
-    public List<ReferenceQueries.DataLoad> cargasRecentes(int limite) {
+    public List<ReferenceQueries.DataLoad> recentLoads(int limite) {
         return jdbc.sql("""
                         SELECT id, fonte, recurso, origem, status, iniciada_em, concluida_em, linhas_lidas,
                                linhas_gravadas, erro
@@ -201,7 +201,7 @@ public class ReferencesQueryAdapter implements ReferencesQueryPort {
                 .param("limite", limite)
                 .query((rs, i) -> new ReferenceQueries.DataLoad(rs.getInt(1), rs.getString(2), rs.getString(3),
                         rs.getString(4), rs.getString(5), rs.getObject(6, OffsetDateTime.class),
-                        rs.getObject(7, OffsetDateTime.class), inteiroOuNull(rs, 8), inteiroOuNull(rs, 9),
+                        rs.getObject(7, OffsetDateTime.class), integerOrNull(rs, 8), integerOrNull(rs, 9),
                         rs.getString(10))).list();
     }
 

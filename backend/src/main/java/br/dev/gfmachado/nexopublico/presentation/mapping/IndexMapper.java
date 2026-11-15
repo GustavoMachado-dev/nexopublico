@@ -12,7 +12,7 @@ public final class IndexMapper {
     private IndexMapper() {}
 
     public static IndexResponse.Summary resumo(List<IndexQueries.Kind> tipos) {
-        return new IndexResponse.Summary(ListIndexUsecase.ITENS,
+        return new IndexResponse.Summary(ListIndexUsecase.ITEMS,
                 tipos.stream().map(t -> new IndexResponse.Kind(t.tipo(), t.total(), t.atualizadoEm())).toList());
     }
 

@@ -19,24 +19,24 @@ import java.util.stream.Collectors;
 @Component
 public class TermVoteMatrix {
 
-    public record AnalysisBase(AgreementMatrix matriz, Map<Integer, AnalysisQueries.DeputyRef> deputados) {}
+    public record AnalysisBase(AgreementMatrix matrix, Map<Integer, AnalysisQueries.DeputyRef> deputados) {}
 
     private static final Logger log = LoggerFactory.getLogger(TermVoteMatrix.class);
 
-    private final AnalysisQueryPort porta;
+    private final AnalysisQueryPort port;
 
-    public TermVoteMatrix(AnalysisQueryPort porta) {
-        this.porta = porta;
+    public TermVoteMatrix(AnalysisQueryPort port) {
+        this.port = port;
     }
 
     @Cacheable("matriz-votos")
-    public AnalysisBase carregar(int legislatura) {
+    public AnalysisBase load(int legislatura) {
         long inicio = System.nanoTime();
-        AgreementMatrix matriz = AgreementMatrix.de(porta.votosPlenario(legislatura));
-        Map<Integer, AnalysisQueries.DeputyRef> deputados = porta.deputados(legislatura).stream()
+        AgreementMatrix matrix = AgreementMatrix.from(port.plenaryVotes(legislatura));
+        Map<Integer, AnalysisQueries.DeputyRef> deputados = port.deputados(legislatura).stream()
                 .collect(Collectors.toMap(AnalysisQueries.DeputyRef::id, Function.identity(), (a, b) -> a));
-        log.info("Matriz de votos da legislatura {}: {} em {} ms", legislatura, matriz,
+        log.info("Matriz de votos da legislatura {}: {} em {} ms", legislatura, matrix,
                 (System.nanoTime() - inicio) / 1_000_000);
-        return new AnalysisBase(matriz, deputados);
+        return new AnalysisBase(matrix, deputados);
     }
 }

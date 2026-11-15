@@ -21,7 +21,7 @@ import java.util.Map;
 @Component
 public class QueryPublicUsageUsecase implements Usecase<LocalDate, QueryPublicUsageUsecase.PublicStats> {
 
-    public static final int MINIMO = 5;
+    public static final int MIN = 5;
 
     /** @param total Null quando há menos de {@value #MINIMO} contas: nada é publicado. */
     public record PublicStats(Long total, List<PublishedGroups.Group> porUf, List<PublishedGroups.Group> porFaixa,
@@ -31,29 +31,29 @@ public class QueryPublicUsageUsecase implements Usecase<LocalDate, QueryPublicUs
     public record Usage(AccountFeatureUsage acao, Long contas, List<PublishedGroups.Group> porUf, List<PublishedGroups.Group> porFaixa,
                       List<PublishedGroups.Group> porPerfil) {}
 
-    private final UserPort usuarios;
+    private final UserPort users;
 
-    public QueryPublicUsageUsecase(UserPort usuarios) {
-        this.usuarios = usuarios;
+    public QueryPublicUsageUsecase(UserPort users) {
+        this.users = users;
     }
 
     @Override
-    public PublicStats executar(LocalDate hoje) {
-        Map<String, Long> uf = usuarios.contarPor("uf", hoje);
+    public PublicStats execute(LocalDate hoje) {
+        Map<String, Long> uf = users.countBy("uf", hoje);
         long total = uf.values().stream().mapToLong(Long::longValue).sum();
-        if (total < MINIMO) return new PublicStats(null, List.of(), List.of(), List.of(), List.of());
+        if (total < MIN) return new PublicStats(null, List.of(), List.of(), List.of(), List.of());
         List<Usage> uso = Arrays.stream(AccountFeatureUsage.values()).map(a -> uso(a, hoje)).toList();
-        return new PublicStats(total, PublishedGroups.publicar(uf, MINIMO),
-                PublishedGroups.publicar(usuarios.contarPor("faixa", hoje), MINIMO),
-                PublishedGroups.publicar(usuarios.contarPor("perfil", hoje), MINIMO), uso);
+        return new PublicStats(total, PublishedGroups.publish(uf, MIN),
+                PublishedGroups.publish(users.countBy("faixa", hoje), MIN),
+                PublishedGroups.publish(users.countBy("perfil", hoje), MIN), uso);
     }
 
     private Usage uso(AccountFeatureUsage acao, LocalDate hoje) {
-        Map<String, Long> uf = usuarios.contarPor("uf", hoje, acao);
+        Map<String, Long> uf = users.countBy("uf", hoje, acao);
         long contas = uf.values().stream().mapToLong(Long::longValue).sum();
-        if (contas < MINIMO) return new Usage(acao, null, List.of(), List.of(), List.of());
-        return new Usage(acao, contas, PublishedGroups.publicar(uf, MINIMO),
-                PublishedGroups.publicar(usuarios.contarPor("faixa", hoje, acao), MINIMO),
-                PublishedGroups.publicar(usuarios.contarPor("perfil", hoje, acao), MINIMO));
+        if (contas < MIN) return new Usage(acao, null, List.of(), List.of(), List.of());
+        return new Usage(acao, contas, PublishedGroups.publish(uf, MIN),
+                PublishedGroups.publish(users.countBy("faixa", hoje, acao), MIN),
+                PublishedGroups.publish(users.countBy("perfil", hoje, acao), MIN));
     }
 }

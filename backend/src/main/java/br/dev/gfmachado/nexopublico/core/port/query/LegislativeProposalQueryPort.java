@@ -7,7 +7,7 @@ import java.util.Optional;
 
 public interface LegislativeProposalQueryPort {
 
-    Page<LegislativeProposalQueries.Listing> listar(LegislativeProposalQueries.Filter filtro);
+    Page<LegislativeProposalQueries.Listing> list(LegislativeProposalQueries.Filter filter);
 
     Optional<LegislativeProposalQueries.Detail> detalhe(int id);
 }

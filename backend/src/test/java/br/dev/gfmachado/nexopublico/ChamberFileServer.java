@@ -20,52 +20,52 @@ import java.util.zip.ZipOutputStream;
  */
 public final class ChamberFileServer {
 
-    private static final String RAIZ = "arquivos-camara/";
-    private static HttpServer servidor;
+    private static final String ROOT = "arquivos-camara/";
+    private static HttpServer server;
 
     private ChamberFileServer() {}
 
     /** Endereço base, ex.: http://127.0.0.1:51234. Sobe o servidor na primeira chamada. */
     public static synchronized String url() {
-        if (servidor == null) {
+        if (server == null) {
             try {
-                servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+                server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
-            servidor.createContext("/", ChamberFileServer::responder);
-            servidor.start();
+            server.createContext("/", ChamberFileServer::respond);
+            server.start();
         }
-        return "http://127.0.0.1:" + servidor.getAddress().getPort();
+        return "http://127.0.0.1:" + server.getAddress().getPort();
     }
 
-    private static void responder(HttpExchange troca) throws IOException {
-        try (troca) {
-            byte[] corpo = conteudo(troca.getRequestURI().getPath().substring(1));
-            if (corpo == null) {
-                troca.sendResponseHeaders(404, -1);
+    private static void respond(HttpExchange change) throws IOException {
+        try (change) {
+            byte[] body = content(change.getRequestURI().getPath().substring(1));
+            if (body == null) {
+                change.sendResponseHeaders(404, -1);
                 return;
             }
-            troca.sendResponseHeaders(200, corpo.length);
-            try (OutputStream out = troca.getResponseBody()) {
-                out.write(corpo);
+            change.sendResponseHeaders(200, body.length);
+            try (OutputStream out = change.getResponseBody()) {
+                out.write(body);
             }
         }
     }
 
-    private static byte[] conteudo(String caminho) throws IOException {
-        byte[] arquivo = recurso(RAIZ + caminho);
+    private static byte[] content(String caminho) throws IOException {
+        byte[] arquivo = recurso(ROOT + caminho);
         if (arquivo != null || !caminho.endsWith(".zip")) return arquivo;
 
         String csv = caminho.substring(0, caminho.length() - ".zip".length());
-        byte[] conteudoCsv = recurso(RAIZ + csv);
-        if (conteudoCsv == null) return null;
+        byte[] csvContent = recurso(ROOT + csv);
+        if (csvContent == null) return null;
         ByteArrayOutputStream zip = new ByteArrayOutputStream();
         try (ZipOutputStream out = new ZipOutputStream(zip)) {
-            ZipEntry entrada = new ZipEntry(csv.substring(csv.lastIndexOf('/') + 1));
-            entrada.setTime(0);
-            out.putNextEntry(entrada);
-            out.write(conteudoCsv);
+            ZipEntry entry = new ZipEntry(csv.substring(csv.lastIndexOf('/') + 1));
+            entry.setTime(0);
+            out.putNextEntry(entry);
+            out.write(csvContent);
             out.closeEntry();
         }
         return zip.toByteArray();

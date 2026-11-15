@@ -10,28 +10,28 @@ public interface OnDemandQueuePort {
         JA_NA_FILA,
         /** Falhou nas últimas 24 h (ex.: não existe na Câmara); não é enfileirado de novo. */
         FALHOU_RECENTEMENTE,
-        /** Já há {@code maximoPendentes} pedidos esperando; não é enfileirado. */
+        /** Já há {@code maxPending} pedidos esperando; não é enfileirado. */
         FILA_CHEIA,
-        /** Seria enfileirado, mas {@code podeEnfileirar} era falso (quem pediu esgotou a própria cota). */
+        /** Seria enfileirado, mas {@code canEnqueue} era falso (quem pediu esgotou a própria cota). */
         SEM_COTA
     }
 
-    record Input(long id, String recurso, String idExterno, int tentativas) {}
+    record Input(long id, String recurso, String externalId, int tentativas) {}
 
     /**
-     * Enfileira o pedido, se não estiver na fila e houver menos de {@code maximoPendentes} esperando.
-     * Com {@code podeEnfileirar} falso, um pedido que já está na fila ou falhou há pouco tem a mesma resposta,
+     * Enfileira o pedido, se não estiver na fila e houver menos de {@code maxPending} esperando.
+     * Com {@code canEnqueue} falso, um pedido que já está na fila ou falhou há pouco tem a mesma resposta,
      * e um pedido novo recebe SEM_COTA sem ser inserido.
      */
-    QueueRequest solicitar(String recurso, String idExterno, int maximoPendentes, boolean podeEnfileirar);
+    QueueRequest ask(String recurso, String externalId, int maxPending, boolean canEnqueue);
 
     /** Reserva até {@code limite} pedidos pendentes (marcando-os como PROCESSANDO), sem disputar com outra instância. */
-    List<Input> reservar(int limite);
+    List<Input> reserve(int limite);
 
-    void concluir(long pedidoId, int cargaId);
+    void complete(long requestId, int cargaId);
 
-    void falhar(long pedidoId, String erro);
+    void markFailed(long requestId, String erro);
 
     /** Apaga os pedidos concluídos ou que falharam há mais de {@code dias}; devolve quantos. */
-    int apagarResolvidos(int dias);
+    int deleteResolved(int dias);
 }

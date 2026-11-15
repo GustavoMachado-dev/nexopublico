@@ -11,7 +11,7 @@ public record Expense(
         int       ano,
         int       mes,
         LocalDate dataDocumento,
-        int       tipoDespesaId,
+        int       expenseKindId,
         String    categoria,
         String    fornecedor,
         String    cnpjCpf,

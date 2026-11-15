@@ -47,72 +47,72 @@ public class LoadFileUsecase implements Usecase<LoadFileUsecase.Input, DataLoadR
 
     private final ChamberFilesClient arquivos;
     private final DataLoadPort cargas;
-    private final FileImportPort importacao;
+    private final FileImportPort fileImport;
 
-    public LoadFileUsecase(ChamberFilesClient arquivos, DataLoadPort cargas, FileImportPort importacao) {
+    public LoadFileUsecase(ChamberFilesClient arquivos, DataLoadPort cargas, FileImportPort fileImport) {
         this.arquivos = arquivos;
         this.cargas = cargas;
-        this.importacao = importacao;
+        this.fileImport = fileImport;
     }
 
     @Override
-    public DataLoadResultDTO executar(Input pedido) {
+    public DataLoadResultDTO execute(Input pedido) {
         Instant inicio = Instant.now();
         ChamberFile arquivo = pedido.arquivo();
         Integer ref = pedido.referencia();
         String url = arquivos.url(arquivo.caminho(ref));
 
         // 1. download + hash
-        DownloadedFile baixado;
+        DownloadedFile downloaded;
         try {
-            baixado = arquivos.baixar(url, arquivo.recurso());
+            downloaded = arquivos.download(url, arquivo.recurso());
         } catch (FileUnavailableException e) {
             log.warn("{} ({}): arquivo indisponível ({})", arquivo.recurso(), ref, e.getMessage());
-            return DataLoadResultDTO.indisponivel(arquivo.recurso(), ref, Duration.between(inicio, Instant.now()));
+            return DataLoadResultDTO.unavailable(arquivo.recurso(), ref, Duration.between(inicio, Instant.now()));
         }
-        Optional<DataLoadPort.LatestDataLoad> anterior = cargas.ultimaConcluida(arquivo.recurso(), url);
-        if (!pedido.forcar() && anterior.isPresent() && Arrays.equals(anterior.get().hash(), baixado.sha256())) {
+        Optional<DataLoadPort.LatestDataLoad> previous = cargas.lastCompleted(arquivo.recurso(), url);
+        if (!pedido.forcar() && previous.isPresent() && Arrays.equals(previous.get().hash(), downloaded.sha256())) {
             log.info("{} ({}): arquivo idêntico à última carga", arquivo.recurso(), ref);
-            return DataLoadResultDTO.semMudancas(arquivo.recurso(), ref, Duration.between(inicio, Instant.now()));
+            return DataLoadResultDTO.unchanged(arquivo.recurso(), ref, Duration.between(inicio, Instant.now()));
         }
 
         // 2. abre a carga
-        int cargaId = cargas.iniciar(new NewDataLoad(
-                NewDataLoad.LoadSource.ARQUIVO_ANUAL, arquivo.recurso(), url, ChamberFile.VERSAO_SCRIPTS,
-                arquivo.escopo() == ChamberFile.Scope.ANO ? LocalDate.of(ref, 1, 1) : null,
-                arquivo.escopo() == ChamberFile.Scope.ANO ? LocalDate.of(ref, 12, 31) : null,
-                baixado.sha256(), baixado.caminho().toString()));
+        int cargaId = cargas.start(new NewDataLoad(
+                NewDataLoad.LoadSource.ARQUIVO_ANUAL, arquivo.recurso(), url, ChamberFile.SCRIPTS_VERSION,
+                arquivo.scope() == ChamberFile.Scope.ANO ? LocalDate.of(ref, 1, 1) : null,
+                arquivo.scope() == ChamberFile.Scope.ANO ? LocalDate.of(ref, 12, 31) : null,
+                downloaded.sha256(), downloaded.caminho().toString()));
 
         // 3. importação
-        try (InputStream csv = Files.newInputStream(baixado.caminho())) {
-            Map<String, Object> parametros = new HashMap<>();
-            parametros.put("ano", arquivo.escopo() == ChamberFile.Scope.ANO ? ref : null);
-            parametros.put("legislatura", arquivo.escopo() == ChamberFile.Scope.LEGISLATURA ? ref : null);
-            ImportResult r = importacao.importar(arquivo.recurso(), csv, parametros, cargaId,
-                    anterior.flatMap(a -> a.paraValidacao(ChamberFile.VERSAO_SCRIPTS)));
+        try (InputStream csv = Files.newInputStream(downloaded.caminho())) {
+            Map<String, Object> parameters = new HashMap<>();
+            parameters.put("ano", arquivo.scope() == ChamberFile.Scope.ANO ? ref : null);
+            parameters.put("legislatura", arquivo.scope() == ChamberFile.Scope.LEGISLATURA ? ref : null);
+            ImportResult r = fileImport.importFile(arquivo.recurso(), csv, parameters, cargaId,
+                    previous.flatMap(a -> a.forValidation(ChamberFile.SCRIPTS_VERSION)));
 
             // 4. conclui
-            cargas.concluir(cargaId, r.linhasLidas(), r.linhasGravadas(), r.colunas(), r.aviso());
+            cargas.complete(cargaId, r.linhasLidas(), r.linhasGravadas(), r.colunas(), r.aviso());
             if (r.aviso() != null) log.warn("{} ({}): {}", arquivo.recurso(), ref, r.aviso());
-            Duration duracao = Duration.between(inicio, Instant.now());
+            Duration duration = Duration.between(inicio, Instant.now());
             log.info("{} ({}): {} lidas, {} gravadas em {}", arquivo.recurso(), ref, r.linhasLidas(),
-                    r.linhasGravadas(), duracao);
-            return DataLoadResultDTO.concluida(cargaId, arquivo.recurso(), ref, r.linhasLidas(), r.linhasGravadas(),
-                    0, duracao);
+                    r.linhasGravadas(), duration);
+            return DataLoadResultDTO.completed(cargaId, arquivo.recurso(), ref, r.linhasLidas(), r.linhasGravadas(),
+                    0, duration);
         } catch (DataLoadRejectedException e) {
-            cargas.recusar(cargaId, e.motivo(), e.getMessage());
+            cargas.reject(cargaId, e.motivo(), e.getMessage());
             log.warn("{} ({}): carga recusada ({}): {}", arquivo.recurso(), ref, e.motivo(), e.getMessage());
-            return DataLoadResultDTO.recusada(cargaId, arquivo.recurso(), ref, Duration.between(inicio, Instant.now()), e);
+            return DataLoadResultDTO.rejected(cargaId, arquivo.recurso(), ref, Duration.between(inicio, Instant.now()), e);
         } catch (IOException e) {
-            cargas.falhar(cargaId, e.toString());
+            cargas.markFailed(cargaId, e.toString());
             throw new UncheckedIOException(e);
         } catch (RuntimeException e) {
-            cargas.falhar(cargaId, causaRaiz(e));
+            cargas.markFailed(cargaId, rootCause(e));
             throw e;
         }
     }
 
-    private static String causaRaiz(Throwable e) {
+    private static String rootCause(Throwable e) {
         Throwable c = e;
         while (c.getCause() != null && c.getCause() != c) c = c.getCause();
         return e == c ? e.toString() : e + " | causa: " + c;

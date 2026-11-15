@@ -11,16 +11,16 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.CTE_ATUAL;
-import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.inteiroOuNull;
+import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.CURRENT_CTE;
+import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.integerOrNull;
 
 @Component
 public class PartyQueryAdapter implements PartyQueryPort {
 
     /** Plenário: coesão e alinhamento só fazem sentido onde há orientação de bancada. */
-    private static final int PLENARIO = 180;
+    private static final int PLENARY = 180;
 
-    private static final String CONSULTA = "WITH " + CTE_ATUAL + """
+    private static final String QUERY = "WITH " + CURRENT_CTE + """
             , bancada AS (
                 -- 'Fim de Mandato' é o estado terminal de quem concluiu o mandato: numa legislatura encerrada,
                 -- é a situação do registro mais recente de cada deputado (não há mais 'Exercício'). Contá-lo
@@ -65,23 +65,23 @@ public class PartyQueryAdapter implements PartyQueryPort {
     }
 
     @Override
-    public List<PartyQueries.Listing> listar(int legislatura) {
-        return jdbc.sql(CONSULTA + " WHERE b.n > 0 OR c.rice IS NOT NULL ORDER BY COALESCE(b.n, 0) DESC, p.sigla")
-                .param("leg", legislatura).param("plenario", PLENARIO)
-                .query(PartyQueryAdapter::listagem).list();
+    public List<PartyQueries.Listing> list(int legislatura) {
+        return jdbc.sql(QUERY + " WHERE b.n > 0 OR c.rice IS NOT NULL ORDER BY COALESCE(b.n, 0) DESC, p.sigla")
+                .param("leg", legislatura).param("plenario", PLENARY)
+                .query(PartyQueryAdapter::listing).list();
     }
 
     @Override
     public Optional<PartyQueries.Detail> detalhe(int id, int legislatura) {
-        Optional<PartyQueries.Listing> resumo = jdbc.sql(CONSULTA + " WHERE p.id_camara = :id")
-                .param("leg", legislatura).param("plenario", PLENARIO).param("id", id)
-                .query(PartyQueryAdapter::listagem).optional();
+        Optional<PartyQueries.Listing> resumo = jdbc.sql(QUERY + " WHERE p.id_camara = :id")
+                .param("leg", legislatura).param("plenario", PLENARY).param("id", id)
+                .query(PartyQueryAdapter::listing).optional();
         if (resumo.isEmpty()) return Optional.empty();
 
         Object[] extras = jdbc.sql("SELECT numero_eleitoral, url_logo FROM core.partido WHERE id_camara = :id")
-                .param("id", id).query((rs, i) -> new Object[]{inteiroOuNull(rs, 1), rs.getString(2)}).single();
+                .param("id", id).query((rs, i) -> new Object[]{integerOrNull(rs, 1), rs.getString(2)}).single();
 
-        List<PartyQueries.Member> membros = jdbc.sql("WITH " + CTE_ATUAL + """
+        List<PartyQueries.Member> membros = jdbc.sql("WITH " + CURRENT_CTE + """
                          SELECT d.id_camara, d.nome_parlamentar, a.uf, a.situacao
                            FROM atual a
                            JOIN core.deputado d ON d.id = a.deputado_id
@@ -93,7 +93,7 @@ public class PartyQueryAdapter implements PartyQueryPort {
                 .query((rs, i) -> new PartyQueries.Member(rs.getInt(1), rs.getString(2), rs.getString(3),
                         rs.getString(4))).list();
 
-        String migracoes = """
+        String migrations = """
                 WITH seq AS (
                     SELECT m.deputado_id, m.inicio, m.partido_id,
                            lag(m.partido_id) OVER (PARTITION BY m.deputado_id ORDER BY m.inicio, m.id) AS anterior
@@ -107,10 +107,10 @@ public class PartyQueryAdapter implements PartyQueryPort {
                    AND %s = (SELECT id FROM alvo)
                  ORDER BY s.inicio DESC
                 """;
-        List<PartyQueries.Migration> entradas = jdbc.sql(migracoes.formatted("s.anterior", "s.partido_id"))
-                .param("leg", legislatura).param("id", id).query(PartyQueryAdapter::migracao).list();
-        List<PartyQueries.Migration> saidas = jdbc.sql(migracoes.formatted("s.partido_id", "s.anterior"))
-                .param("leg", legislatura).param("id", id).query(PartyQueryAdapter::migracao).list();
+        List<PartyQueries.Migration> entradas = jdbc.sql(migrations.formatted("s.anterior", "s.partido_id"))
+                .param("leg", legislatura).param("id", id).query(PartyQueryAdapter::migration).list();
+        List<PartyQueries.Migration> saidas = jdbc.sql(migrations.formatted("s.partido_id", "s.anterior"))
+                .param("leg", legislatura).param("id", id).query(PartyQueryAdapter::migration).list();
 
         List<PartyQueries.CaucusMonth> bancada = jdbc.sql("""
                         SELECT mes::date, (
@@ -132,14 +132,14 @@ public class PartyQueryAdapter implements PartyQueryPort {
                 legislatura, membros, entradas, saidas, bancada));
     }
 
-    private static PartyQueries.Listing listagem(ResultSet rs, int i) throws SQLException {
+    private static PartyQueries.Listing listing(ResultSet rs, int i) throws SQLException {
         Object rice = rs.getObject(5);
         return new PartyQueries.Listing(rs.getInt(1), rs.getString(2), rs.getString(3), rs.getInt(4),
                 rice == null ? null : Math.round(rs.getDouble(5) * 1000) / 1000.0, rs.getInt(6), rs.getInt(7),
                 rs.getLong(8), rs.getInt(9));
     }
 
-    private static PartyQueries.Migration migracao(ResultSet rs, int i) throws SQLException {
+    private static PartyQueries.Migration migration(ResultSet rs, int i) throws SQLException {
         return new PartyQueries.Migration(rs.getInt(1), rs.getString(2), rs.getString(3),
                 rs.getObject(4, LocalDate.class));
     }

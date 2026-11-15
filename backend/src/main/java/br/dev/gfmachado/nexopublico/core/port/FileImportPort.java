@@ -16,11 +16,11 @@ public interface FileImportPort {
     /**
      * @param recurso    Nome do script de importação (ex.: "votacoes").
      * @param csv        Conteúdo do CSV (UTF-8, separador ';', com cabeçalho). Não é fechado aqui.
-     * @param parametros Pairâmetros do script além de "carga" (ex.: "ano", "legislatura").
-     * @param anterior   Última carga concluída do mesmo arquivo, base da validação ({@link DataLoadValidation}).
+     * @param parameters Pairâmetros do script além de "carga" (ex.: "ano", "legislatura").
+     * @param previous   Última carga concluída do mesmo arquivo, base da validação ({@link DataLoadValidation}).
      * @throws br.dev.gfmachado.nexopublico.core.exception.DataLoadRejectedException se o arquivo não passar na
      *         validação; nada do arquivo fica gravado.
      */
-    ImportResult importar(String recurso, InputStream csv, Map<String, Object> parametros, int cargaId,
-                                 Optional<DataLoadValidation.Previous> anterior);
+    ImportResult importFile(String recurso, InputStream csv, Map<String, Object> parameters, int cargaId,
+                                 Optional<DataLoadValidation.Previous> previous);
 }

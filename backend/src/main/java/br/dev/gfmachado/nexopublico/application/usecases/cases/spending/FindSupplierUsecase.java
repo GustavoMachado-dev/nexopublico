@@ -12,14 +12,14 @@ public class FindSupplierUsecase implements Usecase<FindSupplierUsecase.Input, S
 
     public record Input(int id, int ano) {}
 
-    private final SpendingQueryPort porta;
+    private final SpendingQueryPort port;
 
-    public FindSupplierUsecase(SpendingQueryPort porta) {
-        this.porta = porta;
+    public FindSupplierUsecase(SpendingQueryPort port) {
+        this.port = port;
     }
 
     @Override
-    public SpendingQueries.SupplierDetail executar(Input pedido) {
-        return porta.fornecedor(pedido.id(), pedido.ano()).orElseThrow(() -> new ResourceNotFoundException("fornecedor", pedido.id()));
+    public SpendingQueries.SupplierDetail execute(Input pedido) {
+        return port.fornecedor(pedido.id(), pedido.ano()).orElseThrow(() -> new ResourceNotFoundException("fornecedor", pedido.id()));
     }
 }

@@ -16,7 +16,7 @@ import java.util.List;
  * (muitos pequenos, poucos enormes), e no log a cauda longa não infla o limite. O percentil não muda com a escala.
  * O critério padrão (MAD, 3,5, escala VALOR) é exatamente a regra "acima do padrão" ({@link SpendingAssessment}).
  *
- * Só valores positivos entram (negativos são estornos). Grupos com menos de {@link #MINIMO_AMOSTRA} valores
+ * Só valores positivos entram (negativos são estornos). Grupos com menos de {@link #MIN_SAMPLE} valores
  * não são avaliados: os quartis e o MAD de poucos valores não são confiáveis. Só a cauda de cima é avaliada.
  */
 public final class OutlierDetection {
@@ -27,12 +27,12 @@ public final class OutlierDetection {
 
     public record Criterion(DetectionMethod metodo, double parametro, Scale escala) {
         /** A regra "acima do padrão" do site. */
-        public static final Criterion PADRAO = new Criterion(DetectionMethod.MAD, 3.5, Scale.VALOR);
+        public static final Criterion DEFAULT = new Criterion(DetectionMethod.MAD, 3.5, Scale.VALOR);
     }
 
     /** Por que um grupo não teve limite calculado, ou como o limite foi obtido. */
     public enum Note {
-        /** Menos de {@link #MINIMO_AMOSTRA} valores positivos. */
+        /** Menos de {@link #MIN_SAMPLE} valores positivos. */
         AMOSTRA_PEQUENA,
         /** MAD zero: o limite é o percentil 90 (e acima da mediana). */
         MAD_ZERO_USOU_P90
@@ -49,96 +49,96 @@ public final class OutlierDetection {
     /** Bin do histograma em escala logarítmica: [inicio, fim); {@code acima} conta os valores acima do limite. */
     public record Bin(long inicio, long fim, int total, int acima) {}
 
-    public static final int MINIMO_AMOSTRA = 30;
-    static final double CONSTANTE_NORMAL = 0.6745;
+    public static final int MIN_SAMPLE = 30;
+    static final double NORMAL_CONSTANT = 0.6745;
 
     private OutlierDetection() {}
 
-    public static Summary resumir(long[] valores, Criterion criterio) {
+    public static Summary summarize(long[] valores, Criterion criterio) {
         long[] v = Arrays.stream(valores).filter(x -> x > 0).sorted().toArray();
         if (v.length == 0) return new Summary(0, 0, 0, 0, 0, 0, 0, null, 0, 0, Note.AMOSTRA_PEQUENA);
         long mediana = Statistics.mediana(v);
-        long q1 = Statistics.percentil(v, 25);
-        long q3 = Statistics.percentil(v, 75);
+        long q1 = Statistics.percentile(v, 25);
+        long q3 = Statistics.percentile(v, 75);
         long mad = Statistics.mad(v, mediana);
         long minimo = v[0], maximo = v[v.length - 1];
-        if (v.length < MINIMO_AMOSTRA) {
+        if (v.length < MIN_SAMPLE) {
             return new Summary(v.length, minimo, q1, mediana, q3, maximo, mad, null, 0, 0, Note.AMOSTRA_PEQUENA);
         }
 
         Note obs = null;
         long limite;
         switch (criterio.metodo()) {
-            case PERCENTIL -> limite = percentil(v, criterio.parametro());
+            case PERCENTIL -> limite = percentile(v, criterio.parametro());
             case IQR -> limite = criterio.escala() == Scale.LOG
-                    ? piso(q3 * Math.pow((double) q3 / q1, criterio.parametro()))
-                    : piso(q3 + criterio.parametro() * (q3 - q1));
+                    ? floor(q3 * Math.pow((double) q3 / q1, criterio.parametro()))
+                    : floor(q3 + criterio.parametro() * (q3 - q1));
             default -> {
-                double madEscala = criterio.escala() == Scale.LOG ? madLog(v) : mad;
-                if (madEscala == 0) {
+                double madScale = criterio.escala() == Scale.LOG ? madLog(v) : mad;
+                if (madScale == 0) {
                     obs = Note.MAD_ZERO_USOU_P90;
-                    limite = Math.max(Statistics.percentil(v, 90), mediana);
+                    limite = Math.max(Statistics.percentile(v, 90), mediana);
                 } else if (criterio.escala() == Scale.LOG) {
-                    limite = piso(Math.exp(Math.log(mediana) + criterio.parametro() * madEscala / CONSTANTE_NORMAL));
+                    limite = floor(Math.exp(Math.log(mediana) + criterio.parametro() * madScale / NORMAL_CONSTANT));
                 } else {
-                    limite = piso(mediana + criterio.parametro() * mad / CONSTANTE_NORMAL);
+                    limite = floor(mediana + criterio.parametro() * mad / NORMAL_CONSTANT);
                 }
             }
         }
         int acima = 0;
-        long soma = 0;
+        long sum = 0;
         for (int i = v.length - 1; i >= 0 && v[i] > limite; i--) {
             acima++;
-            soma += v[i];
+            sum += v[i];
         }
-        return new Summary(v.length, minimo, q1, mediana, q3, maximo, mad, limite, acima, soma, obs);
+        return new Summary(v.length, minimo, q1, mediana, q3, maximo, mad, limite, acima, sum, obs);
     }
 
     /** Histograma com faixas de largura igual na escala logarítmica, do menor ao maior valor positivo. */
-    public static List<Bin> histograma(long[] valores, Long limite, int faixas) {
+    public static List<Bin> histograma(long[] valores, Long limite, int bins) {
         long[] v = Arrays.stream(valores).filter(x -> x > 0).sorted().toArray();
         List<Bin> resultado = new ArrayList<>();
         if (v.length == 0) return resultado;
         double inicio = Math.log(v[0]);
-        double largura = (Math.log(v[v.length - 1]) - inicio) / faixas;
-        if (largura == 0) {
+        double width = (Math.log(v[v.length - 1]) - inicio) / bins;
+        if (width == 0) {
             resultado.add(new Bin(v[0], v[0] + 1, v.length, limite != null && v[0] > limite ? v.length : 0));
             return resultado;
         }
-        int[] total = new int[faixas];
-        int[] acima = new int[faixas];
+        int[] total = new int[bins];
+        int[] acima = new int[bins];
         for (long x : v) {
-            int i = Math.min(faixas - 1, (int) ((Math.log(x) - inicio) / largura));
+            int i = Math.min(bins - 1, (int) ((Math.log(x) - inicio) / width));
             total[i]++;
             if (limite != null && x > limite) acima[i]++;
         }
-        for (int i = 0; i < faixas; i++) {
-            resultado.add(new Bin(arredondar(Math.exp(inicio + i * largura)), arredondar(Math.exp(inicio + (i + 1) * largura)),
+        for (int i = 0; i < bins; i++) {
+            resultado.add(new Bin(round(Math.exp(inicio + i * width)), round(Math.exp(inicio + (i + 1) * width)),
                     total[i], acima[i]));
         }
         return resultado;
     }
 
-    /** Percentil fracionário (ex.: 99,5) pelo posto mais próximo, como {@link Statistics#percentil}. */
-    static long percentil(long[] ordenados, double p) {
-        int posto = (int) Math.ceil(p / 100.0 * ordenados.length);
-        return ordenados[Math.min(ordenados.length, Math.max(posto, 1)) - 1];
+    /** Percentil fracionário (ex.: 99,5) pelo posto mais próximo, como {@link Statistics#percentile}. */
+    static long percentile(long[] sorted, double p) {
+        int rank = (int) Math.ceil(p / 100.0 * sorted.length);
+        return sorted[Math.min(sorted.length, Math.max(rank, 1)) - 1];
     }
 
     /** MAD dos logaritmos. */
-    private static double madLog(long[] ordenados) {
-        double[] logs = Arrays.stream(ordenados).mapToDouble(Math::log).toArray();
-        double med = medianaDouble(logs);
-        double[] desvios = Arrays.stream(logs).map(x -> Math.abs(x - med)).sorted().toArray();
-        return medianaDouble(desvios);
+    private static double madLog(long[] sorted) {
+        double[] logs = Arrays.stream(sorted).mapToDouble(Math::log).toArray();
+        double med = medianDouble(logs);
+        double[] deviations = Arrays.stream(logs).map(x -> Math.abs(x - med)).sorted().toArray();
+        return medianDouble(deviations);
     }
 
-    private static double medianaDouble(double[] ordenados) {
-        int n = ordenados.length;
-        return n % 2 == 1 ? ordenados[n / 2] : (ordenados[n / 2 - 1] + ordenados[n / 2]) / 2;
+    private static double medianDouble(double[] sorted) {
+        int n = sorted.length;
+        return n % 2 == 1 ? sorted[n / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
     }
 
-    private static long arredondar(double v) {
+    private static long round(double v) {
         return Math.round(v);
     }
 
@@ -146,7 +146,7 @@ public final class OutlierDetection {
      * Limite inteiro equivalente a um limite real L para valores inteiros: x > L ⇔ x > piso(L). Assim o critério
      * padrão dá exatamente a mesma resposta que {@link SpendingAssessment#acimaDoPadrao}.
      */
-    private static long piso(double v) {
+    private static long floor(double v) {
         return (long) Math.floor(v);
     }
 }

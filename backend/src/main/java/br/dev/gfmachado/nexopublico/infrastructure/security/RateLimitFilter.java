@@ -55,82 +55,82 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(RateLimitFilter.class);
 
-    static final String CABECALHO_INTERNO = "X-Nexo-Interno";
-    static final String CABECALHO_VISITANTE = "X-Nexo-Visitante";
+    static final String INTERNAL_HEADER = "X-Nexo-Interno";
+    static final String VISITOR_HEADER = "X-Nexo-Visitante";
     /** Atributo da requisição com a chave do cliente (ver IpAddress), para limites por cliente nos casos de uso. */
-    public static final String ATRIBUTO_CLIENTE = "nexopublico.cliente";
+    public static final String CLIENT_ATTRIBUTE = "nexopublico.cliente";
     /** Id (Long) da chave de API válida, posto pelo filtro que a confere. Mesmo nome em presentation/filtro. */
-    static final String ATRIBUTO_CHAVE = "nexopublico.chaveApi";
+    static final String KEY_ATTRIBUTE = "nexopublico.chaveApi";
     /** Presente quando a requisição trouxe uma chave de API que não vale. */
-    static final String ATRIBUTO_CHAVE_RECUSADA = "nexopublico.chaveApiRecusada";
+    static final String REJECTED_KEY_ATTRIBUTE = "nexopublico.chaveApiRecusada";
 
-    private static final int LIMPAR_ACIMA_DE = 10_000;
-    private static final int TAMANHO_MAXIMO_IP = 64;
-    private static final long INTERVALO_LIMPEZA_NANOS = 1_000_000_000L;
+    private static final int CLEAN_ABOVE = 10_000;
+    private static final int MAX_IP_LENGTH = 64;
+    private static final long CLEANUP_INTERVAL_NANOS = 1_000_000_000L;
 
     private final RateLimitProperties limite;
     /** SHA-256 da senha interna, ou null sem senha (o cabeçalho interno é sempre recusado). */
-    private final byte[] senhaInterna;
-    private final ConcurrentHashMap<String, Bucket> baldes = new ConcurrentHashMap<>();
-    private final AtomicLong ultimaLimpeza = new AtomicLong(System.nanoTime());
-    private final HourlySummary resumo = new HourlySummary(RateLimitFilter::registrarResumo);
+    private final byte[] internalPassword;
+    private final ConcurrentHashMap<String, Bucket> buckets = new ConcurrentHashMap<>();
+    private final AtomicLong lastCleanup = new AtomicLong(System.nanoTime());
+    private final HourlySummary resumo = new HourlySummary(RateLimitFilter::recordSummary);
 
-    public RateLimitFilter(RateLimitProperties limite, InternalProperties interno) {
+    public RateLimitFilter(RateLimitProperties limite, InternalProperties internal) {
         this.limite = limite;
-        this.senhaInterna = interno.senha() == null || interno.senha().isBlank() ? null : sha256(interno.senha());
+        this.internalPassword = internal.senha() == null || internal.senha().isBlank() ? null : sha256(internal.senha());
     }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !limite.habilitado() || !RequestPath.daApi(request);
+        return !limite.habilitado() || !RequestPath.fromApi(request);
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (request.getAttribute(ATRIBUTO_CHAVE_RECUSADA) != null) {
-            if (!consumir(ipDeOrigem(request), false, response)) return;
-            responder(response, HttpStatus.UNAUTHORIZED, """
+        if (request.getAttribute(REJECTED_KEY_ATTRIBUTE) != null) {
+            if (!consume(originIp(request), false, response)) return;
+            respond(response, HttpStatus.UNAUTHORIZED, """
                     {"title":"Chave de API inválida","status":401,"detail":"A chave enviada em X-Nexo-Chave não existe ou foi revogada."}""");
             return;
         }
-        if (request.getAttribute(ATRIBUTO_CHAVE) instanceof Long id) {
-            String cliente = "chave:" + id;
-            if (!consumir(cliente, "Esta chave de API", false, limite.porMinutoChave(), limite.rajadaChave(), response)) return;
-            request.setAttribute(ATRIBUTO_CLIENTE, cliente);
+        if (request.getAttribute(KEY_ATTRIBUTE) instanceof Long id) {
+            String client = "chave:" + id;
+            if (!consume(client, "Esta chave de API", false, limite.porMinutoChave(), limite.rajadaChave(), response)) return;
+            request.setAttribute(CLIENT_ATTRIBUTE, client);
             chain.doFilter(request, response);
             return;
         }
 
         String ip;
         boolean site = false;
-        String credencial = request.getHeader(CABECALHO_INTERNO);
-        if (credencial != null) {
-            if (!internoValido(credencial)) {
+        String credential = request.getHeader(INTERNAL_HEADER);
+        if (credential != null) {
+            if (!validInternal(credential)) {
                 // A tentativa gasta uma ficha de quem a fez: adivinhar a senha fica sujeito ao mesmo limite.
-                if (!consumir(ipDeOrigem(request), false, response)) return;
-                responder(response, HttpStatus.UNAUTHORIZED, """
+                if (!consume(originIp(request), false, response)) return;
+                respond(response, HttpStatus.UNAUTHORIZED, """
                         {"title":"Credencial inválida","status":401,"detail":"A credencial interna não confere."}""");
                 return;
             }
-            ip = cabecalho(request, CABECALHO_VISITANTE);
+            ip = header(request, VISITOR_HEADER);
             site = true;
             if (ip == null) {
                 chain.doFilter(request, response);
                 return;
             }
         } else {
-            ip = ipDeOrigem(request);
+            ip = originIp(request);
         }
 
-        if (!consumir(ip, site, response)) return;
-        request.setAttribute(ATRIBUTO_CLIENTE, IpAddress.chave(ip));
+        if (!consume(ip, site, response)) return;
+        request.setAttribute(CLIENT_ATTRIBUTE, IpAddress.chave(ip));
         chain.doFilter(request, response);
     }
 
     /** IP de quem fez a requisição: o do proxy reverso, se configurado; senão, o da conexão. */
-    private String ipDeOrigem(HttpServletRequest request) {
-        String ip = limite.cabecalhoIp().isBlank() ? null : cabecalho(request, limite.cabecalhoIp());
+    private String originIp(HttpServletRequest request) {
+        String ip = limite.cabecalhoIp().isBlank() ? null : header(request, limite.cabecalhoIp());
         return ip != null ? ip : request.getRemoteAddr();
     }
 
@@ -138,28 +138,28 @@ public class RateLimitFilter extends OncePerRequestFilter {
      * Gasta uma ficha do balde do IP; sem ficha, responde 429 e devolve false.
      * @param site Se a requisição veio do servidor do site em nome de um visitante (só para o resumo por hora).
      */
-    private boolean consumir(String ip, boolean site, HttpServletResponse response) throws IOException {
-        return consumir(IpAddress.chave(ip), "Este endereço IP", site, limite.porMinuto(), limite.rajada(), response);
+    private boolean consume(String ip, boolean site, HttpServletResponse response) throws IOException {
+        return consume(IpAddress.chave(ip), "Este endereço IP", site, limite.porMinuto(), limite.rajada(), response);
     }
 
     /** Gasta uma ficha do balde {@code chave} com o ritmo e a capacidade dados; sem ficha, responde 429. */
-    private boolean consumir(String chave, String quem, boolean site, int porMinuto, int rajada, HttpServletResponse response)
+    private boolean consume(String chave, String who, boolean site, int porMinuto, int rajada, HttpServletResponse response)
             throws IOException {
-        long agora = System.nanoTime();
-        limparSeNecessario(agora);
+        long now = System.nanoTime();
+        clearIfNeeded(now);
 
-        Bucket balde = baldes.computeIfAbsent(chave, k -> new Bucket(rajada, porMinuto, agora));
-        long esperarSegundos = balde.consumir(agora);
-        resumo.registrar(System.currentTimeMillis(), chave, site, esperarSegundos > 0);
-        if (esperarSegundos == 0) return true;
-        response.setHeader("Retry-After", String.valueOf(esperarSegundos));
-        responder(response, HttpStatus.TOO_MANY_REQUESTS, """
+        Bucket bucket = buckets.computeIfAbsent(chave, k -> new Bucket(rajada, porMinuto, now));
+        long waitSeconds = bucket.consume(now);
+        resumo.register(System.currentTimeMillis(), chave, site, waitSeconds > 0);
+        if (waitSeconds == 0) return true;
+        response.setHeader("Retry-After", String.valueOf(waitSeconds));
+        respond(response, HttpStatus.TOO_MANY_REQUESTS, """
                 {"title":"Limite de requisições atingido","status":429,"limite":"requisicoes","detail":"%s passou de %d requisições por minuto à API (até %d seguidas). O cabeçalho Retry-After informa quantos segundos esperar."}"""
-                .formatted(quem, porMinuto, rajada));
+                .formatted(who, porMinuto, rajada));
         return false;
     }
 
-    private static void registrarResumo(HourlySummary.Summary r) {
+    private static void recordSummary(HourlySummary.Summary r) {
         log.info("Limite de requisições: hora={} requisicoes_site={} requisicoes_diretas={} enderecos={}{} "
                         + "recusadas_site={} recusadas_diretas={} enderecos_recusados={}",
                 r.inicio(), r.requisicoesSite(), r.requisicoesDiretas(), r.enderecos(), r.enderecosCortados() ? "+" : "",
@@ -170,32 +170,32 @@ public class RateLimitFilter extends OncePerRequestFilter {
      * Acima de LIMPAR_ACIMA_DE baldes, remove os cheios (IPs que não voltaram). No máximo uma vez por segundo:
      * a remoção percorre o mapa inteiro, e fazê-la a cada requisição seria caro justamente sob muitos IPs.
      */
-    private void limparSeNecessario(long agora) {
-        if (baldes.size() <= LIMPAR_ACIMA_DE) return;
-        long ultima = ultimaLimpeza.get();
-        if (agora - ultima < INTERVALO_LIMPEZA_NANOS || !ultimaLimpeza.compareAndSet(ultima, agora)) return;
-        baldes.values().removeIf(b -> b.cheio(agora));
+    private void clearIfNeeded(long now) {
+        if (buckets.size() <= CLEAN_ABOVE) return;
+        long last = lastCleanup.get();
+        if (now - last < CLEANUP_INTERVAL_NANOS || !lastCleanup.compareAndSet(last, now)) return;
+        buckets.values().removeIf(b -> b.full(now));
     }
 
-    private static void responder(HttpServletResponse response, HttpStatus status, String corpo) throws IOException {
+    private static void respond(HttpServletResponse response, HttpStatus status, String body) throws IOException {
         response.setStatus(status.value());
         response.setHeader("Cache-Control", "no-store");
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        response.getWriter().write(corpo);
+        response.getWriter().write(body);
     }
 
     /** Valor do cabeçalho sem espaços nas pontas, cortado no tamanho de um IP; null se ausente ou vazio. */
-    private static String cabecalho(HttpServletRequest request, String nome) {
+    private static String header(HttpServletRequest request, String nome) {
         String valor = request.getHeader(nome);
         if (valor == null || valor.isBlank()) return null;
         valor = valor.strip();
-        return valor.length() > TAMANHO_MAXIMO_IP ? valor.substring(0, TAMANHO_MAXIMO_IP) : valor;
+        return valor.length() > MAX_IP_LENGTH ? valor.substring(0, MAX_IP_LENGTH) : valor;
     }
 
     /** Compara os hashes, em tempo constante, para o tempo de resposta não revelar a senha. */
-    private boolean internoValido(String credencial) {
-        return senhaInterna != null && MessageDigest.isEqual(senhaInterna, sha256(credencial));
+    private boolean validInternal(String credential) {
+        return internalPassword != null && MessageDigest.isEqual(internalPassword, sha256(credential));
     }
 
     private static byte[] sha256(String texto) {
@@ -210,36 +210,36 @@ public class RateLimitFilter extends OncePerRequestFilter {
     static final class Bucket {
         private final int rajada;
         private final int porMinuto;
-        private double fichas;
+        private double tokens;
         private long atualizadoEm;
 
-        Bucket(int rajada, int porMinuto, long agora) {
+        Bucket(int rajada, int porMinuto, long now) {
             this.rajada = rajada;
             this.porMinuto = porMinuto;
-            this.fichas = rajada;
-            this.atualizadoEm = agora;
+            this.tokens = rajada;
+            this.atualizadoEm = now;
         }
 
         /** @return 0 se consumiu uma ficha; senão, segundos até haver uma. */
-        synchronized long consumir(long agora) {
-            recompor(agora);
-            if (fichas >= 1) {
-                fichas -= 1;
+        synchronized long consume(long now) {
+            rebuild(now);
+            if (tokens >= 1) {
+                tokens -= 1;
                 return 0;
             }
-            double porSegundo = porMinuto / 60.0;
-            return Math.max(1, (long) Math.ceil((1 - fichas) / porSegundo));
+            double perSecond = porMinuto / 60.0;
+            return Math.max(1, (long) Math.ceil((1 - tokens) / perSecond));
         }
 
-        synchronized boolean cheio(long agora) {
-            recompor(agora);
-            return fichas >= rajada;
+        synchronized boolean full(long now) {
+            rebuild(now);
+            return tokens >= rajada;
         }
 
-        private void recompor(long agora) {
-            double segundos = (agora - atualizadoEm) / 1e9;
-            fichas = Math.min(rajada, fichas + segundos * porMinuto / 60.0);
-            atualizadoEm = agora;
+        private void rebuild(long now) {
+            double seconds = (now - atualizadoEm) / 1e9;
+            tokens = Math.min(rajada, tokens + seconds * porMinuto / 60.0);
+            atualizadoEm = now;
         }
     }
 }

@@ -20,36 +20,36 @@ import java.util.Set;
 @Service
 public class DatasetExportService {
 
-    private final GenerateDatasetExportsUsecase gerar;
-    private final ListDatasetExportsUsecase listar;
-    private final OpenDatasetExportUsecase abrir;
-    private final RepairDatasetExportsUsecase reparar;
+    private final GenerateDatasetExportsUsecase generate;
+    private final ListDatasetExportsUsecase list;
+    private final OpenDatasetExportUsecase open;
+    private final RepairDatasetExportsUsecase repair;
 
-    public DatasetExportService(GenerateDatasetExportsUsecase gerar, ListDatasetExportsUsecase listar, OpenDatasetExportUsecase abrir,
-                             RepairDatasetExportsUsecase reparar) {
-        this.gerar = gerar;
-        this.listar = listar;
-        this.abrir = abrir;
-        this.reparar = reparar;
+    public DatasetExportService(GenerateDatasetExportsUsecase generate, ListDatasetExportsUsecase list, OpenDatasetExportUsecase open,
+                             RepairDatasetExportsUsecase repair) {
+        this.generate = generate;
+        this.list = list;
+        this.open = open;
+        this.repair = repair;
     }
 
     /** Gera de novo os arquivos registrados que faltam no disco. Chamado por SynchronizationService, na trava das cargas. */
-    public List<DatasetExport> reparar() {
-        return reparar.executar(null);
+    public List<DatasetExport> repair() {
+        return repair.execute(null);
     }
 
     /** Sem transação própria: cada conjunto lê numa transação somente leitura e registra noutra (ver adapters). */
-    public List<DatasetExport> gerar(int ano, Set<ExportDataset> conjuntos) {
-        return gerar.executar(new GenerateDatasetExportsUsecase.Input(ano, conjuntos));
+    public List<DatasetExport> generate(int ano, Set<ExportDataset> conjuntos) {
+        return generate.execute(new GenerateDatasetExportsUsecase.Input(ano, conjuntos));
     }
 
     @Transactional(readOnly = true, timeout = 10)
-    public List<DownloadBaseResultDTO> catalogo() {
-        return listar.executar(null);
+    public List<DownloadBaseResultDTO> catalog() {
+        return list.execute(null);
     }
 
     @Transactional(timeout = 5)
-    public OpenDatasetExportUsecase.DataFile abrir(OpenDatasetExportUsecase.Input pedido) {
-        return abrir.executar(pedido);
+    public OpenDatasetExportUsecase.DataFile open(OpenDatasetExportUsecase.Input pedido) {
+        return open.execute(pedido);
     }
 }

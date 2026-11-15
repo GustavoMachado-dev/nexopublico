@@ -7,7 +7,7 @@ import java.util.Optional;
 
 public interface VotingEventQueryPort {
 
-    Page<VotingEventQueries.Listing> listar(VotingEventQueries.Filter filtro);
+    Page<VotingEventQueries.Listing> list(VotingEventQueries.Filter filter);
 
     /** @param id Id da Câmara, ex.: "2313792-92". */
     Optional<VotingEventQueries.Detail> detalhe(String id);
