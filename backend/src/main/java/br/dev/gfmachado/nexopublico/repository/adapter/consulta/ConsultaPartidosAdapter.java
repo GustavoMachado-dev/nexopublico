@@ -22,7 +22,11 @@ public class ConsultaPartidosAdapter implements ConsultaPartidosPorta {
 
     private static final String CONSULTA = "WITH " + CTE_ATUAL + """
             , bancada AS (
-                SELECT partido_id, count(*) FILTER (WHERE situacao = 'Exercício') AS n FROM atual GROUP BY partido_id
+                -- 'Fim de Mandato' é o estado terminal de quem concluiu o mandato: numa legislatura encerrada,
+                -- é a situação do registro mais recente de cada deputado (não há mais 'Exercício'). Contá-lo
+                -- mantém a bancada das legislaturas atuais (que não têm 'Fim de Mandato') e preenche as passadas.
+                SELECT partido_id, count(*) FILTER (WHERE situacao IN ('Exercício', 'Fim de Mandato')) AS n
+                  FROM atual GROUP BY partido_id
             ), coesao AS (
                 SELECT vp.partido_id, avg(abs(vp.sim - vp.nao)::float8 / (vp.sim + vp.nao)) AS rice
                   FROM leitura.votacao_partido vp
