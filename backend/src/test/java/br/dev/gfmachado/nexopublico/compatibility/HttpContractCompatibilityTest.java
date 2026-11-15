@@ -1,6 +1,6 @@
 package br.dev.gfmachado.nexopublico.compatibility;
 
-import br.dev.gfmachado.nexopublico.IntegracaoTest;
+import br.dev.gfmachado.nexopublico.IntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Wire-level guards for identifier translation, using only the existing fictitious local dataset. */
-class HttpContractCompatibilityTest extends IntegracaoTest {
+class HttpContractCompatibilityTest extends IntegrationTest {
 
     @Test
     void filteredDeputyPageKeepsPortugueseJsonNamesAndNumericValues() throws Exception {

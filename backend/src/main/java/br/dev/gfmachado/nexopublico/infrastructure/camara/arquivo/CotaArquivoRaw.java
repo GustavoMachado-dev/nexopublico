@@ -1,7 +1,7 @@
 package br.dev.gfmachado.nexopublico.infrastructure.camara.arquivo;
 
 /**
- * Linha do arquivo anual da cota parlamentar (https://www.camara.leg.br/cotas/Ano-{ano}.csv.zip),
+ * Row do arquivo anual da cota parlamentar (https://www.camara.leg.br/cotas/Ano-{ano}.csv.zip),
  * só com as colunas usadas. Nomes e valores exatamente como no arquivo (tudo texto).
  *
  * Observado no arquivo de 2024:
