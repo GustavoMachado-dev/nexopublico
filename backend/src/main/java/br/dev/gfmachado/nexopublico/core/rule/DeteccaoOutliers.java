@@ -97,13 +97,13 @@ public final class DeteccaoOutliers {
     /** Histograma com faixas de largura igual na escala logarítmica, do menor ao maior valor positivo. */
     public static List<Faixa> histograma(long[] valores, Long limite, int faixas) {
         long[] v = Arrays.stream(valores).filter(x -> x > 0).sorted().toArray();
-        List<Faixa> lista = new ArrayList<>();
-        if (v.length == 0) return lista;
+        List<Faixa> resultado = new ArrayList<>();
+        if (v.length == 0) return resultado;
         double inicio = Math.log(v[0]);
         double largura = (Math.log(v[v.length - 1]) - inicio) / faixas;
         if (largura == 0) {
-            lista.add(new Faixa(v[0], v[0] + 1, v.length, limite != null && v[0] > limite ? v.length : 0));
-            return lista;
+            resultado.add(new Faixa(v[0], v[0] + 1, v.length, limite != null && v[0] > limite ? v.length : 0));
+            return resultado;
         }
         int[] total = new int[faixas];
         int[] acima = new int[faixas];
@@ -113,10 +113,10 @@ public final class DeteccaoOutliers {
             if (limite != null && x > limite) acima[i]++;
         }
         for (int i = 0; i < faixas; i++) {
-            lista.add(new Faixa(arredondar(Math.exp(inicio + i * largura)), arredondar(Math.exp(inicio + (i + 1) * largura)),
+            resultado.add(new Faixa(arredondar(Math.exp(inicio + i * largura)), arredondar(Math.exp(inicio + (i + 1) * largura)),
                     total[i], acima[i]));
         }
-        return lista;
+        return resultado;
     }
 
     /** Percentil fracionário (ex.: 99,5) pelo posto mais próximo, como {@link Estatistica#percentil}. */

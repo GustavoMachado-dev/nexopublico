@@ -31,7 +31,7 @@ public class DeputadosService {
     private final BuscarPerfilDeputadoUsecase perfil;
     private final BuscarGastosDeputadoUsecase gastos;
     private final ListarVotosDeputadoUsecase votos;
-    private final ListarProposicoesDeputadoUsecase proposicoes;
+    private final ListarProposicoesDeputadoUsecase autorias;
     private final BuscarAtuacaoDeputadoUsecase atuacao;
     private final BuscarTrajetoriaDeputadoUsecase trajetoria;
     private final BuscarDistribuicaoUsecase distribuicao;
@@ -40,7 +40,7 @@ public class DeputadosService {
 
     public DeputadosService(ListarDeputadosUsecase listar, BuscarPerfilDeputadoUsecase perfil,
                             BuscarGastosDeputadoUsecase gastos, ListarVotosDeputadoUsecase votos,
-                            ListarProposicoesDeputadoUsecase proposicoes, BuscarAtuacaoDeputadoUsecase atuacao,
+                            ListarProposicoesDeputadoUsecase autorias, BuscarAtuacaoDeputadoUsecase atuacao,
                             BuscarTrajetoriaDeputadoUsecase trajetoria, BuscarDistribuicaoUsecase distribuicao,
                             BuscarSemelhantesUsecase semelhantes,
                             CompararDeputadosUsecase comparar) {
@@ -48,7 +48,7 @@ public class DeputadosService {
         this.perfil = perfil;
         this.gastos = gastos;
         this.votos = votos;
-        this.proposicoes = proposicoes;
+        this.autorias = autorias;
         this.atuacao = atuacao;
         this.trajetoria = trajetoria;
         this.distribuicao = distribuicao;
@@ -64,7 +64,7 @@ public class DeputadosService {
         return perfil.executar(new BuscarPerfilDeputadoUsecase.Pedido(id, legislatura));
     }
 
-    public GastosDeputadoResultadoDTO buscarGastos(GastosDeputadoFiltroDTO filtro) {
+    public GastosDeputadoResultadoDTO gastos(GastosDeputadoFiltroDTO filtro) {
         return gastos.executar(filtro);
     }
 
@@ -72,8 +72,8 @@ public class DeputadosService {
         return votos.executar(filtro);
     }
 
-    public Pagina<DeputadosConsulta.Autoria> proposicoes(DeputadosConsulta.FiltroAutorias filtro) {
-        return proposicoes.executar(filtro);
+    public Pagina<DeputadosConsulta.Autoria> autorias(DeputadosConsulta.FiltroAutorias filtro) {
+        return autorias.executar(filtro);
     }
 
     public DeputadosConsulta.Atuacao atuacao(int id, int legislatura) {

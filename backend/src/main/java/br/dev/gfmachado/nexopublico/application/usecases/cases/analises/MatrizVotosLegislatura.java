@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 @Component
 public class MatrizVotosLegislatura {
 
-    public record Dados(MatrizConcordancia matriz, Map<Integer, AnalisesConsulta.DeputadoInfo> deputados) {}
+    public record BaseDaAnalise(MatrizConcordancia matriz, Map<Integer, AnalisesConsulta.DeputadoRef> deputados) {}
 
     private static final Logger log = LoggerFactory.getLogger(MatrizVotosLegislatura.class);
 
@@ -30,13 +30,13 @@ public class MatrizVotosLegislatura {
     }
 
     @Cacheable("matriz-votos")
-    public Dados carregar(int legislatura) {
+    public BaseDaAnalise carregar(int legislatura) {
         long inicio = System.nanoTime();
         MatrizConcordancia matriz = MatrizConcordancia.de(porta.votosPlenario(legislatura));
-        Map<Integer, AnalisesConsulta.DeputadoInfo> deputados = porta.deputados(legislatura).stream()
-                .collect(Collectors.toMap(AnalisesConsulta.DeputadoInfo::id, Function.identity(), (a, b) -> a));
+        Map<Integer, AnalisesConsulta.DeputadoRef> deputados = porta.deputados(legislatura).stream()
+                .collect(Collectors.toMap(AnalisesConsulta.DeputadoRef::id, Function.identity(), (a, b) -> a));
         log.info("Matriz de votos da legislatura {}: {} em {} ms", legislatura, matriz,
                 (System.nanoTime() - inicio) / 1_000_000);
-        return new Dados(matriz, deputados);
+        return new BaseDaAnalise(matriz, deputados);
     }
 }

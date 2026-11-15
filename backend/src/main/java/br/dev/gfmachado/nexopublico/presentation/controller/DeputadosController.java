@@ -44,7 +44,7 @@ public class DeputadosController implements DeputadosApi {
 
     @Override
     public GastosDeputadoResponse gastos(int id, GastosDeputadoRequest request) {
-        return gastosMapper.toResponse(service.buscarGastos(gastosMapper.toDto(id, request)));
+        return gastosMapper.toResponse(service.gastos(gastosMapper.toDto(id, request)));
     }
 
     @Override
@@ -56,7 +56,7 @@ public class DeputadosController implements DeputadosApi {
 
     @Override
     public PaginaResponse<DeputadosResponse.Autoria> proposicoes(int id, ConsultasRequest.ProposicoesDeputado r) {
-        return Conversoes.pagina(service.proposicoes(new DeputadosConsulta.FiltroAutorias(id, r.tipo(), r.proponente(),
+        return Conversoes.pagina(service.autorias(new DeputadosConsulta.FiltroAutorias(id, r.tipo(), r.proponente(),
                         Paginacao.pagina(r.pagina()), Paginacao.itens(r.itens()))),
                 DeputadosMapper::autoria);
     }

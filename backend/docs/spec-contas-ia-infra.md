@@ -603,8 +603,19 @@ SHA-256) e uso de tokens.
 
 ### 6.9 Outros provedores
 
-Fora da primeira versão. A página isola a chamada num módulo (`app/lib/relatorio/provedor.ts`) para que outro
-provedor possa entrar depois, com o mesmo contexto, o mesmo prompt de sistema e a mesma identificação do texto.
+A pessoa escolhe o provedor e usa a própria chave (`app/lib/relatorio/provedores.ts`). Claude continua pelo SDK da
+Anthropic, com preços, contagem exata de tokens e esforço. Os demais (OpenAI, Gemini, Qwen, DeepSeek, Mistral, Grok,
+Kimi, Groq, OpenRouter) usam a API compatível com a da OpenAI (`POST /chat/completions` com `stream: true`), por
+`fetch`, sem SDK novo; todos respondem ao CORS a partir de qualquer origem (verificado em 27/10/2026 com `OPTIONS`).
+Mesmo contexto, mesmo prompt de sistema (como mensagem `system`) e mesma identificação do texto.
+
+- **Modelo:** campo livre, com a lista de `GET /models` da conta como sugestão. Sem tabela de preços: a página diz
+  que o custo segue a tabela do provedor; o uso de tokens vem do fluxo quando o provedor informa.
+- **Entrada máxima:** sem contagem exata, vale a estimativa por caracteres contra o mesmo `TETO_ENTRADA`.
+- **Chave e modelo:** guardados por provedor (`nexo:chave-<id>`, `nexo:modelo-<id>`), como a chave do Claude.
+- **Relatório salvo:** `modelo` = `provedor:modelo` (Claude continua só com o id); `esforco` vazio fora do Claude.
+- **CSP:** os endereços de `PROVEDORES` entram no `connect-src` de `/relatorios` (Caddyfile). Endereço próprio
+  (Ollama, LM Studio) ficou de fora: abriria o `connect-src` e o navegador bloqueia rede local a partir de HTTPS.
 
 ### 6.10 Testes e aceite
 

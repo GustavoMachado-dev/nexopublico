@@ -29,7 +29,7 @@ public class IniciarExclusaoUsecase implements Usecase<IniciarExclusaoUsecase.Pe
         Usuario u = senhaAtual.conferir(p.usuarioId(), p.senha());
         limites.envioDeCodigo(EmailNormalizado.chave(u.email()), p.chaveIp());
         var m = MensagensConta.codigoExclusao(codigos.emitir(u.id(), FinalidadeCodigo.EXCLUSAO, null));
-        correio.codigo("CODIGO_EXCLUSAO", u.id(), u.email(), m.assunto(), m.texto());
+        correio.codigo("CODIGO_EXCLUSAO", u.id(), u.email(), m);
         return null;
     }
 }

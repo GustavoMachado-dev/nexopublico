@@ -98,6 +98,11 @@ services:
       NEXO_REPOSITORIO_URL: ${NEXO_REPOSITORIO_URL:-}
       NEXO_CONTAS: ${NEXO_CONTAS:-false}
       NEXO_EMAIL_PRIVACIDADE: ${NEXO_EMAIL_PRIVACIDADE:-privacidade@gfmachado.dev.br}
+      # Painel de administração isolado (/painel): liga só com NEXO_PAINEL_SENHA. Com ela, o servidor do site
+      # usa a credencial de /admin (NEXO_ADMIN_PASSWORD, a mesma do backend) para disparar as cargas pela rede
+      # interna. Sem NEXO_PAINEL_SENHA, /painel responde 404.
+      NEXO_PAINEL_SENHA: ${NEXO_PAINEL_SENHA:-}
+      NEXO_ADMIN_PASSWORD: ${NEXO_ADMIN_PASSWORD}
     mem_limit: 512m
     networks: [interna]
 

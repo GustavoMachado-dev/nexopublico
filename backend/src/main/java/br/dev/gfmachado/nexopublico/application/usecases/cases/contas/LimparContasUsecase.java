@@ -64,7 +64,7 @@ public class LimparContasUsecase implements Usecase<Void, LimparContasUsecase.Re
         for (Usuario u : usuarios.semAvisoEInativasDesde(agora.minus(INATIVIDADE))) {
             var m = MensagensConta.avisoInatividade(parametros.siteUrl());
             // Só marca o aviso se o e-mail saiu: sem aviso, a conta não é excluída.
-            if (correio.aviso("AVISO_INATIVIDADE", u.id(), u.email(), m.assunto(), m.texto())) {
+            if (correio.aviso("AVISO_INATIVIDADE", u.id(), u.email(), m)) {
                 usuarios.marcarAvisoInatividade(u.id());
                 avisadas++;
             }

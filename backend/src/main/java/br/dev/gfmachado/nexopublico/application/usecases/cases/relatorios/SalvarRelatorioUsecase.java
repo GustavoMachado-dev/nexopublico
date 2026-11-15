@@ -35,7 +35,9 @@ public class SalvarRelatorioUsecase implements Usecase<SalvarRelatorioUsecase.Pe
         if (texto.isEmpty()) throw new DadoInvalidoException("texto", "O relatório está vazio.");
         if (texto.getBytes(StandardCharsets.UTF_8).length > MAXIMO_BYTES) throw new DadoInvalidoException("texto", "O relatório é grande demais para ser salvo.");
         if (p.pedido() == null || p.pedido().isBlank()) throw new DadoInvalidoException("pedido", "Pedido ausente.");
-        if (p.modelo() == null || !p.modelo().matches("[a-z0-9.-]{3,64}")) throw new DadoInvalidoException("modelo", "Modelo inválido.");
+        // Claude: o id do modelo; outros provedores: "provedor:modelo", em que o modelo pode ter maiúsculas e barra
+        // (ex.: "openrouter:meta-llama/Llama-3.3-70B-Instruct").
+        if (p.modelo() == null || !p.modelo().matches("[A-Za-z0-9][A-Za-z0-9._:/-]{2,119}")) throw new DadoInvalidoException("modelo", "Modelo inválido.");
         List<Relatorio.Recorte> recortes = p.recortes() == null ? List.of() : p.recortes();
         if (recortes.stream().anyMatch(r -> r.fonte() == null || !r.fonte().startsWith("/api/"))) {
             throw new DadoInvalidoException("recortes", "Dados de origem inválidos.");

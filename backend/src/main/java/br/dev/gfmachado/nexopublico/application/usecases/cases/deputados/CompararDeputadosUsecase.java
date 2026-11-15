@@ -41,14 +41,14 @@ public class CompararDeputadosUsecase implements Usecase<CompararDeputadosUsecas
                 .map(id -> perfis.executar(new BuscarPerfilDeputadoUsecase.Pedido(id, pedido.legislatura())))
                 .toList();
 
-        MatrizConcordancia m = matrizes.carregar(pedido.legislatura()).matriz();
+        MatrizConcordancia matriz = matrizes.carregar(pedido.legislatura()).matriz();
         List<ComparacaoDeputadosDTO.Par> pares = new ArrayList<>();
         for (int i = 0; i < pedido.ids().size(); i++) {
             for (int j = i + 1; j < pedido.ids().size(); j++) {
-                Integer a = m.indiceDe(pedido.ids().get(i));
-                Integer b = m.indiceDe(pedido.ids().get(j));
-                int comum = a == null || b == null ? 0 : m.emComum(a, b);
-                Double concordancia = comum == 0 ? null : Math.round(1000.0 * m.concordaram(a, b) / comum) / 1000.0;
+                Integer a = matriz.indiceDe(pedido.ids().get(i));
+                Integer b = matriz.indiceDe(pedido.ids().get(j));
+                int comum = a == null || b == null ? 0 : matriz.emComum(a, b);
+                Double concordancia = comum == 0 ? null : Math.round(1000.0 * matriz.concordaram(a, b) / comum) / 1000.0;
                 pares.add(new ComparacaoDeputadosDTO.Par(pedido.ids().get(i), pedido.ids().get(j), concordancia, comum));
             }
         }

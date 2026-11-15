@@ -6,11 +6,11 @@ import java.time.OffsetDateTime;
 public interface TentativaSenhaPorta {
 
     /** @param usuarioId null quando o e-mail não tem conta (conta só por IP). */
-    void registrar(Long usuarioId, String ipChave);
+    void registrar(Long usuarioId, String chaveIp);
 
     int doUsuarioDesde(long usuarioId, OffsetDateTime desde);
 
-    int doIpDesde(String ipChave, OffsetDateTime desde);
+    int doIpDesde(String chaveIp, OffsetDateTime desde);
 
     void limparDoUsuario(long usuarioId);
 

@@ -50,7 +50,7 @@ public class DespesaAdapter implements DespesaPorta {
             """;
 
     @Override
-    public Pagina<Despesa> buscar(CriterioDespesas c) {
+    public Pagina<Despesa> listar(CriterioDespesas c) {
         long total = jdbc.sql("SELECT count(*) FROM core.despesa d " + FILTRO)
                 .params(parametros(c.deputadoId(), c.ano(), c.mes(), c.tipoDespesaId()))
                 .query(Long.class).single();

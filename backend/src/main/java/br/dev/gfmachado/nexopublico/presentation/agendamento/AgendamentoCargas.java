@@ -31,7 +31,6 @@ import java.util.List;
 @EnableScheduling
 @ConditionalOnProperty(name = "nexopublico.agendamento.habilitado", havingValue = "true")
 public class AgendamentoCargas {
-
     private static final Logger log = LoggerFactory.getLogger(AgendamentoCargas.class);
 
     private final SincronizacaoService sincronizacao;

@@ -16,6 +16,7 @@ import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -55,7 +56,12 @@ public class SincronizacaoService {
 
     /** Legislaturas, partidos, deputados, histórico, órgãos e frentes. Pré-requisito das cargas anuais. */
     public List<ResultadoCargaDTO> carregarCadastros(int legislatura, boolean forcar) {
-        return exclusivo(() -> cadastros.executar(new CarregarCadastrosUsecase.Pedido(legislatura, forcar)));
+        return carregarCadastros(legislatura, forcar, r -> {});
+    }
+
+    /** Como {@link #carregarCadastros(int, boolean)}, avisando {@code progresso} a cada etapa (acompanhamento ao vivo). */
+    public List<ResultadoCargaDTO> carregarCadastros(int legislatura, boolean forcar, Consumer<ResultadoCargaDTO> progresso) {
+        return exclusivo(() -> cadastros.executar(new CarregarCadastrosUsecase.Pedido(legislatura, forcar), progresso));
     }
 
     /**
@@ -63,8 +69,37 @@ public class SincronizacaoService {
      * regenera os arquivos do ano da base para download.
      */
     public List<ResultadoCargaDTO> carregarAno(int ano, boolean forcar) {
+        return carregarAno(ano, forcar, r -> {});
+    }
+
+    /** Como {@link #carregarAno(int, boolean)}, avisando {@code progresso} a cada etapa (acompanhamento ao vivo). */
+    public List<ResultadoCargaDTO> carregarAno(int ano, boolean forcar, Consumer<ResultadoCargaDTO> progresso) {
         return exclusivo(() -> {
-            List<ResultadoCargaDTO> resultados = this.ano.executar(new CarregarAnoUsecase.Pedido(ano, forcar));
+            List<ResultadoCargaDTO> resultados = this.ano.executar(new CarregarAnoUsecase.Pedido(ano, forcar), progresso);
+            if (resultados.stream().anyMatch(SincronizacaoService::concluida)) exportacoes.gerar(ano, EnumSet.allOf(ConjuntoExportacao.class));
+            return resultados;
+        });
+    }
+
+    /** Só as proposições do ano (proposições, autores, temas, tramitações) e os resumos, se mudou. */
+    public List<ResultadoCargaDTO> carregarProposicoes(int ano, boolean forcar, Consumer<ResultadoCargaDTO> progresso) {
+        return carregarGrupo(ano, CarregarAnoUsecase.Grupo.PROPOSICOES, forcar, progresso);
+    }
+
+    /** Só os eventos do ano (eventos, órgãos, presença) e os resumos, se mudou. */
+    public List<ResultadoCargaDTO> carregarEventos(int ano, boolean forcar, Consumer<ResultadoCargaDTO> progresso) {
+        return carregarGrupo(ano, CarregarAnoUsecase.Grupo.EVENTOS, forcar, progresso);
+    }
+
+    /** Só as votações do ano (votações, votos, orientações, objetos, proposições) e os resumos, se mudou. */
+    public List<ResultadoCargaDTO> carregarVotacoes(int ano, boolean forcar, Consumer<ResultadoCargaDTO> progresso) {
+        return carregarGrupo(ano, CarregarAnoUsecase.Grupo.VOTACOES, forcar, progresso);
+    }
+
+    private List<ResultadoCargaDTO> carregarGrupo(int ano, CarregarAnoUsecase.Grupo grupo, boolean forcar,
+                                                  Consumer<ResultadoCargaDTO> progresso) {
+        return exclusivo(() -> {
+            List<ResultadoCargaDTO> resultados = this.ano.executarGrupo(ano, grupo, forcar, progresso);
             if (resultados.stream().anyMatch(SincronizacaoService::concluida)) exportacoes.gerar(ano, EnumSet.allOf(ConjuntoExportacao.class));
             return resultados;
         });

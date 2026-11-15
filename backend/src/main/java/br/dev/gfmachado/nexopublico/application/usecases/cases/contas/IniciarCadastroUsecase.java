@@ -61,7 +61,7 @@ public class IniciarCadastroUsecase implements Usecase<IniciarCadastroUsecase.Pe
 
         if (usuarios.porEmail(chave).isPresent()) {
             var m = MensagensConta.cadastroJaExiste(parametros.siteUrl());
-            correio.aviso("AVISO_CADASTRO_EXISTENTE", null, email, m.assunto(), m.texto());
+            correio.aviso("AVISO_CADASTRO_EXISTENTE", null, email, m);
             return null;
         }
         limites.cadastro(p.chaveIp());
@@ -70,7 +70,7 @@ public class IniciarCadastroUsecase implements Usecase<IniciarCadastroUsecase.Pe
                 CodigoVerificacao.hash(parametros.segredoCodigos(), FinalidadeCodigo.CADASTRO, chave, codigo),
                 OffsetDateTime.now(ZoneOffset.UTC).plus(CodigosConta.VALIDADE));
         var m = MensagensConta.codigoCadastro(codigo);
-        correio.codigo("CODIGO_CADASTRO", null, email, m.assunto(), m.texto());
+        correio.codigo("CODIGO_CADASTRO", null, email, m);
         return null;
     }
 }

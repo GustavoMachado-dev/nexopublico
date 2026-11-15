@@ -20,9 +20,9 @@ public class TentativaSenhaAdapter implements TentativaSenhaPorta {
     /** Transação própria: a tentativa fica registrada mesmo que a entrada termine em erro (401). */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void registrar(Long usuarioId, String ipChave) {
+    public void registrar(Long usuarioId, String chaveIp) {
         jdbc.sql("INSERT INTO conta.tentativa_senha (usuario_id, ip_chave) VALUES (:u, :ip)")
-                .param("u", usuarioId).param("ip", ipChave).update();
+                .param("u", usuarioId).param("ip", chaveIp).update();
     }
 
     @Override
@@ -32,9 +32,9 @@ public class TentativaSenhaAdapter implements TentativaSenhaPorta {
     }
 
     @Override
-    public int doIpDesde(String ipChave, OffsetDateTime desde) {
+    public int doIpDesde(String chaveIp, OffsetDateTime desde) {
         return jdbc.sql("SELECT count(*) FROM conta.tentativa_senha WHERE ip_chave = :ip AND em >= :d")
-                .param("ip", ipChave).param("d", desde).query(Integer.class).single();
+                .param("ip", chaveIp).param("d", desde).query(Integer.class).single();
     }
 
     @Override

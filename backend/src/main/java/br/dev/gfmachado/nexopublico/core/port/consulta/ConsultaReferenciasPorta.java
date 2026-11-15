@@ -10,7 +10,7 @@ public interface ConsultaReferenciasPorta {
     ReferenciasConsulta.Referencias referencias(int legislatura);
 
     /** Até {@code limite} resultados por tipo. */
-    ReferenciasConsulta.BuscaGlobal buscar(String texto, int limite);
+    ReferenciasConsulta.BuscaGlobal pesquisar(String texto, int limite);
 
     ReferenciasConsulta.SituacaoDados situacaoDados();
 
