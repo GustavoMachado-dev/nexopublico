@@ -42,6 +42,8 @@ import java.util.List;
 @ConditionalOnProperty(name = "nexopublico.contas.habilitado", havingValue = "true")
 public class ContaInternaController implements ContaInternaApi {
 
+    static final int JANELA_USO_DIAS = 30;
+
     private final ContasService contas;
     private final AlertasService alertas;
     private final RelatoriosService relatorios;
@@ -217,6 +219,14 @@ public class ContaInternaController implements ContaInternaApi {
     public ResponseEntity<Void> revogarChave(ChaveId c) {
         chaves.revogar(new RevogarChaveApiUsecase.Pedido(contas.exigirSessao(c.sessao()).id(), c.id()));
         return ResponseEntity.noContent().build();
+    }
+
+    /** Uso das chaves de API na janela de {@value #JANELA_USO_DIAS} dias (página de uso da conta). */
+    @Override
+    public ContaResponse.UsoConta uso(Sessao s) {
+        long id = contas.exigirSessao(s.sessao()).id();
+        java.time.LocalDate desde = java.time.LocalDate.now(java.time.ZoneOffset.UTC).minusDays(JANELA_USO_DIAS - 1L);
+        return ContaMapper.uso(chaves.listar(id), chaves.uso(id, desde), JANELA_USO_DIAS);
     }
 
     @Override

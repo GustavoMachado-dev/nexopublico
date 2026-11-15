@@ -172,6 +172,9 @@ public interface ContaInternaApi {
     @PostMapping("/chaves/revogar")
     ResponseEntity<Void> revogarChave(@Valid @RequestBody ChaveId c);
 
+    @PostMapping("/uso")
+    ContaResponse.UsoConta uso(@Valid @RequestBody Sessao s);
+
     /** Todos os dados pessoais da conta, em JSON (LGPD). */
     @PostMapping("/exportar")
     ContaResponse.Dados exportar(@Valid @RequestBody Sessao s);

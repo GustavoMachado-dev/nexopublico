@@ -1,6 +1,7 @@
 package br.dev.gfmachado.nexopublico.presentation.filtro;
 
 import br.dev.gfmachado.nexopublico.application.service.ChavesApiService;
+import br.dev.gfmachado.nexopublico.application.service.ContadorUsoChave;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,9 +30,11 @@ public class ChaveApiFilter extends OncePerRequestFilter {
     static final String ATRIBUTO_CHAVE_RECUSADA = "nexopublico.chaveApiRecusada";
 
     private final ChavesApiService chaves;
+    private final ContadorUsoChave uso;
 
-    public ChaveApiFilter(ChavesApiService chaves) {
+    public ChaveApiFilter(ChavesApiService chaves, ContadorUsoChave uso) {
         this.chaves = chaves;
+        this.uso = uso;
     }
 
     @Override
@@ -43,7 +46,10 @@ public class ChaveApiFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         chaves.validar(request.getHeader(CABECALHO).strip()).ifPresentOrElse(
-                id -> request.setAttribute(ATRIBUTO_CHAVE, id),
+                id -> {
+                    request.setAttribute(ATRIBUTO_CHAVE, id);
+                    uso.registrar(id);
+                },
                 () -> request.setAttribute(ATRIBUTO_CHAVE_RECUSADA, Boolean.TRUE));
         chain.doFilter(request, response);
     }
