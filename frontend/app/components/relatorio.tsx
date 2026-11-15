@@ -59,7 +59,7 @@ export function TextoRelatorio({ markdown, rodape }: { markdown: string; rodape?
 export function LinkRelatorio({ recortes }: { recortes: string[] }) {
   const busca = recortes.map((r) => `recorte=${encodeURIComponent(r)}`).join("&");
   return (
-    <Link to={`/relatorios?${busca}`} reloadDocument className="botao" title="Gerar um relatório com estes dados usando a sua chave da Anthropic.">
+    <Link to={`/relatorios?${busca}`} reloadDocument className="botao" title="Gerar um relatório com estes dados usando a sua chave de API.">
       <IconeFaisca /> Relatório com IA
     </Link>
   );

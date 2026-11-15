@@ -1,4 +1,4 @@
-import { Form, Link, redirect } from "react-router";
+import { Form, redirect } from "react-router";
 import type { Route } from "./+types/dados";
 import { BotaoEnviar, CampoCodigo, CampoEmail, CampoSenha, MensagemConta } from "~/components/conta";
 import { MetaPagina } from "~/components/compartilhamento";
@@ -57,64 +57,66 @@ export default function DadosConta({ actionData }: Route.ComponentProps) {
     <>
       <MetaPagina titulo="Dados e privacidade" indexar={false} />
 
-      <Secao titulo="Alterar e-mail">
-        {email?.etapa === "feito" ? (
-          <MensagemConta tom="aviso">E-mail alterado para {email.novoEmail}.</MensagemConta>
-        ) : email?.etapa === "codigo" ? (
-          <Form method="post" className="flex max-w-md flex-col gap-4">
-            <MensagemConta tom="aviso">Código de verificação enviado para {email.novoEmail}.</MensagemConta>
-            {email.erro && <MensagemConta tom="erro">{email.erro}</MensagemConta>}
-            <input type="hidden" name="intencao" value="confirmar-email" />
-            <input type="hidden" name="novoEmail" value={email.novoEmail} />
-            <CampoCodigo />
-            <div>
-              <BotaoEnviar>Confirmar</BotaoEnviar>
-            </div>
-          </Form>
-        ) : (
-          <Form method="post" className="flex max-w-md flex-col gap-4">
-            {email?.erro && <MensagemConta tom="erro">{email.erro}</MensagemConta>}
-            <input type="hidden" name="intencao" value="trocar-email" />
-            <CampoEmail nome="novoEmail" rotulo="Novo e-mail" valor={email?.novoEmail} />
-            <CampoSenha rotulo="Senha atual" />
-            <div>
-              <BotaoEnviar>Enviar código</BotaoEnviar>
-            </div>
-          </Form>
-        )}
-      </Secao>
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        <Secao titulo="Alterar e-mail">
+          {email?.etapa === "feito" ? (
+            <MensagemConta tom="aviso">E-mail alterado para {email.novoEmail}.</MensagemConta>
+          ) : email?.etapa === "codigo" ? (
+            <Form method="post" className="flex max-w-md flex-col gap-4">
+              <MensagemConta tom="aviso">Código de verificação enviado para {email.novoEmail}.</MensagemConta>
+              {email.erro && <MensagemConta tom="erro">{email.erro}</MensagemConta>}
+              <input type="hidden" name="intencao" value="confirmar-email" />
+              <input type="hidden" name="novoEmail" value={email.novoEmail} />
+              <CampoCodigo />
+              <div>
+                <BotaoEnviar>Confirmar</BotaoEnviar>
+              </div>
+            </Form>
+          ) : (
+            <Form method="post" className="flex max-w-md flex-col gap-4">
+              {email?.erro && <MensagemConta tom="erro">{email.erro}</MensagemConta>}
+              <input type="hidden" name="intencao" value="trocar-email" />
+              <CampoEmail nome="novoEmail" rotulo="Novo e-mail" valor={email?.novoEmail} />
+              <CampoSenha rotulo="Senha atual" />
+              <div>
+                <BotaoEnviar>Enviar código</BotaoEnviar>
+              </div>
+            </Form>
+          )}
+        </Secao>
 
-      <Secao titulo="Exportar dados" descricao="Cópia dos dados da conta em formato JSON.">
-        <a href="/conta/exportar" download className="botao">
-          <IconeBaixar /> Baixar JSON
-        </a>
-      </Secao>
+        <Secao titulo="Exportar dados" descricao="Cópia dos dados da conta em formato JSON.">
+          <a href="/conta/exportar" download className="botao">
+            <IconeBaixar /> Baixar JSON
+          </a>
+        </Secao>
 
-      <Secao
-        titulo="Excluir conta"
-        descricao="Exclui permanentemente a conta e os dados associados."
-      >
-        {exclusao?.etapa === "codigo" ? (
-          <Form method="post" className="flex max-w-md flex-col gap-4">
-            <MensagemConta tom="aviso">Código de verificação enviado para o e-mail da conta.</MensagemConta>
-            {exclusao.erro && <MensagemConta tom="erro">{exclusao.erro}</MensagemConta>}
-            <input type="hidden" name="intencao" value="confirmar-exclusao" />
-            <CampoCodigo />
-            <div>
-              <BotaoEnviar perigo>Excluir conta</BotaoEnviar>
-            </div>
-          </Form>
-        ) : (
-          <Form method="post" className="flex max-w-md flex-col gap-4">
-            {exclusao?.erro && <MensagemConta tom="erro">{exclusao.erro}</MensagemConta>}
-            <input type="hidden" name="intencao" value="excluir" />
-            <CampoSenha rotulo="Senha atual" />
-            <div>
-              <BotaoEnviar perigo>Continuar</BotaoEnviar>
-            </div>
-          </Form>
-        )}
-      </Secao>
+        <Secao
+          titulo="Excluir conta"
+          descricao="Exclui permanentemente a conta e os dados associados."
+        >
+          {exclusao?.etapa === "codigo" ? (
+            <Form method="post" className="flex max-w-md flex-col gap-4">
+              <MensagemConta tom="aviso">Código de verificação enviado para o e-mail da conta.</MensagemConta>
+              {exclusao.erro && <MensagemConta tom="erro">{exclusao.erro}</MensagemConta>}
+              <input type="hidden" name="intencao" value="confirmar-exclusao" />
+              <CampoCodigo />
+              <div>
+                <BotaoEnviar perigo>Excluir conta</BotaoEnviar>
+              </div>
+            </Form>
+          ) : (
+            <Form method="post" className="flex max-w-md flex-col gap-4">
+              {exclusao?.erro && <MensagemConta tom="erro">{exclusao.erro}</MensagemConta>}
+              <input type="hidden" name="intencao" value="excluir" />
+              <CampoSenha rotulo="Senha atual" />
+              <div>
+                <BotaoEnviar perigo>Continuar</BotaoEnviar>
+              </div>
+            </Form>
+          )}
+        </Secao>
+      </div>
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { moedaCompacta } from "./formato";
 
-const sem = (s: string) => s.replace(/ /g, " ");
+const sem = (s: string) => s.replace(/\u00a0/g, " ");
 
 describe("moedaCompacta", () => {
   it("uma casa decimal sempre em mil, mi e bi", () => {

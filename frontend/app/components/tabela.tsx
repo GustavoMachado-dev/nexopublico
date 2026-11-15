@@ -49,7 +49,7 @@ export function Tabela<T>({ itens, colunas, chave, ordenacao, legenda, destacar 
   return (
     <>
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm font-stretch-semi-condensed">
           {legenda && <caption className="sr-only">{legenda}</caption>}
           <thead>
             <tr className="border-b border-slate-200 text-left dark:border-slate-700">

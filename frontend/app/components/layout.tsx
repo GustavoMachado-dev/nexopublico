@@ -25,7 +25,7 @@ const GRUPOS = [
       { href: "/frentes", titulo: "Frentes", Icone: IconeCamadas },
       { href: "/agenda", titulo: "Agenda", Icone: IconeAgenda },
       { href: "/analises", titulo: "Análises", Icone: IconeAnalises },
-      // Recarrega o documento: a página de relatórios tem uma CSP própria (connect-src com a API da Anthropic).
+      // Recarrega o documento: a página de relatórios tem uma CSP própria (connect-src com as APIs dos provedores de IA).
       { href: "/relatorios", titulo: "Relatórios com IA", Icone: IconeFaisca, recarregar: true },
     ],
   },
@@ -39,6 +39,52 @@ const GRUPOS = [
 ];
 
 const SECOES = GRUPOS.flatMap((g) => g.itens);
+
+/**
+ * Barra de navegação inferior, estilo app. Só aparece com o site instalado (display-mode: standalone) em telas
+ * pequenas — a visibilidade é controlada pela classe `.nav-inferior` (media query em app.css). No navegador e no
+ * desktop o site segue com a barra lateral e o menu normais.
+ */
+export function NavInferior({ conta }: { conta: { email: string | null } | null }) {
+  const itens: { to: string; titulo: string; Icone: typeof IconeDeputados }[] = [
+    { to: "/deputados", titulo: "Deputados", Icone: IconeDeputados },
+    { to: "/gastos", titulo: "Gastos", Icone: IconeGastos },
+    { to: "/votacoes", titulo: "Votações", Icone: IconeVotacoes },
+    { to: "/analises", titulo: "Análises", Icone: IconeAnalises },
+  ];
+  if (conta) itens.push({ to: conta.email ? "/conta" : "/entrar", titulo: conta.email ? "Conta" : "Entrar", Icone: IconeConta });
+  return (
+    <nav
+      aria-label="Navegação principal"
+      className="nav-inferior fixed inset-x-0 bottom-0 z-40 items-stretch justify-around border-t border-(--barra-borda) bg-(--barra-fundo) pb-[env(safe-area-inset-bottom)] backdrop-blur"
+    >
+      {itens.map(({ to, titulo, Icone }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={to === "/conta"}
+          className={({ isActive }) =>
+            `flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${
+              isActive ? "text-marca-700 dark:text-marca-200" : "text-slate-600 dark:text-slate-400"
+            }`
+          }
+        >
+          <Icone className="size-5" />
+          {titulo}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+/** Registra o service worker (PWA) só em produção; em desenvolvimento ele atrapalharia o HMR do Vite. */
+export function RegistroServiceWorker() {
+  useEffect(() => {
+    if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }, []);
+  return null;
+}
 
 /** A seção do menu a que o caminho pertence (o prefixo mais longo), para a trilha da barra da página. */
 export function secaoDoCaminho(caminho: string): { href: string; titulo: string } | null {
@@ -107,7 +153,13 @@ function NavSecoes() {
         <div key={g.titulo} className="flex flex-col gap-0.5">
           <span className="rotulo px-3 pb-1 text-[11px]">{g.titulo}</span>
           {g.itens.map((s) => (
-            <NavLink key={s.href} to={s.href} reloadDocument={"recarregar" in s} className={classeItem}>
+            <NavLink
+              key={s.href}
+              to={s.href}
+              reloadDocument={"recarregar" in s}
+              prefetch={"recarregar" in s ? "none" : "intent"}
+              className={classeItem}
+            >
               <s.Icone className="opacity-80" />
               {s.titulo}
             </NavLink>
@@ -188,7 +240,7 @@ export function CabecalhoMovel({ conta }: { conta: { email: string | null } | nu
   }, [local.pathname, local.search]);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-(--barra-borda) bg-(--barra-fundo) px-3 sm:px-6 lg:hidden">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-(--barra-borda) bg-(--barra-fundo) px-3 lg:hidden">
       <details ref={menu} className="group">
         <summary className="list-none rounded-lg p-2 text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 [&::-webkit-details-marker]:hidden">
           <span className="sr-only">Menu</span>
@@ -197,7 +249,7 @@ export function CabecalhoMovel({ conta }: { conta: { email: string | null } | nu
         </summary>
         <div
           id="menu-movel"
-          className="fixed inset-x-0 top-14 bottom-0 flex flex-col gap-6 overflow-y-auto border-t border-(--barra-borda) bg-(--barra-fundo) px-3 py-6 sm:px-6"
+          className="fixed inset-x-0 top-14 bottom-0 flex flex-col gap-6 overflow-y-auto border-t border-(--barra-borda) bg-(--barra-fundo) px-3 py-6"
         >
           <BuscaGlobal />
           <NavSecoes />
@@ -229,7 +281,7 @@ export function CabecalhoMovel({ conta }: { conta: { email: string | null } | nu
 export function Rodape({ atualizadoEm, repositorio, fonte }: { atualizadoEm: string | null; repositorio: string | null; fonte: SituacaoFonte | null }) {
   return (
     <footer className="mt-9 border-t border-(--barra-borda) text-sm">
-      <div className="suave mx-auto flex max-w-[1440px] flex-col gap-3 px-3 py-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 sm:px-6 lg:px-9">
+      <div className="suave flex flex-col gap-3 px-3 py-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 lg:px-6">
         <span>
           Dados atualizados em{" "}
           <span className="font-medium text-slate-800 tabular-nums dark:text-slate-200">

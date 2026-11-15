@@ -1,6 +1,7 @@
-import { useEffect, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { Form, Link, useFetcher, useLocation, useNavigation, useRouteLoaderData } from "react-router";
 import type { loader as rootLoader } from "~/root";
+import { CHAVE_TAMANHO_TEXTO, fonteDaRaiz, TAMANHOS_TEXTO, type TamanhoTexto } from "~/lib/exibicao";
 import { nascimentoMaximo, PERFIS, UFS } from "~/lib/perfil";
 import type { PerfilConta, TipoSeguimento } from "~/types/conta";
 import { Selecao } from "./controles";
@@ -370,5 +371,55 @@ export function BotaoSeguir({
         {seguindo ? "Seguindo" : "Seguir"}
       </button>
     </Form>
+  );
+}
+
+/**
+ * Tamanho do texto (lib/exibicao.ts). Aplica na hora, sem recarregar, e guarda no navegador. Depende de JavaScript,
+ * como a troca de tema.
+ */
+export function EscolhaTamanhoTexto() {
+  const [atual, setAtual] = useState<TamanhoTexto>("padrao");
+  useEffect(() => {
+    try {
+      const salvo = localStorage.getItem(CHAVE_TAMANHO_TEXTO);
+      if (TAMANHOS_TEXTO.some((t) => t.valor === salvo)) setAtual(salvo as TamanhoTexto);
+    } catch {
+      // Sem localStorage (modo privado): fica o padrão.
+    }
+  }, []);
+  function escolher(valor: TamanhoTexto) {
+    setAtual(valor);
+    document.documentElement.style.fontSize = fonteDaRaiz(valor);
+    try {
+      if (valor === "padrao") localStorage.removeItem(CHAVE_TAMANHO_TEXTO);
+      else localStorage.setItem(CHAVE_TAMANHO_TEXTO, valor);
+    } catch {
+      // Sem localStorage (modo privado): vale só para esta página.
+    }
+  }
+  return (
+    <fieldset>
+      <legend className="rotulo mb-2">Tamanho do texto</legend>
+      <div className="trilho-segmentos max-w-xl">
+        {TAMANHOS_TEXTO.map((t) => (
+          <label key={t.valor} className="segmento">
+            <input
+              type="radio"
+              name="tamanho-texto"
+              value={t.valor}
+              checked={atual === t.valor}
+              onChange={() => escolher(t.valor)}
+              className="sr-only"
+            />
+            <span style={{ fontSize: `${t.escala * 0.875}rem` }} aria-hidden="true" className="font-semibold">
+              A
+            </span>
+            {t.rotulo}
+          </label>
+        ))}
+      </div>
+      <p className="suave mt-2 text-sm">Muda o texto e o espaçamento de todas as páginas neste navegador.</p>
+    </fieldset>
   );
 }

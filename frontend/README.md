@@ -1,90 +1,88 @@
 # NexoPúblico — frontend
 
-Site do NexoPúblico em React Router 8 com renderização no servidor. Lê só a API do próprio projeto
-(`nexopublico-backend`); nenhuma página chama a Câmara. A arquitetura do backend e as especificações estão em
-`nexopublico-backend/docs/`.
+![React Router](https://img.shields.io/badge/React_Router-8-CA4245?logo=reactrouter&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-## Estrutura
+The website of **NexoPúblico**, a civic-tech platform that turns the Brazilian Chamber of Deputies' open data into
+explainable metrics. Server-rendered with React Router 8; it talks only to the project's own API
+([`nexopublico-backend`](../nexopublico-backend)) — no page calls the Chamber directly.
+
+> 🇧🇷 The interface is in Portuguese (it serves Brazilian citizens). The original developer guide, with every
+> convention in detail, is in [`README.pt-BR.md`](README.pt-BR.md).
+
+## Engineering highlights
+
+- **SSR with progressive enhancement.** Filters are GET forms and account flows are `<Form method="post">`: the
+  site works without JavaScript, and JS makes it faster.
+- **BFF security model.** The session token lives in an `HttpOnly`, `Secure`, `__Host-` cookie and only the site's
+  server sends it to the backend. Every account action checks the request `Origin`; pages with a session are
+  `Cache-Control: private, no-store`. No third-party trackers; fonts are self-hosted.
+- **Installable PWA.** Web app manifest, a service worker with an offline fallback, a maskable icon, and an app-like
+  bottom navigation that appears only when installed (`display-mode: standalone`).
+- **Accessibility.** Semantic HTML, skip link, `aria-*` attributes, sortable tables with `aria-sort`, and tables that
+  turn into cards on small screens.
+- **Performance.** A bounded server-side cache shared across visitors, a client-loader cache (memory +
+  `sessionStorage`), intent-based prefetch, and memoized interactive charts (the scatter map updates one SVG node on
+  hover instead of ~500).
+- **Data UX.** Dark mode, adjustable text size, dense tables with CSV export, and a "how to cite" block with the
+  exact Chamber datasets behind each page.
+
+## Tech stack
+
+React Router 8 (framework mode, SSR) · React 19 · TypeScript · Tailwind CSS 4 · Vite · Vitest · ESLint · Prettier.
+
+## Getting started
+
+**Prerequisites:** Node.js 22+ and the backend running on http://localhost:8080.
+
+```sh
+npm install
+npm run dev
+```
+
+On Windows, `dev.ps1` starts the dev server with user accounts enabled (pair it with the backend's `dev.ps1`).
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build and server |
+| `npm run typecheck` | Route types + `tsc` |
+| `npm run lint` | ESLint (correctness rules) |
+| `npm run format:check` / `npm run format` | Prettier |
+| `npm test` | Unit tests (Vitest) |
+
+## Project structure
 
 ```
 app/
-├── routes/       Páginas (componente + loader). Rotas aninhadas são pastas com layout.tsx; nenhum arquivo
-│                 com ponto no nome. routes/incorporar/: gráficos para outros sites, sem cabeçalho e rodapé.
-├── arquivos/     Rotas de recurso: devolvem um arquivo, sem página (robots.txt, sitemap, imagens de prévia,
-│                 feeds Atom). Registradas em routes.ts como as páginas.
-├── redirecionamentos/  Endereços antigos que mudaram: só um redirecionamento 301, sem página.
-├── components/   Componentes por domínio (deputado.tsx, tabela.tsx, filtros.tsx...).
-├── lib/          Funções e hooks sem interface. *.server.ts só roda no servidor.
-├── server/       Chamadas à API por domínio (*.server.ts).
-└── types/        Tipos das respostas da API, por domínio.
+├── routes/        pages (component + loader); nested routes are folders with a layout.tsx
+├── arquivos/      resource routes: robots.txt, sitemap, preview images, Atom feeds
+├── components/    UI components by domain
+├── lib/           functions and hooks; *.server.ts runs only on the server
+├── server/        API calls by domain
+└── types/         API response types
+public/            static assets, PWA manifest, service worker, offline page
 ```
 
-## Convenções
+## Configuration
 
-- **Estrutura da página:** barra lateral (a partir de lg) e cabeçalho com menu abaixo disso (`components/layout.tsx`);
-  cada página abre com a barra da página, trilha e ações (`BarraPagina`, gerada por `TituloPagina`). O conteúdo usa a
-  grade de 12 colunas com blocos de 3, 6, 9 ou 12 (`grade-12`, `s3`, `s6`, `s9`, `s12` em `app.css`) e espaçamento de
-  12, 24 e 36 px (3, 6 e 9 na escala do Tailwind): 12 dentro dos componentes, 24 entre blocos e dentro dos cartões, 36
-  nas margens. Linhas de três cartões são 3 + 3 + 6; filtros ao lado dos resultados, 3 + 9.
-- **Gráficos de comparação:** `components/comparacao.tsx` (régua, pontos por grupo, distribuição, mapa por UF,
-  minigráfico). Paleta validada em `app.css` (`--color-serie-*`, `--color-voto-*`); mapas de calor e mapa por UF com a
-  escala verde → amarelo → vermelho de `lib/cores.ts`, sempre com o valor escrito; escala que não começa em zero é dita
-  no subtítulo; toda marca tem dica com o valor.
+Key environment variables (the full table is in [`README.pt-BR.md`](README.pt-BR.md)):
 
-- **Metadados da página:** toda página usa `MetaPagina` (`components/compartilhamento.tsx`) em vez de
-  `<title>` e `<meta>` soltos. Ele acrescenta "— NexoPúblico", a descrição, o endereço canônico (sem
-  parâmetros) ou `noindex`, a prévia de compartilhamento (Open Graph) e o feed da página.
-- **Citação:** páginas com dados terminam com `ComoCitar` (`components/citacao.tsx`), que recebe os conjuntos
-  da Câmara usados (`FONTES`, `lib/citacao.ts`) e os valores efetivos dos parâmetros.
-- **Exports comuns das rotas:** `export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";`.
-- **Listagens e filtros:** `SecaoListagem`/`TabelaPaginada` (`components/tabela.tsx`) e os campos de
-  `components/filtros.tsx`. Os filtros são formulários GET e funcionam sem JavaScript.
-- **Link permanente:** `linkPermanente` (`lib/link-permanente.ts`) junta os parâmetros da URL aos valores
-  efetivos que a página usou no lugar dos ausentes (legislatura atual, ano mais recente).
-- **Contas:** `lib/conta.server.ts`. O token da sessão fica no cookie `__Host-nexo_sessao` (HttpOnly, Secure,
-  SameSite=Lax) e só o servidor do site o envia ao backend (`/interno/conta/*`). Toda action de conta chama
-  `exigirMesmaOrigem` (Origin contra `NEXO_SITE_URL`); páginas com sessão saem com `Cache-Control: private, no-store`.
-  Os formulários são `<Form method="post">` e funcionam sem JavaScript: a action devolve a próxima etapa ou o erro.
-- **Seguir (alertas):** `BotaoSeguir` (`components/conta.tsx`) posta em `/seguir` e volta à página. Em páginas
-  sem cache no navegador, o loader passa o estado com `estaSeguindo`; nas que usam `comCache`, o botão consulta
-  `/conta/seguimentos` (o estado é pessoal e não pode ir para o cache da aba). `/descadastro` atende o link dos
-  e-mails e o descadastro de um clique dos provedores (sem conferência de origem; o token é a autorização).
-- **Relatórios com IA:** `routes/relatorios.tsx` e `lib/relatorio/` (modelos e preços, prompt de sistema
-  versionado, montagem do contexto, chamada ao provedor). A chave da Anthropic fica só no navegador e a chamada sai
-  dele, com o SDK carregado por import dinâmico. Só `/relatorios` tem `api.anthropic.com` na CSP (Caddyfile): todo
-  link para lá usa `reloadDocument` (`LinkRelatorio`, menu). O texto gerado passa por `TextoRelatorio`, que não
-  renderiza HTML nem imagens. Ao mudar o prompt, mudar `VERSAO_SISTEMA`; ao mudar preços, `REVISAO_PRECOS`.
-- **Termos de uso e Política de privacidade:** `routes/termos.tsx` e `routes/privacidade.tsx`, montados com
-  `components/documento-legal.tsx`. Ao mudar o texto, mudar a versão em `lib/termos.ts` e em
-  `PoliticaPrivacidade.VERSAO` no backend; fundamentação e procedimento em `nexopublico-backend/docs/conformidade-legal.md`.
-- **Chamadas à API:** `obter` (em nome do visitante, sujeita ao limite por IP da API) ou `obterComCache`
-  (compartilhada entre visitantes, em memória por alguns minutos).
-
-## Comandos
-
-| Comando | Uso |
+| Variable | Purpose |
 |---|---|
-| `npm run dev` | Servidor de desenvolvimento |
-| `npm run build` / `npm start` | Build de produção e servidor |
-| `npm run typecheck` | Tipos das rotas e `tsc` |
-| `npm test` | Testes das funções puras (`app/**/*.test.ts`, Vitest) |
+| `NEXO_API_URL` | Internal API address (default `http://localhost:8080`) |
+| `NEXO_SITE_URL` | Public site URL: canonical links, previews, sitemap, feeds |
+| `NEXO_INTERNO_SENHA` | Shared credential for the backend's `/interno` routes |
+| `NEXO_CONTAS` | `true` enables sign-up, sign-in and the account area |
 
-## Variáveis de ambiente
+## Deployment
 
-| Variável | Uso | Padrão |
-|---|---|---|
-| `NEXO_API_URL` | Endereço interno da API | `http://localhost:8080` |
-| `NEXO_API_PUBLICA_URL` | Endereço público da API (links do Swagger) | `NEXO_API_URL` |
-| `NEXO_SITE_URL` | Endereço público do site: canônico, prévias, sitemap, feeds, citações | sem: essas partes ficam de fora |
-| `NEXO_CABECALHO_IP` | Cabeçalho com o IP do visitante, escrito pelo proxy (ex.: `X-Real-IP`) | sem: IP desconhecido, sem limites por visitante |
-| `NEXO_INTERNO_USUARIO` / `NEXO_INTERNO_SENHA` | Credencial dos endpoints `/interno` (visitas) e do limite por visitante na API | `frontend` / sem: visitas não contadas |
-| `NEXO_LIMITE_PAGINAS_POR_MINUTO` / `NEXO_LIMITE_PAGINAS_RAJADA` | Limite de páginas por IP | `60` / `30` |
-| `NEXO_API_TIMEOUT_MS` | Tempo máximo de uma chamada à API | `20000` |
-| `NEXO_REPOSITORIO_URL` | Link do repositório no rodapé | sem: link oculto |
-| `NEXO_EMAIL_PRIVACIDADE` | Contato de privacidade nos Termos de uso e na Política de privacidade | `privacidade@gfmachado.dev.br` |
-| `NEXO_CONTAS` | `true` liga as páginas de conta (`/entrar`, `/cadastro`, `/conta`...); exige `NEXO_INTERNO_SENHA`, `NEXO_SITE_URL` e as contas ligadas no backend | `false`: as páginas respondem 404 |
+Built from the `Dockerfile` (runs as the `node` user, production dependencies only). The production Compose file
+and Caddyfile live in [`nexopublico-backend/implantacao/`](../nexopublico-backend/implantacao).
 
-## Implantação
+## License
 
-Imagem pelo `Dockerfile` (usuário `node`, só dependências de produção). O `compose.yaml` e o `Caddyfile` de
-produção ficam em `nexopublico-backend/implantacao/`.
+[MIT](LICENSE) © 2026 Gustavo Machado

@@ -4,8 +4,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+  --font-sans: "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
     "Segoe UI Symbol", "Noto Color Emoji";
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-serif: "IBM Plex Serif", ui-serif, Georgia, serif;
 
   /*
    * Cores da aplicação: verde, amarelo e azul, as da bandeira.
@@ -127,6 +129,22 @@
     background-color: var(--color-slate-900);
   }
 
+  /* Barras de rolagem finas, com a trilha transparente (o fundo do site aparece por baixo). O cursor só aparece com
+     o ponteiro sobre a área que rola; a rolagem por roda, toque e teclado não muda. */
+  html {
+    --rolagem: rgb(71 85 105 / 0.45);
+  }
+  html.dark {
+    --rolagem: rgb(148 163 184 / 0.4);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  *:hover {
+    scrollbar-color: var(--rolagem) transparent;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-destaque-500);
     outline-offset: 2px;
@@ -135,11 +153,68 @@
   /* Popovers nativos de diálogo ("como é calculado"): centralizados, com fundo escurecido.
      Os painéis suspensos dos controles (data-suspenso) têm o próprio visual: painel-suspenso. */
   [popover]:not([data-suspenso]) {
-    @apply m-auto max-w-lg rounded-xl border border-white/60 bg-white/80 p-0 text-slate-900 shadow-xl backdrop-blur-md dark:border-slate-700/60 dark:bg-slate-900/80 dark:text-slate-100;
+    @apply m-auto max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100;
+    box-shadow:
+      0 24px 48px -12px rgb(15 23 42 / 0.28),
+      0 0 0 1px rgb(15 23 42 / 0.04);
+    /* Entrada e saída: sobe 8 px e aparece; display e overlay em transição discreta para a saída também animar. */
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.98;
+    transition:
+      opacity 160ms ease-out,
+      translate 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      scale 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      display 200ms allow-discrete,
+      overlay 200ms allow-discrete;
+  }
+  [popover]:not([data-suspenso]):popover-open {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    @starting-style {
+      opacity: 0;
+      translate: 0 8px;
+      scale: 0.98;
+    }
   }
 
   [popover]:not([data-suspenso])::backdrop {
-    background: rgb(15 23 42 / 0.4);
+    background: rgb(15 23 42 / 0);
+    backdrop-filter: blur(0);
+    transition:
+      background 200ms ease-out,
+      backdrop-filter 200ms ease-out,
+      display 200ms allow-discrete,
+      overlay 200ms allow-discrete;
+  }
+  [popover]:not([data-suspenso]):popover-open::backdrop {
+    background: rgb(15 23 42 / 0.45);
+    backdrop-filter: blur(3px);
+    @starting-style {
+      background: rgb(15 23 42 / 0);
+      backdrop-filter: blur(0);
+    }
+  }
+
+  /* Celular: a ajuda abre como folha presa à base da tela. */
+  @media (width < 40rem) {
+    [popover].ajuda {
+      @apply mx-0 mt-auto mb-0 max-h-[85dvh] w-full max-w-none rounded-b-none border-x-0 border-b-0;
+      translate: 0 24px;
+    }
+    [popover].ajuda:popover-open {
+      @starting-style {
+        translate: 0 24px;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [popover]:not([data-suspenso]),
+    [popover]:not([data-suspenso])::backdrop {
+      transition: none;
+    }
   }
 }
 
@@ -169,7 +244,7 @@
  * conteúdo (sombras de 100vmax recortadas na horizontal; a coluna corta o excesso com overflow-x: clip).
  */
 @utility barra-pagina {
-  @apply sticky top-14 z-20 -mt-3 mb-6 flex min-h-14 flex-wrap items-center gap-3 py-3 sm:-mt-6 lg:top-0 lg:-mt-9;
+  @apply sticky top-14 z-20 -mt-3 mb-6 flex min-h-14 flex-wrap items-center gap-3 py-3 lg:top-0 lg:-mt-6;
   background: var(--barra-fundo);
   box-shadow:
     0 0 0 100vmax var(--barra-fundo),
@@ -276,5 +351,20 @@
 @keyframes pulso {
   50% {
     opacity: 0.5;
+  }
+}
+
+/* App instalado (PWA, display-mode: standalone): barra de navegação inferior no celular, estilo app nativo.
+   Fora do modo instalado e no desktop (lg+) fica escondida — o site segue com a barra lateral/menu normais. */
+.nav-inferior {
+  display: none;
+}
+@media (display-mode: standalone) and (max-width: 1023px) {
+  .nav-inferior {
+    display: flex;
+  }
+  /* Folga no fim do conteúdo para ele não ficar sob a barra inferior fixa. */
+  .pad-inferior {
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
   }
 }

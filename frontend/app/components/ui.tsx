@@ -4,7 +4,7 @@ import { DEFINICOES, type ChaveMetrica, type Definicao } from "~/lib/metricas";
 import { numero, percentual } from "~/lib/formato";
 import type { Indicador, ResultadoVotacao } from "~/types/comum";
 import { ROTULO_RESULTADO } from "~/lib/votacao";
-import { IconeAlerta, IconeChevron, IconeCopiar, IconeInfo, IconeMais } from "./icones";
+import { IconeAlerta, IconeChevron, IconeCopiar, IconeFechar, IconeInfo, IconeMais, IconeSeta } from "./icones";
 import { secaoDoCaminho } from "./layout";
 
 // ---------------------------------------------------------------- estrutura da página
@@ -122,37 +122,64 @@ export function ComoCalculamos({ metrica, periodo }: { metrica: ChaveMetrica | D
         <IconeInfo className="size-4" />
         <span className="sr-only">Como é calculado: {def.titulo}</span>
       </button>
-      <div id={`como-${id}`} popover="auto" className="w-[min(32rem,calc(100vw-2rem))]">
-        <div className="p-5">
-          <div className="rotulo mb-1">Como é calculado</div>
-          <h3 className="text-lg font-semibold">{def.titulo}</h3>
-          <p className="mt-2 text-sm leading-relaxed">{def.definicao}</p>
-          {periodo && (
-            <p className="suave mt-2 text-sm">
-              <span className="font-medium">Período:</span> {periodo}
-            </p>
-          )}
-          <p className="suave mt-2 text-sm">
-            <span className="font-medium">Fonte:</span> {def.fonte}
-          </p>
-          {def.ressalvas && def.ressalvas.length > 0 && (
-            <ul className="mt-3 space-y-1 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-              {def.ressalvas.map((r) => (
-                <li key={r} className="flex gap-2">
-                  <IconeAlerta className="mt-0.5 size-3.5" /> {r}
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="mt-4 flex justify-between gap-2">
-            <Link to="/sobre#metodologia" className="link text-sm">
-              Metodologia completa
-            </Link>
-            <button type="button" popoverTarget={`como-${id}`} popoverTargetAction="hide" className="botao">
-              Fechar
-            </button>
+      <div id={`como-${id}`} popover="auto" role="dialog" aria-labelledby={`como-${id}-titulo`} className="ajuda w-[min(34rem,100vw)] sm:w-[min(34rem,calc(100vw-2rem))]">
+        <header className="flex items-start gap-3 px-6 pt-6">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-marca-100 text-marca-700 dark:bg-marca-900/60 dark:text-marca-300">
+            <IconeInfo className="size-4.5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="rotulo">Como é calculado</div>
+            <h3 id={`como-${id}-titulo`} className="mt-0.5 text-lg leading-snug font-semibold text-balance">
+              {def.titulo}
+            </h3>
           </div>
+          <button
+            type="button"
+            popoverTarget={`como-${id}`}
+            popoverTargetAction="hide"
+            className="-mt-1 -mr-2 rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+          >
+            <IconeFechar className="size-4" />
+            <span className="sr-only">Fechar</span>
+          </button>
+        </header>
+
+        <div className="space-y-4 px-6 pt-3 pb-6">
+          <p className="text-[0.9375rem] leading-relaxed text-pretty">{def.definicao}</p>
+
+          <dl className="grid gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 text-sm dark:border-slate-700 dark:bg-slate-700">
+            {periodo && (
+              <div className="grid gap-0.5 bg-slate-50 px-3 py-2 sm:grid-cols-[6rem_1fr] sm:gap-3 dark:bg-slate-900">
+                <dt className="suave font-medium">Período</dt>
+                <dd>{periodo}</dd>
+              </div>
+            )}
+            <div className="grid gap-0.5 bg-slate-50 px-3 py-2 sm:grid-cols-[6rem_1fr] sm:gap-3 dark:bg-slate-900">
+              <dt className="suave font-medium">Fonte</dt>
+              <dd className="text-pretty">{def.fonte}</dd>
+            </div>
+          </dl>
+
+          {def.ressalvas && def.ressalvas.length > 0 && (
+            <section className="rounded-lg border-l-4 border-amber-400 bg-amber-50 py-2.5 pr-3 pl-3 text-sm text-amber-950 dark:border-amber-500 dark:bg-amber-950/40 dark:text-amber-100">
+              <h4 className="flex items-center gap-1.5 font-semibold">
+                <IconeAlerta className="size-3.5" /> Ressalvas
+              </h4>
+              <ul className="mt-1.5 list-disc space-y-1 pl-5 leading-snug marker:text-amber-500">
+                {def.ressalvas.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
+
+        <footer className="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/80 px-6 py-3 text-sm dark:border-slate-700 dark:bg-slate-950/40">
+          <span className="suave">Regras de todas as métricas</span>
+          <Link to="/sobre#metodologia" className="link inline-flex items-center gap-1">
+            Metodologia <IconeSeta className="size-3.5" />
+          </Link>
+        </footer>
       </div>
     </>
   );
@@ -344,11 +371,39 @@ export function MenuAcoes({ children, rotulo = "Mais ações" }: { children: Rea
 }
 
 /** Abas como links (cada aba é uma URL própria, então funcionam sem JavaScript e podem ser compartilhadas). */
+/** Abas de navegação entre páginas irmãs. vertical: lista em coluna (menu lateral), em vez da linha com sublinhado. */
 export function Abas({
   abas,
+  vertical = false,
 }: {
+  vertical?: boolean;
   abas: { href: string; titulo: string; ativa: boolean; icone?: ComponentType<SVGProps<SVGSVGElement>> }[];
 }) {
+  if (vertical) {
+    return (
+      <nav aria-label="Abas">
+        <ul className="cartao flex flex-col gap-0.5 p-1.5">
+          {abas.map((a) => (
+            <li key={a.href}>
+              <Link
+                to={a.href}
+                preventScrollReset
+                aria-current={a.ativa ? "page" : undefined}
+                className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium ${
+                  a.ativa
+                    ? "bg-marca-50 text-marca-800 shadow-[inset_3px_0_0_var(--color-marca-600)] dark:bg-marca-900/40 dark:text-marca-200 dark:shadow-[inset_3px_0_0_var(--color-marca-400)]"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                }`}
+              >
+                {a.icone && <a.icone className={a.ativa ? "" : "opacity-80"} />}
+                {a.titulo}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    );
+  }
   return (
     <nav aria-label="Abas" className="-mx-3 overflow-x-auto px-3 sm:mx-0 sm:px-0">
       <ul className="flex gap-1 border-b border-slate-200 dark:border-slate-700">

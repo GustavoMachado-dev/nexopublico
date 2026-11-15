@@ -1,4 +1,3 @@
-import { Link } from "react-router";
 import { data, fracao, numero } from "~/lib/formato";
 import { tituloPerfil, UFS } from "~/lib/perfil";
 import type { GrupoPublico, OrigensVisitas, PeriodoVisitas, Publico, UsoPublico, Visitas } from "~/types/referencias";

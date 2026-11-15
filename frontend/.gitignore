@@ -1,5 +1,8 @@
 .DS_Store
-.env
+# Local secrets. Keep sanitized examples available for documentation.
+.env*
+!.env.example
+!.env.exemplo
 /node_modules/
 
 # React Router

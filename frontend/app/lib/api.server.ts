@@ -209,6 +209,40 @@ export async function postarInternoJson(caminho: string, corpo: unknown): Promis
   });
 }
 
+/** Credencial Basic de /admin (só o servidor do site a tem; o navegador nunca). */
+function autorizacaoAdmin(): string {
+  if (!config.painel) throw new Error("Painel desligado (NEXO_PAINEL_SENHA/NEXO_ADMIN_SENHA ausentes)");
+  const { usuario, senha } = config.painel.admin;
+  return `Basic ${Buffer.from(`${usuario}:${senha}`).toString("base64")}`;
+}
+
+/**
+ * GET autenticado num endpoint /admin da API (credencial de admin), para o painel. O backend não expõe /admin
+ * pelo proxy público; esta chamada sai do servidor do site pela rede interna.
+ */
+export async function obterAdmin<T>(caminho: string, parametros?: Parametros): Promise<T> {
+  const query = montarQuery(parametros);
+  return ler<T>(
+    fetch(`${BASE}${caminho}${query ? `?${query}` : ""}`, {
+      headers: { Accept: "application/json", Authorization: autorizacaoAdmin() },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    }),
+  );
+}
+
+/**
+ * Chamada autenticada (POST, DELETE…) num endpoint /admin da API, devolvendo a resposta sem interpretar o status
+ * (o painel trata 202, 400 e 409 como respostas esperadas). As cargas entram numa fila: o backend responde na hora.
+ */
+export async function enviarAdmin(metodo: "POST" | "DELETE", caminho: string, parametros?: Parametros): Promise<Response> {
+  const query = montarQuery(parametros);
+  return fetch(`${BASE}${caminho}${query ? `?${query}` : ""}`, {
+    method: metodo,
+    headers: { Accept: "application/json", Authorization: autorizacaoAdmin() },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+}
+
 /**
  * POST autenticado num endpoint /interno da API (credencial NEXO_INTERNO_*). Curto e sem tratamento de erro:
  * quem chama decide se espera. Sem credencial configurada, não envia nada.

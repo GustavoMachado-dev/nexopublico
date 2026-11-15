@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "NexoPúblico",
+  "short_name": "NexoPúblico",
+  "description": "Gastos, votos e projetos da Câmara dos Deputados, com a fonte de cada número.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/?origem=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#0f5737",
+  "background_color": "#ffffff",
+  "categories": ["government", "news", "education"],
+  "icons": [
+    { "src": "/marca/emblema.webp", "sizes": "192x192", "type": "image/webp", "purpose": "any" },
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Deputados", "url": "/deputados" },
+    { "name": "Gastos", "url": "/gastos" },
+    { "name": "Votações", "url": "/votacoes" },
+    { "name": "Análises", "url": "/analises" }
+  ]
+}

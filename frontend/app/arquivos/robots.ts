@@ -24,6 +24,7 @@ const POLITICA = `# NexoPúblico: política de rastreamento
 User-agent: *
 Disallow: /api/
 Disallow: /busca
+Disallow: /painel
 Disallow: /*?
 Crawl-delay: 5
 `;

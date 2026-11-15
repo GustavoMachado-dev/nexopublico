@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/proximidade";
 import { GRUPOS, LegendaGrupos, leituraSilhueta, MapaDispersao, MarcaGrupo, TabelaGrupos, TabelaPartidos } from "~/components/analises";
@@ -15,6 +15,7 @@ import { MetaPagina } from "~/components/compartilhamento";
 import { ComoCitar } from "~/components/citacao";
 import { anosDaLegislatura, FONTES } from "~/lib/citacao";
 import { useReferencias } from "~/lib/use-referencias";
+import type { MapaProximidade } from "~/types/analises";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const legislatura = new URL(request.url).searchParams.get("legislatura");
@@ -34,6 +35,24 @@ export default function Proximidade({ loaderData }: Route.ComponentProps) {
   // Grupos escondidos pela legenda; valem só para o número de grupos em que foram escolhidos.
   const [escondidos, setEscondidos] = useState<{ k: number; grupos: ReadonlySet<number> }>({ k: 0, grupos: new Set() });
 
+  const termo = nome.trim().toLocaleLowerCase("pt-BR");
+  const filtrando = partido !== "" || termo.length >= 2;
+  // Hooks antes de qualquer return antecipado (regras dos hooks). Memoizado: mantém a identidade estável entre os
+  // re-renders de hover do mapa (não recria o filtro) e só recalcula quando partido/termo mudam.
+  const destacado = useMemo(
+    () =>
+      filtrando
+        ? (p: MapaProximidade["pontos"][number]) =>
+            (partido ? p.deputado.partido === partido : true) &&
+            (termo.length >= 2 ? nomeDeputado(p.deputado).toLocaleLowerCase("pt-BR").includes(termo) : true)
+        : null,
+    [filtrando, partido, termo],
+  );
+  const partidos = useMemo(
+    () => [...new Set(mapa.pontos.map((p) => p.deputado.partido).filter((p): p is string => !!p))].sort((a, b) => a.localeCompare(b)),
+    [mapa.pontos],
+  );
+
   if (mapa.pontos.length === 0)
     return (
       <>
@@ -49,17 +68,6 @@ export default function Proximidade({ loaderData }: Route.ComponentProps) {
   const agrupamento = posicao >= 0 ? posicao : null;
   const atual = agrupamento == null ? null : mapa.agrupamentos[agrupamento];
   const ocultos = escondidos.k === k ? escondidos.grupos : new Set<number>();
-
-  const termo = nome.trim().toLocaleLowerCase("pt-BR");
-  const filtrando = partido !== "" || termo.length >= 2;
-  const destacado = filtrando
-    ? (p: (typeof mapa.pontos)[number]) =>
-        (partido ? p.deputado.partido === partido : true) &&
-        (termo.length >= 2 ? nomeDeputado(p.deputado).toLocaleLowerCase("pt-BR").includes(termo) : true)
-    : null;
-  const partidos = [...new Set(mapa.pontos.map((p) => p.deputado.partido).filter((p): p is string => !!p))].sort((a, b) =>
-    a.localeCompare(b),
-  );
   const alternar = (g: number) => {
     const novos = new Set(ocultos);
     if (!novos.delete(g)) novos.add(g);
