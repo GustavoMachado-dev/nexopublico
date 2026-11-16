@@ -3,11 +3,11 @@ import { config } from "./config.server";
 import type { Problem } from "./problema";
 
 /**
- * Cliente da API do backend, usado só nos loaders (no servidor). O navegador nunca fala direto com a
- * API: o endereço vem de NEXO_API_URL e não precisa de CORS.
+ * Backend API client, used only in loaders (on the server). The browser never talks to the API
+ * directly: the address comes from NEXO_API_URL and needs no CORS.
  *
- * Erros viram respostas lançadas com `data(problema, { status })`, que o ErrorBoundary da rota mostra
- * (404, 400, 429 com Retry-After, 503 e API fora do ar).
+ * Errors become responses thrown with `data(problem, { status })`, which the route's ErrorBoundary shows
+ * (404, 400, 429 with Retry-After, 503 and API down).
  */
 
 const BASE = (process.env.NEXO_API_URL ?? "http://localhost:8080").replace(/\/$/, "");
@@ -16,7 +16,7 @@ const TIMEOUT_MS = Number(process.env.NEXO_API_TIMEOUT_MS ?? 20_000);
 type ParameterValue = string | number | boolean | null | undefined;
 export type Parameters = URLSearchParams | Record<string, ParameterValue | ParameterValue[]>;
 
-/** Resultado de um recurso que pode estar sendo carregado da Câmara (202 + Retry-After). */
+/** Result of a resource that may be being loaded from the Chamber (202 + Retry-After). */
 export type MaybeLoading<T> =
   | { carregando: false; dados: T }
   | { carregando: true; tentarEmSegundos: number; mensagem: string };
@@ -25,7 +25,7 @@ export function get<T>(request: Request, path: string, parameters?: Parameters):
   return read<T>(call(request, path, parameters));
 }
 
-/** Como {@link get}, mas devolve o 202 ("pedido à Câmara") em vez de tratá-lo como erro. */
+/** Like {@link get}, but returns the 202 ("requested from the Chamber") instead of treating it as an error. */
 export async function getOrAwait<T>(
   request: Request,
   path: string,
@@ -45,15 +45,15 @@ export async function getOrAwait<T>(
 }
 
 /**
- * Dados que mudam pouco (referências, situação das cargas) ficam em memória por alguns minutos, para
- * não gastar o limite de requisições a cada página.
+ * Rarely changing data (references, data load status) stays in memory for a few minutes, so as not to
+ * spend the request limit on every page.
  *
- * A promise é compartilhada entre visitantes, então não usa o sinal de nenhum request: se quem pediu
- * primeiro sair da página, a consulta continua para os outros que esperam por ela.
+ * The promise is shared between visitors, so it does not use any request's signal: if whoever asked
+ * first leaves the page, the query continues for the others waiting on it.
  *
- * Teto de MAXIMO_ENTRADAS: parte das chaves vem de ids da URL (imagens de prévia, feeds, gráficos
- * incorporados), e sem teto o cache cresceria a cada id novo. Acima dele, saem as expiradas e, se ainda
- * faltar espaço, as mais antigas.
+ * Capped at MAX_ENTRIES: some keys come from URL ids (preview images, feeds, embedded charts), and
+ * without a cap the cache would grow with every new id. Above it, expired entries are evicted and, if
+ * space is still short, the oldest ones.
  */
 const MAX_ENTRIES = 1000;
 const cache = new Map<string, { expira: number; valor: Promise<unknown> }>();
@@ -65,17 +65,17 @@ export function getWithCache<T>(path: string, ttlSeconds: number, parameters?: P
   if (current && current.expira > now) return current.valor as Promise<T>;
 
   const value = read<T>(call(null, path, parameters));
-  cache.delete(key); // reinserida no fim: a ordem do Map é a da inserção, e as mais antigas saem primeiro
+  cache.delete(key); // reinserted at the end: Map order is insertion order, and the oldest are evicted first
   cache.set(key, { expira: now + ttlSeconds * 1000, valor: value });
   if (cache.size > MAX_ENTRIES) releaseCache(now);
-  // Só remove a própria entrada: uma falha atrasada não pode apagar a consulta que já a substituiu.
+  // Only removes its own entry: a late failure must not delete the query that has already replaced it.
   value.catch(() => {
     if (cache.get(key)?.valor === value) cache.delete(key);
   });
   return value;
 }
 
-// ---------------------------------------------------------------- internos
+// ---------------------------------------------------------------- internals
 
 function releaseCache(now: number) {
   for (const [key, entry] of cache) if (entry.expira <= now) cache.delete(key);
@@ -91,13 +91,13 @@ async function read<T>(call: Promise<Response>): Promise<T> {
   throw await error(reply);
 }
 
-/** Sem `request` (consultas compartilhadas do cache), só o timeout encerra a chamada. */
+/** Without `request` (shared cache queries), only the timeout ends the call. */
 async function call(request: Request | null, path: string, parameters?: Parameters): Promise<Response> {
   const query = buildQuery(parameters);
   const url = `${BASE}${path}${query ? `?${query}` : ""}`;
   const headers: Record<string, string> = { Accept: "application/json" };
-  // Com a credencial interna, o backend aplica o limite de requisições ao IP do visitante, e não ao IP deste
-  // servidor (que seria um só balde para todos). Sem visitante (consultas compartilhadas), não há limite.
+  // With the internal credential, the backend applies the request limit to the visitor's IP, not to this
+  // server's IP (which would be a single bucket for everyone). Without a visitor (shared queries), no limit.
   if (config.interno) {
     headers["X-Nexo-Interno"] = config.interno.senha;
     const visitor = request ? visitorIp(request) : "";
@@ -111,7 +111,7 @@ async function call(request: Request | null, path: string, parameters?: Paramete
     });
   } catch (e) {
     if (request?.signal.aborted) throw e;
-    console.error(`[api] falha ao chamar ${url}:`, e);
+    console.error(`[api] failed to call ${url}:`, e);
     const time = e instanceof DOMException && e.name === "TimeoutError";
     throw data<Problem>(
       {
@@ -127,9 +127,9 @@ async function call(request: Request | null, path: string, parameters?: Paramete
 }
 
 /**
- * IP do visitante, lido do cabeçalho que o proxy reverso sobrescreve (NEXO_CABECALHO_IP). Sem proxy, o servidor
- * do React Router não expõe o IP da conexão, e o resultado é vazio. Cabeçalhos que o próprio navegador pode
- * enviar (como o primeiro IP do X-Forwarded-For) não são usados.
+ * Visitor's IP, read from the header the reverse proxy overwrites (NEXO_CABECALHO_IP). Without a proxy, the
+ * React Router server does not expose the connection IP, and the result is empty. Headers the browser itself can
+ * send (like the first IP of X-Forwarded-For) are not used.
  */
 export function visitorIp(request: Request): string {
   if (!config.cabecalhoIp) return "";
@@ -156,7 +156,7 @@ async function error(reply: Response) {
     headers.set("Retry-After", retry);
     problem.retryAfter = seconds(retry, 10);
   }
-  if (reply.status >= 500) console.error(`[api] ${reply.status} em ${reply.url}:`, problem);
+  if (reply.status >= 500) console.error(`[api] ${reply.status} at ${reply.url}:`, problem);
   return data<Problem>(problem, { status: reply.status, headers });
 }
 
@@ -175,8 +175,8 @@ function seconds(value: string | null, defaults: number): number {
 }
 
 /**
- * GET autenticado num endpoint /interno da API (credencial NEXO_INTERNO_*), como o índice do sitemap. Sem
- * credencial configurada, falha: quem chama responde 404.
+ * Authenticated GET to an API /interno endpoint (NEXO_INTERNO_* credential), such as the sitemap index. Without
+ * a configured credential, it fails: the caller responds 404.
  */
 export async function getInternal<T>(path: string, parameters?: Parameters): Promise<T> {
   if (!config.interno) throw new Error("NEXO_INTERNO_SENHA ausente");
@@ -191,8 +191,8 @@ export async function getInternal<T>(path: string, parameters?: Parameters): Pro
 }
 
 /**
- * POST JSON autenticado num endpoint /interno da API, devolvendo a resposta sem interpretar o status (as rotas de
- * conta tratam 400, 401 e 429 como respostas esperadas). Sem credencial configurada, falha.
+ * Authenticated JSON POST to an API /interno endpoint, returning the response without interpreting the status
+ * (the account routes treat 400, 401 and 429 as expected responses). Without a configured credential, it fails.
  */
 export async function postInternalJson(path: string, body: unknown): Promise<Response> {
   if (!config.interno) throw new Error("NEXO_INTERNO_SENHA ausente");
@@ -209,7 +209,7 @@ export async function postInternalJson(path: string, body: unknown): Promise<Res
   });
 }
 
-/** Credencial Basic de /admin (só o servidor do site a tem; o navegador nunca). */
+/** Basic credential for /admin (only the site's server has it; never the browser). */
 function adminAuthorization(): string {
   if (!config.painel) throw new Error("Painel desligado (NEXO_PAINEL_SENHA/NEXO_ADMIN_SENHA ausentes)");
   const { usuario: user, senha: password } = config.painel.admin;
@@ -217,8 +217,8 @@ function adminAuthorization(): string {
 }
 
 /**
- * GET autenticado num endpoint /admin da API (credencial de admin), para o painel. O backend não expõe /admin
- * pelo proxy público; esta chamada sai do servidor do site pela rede interna.
+ * Authenticated GET to an API /admin endpoint (admin credential), for the panel. The backend does not expose
+ * /admin through the public proxy; this call goes from the site's server over the internal network.
  */
 export async function getAdmin<T>(path: string, parameters?: Parameters): Promise<T> {
   const query = buildQuery(parameters);
@@ -231,8 +231,9 @@ export async function getAdmin<T>(path: string, parameters?: Parameters): Promis
 }
 
 /**
- * Chamada autenticada (POST, DELETE…) num endpoint /admin da API, devolvendo a resposta sem interpretar o status
- * (o painel trata 202, 400 e 409 como respostas esperadas). As cargas entram numa fila: o backend responde na hora.
+ * Authenticated call (POST, DELETE…) to an API /admin endpoint, returning the response without interpreting the
+ * status (the panel treats 202, 400 and 409 as expected responses). Data loads go into a queue: the backend
+ * responds immediately.
  */
 export async function sendAdmin(method: "POST" | "DELETE", path: string, parameters?: Parameters): Promise<Response> {
   const query = buildQuery(parameters);
@@ -244,8 +245,8 @@ export async function sendAdmin(method: "POST" | "DELETE", path: string, paramet
 }
 
 /**
- * POST autenticado num endpoint /interno da API (credencial NEXO_INTERNO_*). Curto e sem tratamento de erro:
- * quem chama decide se espera. Sem credencial configurada, não envia nada.
+ * Authenticated POST to an API /interno endpoint (NEXO_INTERNO_* credential). Short and without error handling:
+ * the caller decides whether to wait. Without a configured credential, nothing is sent.
  */
 export async function postInternal(path: string, body: unknown): Promise<void> {
   if (!config.interno) return;

@@ -1,19 +1,19 @@
 import { escapeXml } from "./xml";
 
 /*
- * Feeds Atom 1.0 (RFC 4287). Os ids são URIs tag: (RFC 4151) com a data em que os feeds foram publicados pela
- * primeira vez, fixa no código: o id de uma entrada nunca muda, mesmo que o domínio mude depois.
+ * Atom 1.0 feeds (RFC 4287). Ids are tag: URIs (RFC 4151) with the date the feeds were first published, fixed in
+ * the code: an entry's id never changes, even if the domain changes later.
  */
 
 export const DATE_TAG = "2026-10-21";
 
 export type AtomEntry = {
-  /** Parte específica do id ("votacao/2589598-15"). */
+  /** Specific part of the id ("votacao/2589598-15"). */
   id: string;
   titulo: string;
-  /** URL absoluta da página da entrada. */
+  /** Absolute URL of the entry's page. */
   link: string;
-  /** Data (AAAA-MM-DD) ou instante ISO. */
+  /** Date (YYYY-MM-DD) or ISO instant. */
   atualizado: string;
   conteudo: string;
   categoria?: string;
@@ -23,16 +23,16 @@ export type AtomFeed = {
   id: string;
   titulo: string;
   subtitulo: string;
-  /** URL absoluta do próprio feed. */
+  /** Absolute URL of the feed itself. */
   self: string;
-  /** URL absoluta da página correspondente no site. */
+  /** Absolute URL of the corresponding page on the site. */
   pagina: string;
   entradas: AtomEntry[];
 };
 
 /**
- * RFC 3339. Data sem hora vira meia-noite no horário de Brasília; data e hora sem fuso (como a Câmara publica)
- * são horário de Brasília. Instante com fuso fica como está, em UTC.
+ * RFC 3339. A date without time becomes midnight in Brasília time; date and time without a time zone (as the
+ * Chamber publishes them) are Brasília time. An instant with a time zone stays as is, in UTC.
  */
 export function rfc3339Instant(value: string): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return `${value}T00:00:00-03:00`;

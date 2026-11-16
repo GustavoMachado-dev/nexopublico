@@ -1,10 +1,10 @@
 /**
- * Estatística descritiva para os gráficos de distribuição. Métodos robustos (quantis, não média e desvio-padrão):
- * as métricas dos deputados são assimétricas e limitadas (o gasto tem teto e uma cauda de mandatos parciais), e uma
- * curva normal ajustada a elas desenharia uma forma que os dados não têm.
+ * Descriptive statistics for the distribution charts. Robust methods (quantiles, not mean and standard deviation):
+ * deputy metrics are skewed and bounded (spending has a cap and a tail of partial mandates), and a normal curve
+ * fitted to them would draw a shape the data does not have.
  */
 
-/** Quantil p (0 a 1) de valores já ordenados, com interpolação linear entre os vizinhos (tipo 7, o do R e do Excel). */
+/** Quantile p (0 to 1) of sorted values, with linear interpolation between neighbors (type 7, as in R and Excel). */
 export function quantile(sorted: readonly number[], p: number): number {
   if (sorted.length === 0) return NaN;
   const h = (sorted.length - 1) * p;
@@ -12,14 +12,14 @@ export function quantile(sorted: readonly number[], p: number): number {
   return i + 1 < sorted.length ? sorted[i] + (h - i) * (sorted[i + 1] - sorted[i]) : sorted[i];
 }
 
-/** Fração (0 a 1) dos valores estritamente menores que v. */
+/** Fraction (0 to 1) of the values strictly less than v. */
 export function fractionBelow(values: readonly number[], v: number): number {
   return values.length === 0 ? NaN : values.filter((x) => x < v).length / values.length;
 }
 
 /**
- * Largura de banda de Silverman (versão robusta): 0,9 × min(desvio-padrão, intervalo interquartil / 1,34) × n^(-1/5).
- * Ordenados em ordem crescente.
+ * Silverman bandwidth (robust version): 0.9 × min(standard deviation, interquartile range / 1.34) × n^(-1/5).
+ * Values sorted in ascending order.
  */
 export function silvermanWidth(sorted: readonly number[]): number {
   const n = sorted.length;
@@ -32,9 +32,9 @@ export function silvermanWidth(sorted: readonly number[]): number {
 }
 
 /**
- * Densidade estimada por núcleo gaussiano (KDE) em `pontos` posições igualmente espaçadas entre lo e hi. A massa que
- * o núcleo poria fora de [lo, hi] é refletida de volta nas bordas, para a curva não cair artificialmente junto a um
- * limite real (zero, ou o teto da cota).
+ * Gaussian kernel density estimate (KDE) at `points` evenly spaced positions between lo and hi. The mass the kernel
+ * would put outside [lo, hi] is reflected back at the edges, so the curve does not drop artificially next to a real
+ * bound (zero, or the allowance cap).
  */
 export function density(sorted: readonly number[], lo: number, hi: number, points = 120): { x: number; y: number }[] {
   const h = silvermanWidth(sorted);

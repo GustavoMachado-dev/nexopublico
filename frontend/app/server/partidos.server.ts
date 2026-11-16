@@ -1,4 +1,4 @@
-/** Usecases do domínio partidos. */
+/** Usecases of the parties domain. */
 import { get } from "~/lib/api.server";
 import type { Party, PartyDetail } from "~/types/partidos";
 

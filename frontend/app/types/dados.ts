@@ -1,4 +1,4 @@
-/** Tipos da base para download (/api/dados). */
+/** Types of the downloadable data (/api/dados). */
 
 export type FileOrigin = {
   cargaId: number;
@@ -11,7 +11,7 @@ export type FileOrigin = {
 
 export type DataFile = {
   ano: number;
-  /** Relativo à API pública. */
+  /** Relative to the public API. */
   url: string;
   linhas: number;
   bytes: number;
@@ -26,7 +26,7 @@ export type Dataset = {
   descricao: string;
   observacoes: string[];
   campos: { nome: string; tipo: string; descricao: string }[];
-  /** Pacote de dados (datapackage.json), relativo à API pública. */
+  /** Data package (datapackage.json), relative to the public API. */
   dicionario: string;
   arquivos: DataFile[];
 };

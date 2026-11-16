@@ -1,6 +1,6 @@
 /*
- * Entradas dos feeds Atom. Chamadas compartilhadas (obterComCache, 15 min): quem lê o feed é um leitor de
- * feeds, não um visitante. Ids e temas validados; inexistente vira null (a rota responde 404).
+ * Atom feed entries. Shared calls (getWithCache, 15 min): whoever reads the feed is a feed reader, not a
+ * visitor. Ids and topics are validated; a nonexistent one becomes null (the route responds 404).
  */
 import { getWithCache } from "~/lib/api.server";
 import type { AtomEntry } from "~/lib/atom";
@@ -17,7 +17,7 @@ const ITEMS = 50;
 
 const result = (approved: boolean | null) => (approved == null ? "sem resultado registrado" : approved ? "aprovada" : "rejeitada");
 
-/** As 50 votações mais recentes do Plenário, no ano que termina na votação mais recente da base. */
+/** The 50 most recent Plenary voting events, in the year ending at the most recent voting event in the database. */
 export async function votingFeed(site: string): Promise<AtomEntry[]> {
   const last = (await dataStatus().catch(() => null))?.datas.ultimaVotacao;
   const today = last && last < todayInBrasilia() ? last : todayInBrasilia();
@@ -39,7 +39,7 @@ export async function votingFeed(site: string): Promise<AtomEntry[]> {
   }));
 }
 
-/** Votos e proposições de autoria de um deputado, juntos; null se o deputado não existe. */
+/** A deputy's votes and authored proposals, together; null if the deputy does not exist. */
 export async function deputyFeed(site: string, id: string): Promise<{ nome: string; entradas: AtomEntry[] } | null> {
   if (!/^[1-9]\d{0,9}$/.test(id)) return null;
   try {
@@ -76,7 +76,7 @@ export async function deputyFeed(site: string, id: string): Promise<{ nome: stri
   }
 }
 
-/** Proposições apresentadas com um tema; null se o tema não existe. */
+/** Proposals presented with a topic; null if the topic does not exist. */
 export async function themeFeed(site: string, theme: string): Promise<{ nome: string; entradas: AtomEntry[] } | null> {
   const { temas: themes } = await references();
   const t = themes.find((x) => x.id === theme);

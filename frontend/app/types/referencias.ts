@@ -1,4 +1,4 @@
-/** Tipos do domínio referências: valores de filtro, busca global e situação das cargas. */
+/** Types of the references domain: filter values, global search and data load status. */
 import type { Item } from "./comum";
 
 export type References = {
@@ -25,7 +25,7 @@ export type Search = {
 };
 
 export type DataStatus = {
-  /** Última carga concluída de cada conjunto: URL e SHA-256 do arquivo da Câmara (sha256 nulo nas cargas pela API). */
+  /** Last completed data load of each dataset: URL and SHA-256 of the Chamber file (`sha256` null for API loads). */
   cargas: {
     recurso: string;
     ano: number | null;
@@ -43,11 +43,11 @@ export type DataStatus = {
     despesas: number;
     eventos: number;
   };
-  /** Dados mais recentes da base: referência dos períodos padrão (a API os usa quando a consulta não informa). */
+  /** Most recent data in the database: reference for the default periods (used by the API when a query omits them). */
   datas: { ultimaVotacao: string | null; ultimoEvento: string | null; anoDespesas: number | null; anoTramitacoes: number | null };
 };
 
-/** Situação de um alvo da Câmara (API ou portal de arquivos), verificada a cada 5 minutos pelo backend. */
+/** Status of a Chamber target (API or file portal), checked every 5 minutes by the backend. */
 export type TargetState = {
   estado: "ONLINE" | "LENTA" | "INSTAVEL" | "FORA" | "SEM_DADOS";
   desde: string | null;
@@ -55,11 +55,11 @@ export type TargetState = {
   latenciaMs: number | null;
   detalhe: string | null;
   respondeuEm: string | null;
-  /** Quando a Câmara publicou os arquivos em massa pela última vez (só nos arquivos). */
+  /** When the Chamber last published the bulk files (files only). */
   publicadoEm: string | null;
 };
 
-/** Arquivo com a carga recusada (motivo FORMATO ou SANIDADE) ou com aviso de cabeçalho (motivo null). */
+/** File whose data load was rejected (reason `FORMATO` or `SANIDADE`) or that has a header warning (reason null). */
 export type PendingItem = {
   recurso: string;
   ano: number | null;
@@ -77,7 +77,7 @@ export type SourceStatus = {
   avisos: PendingItem[];
 };
 
-/** Visitas: navegadores distintos por dia; num período maior, a soma dos dias. Páginas: páginas servidas. */
+/** Visits: distinct browsers per day; over a longer period, the sum of the days. Pages: pages served. */
 export type VisitsPeriod = { inicio: string | null; visitas: number; paginas: number };
 
 export type Visits = {
@@ -86,14 +86,14 @@ export type Visits = {
   mes: VisitsPeriod;
   ano: VisitsPeriod;
   total: VisitsPeriod;
-  /** Primeiro dia com contagem. */
+  /** First day with counting. */
   desde: string | null;
   origens: VisitOrigins;
 };
 
 /**
- * Últimos 30 dias. Origem: host do Referer da primeira página do dia de cada navegador; "" = direta ou
- * desconhecida; "*" = outras (abaixo de minimoPorOrigem no período, ou acima do teto diário de origens).
+ * Last 30 days. Origin: Referer host of each browser's first page of the day; "" = direct or unknown;
+ * "*" = others (below `minimoPorOrigem` in the period, or above the daily cap of origins).
  */
 export type VisitOrigins = {
   inicio: string;
@@ -104,15 +104,15 @@ export type VisitOrigins = {
 };
 
 /**
- * Público cadastrado: contas com perfil completo por UF, faixa etária e perfil de uso. Grupos com menos de 5 contas
- * vêm somados em OUTROS; total null quando há menos de 5 contas (nada publicado).
+ * Registered audience: accounts with a complete profile by state, age group and usage profile. Groups with fewer
+ * than 5 accounts are summed into `OUTROS`; `total` is null when there are fewer than 5 accounts (nothing published).
  */
 export type PublicStats = {
   total: number | null;
   porUf: PublicGroup[];
   porFaixa: PublicGroup[];
   porPerfil: PublicGroup[];
-  /** Contas que usam cada funcionalidade, nos mesmos recortes; contas null abaixo do limiar. */
+  /** Accounts using each feature, in the same breakdowns; `contas` null below the threshold. */
   uso?: PublicUsage[];
 };
 

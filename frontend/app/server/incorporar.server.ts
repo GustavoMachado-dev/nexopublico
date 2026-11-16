@@ -1,7 +1,7 @@
 /*
- * Dados dos gráficos incorporados em outros sites. Chamadas compartilhadas (obterComCache): os leitores de uma
- * matéria não gastam a própria cota da API ao ver o gráfico. Parâmetros validados contra a base, porque a chave
- * do cache vem da URL; inválido vira 404.
+ * Data for charts embedded in other sites. Shared calls (getWithCache): readers of an article do not spend their
+ * own API quota when viewing the chart. Parameters are validated against the database, because the cache key
+ * comes from the URL; anything invalid becomes a 404.
  */
 import { data } from "react-router";
 import { getWithCache } from "~/lib/api.server";

@@ -3,12 +3,12 @@ import type { loader as rootLoader } from "~/root";
 
 let missed = false;
 
-/** O root recarrega só se as referências faltaram (API fora no primeiro carregamento). */
+/** The root revalidates only if the references were missing (API down on the first load). */
 export const missingReferences = () => missed;
 
 /**
- * Referências dos filtros (partidos, UFs, legislaturas, temas...), carregadas uma vez pelo root.
- * Sem elas a página não monta os filtros: o erro vai para o ErrorBoundary da rota.
+ * Filter references (parties, states, legislative terms, topics...), loaded once by the root.
+ * Without them the page cannot build its filters: the error goes to the route's ErrorBoundary.
  */
 export function useReferences() {
   const references = useRouteLoaderData<typeof rootLoader>("root")?.referencias;

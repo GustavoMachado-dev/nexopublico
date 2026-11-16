@@ -1,4 +1,4 @@
-/** Usecases do domínio votações. Votações de um deputado específico são usecase de deputados — ver
+/** Usecases of the voting events domain. A specific deputy's voting events are a deputies usecase — see
  * server/deputados.server.ts. */
 import { get, type Parameters } from "~/lib/api.server";
 import type { VotingEventDetail, VotingEvent } from "~/types/votacoes";

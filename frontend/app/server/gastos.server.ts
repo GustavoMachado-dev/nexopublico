@@ -1,5 +1,5 @@
-/** Usecases do domínio gastos: panorama da cota parlamentar e fornecedores. Gastos de um deputado
- * específico são um usecase de deputados — ver server/deputados.server.ts. */
+/** Usecases of the spending domain: overview of the allowance (CEAP) and suppliers. A specific deputy's
+ * spending is a deputies usecase — see server/deputados.server.ts. */
 import { get, type Parameters } from "~/lib/api.server";
 import type { Supplier, SupplierDetail, SpendingOverview } from "~/types/gastos";
 import type { Page } from "~/types/comum";

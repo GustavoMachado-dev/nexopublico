@@ -2,20 +2,20 @@ import { visitorIp, postInternal } from "./api.server";
 import { config } from "./config.server";
 
 /*
- * Contagem de visitas, feita no servidor do site (funciona sem JavaScript). Cada página servida com sucesso é
- * enviada à API com o IP e o User-Agent; a API só usa os dois para o hash do dia e não guarda nenhum deles.
- * Vão junto o Referer, só quando aponta para outro site (a API grava só o host, como origem da visita), e o
- * tipo: 'incorporado' nas páginas de /incorporar/ (gráficos exibidos em outro site), 'pagina' nas demais.
+ * Visit counting, done on the site's server (works without JavaScript). Each successfully served page is sent to
+ * the API with the IP and the User-Agent; the API only uses both for the daily hash and stores neither of them.
+ * Also sent: the Referer, only when it points to another site (the API stores only the host, as the visit's
+ * origin), and the kind: 'incorporado' for /incorporar/ pages (charts shown on another site), 'pagina' otherwise.
  *
- * Conta: GET com resposta 200 de documento (HTML) ou de navegação (.data). Não conta: pré-carregamentos (Purpose /
- * Sec-Purpose: prefetch), erros, redirecionamentos, páginas reabertas do cache do navegador (não chegam aqui) e
- * as rotas de recurso de app/arquivos/ (robots, sitemap, imagens, feeds), que o middleware raiz também vê.
+ * Counted: GET with a 200 response for a document (HTML) or a navigation (.data). Not counted: prefetches (Purpose /
+ * Sec-Purpose: prefetch), errors, redirects, pages reopened from the browser cache (they never get here) and the
+ * resource routes in app/arquivos/ (robots, sitemap, images, feeds), which the root middleware also sees.
  */
 
 export async function countVisit(request: Request, nextOne: () => Promise<Response>): Promise<Response> {
   const reply = await nextOne();
   if (config.interno && shouldCount(request, reply)) {
-    // Sem esperar: a página não depende do registro, e uma falha aqui não pode afetá-la.
+    // Fire-and-forget: the page does not depend on the record, and a failure here must not affect it.
     void postInternal("/interno/visitas", {
       ip: visitorIp(request),
       userAgent: (request.headers.get("User-Agent") ?? "").slice(0, 512),
@@ -26,7 +26,7 @@ export async function countVisit(request: Request, nextOne: () => Promise<Respon
   return reply;
 }
 
-/** O Referer, se aponta para outro site; a navegação dentro do site não é origem. */
+/** The Referer, if it points to another site; navigation within the site is not an origin. */
 function externalReferer(request: Request): string | undefined {
   const referer = request.headers.get("Referer");
   if (!referer) return undefined;

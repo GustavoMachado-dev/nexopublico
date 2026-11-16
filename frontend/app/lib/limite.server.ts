@@ -4,17 +4,17 @@ import { visitorIp } from "./api.server";
 import type { Problem } from "./problema";
 
 /**
- * Limite de páginas por visitante no servidor do site (balde de fichas, como o da API): cada visitante tem até
- * RAJADA páginas seguidas, que se recompõem a POR_MINUTO por minuto. Conta o documento e a navegação entre
- * páginas (.data); arquivos estáticos não passam por aqui.
+ * Per-visitor page limit on the site's server (token bucket, like the API's): each visitor has up to BURST
+ * consecutive pages, refilled at PER_MINUTE per minute. Counts the document and navigation between pages
+ * (.data); static files do not go through here.
  *
- * Sem ele, um laço de páginas consumiria renderizações no servidor sem limite: as chamadas que o site faz à API
- * em nome do visitante têm limite lá, mas as consultas compartilhadas (cache do site) não.
+ * Without it, a page loop would consume server renders without limit: the calls the site makes to the API on
+ * the visitor's behalf are limited there, but the shared queries (site cache) are not.
  *
- * O visitante é o IP do cabeçalho do proxy (NEXO_CABECALHO_IP), com IPv6 por /64. Sem esse cabeçalho (ambiente
- * de desenvolvimento), não há limite. Em memória, por instância.
+ * The visitor is the IP from the proxy header (NEXO_CABECALHO_IP), with IPv6 by /64. Without that header
+ * (development environment), there is no limit. In memory, per instance.
  *
- * A cada hora, o log recebe os totais de páginas e de recusas, sem nenhum IP (ver registrarNaHora).
+ * Every hour, the log receives the page and rejection totals, without any IP (see recordInHour).
  */
 
 const PER_MINUTE = Number(process.env.NEXO_LIMITE_PAGINAS_POR_MINUTO ?? 60);
@@ -25,13 +25,13 @@ type Bucket = { fichas: number; atualizadoEm: number };
 const buckets = new Map<string, Bucket>();
 let lastCleanup = 0;
 
-/** Segundos de espera das requisições recusadas, entre limitarPaginas e recusarSeLimitado. */
+/** Wait seconds of rejected requests, passed from limitPages to rejectIfLimited. */
 const rejected = new WeakMap<Request, number>();
 
 /**
- * Middleware externo: gasta uma ficha do visitante. Sem ficha, marca a requisição; recusarSeLimitado (mais
- * interno) lança o 429, e na volta este grava Retry-After e no-store na resposta. O cabeçalho é posto aqui
- * porque os headers de um erro lançado em middleware não chegam à resposta da página.
+ * Outer middleware: spends one of the visitor's tokens. Without a token, it marks the request; rejectIfLimited
+ * (further in) throws the 429, and on the way back this one sets Retry-After and no-store on the response. The
+ * header is set here because the headers of an error thrown in middleware do not reach the page response.
  */
 export async function limitPages(request: Request, nextOne: () => Promise<Response>): Promise<Response> {
   const seconds = consume(request);
@@ -45,7 +45,7 @@ export async function limitPages(request: Request, nextOne: () => Promise<Respon
   return reply;
 }
 
-/** Middleware interno: lança o 429 da requisição marcada por limitarPaginas, que o ErrorBoundary mostra. */
+/** Inner middleware: throws the 429 for the request marked by limitPages, which the ErrorBoundary shows. */
 export function rejectIfLimited(request: Request) {
   const seconds = rejected.get(request);
   if (seconds === undefined) return;
@@ -61,7 +61,7 @@ export function rejectIfLimited(request: Request) {
   );
 }
 
-/** Gasta uma ficha do visitante: 0 se havia ficha (ou o visitante é desconhecido); senão, segundos de espera. */
+/** Spends one of the visitor's tokens: 0 if a token was available (or the visitor is unknown); else wait seconds. */
 function consume(request: Request): number {
   const ip = visitorIp(request);
   if (!ip) return 0;
@@ -84,7 +84,7 @@ function rebuild(bucket: Bucket, now: number) {
   bucket.atualizadoEm = now;
 }
 
-/** Acima de LIMPAR_ACIMA_DE visitantes, remove os baldes cheios; no máximo uma vez por segundo. */
+/** Above CLEAN_ABOVE visitors, removes the full buckets; at most once per second. */
 function clearIfNeeded(now: number) {
   if (buckets.size <= CLEAN_ABOVE || now - lastCleanup < 1000) return;
   lastCleanup = now;
@@ -95,13 +95,13 @@ function clearIfNeeded(now: number) {
 }
 
 /*
- * Totais por hora, para medir se o limite recusa pessoas que dividem um IP (CGNAT de operadoras, redes de
- * universidades e empresas). Dos endereços recusados, conta quantos navegadores distintos (User-Agent) cada um
- * usou na hora: vários indicam pessoas diferentes atrás do mesmo IP; um só, um único programa ou pessoa. O
- * User-Agent é só um indício: navegadores iguais na mesma versão têm o mesmo valor, e um programa pode variá-lo.
+ * Hourly totals, to measure whether the limit rejects people sharing an IP (carrier CGNAT, university and
+ * company networks). For the rejected addresses, counts how many distinct browsers (User-Agent) each one used in
+ * the hour: several suggest different people behind the same IP; just one, a single program or person. The
+ * User-Agent is only a hint: identical browsers on the same version share the value, and a program can vary it.
  *
- * Os IPs e User-Agents ficam em memória até o fim da hora e não são escritos. O resumo sai na primeira página
- * da hora seguinte; uma hora sem páginas não gera resumo.
+ * The IPs and User-Agents stay in memory until the end of the hour and are never written. The summary is emitted
+ * on the first page of the next hour; an hour without pages produces no summary.
  */
 const MAX_KEYS_PER_HOUR = 100_000;
 const MAX_BROWSERS = 20;
@@ -112,7 +112,7 @@ type Hour = {
   paginas: number;
   recusadas: number;
   enderecos: Set<string>;
-  /** Endereço recusado -> User-Agents usados por ele na hora (até MAXIMO_NAVEGADORES). */
+  /** Rejected address -> User-Agents it used in the hour (up to MAX_BROWSERS). */
   navegadores: Map<string, Set<string>>;
 };
 let hour: Hour | null = null;
@@ -129,7 +129,7 @@ function recordInHour(request: Request, rejected: boolean) {
   hour.paginas += 1;
   if (hour.enderecos.size < MAX_KEYS_PER_HOUR) hour.enderecos.add(key);
   if (rejected) hour.recusadas += 1;
-  // Os navegadores de um endereço são contados em todas as páginas dele, a partir da primeira recusa.
+  // An address's browsers are counted on all of its pages, starting from the first rejection.
   let browsers = hour.navegadores.get(key);
   if (!browsers && rejected && hour.navegadores.size < MAX_KEYS_PER_HOUR) {
     browsers = new Set();
@@ -150,7 +150,7 @@ function writeSummary(h: Hour) {
   );
 }
 
-/** IPv4: o endereço; IPv6: o prefixo /64 (os 4 primeiros grupos), como no backend (EnderecoIp). */
+/** IPv4: the address; IPv6: the /64 prefix (the first 4 groups), as in the backend (IpAddress). */
 export function ipKey(ip: string): string {
   if (!isIPv6(ip)) return ip;
   const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);

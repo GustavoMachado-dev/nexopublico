@@ -1,4 +1,4 @@
-/** Usecases do domínio análises: mapa de proximidade, sobreposição de frentes, gargalos de tramitação. */
+/** Usecases of the analyses domain: proximity map, parliamentary front overlap, proceeding bottlenecks. */
 import { get, type Parameters } from "~/lib/api.server";
 import type { Bottleneck, OutlierLab, UnusualEntry, ProximityMap, Overlap } from "~/types/analises";
 import type { Page } from "~/types/comum";
@@ -15,12 +15,12 @@ export function fetchBottlenecks(request: Request, parameters: Parameters) {
   return get<Bottleneck[]>(request, "/api/analises/gargalos", parameters);
 }
 
-/** Distribuição de cada categoria da cota e o limite de valor incomum no critério escolhido. */
+/** Distribution of each allowance category and the unusual-amount threshold under the chosen criterion. */
 export function fetchOutliers(request: Request, parameters: Parameters) {
   return get<OutlierLab>(request, "/api/analises/outliers", parameters);
 }
 
-/** Lançamentos acima do limite da própria categoria, paginados. */
+/** Expense entries above their own category's threshold, paginated. */
 export function listUnusualEntries(request: Request, parameters: Parameters) {
   return get<Page<UnusualEntry>>(request, "/api/analises/outliers/lancamentos", parameters);
 }

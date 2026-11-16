@@ -1,19 +1,19 @@
 import type { ShouldRevalidateFunctionArgs } from "react-router";
 
 /*
- * No modo framework com SSR, o React Router recarrega todos os loaders ativos a cada navegação. Aqui
- * os dados só mudam com a URL, e cada recarga gasta o limite de requisições da API; por isso as rotas
- * recarregam só quando o que elas usam muda.
+ * In framework mode with SSR, React Router revalidates every active loader on each navigation. Here
+ * the data only changes with the URL, and each revalidation spends the API's request limit; so routes
+ * revalidate only when what they use changes.
  */
 
-/** Recarrega quando muda o caminho ou a busca (ou num recarregamento explícito). */
+/** Revalidates when the path or the search changes (or on an explicit reload). */
 export function ifUrlChanged({ currentUrl, nextUrl, defaultShouldRevalidate, formMethod }: ShouldRevalidateFunctionArgs) {
   if (formMethod && formMethod !== "GET") return defaultShouldRevalidate;
   if (currentUrl.href === nextUrl.href) return defaultShouldRevalidate;
   return currentUrl.pathname !== nextUrl.pathname || currentUrl.search !== nextUrl.search;
 }
 
-/** Para layouts: recarrega quando mudam os parâmetros da rota ou um dos parâmetros de busca indicados. */
+/** For layouts: revalidates when the route parameters or one of the given search parameters change. */
 export function ifChanged(args: ShouldRevalidateFunctionArgs, searchParameters: readonly string[] = []) {
   const { currentUrl, nextUrl, currentParams, nextParams, defaultShouldRevalidate } = args;
   if (currentUrl.href === nextUrl.href) return defaultShouldRevalidate;

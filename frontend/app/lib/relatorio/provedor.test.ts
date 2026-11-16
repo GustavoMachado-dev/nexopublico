@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { generate, listModels } from "./provedor";
 
-/** Resposta em SSE, como a API compatível com a da OpenAI envia, partida em pedaços arbitrários. */
+/** SSE response, as the OpenAI-compatible API sends it, split into arbitrary chunks. */
 function flow(excerpts: unknown[], split = 7): Response {
   const text = excerpts.map((t) => `data: ${typeof t === "string" ? t : JSON.stringify(t)}\n\n`).join("");
   const chunks = text.match(new RegExp(`[\\s\\S]{1,${split}}`, "g")) ?? [];

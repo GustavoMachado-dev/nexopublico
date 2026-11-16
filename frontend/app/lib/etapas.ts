@@ -1,7 +1,7 @@
 /**
- * Etapa do processo legislativo em que a proposição está, a partir da situação e do órgão atuais. Vale para os
- * tipos que podem virar norma e seguem o rito comum (PL, PLP, PEC, PDL). Situações que não indicam etapa
- * (arquivada, apensada, retirada...) devolvem null: a página mostra só a situação, sem linha do tempo.
+ * Stage of the legislative process the proposal is in, based on its current status and legislative body. Applies
+ * to the kinds that can become law and follow the ordinary procedure (PL, PLP, PEC, PDL). Statuses that do not
+ * indicate a stage (archived, attached, withdrawn...) return null: the page shows only the status, with no timeline.
  */
 
 export type Step = { nome: string; estado: "concluida" | "atual" | "futura" };
@@ -45,22 +45,22 @@ function phase(situation: string, body: string | null): Phase | null {
 
 /**
  * @param kindAcronym   PL, PLP, PEC...
- * @param situation    Situação atual, como vem da Câmara.
- * @param body       Sigla do órgão atual (PLEN, CCJC...).
- * @param fromSenate    A proposição veio do Senado (a Câmara é a casa revisora).
+ * @param situation    Current status, as provided by the Chamber.
+ * @param body       Acronym of the current legislative body (PLEN, CCJC...).
+ * @param fromSenate    The proposal came from the Senate (the Chamber is the reviewing house).
  */
 export function proposalSteps(kindAcronym: string, situation: string | null, body: string | null, fromSenate: boolean): Step[] | null {
   if (!KINDS.has(kindAcronym) || !situation) return null;
   const f = phase(situation.trim(), body);
   if (f == null) return null;
-  // A volta ao Senado de um projeto que veio de lá (emendas da Câmara) não cabe nesta linha: sem linha do tempo.
+  // The return to the Senate of a bill that came from there (Chamber amendments) does not fit this line: no timeline.
   if (fromSenate && f === "senado") return null;
 
   const final = kindAcronym === "PEC" ? "Promulgação" : "Sanção";
   const names = fromSenate
     ? ["Senado (origem)", "Chegada à Câmara", "Comissões", "Plenário", final]
     : ["Apresentação", "Comissões", "Plenário", "Senado", final];
-  // Índice da etapa atual em cada sequência; "norma" conclui todas.
+  // Index of the current stage in each sequence; "norma" completes all of them.
   const index: Record<Phase, number> = fromSenate
     ? { apresentacao: 1, comissoes: 2, plenario: 3, posPlenario: 4, senado: -1, sancao: 4, norma: 5 }
     : { apresentacao: 0, comissoes: 1, plenario: 2, posPlenario: 3, senado: 3, sancao: 4, norma: 5 };
@@ -68,7 +68,7 @@ export function proposalSteps(kindAcronym: string, situation: string | null, bod
   return names.map((name, i) => ({ nome: name, estado: i < current ? "concluida" : i === current ? "atual" : "futura" }));
 }
 
-/** O primeiro autor é o Senado Federal (ex.: "Senado Federal - Rogério Carvalho"). */
+/** The first author is the Federal Senate (e.g. "Senado Federal - Rogério Carvalho"). */
 export function cameFromSenate(authors: readonly { nome: string }[]): boolean {
   return authors.some((a) => /^Senado Federal\b/i.test(a.nome));
 }

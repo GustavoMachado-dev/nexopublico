@@ -2,8 +2,8 @@ import { useLocation, useSearchParams } from "react-router";
 import { withParameters, type Changes } from "./url";
 
 /**
- * Link para a página atual com parâmetros de busca alterados. Usa o caminho completo, porque um link só
- * com "?..." numa rota index seria resolvido a partir da rota pai.
+ * Link to the current page with changed search parameters. Uses the full path, because a link with only
+ * "?..." in an index route would be resolved from the parent route.
  */
 export function useLinkWithParameters() {
   const [search] = useSearchParams();

@@ -3,8 +3,8 @@ import { useSyncExternalStore } from "react";
 const nothing = () => () => {};
 
 /**
- * `false` no HTML do servidor e na hidratação; `true` depois, e já de início nas navegações seguintes.
- * Serve para trocar um controle nativo (que funciona sem JavaScript) pela versão customizada.
+ * `false` in the server HTML and during hydration; `true` afterwards, and right from the start on later navigations.
+ * Used to swap a native control (which works without JavaScript) for the custom version.
  */
 export function useHydrated() {
   return useSyncExternalStore(

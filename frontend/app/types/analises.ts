@@ -1,18 +1,18 @@
-/** Tipos do domínio análises: mapa de proximidade de voto, sobreposição de frentes, gargalos de tramitação. */
+/** Types of the analyses domain: voting proximity map, parliamentary front overlap, proceeding bottlenecks. */
 import type { DeputyRef, ParliamentaryFrontRef, LegislativeBodyRef } from "./comum";
 
 export type ProximityMap = {
   legislatura: number;
   votacoes: number;
   deputados: number;
-  /** Fração da variação das distâncias que o plano mostra; `varianciaX` e `varianciaY` são a parte de cada eixo. */
+  /** Fraction of the distance variance the plane shows; `varianciaX` and `varianciaY` are each axis's share. */
   varianciaExplicada: number;
   varianciaX: number;
   varianciaY: number;
-  /** `grupos[i]` é o grupo do deputado em `agrupamentos[i]`. */
+  /** `grupos[i]` is the deputy's group in `agrupamentos[i]`. */
   pontos: { deputado: DeputyRef; x: number; y: number; votacoes: number; grupos: number[] }[];
   agrupamentos: Clustering[];
-  /** Silhueta média de cada número de grupos testado (inclusive os que não vão para o mapa). */
+  /** Mean silhouette for each tested number of groups (including those that do not go on the map). */
   silhuetas: { k: number; valor: number }[];
   kSugerido: number;
   partidos: { partido: string; deputados: number; concordanciaInterna: number | null }[];
@@ -20,7 +20,7 @@ export type ProximityMap = {
 
 export type Clustering = { k: number; silhueta: number; grupos: VoteGroup[] };
 
-/** `concordancia[j]`: concordância média com os membros do grupo j; na própria posição, a interna. */
+/** `concordancia[j]`: mean agreement with the members of group j; at the group's own position, the internal one. */
 export type VoteGroup = { indice: number; deputados: number; medoide: DeputyRef; concordancia: (number | null)[] };
 
 export type Overlap = {
@@ -40,7 +40,7 @@ export type Bottleneck = {
   paradasAgora: number;
 };
 
-/** Laboratório de outliers da cota: cada categoria de despesa é o grupo de comparação dos próprios lançamentos. */
+/** Allowance outlier lab: each expense category is the comparison group for its own expense entries. */
 export type OutlierLab = {
   ano: number;
   criterio: { metodo: OutlierMethod; parametro: number; escala: OutlierScale };
@@ -50,14 +50,14 @@ export type OutlierLab = {
   acima: number;
   valorAcima: number;
   categorias: CategoryOutliers[];
-  /** Faixas em escala logarítmica da categoria escolhida; vazio sem categoria. */
+  /** Log-scale bins of the chosen category; empty without a category. */
   histograma: { inicio: number; fim: number; total: number; acima: number }[];
 };
 
 export type OutlierMethod = "MAD" | "IQR" | "PERCENTIL";
 export type OutlierScale = "VALOR" | "LOG";
 
-/** Valores em reais. `limite` é null quando a categoria não foi avaliada (menos de 30 lançamentos). */
+/** Amounts in reais. `limite` is null when the category was not assessed (fewer than 30 expense entries). */
 export type CategoryOutliers = {
   id: number;
   nome: string;

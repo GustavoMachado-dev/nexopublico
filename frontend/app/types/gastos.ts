@@ -1,4 +1,4 @@
-/** Tipos do domínio gastos: panorama da cota parlamentar, fornecedores. */
+/** Types of the spending domain: allowance (CEAP) overview, suppliers. */
 import type { DeputyRef } from "./comum";
 
 export type MonthValue = { mes: number; total: number };
@@ -17,7 +17,7 @@ export type SpendingOverview = {
   porCategoria: Category[];
   maioresDeputados: DeputySpending[];
   porPartido: PartySpending[];
-  /** Todos os deputados com gasto no filtro, do maior para o menor. */
+  /** All deputies with spending in the filter, from highest to lowest. */
   porDeputado: DeputySpending[];
   porUf: { uf: string; total: number; deputados: number; mediaPorDeputado: number }[];
 };

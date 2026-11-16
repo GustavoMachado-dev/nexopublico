@@ -1,4 +1,4 @@
-/** Tipos do domínio votações: lista, detalhe, placar por partido, votos individuais. */
+/** Types of the voting events domain: list, detail, party vote tally, individual votes. */
 import type { DeputyRef, LegislativeBodyRef, LegislativeProposalRef, VotingOutcome } from "./comum";
 
 export type VoteTally = { sim: number | null; nao: number | null; outros: number | null };

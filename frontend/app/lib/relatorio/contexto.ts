@@ -2,24 +2,24 @@ import { cost, dollars, MODELS, type Effort, type TokenUsage } from "./modelos";
 import { fromProvider, provider, type ProviderId } from "./provedores";
 
 /*
- * Montagem do que vai ao modelo e da identificação do texto gerado (docs/spec-contas-ia-infra.md, 6.4 e 6.7).
- * Funções puras: a página só junta as peças.
+ * Assembly of what goes to the model and of the generated text's identification (docs/spec-contas-ia-infra.md, 6.4
+ * and 6.7). Pure functions: the page just puts the pieces together.
  */
 
-/** Arquivo da Câmara de onde vêm os dados de um recorte (como em "Como citar"). */
+/** Chamber file a data slice comes from (as in "Como citar"). */
 export type SourceFile = { recurso: string; ano: number | null; sha256: string | null };
 
 /**
- * Um conjunto de dados escolhido para o relatório, como /relatorios/dados o devolve.
+ * A dataset chosen for the report, as /relatorios/dados returns it.
  *
- * @param fonte Endereço na API pública (com a consulta), citado pelo modelo e no apêndice.
- * @param carga Data da carga mais recente dos arquivos usados (AAAA-MM-DD).
+ * @param fonte Address on the public API (with the query), cited by the model and in the appendix.
+ * @param carga Date of the most recent data load of the files used (YYYY-MM-DD).
  */
 export type DataSlice = { chave: string; rotulo: string; fonte: string; carga: string | null; arquivos: SourceFile[]; dados: unknown };
 
 const attribute = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-/** Um bloco <dados> por recorte, com JSON compacto e os atributos de origem. */
+/** One <dados> block per data slice, with compact JSON and the source attributes. */
 export function buildData(slices: readonly DataSlice[]): string {
   return slices
     .map((r) => {
@@ -32,13 +32,14 @@ export function buildData(slices: readonly DataSlice[]): string {
     .join("\n\n");
 }
 
-/** Estimativa grosseira (antes de ter a chave para contar): cerca de 3 caracteres por token em JSON. */
+/** Rough estimate (before having the key to count): about 3 characters per token in JSON. */
 export const approximateTokens = (text: string) => Math.ceil(text.length / 3);
 
 /**
- * Conjunto pronto para colar num chat de IA (ChatGPT, Claude, Gemini ou outro): as instruções do NexoPúblico ao
- * modelo, os dados escolhidos e o pedido, num texto só. É o mesmo conteúdo da geração feita aqui (sistema + dados +
- * pedido), reunido para quem prefere usar a própria interface da IA, sem chave de API. `sistema` é SISTEMA_RELATORIO.
+ * Bundle ready to paste into an AI chat (ChatGPT, Claude, Gemini or another): NexoPúblico's instructions to the
+ * model, the chosen data and the request, in a single text. It is the same content as the generation done here
+ * (system + data + request), put together for people who prefer the AI's own interface, without an API key.
+ * `system` is REPORT_SYSTEM.
  */
 export function aiPackage(system: string, slices: readonly DataSlice[], input: string): string {
   const p = input.trim();
@@ -55,10 +56,10 @@ export function aiPackage(system: string, slices: readonly DataSlice[], input: s
   ].join("\n");
 }
 
-/** provedor ausente: Claude (relatórios anteriores aos outros provedores). esforco só existe no Claude. */
+/** `provedor` missing: Claude (reports predating the other providers). `esforco` exists only for Claude. */
 export type Identification = { modelo: string; esforco: Effort | null; data: string; provedor?: ProviderId };
 
-/** Cabeçalho obrigatório de todo relatório exibido, copiado, baixado ou salvo. */
+/** Mandatory header of every report that is displayed, copied, downloaded or saved. */
 export function header(i: Identification): string {
   return (
     `> Texto gerado por modelo de linguagem (\`${i.modelo}\`${i.provedor && i.provedor !== "anthropic" ? `, via ${provider(i.provedor).empresa}` : ""}` +
@@ -77,7 +78,7 @@ export type Appendix = {
   provedor?: ProviderId;
 };
 
-/** Apêndice: o pedido, a versão do prompt de sistema, os dados enviados e o uso de tokens. */
+/** Appendix: the request, the system prompt version, the data sent and the token usage. */
 export function appendix(a: Appendix): string {
   const rows = [
     "---",
@@ -107,7 +108,7 @@ export function appendix(a: Appendix): string {
   return rows.join("\n");
 }
 
-/** Custo pela tabela, quando o modelo é um dos Claude com preço conhecido; senão, quem cobra. */
+/** Cost from the price table, when the model is a Claude model with a known price; otherwise, who charges. */
 function costText(a: Appendix): string {
   const pv = provider(a.provedor ?? "anthropic");
   const m = pv.id === "anthropic" ? MODELS.find((x) => x.id === a.modeloId) : undefined;
@@ -116,7 +117,7 @@ function costText(a: Appendix): string {
     : `custo conforme a tabela de preços ${fromProvider(pv)}, cobrado na conta do usuário.`;
 }
 
-/** Documento completo em Markdown: cabeçalho, texto do modelo e apêndice. */
+/** Full Markdown document: header, the model's text and appendix. */
 export function doc(i: Identification, text: string, a: Appendix): string {
   return `${header(i)}\n\n${text.trim()}\n\n${appendix(a)}\n`;
 }

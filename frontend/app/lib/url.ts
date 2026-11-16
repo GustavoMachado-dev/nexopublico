@@ -1,15 +1,15 @@
 import { data } from "react-router";
 
 /**
- * Estado na URL: todo filtro, ordenação e página fica nos parâmetros de busca, para o link poder ser
- * copiado e compartilhado.
+ * State in the URL: every filter, sort order and page lives in the search parameters, so the link can be
+ * copied and shared.
  */
 
 export type Changes = Record<string, string | number | boolean | null | undefined | (string | number)[]>;
 
 /**
- * Aplica as mudanças sobre os parâmetros atuais e devolve o novo "?a=1&b=2" (ou "" se não sobrar nada).
- * Valor vazio ou nulo remove o parâmetro. Qualquer mudança que não seja de página volta para a página 1.
+ * Applies the changes to the current parameters and returns the new "?a=1&b=2" (or "" if nothing is left).
+ * An empty or null value removes the parameter. Any change other than the page goes back to page 1.
  */
 export function withParameters(current: URLSearchParams, changes: Changes): string {
   const newValue = new URLSearchParams(current);
@@ -24,7 +24,7 @@ export function withParameters(current: URLSearchParams, changes: Changes): stri
   return text ? `?${text}` : "";
 }
 
-/** Só os parâmetros que a API aceita naquele endpoint (repetidos, como tipo=PL&tipo=PEC, são mantidos). */
+/** Only the parameters the API accepts on that endpoint (repeated ones, like tipo=PL&tipo=PEC, are kept). */
 export function select(parameters: URLSearchParams, keys: readonly string[]): URLSearchParams {
   const output = new URLSearchParams();
   for (const key of keys) {
@@ -36,9 +36,9 @@ export function select(parameters: URLSearchParams, keys: readonly string[]): UR
 }
 
 /**
- * Caminho e busca da página pedida, iguais na carga do documento e na navegação pelo cliente. Na navegação, o
- * loader recebe "/conta/perfil.data?_routes=..." (e "/_root.data" para "/"): sem isto, comparações com o caminho
- * falham e um redirecionamento para a própria página não termina.
+ * Path and search of the requested page, the same on document load and on client-side navigation. On navigation,
+ * the loader receives "/conta/perfil.data?_routes=..." (and "/_root.data" for "/"): without this, comparisons with
+ * the path fail and a redirect to the page itself never ends.
  */
 export function pageAddress(request: Request): { caminho: string; busca: string } {
   const url = new URL(request.url);
@@ -47,14 +47,14 @@ export function pageAddress(request: Request): { caminho: string; busca: string 
   return { caminho: path, busca: url.search };
 }
 
-/** Inteiro positivo do parâmetro, ou undefined se ausente ou inválido. */
+/** Positive integer from the parameter, or undefined if missing or invalid. */
 export function integer(value: string | null | undefined): number | undefined {
   if (value == null || value.trim() === "") return undefined;
   const n = Number(value);
   return Number.isInteger(n) && n > 0 ? n : undefined;
 }
 
-/** Id numérico de um parâmetro de rota; 404 se não for um número. */
+/** Numeric id from a route parameter; 404 if it is not a number. */
 export function routeId(value: string | undefined): number {
   const n = integer(value);
   if (n === undefined) throw data({ title: "Não encontrado" }, { status: 404 });
@@ -62,8 +62,8 @@ export function routeId(value: string | undefined): number {
 }
 
 /**
- * Endereço externo vindo dos dados (Câmara), só se for http ou https; senão, undefined e o link não aparece.
- * O React bloqueia `javascript:`, mas não `data:` nem outros esquemas.
+ * External address coming from the data (Chamber), only if it is http or https; otherwise undefined and the link
+ * is not shown. React blocks `javascript:`, but not `data:` or other schemes.
  */
 export function externalLink(value: string | null | undefined): string | undefined {
   if (!value) return undefined;

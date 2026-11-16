@@ -1,7 +1,7 @@
 /*
- * Modelos oferecidos nos relatórios com IA e os preços por milhão de tokens, em dólares (docs/spec-contas-ia-infra.md,
- * 6.5). Conferir a tabela da Anthropic a cada versão e mudar REVISAO_PRECOS. O custo final vem do uso informado na
- * resposta (usage), não da estimativa.
+ * Models offered in the AI reports and their prices per million tokens, in dollars (docs/spec-contas-ia-infra.md,
+ * 6.5). Check Anthropic's price table on each release and update PRICE_REVIEW. The final cost comes from the usage
+ * reported in the response (usage), not from the estimate.
  */
 
 export const PRICE_REVIEW = "2026-10-22";
@@ -12,7 +12,7 @@ export type Model = {
   id: string;
   nome: string;
   uso: string;
-  /** US$ por milhão de tokens. faixa: acima deste total de entrada, vale o preço "acima". */
+  /** US$ per million tokens. `faixa`: above this total input, the `acima` price applies. */
   entrada: number;
   saida: number;
   leituraCache: number;
@@ -46,12 +46,12 @@ export const EFFORTS: readonly { valor: Effort; titulo: string }[] = [
 export const OUTPUTS = [8000, 16000, 32000] as const;
 export const DEFAULT_OUTPUT = 16000;
 
-/** Teto de tokens de entrada por relatório: limita o custo e o tempo de resposta. */
+/** Cap on input tokens per report: limits cost and response time. */
 export const INPUT_CAP = 150_000;
 
 export const model = (id: string) => MODELS.find((m) => m.id === id) ?? MODELS[0];
 
-/** Uso informado pela API, nos nomes dela. */
+/** Usage reported by the API, with its own field names. */
 export type TokenUsage = {
   input_tokens: number;
   output_tokens: number;
@@ -59,7 +59,7 @@ export type TokenUsage = {
   cache_creation_input_tokens?: number | null;
 };
 
-/** Custo em dólares de um uso. Entrada total = sem cache + leitura + escrita de cache (para a faixa de preço). */
+/** Cost in dollars of a usage. Total input = uncached + cache reads + cache writes (for the price tier). */
 export function cost(m: Model, u: TokenUsage): number {
   const reading = u.cache_read_input_tokens ?? 0;
   const writing = u.cache_creation_input_tokens ?? 0;
@@ -68,7 +68,7 @@ export function cost(m: Model, u: TokenUsage): number {
   return (u.input_tokens * p.entrada + u.output_tokens * p.saida + reading * m.leituraCache + writing * m.escritaCache) / 1_000_000;
 }
 
-/** Estimativa antes de enviar: entrada exata (contada pela API), saída no máximo pedido. */
+/** Estimate before sending: exact input (counted by the API), output at the requested maximum. */
 export function maxCost(m: Model, entry: number, maxOutput: number): number {
   return cost(m, { input_tokens: entry, output_tokens: maxOutput });
 }

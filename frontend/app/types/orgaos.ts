@@ -1,4 +1,4 @@
-/** Tipos do domínio órgãos: listagem, detalhe (reuniões, proposições paradas) e agenda (eventos). */
+/** Types of the legislative bodies domain: list, detail (meetings, stalled proposals) and agenda (events). */
 import type { DeputyRef, LegislativeProposalRef } from "./comum";
 
 export type LegislativeBody = {

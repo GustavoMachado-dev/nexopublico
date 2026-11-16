@@ -1,11 +1,11 @@
-/** Tipos das rotas de conta (/interno/conta, chamadas pelo servidor do site). */
+/** Types of the account routes (/interno/conta, called by the site's server). */
 
-/** Perfil da conta; nascimento em AAAA-MM-DD; perfil: um dos valores de PERFIS (lib/perfil.ts). */
+/** Account profile; `nascimento` as YYYY-MM-DD; `perfil`: one of the values in PROFILES (lib/perfil.ts). */
 export type AccountProfile = { nome: string; nascimento: string; uf: string; perfil: string };
 
 /**
- * perfil null: conta criada antes do perfil. aceitePendente: a conta não aceitou a versão vigente dos termos. Nos
- * dois casos, a área da conta leva ao formulário de perfil antes de qualquer outra coisa.
+ * `perfil` null: account created before profiles existed. `aceitePendente`: the account has not accepted the current
+ * version of the terms. In both cases, the account area leads to the profile form before anything else.
  */
 export type AccountUser = {
   id: number;
@@ -17,18 +17,18 @@ export type AccountUser = {
   aceiteEm: string | null;
 };
 
-/** Conta que ainda precisa completar o perfil ou aceitar os termos vigentes. */
+/** Account that still needs to complete its profile or accept the current terms. */
 export const incompleteAccount = (u: AccountUser) => !u.perfil || u.aceitePendente;
 
-/** O token fica no cookie; nunca vai para a página. */
+/** The token stays in the cookie; it never goes to the page. */
 export type OpenSession = { sessao: string; expiraEm: string; usuario: AccountUser };
 
 export type ListedSession = { id: string; descricao: string | null; criadaEm: string; expiraEm: string; atual: boolean };
 
-/** Itens que uma conta pode seguir para receber alertas por e-mail. */
+/** Items an account can follow to receive e-mail alerts. */
 export type FollowTargetType = "DEPUTADO" | "PROPOSICAO" | "TEMA" | "PLENARIO";
 
-/** alvo: id da Câmara; vazio no Plenário. nome: null se o item deixou de existir na base. */
+/** `alvo`: the Chamber's id; empty for the Plenary. `nome`: null if the item no longer exists in the database. */
 export type FollowedItem = { tipo: FollowTargetType; alvo: string; nome: string | null; desde: string };
 
 export type AlertFrequency = "DIARIA" | "SEMANAL" | "NENHUMA";
@@ -37,7 +37,7 @@ export type Following = { frequencia: AlertFrequency; itens: FollowedItem[]; max
 
 export type ReportSummary = { id: number; titulo: string; modelo: string; criadoEm: string };
 
-/** texto: o documento completo em Markdown (identificação, texto do modelo e apêndice). */
+/** `texto`: the full document in Markdown (identification, the model's text and appendix). */
 export type SavedReport = {
   id: number;
   titulo: string;
@@ -51,10 +51,10 @@ export type SavedReport = {
   criadoEm: string;
 };
 
-/** Chave de API pessoal, sem o segredo; prefixo: início da chave, para reconhecê-la. */
+/** Personal API key, without the secret; `prefixo`: start of the key, to recognize it. */
 export type AccountApiKey = { id: number; nome: string; prefixo: string; criadaEm: string; ultimoUso: string | null };
 
-/** Uso das chaves de API da conta (painel de uso). */
+/** Usage of the account's API keys (usage dashboard). */
 export type DailyUsage = { dia: string; requisicoes: number };
 export type KeyUsage = { id: number; nome: string; prefixo: string; total: number; serie: DailyUsage[] };
 export type AccountUsage = { dias: number; total: number; chaves: KeyUsage[] };
