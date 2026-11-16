@@ -29,24 +29,24 @@ function sectionImage(pathname: string): PreviewImage | null {
  * search engines. The image carries the parameters that define the content (e.g. the legislative term). Without
  * NEXO_SITE_URL, the canonical URL and the preview are left out, since they require absolute URLs.
  *
- * @param titulo  Without the site name, which is appended ("… — NexoPúblico") unless `semSufixo` is set.
- * @param indexar false on pages that must not appear in search engines or have a preview (search, errors, waiting).
- * @param imagem  The page's own image; without it, the image of the path's section.
+ * @param titulo  Without the site name, which is appended ("… — NexoPúblico") unless `withoutSuffix` is set.
+ * @param index   false on pages that must not appear in search engines or have a preview (search, errors, waiting).
+ * @param image   The page's own image; without it, the image of the path's section.
  * @param feed    The page's Atom feed, announced to feed readers (link rel="alternate").
  */
 export function PageMeta({
   titulo: title,
   descricao: description,
-  indexar: index = true,
-  semSufixo: withoutSuffix = false,
-  imagem: image,
+  index: index = true,
+  withoutSuffix: withoutSuffix = false,
+  image: image,
   feed,
 }: {
   titulo: string;
   descricao?: string | null;
-  indexar?: boolean;
-  semSufixo?: boolean;
-  imagem?: PreviewImage;
+  index?: boolean;
+  withoutSuffix?: boolean;
+  image?: PreviewImage;
   feed?: { caminho: string; titulo: string };
 }) {
   const siteUrl = useRouteLoaderData<typeof rootLoader>("root")?.siteUrl;
@@ -102,7 +102,7 @@ export function PageMeta({
 }
 
 /** Visible link to the Atom feed, with an explanation of what a feed is. */
-export function FeedLink({ caminho: path, descricao: description, className = "botao text-xs" }: { caminho: string; descricao: string; className?: string }) {
+export function FeedLink({ path: path, descricao: description, className = "botao text-xs" }: { path: string; descricao: string; className?: string }) {
   return (
     <a
       href={path}

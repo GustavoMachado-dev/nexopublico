@@ -58,7 +58,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
     <>
       <PageMeta
         titulo="NexoPúblico — dados abertos da Câmara dos Deputados"
-        semSufixo
+        withoutSuffix
         descricao="Despesas da cota parlamentar, votações, proposições e tramitações da Câmara dos Deputados, com a regra de cálculo e a fonte de cada métrica."
       />
 
@@ -74,19 +74,19 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           públicos da Câmara. Cada métrica informa a regra de cálculo, as ressalvas e a fonte.
         </p>
         <div className="mx-auto mt-9 max-w-2xl text-left">
-          <GlobalSearch grande />
+          <GlobalSearch large />
         </div>
         <Form action="/deputados" method="get" className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
           <Selection
-            nome="uf"
-            rotulo="Deputados por UF:"
-            disposicao="linha"
-            todos="Escolha a UF"
-            obrigatorio
-            valor=""
+            name="uf"
+            label="Deputados por UF:"
+            arrangement="linha"
+            all="Escolha a UF"
+            required
+            value=""
             // With JavaScript, choosing goes straight to the list; the button stays for those browsing without it.
-            aoMudar={(stateCode, form) => stateCode && form?.requestSubmit()}
-            opcoes={states.map((u) => ({ valor: u.id, texto: u.nome }))}
+            onValueChange={(stateCode, form) => stateCode && form?.requestSubmit()}
+            options={states.map((u) => ({ valor: u.id, texto: u.nome }))}
           />
           <input type="hidden" name="emExercicio" value="true" />
           <button type="submit" className="botao-primario py-1.5">
@@ -101,31 +101,31 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </h2>
         <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
           <MetricCard
-            rotulo={`Gasto da cota em ${spendingYear}`}
-            valor={compactCurrency(spending.total)}
-            detalhe={`${wholeCurrency(spending.total)}${lastMonth && lastMonth < 12 ? ` · até ${String(lastMonth).padStart(2, "0")}/${spendingYear}` : ""}`}
-            comparacoes={[{ rotulo: "Média por deputado", valor: compactCurrency(spending.mediaPorDeputado) }]}
-            metrica="gasto"
-            periodo={String(spendingYear)}
+            label={`Gasto da cota em ${spendingYear}`}
+            value={compactCurrency(spending.total)}
+            detail={`${wholeCurrency(spending.total)}${lastMonth && lastMonth < 12 ? ` · até ${String(lastMonth).padStart(2, "0")}/${spendingYear}` : ""}`}
+            comparisons={[{ rotulo: "Média por deputado", valor: compactCurrency(spending.mediaPorDeputado) }]}
+            metric="gasto"
+            period={String(spendingYear)}
           />
-          <Suspense fallback={<LoadingCard rotulo="Votações nominais" />}>
-            <Await resolve={loaderData.votacoesRecentes} errorElement={<LoadingCard rotulo="Votações nominais" erro />}>
+          <Suspense fallback={<LoadingCard label="Votações nominais" />}>
+            <Await resolve={loaderData.votacoesRecentes} errorElement={<LoadingCard label="Votações nominais" error />}>
               {(v) => (
                 <MetricCard
-                  rotulo="Votações nominais"
-                  valor={number(v.total)}
-                  detalhe="nos últimos 90 dias, em todos os órgãos"
+                  label="Votações nominais"
+                  value={number(v.total)}
+                  detail="nos últimos 90 dias, em todos os órgãos"
                 />
               )}
             </Await>
           </Suspense>
           <MetricCard
-            rotulo={`Proposições em ${proposalsYear}`}
-            valor={number(loaderData.proposicoesNoAno)}
-            detalhe="PL, PLP, PEC, MPV e PDL apresentados"
-            metrica="proposicoesApresentadas"
+            label={`Proposições em ${proposalsYear}`}
+            value={number(loaderData.proposicoesNoAno)}
+            detail="PL, PLP, PEC, MPV e PDL apresentados"
+            metric="proposicoesApresentadas"
           />
-          <MetricCard rotulo="Deputados em exercício" valor={number(loaderData.emExercicio)} detalhe="de 513 cadeiras" />
+          <MetricCard label="Deputados em exercício" value={number(loaderData.emExercicio)} detail="de 513 cadeiras" />
         </div>
       </section>
 
@@ -154,10 +154,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                             </Link>
                             {name.detalhe && <span className="suave">{name.detalhe}</span>}
                             <span className="ml-auto">
-                              <ResultBadge resultado={x.resultado} />
+                              <ResultBadge result={x.resultado} />
                             </span>
                           </div>
-                          {x.placar && <MiniScoreboard sim={x.placar.sim ?? 0} nao={x.placar.nao ?? 0} outros={x.placar.outros ?? 0} />}
+                          {x.placar && <MiniScoreboard yes={x.placar.sim ?? 0} no={x.placar.nao ?? 0} others={x.placar.outros ?? 0} />}
                           <span className="suave text-xs tabular-nums">{data(x.data)}</span>
                         </li>
                       );
@@ -186,7 +186,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                         <Link to={`/proposicoes/${x.id}`} className="font-semibold hover:underline">
                           {x.titulo}
                         </Link>
-                        {shortStatus(x.situacao) && <Badge tom="destaque">{shortStatus(x.situacao)}</Badge>}
+                        {shortStatus(x.situacao) && <Badge tone="destaque">{shortStatus(x.situacao)}</Badge>}
                         {x.orgaoAtual && <Badge>{x.orgaoAtual}</Badge>}
                         <span className="suave ml-auto text-xs tabular-nums">{data(x.ultimaTramitacao)}</span>
                       </div>
@@ -218,7 +218,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   );
 }
 
-function LoadingCard({ rotulo: label, erro: error = false }: { rotulo: string; erro?: boolean }) {
+function LoadingCard({ label: label, error: error = false }: { label: string; error?: boolean }) {
   return (
     <div className="cartao p-4">
       <span className="text-sm font-medium text-slate-600 dark:text-slate-300">{label}</span>

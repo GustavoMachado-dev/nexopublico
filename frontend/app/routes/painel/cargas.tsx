@@ -110,7 +110,7 @@ export default function LoadsPanel({ loaderData, actionData }: Route.ComponentPr
 
   return (
     <>
-      <PageMeta titulo="Cargas de dados" indexar={false} />
+      <PageMeta titulo="Cargas de dados" index={false} />
       <div className="flex flex-col gap-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -121,26 +121,26 @@ export default function LoadsPanel({ loaderData, actionData }: Route.ComponentPr
           </div>
           {active && (
             <span className="chip">
-              <Point tom="exec" pulsa /> {revalidator.state !== "idle" ? "atualizando…" : "ao vivo"}
+              <Point tone="exec" pulse /> {revalidator.state !== "idle" ? "atualizando…" : "ao vivo"}
             </span>
           )}
         </div>
 
-        {!backendOk && <Notice tom="erro">Não foi possível falar com o backend. Confira se a API está no ar.</Notice>}
-        {actionData?.erro && <Notice tom="erro">{actionData.erro}</Notice>}
-        {actionData?.ok && <Notice tom="ok">{actionData.ok}</Notice>}
+        {!backendOk && <Notice tone="erro">Não foi possível falar com o backend. Confira se a API está no ar.</Notice>}
+        {actionData?.erro && <Notice tone="erro">{actionData.erro}</Notice>}
+        {actionData?.ok && <Notice tone="ok">{actionData.ok}</Notice>}
 
-        <Enqueue anoAtual={currentYear} />
+        <Enqueue currentYear={currentYear} />
 
         {queue?.executando ? (
-          <Execution tarefa={queue.executando} />
+          <Execution task={queue.executando} />
         ) : (
           <section className="cartao p-5 text-sm suave">Nenhuma carga em execução.</section>
         )}
 
-        {queue && queue.pendentes.length > 0 && <Pending tarefas={queue.pendentes} />}
+        {queue && queue.pendentes.length > 0 && <Pending tasks={queue.pendentes} />}
 
-        {queue && <History tarefas={queue.concluidas} />}
+        {queue && <History tasks={queue.concluidas} />}
       </div>
     </>
   );
@@ -148,7 +148,7 @@ export default function LoadsPanel({ loaderData, actionData }: Route.ComponentPr
 
 // ---- Enqueue ----
 
-function Enqueue({ anoAtual: currentYear }: { anoAtual: number }) {
+function Enqueue({ currentYear: currentYear }: { currentYear: number }) {
   return (
     <section className="cartao p-5">
       <h2 className="rotulo">Enfileirar carga</h2>
@@ -196,7 +196,7 @@ function Enqueue({ anoAtual: currentYear }: { anoAtual: number }) {
 
 // ---- Execution (with live steps) ----
 
-function Execution({ tarefa: task }: { tarefa: Task }) {
+function Execution({ task: task }: { task: Task }) {
   const steps = levelSteps(task);
   const finished = steps.filter((e) => e.estado === "feito").length;
   const total = steps.length;
@@ -205,9 +205,9 @@ function Execution({ tarefa: task }: { tarefa: Task }) {
     <section className="cartao overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-5 dark:border-slate-800">
         <div className="flex items-center gap-2.5">
-          <Point tom="exec" pulsa />
+          <Point tone="exec" pulse />
           <span className="font-semibold">{task.descricao}</span>
-          <StatusChip situacao={task.situacao} />
+          <StatusChip situation={task.situacao} />
         </div>
         <span className="text-sm suave tabular-nums">
           {finished} de {total} etapas · {pct}%
@@ -219,12 +219,12 @@ function Execution({ tarefa: task }: { tarefa: Task }) {
       <ol className="divide-y divide-slate-100 dark:divide-slate-800">
         {steps.map((e) => (
           <li key={e.recurso} className="flex items-center gap-3 px-5 py-2.5">
-            <StepIcon estado={e.estado} situacao={e.etapa?.situacao} />
+            <StepIcon state={e.estado} situation={e.etapa?.situacao} />
             <span className="flex-1 text-sm">{resourceLabel(e.recurso)}</span>
             {e.etapa ? (
               <>
                 <span className="text-xs suave tabular-nums">{number(e.etapa.linhasGravadas)} gravadas</span>
-                <StepStatusTag situacao={e.etapa.situacao} />
+                <StepStatusTag situation={e.etapa.situacao} />
               </>
             ) : (
               <span className="text-xs suave">{e.estado === "executando" ? "em andamento…" : "na fila"}</span>
@@ -238,7 +238,7 @@ function Execution({ tarefa: task }: { tarefa: Task }) {
 
 // ---- Pending ----
 
-function Pending({ tarefas: tasks }: { tarefas: Task[] }) {
+function Pending({ tasks: tasks }: { tasks: Task[] }) {
   return (
     <section>
       <h2 className="rotulo mb-2">Na fila ({tasks.length})</h2>
@@ -265,7 +265,7 @@ function Pending({ tarefas: tasks }: { tarefas: Task[] }) {
 
 // ---- History ----
 
-function History({ tarefas: tasks }: { tarefas: Task[] }) {
+function History({ tasks: tasks }: { tasks: Task[] }) {
   return (
     <section>
       <div className="mb-2 flex items-center justify-between">
@@ -287,9 +287,9 @@ function History({ tarefas: tasks }: { tarefas: Task[] }) {
             <li key={t.id} className="cartao">
               <details>
                 <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3">
-                  <Point tom={taskTone(t.situacao)} />
+                  <Point tone={taskTone(t.situacao)} />
                   <span className="flex-1 text-sm font-medium">{t.descricao}</span>
-                  <StatusChip situacao={t.situacao} />
+                  <StatusChip situation={t.situacao} />
                   <span className="text-xs suave">{t.etapas.length} etapas</span>
                 </summary>
                 <div className="border-t border-slate-100 px-4 py-2 dark:border-slate-800">
@@ -297,7 +297,7 @@ function History({ tarefas: tasks }: { tarefas: Task[] }) {
                   <ul className="flex flex-col">
                     {t.etapas.map((e) => (
                       <li key={e.recurso} className="flex items-center gap-3 py-1.5 text-sm">
-                        <StepStatusTag situacao={e.situacao} />
+                        <StepStatusTag situation={e.situacao} />
                         <span className="flex-1">{resourceLabel(e.recurso)}</span>
                         <span className="text-xs suave tabular-nums">
                           {number(e.linhasGravadas)} / {number(e.linhasLidas)}
@@ -337,26 +337,26 @@ function levelSteps(t: Task): StepState[] {
   });
 }
 
-function StepIcon({ estado: state, situacao: situation }: { estado: "feito" | "executando" | "pendente"; situacao?: StepStatus }) {
-  if (state === "executando") return <Point tom="exec" pulsa />;
-  if (state === "pendente") return <Point tom="pendente" />;
-  return <Point tom={stepTone(situation)} />;
+function StepIcon({ state: state, situation: situation }: { state: "feito" | "executando" | "pendente"; situation?: StepStatus }) {
+  if (state === "executando") return <Point tone="exec" pulse />;
+  if (state === "pendente") return <Point tone="pendente" />;
+  return <Point tone={stepTone(situation)} />;
 }
 
-function Point({ tom: tone, pulsa: pulse }: { tom: Tone; pulsa?: boolean }) {
+function Point({ tone: tone, pulse: pulse }: { tone: Tone; pulse?: boolean }) {
   return <span className={`inline-block size-2.5 shrink-0 rounded-full ${DOT_COLOR[tone]} ${pulse ? "animate-pulse" : ""}`} aria-hidden />;
 }
 
-function StepStatusTag({ situacao: situation }: { situacao: StepStatus }) {
+function StepStatusTag({ situation: situation }: { situation: StepStatus }) {
   return <span className={`text-xs font-medium ${TEXT_COLOR[stepTone(situation)]}`}>{STEP_LABEL[situation]}</span>;
 }
 
-function StatusChip({ situacao: situation }: { situacao: Task["situacao"] }) {
+function StatusChip({ situation: situation }: { situation: Task["situacao"] }) {
   const tone = taskTone(situation);
   return <span className={`chip ${TEXT_COLOR[tone]}`}>{TASK_LABEL[situation]}</span>;
 }
 
-function Notice({ tom: tone, children }: { tom: "ok" | "erro"; children: React.ReactNode }) {
+function Notice({ tone: tone, children }: { tone: "ok" | "erro"; children: React.ReactNode }) {
   const color =
     tone === "ok"
       ? "bg-marca-50 text-marca-800 dark:bg-marca-950/60 dark:text-marca-200"

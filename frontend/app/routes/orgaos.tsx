@@ -53,11 +53,11 @@ export default function LegislativeBodies({ loaderData }: Route.ComponentProps) 
       <PageTitle
         titulo="Comissões e órgãos"
         descricao="Comissões permanentes e especiais, CPIs, a Mesa e outros órgãos da Câmara. Por padrão, só os em funcionamento e com membros."
-        voltar={{ href: "/agenda", texto: "Agenda" }}
+        goBack={{ href: "/agenda", texto: "Agenda" }}
       />
-      <FilterBar filtros={filters}>
-        <TextField nome="busca" rotulo="Sigla ou nome" placeholder="Ex.: CCJC ou saúde" className="sm:col-span-2" />
-        <CheckboxField nome="ativos" valor="false" rotulo="Incluir encerrados" />
+      <FilterBar filters={filters}>
+        <TextField name="busca" label="Sigla ou nome" placeholder="Ex.: CCJC ou saúde" className="sm:col-span-2" />
+        <CheckboxField name="ativos" value="false" label="Incluir encerrados" />
       </FilterBar>
       <ListingSection pagina={page} colunas={columns} chave={(o) => o.id} legenda="Órgãos" contagem={["órgão", "órgãos"]} />
     </>

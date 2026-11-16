@@ -121,33 +121,33 @@ const normalize = (s: string) => s.toLocaleLowerCase("pt-BR").normalize("NFD").r
  * The value goes into a form field named `nome`. `aoMudar` receives the form, for callers that submit on change.
  */
 export function Selection({
-  rotulo: label,
-  opcoes: options,
-  valor: value,
-  aoMudar: onValueChange,
-  nome: name,
-  todos: all = "Todos",
-  busca: search = options.length > 12,
+  label: label,
+  options: options,
+  value: value,
+  onValueChange: onValueChange,
+  name: name,
+  all: all = "Todos",
+  search: search = options.length > 12,
   colunas: columns,
-  disposicao: arrangement = "coluna",
-  rotuloVisivel: visibleLabel = true,
-  obrigatorio: required = false,
+  arrangement: arrangement = "coluna",
+  visibleLabel: visibleLabel = true,
+  required: required = false,
   className = "",
 }: {
-  rotulo: string;
-  opcoes: readonly Option[];
-  valor: string;
-  aoMudar?: (value: string, form: HTMLFormElement | null) => void;
-  nome?: string;
+  label: string;
+  options: readonly Option[];
+  value: string;
+  onValueChange?: (value: string, form: HTMLFormElement | null) => void;
+  name?: string;
   /** First option, with no filter (empty value). `null`: no such option. */
-  todos?: string | null;
-  busca?: boolean;
+  all?: string | null;
+  search?: boolean;
   colunas?: number;
   /** "linha": label beside the control, for standalone filters at the top of the page. */
-  disposicao?: "coluna" | "linha";
-  rotuloVisivel?: boolean;
+  arrangement?: "coluna" | "linha";
+  visibleLabel?: boolean;
   /** Without JavaScript, requires a choice before submitting (the `todos` option becomes a prompt). */
-  obrigatorio?: boolean;
+  required?: boolean;
   className?: string;
 }) {
   const id = useId();
@@ -192,18 +192,18 @@ export function Selection({
   return (
     <Dropdown
       id={id}
-      rotulo={label}
-      todas={allItems}
+      label={label}
+      everyOne={allItems}
       atual={current}
-      escolhida={chosen}
-      nome={name}
-      busca={search && !columns}
+      chosen={chosen}
+      name={name}
+      search={search && !columns}
       colunas={columns}
       vazio={current === "" && all != null}
-      classeRaiz={rootClass}
-      classeRotulo={arrangement === "linha" && visibleLabel ? "suave" : labelClass}
-      classeCampo={fieldClass}
-      escolher={(v, form) => {
+      rootClass={rootClass}
+      labelClass={arrangement === "linha" && visibleLabel ? "suave" : labelClass}
+      fieldClass={fieldClass}
+      choose={(v, form) => {
         setCurrent(v);
         onValueChange?.(v, form);
       }}
@@ -213,32 +213,32 @@ export function Selection({
 
 function Dropdown({
   id,
-  rotulo: label,
-  todas: allItems,
+  label: label,
+  everyOne: allItems,
   atual: current,
-  escolhida: chosen,
-  nome: name,
-  busca: search,
+  chosen: chosen,
+  name: name,
+  search: search,
   colunas: columns,
   vazio: empty,
-  classeRaiz: rootClass,
-  classeRotulo: labelClass,
-  classeCampo: fieldClass,
-  escolher: choose,
+  rootClass: rootClass,
+  labelClass: labelClass,
+  fieldClass: fieldClass,
+  choose: choose,
 }: {
   id: string;
-  rotulo: string;
-  todas: Option[];
+  label: string;
+  everyOne: Option[];
   atual: string;
-  escolhida: Option | undefined;
-  nome?: string;
-  busca: boolean;
+  chosen: Option | undefined;
+  name?: string;
+  search: boolean;
   colunas?: number;
   vazio: boolean;
-  classeRaiz: string;
-  classeRotulo: string;
-  classeCampo: string;
-  escolher: (value: string, form: HTMLFormElement | null) => void;
+  rootClass: string;
+  labelClass: string;
+  fieldClass: string;
+  choose: (value: string, form: HTMLFormElement | null) => void;
 }) {
   const { aberto: isOpen, abrir: open, fechar: close, alternar: toggle, gatilho: trigger, painel: panel, posicionar: place } = usePanel();
   const entry = useRef<HTMLInputElement>(null);
@@ -474,7 +474,7 @@ export type MenuItem =
   | "separador";
 
 /** "Mais" (more) button with the page's actions. Keyboard: arrows, Home/End, Enter and Esc. */
-export function Menu({ rotulo: label = "Mais", itens: items }: { rotulo?: string; itens: readonly MenuItem[] }) {
+export function Menu({ label: label = "Mais", itens: items }: { label?: string; itens: readonly MenuItem[] }) {
   const id = useId();
   const { aberto: isOpen, abrir: open, fechar: close, alternar: toggle, gatilho: trigger, painel: panel } = usePanel({ alinhar: "fim" });
   const [warning, setWarning] = useState("");
@@ -589,20 +589,20 @@ const weekday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay();
  * Custom version only: callers decide on the native one with useNative (see PeriodField).
  */
 export function PeriodPicker({
-  rotulo: label,
-  nomes: names,
-  valor: value,
-  aoMudar: onValueChange,
+  label: label,
+  names: names,
+  value: value,
+  onValueChange: onValueChange,
   vazio: empty = "Qualquer data",
-  atalhos: shortcuts = periodShortcuts(),
+  shortcuts: shortcuts = periodShortcuts(),
 }: {
-  rotulo: string;
-  nomes: [inicio: string, fim: string];
-  valor: [inicio: string, fim: string];
-  aoMudar: (start: string, end: string, form: HTMLFormElement | null) => void;
+  label: string;
+  names: [inicio: string, fim: string];
+  value: [inicio: string, fim: string];
+  onValueChange: (start: string, end: string, form: HTMLFormElement | null) => void;
   /** Text when no range is chosen (e.g. the page's default, "Últimos 90 dias"). */
   vazio?: string;
-  atalhos?: Shortcut[];
+  shortcuts?: Shortcut[];
 }) {
   const id = useId();
   const today = todayInBrasilia();
@@ -742,15 +742,15 @@ export function PeriodPicker({
             {[0, 1].map((n) => (
               <Month
                 key={n}
-                primeiro={monthStart(base, n)}
-                hoje={today}
-                inicio={start}
-                fimFaixa={rangeEnd}
-                foco={focus}
-                anterior={n === 0 ? () => setBase(monthStart(base, -1)) : undefined}
-                proximo={n === 1 ? () => setBase(monthStart(base, 1)) : undefined}
-                escolher={chooseDay}
-                passar={(day) => start && !end && setPreview(day)}
+                first={monthStart(base, n)}
+                today={today}
+                start={start}
+                rangeEnd={rangeEnd}
+                focus={focus}
+                previous={n === 0 ? () => setBase(monthStart(base, -1)) : undefined}
+                nextItem={n === 1 ? () => setBase(monthStart(base, 1)) : undefined}
+                choose={chooseDay}
+                pass={(day) => start && !end && setPreview(day)}
               />
             ))}
           </div>
@@ -767,25 +767,25 @@ export function PeriodPicker({
 }
 
 function Month({
-  primeiro: first,
-  hoje: today,
-  inicio: start,
-  fimFaixa: rangeEnd,
-  foco: focus,
-  anterior: previous,
-  proximo: nextItem,
-  escolher: choose,
-  passar: pass,
+  first: first,
+  today: today,
+  start: start,
+  rangeEnd: rangeEnd,
+  focus: focus,
+  previous: previous,
+  nextItem: nextItem,
+  choose: choose,
+  pass: pass,
 }: {
-  primeiro: string;
-  hoje: string;
-  inicio: string;
-  fimFaixa: string;
-  foco: string;
-  anterior?: () => void;
-  proximo?: () => void;
-  escolher: (day: string) => void;
-  passar: (day: string) => void;
+  first: string;
+  today: string;
+  start: string;
+  rangeEnd: string;
+  focus: string;
+  previous?: () => void;
+  nextItem?: () => void;
+  choose: (day: string) => void;
+  pass: (day: string) => void;
 }) {
   const [year, month] = first.split("-").map(Number);
   const total = new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -798,7 +798,7 @@ function Month({
       <div className="mb-1.5 flex h-8 items-center justify-between font-semibold">
         {previous ? (
           <button type="button" onClick={previous} className={arrow} aria-label="Mês anterior">
-            <IconChevron lado="esquerda" />
+            <IconChevron side="esquerda" />
           </button>
         ) : (
           <span className="size-7" />
@@ -808,7 +808,7 @@ function Month({
         </span>
         {nextItem ? (
           <button type="button" onClick={nextItem} className={arrow} aria-label="Próximo mês">
-            <IconChevron lado="direita" />
+            <IconChevron side="direita" />
           </button>
         ) : (
           <span className="size-7" />

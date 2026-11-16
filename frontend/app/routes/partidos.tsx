@@ -51,14 +51,14 @@ const columns: Column<Party>[] = [
     titulo: "Coesão média",
     ordenar: "coesao",
     alinhar: "direita",
-    celula: (p) => <IndexBar valor={p.coesaoMedia} texto={index(p.coesaoMedia)} />,
+    celula: (p) => <IndexBar value={p.coesaoMedia} text={index(p.coesaoMedia)} />,
     csv: (p) => p.coesaoMedia,
   },
   {
     titulo: "Alinhamento com o governo",
     ordenar: "alinhamento",
     alinhar: "direita",
-    celula: (p) => <IndicatorValue indicador={p.alinhamentoGoverno} />,
+    celula: (p) => <IndicatorValue indicator={p.alinhamentoGoverno} />,
     csv: (p) => p.alinhamentoGoverno.percentual,
   },
   {
@@ -92,12 +92,12 @@ export default function Parties({ loaderData }: Route.ComponentProps) {
       <PageTitle
         titulo="Partidos"
         descricao="Tamanho da bancada, quanto o partido vota unido, alinhamento com o governo e gasto médio da cota por deputado."
-        acoes={
+        actions={
           <QuickFilter
-            nome="legislatura"
-            rotulo="Legislatura"
-            valor={String(term)}
-            opcoes={terms.map((l) => ({ valor: String(l.id), texto: `${l.id}ª (${l.inicio.slice(0, 4)}–${l.fim?.slice(0, 4) ?? ""})` }))}
+            name="legislatura"
+            label="Legislatura"
+            value={String(term)}
+            options={terms.map((l) => ({ valor: String(l.id), texto: `${l.id}ª (${l.inicio.slice(0, 4)}–${l.fim?.slice(0, 4) ?? ""})` }))}
           />
         }
       />
@@ -105,19 +105,19 @@ export default function Parties({ loaderData }: Route.ComponentProps) {
         titulo={`${number(parties.length)} partidos com deputados na ${term}ª legislatura`}
         descricao={
           <span className="inline-flex flex-wrap items-center gap-1">
-            Bancada: deputados no exercício do mandato (ao fim, nas legislaturas encerradas). Coesão <HowWeCalculate metrica="coesao" /> Alinhamento: orientações do partido
-            iguais às do Governo <HowWeCalculate metrica="alinhamentoGoverno" />
+            Bancada: deputados no exercício do mandato (ao fim, nas legislaturas encerradas). Coesão <HowWeCalculate metric="coesao" /> Alinhamento: orientações do partido
+            iguais às do Governo <HowWeCalculate metric="alinhamentoGoverno" />
           </span>
         }
-        acoes={<ExportCsv itens={sorted} colunas={columns} arquivo={`partidos-${term}`} />}
+        actions={<ExportCsv itens={sorted} colunas={columns} file={`partidos-${term}`} />}
       >
         {parties.length === 0 ? (
           <Empty titulo="Sem partidos nesta legislatura" sugestao={null} />
         ) : (
-          <Table itens={sorted} colunas={columns} chave={(p) => p.id} ordenacao={{ campo: field, ordem: order }} legenda="Partidos" />
+          <Table itens={sorted} colunas={columns} chave={(p) => p.id} sorting={{ campo: field, ordem: order }} legenda="Partidos" />
         )}
       </Section>
-      <HowToCite titulo={`Partidos na ${term}ª legislatura`} recursos={[...SOURCES.partidos, ...SOURCES.deputados, ...SOURCES.votacoes, ...SOURCES.despesas]} anos={termYears(terms, Number(term))} efetivos={{ legislatura: term }} />
+      <HowToCite titulo={`Partidos na ${term}ª legislatura`} resources={[...SOURCES.partidos, ...SOURCES.deputados, ...SOURCES.votacoes, ...SOURCES.despesas]} years={termYears(terms, Number(term))} effective={{ legislatura: term }} />
     </>
   );
 }

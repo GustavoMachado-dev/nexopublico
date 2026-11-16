@@ -46,11 +46,11 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
 
   const termPicker = terms.length > 1 && (
     <QuickFilter
-      nome="legislatura"
-      rotulo="Legislatura"
-      rotuloVisivel={false}
-      valor={String(term)}
-      opcoes={terms.map((l) => ({ valor: String(l), texto: `${l}ª legislatura` }))}
+      name="legislatura"
+      label="Legislatura"
+      visibleLabel={false}
+      value={String(term)}
+      options={terms.map((l) => ({ valor: String(l), texto: `${l}ª legislatura` }))}
     />
   );
 
@@ -58,7 +58,7 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
     return (
       <>
         <PageMeta titulo="Sobreposição de frentes" />
-        <Section titulo="Sobreposição de frentes" acoes={termPicker}>
+        <Section titulo="Sobreposição de frentes" actions={termPicker}>
           <Empty titulo="Sem frentes suficientes para comparar nesta legislatura" sugestao={null} />
         </Section>
       </>
@@ -98,10 +98,10 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
         descricao={
           <span className="inline-flex flex-wrap items-center gap-1">
             Quais frentes parlamentares reúnem praticamente os mesmos deputados.
-            <HowWeCalculate metrica="sobreposicaoFrentes" periodo={period} />
+            <HowWeCalculate metric="sobreposicaoFrentes" period={period} />
           </span>
         }
-        acoes={termPicker}
+        actions={termPicker}
       >
         <div className="grid gap-4 text-sm leading-relaxed md:grid-cols-2">
           <div>
@@ -130,12 +130,12 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
           </div>
         </div>
         <dl className="mt-4 grid gap-x-6 gap-y-3 border-t border-slate-200 pt-4 text-sm sm:grid-cols-3 dark:border-slate-700">
-          <SummaryNumber rotulo="Pares analisados" valor={number(pairs.length)} detalhe="os mais sobrepostos, entre frentes com 20 membros ou mais" />
-          <SummaryNumber rotulo="Maior índice de Jaccard" valor={index(max)} detalhe={pairTitle(pairs[0])} />
+          <SummaryNumber label="Pares analisados" value={number(pairs.length)} detail="os mais sobrepostos, entre frentes com 20 membros ou mais" />
+          <SummaryNumber label="Maior índice de Jaccard" value={index(max)} detail={pairTitle(pairs[0])} />
           <SummaryNumber
-            rotulo="Pares com a menor quase contida na maior"
-            valor={number(contained)}
-            detalhe="90% ou mais dos membros da menor também estão na maior"
+            label="Pares com a menor quase contida na maior"
+            value={number(contained)}
+            detail="90% ou mais dos membros da menor também estão na maior"
           />
         </dl>
       </Section>
@@ -154,8 +154,8 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
         <div className="flex flex-col gap-1 text-sm">
           <span className="font-medium text-slate-700 dark:text-slate-300">Frentes no mapa de calor</span>
           <Alternation
-            rotulo="Frentes no mapa de calor"
-            opcoes={MATRIX_SIZES.map((t) => ({
+            label="Frentes no mapa de calor"
+            options={MATRIX_SIZES.map((t) => ({
               chave: String(t),
               texto: String(t),
               mudancas: { matriz: t === MATRIX_SIZES[0] ? null : t },
@@ -166,8 +166,8 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
         <div className="flex flex-col gap-1 text-sm">
           <span className="font-medium text-slate-700 dark:text-slate-300">Ordenar pares por</span>
           <Alternation
-            rotulo="Ordenar pares por"
-            opcoes={[
+            label="Ordenar pares por"
+            options={[
               { chave: "jaccard", texto: "Índice de Jaccard", mudancas: { ordem: null }, ativa: !byContainment },
               { chave: "contencao", texto: "Da menor na maior", mudancas: { ordem: "contencao" }, ativa: byContainment },
             ]}
@@ -189,7 +189,7 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
             descricao={`As ${number(fronts.length)} frentes que mais aparecem entre os pares${filter.length >= 2 ? " filtrados" : ""}. Cada célula é o índice de Jaccard do par, do verde (menor índice mostrado) ao vermelho (maior): quanto mais quente, mais membros em comum.`}
           >
             <div className="mb-3">
-              <SequentialScale rotulo="Índice de Jaccard" min={min} max={max} cor={(v) => heatColor(heat(v))} formatar={index} />
+              <SequentialScale label="Índice de Jaccard" min={min} max={max} color={(v) => heatColor(heat(v))} format={index} />
             </div>
             <div className="overflow-x-auto">
               <table className="border-separate border-spacing-0.5 text-xs">
@@ -247,8 +247,8 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
             descricao={`Os ${number(Math.min(BARS, sorted.length))} primeiros. Entre parênteses, o número de membros de cada frente.`}
           >
             <HorizontalBars
-              rotuloLargo
-              barras={sorted.slice(0, BARS).map((p) => ({
+              wideLabel
+              bars={sorted.slice(0, BARS).map((p) => ({
                 chave: key(p.frenteA.id, p.frenteB.id),
                 rotulo: (
                   <span className="whitespace-normal">
@@ -272,7 +272,7 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
           </Section>
         </>
       )}
-      <HowToCite titulo={`Sobreposição de frentes na ${term}ª legislatura`} recursos={SOURCES.frentes} efetivos={{ legislatura: term }} />
+      <HowToCite titulo={`Sobreposição de frentes na ${term}ª legislatura`} resources={SOURCES.frentes} effective={{ legislatura: term }} />
     </div>
   );
 }

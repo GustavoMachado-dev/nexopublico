@@ -80,18 +80,18 @@ export default function DeputyProposals({ loaderData, params }: Route.ComponentP
         <div className="grade-12">
           <MetricCard
             className="s3"
-            rotulo="Podem virar lei"
-            valor={number(m.proposicoesApresentadas)}
-            detalhe="PL, PLP, PEC, MPV e PDL como proponente"
-            metrica="proposicoesApresentadas"
-            periodo={`${profile.legislatura}ª legislatura`}
+            label="Podem virar lei"
+            value={number(m.proposicoesApresentadas)}
+            detail="PL, PLP, PEC, MPV e PDL como proponente"
+            metric="proposicoesApresentadas"
+            period={`${profile.legislatura}ª legislatura`}
           />
-          <MetricCard className="s3" rotulo="Viraram lei" valor={number(m.proposicoesTransformadas)} metrica="transformacaoLei" />
+          <MetricCard className="s3" label="Viraram lei" value={number(m.proposicoesTransformadas)} metric="transformacaoLei" />
           <MetricCard
             className="s6"
-            rotulo="Taxa de transformação em lei"
-            valor={m.proposicoesApresentadas > 0 ? percentage((m.proposicoesTransformadas / m.proposicoesApresentadas) * 100) : "—"}
-            metrica="transformacaoLei"
+            label="Taxa de transformação em lei"
+            value={m.proposicoesApresentadas > 0 ? percentage((m.proposicoesTransformadas / m.proposicoesApresentadas) * 100) : "—"}
+            metric="transformacaoLei"
           />
         </div>
       )}
@@ -107,13 +107,13 @@ export default function DeputyProposals({ loaderData, params }: Route.ComponentP
         csv={`proposicoes-${params.id}`}
         vazio={{ titulo: "Nenhuma proposição para estes filtros" }}
         acima={
-          <FilterBar filtros={filters} manter={["legislatura"]}>
-            <SelectField nome="tipo" rotulo="Tipo" opcoes={KINDS} />
-            <CheckboxField nome="proponente" rotulo="Só como proponente" />
+          <FilterBar filters={filters} keep={["legislatura"]}>
+            <SelectField name="tipo" label="Tipo" options={KINDS} />
+            <CheckboxField name="proponente" label="Só como proponente" />
           </FilterBar>
         }
       />
-      <HowToCiteDeputy assunto="proposições de autoria" recursos={SOURCES.proposicoes} anos={null} />
+      <HowToCiteDeputy subject="proposições de autoria" resources={SOURCES.proposicoes} years={null} />
     </div>
   );
 }

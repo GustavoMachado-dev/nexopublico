@@ -30,10 +30,10 @@ const WEIGHT = (role: string | null) =>
   !role ? 9 : /^presidente/i.test(role) ? 0 : /vice/i.test(role) ? 1 : /titular/i.test(role) ? 3 : /suplente/i.test(role) ? 4 : 2;
 
 const columns: Column<Member>[] = [
-  { titulo: "Deputado", principal: true, celula: (m) => <DeputyLink deputado={m.deputado} /> },
+  { titulo: "Deputado", principal: true, celula: (m) => <DeputyLink deputy={m.deputado} /> },
   {
     titulo: "Cargo",
-    celula: (m) => (m.cargo ? <Badge tom={WEIGHT(m.cargo) <= 2 ? "destaque" : "neutro"}>{m.cargo}</Badge> : "—"),
+    celula: (m) => (m.cargo ? <Badge tone={WEIGHT(m.cargo) <= 2 ? "destaque" : "neutro"}>{m.cargo}</Badge> : "—"),
   },
   { titulo: "Desde", celula: (m) => <span className="tabular-nums">{data(m.desde)}</span> },
 ];
@@ -48,19 +48,19 @@ export default function LegislativeBodyPage({ loaderData }: Route.ComponentProps
       <PageMeta
         titulo={`${o.sigla} — ${o.apelido ?? o.nome}`}
         descricao={previewDescription(preview)}
-        imagem={previewImage("orgaos", o.id, preview, { ano: o.ano })}
+        image={previewImage("orgaos", o.id, preview, { ano: o.ano })}
       />
       <PageTitle
-        sobretitulo={[o.tipo, o.situacao].filter(Boolean).join(" · ")}
+        overline={[o.tipo, o.situacao].filter(Boolean).join(" · ")}
         titulo={o.sigla}
         descricao={o.nome}
-        voltar={{ href: "/orgaos", texto: "Comissões e órgãos" }}
-        acoes={
+        goBack={{ href: "/orgaos", texto: "Comissões e órgãos" }}
+        actions={
           <QuickFilter
-            nome="ano"
-            rotulo="Ano"
-            valor={String(o.ano)}
-            opcoes={yearOptions(years)}
+            name="ano"
+            label="Ano"
+            value={String(o.ano)}
+            options={yearOptions(years)}
             colunas={4}
           />
         }
@@ -68,14 +68,14 @@ export default function LegislativeBodyPage({ loaderData }: Route.ComponentProps
 
       <div className="space-y-6">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <MetricCard rotulo="Membros atuais" valor={number(o.membros.length)} detalhe={o.sala ?? undefined} />
+          <MetricCard label="Membros atuais" value={number(o.membros.length)} detail={o.sala ?? undefined} />
           <MetricCard
-            rotulo={`Reuniões em ${o.ano}`}
-            valor={number(o.reunioesRealizadas)}
-            detalhe={`realizadas · ${number(o.reunioesCanceladas)} canceladas`}
+            label={`Reuniões em ${o.ano}`}
+            value={number(o.reunioesRealizadas)}
+            detail={`realizadas · ${number(o.reunioesCanceladas)} canceladas`}
           />
-          <MetricCard rotulo="Presença média" valor={percentage(o.presencaMedia)} detalhe={`nas reuniões de ${o.ano}`} metrica="presencaReunioes" />
-          <MetricCard rotulo="Proposições aguardando" valor={number(o.proposicoesAguardando)} detalhe="com a última movimentação para este órgão" />
+          <MetricCard label="Presença média" value={percentage(o.presencaMedia)} detail={`nas reuniões de ${o.ano}`} metric="presencaReunioes" />
+          <MetricCard label="Proposições aguardando" value={number(o.proposicoesAguardando)} detail="com a última movimentação para este órgão" />
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
@@ -89,7 +89,7 @@ export default function LegislativeBodyPage({ loaderData }: Route.ComponentProps
             titulo="Paradas há mais tempo"
             descricao={
               <span className="inline-flex items-center gap-1">
-                Proposições cuja última movimentação foi para este órgão. <HowWeCalculate metrica="tramitacao" />
+                Proposições cuja última movimentação foi para este órgão. <HowWeCalculate metric="tramitacao" />
               </span>
             }
           >
@@ -119,7 +119,7 @@ export default function LegislativeBodyPage({ loaderData }: Route.ComponentProps
           </Section>
         </div>
       </div>
-      <HowToCite titulo={`${o.sigla} — ${o.apelido ?? o.nome} em ${o.ano}`} recursos={[...SOURCES.orgaos, ...SOURCES.eventos]} anos={[o.ano]} efetivos={{ ano: o.ano }} />
+      <HowToCite titulo={`${o.sigla} — ${o.apelido ?? o.nome} em ${o.ano}`} resources={[...SOURCES.orgaos, ...SOURCES.eventos]} years={[o.ano]} effective={{ ano: o.ano }} />
     </>
   );
 }

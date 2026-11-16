@@ -38,55 +38,55 @@ export default function PartyPage({ loaderData }: Route.ComponentProps) {
       <PageMeta
         titulo={`${p.sigla} — ${p.nome}`}
         descricao={previewDescription(preview)}
-        imagem={previewImage("partidos", p.id, preview, { legislatura: d.legislatura })}
+        image={previewImage("partidos", p.id, preview, { legislatura: d.legislatura })}
       />
       <PageTitle
-        sobretitulo={`Partido${d.numeroEleitoral ? ` · número ${d.numeroEleitoral}` : ""} · ${period}`}
+        overline={`Partido${d.numeroEleitoral ? ` · número ${d.numeroEleitoral}` : ""} · ${period}`}
         titulo={`${p.sigla} — ${p.nome}`}
-        voltar={{ href: "/partidos", texto: "Partidos" }}
-        acoes={<ReportLink recortes={[`partido:${p.id}`]} />}
+        goBack={{ href: "/partidos", texto: "Partidos" }}
+        actions={<ReportLink slices={[`partido:${p.id}`]} />}
       />
 
       <div className="space-y-6">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <MetricCard rotulo="Bancada" valor={number(p.bancada)} detalhe="deputados em exercício" />
-          <MetricCard rotulo="Coesão média" valor={index(p.coesaoMedia)} detalhe="0 = dividida, 1 = unânime" metrica="coesao" periodo={period} />
+          <MetricCard label="Bancada" value={number(p.bancada)} detail="deputados em exercício" />
+          <MetricCard label="Coesão média" value={index(p.coesaoMedia)} detail="0 = dividida, 1 = unânime" metric="coesao" period={period} />
           <MetricCard
-            rotulo="Alinhamento com o governo"
-            valor={<IndicatorValue indicador={p.alinhamentoGoverno} />}
-            detalhe={indicatorBase(p.alinhamentoGoverno) && `${indicatorBase(p.alinhamentoGoverno)} orientações`}
-            metrica="alinhamentoGoverno"
-            periodo={period}
+            label="Alinhamento com o governo"
+            value={<IndicatorValue indicator={p.alinhamentoGoverno} />}
+            detail={indicatorBase(p.alinhamentoGoverno) && `${indicatorBase(p.alinhamentoGoverno)} orientações`}
+            metric="alinhamentoGoverno"
+            period={period}
           />
           <MetricCard
-            rotulo="Gasto médio por deputado"
-            valor={compactCurrency(p.gastoMedioPorDeputado)}
-            detalhe={`total do partido: ${compactCurrency(p.gastoTotal)}`}
-            metrica="gasto"
-            periodo={period}
+            label="Gasto médio por deputado"
+            value={compactCurrency(p.gastoMedioPorDeputado)}
+            detail={`total do partido: ${compactCurrency(p.gastoTotal)}`}
+            metric="gasto"
+            period={period}
           />
         </div>
 
         {d.bancadaNoTempo.length > 1 && (
           <Section titulo="Bancada ao longo do tempo" descricao="Deputados em exercício no primeiro dia de cada mês.">
             <SeriesLine
-              pontos={d.bancadaNoTempo.map((b) => ({ x: b.mes, y: b.deputados }))}
-              formatar={(v) => number(Math.round(v))}
-              rotuloX={monthYear}
+              points={d.bancadaNoTempo.map((b) => ({ x: b.mes, y: b.deputados }))}
+              format={(v) => number(Math.round(v))}
+              xLabel={monthYear}
             />
           </Section>
         )}
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <MigrationList titulo="Entradas" descricao="Deputados que vieram de outro partido." itens={d.entradas} prefixo="veio do" />
-          <MigrationList titulo="Saídas" descricao="Deputados que foram para outro partido." itens={d.saidas} prefixo="foi para o" />
+          <MigrationList titulo="Entradas" descricao="Deputados que vieram de outro partido." itens={d.entradas} prefix="veio do" />
+          <MigrationList titulo="Saídas" descricao="Deputados que foram para outro partido." itens={d.saidas} prefix="foi para o" />
         </div>
 
         <Section titulo={`Membros (${number(d.membros.length)})`} descricao="Deputados com mandato pelo partido na legislatura.">
           <ul className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
             {inOffice.map((m) => (
               <li key={m.deputado.id}>
-                <DeputyLink deputado={m.deputado} mostrarPartido={false} />
+                <DeputyLink deputy={m.deputado} showParty={false} />
                 <span className="suave ml-1 text-xs">{m.deputado.uf}</span>
               </li>
             ))}
@@ -100,7 +100,7 @@ export default function PartyPage({ loaderData }: Route.ComponentProps) {
                 <ul className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
                   {others.map((m) => (
                     <li key={m.deputado.id} className="flex items-center gap-2">
-                      <DeputyLink deputado={m.deputado} mostrarPartido={false} />
+                      <DeputyLink deputy={m.deputado} showParty={false} />
                       {m.situacao && <Badge>{m.situacao}</Badge>}
                     </li>
                   ))}
@@ -110,12 +110,12 @@ export default function PartyPage({ loaderData }: Route.ComponentProps) {
           )}
         </Section>
       </div>
-      <HowToCite titulo={`${p.sigla} — ${p.nome} na ${period}`} recursos={[...SOURCES.partidos, ...SOURCES.deputados, ...SOURCES.votacoes]} anos={termYears(terms, d.legislatura)} efetivos={{ legislatura: d.legislatura }} />
+      <HowToCite titulo={`${p.sigla} — ${p.nome} na ${period}`} resources={[...SOURCES.partidos, ...SOURCES.deputados, ...SOURCES.votacoes]} years={termYears(terms, d.legislatura)} effective={{ legislatura: d.legislatura }} />
     </>
   );
 }
 
-function MigrationList({ titulo: title, descricao: description, itens: items, prefixo: prefix }: { titulo: string; descricao: string; itens: Migration[]; prefixo: string }) {
+function MigrationList({ titulo: title, descricao: description, itens: items, prefix: prefix }: { titulo: string; descricao: string; itens: Migration[]; prefix: string }) {
   return (
     <Section titulo={`${title} (${number(items.length)})`} descricao={description}>
       {items.length === 0 ? (
@@ -125,7 +125,7 @@ function MigrationList({ titulo: title, descricao: description, itens: items, pr
           {items.map((m, i) => (
             <li key={`${m.deputado.id}-${i}`} className="flex flex-wrap items-center justify-between gap-2">
               <span>
-                <DeputyLink deputado={m.deputado} mostrarPartido={false} />
+                <DeputyLink deputy={m.deputado} showParty={false} />
                 <span className="suave ml-1 text-xs">
                   {prefix} {m.outroPartido ?? "sem partido"}
                 </span>

@@ -107,8 +107,8 @@ export const IconBack = (p: P) => (
   </Icon>
 );
 
-export const IconSort = (p: P & { direcao?: "asc" | "desc" | null }) => {
-  const { direcao: direction, ...rest } = p;
+export const IconSort = (p: P & { sortDirection?: "asc" | "desc" | null }) => {
+  const { sortDirection: direction, ...rest } = p;
   return (
     <Icon {...rest}>
       {direction === "asc" ? (
@@ -253,8 +253,8 @@ export const IconHourglass = (p: P) => (
 
 // ---------------------------------------------------------------- controls
 
-export const IconChevron = (p: P & { lado?: "baixo" | "esquerda" | "direita" }) => {
-  const { lado: side = "baixo", ...rest } = p;
+export const IconChevron = (p: P & { side?: "baixo" | "esquerda" | "direita" }) => {
+  const { side: side = "baixo", ...rest } = p;
   const d = { baixo: "m6 9 6 6 6-6", esquerda: "m15 18-6-6 6-6", direita: "m9 18 6-6-6-6" }[side];
   return (
     <Icon {...rest}>
@@ -301,8 +301,8 @@ export const IconCompare = (p: P) => (
 );
 
 /** List order (bars with an arrow), for the button that reverses the sort order. */
-export const IconDirection = (p: P & { direcao: "asc" | "desc" }) => {
-  const { direcao: direction, ...rest } = p;
+export const IconDirection = (p: P & { sortDirection: "asc" | "desc" }) => {
+  const { sortDirection: direction, ...rest } = p;
   return (
     <Icon {...rest}>
       {direction === "asc" ? <path d="M3 8h8M3 12h6M3 16h4M17 20V4M13 8l4-4 4 4" /> : <path d="M3 8h4M3 12h6M3 16h8M17 4v16M13 16l4 4 4-4" />}

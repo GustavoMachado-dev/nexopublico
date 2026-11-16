@@ -29,7 +29,7 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("fornece
 const DEPUTY_LIMIT = 100;
 
 const columns: Column<DeputySpending>[] = [
-  { titulo: "Deputado", principal: true, celula: (g) => <DeputyLink deputado={g.deputado} />, csv: (g) => g.deputado.nome },
+  { titulo: "Deputado", principal: true, celula: (g) => <DeputyLink deputy={g.deputado} />, csv: (g) => g.deputado.nome },
   { titulo: "Partido", celula: () => null, somenteCsv: true, csv: (g) => g.deputado.partido },
   { titulo: "UF", celula: () => null, somenteCsv: true, csv: (g) => g.deputado.uf },
   { titulo: "Lançamentos", alinhar: "direita", celula: (g) => number(g.lancamentos), csv: (g) => g.lancamentos },
@@ -44,21 +44,21 @@ export default function SupplierPage({ loaderData }: Route.ComponentProps) {
     <>
       <PageMeta
         titulo={`${f.nome} — fornecedor da cota`}
-        indexar={!isCpf(f.cnpjCpf)}
+        index={!isCpf(f.cnpjCpf)}
         descricao={previewDescription(preview)}
-        imagem={previewImage("fornecedores", f.id, preview, { ano: f.ano })}
+        image={previewImage("fornecedores", f.id, preview, { ano: f.ano })}
       />
       <PageTitle
-        sobretitulo="Fornecedor da cota parlamentar"
+        overline="Fornecedor da cota parlamentar"
         titulo={f.nome}
         descricao={`CNPJ/CPF ${cnpjCpf(f.cnpjCpf)}`}
-        voltar={{ href: `/fornecedores?ano=${f.ano}`, texto: "Fornecedores" }}
-        acoes={
+        goBack={{ href: `/fornecedores?ano=${f.ano}`, texto: "Fornecedores" }}
+        actions={
           <QuickFilter
-            nome="ano"
-            rotulo="Ano"
-            valor={String(f.ano)}
-            opcoes={yearOptions(years)}
+            name="ano"
+            label="Ano"
+            value={String(f.ano)}
+            options={yearOptions(years)}
             colunas={4}
           />
         }
@@ -71,24 +71,24 @@ export default function SupplierPage({ loaderData }: Route.ComponentProps) {
       ) : (
         <div className="space-y-6">
           <div className="grade-12">
-            <MetricCard className="s3" rotulo={`Recebido em ${f.ano}`} valor={compactCurrency(f.total)} detalhe={currency(f.total)} metrica="gasto" periodo={String(f.ano)} />
-            <MetricCard className="s3" rotulo="Lançamentos" valor={number(f.lancamentos)} detalhe={`média de ${currency(f.total / f.lancamentos)}`} />
+            <MetricCard className="s3" label={`Recebido em ${f.ano}`} value={compactCurrency(f.total)} detail={currency(f.total)} metric="gasto" period={String(f.ano)} />
+            <MetricCard className="s3" label="Lançamentos" value={number(f.lancamentos)} detail={`média de ${currency(f.total / f.lancamentos)}`} />
             <MetricCard
               className="s6"
-              rotulo="Deputados que pagaram"
-              valor={f.porDeputado.length >= DEPUTY_LIMIT ? `${DEPUTY_LIMIT}+` : number(f.porDeputado.length)}
-              detalhe={f.porDeputado.length >= DEPUTY_LIMIT ? `a lista mostra os ${DEPUTY_LIMIT} que mais pagaram` : undefined}
+              label="Deputados que pagaram"
+              value={f.porDeputado.length >= DEPUTY_LIMIT ? `${DEPUTY_LIMIT}+` : number(f.porDeputado.length)}
+              detail={f.porDeputado.length >= DEPUTY_LIMIT ? `a lista mostra os ${DEPUTY_LIMIT} que mais pagaram` : undefined}
             />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
             <Section titulo={`Por mês em ${f.ano}`}>
-              <MonthlyColumns serie={f.serieMensal} formatar={currency} formatarEixo={compactCurrency} />
+              <MonthlyColumns series={f.serieMensal} format={currency} formatAxis={compactCurrency} />
             </Section>
             <Section titulo="Por categoria">
               <HorizontalBars
-                rotuloLargo
-                barras={f.porCategoria.map((c) => ({ chave: c.id, rotulo: category(c.nome), valor: c.total, texto: compactCurrency(c.total) }))}
+                wideLabel
+                bars={f.porCategoria.map((c) => ({ chave: c.id, rotulo: category(c.nome), valor: c.total, texto: compactCurrency(c.total) }))}
               />
             </Section>
           </div>
@@ -96,13 +96,13 @@ export default function SupplierPage({ loaderData }: Route.ComponentProps) {
           <Section
             titulo="Deputados que pagaram"
             descricao="Do maior para o menor valor no ano."
-            acoes={<ExportCsv itens={f.porDeputado} colunas={columns} arquivo={`fornecedor-${f.id}-${f.ano}`} />}
+            actions={<ExportCsv itens={f.porDeputado} colunas={columns} file={`fornecedor-${f.id}-${f.ano}`} />}
           >
             <Table itens={f.porDeputado} colunas={columns} chave={(g) => g.deputado.id} legenda="Deputados que pagaram" />
           </Section>
         </div>
       )}
-      <HowToCite titulo={`${f.nome} — fornecedor da cota em ${f.ano}`} recursos={[...SOURCES.deputados, ...SOURCES.despesas]} anos={[f.ano]} efetivos={{ ano: f.ano }} />
+      <HowToCite titulo={`${f.nome} — fornecedor da cota em ${f.ano}`} resources={[...SOURCES.deputados, ...SOURCES.despesas]} years={[f.ano]} effective={{ ano: f.ano }} />
     </>
   );
 }

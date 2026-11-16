@@ -70,7 +70,7 @@ export default function Trajectory({ loaderData }: Route.ComponentProps) {
                     {p.situacao && <Badge>{p.situacao}</Badge>}
                     {p.condicao && p.condicao !== "Titular" && <Badge>{p.condicao}</Badge>}
                     {p.mudouDePartido && (
-                      <Badge tom="aviso">
+                      <Badge tone="aviso">
                         trocou {p.mudouDePartido} → {p.partido}
                       </Badge>
                     )}
@@ -81,7 +81,7 @@ export default function Trajectory({ loaderData }: Route.ComponentProps) {
           ))}
         </ol>
       </Section>
-      <HowToCiteDeputy assunto="trajetória de mandatos e partidos" recursos={[]} anos={null} />
+      <HowToCiteDeputy subject="trajetória de mandatos e partidos" resources={[]} years={null} />
     </>
   );
 }

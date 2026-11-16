@@ -34,7 +34,7 @@ const dayLabel = (iso: string) => {
 };
 
 /** One bar per day of the window; the height is proportional to the key's own peak. */
-function Sparkline({ serie: series, dias: days, max }: { serie: KeyUsage["serie"]; dias: string[]; max: number }) {
+function Sparkline({ series: series, days: days, max }: { series: KeyUsage["serie"]; days: string[]; max: number }) {
   const byDay = new Map(series.map((s) => [s.dia, s.requisicoes]));
   return (
     <div className="flex h-16 items-end gap-px" aria-hidden="true">
@@ -54,12 +54,12 @@ function Sparkline({ serie: series, dias: days, max }: { serie: KeyUsage["serie"
 export default function Usage({ loaderData }: Route.ComponentProps) {
   const { uso: usage, dias: days } = loaderData;
 
-  if (usage == null) return <AccountMessage tom="erro">Não foi possível carregar o uso agora. Tente de novo em instantes.</AccountMessage>;
+  if (usage == null) return <AccountMessage tone="erro">Não foi possível carregar o uso agora. Tente de novo em instantes.</AccountMessage>;
 
   if (usage.chaves.length === 0)
     return (
       <>
-        <PageMeta titulo="Uso" indexar={false} />
+        <PageMeta titulo="Uso" index={false} />
         <Section titulo="Uso das chaves de API" descricao={`Requisições por dia, nos últimos ${usage.dias} dias.`}>
           <p className="suave text-sm">
             Nenhuma chave de API ativa.{" "}
@@ -74,15 +74,15 @@ export default function Usage({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <PageMeta titulo="Uso" indexar={false} />
+      <PageMeta titulo="Uso" index={false} />
       <Section
         titulo="Uso das chaves de API"
         descricao={`Requisições feitas com suas chaves, por dia, nos últimos ${usage.dias} dias. As consultas sem chave contam no limite do endereço IP e não aparecem aqui.`}
       >
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3">
-          <SummaryNumber rotulo={`Requisições (${usage.dias} dias)`} valor={number(usage.total)} />
-          <SummaryNumber rotulo="Chaves ativas" valor={number(usage.chaves.length)} />
-          <SummaryNumber rotulo="Média por dia" valor={number(Math.round(usage.total / usage.dias))} />
+          <SummaryNumber label={`Requisições (${usage.dias} dias)`} value={number(usage.total)} />
+          <SummaryNumber label="Chaves ativas" value={number(usage.chaves.length)} />
+          <SummaryNumber label="Média por dia" value={number(Math.round(usage.total / usage.dias))} />
         </dl>
       </Section>
 
@@ -102,7 +102,7 @@ export default function Usage({ loaderData }: Route.ComponentProps) {
                   </div>
                 </div>
                 <div className="mt-3">
-                  <Sparkline serie={c.serie} dias={days} max={max} />
+                  <Sparkline series={c.serie} days={days} max={max} />
                   <div className="suave mt-1 flex justify-between text-[11px] tabular-nums">
                     <span>{dayLabel(days[0])}</span>
                     <span>pico {number(max)}/dia</span>

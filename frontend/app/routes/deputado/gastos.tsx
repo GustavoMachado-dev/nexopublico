@@ -58,7 +58,7 @@ const columns: Column<Entry>[] = [
     celula: (l) => (
       <div>
         <div className="font-medium">{currency(l.valorLiquido)}</div>
-        {l.acimaDoPadrao && <Badge tom="aviso">acima do padrão</Badge>}
+        {l.acimaDoPadrao && <Badge tone="aviso">acima do padrão</Badge>}
         {!!l.valorGlosa && l.valorGlosa > 0 && <div className="suave text-xs">glosa {currency(l.valorGlosa)}</div>}
       </div>
     ),
@@ -100,16 +100,16 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
     <div className="grade-12">
       <div className="col-span-12 xl:col-span-3">
         <div className="xl:sticky xl:top-20">
-          <FilterBar filtros={filters} manter={["legislatura", "categoria"]} vertical>
+          <FilterBar filters={filters} keep={["legislatura", "categoria"]} vertical>
         <SelectField
-          nome="ano"
-          rotulo="Ano"
-          valor={String(g.periodo.ano)}
-          todos={null}
-          opcoes={yearOptions(years)}
+          name="ano"
+          label="Ano"
+          value={String(g.periodo.ano)}
+          all={null}
+          options={yearOptions(years)}
           colunas={4}
         />
-            <SelectField nome="mes" rotulo="Mês" todos="Ano inteiro" opcoes={monthOptions} />
+            <SelectField name="mes" label="Mês" all="Ano inteiro" options={monthOptions} />
           </FilterBar>
         </div>
       </div>
@@ -117,16 +117,16 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
       <div className="col-span-12 flex flex-col gap-6 xl:col-span-9">
         <div className="grid gap-6 sm:grid-cols-3">
           <MetricCard
-            rotulo={`Total em ${period}`}
-            valor={compactCurrency(g.resumo.totalLiquido)}
-            detalhe={`${currency(g.resumo.totalLiquido)} · ${number(g.resumo.lancamentos)} lançamentos`}
-            metrica="gasto"
-            periodo={period}
+            label={`Total em ${period}`}
+            value={compactCurrency(g.resumo.totalLiquido)}
+            detail={`${currency(g.resumo.totalLiquido)} · ${number(g.resumo.lancamentos)} lançamentos`}
+            metric="gasto"
+            period={period}
           />
           <MetricCard
-            rotulo="Mediana da Câmara"
-            valor={g.resumo.medianaCamaraAnual != null ? compactCurrency(g.resumo.medianaCamaraAnual) : "—"}
-            detalhe={
+            label="Mediana da Câmara"
+            value={g.resumo.medianaCamaraAnual != null ? compactCurrency(g.resumo.medianaCamaraAnual) : "—"}
+            detail={
               g.periodo.mes
                 ? "Sem comparação no filtro de mês"
                 : relation != null
@@ -135,9 +135,9 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
             }
           />
           <MetricCard
-            rotulo="Maior categoria"
-            valor={<span className="block text-base leading-snug">{largest ? category(largest.nome) : "—"}</span>}
-            detalhe={
+            label="Maior categoria"
+            value={<span className="block text-base leading-snug">{largest ? category(largest.nome) : "—"}</span>}
+            detail={
               largest && g.resumo.totalLiquido > 0
                 ? `${currency(largest.total)} · ${percentage((largest.total / g.resumo.totalLiquido) * 100, 0)} do total`
                 : undefined
@@ -146,14 +146,14 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
         </div>
 
         {g.porMes.some((m) => m.total > 0) && (
-          <Section titulo={`Gasto por mês em ${g.periodo.ano}`} descricao={<MonthsSummary porMes={g.porMes} />}>
+          <Section titulo={`Gasto por mês em ${g.periodo.ano}`} descricao={<MonthsSummary byMonth={g.porMes} />}>
             <MonthlyColumns
-              serie={g.porMes}
-              formatar={currency}
-              formatarEixo={compactCurrency}
-              formatarCurto={(v) => `${number(Math.round(v / 1000))} mil`}
-              mesDestacado={g.periodo.mes}
-              hrefMes={(month) => linkWith({ mes: g.periodo.mes === month ? null : month })}
+              series={g.porMes}
+              format={currency}
+              formatAxis={compactCurrency}
+              formatShort={(v) => `${number(Math.round(v / 1000))} mil`}
+              highlightedMonth={g.periodo.mes}
+              monthHref={(month) => linkWith({ mes: g.periodo.mes === month ? null : month })}
             />
           </Section>
         )}
@@ -166,8 +166,8 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
           <>
             <Section titulo="Por categoria" descricao="Clique numa categoria para ver só os lançamentos dela.">
               <HorizontalBars
-                rotuloLargo
-                barras={g.porCategoria.map((c) => ({
+                wideLabel
+                bars={g.porCategoria.map((c) => ({
                   chave: c.id,
                   rotulo: (
                     <Link
@@ -183,10 +183,10 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
                 }))}
               />
               <Embed
-                caminho={`/incorporar/deputados/${g.deputado.id}/gastos`}
-                efetivos={{ ano: g.periodo.ano }}
+                path={`/incorporar/deputados/${g.deputado.id}/gastos`}
+                effective={{ ano: g.periodo.ano }}
                 titulo={`${g.deputado.nome}: gastos da cota por categoria em ${g.periodo.ano}`}
-                altura={180 + 34 * g.porCategoria.length}
+                height={180 + 34 * g.porCategoria.length}
               />
             </Section>
 
@@ -195,11 +195,11 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
               descricao={
                 <span className="inline-flex items-center gap-1">
                   Lançamentos marcados como “acima do padrão” têm valor incomum para a categoria; isso não indica
-                  irregularidade. <HowWeCalculate metrica="acimaDoPadrao" />
+                  irregularidade. <HowWeCalculate metric="acimaDoPadrao" />
                 </span>
               }
-              acoes={
-                <ExportCsv itens={g.lancamentos.itens} colunas={columns} arquivo={`gastos-${g.deputado.id}-${g.periodo.ano}`} />
+              actions={
+                <ExportCsv itens={g.lancamentos.itens} colunas={columns} file={`gastos-${g.deputado.id}-${g.periodo.ano}`} />
               }
             >
               <PaginatedTable
@@ -215,14 +215,14 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
             </Section>
           </>
         )}
-        <HowToCiteDeputy assunto={`gastos da cota parlamentar em ${g.periodo.ano}`} recursos={SOURCES.despesas} anos={[g.periodo.ano]} efetivos={{ ano: g.periodo.ano }} />
+        <HowToCiteDeputy subject={`gastos da cota parlamentar em ${g.periodo.ano}`} resources={SOURCES.despesas} years={[g.periodo.ano]} effective={{ ano: g.periodo.ano }} />
       </div>
     </div>
   );
 }
 
 /** Mean of the months with spending and the highest month, written above the chart. */
-function MonthsSummary({ porMes: byMonth }: { porMes: { mes: number; total: number }[] }) {
+function MonthsSummary({ byMonth: byMonth }: { byMonth: { mes: number; total: number }[] }) {
   const withSpending = byMonth.filter((m) => m.total > 0);
   const mean = withSpending.reduce((s, m) => s + m.total, 0) / withSpending.length;
   const largest = withSpending.reduce((a, b) => (b.total > a.total ? b : a));

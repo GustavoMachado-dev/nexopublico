@@ -8,7 +8,7 @@ import { IconSearch } from "./icones";
  * Global search (combobox): suggests deputies, legislative proposals, parties, legislative bodies, parliamentary
  * fronts and suppliers while typing; Enter with no suggestion selected opens the results page.
  */
-export function GlobalSearch({ grande: large = false, autoFocus = false }: { grande?: boolean; autoFocus?: boolean }) {
+export function GlobalSearch({ large: large = false, autoFocus = false }: { large?: boolean; autoFocus?: boolean }) {
   const fetcher = useFetcher<typeof buscaLoader>();
   const navigate = useNavigate();
   const id = useId();

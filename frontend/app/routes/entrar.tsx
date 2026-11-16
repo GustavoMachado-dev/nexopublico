@@ -47,11 +47,11 @@ export default function SignIn({ actionData }: Route.ComponentProps) {
   const warning = WARNINGS[search.get("aviso") ?? ""];
   return (
     <>
-      <PageMeta titulo="Entrar" indexar={false} />
+      <PageMeta titulo="Entrar" index={false} />
       <AccountCard
-        painel
+        panel
         titulo="Entrar"
-        rodape={
+        footer={
           <>
             <p>
               Não possui conta?{" "}
@@ -63,10 +63,10 @@ export default function SignIn({ actionData }: Route.ComponentProps) {
         }
       >
         <Form method="post" className="flex flex-col gap-4">
-          {warning && !actionData && <AccountMessage tom="aviso">{warning}</AccountMessage>}
-          {actionData?.erro && <AccountMessage tom="erro">{actionData.erro}</AccountMessage>}
+          {warning && !actionData && <AccountMessage tone="aviso">{warning}</AccountMessage>}
+          {actionData?.erro && <AccountMessage tone="erro">{actionData.erro}</AccountMessage>}
           <input type="hidden" name="volta" value={search.get("volta") ?? ""} />
-          <EmailField valor={actionData?.email} />
+          <EmailField value={actionData?.email} />
           <PasswordField />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <SubmitButton>Entrar</SubmitButton>

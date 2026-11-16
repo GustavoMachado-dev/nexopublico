@@ -32,19 +32,19 @@ const MIN_LABEL = 6;
 export type Highlight = (p: MapPoint) => boolean;
 
 export function ScatterMap({
-  mapa: map,
-  agrupamento: grouping,
-  ocultos: hiddenItems,
-  destacado: highlighted,
-  siglas: acronyms,
+  map: map,
+  grouping: grouping,
+  hiddenItems: hiddenItems,
+  highlighted: highlighted,
+  acronyms: acronyms,
 }: {
-  mapa: ProximityMap;
+  map: ProximityMap;
   /** Index in `mapa.agrupamentos`, or null for no coloring. */
-  agrupamento: number | null;
-  ocultos: ReadonlySet<number>;
+  grouping: number | null;
+  hiddenItems: ReadonlySet<number>;
   /** Highlight filter (party, name); null when there is no filter. */
-  destacado: Highlight | null;
-  siglas: boolean;
+  highlighted: Highlight | null;
+  acronyms: boolean;
 }) {
   const navigate = useNavigate();
   const svg = useRef<SVGSVGElement>(null);
@@ -90,7 +90,7 @@ export function ScatterMap({
         return (
           <Brand
             key={p.deputado.id}
-            forma={g == null ? "circulo" : GROUPS[g].forma}
+            shape={g == null ? "circulo" : GROUPS[g].forma}
             x={p.px}
             y={p.py}
             r={highlighted && active ? 6.5 : 5}
@@ -111,7 +111,7 @@ export function ScatterMap({
         : g == null
           ? "fill-slate-500 dark:fill-slate-400"
           : GROUPS[g].preenchimento;
-      return <Brand forma={g == null ? "circulo" : GROUPS[g].forma} x={focus.px} y={focus.py} r={8} className={`${color} stroke-slate-50 dark:stroke-slate-950`} />;
+      return <Brand shape={g == null ? "circulo" : GROUPS[g].forma} x={focus.px} y={focus.py} r={8} className={`${color} stroke-slate-50 dark:stroke-slate-950`} />;
     })();
 
   const description =
@@ -134,12 +134,12 @@ export function ScatterMap({
         onClick={() => focus && navigate(`/deputados/${focus.deputado.id}`)}
         style={{ cursor: focus ? "pointer" : "default" }}
       >
-        <Grid eixoX={xAxis} eixoY={yAxis} />
+        <Grid xAxis={xAxis} yAxis={yAxis} />
 
         {baseMarks}
         {markFocus}
 
-        <CentralAxes eixoX={xAxis} eixoY={yAxis} varianciaX={map.varianciaX} varianciaY={map.varianciaY} />
+        <CentralAxes xAxis={xAxis} yAxis={yAxis} varianceX={map.varianciaX} varianceY={map.varianciaY} />
 
         {acronyms &&
           labels.map((r) => (
@@ -186,13 +186,13 @@ export function ScatterMap({
 
 /** Group legend; each item toggles its group on the map. */
 export function GroupLegend({
-  agrupamento: grouping,
-  ocultos: hiddenItems,
-  alternar: toggle,
+  grouping: grouping,
+  hiddenItems: hiddenItems,
+  toggle: toggle,
 }: {
-  agrupamento: ProximityMap["agrupamentos"][number];
-  ocultos: ReadonlySet<number>;
-  alternar: (group: number) => void;
+  grouping: ProximityMap["agrupamentos"][number];
+  hiddenItems: ReadonlySet<number>;
+  toggle: (group: number) => void;
 }) {
   return (
     <ul className="flex flex-wrap gap-2 text-sm" aria-label="Grupos (clique para mostrar ou esconder)">
@@ -208,7 +208,7 @@ export function GroupLegend({
               className={`chip gap-2 py-1 ${enabled ? "" : "opacity-50 line-through"}`}
             >
               <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true">
-                <Brand forma={def.forma} x={8} y={8} r={6} className={def.preenchimento} />
+                <Brand shape={def.forma} x={8} y={8} r={6} className={def.preenchimento} />
               </svg>
               {def.nome}
               <span className="suave tabular-nums">{number(g.deputados)}</span>
@@ -220,12 +220,12 @@ export function GroupLegend({
   );
 }
 
-export function GroupMark({ grupo: group }: { grupo: number }) {
+export function GroupMark({ group: group }: { group: number }) {
   const def = GROUPS[group];
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <svg viewBox="0 0 16 16" className="size-3" aria-hidden="true">
-        <Brand forma={def.forma} x={8} y={8} r={6} className={def.preenchimento} />
+        <Brand shape={def.forma} x={8} y={8} r={6} className={def.preenchimento} />
       </svg>
       {def.nome}
     </span>
@@ -233,13 +233,13 @@ export function GroupMark({ grupo: group }: { grupo: number }) {
 }
 
 function Brand({
-  forma: shape,
+  shape: shape,
   x,
   y,
   r,
   className,
 }: {
-  forma: (typeof GROUPS)[number]["forma"];
+  shape: (typeof GROUPS)[number]["forma"];
   x: number;
   y: number;
   r: number;
@@ -260,7 +260,7 @@ function Brand({
 type Axis = { min: number; max: number; marcas: number[]; para: (v: number) => number };
 
 /** Grid and edge values, beneath the points. */
-function Grid({ eixoX: xAxis, eixoY: yAxis }: { eixoX: Axis; eixoY: Axis }) {
+function Grid({ xAxis: xAxis, yAxis: yAxis }: { xAxis: Axis; yAxis: Axis }) {
   const x0 = xAxis.para(xAxis.min);
   const x1 = xAxis.para(xAxis.max);
   const y0 = yAxis.para(yAxis.min);
@@ -292,7 +292,7 @@ function Grid({ eixoX: xAxis, eixoY: yAxis }: { eixoX: Axis; eixoY: Axis }) {
  * Central axes, above the points: they cross at the origin (0; 0), which sits at the center of the chart, with an
  * arrow and a name at the positive end of each one.
  */
-function CentralAxes({ eixoX: xAxis, eixoY: yAxis, varianciaX: varianceX, varianciaY: varianceY }: { eixoX: Axis; eixoY: Axis; varianciaX: number; varianciaY: number }) {
+function CentralAxes({ xAxis: xAxis, yAxis: yAxis, varianceX: varianceX, varianceY: varianceY }: { xAxis: Axis; yAxis: Axis; varianceX: number; varianceY: number }) {
   const ox = xAxis.para(0);
   const oy = yAxis.para(0);
   const x0 = xAxis.para(xAxis.min);
@@ -413,7 +413,7 @@ export function silhouetteReading(v: number) {
 }
 
 /** Groups of a clustering: size, agreement within the group and with the other groups, central deputy and parties. */
-export function GroupsTable({ mapa: map, agrupamento: grouping }: { mapa: ProximityMap; agrupamento: number }) {
+export function GroupsTable({ map: map, grouping: grouping }: { map: ProximityMap; grouping: number }) {
   const a = map.agrupamentos[grouping];
   const partiesByGroup = a.grupos.map((g) => {
     const count = new Map<string, number>();
@@ -448,7 +448,7 @@ export function GroupsTable({ mapa: map, agrupamento: grouping }: { mapa: Proxim
             return (
               <tr key={g.indice} className="border-b border-slate-200 align-top last:border-0 dark:border-slate-700">
                 <td className="py-2 pr-3">
-                  <GroupMark grupo={g.indice} />
+                  <GroupMark group={g.indice} />
                 </td>
                 <td className="py-2 pr-3 text-right tabular-nums">{number(g.deputados)}</td>
                 {g.concordancia.map((c, j) => (
@@ -480,7 +480,7 @@ export function GroupsTable({ mapa: map, agrupamento: grouping }: { mapa: Proxim
 }
 
 /** Parties: internal agreement, mean position on the axes and how their deputies are distributed across groups. */
-export function PartiesTable({ mapa: map, agrupamento: grouping }: { mapa: ProximityMap; agrupamento: number | null }) {
+export function PartiesTable({ map: map, grouping: grouping }: { map: ProximityMap; grouping: number | null }) {
   const rows = map.partidos.map((pt) => {
     const members = map.pontos.filter((p) => (p.deputado.partido ?? "Partido não informado") === pt.partido);
     const mean = (f: (p: MapPoint) => number) => (members.length ? members.reduce((s, p) => s + f(p), 0) / members.length : null);
@@ -514,7 +514,7 @@ export function PartiesTable({ mapa: map, agrupamento: grouping }: { mapa: Proxi
               <td className="py-1.5 pr-3 text-right tabular-nums">{decimal(l.y, 2)}</td>
               {grouping != null && (
                 <td className="py-1.5">
-                  <GroupDistribution contagens={l.porGrupo} />
+                  <GroupDistribution counts={l.porGrupo} />
                 </td>
               )}
             </tr>
@@ -526,7 +526,7 @@ export function PartiesTable({ mapa: map, agrupamento: grouping }: { mapa: Proxi
 }
 
 /** Short stacked bar with each group's count as text (color is never used on its own). */
-function GroupDistribution({ contagens: counts }: { contagens: readonly number[] }) {
+function GroupDistribution({ counts: counts }: { counts: readonly number[] }) {
   const total = counts.reduce((s, n) => s + n, 0) || 1;
   return (
     <div className="flex items-center gap-2">

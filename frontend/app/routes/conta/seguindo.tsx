@@ -52,12 +52,12 @@ export default function FollowingPage({ loaderData, actionData }: Route.Componen
   const { seguindo: following } = loaderData;
   return (
     <>
-      <PageMeta titulo="Seguindo" indexar={false} />
-      {actionData?.aviso && <AccountMessage tom="aviso">{actionData.aviso}</AccountMessage>}
-      {actionData?.erro && <AccountMessage tom="erro">{actionData.erro}</AccountMessage>}
+      <PageMeta titulo="Seguindo" index={false} />
+      {actionData?.aviso && <AccountMessage tone="aviso">{actionData.aviso}</AccountMessage>}
+      {actionData?.erro && <AccountMessage tone="erro">{actionData.erro}</AccountMessage>}
 
       {following == null ? (
-        <AccountMessage tom="erro">Não foi possível carregar os itens seguidos agora. Tente de novo em instantes.</AccountMessage>
+        <AccountMessage tone="erro">Não foi possível carregar os itens seguidos agora. Tente de novo em instantes.</AccountMessage>
       ) : (
         <>
           <Section titulo="E-mails de novidades">
@@ -116,7 +116,7 @@ export default function FollowingPage({ loaderData, actionData }: Route.Componen
                     <Form method="post">
                       <input type="hidden" name="tipo" value={i.tipo} />
                       <input type="hidden" name="alvo" value={i.alvo} />
-                      <SubmitButton perigo>Deixar de seguir</SubmitButton>
+                      <SubmitButton danger>Deixar de seguir</SubmitButton>
                     </Form>
                   </li>
                 ))}

@@ -29,10 +29,10 @@ export default function Sessions({ loaderData, actionData }: Route.ComponentProp
   const { sessoes: sessions } = loaderData;
   return (
     <>
-      <PageMeta titulo="Minha conta" indexar={false} />
-      {search.get("aviso") === "bem-vindo" && !actionData && <AccountMessage tom="aviso">Conta criada.</AccountMessage>}
-      {actionData?.aviso && <AccountMessage tom="aviso">{actionData.aviso}</AccountMessage>}
-      {actionData?.erro && <AccountMessage tom="erro">{actionData.erro}</AccountMessage>}
+      <PageMeta titulo="Minha conta" index={false} />
+      {search.get("aviso") === "bem-vindo" && !actionData && <AccountMessage tone="aviso">Conta criada.</AccountMessage>}
+      {actionData?.aviso && <AccountMessage tone="aviso">{actionData.aviso}</AccountMessage>}
+      {actionData?.erro && <AccountMessage tone="erro">{actionData.erro}</AccountMessage>}
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Section titulo="Conta">
@@ -69,15 +69,15 @@ export default function Sessions({ loaderData, actionData }: Route.ComponentProp
 
       <Section
         titulo="Dispositivos conectados"
-        acoes={
+        actions={
           <Form method="post" action="/sair">
             <input type="hidden" name="todas" value="sim" />
-            <SubmitButton perigo>Sair de todos</SubmitButton>
+            <SubmitButton danger>Sair de todos</SubmitButton>
           </Form>
         }
       >
         {sessions == null ? (
-          <AccountMessage tom="erro">Não foi possível listar as sessões agora. Tente de novo em instantes.</AccountMessage>
+          <AccountMessage tone="erro">Não foi possível listar as sessões agora. Tente de novo em instantes.</AccountMessage>
         ) : (
           <ul className="divide-y divide-slate-200 dark:divide-slate-700">
             {sessions.map((s) => (
@@ -85,7 +85,7 @@ export default function Sessions({ loaderData, actionData }: Route.ComponentProp
                 <div className="min-w-0 text-sm">
                   <div className="flex items-center gap-2 font-medium">
                     {s.descricao ?? "Navegador não identificado"}
-                    {s.atual && <Badge tom="destaque">Este dispositivo</Badge>}
+                    {s.atual && <Badge tone="destaque">Este dispositivo</Badge>}
                   </div>
                   <div className="suave mt-0.5 text-xs tabular-nums">
                     Conectado desde {instant(s.criadaEm)}
@@ -93,12 +93,12 @@ export default function Sessions({ loaderData, actionData }: Route.ComponentProp
                 </div>
                 {s.atual ? (
                   <Form method="post" action="/sair">
-                    <SubmitButton perigo>Sair</SubmitButton>
+                    <SubmitButton danger>Sair</SubmitButton>
                   </Form>
                 ) : (
                   <Form method="post">
                     <input type="hidden" name="id" value={s.id} />
-                    <SubmitButton perigo>Desconectar</SubmitButton>
+                    <SubmitButton danger>Desconectar</SubmitButton>
                   </Form>
                 )}
               </li>

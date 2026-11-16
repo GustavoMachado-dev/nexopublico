@@ -132,41 +132,41 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
         descricao={
           <span className="inline-flex flex-wrap items-center gap-1">
             Quais lançamentos fogem do padrão da própria categoria de despesa, e quanto a resposta depende do método escolhido.
-            <HowWeCalculate metrica="laboratorioOutliers" periodo={String(lab.ano)} />
+            <HowWeCalculate metric="laboratorioOutliers" period={String(lab.ano)} />
           </span>
         }
       >
-        <FilterBar filtros={filters} manter={["ordem"]}>
-          <SelectField nome="ano" rotulo="Ano" valor={String(lab.ano)} todos={null} opcoes={yearOptions(years)} colunas={4} />
+        <FilterBar filters={filters} keep={["ordem"]}>
+          <SelectField name="ano" label="Ano" value={String(lab.ano)} all={null} options={yearOptions(years)} colunas={4} />
           <SelectField
-            nome="categoria"
-            rotulo="Categoria"
-            todos="Todas"
-            opcoes={lab.categorias.map((c) => ({ valor: String(c.id), texto: categoryName(c.nome) }))}
+            name="categoria"
+            label="Categoria"
+            all="Todas"
+            options={lab.categorias.map((c) => ({ valor: String(c.id), texto: categoryName(c.nome) }))}
           />
           <SegmentedField
-            nome="metodo"
-            rotulo="Método"
-            valor={criterion.metodo}
-            todos={null}
-            opcoes={(Object.keys(METHODS) as OutlierMethod[]).map((m) => ({ valor: m, texto: METHODS[m].curto }))}
+            name="metodo"
+            label="Método"
+            value={criterion.metodo}
+            all={null}
+            options={(Object.keys(METHODS) as OutlierMethod[]).map((m) => ({ valor: m, texto: METHODS[m].curto }))}
           />
           <SelectField
-            nome="parametro"
-            rotulo={method.rotuloParametro[0].toUpperCase() + method.rotuloParametro.slice(1)}
-            valor={String(criterion.parametro)}
-            todos={null}
-            opcoes={method.parametros.map((p) => ({
+            name="parametro"
+            label={method.rotuloParametro[0].toUpperCase() + method.rotuloParametro.slice(1)}
+            value={String(criterion.parametro)}
+            all={null}
+            options={method.parametros.map((p) => ({
               valor: String(p),
               texto: `${parameterText(criterion.metodo, p)}${p === method.padrao ? " (padrão)" : ""}`,
             }))}
           />
           <SegmentedField
-            nome="escala"
-            rotulo="Escala"
-            valor={criterion.escala}
-            todos={null}
-            opcoes={[
+            name="escala"
+            label="Escala"
+            value={criterion.escala}
+            all={null}
+            options={[
               { valor: "VALOR", texto: "Valor" },
               { valor: "LOG", texto: "Logarítmica" },
             ]}
@@ -179,27 +179,27 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
               Critério: {method.nome}, {method.rotuloParametro} {parameterText(criterion.metodo, criterion.parametro)}
               {criterion.metodo !== "PERCENTIL" && `, escala ${criterion.escala === "LOG" ? "logarítmica" : "de valor"}`}
             </h3>
-            <CriterionExplanation criterio={criterion} />
+            <CriterionExplanation criterion={criterion} />
             {isSiteRule(criterion) && (
               <p className="mt-2 text-sm">É o mesmo critério do selo “acima do padrão” mostrado nos gastos dos deputados.</p>
             )}
           </div>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
             <SummaryNumber
-              rotulo="Lançamentos avaliados"
-              valor={number(lab.avaliados)}
-              detalhe={lab.avaliados < lab.lancamentos ? `de ${number(lab.lancamentos)} no ano` : `em ${lab.ano}`}
+              label="Lançamentos avaliados"
+              value={number(lab.avaliados)}
+              detail={lab.avaliados < lab.lancamentos ? `de ${number(lab.lancamentos)} no ano` : `em ${lab.ano}`}
             />
             <SummaryNumber
-              rotulo="Incomuns"
-              valor={number(lab.acima)}
-              detalhe={`${fraction(lab.avaliados ? lab.acima / lab.avaliados : null)} dos avaliados`}
+              label="Incomuns"
+              value={number(lab.acima)}
+              detail={`${fraction(lab.avaliados ? lab.acima / lab.avaliados : null)} dos avaliados`}
             />
-            <SummaryNumber rotulo="Valor somado dos incomuns" valor={compactCurrency(lab.valorAcima)} detalhe={currency(lab.valorAcima)} />
+            <SummaryNumber label="Valor somado dos incomuns" value={compactCurrency(lab.valorAcima)} detail={currency(lab.valorAcima)} />
             <SummaryNumber
-              rotulo="Categorias não avaliadas"
-              valor={number(notEvaluated.length)}
-              detalhe={notEvaluated.length ? "menos de 30 lançamentos" : "todas têm amostra suficiente"}
+              label="Categorias não avaliadas"
+              value={number(notEvaluated.length)}
+              detail={notEvaluated.length ? "menos de 30 lançamentos" : "todas têm amostra suficiente"}
             />
           </dl>
         </div>
@@ -227,17 +227,17 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
               }
             >
               <dl className="mb-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-5">
-                <SummaryNumber rotulo="Mediana" valor={currency(category.mediana)} />
-                <SummaryNumber rotulo="Metade central" valor={`${compactCurrency(category.q1)} a ${compactCurrency(category.q3)}`} />
-                <SummaryNumber rotulo="MAD (em reais)" valor={currency(category.mad)} />
-                <SummaryNumber rotulo="Maior lançamento" valor={currency(category.maximo)} />
+                <SummaryNumber label="Mediana" value={currency(category.mediana)} />
+                <SummaryNumber label="Metade central" value={`${compactCurrency(category.q1)} a ${compactCurrency(category.q3)}`} />
+                <SummaryNumber label="MAD (em reais)" value={currency(category.mad)} />
+                <SummaryNumber label="Maior lançamento" value={currency(category.maximo)} />
                 <SummaryNumber
-                  rotulo="Limite"
-                  valor={category.limite == null ? "—" : currency(category.limite)}
-                  detalhe={category.observacao === "MAD_ZERO_USOU_P90" ? "MAD zero: usado o percentil 90" : undefined}
+                  label="Limite"
+                  value={category.limite == null ? "—" : currency(category.limite)}
+                  detail={category.observacao === "MAD_ZERO_USOU_P90" ? "MAD zero: usado o percentil 90" : undefined}
                 />
               </dl>
-              {lab.histograma.length > 0 && <CategoryHistogram categoria={category} faixas={lab.histograma} />}
+              {lab.histograma.length > 0 && <CategoryHistogram category={category} bins={lab.histograma} />}
             </Section>
           )}
 
@@ -250,10 +250,10 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
             legenda="Lançamentos incomuns"
             contagem={["lançamento", "lançamentos"]}
             csv={`incomuns-${lab.ano}`}
-            acoes={
+            actions={
               <Alternation
-                rotulo="Ordenar"
-                opcoes={ORDERS.map((o) => ({
+                label="Ordenar"
+                options={ORDERS.map((o) => ({
                   chave: o.valor,
                   texto: o.texto,
                   mudancas: { ordem: o.valor === "razao" ? null : o.valor, pagina: null },
@@ -282,7 +282,7 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
           </Section>
         </>
       )}
-      <HowToCite titulo={`Valores incomuns na cota parlamentar em ${lab.ano}`} recursos={[...SOURCES.deputados, ...SOURCES.despesas]} anos={[lab.ano]} efetivos={{ ano: lab.ano }} />
+      <HowToCite titulo={`Valores incomuns na cota parlamentar em ${lab.ano}`} resources={[...SOURCES.deputados, ...SOURCES.despesas]} years={[lab.ano]} effective={{ ano: lab.ano }} />
     </div>
   );
 }

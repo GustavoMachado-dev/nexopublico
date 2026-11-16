@@ -227,14 +227,14 @@ export default function Terms() {
       <PageMeta titulo="Termos de uso" descricao="Condições de acesso e de utilização da Plataforma NexoPúblico." />
       <LegalDocument
         titulo="Termos de uso"
-        versao={TERMS_VERSION}
-        preambulo={
+        version={TERMS_VERSION}
+        preamble={
           <p>
             Estes Termos de uso estabelecem as condições de acesso e de utilização da Plataforma NexoPúblico, que disponibiliza para consulta dados
             abertos publicados pela Câmara dos Deputados. Leia-os com atenção antes de criar uma conta.
           </p>
         }
-        clausulas={clauses(contact)}
+        clauses={clauses(contact)}
       />
     </>
   );

@@ -22,11 +22,11 @@ export default function SavedReportPage({ loaderData }: Route.ComponentProps) {
   const download = `data:text/markdown;charset=utf-8,${encodeURIComponent(r.texto)}`;
   return (
     <>
-      <PageMeta titulo={r.titulo} indexar={false} />
+      <PageMeta titulo={r.titulo} index={false} />
       <Section
         titulo={r.titulo}
         descricao={`${instant(r.criadoEm)} · ${r.modelo}`}
-        acoes={
+        actions={
           <div className="flex flex-wrap gap-2 print:hidden">
             <a href={download} download={`relatorio-nexopublico-${r.id}.md`} className="botao text-xs">
               Markdown

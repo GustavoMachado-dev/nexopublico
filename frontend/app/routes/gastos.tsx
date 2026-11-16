@@ -61,7 +61,7 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
       <PageTitle
         titulo="Gastos da cota parlamentar"
         descricao="A cota paga despesas do mandato: passagens, combustível, divulgação, escritório, alimentação e outras. Valores líquidos, já descontadas as glosas."
-        acoes={
+        actions={
           <>
             <Link to={`/fornecedores?ano=${p.ano}${currentCategory ? `&categoria=${currentCategory}` : ""}`} className="botao">
               <IconSuppliers /> Fornecedores
@@ -71,12 +71,12 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
         }
       />
 
-      <FilterBar filtros={filters}>
-        <SelectField nome="ano" rotulo="Ano" valor={String(p.ano)} todos={null} opcoes={yearOptions(years)} colunas={4} />
-        <SelectField nome="mes" rotulo="Mês" todos="Ano inteiro" opcoes={monthOptions} />
-        <SelectField nome="partido" rotulo="Partido" opcoes={acronymOptions(refs.partidos)} />
-        <SelectField nome="uf" rotulo="UF" todos="Todas" opcoes={stateOptions} />
-        <SelectField nome="categoria" rotulo="Categoria" todos="Todas" opcoes={categoryOptions} className="sm:col-span-2" />
+      <FilterBar filters={filters}>
+        <SelectField name="ano" label="Ano" value={String(p.ano)} all={null} options={yearOptions(years)} colunas={4} />
+        <SelectField name="mes" label="Mês" all="Ano inteiro" options={monthOptions} />
+        <SelectField name="partido" label="Partido" options={acronymOptions(refs.partidos)} />
+        <SelectField name="uf" label="UF" all="Todas" options={stateOptions} />
+        <SelectField name="categoria" label="Categoria" all="Todas" options={categoryOptions} className="sm:col-span-2" />
       </FilterBar>
 
       {p.lancamentos === 0 ? (
@@ -86,10 +86,10 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
       ) : (
         <div className="space-y-6">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <MetricCard rotulo={`Total em ${period}`} valor={compactCurrency(p.total)} detalhe={wholeCurrency(p.total)} metrica="gasto" periodo={period} />
-            <MetricCard rotulo="Média por deputado" valor={compactCurrency(p.mediaPorDeputado)} detalhe={`entre ${number(p.deputados)} deputados com gastos`} />
-            <MetricCard rotulo="Lançamentos" valor={number(p.lancamentos)} detalhe={`média de ${currency(p.total / p.lancamentos)}`} />
-            <MetricCard rotulo="Deputados" valor={number(p.deputados)} detalhe="com ao menos um lançamento" />
+            <MetricCard label={`Total em ${period}`} value={compactCurrency(p.total)} detail={wholeCurrency(p.total)} metric="gasto" period={period} />
+            <MetricCard label="Média por deputado" value={compactCurrency(p.mediaPorDeputado)} detail={`entre ${number(p.deputados)} deputados com gastos`} />
+            <MetricCard label="Lançamentos" value={number(p.lancamentos)} detail={`média de ${currency(p.total / p.lancamentos)}`} />
+            <MetricCard label="Deputados" value={number(p.deputados)} detail="com ao menos um lançamento" />
           </div>
 
           {!p.mes && (
@@ -98,19 +98,19 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
               descricao="Pelo mês de competência (o mês da cota a que o lançamento pertence; a nota fiscal pode ser de outro mês). Meses recentes podem estar incompletos."
             >
               <MonthlyColumns
-                serie={p.serieMensal}
-                formatar={currency}
-                formatarEixo={compactCurrency}
-                formatarCurto={(v) => `${(v / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mi`}
+                series={p.serieMensal}
+                format={currency}
+                formatAxis={compactCurrency}
+                formatShort={(v) => `${(v / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mi`}
               />
-              <Embed caminho="/incorporar/gastos" efetivos={{ ano: p.ano }} titulo={`Gastos da cota parlamentar por mês em ${p.ano}`} altura={420} />
+              <Embed path="/incorporar/gastos" effective={{ ano: p.ano }} titulo={`Gastos da cota parlamentar por mês em ${p.ano}`} height={420} />
             </Section>
           )}
 
           <div className="grid gap-6 lg:grid-cols-2">
             <Section titulo="Por categoria" descricao="Clique para filtrar a página pela categoria.">
               <HorizontalBars
-                barras={p.porCategoria.slice(0, 12).map((c) => ({
+                bars={p.porCategoria.slice(0, 12).map((c) => ({
                   chave: c.id,
                   rotulo: (
                     <Link
@@ -132,7 +132,7 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
               descricao="Média por deputado, para não favorecer bancadas grandes. A escala começa perto da menor média, para mostrar a diferença; pontos maiores são bancadas maiores."
             >
               <DotChart
-                pontos={[...p.porPartido]
+                points={[...p.porPartido]
                   .filter((x) => x.deputados >= 2)
                   .sort((a, b) => b.mediaPorDeputado - a.mediaPorDeputado)
                   .slice(0, 15)
@@ -144,9 +144,9 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
                     peso: x.deputados,
                     href: linkWith({ partido: x.partido }),
                   }))}
-                referencia={{ valor: p.mediaPorDeputado, rotulo: "Média da Câmara" }}
-                formatar={compactCurrency}
-                formatarEixo={(v) => `R$ ${number(Math.round(v / 1000))} mil`}
+                reference={{ valor: p.mediaPorDeputado, rotulo: "Média da Câmara" }}
+                format={compactCurrency}
+                formatAxis={(v) => `R$ ${number(Math.round(v / 1000))} mil`}
               />
             </Section>
           </div>
@@ -159,9 +159,9 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
               descricao={`${filtered ? "Com os filtros aplicados" : `Em ${period}`}: quantos deputados gastaram em cada faixa de valor, e os que mais gastaram.`}
             >
               <Histogram
-                valores={p.porDeputado.map((g) => g.total)}
-                formatarFaixa={(v) => `${number(Math.round(v / 1000))} mil`}
-                unidade="deputados"
+                values={p.porDeputado.map((g) => g.total)}
+                formatRange={(v) => `${number(Math.round(v / 1000))} mil`}
+                unit="deputados"
               />
               {p.porDeputado.length >= 15 && (
                 <p className="mt-3 text-sm">
@@ -196,10 +196,10 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
                 descricao="Cada quadrado é uma UF, na posição aproximada do mapa; do verde (menor média) ao vermelho (maior), em cinco faixas iguais. Clique para filtrar a página pela UF."
               >
                 <StateMap
-                  ufs={p.porUf.map((u) => ({ uf: u.uf, valor: u.mediaPorDeputado, deputados: u.deputados }))}
+                  states={p.porUf.map((u) => ({ uf: u.uf, valor: u.mediaPorDeputado, deputados: u.deputados }))}
                   href={(stateCode) => linkWith({ uf: stateCode })}
-                  formatar={compactCurrency}
-                  formatarCurto={(v) => `${number(Math.round(v / 1000))} mil`}
+                  format={compactCurrency}
+                  formatShort={(v) => `${number(Math.round(v / 1000))} mil`}
                 />
               </Section>
             )}
@@ -211,7 +211,7 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
           </Caveat>
         </div>
       )}
-      <HowToCite titulo={`Gastos da cota parlamentar em ${period}`} recursos={[...SOURCES.deputados, ...SOURCES.despesas]} anos={[p.ano]} efetivos={{ ano: p.ano }} />
+      <HowToCite titulo={`Gastos da cota parlamentar em ${period}`} resources={[...SOURCES.deputados, ...SOURCES.despesas]} years={[p.ano]} effective={{ ano: p.ano }} />
     </>
   );
 }

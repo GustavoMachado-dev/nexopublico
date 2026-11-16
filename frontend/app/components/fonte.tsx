@@ -23,7 +23,7 @@ export function hasProblem(f: SourceStatus) {
   return f.arquivos.estado === "FORA" || f.api.estado === "FORA" || f.recusas.length > 0;
 }
 
-function State({ estado: state, className = "" }: { estado: TargetState["estado"]; className?: string }) {
+function State({ state: state, className = "" }: { state: TargetState["estado"]; className?: string }) {
   const { texto: text, tom: tone, Icone: Icon } = STATES[state];
   return (
     <span className={`inline-flex items-center gap-1 font-medium ${tone} ${className}`}>
@@ -40,17 +40,17 @@ export function sourceDeservesNotice(f: SourceStatus) {
 }
 
 /** A single line in the footer, when sourceDeservesNotice. */
-export function SourceIndicator({ fonte: source }: { fonte: SourceStatus }) {
+export function SourceIndicator({ source: source }: { source: SourceStatus }) {
   return (
     <Link to="/sobre#fonte" className="inline-flex flex-wrap items-center gap-x-1.5 hover:underline">
-      Câmara: <State estado={worst(source.api.estado, source.arquivos.estado)} />
+      Câmara: <State state={worst(source.api.estado, source.arquivos.estado)} />
       {source.arquivos.publicadoEm && <span>· arquivos publicados em {instant(source.arquivos.publicadoEm)}</span>}
     </Link>
   );
 }
 
 /** Notice at the top of the pages, only when the Chamber is down or some data load was rejected. */
-export function SourceNotice({ fonte: source }: { fonte: SourceStatus }) {
+export function SourceNotice({ source: source }: { source: SourceStatus }) {
   if (!hasProblem(source)) return null;
   const outside = source.arquivos.estado === "FORA" ? source.arquivos : source.api.estado === "FORA" ? source.api : null;
   return (
@@ -83,7 +83,7 @@ export function SourceNotice({ fonte: source }: { fonte: SourceStatus }) {
 }
 
 /** Full panel, on the Sobre (about) page. */
-export function SourceCard({ fonte: source }: { fonte: SourceStatus }) {
+export function SourceCard({ source: source }: { source: SourceStatus }) {
   return (
     <div className="space-y-5">
       <p className="text-sm leading-relaxed">
@@ -91,8 +91,8 @@ export function SourceCard({ fonte: source }: { fonte: SourceStatus }) {
         indisponibilidade da fonte, o site mantém os últimos dados válidos.
       </p>
       <div className="grid gap-3 md:grid-cols-2">
-        <Target titulo="Portal de arquivos em massa" descricao="Origem de quase todos os dados do site." alvo={source.arquivos} />
-        <Target titulo="API de Dados Abertos" descricao="Usada para proposições pedidas que ainda não estão na base." alvo={source.api} />
+        <Target titulo="Portal de arquivos em massa" descricao="Origem de quase todos os dados do site." target={source.arquivos} />
+        <Target titulo="API de Dados Abertos" descricao="Usada para proposições pedidas que ainda não estão na base." target={source.api} />
       </div>
       <p className="text-sm">
         Dados exibidos atualizados até <span className="font-semibold tabular-nums">{instant(source.dadosAtualizadosEm)}</span> (última
@@ -119,12 +119,12 @@ export function SourceCard({ fonte: source }: { fonte: SourceStatus }) {
   );
 }
 
-function Target({ titulo: title, descricao: description, alvo: target }: { titulo: string; descricao: string; alvo: TargetState }) {
+function Target({ titulo: title, descricao: description, target: target }: { titulo: string; descricao: string; target: TargetState }) {
   return (
     <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm font-semibold">{title}</h3>
-        <State estado={target.estado} className="text-sm" />
+        <State state={target.estado} className="text-sm" />
       </div>
       <p className="suave text-xs">{description}</p>
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">

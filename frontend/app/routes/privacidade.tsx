@@ -62,7 +62,7 @@ function clauses(contact: string): Clause[] {
           bloco: (
             <LegalTable
               colunas={["Categoria", "Dados"]}
-              linhas={[
+              rows={[
                 ["Identificação e contato", "Nome completo e endereço de e-mail"],
                 ["Perfil", "Data de nascimento, Unidade da Federação de residência e perfil de uso declarado"],
                 ["Autenticação", "Senha, armazenada exclusivamente sob forma de resumo criptográfico irreversível"],
@@ -99,7 +99,7 @@ function clauses(contact: string): Clause[] {
           bloco: (
             <LegalTable
               colunas={["Finalidade", "Dados", "Base legal (LGPD)"]}
-              linhas={[
+              rows={[
                 ["Criação, manutenção e autenticação da conta", "Identificação, autenticação, sessão", "Execução de contrato (art. 7º, V)"],
                 ["Envio de comunicações necessárias à conta (códigos de verificação, avisos de segurança e de inatividade)", "E-mail, comunicações", "Execução de contrato (art. 7º, V)"],
                 ["Envio de alertas por e-mail sobre os itens seguidos", "E-mail, alertas", "Consentimento (art. 7º, I), manifestado ao seguir cada item e revogável a qualquer momento em Minha conta ou pelo link presente em cada e-mail"],
@@ -143,7 +143,7 @@ function clauses(contact: string): Clause[] {
           bloco: (
             <LegalTable
               colunas={["Operador", "Atividade", "Localização"]}
-              linhas={[
+              rows={[
                 ["Hetzner Online GmbH", "Hospedagem da aplicação e do banco de dados", "União Europeia (Alemanha ou Finlândia)"],
                 ["Sendinblue SAS, sob o nome comercial Brevo", "Envio de e-mails transacionais", "União Europeia (França)"],
                 ["Cloudflare, Inc.", "Resolução de nomes (DNS), proteção de rede, entrega de conteúdo, encaminhamento de e-mails e armazenamento de cópias de segurança cifradas", "Estados Unidos e rede global"],
@@ -182,7 +182,7 @@ function clauses(contact: string): Clause[] {
           bloco: (
             <LegalTable
               colunas={["Cookie", "Finalidade", "Duração"]}
-              linhas={[["__Host-nexo_sessao", "Manter a sessão autenticada do Usuário", "30 dias, renovados a cada acesso; removido ao sair da conta"]]}
+              rows={[["__Host-nexo_sessao", "Manter a sessão autenticada do Usuário", "30 dias, renovados a cada acesso; removido ao sair da conta"]]}
             />
           ),
         },
@@ -199,7 +199,7 @@ function clauses(contact: string): Clause[] {
           bloco: (
             <LegalTable
               colunas={["Dados", "Prazo de retenção"]}
-              linhas={[
+              rows={[
                 ["Identificação, perfil, autenticação e consentimento", "Enquanto a conta existir"],
                 ["Itens seguidos e frequência dos alertas", "Até o Usuário deixar de seguir o item ou até a exclusão da conta"],
                 ["Relatórios salvos", "Até a exclusão do relatório pelo Usuário ou da conta"],
@@ -301,8 +301,8 @@ export default function Privacy() {
       <PageMeta titulo="Política de privacidade" descricao="Tratamento de dados pessoais na Plataforma NexoPúblico, nos termos da Lei nº 13.709/2018 (LGPD)." />
       <LegalDocument
         titulo="Política de privacidade"
-        versao={TERMS_VERSION}
-        preambulo={
+        version={TERMS_VERSION}
+        preamble={
           <>
             <p>
               Esta Política de privacidade descreve como são tratados os dados pessoais dos Visitantes e Usuários da Plataforma NexoPúblico, em
@@ -317,7 +317,7 @@ export default function Privacy() {
             </p>
           </>
         }
-        clausulas={clauses(contact)}
+        clauses={clauses(contact)}
       />
     </>
   );

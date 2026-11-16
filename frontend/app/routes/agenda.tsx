@@ -66,7 +66,7 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
       <PageTitle
         titulo="Agenda"
         descricao="Sessões, reuniões de comissão e audiências públicas, semana a semana."
-        acoes={
+        actions={
           <Link to="/orgaos" className="botao">
             Comissões e órgãos
           </Link>
@@ -96,9 +96,9 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
         )}
       </div>
 
-      <FilterBar filtros={filters} manter={["semana"]}>
-        <SelectField nome="orgao" rotulo="Órgão" opcoes={bodyOptions} className="sm:col-span-2" />
-        <SelectField nome="tipo" rotulo="Tipo de evento" opcoes={kindOptions} className="sm:col-span-2" />
+      <FilterBar filters={filters} keep={["semana"]}>
+        <SelectField name="orgao" label="Órgão" options={bodyOptions} className="sm:col-span-2" />
+        <SelectField name="tipo" label="Tipo de evento" options={kindOptions} className="sm:col-span-2" />
       </FilterBar>
 
       {events.itens.length === 0 ? (
@@ -115,7 +115,7 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
               <h2 id={`dia-${day}`} className="mb-2 flex items-baseline gap-2 font-semibold">
                 <span className="capitalize">{day === "sem data" ? day : dayOfWeek(day)}</span>
                 <span className="suave text-sm font-normal tabular-nums">{day !== "sem data" && data(day)}</span>
-                {day === today && <Badge tom="destaque">hoje</Badge>}
+                {day === today && <Badge tone="destaque">hoje</Badge>}
               </h2>
               <ul className="space-y-2">
                 {items.map((e) => (
@@ -128,15 +128,15 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
                       <div className="flex flex-wrap items-center gap-2 text-sm">
                         <span className="font-medium">{e.tipo ?? "Evento"}</span>
                         {e.orgaos.map((o) => (
-                          <Badge key={o} tom="destaque">
+                          <Badge key={o} tone="destaque">
                             {o}
                           </Badge>
                         ))}
-                        {e.situacao && <Badge tom={/cancelad/i.test(e.situacao) ? "aviso" : "neutro"}>{e.situacao}</Badge>}
+                        {e.situacao && <Badge tone={/cancelad/i.test(e.situacao) ? "aviso" : "neutro"}>{e.situacao}</Badge>}
                       </div>
                       {e.descricao && (
                         <div className="mt-1.5">
-                          <CollapsibleText texto={e.descricao.replace(/\r/g, "")} linhas={2} />
+                          <CollapsibleText text={e.descricao.replace(/\r/g, "")} rows={2} />
                         </div>
                       )}
                       <div className="suave mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">

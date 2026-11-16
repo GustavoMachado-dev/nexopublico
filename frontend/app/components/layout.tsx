@@ -45,7 +45,7 @@ const SECTIONS = GROUPS.flatMap((g) => g.itens);
  * screens — visibility is controlled by the `.nav-inferior` class (media query in app.css). In the browser and on
  * desktop the site keeps the regular sidebar and menu.
  */
-export function BottomNav({ conta: account }: { conta: { email: string | null } | null }) {
+export function BottomNav({ account: account }: { account: { email: string | null } | null }) {
   const items: { to: string; titulo: string; Icone: typeof IconDeputies }[] = [
     { to: "/deputados", titulo: "Deputados", Icone: IconDeputies },
     { to: "/gastos", titulo: "Gastos", Icone: IconSpending },
@@ -184,7 +184,7 @@ function Brand() {
 }
 
 /** "Minha conta" or "Entrar", at the bottom of the sidebar. conta null: accounts disabled, no link. */
-function AccountLink({ conta: account }: { conta: { email: string | null } }) {
+function AccountLink({ account: account }: { account: { email: string | null } }) {
   const signedIn = account.email != null;
   return (
     <NavLink to={signedIn ? "/conta" : "/entrar"} className={(a) => `${itemClass(a)} min-w-0 flex-1`}>
@@ -198,7 +198,7 @@ function AccountLink({ conta: account }: { conta: { email: string | null } }) {
 }
 
 /** Sign out: POST (a GET link could be triggered by another site); the server clears the cookie and goes to /entrar. */
-function SignOutButton({ comTexto: withText = false }: { comTexto?: boolean }) {
+function SignOutButton({ withText: withText = false }: { withText?: boolean }) {
   return (
     <Form method="post" action="/sair">
       <button
@@ -214,7 +214,7 @@ function SignOutButton({ comTexto: withText = false }: { comTexto?: boolean }) {
 }
 
 /** Left column, from lg up: search, navigation and, at the bottom, account, sign out and theme. */
-export function Sidebar({ conta: account }: { conta: { email: string | null } | null }) {
+export function Sidebar({ account: account }: { account: { email: string | null } | null }) {
   return (
     <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto border-r border-(--barra-borda) bg-(--barra-fundo) px-3 py-6 lg:flex">
       <div className="px-3">
@@ -223,7 +223,7 @@ export function Sidebar({ conta: account }: { conta: { email: string | null } | 
       <GlobalSearch />
       <SectionNav />
       <div className="mt-auto flex items-center gap-1 border-t border-(--barra-borda) pt-3">
-        {account ? <AccountLink conta={account} /> : <span className="flex-1" />}
+        {account ? <AccountLink account={account} /> : <span className="flex-1" />}
         {account?.email && <SignOutButton />}
         <ThemeToggle />
       </div>
@@ -232,7 +232,7 @@ export function Sidebar({ conta: account }: { conta: { email: string | null } | 
 }
 
 /** Below lg: brand, theme, account and the menu (a <details>, opens without JavaScript) with search and sections. */
-export function MobileHeader({ conta: account }: { conta: { email: string | null } | null }) {
+export function MobileHeader({ account: account }: { account: { email: string | null } | null }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const local = useLocation();
   useEffect(() => {
@@ -255,8 +255,8 @@ export function MobileHeader({ conta: account }: { conta: { email: string | null
           <SectionNav />
           {account?.email && (
             <div className="mt-auto flex flex-col gap-0.5 border-t border-(--barra-borda) pt-3">
-              <AccountLink conta={account} />
-              <SignOutButton comTexto />
+              <AccountLink account={account} />
+              <SignOutButton withText />
             </div>
           )}
         </div>
@@ -278,7 +278,7 @@ export function MobileHeader({ conta: account }: { conta: { email: string | null
   );
 }
 
-export function Footer({ atualizadoEm: updatedAt, repositorio: repository, fonte: source }: { atualizadoEm: string | null; repositorio: string | null; fonte: SourceStatus | null }) {
+export function Footer({ updatedAt: updatedAt, repository: repository, source: source }: { updatedAt: string | null; repository: string | null; source: SourceStatus | null }) {
   return (
     <footer className="mt-9 border-t border-(--barra-borda) text-sm">
       <div className="suave flex flex-col gap-3 px-3 py-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 lg:px-6">
@@ -296,7 +296,7 @@ export function Footer({ atualizadoEm: updatedAt, repositorio: repository, fonte
         >
           Fonte: Dados Abertos da Câmara dos Deputados <IconExternal className="size-3.5" />
         </a>
-        {source && sourceDeservesNotice(source) && <SourceIndicator fonte={source} />}
+        {source && sourceDeservesNotice(source) && <SourceIndicator source={source} />}
         <Link to="/sobre#metodologia" className="hover:underline">
           Metodologia
         </Link>

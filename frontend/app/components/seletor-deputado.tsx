@@ -5,13 +5,13 @@ import { IconSearch } from "./icones";
 
 /** Field for picking a deputy by name (uses the global search, deputies group only). */
 export function DeputyPicker({
-  aoEscolher: onChoose,
-  excluir: remove = [],
-  rotulo: label = "Adicionar deputado",
+  onChoose: onChoose,
+  remove: remove = [],
+  label: label = "Adicionar deputado",
 }: {
-  aoEscolher: (id: number) => void;
-  excluir?: readonly number[];
-  rotulo?: string;
+  onChoose: (id: number) => void;
+  remove?: readonly number[];
+  label?: string;
 }) {
   const fetcher = useFetcher<typeof buscaLoader>();
   const id = useId();

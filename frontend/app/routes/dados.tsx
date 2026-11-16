@@ -27,16 +27,16 @@ export default function Data({ loaderData }: Route.ComponentProps) {
         titulo="Base para download"
         descricao="Conjuntos completos em CSV, um arquivo por ano, com dicionário de dados, hash SHA-256 e as cargas da Câmara de origem. Licença CC BY 4.0."
       />
-      {root?.siteUrl && <StructuredData catalogo={catalog} siteUrl={root.siteUrl} apiPublica={publicApi} />}
+      {root?.siteUrl && <StructuredData catalog={catalog} siteUrl={root.siteUrl} publicApi={publicApi} />}
       <PageTitle
-        sobretitulo="Dados abertos"
+        overline="Dados abertos"
         titulo="Base para download"
         descricao="Os dados do site em arquivos completos, um por conjunto e ano, com dicionário de dados e os arquivos da Câmara de origem."
       />
 
       <div className="space-y-6">
-        <BaseSummary catalogo={catalog} />
-        <DatasetIndex conjuntos={catalog.conjuntos} />
+        <BaseSummary catalog={catalog} />
+        <DatasetIndex datasetList={catalog.conjuntos} />
 
         <section className="grid gap-6 lg:grid-cols-3" aria-label="Como usar">
           <div className="cartao p-6">
@@ -89,11 +89,11 @@ export default function Data({ loaderData }: Route.ComponentProps) {
         </section>
 
         {catalog.conjuntos.map((c) => (
-          <BaseDataset key={c.conjunto} conjunto={c} apiPublica={publicApi} />
+          <BaseDataset key={c.conjunto} dataset={c} publicApi={publicApi} />
         ))}
       </div>
 
-      <HowToCite titulo="Base para download do NexoPúblico" recursos={ALL_SOURCES} />
+      <HowToCite titulo="Base para download do NexoPúblico" resources={ALL_SOURCES} />
     </>
   );
 }

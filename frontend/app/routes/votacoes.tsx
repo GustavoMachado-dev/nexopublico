@@ -57,7 +57,7 @@ const columns: Column<VotingEvent>[] = [
     csv: (v) => v.proposicao?.titulo,
   },
   { titulo: "Descrição", celula: () => null, somenteCsv: true, csv: (v) => v.descricao },
-  { titulo: "Resultado", celula: (v) => <ResultBadge resultado={v.resultado} />, csv: (v) => (v.resultado ? RESULT_LABEL[v.resultado].toLowerCase() : "") },
+  { titulo: "Resultado", celula: (v) => <ResultBadge result={v.resultado} />, csv: (v) => (v.resultado ? RESULT_LABEL[v.resultado].toLowerCase() : "") },
   {
     titulo: "Placar",
     alinhar: "direita",
@@ -97,10 +97,10 @@ export default function VotingEvents({ loaderData }: Route.ComponentProps) {
       <PageTitle
         titulo="Votações"
         descricao="Votações do Plenário e das comissões. As nominais registram o voto de cada deputado; as simbólicas, só o resultado."
-        acoes={
+        actions={
           <>
-            <FollowButton tipo="PLENARIO" descricao="Receber por e-mail as votações nominais novas do Plenário." />
-            <FeedLink caminho="/feeds/votacoes.xml" descricao="As 50 votações mais recentes do Plenário." />
+            <FollowButton kind="PLENARIO" descricao="Receber por e-mail as votações nominais novas do Plenário." />
+            <FeedLink path="/feeds/votacoes.xml" descricao="As 50 votações mais recentes do Plenário." />
           </>
         }
       />
@@ -127,13 +127,13 @@ export default function VotingEvents({ loaderData }: Route.ComponentProps) {
         </p>
       )}
 
-      <FilterBar filtros={filters}>
-        <TextField nome="busca" rotulo="Texto na descrição" placeholder="Ex.: reforma" className="sm:col-span-2" />
-        <PeriodField nomes={["dataInicio", "dataFim"]} rotulo="Período" vazio="Mais recentes" />
-        <SelectField nome="orgao" rotulo="Órgão" opcoes={bodyOptions} />
-        <SelectField nome="resultado" rotulo="Resultado" opcoes={RESULT_OPTIONS} />
-        <CheckboxField nome="nominal" rotulo="Só nominais" />
-        <CheckboxField nome="apertadas" rotulo="Só apertadas (até 10%)" />
+      <FilterBar filters={filters}>
+        <TextField name="busca" label="Texto na descrição" placeholder="Ex.: reforma" className="sm:col-span-2" />
+        <PeriodField names={["dataInicio", "dataFim"]} label="Período" vazio="Mais recentes" />
+        <SelectField name="orgao" label="Órgão" options={bodyOptions} />
+        <SelectField name="resultado" label="Resultado" options={RESULT_OPTIONS} />
+        <CheckboxField name="nominal" label="Só nominais" />
+        <CheckboxField name="apertadas" label="Só apertadas (até 10%)" />
       </FilterBar>
 
       <ListingSection

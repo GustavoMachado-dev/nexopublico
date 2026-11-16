@@ -48,13 +48,13 @@ export default function ParliamentaryFronts({ loaderData }: Route.ComponentProps
   return (
     <>
       <PageMeta titulo="Frentes parlamentares" />
-      <FilterBar filtros={filters}>
-        <TextField nome="busca" rotulo="Título" placeholder="Ex.: saúde" className="sm:col-span-2" />
+      <FilterBar filters={filters}>
+        <TextField name="busca" label="Título" placeholder="Ex.: saúde" className="sm:col-span-2" />
         <SelectField
-          nome="legislatura"
-          rotulo="Legislatura"
-          todos="Atual"
-          opcoes={refs.legislaturas.map((l) => ({ valor: String(l.id), texto: `${l.id}ª` }))}
+          name="legislatura"
+          label="Legislatura"
+          all="Atual"
+          options={refs.legislaturas.map((l) => ({ valor: String(l.id), texto: `${l.id}ª` }))}
         />
       </FilterBar>
       <ListingSection pagina={page} colunas={columns} chave={(f) => f.id} legenda="Frentes" contagem={["frente", "frentes"]} csv="frentes" />

@@ -114,7 +114,7 @@ export function ErrorBoundary({ error }: { error: unknown }) {
 }
 
 /** 202 from the API: the item was requested from the Chamber. Reloads by itself after the Retry-After delay. */
-export function AwaitingChamber({ segundos: seconds, mensagem: message }: { segundos: number; mensagem: string }) {
+export function AwaitingChamber({ seconds: seconds, message: message }: { seconds: number; message: string }) {
   const revalidation = useRevalidator();
   const remaining = useCount(seconds);
   useEffect(() => {

@@ -26,13 +26,13 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <PageMeta titulo={q ? `“${q}” — Busca` : "Busca"} indexar={false} />
+      <PageMeta titulo={q ? `“${q}” — Busca` : "Busca"} index={false} />
       <PageTitle
         titulo={q ? `Resultados para “${q}”` : "Busca"}
         descricao="Deputados, proposições (também pela identificação, ex.: PL 1234/2024), partidos, órgãos, frentes e fornecedores. A busca tolera acentos e pequenos erros de digitação."
       />
       <div className="mb-6 max-w-2xl">
-        <GlobalSearch grande autoFocus={!q} />
+        <GlobalSearch large autoFocus={!q} />
       </div>
 
       {q.length > 0 && q.length < 2 && <p className="suave">Digite ao menos 2 letras.</p>}

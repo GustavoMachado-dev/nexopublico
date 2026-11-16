@@ -17,7 +17,7 @@ const PERIODS: { chave: keyof Omit<Visits, "desde" | "origens">; rotulo: string 
 ];
 
 /** Full panel with method and limitations, on the Sobre (about) page. */
-export function VisitsBoard({ visitas: visits }: { visitas: Visits }) {
+export function VisitsBoard({ visits: visits }: { visits: Visits }) {
   return (
     <div className="space-y-5">
       <table className="w-full max-w-2xl text-sm">
@@ -117,7 +117,7 @@ function originName(origin: string, min: number) {
 }
 
 /** Origin of visits and file downloads over the last 30 days, with definitions and limitations (Sobre page). */
-export function OriginsBoard({ origens: o }: { origens: VisitOrigins }) {
+export function OriginsBoard({ origins: o }: { origins: VisitOrigins }) {
   // One row per origin, with visits to site pages and to embedded charts.
   const byOrigin = new Map<string, { pagina: number; incorporado: number }>();
   for (const v of o.visitas) {
@@ -253,7 +253,7 @@ function publicTable(title: string, groups: PublicGroup[], total: number, name: 
   );
 }
 
-function PublicTables({ grupos: groups, total }: { grupos: Pick<PublicStats, "porUf" | "porFaixa" | "porPerfil">; total: number }) {
+function PublicTables({ groups: groups, total }: { groups: Pick<PublicStats, "porUf" | "porFaixa" | "porPerfil">; total: number }) {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       {publicTable("Por UF de residência", groups.porUf, total, (g) => STATES.find((u) => u.sigla === g)?.nome ?? g)}
@@ -263,7 +263,7 @@ function PublicTables({ grupos: groups, total }: { grupos: Pick<PublicStats, "po
   );
 }
 
-export function PublicBoard({ publico: p }: { publico: PublicStats }) {
+export function PublicBoard({ publicStats: p }: { publicStats: PublicStats }) {
   if (p.total == null) return <p className="suave text-sm">Ainda não há contas suficientes para publicar estes totais.</p>;
   const total = p.total;
   const uses = (p.uso ?? []).filter((u) => u.contas != null);
@@ -272,7 +272,7 @@ export function PublicBoard({ publico: p }: { publico: PublicStats }) {
       <p className="text-sm">
         <span className="font-semibold tabular-nums">{number(total)}</span> contas com perfil completo.
       </p>
-      <PublicTables grupos={p} total={total} />
+      <PublicTables groups={p} total={total} />
       {uses.length > 0 && (
         <div className="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-700">
           <h3 className="font-semibold">Uso das funcionalidades da conta</h3>
@@ -282,7 +282,7 @@ export function PublicBoard({ publico: p }: { publico: PublicStats }) {
                 <span className="font-semibold tabular-nums">{number(u.contas!)}</span> contas ({fraction(u.contas! / total)}) {USES[u.acao]}
               </summary>
               <div className="mt-3">
-                <PublicTables grupos={u} total={u.contas!} />
+                <PublicTables groups={u} total={u.contas!} />
               </div>
             </details>
           ))}

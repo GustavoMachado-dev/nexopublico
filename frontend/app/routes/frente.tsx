@@ -30,12 +30,12 @@ export default function ParliamentaryFrontPage({ loaderData }: Route.ComponentPr
 
   return (
     <>
-      <PageMeta titulo={f.titulo} descricao={previewDescription(preview)} imagem={previewImage("frentes", f.id, preview)} />
+      <PageMeta titulo={f.titulo} descricao={previewDescription(preview)} image={previewImage("frentes", f.id, preview)} />
       <PageTitle
-        sobretitulo={`Frente parlamentar · ${f.legislatura}ª legislatura`}
+        overline={`Frente parlamentar · ${f.legislatura}ª legislatura`}
         titulo={f.titulo}
-        voltar={{ href: "/frentes", texto: "Frentes parlamentares" }}
-        acoes={
+        goBack={{ href: "/frentes", texto: "Frentes parlamentares" }}
+        actions={
           externalLink(f.urlDocumento) ? (
             <a href={externalLink(f.urlDocumento)} target="_blank" rel="noreferrer" className="botao">
               <IconDocument /> Documento de criação <IconExternal className="size-3" />
@@ -46,21 +46,21 @@ export default function ParliamentaryFrontPage({ loaderData }: Route.ComponentPr
 
       <div className="space-y-6">
         <div className="grade-12">
-          <MetricCard className="s3" rotulo="Deputados membros" valor={number(f.membros.length)} />
+          <MetricCard className="s3" label="Deputados membros" value={number(f.membros.length)} />
           <MetricCard
             className="s3"
-            rotulo="Coordenação"
-            valor={<span className="text-lg">{f.coordenador ? deputyName(f.coordenador) : "—"}</span>}
-            detalhe={f.coordenador ? partyState(f.coordenador) : undefined}
+            label="Coordenação"
+            value={<span className="text-lg">{f.coordenador ? deputyName(f.coordenador) : "—"}</span>}
+            detail={f.coordenador ? partyState(f.coordenador) : undefined}
           />
-          <MetricCard className="s6" rotulo="Criação" valor={<span className="text-lg">{data(f.criacao)}</span>} detalhe={f.telefone ? `Telefone ${f.telefone}` : undefined} />
+          <MetricCard className="s6" label="Criação" value={<span className="text-lg">{data(f.criacao)}</span>} detail={f.telefone ? `Telefone ${f.telefone}` : undefined} />
         </div>
 
         <div className="grid gap-6 xl:grid-cols-[1fr_3fr]">
           <Section titulo="Membros por partido" descricao="Partido atual de cada deputado.">
             <HorizontalBars
-              cor="bg-slate-500/70 dark:bg-slate-400/60"
-              barras={f.porPartido.map((p) => ({ chave: p.partido, rotulo: p.partido, valor: p.membros, texto: number(p.membros) }))}
+              color="bg-slate-500/70 dark:bg-slate-400/60"
+              bars={f.porPartido.map((p) => ({ chave: p.partido, rotulo: p.partido, valor: p.membros, texto: number(p.membros) }))}
             />
           </Section>
 
@@ -68,8 +68,8 @@ export default function ParliamentaryFrontPage({ loaderData }: Route.ComponentPr
             <ul className="grid max-h-[40rem] gap-x-6 gap-y-1.5 overflow-y-auto text-sm sm:grid-cols-2">
               {members.map((m) => (
                 <li key={m.deputado.id} className="flex items-center justify-between gap-2">
-                  <DeputyLink deputado={m.deputado} />
-                  {m.cargo && !/membro/i.test(m.cargo) && <Badge tom="destaque">{m.cargo}</Badge>}
+                  <DeputyLink deputy={m.deputado} />
+                  {m.cargo && !/membro/i.test(m.cargo) && <Badge tone="destaque">{m.cargo}</Badge>}
                 </li>
               ))}
             </ul>
@@ -78,11 +78,11 @@ export default function ParliamentaryFrontPage({ loaderData }: Route.ComponentPr
 
         {f.situacao && (
           <Section titulo="Histórico do registro" descricao="Como publicado pela Câmara.">
-            <CollapsibleText texto={f.situacao} linhas={3} />
+            <CollapsibleText text={f.situacao} rows={3} />
           </Section>
         )}
       </div>
-      <HowToCite titulo={f.titulo} recursos={SOURCES.frentes} />
+      <HowToCite titulo={f.titulo} resources={SOURCES.frentes} />
     </>
   );
 }

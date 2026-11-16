@@ -123,39 +123,39 @@ export default function LegislativeProposals({ loaderData }: Route.ComponentProp
       <PageTitle
         titulo="Proposições"
         descricao="Projetos de lei, emendas à Constituição, medidas provisórias e demais proposições. Sem tipo escolhido, aparecem só as que podem virar lei."
-        acoes={
+        actions={
           themeFeed ? (
             <>
-              <FollowButton tipo="TEMA" alvo={theme!} descricao={`Receber por e-mail as proposições novas sobre ${labelOf(themeOptions, theme!)}.`} />
-              <FeedLink caminho={themeFeed} descricao="As 50 proposições mais recentes deste tema." />
+              <FollowButton kind="TEMA" target={theme!} descricao={`Receber por e-mail as proposições novas sobre ${labelOf(themeOptions, theme!)}.`} />
+              <FeedLink path={themeFeed} descricao="As 50 proposições mais recentes deste tema." />
             </>
           ) : undefined
         }
       />
 
-      <FilterBar filtros={filters} manter={[]}>
+      <FilterBar filters={filters} keep={[]}>
         <TextField
-          nome="q"
-          rotulo="Busca na ementa"
+          name="q"
+          label="Busca na ementa"
           placeholder={'Ex.: "saúde mental" -escola'}
           maxLength={200}
           className="sm:col-span-2 md:col-span-3 lg:col-span-2 xl:col-span-3"
         />
-        <SelectField nome="tipo" rotulo="Tipo" todos="Podem virar lei" opcoes={KINDS} />
-        <TextField nome="ano" rotulo="Ano" tipo="number" placeholder="Ex.: 2024" />
-        <TextField nome="numero" rotulo="Número" tipo="number" />
-        <SelectField nome="tema" rotulo="Tema" opcoes={themeOptions} />
-        <SelectField nome="partidoAutor" rotulo="Partido do autor" opcoes={acronymOptions(refs.partidos)} />
-        <SelectField nome="situacao" rotulo="Situação" todos="Todas" opcoes={situationOptions} />
-        <SelectField nome="orgao" rotulo="Está no órgão" opcoes={bodyOptions} />
-        <TextField nome="paradaHaDias" rotulo="Parada há mais de (dias)" tipo="number" />
-        <PeriodField nomes={["apresentacaoInicio", "apresentacaoFim"]} rotulo="Apresentada em" rotulosNativos={["Apresentada de", "até"]} />
+        <SelectField name="tipo" label="Tipo" all="Podem virar lei" options={KINDS} />
+        <TextField name="ano" label="Ano" kind="number" placeholder="Ex.: 2024" />
+        <TextField name="numero" label="Número" kind="number" />
+        <SelectField name="tema" label="Tema" options={themeOptions} />
+        <SelectField name="partidoAutor" label="Partido do autor" options={acronymOptions(refs.partidos)} />
+        <SelectField name="situacao" label="Situação" all="Todas" options={situationOptions} />
+        <SelectField name="orgao" label="Está no órgão" options={bodyOptions} />
+        <TextField name="paradaHaDias" label="Parada há mais de (dias)" kind="number" />
+        <PeriodField names={["apresentacaoInicio", "apresentacaoFim"]} label="Apresentada em" nativeLabels={["Apresentada de", "até"]} />
         <SelectField
-          nome="ordenarPor"
-          rotulo="Ordenar por"
-          valor={sortBy}
-          todos={null}
-          opcoes={[
+          name="ordenarPor"
+          label="Ordenar por"
+          value={sortBy}
+          all={null}
+          options={[
             ...(search.get("q") ? [{ valor: "relevancia", texto: "Relevância" }] : []),
             { valor: "apresentacao", texto: "Mais recentes" },
             { valor: "ultimaTramitacao", texto: "Última movimentação" },
@@ -171,9 +171,9 @@ export default function LegislativeProposals({ loaderData }: Route.ComponentProp
         legenda="Proposições"
         contagem={["proposição", "proposições"]}
         csv="proposicoes"
-        acoes={
+        actions={
           <span className="suave inline-flex items-center gap-1 text-xs">
-            Tempo parado <HowWeCalculate metrica="tramitacao" />
+            Tempo parado <HowWeCalculate metric="tramitacao" />
           </span>
         }
         acima={

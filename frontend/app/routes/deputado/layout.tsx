@@ -75,41 +75,41 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
   ) =>
     value != null && total >= 20
       ? {
-          grafico: (
+          chart: (
             <MetricComparison
-              valor={value}
-              medianaCamara={chamberM}
-              medianaPartido={partyM ?? null}
-              siglaPartido={partyAcronym}
-              escala={scale}
-              formatar={format}
-              distribuicao={distribution}
+              value={value}
+              chamberMedian={chamberM}
+              partyMedian={partyM ?? null}
+              partyAcronym={partyAcronym}
+              scale={scale}
+              format={format}
+              distribution={distribution}
             />
           ),
         }
-      : { comparacoes: compare(chamberM != null ? format(chamberM) : "—", partyM != null ? format(partyM) : null), tituloComparacoes: "Medianas" };
+      : { comparisons: compare(chamberM != null ? format(chamberM) : "—", partyM != null ? format(partyM) : null), comparisonsTitle: "Medianas" };
 
   return (
     <>
       <PageMeta
         titulo={`${p.nome} (${partyState({ partido: mandate?.partido ?? null, uf: mandate?.uf ?? null })})`}
         descricao={previewDescription(preview)}
-        imagem={previewImage("deputados", p.id, preview, { legislatura: p.legislatura })}
+        image={previewImage("deputados", p.id, preview, { legislatura: p.legislatura })}
         feed={{ caminho: `/feeds/deputados/${p.id}.xml`, titulo: `${p.nome}: votos e proposições` }}
       />
 
       <PageBar
-        voltar={{ href: "/deputados", texto: "Deputados" }}
-        acoes={
+        goBack={{ href: "/deputados", texto: "Deputados" }}
+        actions={
           <>
-            <FollowButton tipo="DEPUTADO" alvo={p.id} seguindo={following} principal descricao={`Receber por e-mail os votos e as proposições de ${p.nome}.`} />
+            <FollowButton kind="DEPUTADO" target={p.id} following={following} principal descricao={`Receber por e-mail os votos e as proposições de ${p.nome}.`} />
             <Link to={`/deputados/comparar?ids=${p.id}`} className="botao">
               <IconCompare /> Comparar
             </Link>
-            <ReportLink recortes={[`deputado:${p.id}`, `gastos-deputado:${p.id}`]} />
+            <ReportLink slices={[`deputado:${p.id}`, `gastos-deputado:${p.id}`]} />
             <ActionsMenu>
-              <FeedLink caminho={`/feeds/deputados/${p.id}.xml`} descricao={`Os votos e as proposições mais recentes de ${p.nome}.`} className="item-menu" />
-              <CopyText texto="Copiar link do perfil" className="item-menu" />
+              <FeedLink path={`/feeds/deputados/${p.id}.xml`} descricao={`Os votos e as proposições mais recentes de ${p.nome}.`} className="item-menu" />
+              <CopyText text="Copiar link do perfil" className="item-menu" />
               <a href={`https://www.camara.leg.br/deputados/${p.id}`} target="_blank" rel="noreferrer" className="item-menu">
                 <IconExternal /> Página na Câmara
               </a>
@@ -121,7 +121,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
       {/* 3:6:9 grid: identification 9 + mandate 3; metrics 6 + 3 + 3 and 3 + 3 + 6, mirrored. */}
       <div className="grade-12 mb-6">
         <div className="cartao s9 flex flex-col gap-6 p-3 sm:flex-row sm:items-center sm:p-6">
-          <Avatar nome={p.nome} urlFoto={p.urlFoto} tamanho="g" />
+          <Avatar name={p.nome} photoUrl={p.urlFoto} size="g" />
           <div className="flex min-w-0 flex-col gap-1.5">
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{p.nome}</h1>
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -130,7 +130,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
                   {mandate.partido ?? "Sem partido"} · {mandate.uf}
                 </span>
               )}
-              {mandate?.situacao && <Badge tom={mandate.situacao === "Exercício" ? "destaque" : "neutro"}>{mandate.situacao}</Badge>}
+              {mandate?.situacao && <Badge tone={mandate.situacao === "Exercício" ? "destaque" : "neutro"}>{mandate.situacao}</Badge>}
               {mandate?.condicao && <Badge>{mandate.condicao}</Badge>}
               {p.falecimento && <Badge>Falecido em {data(p.falecimento)}</Badge>}
             </div>
@@ -164,12 +164,12 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
           <span className="rotulo text-[11px]">Legislatura</span>
           {terms.length > 1 ? (
             <QuickFilter
-              nome="legislatura"
-              rotulo="Legislatura"
-              rotuloVisivel={false}
+              name="legislatura"
+              label="Legislatura"
+              visibleLabel={false}
               action={pathname}
-              valor={String(p.legislatura)}
-              opcoes={terms.map((l) => ({ valor: String(l), texto: `${l}ª legislatura` }))}
+              value={String(p.legislatura)}
+              options={terms.map((l) => ({ valor: String(l), texto: `${l}ª legislatura` }))}
             />
           ) : (
             <span className="text-sm font-medium">{p.legislatura}ª legislatura</span>
@@ -191,76 +191,76 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
         <section aria-label="Métricas" className="contents">
           <MetricCard
             className="col-span-12 xl:col-span-6"
-            rotulo="Gasto da cota"
-            valor={compactCurrency(m.gasto)}
-            detalhe={`${number(m.lancamentos)} lançamentos na legislatura`}
+            label="Gasto da cota"
+            value={compactCurrency(m.gasto)}
+            detail={`${number(m.lancamentos)} lançamentos na legislatura`}
             {...(dist && dist.gasto.length >= 10 && m.lancamentos > 0
               ? {
-                  grafico: (
+                  chart: (
                     <DistributionCurve
-                      ordenados={dist.gasto}
-                      valor={m.gasto}
-                      formatar={compactCurrency}
-                      formatarEixo={(v) => `${number(Math.round(v / 1000))} mil`}
-                      unidade="deputados com gasto na legislatura"
-                      comparacaoExtra={party?.gasto != null ? `Mediana do ${partyAcronym}: ${compactCurrency(party.gasto)}.` : undefined}
+                      sorted={dist.gasto}
+                      value={m.gasto}
+                      format={compactCurrency}
+                      formatAxis={(v) => `${number(Math.round(v / 1000))} mil`}
+                      unit="deputados com gasto na legislatura"
+                      extraComparison={party?.gasto != null ? `Mediana do ${partyAcronym}: ${compactCurrency(party.gasto)}.` : undefined}
                     />
                   ),
                 }
               : comparison(m.gasto, chamber.gasto, party?.gasto, "quantidade", compactCurrency, dist?.gasto))}
-            metrica="gasto"
-            periodo={period}
+            metric="gasto"
+            period={period}
           />
           <MetricCard
             className="col-span-6 xl:col-span-3"
-            rotulo="Presença em votações"
-            valor={<IndicatorValue indicador={m.presencaVotacoes} />}
-            detalhe={indicatorBase(m.presencaVotacoes)}
+            label="Presença em votações"
+            value={<IndicatorValue indicator={m.presencaVotacoes} />}
+            detail={indicatorBase(m.presencaVotacoes)}
             {...comparison(m.presencaVotacoes.percentual, chamber.presencaVotacoes, party?.presencaVotacoes, "percentual", (v) => percentage(v), dist?.presencaVotacoes, m.presencaVotacoes.total)}
-            metrica="presencaVotacoes"
-            periodo={period}
+            metric="presencaVotacoes"
+            period={period}
           />
           <MetricCard
             className="col-span-6 xl:col-span-3"
-            rotulo="Fidelidade partidária"
-            valor={<IndicatorValue indicador={m.fidelidadePartidaria} />}
-            detalhe={indicatorBase(m.fidelidadePartidaria)}
+            label="Fidelidade partidária"
+            value={<IndicatorValue indicator={m.fidelidadePartidaria} />}
+            detail={indicatorBase(m.fidelidadePartidaria)}
             {...comparison(m.fidelidadePartidaria.percentual, chamber.fidelidadePartidaria, party?.fidelidadePartidaria, "percentual", (v) => percentage(v), dist?.fidelidadePartidaria, m.fidelidadePartidaria.total)}
-            metrica="fidelidadePartidaria"
-            periodo={period}
+            metric="fidelidadePartidaria"
+            period={period}
           />
           <MetricCard
             className="col-span-6 xl:col-span-3"
-            rotulo="Alinhamento com o governo"
-            valor={<IndicatorValue indicador={m.alinhamentoGoverno} />}
-            detalhe={indicatorBase(m.alinhamentoGoverno)}
+            label="Alinhamento com o governo"
+            value={<IndicatorValue indicator={m.alinhamentoGoverno} />}
+            detail={indicatorBase(m.alinhamentoGoverno)}
             {...comparison(m.alinhamentoGoverno.percentual, chamber.alinhamentoGoverno, party?.alinhamentoGoverno, "percentual", (v) => percentage(v), dist?.alinhamentoGoverno, m.alinhamentoGoverno.total)}
-            metrica="alinhamentoGoverno"
-            periodo={period}
+            metric="alinhamentoGoverno"
+            period={period}
           />
           <MetricCard
             className="col-span-6 xl:col-span-3"
-            rotulo="Presença em reuniões"
-            valor={<IndicatorValue indicador={m.presencaReunioes} />}
-            detalhe={indicatorBase(m.presencaReunioes)}
+            label="Presença em reuniões"
+            value={<IndicatorValue indicator={m.presencaReunioes} />}
+            detail={indicatorBase(m.presencaReunioes)}
             {...comparison(m.presencaReunioes.percentual, chamber.presencaReunioes, party?.presencaReunioes, "percentual", (v) => percentage(v), dist?.presencaReunioes, m.presencaReunioes.total)}
-            metrica="presencaReunioes"
-            periodo={period}
+            metric="presencaReunioes"
+            period={period}
           />
           <MetricCard
             className="col-span-12 xl:col-span-6"
-            rotulo="Proposições apresentadas"
-            valor={number(m.proposicoesApresentadas)}
-            detalhe={`${number(m.proposicoesTransformadas)} viraram lei${lawRate != null ? ` (${percentage(lawRate)})` : ""}`}
+            label="Proposições apresentadas"
+            value={number(m.proposicoesApresentadas)}
+            detail={`${number(m.proposicoesTransformadas)} viraram lei${lawRate != null ? ` (${percentage(lawRate)})` : ""}`}
             {...comparison(m.proposicoesApresentadas, chamber.proposicoesApresentadas, party?.proposicoesApresentadas, "quantidade", number, dist?.proposicoesApresentadas)}
-            metrica="proposicoesApresentadas"
-            periodo={period}
+            metric="proposicoesApresentadas"
+            period={period}
           />
         </section>
       </div>
 
       <Tabs
-        abas={[
+        tabs={[
           { href: base + suffix, titulo: "Gastos", icone: IconSpending, ativa: pathname === base },
           { href: `${base}/votacoes${suffix}`, titulo: "Votações", icone: IconVotingEvents, ativa: pathname.endsWith("/votacoes") },
           { href: `${base}/proposicoes${suffix}`, titulo: "Proposições", icone: IconProposals, ativa: pathname.endsWith("/proposicoes") },
