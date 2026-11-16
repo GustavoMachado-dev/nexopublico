@@ -1,20 +1,20 @@
 import { Link } from "react-router";
 import type { Route } from "./+types/agenda";
-import { Empty } from "~/components/estados";
-import { FilterBar, SelectField, type FilterDefinition } from "~/components/filtros";
-import { IconDocument, IconExternal } from "~/components/icones";
-import { Pagination } from "~/components/tabela";
+import { Empty } from "~/components/states";
+import { FilterBar, SelectField, type FilterDefinition } from "~/components/filters";
+import { IconDocument, IconExternal } from "~/components/icons";
+import { Pagination } from "~/components/table";
 import { Caveat, Section, Badge, CollapsibleText, PageTitle } from "~/components/ui";
-import { listEvents } from "~/server/orgaos.server";
-import { withCache } from "~/lib/cache-cliente";
-import { dayOfWeek, todayInBrasilia, weekStart, addDays, valid } from "~/lib/datas";
-import { data } from "~/lib/formato";
-import type { LegislativeEvent } from "~/types/orgaos";
-import { useLinkWithParameters } from "~/lib/use-parametros";
-import { useReferences } from "~/lib/use-referencias";
+import { listEvents } from "~/server/bodies.server";
+import { withCache } from "~/lib/client-cache";
+import { dayOfWeek, todayInBrasilia, weekStart, addDays, valid } from "~/lib/dates";
+import { data } from "~/lib/format";
+import type { LegislativeEvent } from "~/types/bodies";
+import { useLinkWithParameters } from "~/lib/use-parameters";
+import { useReferences } from "~/lib/use-references";
 import { externalLink } from "~/lib/url";
-import { PageMeta } from "~/components/compartilhamento";
-import { dataStatus } from "~/server/referencias.server";
+import { PageMeta } from "~/components/sharing";
+import { dataStatus } from "~/server/references.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const search = new URL(request.url).searchParams;
@@ -160,4 +160,4 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
   );
 }
 
-export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";
+export { ErrorBoundary, shouldRevalidate } from "~/lib/route";

@@ -1,8 +1,8 @@
 import { Link } from "react-router";
-import { Legend } from "./graficos";
-import { decimal, currency, compactCurrency, number, percentage } from "~/lib/formato";
-import { useLinkWithParameters } from "~/lib/use-parametros";
-import type { CategoryOutliers, OutlierScale, OutlierLab, OutlierMethod } from "~/types/analises";
+import { Legend } from "./charts";
+import { decimal, currency, compactCurrency, number, percentage } from "~/lib/format";
+import { useLinkWithParameters } from "~/lib/use-parameters";
+import type { CategoryOutliers, OutlierScale, OutlierLab, OutlierMethod } from "~/types/analyses";
 
 /*
  * Allowance (CEAP) outlier lab. The accepted parameters mirror the backend's (fixed lists per method);

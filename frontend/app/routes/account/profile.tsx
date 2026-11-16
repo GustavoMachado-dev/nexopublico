@@ -1,0 +1,74 @@
+import { Form, redirect, useRouteLoaderData, useSearchParams } from "react-router";
+import type { Route } from "./+types/profile";
+import type { loader as contaLoader } from "./layout";
+import { SubmitButton, AcceptanceField, ProfileFields, AccountMessage } from "~/components/account";
+import { PageMeta } from "~/components/sharing";
+import { Section } from "~/components/ui";
+import {
+  field,
+  callAccount,
+  problemError,
+  requireSameOrigin,
+  requireUser,
+  readForm,
+  formProfile,
+  safeReturnTo,
+  type FormError,
+} from "~/lib/account.server";
+import { incompleteAccount, type AccountProfile } from "~/types/account";
+
+/*
+ * Account profile. It is also the mandatory step for accounts without a profile or without acceptance of the current
+ * terms: the account area and sign-in lead here, and after saving the person continues to where they were going
+ * (?volta=).
+ */
+
+type ActionReply = { aviso?: string; perfil?: Partial<AccountProfile> } & Partial<FormError>;
+
+export async function loader({ request }: Route.LoaderArgs) {
+  await requireUser(request);
+  return null;
+}
+
+export async function action({ request }: Route.ActionArgs): Promise<ActionReply | Response> {
+  requireSameOrigin(request);
+  const { usuario: user, token } = await requireUser(request);
+  const f = await readForm(request);
+  const profile = formProfile(f);
+  const r = await callAccount("/perfil", { sessao: token, ...profile, aceite: field(f, "aceite") === "sim" });
+  if (!r.ok) return { ...problemError(r.problema), perfil: { ...profile, nascimento: profile.nascimento ?? undefined } };
+  if (incompleteAccount(user)) return redirect(safeReturnTo(new URL(request.url).searchParams.get("volta")));
+  return { aviso: "Perfil atualizado." };
+}
+
+export default function Profile({ actionData }: Route.ComponentProps) {
+  const user = useRouteLoaderData<typeof contaLoader>("routes/account/layout")?.usuario;
+  const [search] = useSearchParams();
+  const r = actionData as ActionReply | undefined;
+  const errors: Record<string, string> = r?.campo && r.erro ? { [r.campo]: r.erro } : {};
+  const incomplete = user ? incompleteAccount(user) : false;
+  return (
+    <>
+      <PageMeta titulo="Perfil" index={false} />
+      {incomplete && !r && (
+        <AccountMessage tone="aviso">
+          {user?.perfil ? "Os Termos de uso e a Política de privacidade foram atualizados." : "Complete o perfil para continuar."}
+        </AccountMessage>
+      )}
+      {r?.aviso && <AccountMessage tone="aviso">{r.aviso}</AccountMessage>}
+      {r?.erro && !r.campo && <AccountMessage tone="erro">{r.erro}</AccountMessage>}
+      <Section titulo="Perfil">
+        {/* key: after saving, the fields reset to the stored values. */}
+        <Form method="post" action={`/conta/perfil${search.size ? `?${search}` : ""}`} className="flex max-w-2xl flex-col gap-5" key={JSON.stringify(user?.perfil)}>
+          <ProfileFields values={r?.perfil ?? user?.perfil ?? undefined} errors={errors} />
+          {user?.aceitePendente && <AcceptanceField error={errors.aceite} />}
+          <div>
+            <SubmitButton>{incomplete ? "Continuar" : "Salvar"}</SubmitButton>
+          </div>
+        </Form>
+      </Section>
+    </>
+  );
+}
+
+export { ErrorBoundary } from "~/lib/route";

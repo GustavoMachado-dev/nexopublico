@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 import { Form, Link, NavLink, useLocation, useNavigation } from "react-router";
-import { instant } from "~/lib/formato";
-import { GlobalSearch } from "./busca-global";
-import { IconAccount, IconAgenda, IconAnalyses, IconDownload, IconLayers, IconDeputies, IconExternal, IconClose, IconSpark, IconSuppliers, IconSpending, IconGithub, IconInfo, IconMoon, IconMenu, IconParties, IconProposals, IconSignOut, IconSun, IconVotingEvents } from "./icones";
-import { SourceIndicator, sourceDeservesNotice } from "./fonte";
-import type { SourceStatus } from "~/types/referencias";
+import { instant } from "~/lib/format";
+import { GlobalSearch } from "./global-search";
+import { IconAccount, IconAgenda, IconAnalyses, IconDownload, IconLayers, IconDeputies, IconExternal, IconClose, IconSpark, IconSuppliers, IconSpending, IconGithub, IconInfo, IconMoon, IconMenu, IconParties, IconProposals, IconSignOut, IconSun, IconVotingEvents } from "./icons";
+import { SourceIndicator, sourceDeservesNotice } from "./source";
+import type { SourceStatus } from "~/types/references";
 
 /** Navigation in three groups: what you look up, what you explore and the project itself. */
 const GROUPS = [

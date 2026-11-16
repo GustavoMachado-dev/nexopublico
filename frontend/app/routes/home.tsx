@@ -1,20 +1,20 @@
 import { Suspense } from "react";
 import { Await, Form, Link } from "react-router";
 import type { Route } from "./+types/home";
-import { GlobalSearch } from "~/components/busca-global";
-import { Selection } from "~/components/controles";
-import { IconArrow } from "~/components/icones";
+import { GlobalSearch } from "~/components/global-search";
+import { Selection } from "~/components/controls";
+import { IconArrow } from "~/components/icons";
 import { MetricCard, Skeleton, Badge, ResultBadge } from "~/components/ui";
-import { MiniScoreboard } from "~/components/votacao";
-import { shortStatus, votingTitle } from "~/lib/votacao";
-import { listDeputies } from "~/server/deputados.server";
-import { fetchSpendingOverview } from "~/server/gastos.server";
-import { listProposals } from "~/server/proposicoes.server";
-import { latestYear } from "~/server/referencias.server";
-import { listVotingEvents } from "~/server/votacoes.server";
-import { data, compactCurrency, wholeCurrency, number } from "~/lib/formato";
-import { useReferences } from "~/lib/use-referencias";
-import { PageMeta } from "~/components/compartilhamento";
+import { MiniScoreboard } from "~/components/voting";
+import { shortStatus, votingTitle } from "~/lib/voting";
+import { listDeputies } from "~/server/deputies.server";
+import { fetchSpendingOverview } from "~/server/spending.server";
+import { listProposals } from "~/server/proposals.server";
+import { latestYear } from "~/server/references.server";
+import { listVotingEvents } from "~/server/voting.server";
+import { data, compactCurrency, wholeCurrency, number } from "~/lib/format";
+import { useReferences } from "~/lib/use-references";
+import { PageMeta } from "~/components/sharing";
 
 export async function loader({ request }: Route.LoaderArgs) {
   // Whatever does not depend on the year goes out before waiting for it. The lists at the bottom arrive later
@@ -240,4 +240,4 @@ function LoadingList() {
   );
 }
 
-export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";
+export { ErrorBoundary, shouldRevalidate } from "~/lib/route";

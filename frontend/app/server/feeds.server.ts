@@ -4,13 +4,13 @@
  */
 import { getWithCache } from "~/lib/api.server";
 import type { AtomEntry } from "~/lib/atom";
-import { todayInBrasilia, addDays } from "~/lib/datas";
-import { data } from "~/lib/formato";
-import type { Page } from "~/types/comum";
-import type { Authorship, Profile, DeputyVote } from "~/types/deputados";
-import type { LegislativeProposal } from "~/types/proposicoes";
-import type { VotingEvent } from "~/types/votacoes";
-import { references, dataStatus } from "./referencias.server";
+import { todayInBrasilia, addDays } from "~/lib/dates";
+import { data } from "~/lib/format";
+import type { Page } from "~/types/common";
+import type { Authorship, Profile, DeputyVote } from "~/types/deputies";
+import type { LegislativeProposal } from "~/types/proposals";
+import type { VotingEvent } from "~/types/voting";
+import { references, dataStatus } from "./references.server";
 
 const TTL = 900;
 const ITEMS = 50;
