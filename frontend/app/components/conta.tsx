@@ -8,17 +8,17 @@ import { Selection } from "./controles";
 import { IconAlert, IconKey, IconDocument, IconInfo, IconBell } from "./icones";
 
 /*
- * Peças dos formulários de conta. Os formulários são <Form method="post"> e funcionam sem JavaScript: a action
- * responde com a próxima etapa (código, senha nova) ou com o erro, e a página é desenhada de novo.
+ * Account form building blocks. The forms are <Form method="post"> and work without JavaScript: the action
+ * responds with the next step (code, new password) or with the error, and the page is rendered again.
  */
 
-/** Limites de PoliticaSenha no backend. */
+/** Limits from `PasswordPolicy` in the backend. */
 export const MIN_PASSWORD = 10;
 export const MAX_PASSWORD = 128;
 
 /**
- * Telas de acesso (entrar, cadastro, recuperar senha). Com `painel`, duas metades da grade (6 + 6): à esquerda, o
- * painel da marca com o que a conta permite; à direita, o formulário. No celular, o formulário vem primeiro.
+ * Access screens (sign in, registration, password recovery). With `painel`, two halves of the grid (6 + 6): on the
+ * left, the brand panel with what the account offers; on the right, the form. On mobile, the form comes first.
  */
 export function AccountCard({
   titulo: title,
@@ -63,7 +63,7 @@ export function AccountCard({
   );
 }
 
-/** O que a conta permite, sobre o verde da marca. Os dados do site são abertos: a conta só acrescenta comodidades. */
+/** What the account offers, on the brand green. The site's data is open: the account only adds conveniences. */
 function AccountPanel() {
   const items = [
     { Icone: IconBell, titulo: "Seguir e ser avisado", texto: "Deputados, proposições e temas: as novidades chegam por e-mail, na frequência que você escolher." },
@@ -72,7 +72,7 @@ function AccountPanel() {
   ];
   return (
     <aside className="relative flex flex-col gap-6 overflow-hidden bg-linear-to-br from-marca-800 to-marca-950 p-6 text-white sm:p-9 lg:order-1">
-      {/* Faixa amarela no alto, como a do logo. */}
+      {/* Yellow strip at the top, like the one in the logo. */}
       <span className="absolute inset-x-0 top-0 h-1 bg-ouro-400" aria-hidden="true" />
       <div className="flex items-center gap-3">
         <img src="/marca/emblema.webp" alt="" width={44} height={44} className="size-11 rounded-lg bg-white/95 p-1" />
@@ -101,7 +101,7 @@ function AccountPanel() {
   );
 }
 
-/** Erro de um campo: aparece abaixo dele, em vermelho, e marca o campo como inválido. */
+/** A field's error: shown below it, in red, and marks the field as invalid. */
 type FieldError = { erro?: string | null };
 
 const INVALID_CLASS = "border-red-400 dark:border-red-700";
@@ -130,7 +130,7 @@ function describedBy(id: string, help: ReactNode, error?: string | null) {
   return [error && `${id}-erro`, help && `${id}-ajuda`].filter(Boolean).join(" ") || undefined;
 }
 
-/** Etapas de um fluxo (cadastro): números com o título, a atual em destaque. */
+/** Steps of a flow (registration): numbers with the title, the current one highlighted. */
 function Steps({ titulos: titles, atual: current }: { titulos: string[]; atual: number }) {
   return (
     <ol className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" aria-label="Etapas">
@@ -188,8 +188,8 @@ export function EmailField({ nome: name = "email", rotulo: label = "E-mail", val
 }
 
 /**
- * Nome completo, data de nascimento, UF e perfil de uso: no cadastro e na aba Perfil. `erros` vem do campo que o
- * backend apontou (nome, nascimento, uf, perfil).
+ * Full name, date of birth, state (UF) and usage profile: on registration and in the Perfil tab. `erros` comes from
+ * the field the backend flagged (`nome`, `nascimento`, `uf`, `perfil`).
  */
 export function ProfileFields({ valores: values, erros: errors = {} }: { valores?: Partial<AccountProfile>; erros?: Record<string, string> }) {
   const today = useRouteLoaderData<typeof rootLoader>("root")?.hoje;
@@ -251,7 +251,7 @@ export function ProfileFields({ valores: values, erros: errors = {} }: { valores
   );
 }
 
-/** Código de 6 dígitos enviado por e-mail (autocomplete one-time-code: o celular pode sugeri-lo). */
+/** 6-digit code sent by e-mail (autocomplete one-time-code: the phone can suggest it). */
 export function CodeField() {
   return (
     <AccountField
@@ -284,7 +284,7 @@ export function AccountMessage({ tom: tone, children }: { tom: "erro" | "aviso";
   );
 }
 
-/** Botão de envio; desabilitado enquanto o formulário está sendo enviado (com JavaScript). */
+/** Submit button; disabled while the form is being submitted (with JavaScript). */
 export function SubmitButton({ children, perigo: danger = false, nome: name, valor: value }: { children: ReactNode; perigo?: boolean; nome?: string; valor?: string }) {
   const sending = useNavigation().state === "submitting";
   return (
@@ -300,7 +300,7 @@ export function SubmitButton({ children, perigo: danger = false, nome: name, val
   );
 }
 
-/** Aceite dos Termos de uso e da Política de privacidade (abrem em outra aba, para não perder o formulário). */
+/** Acceptance of the Termos de uso and the Política de privacidade (they open in another tab, so the form is kept). */
 export function AcceptanceField({ erro: error }: FieldError) {
   return (
     <div className="flex flex-col gap-1">
@@ -324,13 +324,13 @@ export function AcceptanceField({ erro: error }: FieldError) {
 }
 
 /**
- * Seguir um item para receber as novidades por e-mail. Não aparece com as contas desligadas.
+ * Follows an item to receive its updates by e-mail. Not shown when accounts are disabled.
  *
- * seguindo: estado vindo do loader (estaSeguindo), ou null sem sessão, quando o clique leva a /entrar e volta.
- * Omitido nas páginas com cache no navegador: o estado vem de /conta/seguimentos, numa consulta compartilhada
- * por todos os botões da página e refeita depois de cada envio.
+ * seguindo: state from the loader (isFollowing), or null without a session, in which case the click goes to /entrar
+ * and comes back. Omitted on pages cached in the browser: the state comes from /conta/seguimentos, in a query shared
+ * by all buttons on the page and re-run after each submission.
  */
-/** principal: a ação principal da página (botão cheio mesmo antes de seguir). */
+/** principal: the page's main action (filled button even before following). */
 export function FollowButton({
   tipo: kind,
   alvo: target = "",
@@ -375,8 +375,8 @@ export function FollowButton({
 }
 
 /**
- * Tamanho do texto (lib/exibicao.ts). Aplica na hora, sem recarregar, e guarda no navegador. Depende de JavaScript,
- * como a troca de tema.
+ * Text size (lib/exibicao.ts). Applies immediately, without reloading, and is saved in the browser. Depends on
+ * JavaScript, like the theme toggle.
  */
 export function TextSizeChoice() {
   const [current, setCurrent] = useState<TextSize>("padrao");
@@ -385,7 +385,7 @@ export function TextSizeChoice() {
       const saved = localStorage.getItem(TEXT_SIZE_KEY);
       if (TEXT_SIZES.some((t) => t.valor === saved)) setCurrent(saved as TextSize);
     } catch {
-      // Sem localStorage (modo privado): fica o padrão.
+      // No localStorage (private mode): the default stays.
     }
   }, []);
   function choose(value: TextSize) {
@@ -395,7 +395,7 @@ export function TextSizeChoice() {
       if (value === "padrao") localStorage.removeItem(TEXT_SIZE_KEY);
       else localStorage.setItem(TEXT_SIZE_KEY, value);
     } catch {
-      // Sem localStorage (modo privado): vale só para esta página.
+      // No localStorage (private mode): applies to this page only.
     }
   }
   return (

@@ -3,8 +3,8 @@ import { number } from "~/lib/formato";
 import { IconOk } from "./icones";
 
 /**
- * Etapas do processo legislativo, com a atual marcada (e o tempo sem movimentação). Uma lista ordenada: no
- * celular as etapas ficam uma abaixo da outra; a partir de sm, lado a lado com a linha que as liga.
+ * Stages of the legislative process, with the current one marked (and the time without activity). An ordered list:
+ * on mobile the stages are stacked one below the other; from sm up, side by side with the line connecting them.
  */
 export function Timeline({ etapas: steps, diasParada: stalledDays }: { etapas: readonly Step[]; diasParada: number | null }) {
   return (

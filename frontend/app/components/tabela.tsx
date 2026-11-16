@@ -12,16 +12,16 @@ import { copyAddress, Section } from "./ui";
 export type Column<T> = {
   titulo: string;
   celula: (item: T) => ReactNode;
-  /** Valor de `ordenarPor` na API; sem ele, a coluna não é ordenável. */
+  /** Value of `ordenarPor` in the API; without it, the column is not sortable. */
   ordenar?: string;
   alinhar?: "direita";
-  /** Classes extras para a célula e o cabeçalho (ex.: esconder em telas médias). */
+  /** Extra classes for the cell and the header (e.g. to hide on medium screens). */
   classe?: string;
-  /** No celular, a coluna principal vira o título do cartão. */
+  /** On mobile, the main column becomes the card's title. */
   principal?: boolean;
-  /** Valor no CSV; sem ele, a coluna fica fora da exportação. */
+  /** Value in the CSV; without it, the column is left out of the export. */
   csv?: (item: T) => string | number | boolean | null | undefined;
-  /** Coluna que só existe no CSV (ex.: CNPJ separado do nome). */
+  /** Column that only exists in the CSV (e.g. CNPJ separate from the name). */
   somenteCsv?: boolean;
 };
 
@@ -33,13 +33,13 @@ type TableProps<T> = {
   chave: (item: T, index: number) => string | number;
   ordenacao?: Sorting;
   legenda?: string;
-  /** Linhas com fundo de destaque neutro (ex.: lançamento acima do padrão). */
+  /** Rows with a neutral highlight background (e.g. an expense entry above the category baseline). */
   destacar?: (item: T) => boolean;
 };
 
 /**
- * Tabela de dados: cabeçalhos ordenáveis (o estado fica na URL) e, em telas pequenas, uma lista de
- * cartões com as mesmas informações.
+ * Data table: sortable headers (the state lives in the URL) and, on small screens, a list of
+ * cards with the same information.
  */
 export function Table<T>({ itens: items, colunas: columns, chave: key, ordenacao: sorting, legenda: legend, destacar: highlight }: TableProps<T>) {
   const visibleItems = columns.filter((c) => !c.somenteCsv);
@@ -124,7 +124,7 @@ function SortLink<T>({ coluna: column, ordenacao: sorting }: { coluna: Column<T>
   const [search] = useSearchParams();
   const { pathname } = useLocation();
   const active = sorting.campo === column.ordenar;
-  // Primeiro clique: métricas do maior para o menor; texto em ordem alfabética.
+  // First click: metrics from largest to smallest; text in alphabetical order.
   const first = column.alinhar === "direita" ? "desc" : "asc";
   const nextOne = active ? (sorting.ordem === "asc" ? "desc" : "asc") : first;
   return (
@@ -142,7 +142,7 @@ function SortLink<T>({ coluna: column, ordenacao: sorting }: { coluna: Column<T>
   );
 }
 
-/** "1–20 de 575" e links de página. Máximo de 50 itens por página (limite da API). */
+/** "1–20 de 575" and page links. At most 50 items per page (API limit). */
 export function Pagination({ pagina: page }: { pagina: Pick<Page<unknown>, "pagina" | "itensPorPagina" | "total" | "totalPaginas"> }) {
   const [search] = useSearchParams();
   const { pathname } = useLocation();
@@ -207,7 +207,7 @@ export function Pagination({ pagina: page }: { pagina: Pick<Page<unknown>, "pagi
   );
 }
 
-/** Exporta as linhas carregadas (a página atual) para CSV. */
+/** Exports the loaded rows (the current page) to CSV. */
 export function ExportCsv<T>({
   itens: items,
   colunas: columns,
@@ -241,7 +241,7 @@ export function ExportCsv<T>({
   );
 }
 
-/** Ações de uma listagem: exportar a página em CSV e copiar o link da pesquisa. */
+/** Actions for a listing: export the page as CSV and copy the search link. */
 export function ListingActions<T>({ itens: items, colunas: columns, arquivo: file }: { itens: readonly T[]; colunas: readonly Column<T>[]; arquivo: string }) {
   const exportable = columns.filter((c) => c.csv);
   return (
@@ -266,7 +266,7 @@ export function ListingActions<T>({ itens: items, colunas: columns, arquivo: fil
   );
 }
 
-/** Contagem de resultados acima da tabela. */
+/** Result count above the table. */
 export function Count({ total, singular, plural }: { total: number; singular: string; plural: string }) {
   return (
     <span className="block text-sm font-medium tabular-nums" role="status">
@@ -277,11 +277,11 @@ export function Count({ total, singular, plural }: { total: number; singular: st
 
 type PaginatedTableProps<T> = Omit<TableProps<T>, "itens"> & {
   pagina: Page<T>;
-  /** Texto do estado vazio; o padrão sugere remover filtros. */
+  /** Empty-state text; the default suggests removing filters. */
   vazio?: { titulo?: string; sugestao?: ReactNode };
 };
 
-/** Uma página da API: a tabela (ou o estado vazio) seguida da paginação. */
+/** One API page: the table (or the empty state) followed by the pagination. */
 export function PaginatedTable<T>({ pagina: page, vazio: empty, ...table }: PaginatedTableProps<T>) {
   return (
     <>
@@ -292,9 +292,9 @@ export function PaginatedTable<T>({ pagina: page, vazio: empty, ...table }: Pagi
 }
 
 /**
- * Seção de listagem: contagem, exportação CSV, tabela paginada, conteúdo opcional acima dela (filtros, dicas)
- * e um rodapé (children).
- * Sem `titulo`, a contagem é o título da seção; com ele, a contagem vem logo acima da tabela.
+ * Listing section: count, CSV export, paginated table, optional content above it (filters, tips)
+ * and a footer (children).
+ * Without `titulo`, the count is the section title; with it, the count comes right above the table.
  */
 export function ListingSection<T>({
   titulo: title,
@@ -309,7 +309,7 @@ export function ListingSection<T>({
   titulo?: ReactNode;
   descricao?: ReactNode;
   contagem: [singular: string, plural: string];
-  /** Nome do arquivo CSV; com ele, a seção ganha o menu "Mais" (exportar e copiar link). */
+  /** CSV file name; with it, the section gets the "Mais" menu (export and copy link). */
   csv?: string;
   acoes?: ReactNode;
   acima?: ReactNode;

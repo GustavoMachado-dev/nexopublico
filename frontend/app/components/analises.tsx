@@ -4,14 +4,14 @@ import { decimal, fraction, deputyName, number, partyState } from "~/lib/formato
 import type { ProximityMap } from "~/types/analises";
 
 /*
- * Mapa de proximidade de voto: dispersão com eixos em escala, grupos por forma e cor, legenda que
- * liga e desliga grupos e hover pelo ponto mais próximo (os pontos são pequenos e muitos).
+ * Voting proximity map: scatter plot with scaled axes, groups by shape and color, a legend that
+ * toggles groups on and off, and hover by nearest point (the points are small and numerous).
  */
 
 type MapPoint = ProximityMap["pontos"][number];
 type ScreenPoint = MapPoint & { px: number; py: number };
 
-/** Até 3 grupos: acima disso as cores deixam de ser distinguíveis numa dispersão (validado em todos os pares). */
+/** Up to 3 groups: beyond that, colors stop being distinguishable in a scatter plot (validated for every pair). */
 export const GROUPS = [
   { nome: "Grupo 1", forma: "circulo", preenchimento: "fill-grupo-1", fundo: "bg-grupo-1" },
   { nome: "Grupo 2", forma: "quadrado", preenchimento: "fill-grupo-2", fundo: "bg-grupo-2" },
@@ -24,9 +24,9 @@ const LEFT_MARGIN = 48;
 const RIGHT_MARGIN = 16;
 const TOP = 16;
 const BASE = 32;
-/** Distância máxima (em unidades do SVG) para o hover achar um ponto. */
+/** Maximum distance (in SVG units) for the hover to find a point. */
 const REACH = 24;
-/** Partidos com menos membros no mapa não ganham rótulo (o rótulo ficaria em cima de poucos pontos). */
+/** Parties with fewer members on the map get no label (the label would sit on top of just a few points). */
 const MIN_LABEL = 6;
 
 export type Highlight = (p: MapPoint) => boolean;
@@ -39,10 +39,10 @@ export function ScatterMap({
   siglas: acronyms,
 }: {
   mapa: ProximityMap;
-  /** Posição em `mapa.agrupamentos`, ou null para não colorir. */
+  /** Index in `mapa.agrupamentos`, or null for no coloring. */
   agrupamento: number | null;
   ocultos: ReadonlySet<number>;
-  /** Filtro de destaque (partido, nome); null quando não há filtro. */
+  /** Highlight filter (party, name); null when there is no filter. */
   destacado: Highlight | null;
   siglas: boolean;
 }) {
@@ -70,13 +70,13 @@ export function ScatterMap({
         best = p;
       }
     }
-    // Só re-renderiza quando o ponto em foco muda: parado ou sobre espaço vazio não mexe no SVG.
+    // Only re-renders when the focused point changes: staying still or over empty space leaves the SVG alone.
     setFocus((current) => ((best?.deputado.id ?? null) === (current?.deputado.id ?? null) ? current : best));
   }
 
-  // Camada-base dos pontos: não depende do foco, então o hover não a re-renderiza (ela só muda quando os
-  // filtros mudam). O ponto em foco é desenhado por cima, como uma única marca maior — assim um movimento
-  // do mouse atualiza 1 nó, não os ~500. É o que elimina o travamento e o churn de memória por evento.
+  // Base layer of the points: it does not depend on the focus, so hovering does not re-render it (it only changes
+  // when the filters change). The focused point is drawn on top as a single larger mark — so a mouse move
+  // updates 1 node, not all ~500. This is what eliminates the stutter and the per-event memory churn.
   const baseMarks = useMemo(
     () =>
       points.map((p) => {
@@ -120,8 +120,8 @@ export function ScatterMap({
     "A tabela abaixo traz os mesmos dados em texto.";
 
   return (
-    // A altura acompanha a largura (escala igual nos dois eixos); a largura é limitada para o gráfico caber na
-    // tela junto com os filtros acima dele.
+    // The height follows the width (same scale on both axes); the width is capped so the chart fits on the
+    // screen together with the filters above it.
     <div className="relative mx-auto" style={{ width: `min(100%, calc((100svh - 15rem) * ${L / A}))` }}>
       <svg
         ref={svg}
@@ -184,7 +184,7 @@ export function ScatterMap({
   );
 }
 
-/** Legenda dos grupos; cada item liga e desliga o grupo no mapa. */
+/** Group legend; each item toggles its group on the map. */
 export function GroupLegend({
   agrupamento: grouping,
   ocultos: hiddenItems,
@@ -259,7 +259,7 @@ function Brand({
 
 type Axis = { min: number; max: number; marcas: number[]; para: (v: number) => number };
 
-/** Grade e valores nas bordas, por baixo dos pontos. */
+/** Grid and edge values, beneath the points. */
 function Grid({ eixoX: xAxis, eixoY: yAxis }: { eixoX: Axis; eixoY: Axis }) {
   const x0 = xAxis.para(xAxis.min);
   const x1 = xAxis.para(xAxis.max);
@@ -289,8 +289,8 @@ function Grid({ eixoX: xAxis, eixoY: yAxis }: { eixoX: Axis; eixoY: Axis }) {
 }
 
 /**
- * Eixos centrais, por cima dos pontos: cruzam na origem (0; 0), que fica no centro do gráfico, com seta
- * e nome na ponta positiva de cada um.
+ * Central axes, above the points: they cross at the origin (0; 0), which sits at the center of the chart, with an
+ * arrow and a name at the positive end of each one.
  */
 function CentralAxes({ eixoX: xAxis, eixoY: yAxis, varianciaX: varianceX, varianciaY: varianceY }: { eixoX: Axis; eixoY: Axis; varianciaX: number; varianciaY: number }) {
   const ox = xAxis.para(0);
@@ -316,12 +316,12 @@ function CentralAxes({ eixoX: xAxis, eixoY: yAxis, varianciaX: varianceX, varian
   );
 }
 
-/** Leva as coordenadas para o SVG com a mesma escala nos dois eixos (não distorce distâncias). */
+/** Maps the coordinates into the SVG with the same scale on both axes (does not distort distances). */
 function project(raw: readonly MapPoint[]) {
   const xs = raw.map((p) => p.x);
   const ys = raw.map((p) => p.y);
   const stride = 0.1;
-  // Faixa simétrica em cada eixo: a origem (0; 0) fica no centro do gráfico.
+  // Symmetric range on each axis: the origin (0; 0) sits at the center of the chart.
   const limit = (v: number[]) => Math.max(stride, Math.ceil(Math.max(...v.map(Math.abs)) / stride - 1e-9) * stride);
   const [maxX, maxY] = [limit(xs), limit(ys)];
   const [minX, minY] = [-maxX, -maxY];
@@ -362,9 +362,9 @@ function project(raw: readonly MapPoint[]) {
 }
 
 /**
- * Quando vários partidos votam parecido, seus centros ficam colados e as siglas se sobrepõem.
- * Afasta os rótulos uns dos outros (empurrão pelo eixo de menor sobreposição), mantendo-os perto
- * do centro real do partido.
+ * When several parties vote alike, their centers end up close together and their acronyms overlap.
+ * Pushes the labels apart (along the axis of smallest overlap), keeping them close to the party's
+ * actual center.
  */
 function spreadLabels<T extends { partido: string; x: number; y: number }>(labels: T[]): T[] {
   const LABEL_HEIGHT = 20;
@@ -404,7 +404,7 @@ function spreadLabels<T extends { partido: string; x: number; y: number }>(label
   return adjusted;
 }
 
-/** Leitura da silhueta pela referência de Kaufman e Rousseeuw. */
+/** Interpretation of the silhouette score according to the Kaufman and Rousseeuw reference. */
 export function silhouetteReading(v: number) {
   if (v > 0.7) return "estrutura forte";
   if (v > 0.5) return "estrutura razoável";
@@ -412,7 +412,7 @@ export function silhouetteReading(v: number) {
   return "sem estrutura relevante";
 }
 
-/** Grupos de um agrupamento: tamanho, concordância interna e com os outros grupos, deputado central e partidos. */
+/** Groups of a clustering: size, agreement within the group and with the other groups, central deputy and parties. */
 export function GroupsTable({ mapa: map, agrupamento: grouping }: { mapa: ProximityMap; agrupamento: number }) {
   const a = map.agrupamentos[grouping];
   const partiesByGroup = a.grupos.map((g) => {
@@ -479,7 +479,7 @@ export function GroupsTable({ mapa: map, agrupamento: grouping }: { mapa: Proxim
   );
 }
 
-/** Partidos: concordância interna, posição média nos eixos e como os deputados se distribuem nos grupos. */
+/** Parties: internal agreement, mean position on the axes and how their deputies are distributed across groups. */
 export function PartiesTable({ mapa: map, agrupamento: grouping }: { mapa: ProximityMap; agrupamento: number | null }) {
   const rows = map.partidos.map((pt) => {
     const members = map.pontos.filter((p) => (p.deputado.partido ?? "Partido não informado") === pt.partido);
@@ -525,7 +525,7 @@ export function PartiesTable({ mapa: map, agrupamento: grouping }: { mapa: Proxi
   );
 }
 
-/** Barra empilhada curta com a contagem de cada grupo em texto (a cor nunca vem sozinha). */
+/** Short stacked bar with each group's count as text (color is never used on its own). */
 function GroupDistribution({ contagens: counts }: { contagens: readonly number[] }) {
   const total = counts.reduce((s, n) => s + n, 0) || 1;
   return (

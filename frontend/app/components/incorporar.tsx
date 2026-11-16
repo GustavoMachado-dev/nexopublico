@@ -6,8 +6,8 @@ import { permalink, type Effective } from "~/lib/link-permanente";
 import { CopyText } from "./ui";
 
 /**
- * Gráfico exibido dentro de outro site (/incorporar/*): título, período, o gráfico, a ressalva e a fonte com
- * link para a página completa. Os links abrem em nova aba, fora do iframe.
+ * Chart displayed inside another site (/incorporar/*): title, period, the chart, the caveat and the source with a
+ * link to the full page. Links open in a new tab, outside the iframe.
  */
 export function EmbeddedFrame({
   titulo: title,
@@ -18,7 +18,7 @@ export function EmbeddedFrame({
 }: {
   titulo: string;
   periodo: string;
-  /** Caminho da página completa no site, com os parâmetros. */
+  /** Path of the full page on the site, with its parameters. */
   pagina: string;
   ressalva?: string;
   children: ReactNode;
@@ -49,12 +49,12 @@ export function EmbeddedFrame({
 }
 
 /**
- * Controle "Incorporar este gráfico": o código do <iframe> e, opcional, o script que ajusta a altura ao conteúdo
- * (a página incorporada envia a altura por postMessage). Em <details>: sem JavaScript, o código pode ser
- * selecionado à mão.
+ * "Incorporar este gráfico" (embed this chart) control: the <iframe> code and, optionally, the script that fits the
+ * height to the content (the embedded page sends its height via postMessage). Inside <details>: without JavaScript,
+ * the code can be selected by hand.
  *
- * @param caminho  Caminho da página de incorporação (/incorporar/...).
- * @param efetivos Parâmetros que fixam o conteúdo (ex.: { ano: 2025 }), como no link permanente.
+ * @param caminho  Path of the embed page (/incorporar/...).
+ * @param efetivos Parameters that pin the content (e.g. { ano: 2025 }), as in the permalink.
  */
 export function Embed({ caminho: path, efetivos: effective, titulo: title, altura: height }: { caminho: string; efetivos?: Effective; titulo: string; altura: number }) {
   const site = useRouteLoaderData<typeof rootLoader>("root")?.siteUrl;

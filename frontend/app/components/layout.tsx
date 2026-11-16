@@ -6,7 +6,7 @@ import { IconAccount, IconAgenda, IconAnalyses, IconDownload, IconLayers, IconDe
 import { SourceIndicator, sourceDeservesNotice } from "./fonte";
 import type { SourceStatus } from "~/types/referencias";
 
-/** Navegação em três grupos: o que se consulta, o que se explora e o próprio projeto. */
+/** Navigation in three groups: what you look up, what you explore and the project itself. */
 const GROUPS = [
   {
     titulo: "Consultar",
@@ -25,7 +25,7 @@ const GROUPS = [
       { href: "/frentes", titulo: "Frentes", Icone: IconLayers },
       { href: "/agenda", titulo: "Agenda", Icone: IconAgenda },
       { href: "/analises", titulo: "Análises", Icone: IconAnalyses },
-      // Recarrega o documento: a página de relatórios tem uma CSP própria (connect-src com as APIs dos provedores de IA).
+      // Reloads the document: the reports page has its own CSP (connect-src with the AI providers' APIs).
       { href: "/relatorios", titulo: "Relatórios com IA", Icone: IconSpark, recarregar: true },
     ],
   },
@@ -41,9 +41,9 @@ const GROUPS = [
 const SECTIONS = GROUPS.flatMap((g) => g.itens);
 
 /**
- * Barra de navegação inferior, estilo app. Só aparece com o site instalado (display-mode: standalone) em telas
- * pequenas — a visibilidade é controlada pela classe `.nav-inferior` (media query em app.css). No navegador e no
- * desktop o site segue com a barra lateral e o menu normais.
+ * App-style bottom navigation bar. Only shown when the site is installed (display-mode: standalone) on small
+ * screens — visibility is controlled by the `.nav-inferior` class (media query in app.css). In the browser and on
+ * desktop the site keeps the regular sidebar and menu.
  */
 export function BottomNav({ conta: account }: { conta: { email: string | null } | null }) {
   const items: { to: string; titulo: string; Icone: typeof IconDeputies }[] = [
@@ -77,7 +77,7 @@ export function BottomNav({ conta: account }: { conta: { email: string | null } 
   );
 }
 
-/** Registra o service worker (PWA) só em produção; em desenvolvimento ele atrapalharia o HMR do Vite. */
+/** Registers the service worker (PWA) in production only; in development it would interfere with Vite's HMR. */
 export function ServiceWorkerRegistrar() {
   useEffect(() => {
     if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
@@ -86,14 +86,14 @@ export function ServiceWorkerRegistrar() {
   return null;
 }
 
-/** A seção do menu a que o caminho pertence (o prefixo mais longo), para a trilha da barra da página. */
+/** The menu section the path belongs to (the longest prefix), for the breadcrumb in the page bar. */
 export function sectionFromPath(path: string): { href: string; titulo: string } | null {
   return (
     SECTIONS.filter((s) => path === s.href || path.startsWith(`${s.href}/`)).sort((a, b) => b.href.length - a.href.length)[0] ?? null
   );
 }
 
-/** Script que roda antes da pintura: aplica o tema salvo (ou o do sistema) sem piscar. */
+/** Script that runs before the first paint: applies the saved theme (or the system one) without flashing. */
 export const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("tema");var e=t?t==="escuro":matchMedia("(prefers-color-scheme: dark)").matches;var h=document.documentElement;h.classList.toggle("dark",e);}catch(_){}})();`;
 
 export function ThemeToggle() {
@@ -103,7 +103,7 @@ export function ThemeToggle() {
     try {
       localStorage.setItem("tema", dark ? "escuro" : "claro");
     } catch {
-      // Sem localStorage (modo privado): vale só para esta página.
+      // No localStorage (private mode): applies to this page only.
     }
   }
   return (
@@ -120,7 +120,7 @@ export function ThemeToggle() {
   );
 }
 
-/** Barra fina no topo enquanto a próxima página carrega (aparece só se demorar). */
+/** Thin bar at the top while the next page loads (shown only if it takes a while). */
 export function ProgressBar() {
   const navigation = useNavigation();
   if (navigation.state === "idle") return null;
@@ -170,7 +170,7 @@ function SectionNav() {
   );
 }
 
-/** Emblema do logo e o nome nas cores da marca: "Nexo" em verde e "Público" em amarelo. */
+/** Logo emblem and the name in the brand colors: "Nexo" in green and "Público" in yellow. */
 function Brand() {
   return (
     <Link to="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
@@ -183,7 +183,7 @@ function Brand() {
   );
 }
 
-/** "Minha conta" ou "Entrar", embaixo da barra lateral. conta null: contas desligadas, sem link. */
+/** "Minha conta" or "Entrar", at the bottom of the sidebar. conta null: accounts disabled, no link. */
 function AccountLink({ conta: account }: { conta: { email: string | null } }) {
   const signedIn = account.email != null;
   return (
@@ -197,7 +197,7 @@ function AccountLink({ conta: account }: { conta: { email: string | null } }) {
   );
 }
 
-/** Sair: POST (um link GET poderia ser disparado por outro site); o servidor apaga o cookie e volta para /entrar. */
+/** Sign out: POST (a GET link could be triggered by another site); the server clears the cookie and goes to /entrar. */
 function SignOutButton({ comTexto: withText = false }: { comTexto?: boolean }) {
   return (
     <Form method="post" action="/sair">
@@ -213,7 +213,7 @@ function SignOutButton({ comTexto: withText = false }: { comTexto?: boolean }) {
   );
 }
 
-/** Coluna da esquerda, a partir de lg: busca, navegação e, embaixo, a conta, sair e o tema. */
+/** Left column, from lg up: search, navigation and, at the bottom, account, sign out and theme. */
 export function Sidebar({ conta: account }: { conta: { email: string | null } | null }) {
   return (
     <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto border-r border-(--barra-borda) bg-(--barra-fundo) px-3 py-6 lg:flex">
@@ -231,7 +231,7 @@ export function Sidebar({ conta: account }: { conta: { email: string | null } | 
   );
 }
 
-/** Abaixo de lg: marca, tema, conta e o menu (um <details>, que abre sem JavaScript) com a busca e as seções. */
+/** Below lg: brand, theme, account and the menu (a <details>, opens without JavaScript) with search and sections. */
 export function MobileHeader({ conta: account }: { conta: { email: string | null } | null }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const local = useLocation();

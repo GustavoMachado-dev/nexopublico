@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 import { data } from "~/lib/formato";
 
 /*
- * Documentos jurídicos (Termos de uso, Política de privacidade): cláusulas numeradas com subitens (1.1, 1.2...),
- * sumário com âncoras e a versão vigente. Um item { bloco } entra sem número (tabelas, listas de alíneas).
+ * Legal documents (Termos de uso, Política de privacidade): numbered clauses with sub-items (1.1, 1.2...), a table
+ * of contents with anchors and the version in force. A `{ bloco }` item is rendered unnumbered (tables, lettered
+ * item lists).
  */
 
 export type ClauseItem = ReactNode | { bloco: ReactNode };
@@ -64,7 +65,7 @@ export function LegalDocument({ titulo: title, versao: version, preambulo: pream
   );
 }
 
-/** Alíneas (a), b), c)...) dentro de uma cláusula. */
+/** Lettered items (a), b), c)...) within a clause. */
 export function Subparagraphs({ itens: items }: { itens: ReactNode[] }) {
   return (
     <ol className="ml-12 space-y-1.5">
@@ -78,7 +79,7 @@ export function Subparagraphs({ itens: items }: { itens: ReactNode[] }) {
   );
 }
 
-/** Tabela de um documento jurídico (dados, finalidades, prazos, operadores). */
+/** Table in a legal document (data, purposes, retention periods, processors). */
 export function LegalTable({ colunas: columns, linhas: rows }: { colunas: string[]; linhas: ReactNode[][] }) {
   return (
     <div className="-mx-1 overflow-x-auto px-1 sm:ml-12">
@@ -108,7 +109,7 @@ export function LegalTable({ colunas: columns, linhas: rows }: { colunas: string
   );
 }
 
-/** Trecho em destaque exigido pela lei (ex.: LGPD, art. 9º, § 3º). */
+/** Highlighted passage required by law (e.g. LGPD, art. 9º, § 3º). */
 export function Highlight({ children }: { children: ReactNode }) {
   return <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:ml-12 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">{children}</div>;
 }

@@ -15,16 +15,16 @@ import { useHydrated } from "~/lib/use-hidratado";
 import { IconAgenda, IconSearch, IconChevron, IconPlus, IconOk } from "./icones";
 
 /**
- * Controles customizados (seleção, menu, calendário). Todos abrem um painel suspenso na camada superior
- * do navegador (popover), para nunca ficar atrás de um cartão vizinho.
+ * Custom controls (select, menu, calendar). They all open a dropdown panel in the browser's top layer
+ * (popover), so they never end up behind a neighboring card.
  *
- * Sem JavaScript, e no celular, cada controle usa o elemento nativo equivalente: o formulário GET continua
- * funcionando e o celular mostra o seletor do sistema, que é o mais confortável ali.
+ * Without JavaScript, and on mobile, each control uses the equivalent native element: the GET form keeps
+ * working and the phone shows the system picker, which is the most comfortable option there.
  */
 
-// ---------------------------------------------------------------- painel suspenso
+// ---------------------------------------------------------------- dropdown panel
 
-/** Abre e fecha um painel ancorado ao gatilho: posiciona abaixo (ou acima, sem espaço) e fecha ao clicar fora. */
+/** Opens and closes a panel anchored to its trigger: below it (or above, when out of room); closes on outside click. */
 export function usePanel<G extends HTMLElement = HTMLButtonElement>({ alinhar: align = "inicio" }: { alinhar?: "inicio" | "fim" } = {}) {
   const [isOpen, setIsOpen] = useState(false);
   const trigger = useRef<G>(null);
@@ -39,7 +39,7 @@ export function usePanel<G extends HTMLElement = HTMLButtonElement>({ alinhar: a
     const below = window.innerHeight - g.bottom;
     const upward = below < height + 12 && g.top > below;
     p.style.top = `${upward ? Math.max(8, g.top - height - 6) : g.bottom + 6}px`;
-    // Largura útil, sem a barra de rolagem. Sem espaço à direita, alinha pela direita do gatilho.
+    // Usable width, excluding the scrollbar. Without room on the right, aligns to the trigger's right edge.
     const util = document.documentElement.clientWidth;
     let left = align === "fim" ? g.right - width : g.left;
     if (left + width > util - 8) left = g.right - width;
@@ -77,12 +77,12 @@ export function usePanel<G extends HTMLElement = HTMLButtonElement>({ alinhar: a
   return { aberto: isOpen, abrir: () => setIsOpen(true), fechar: close, alternar: () => setIsOpen((a) => !a), gatilho: trigger, painel: panel, posicionar: place };
 }
 
-/** Atributos do elemento do painel (popover manual, fora do fluxo e da regra visual dos popovers de diálogo). */
+/** Attributes of the panel element (manual popover, outside the flow and the visual rule for dialog popovers). */
 export const panelAttributes = { popover: "manual", "data-suspenso": "" } as const;
 
 const narrowScreen = "(max-width: 767px)";
 
-/** Celular: os controles usam o elemento nativo. */
+/** Mobile: the controls use the native element. */
 function useNarrowScreen() {
   return useSyncExternalStore(
     (notify) => {
@@ -95,30 +95,30 @@ function useNarrowScreen() {
   );
 }
 
-/** Usa o controle nativo: no HTML do servidor (sem JavaScript) e no celular. */
+/** Uses the native control: in the server HTML (without JavaScript) and on mobile. */
 export function useNative() {
   const hydrated = useHydrated();
   const narrow = useNarrowScreen();
   return !hydrated || narrow;
 }
 
-// ---------------------------------------------------------------- seleção
+// ---------------------------------------------------------------- select
 
 export type Option = {
   valor: string;
   texto: string;
-  /** Segunda linha discreta na lista (ex.: nome do partido ao lado da sigla, "parcial" num ano). */
+  /** Subtle second line in the list (e.g. the party name next to its acronym, "parcial" for a year). */
   detalhe?: string;
 };
 
 const normalize = (s: string) => s.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/\p{Diacritic}/gu, "");
 
 /**
- * Seleção de uma opção. Listas longas ganham um campo de busca (ignora acentos); `colunas` mostra as opções
- * em grade (anos). Teclado: setas, Home/End, PageUp/PageDown, Enter, Esc e, sem busca, digitar pula para
- * a opção.
+ * Single-option select. Long lists get a search box (accent-insensitive); `colunas` lays the options out in a
+ * grid (years). Keyboard: arrows, Home/End, PageUp/PageDown, Enter, Esc and, without search, typing jumps to
+ * the option.
  *
- * O valor vai num campo `nome` do formulário. `aoMudar` recebe o formulário, para quem envia ao mudar.
+ * The value goes into a form field named `nome`. `aoMudar` receives the form, for callers that submit on change.
  */
 export function Selection({
   rotulo: label,
@@ -139,21 +139,21 @@ export function Selection({
   valor: string;
   aoMudar?: (value: string, form: HTMLFormElement | null) => void;
   nome?: string;
-  /** Primeira opção, sem filtro (valor vazio). `null`: sem essa opção. */
+  /** First option, with no filter (empty value). `null`: no such option. */
   todos?: string | null;
   busca?: boolean;
   colunas?: number;
-  /** "linha": rótulo ao lado, para filtros soltos no topo da página. */
+  /** "linha": label beside the control, for standalone filters at the top of the page. */
   disposicao?: "coluna" | "linha";
   rotuloVisivel?: boolean;
-  /** Sem JavaScript, exige uma escolha antes de enviar (a opção `todos` vira um aviso). */
+  /** Without JavaScript, requires a choice before submitting (the `todos` option becomes a prompt). */
   obrigatorio?: boolean;
   className?: string;
 }) {
   const id = useId();
   const isNative = useNative();
   const [current, setCurrent] = useState(value);
-  // Acompanha o valor de fora (URL, voltar do navegador) sem remontar o formulário.
+  // Follows the outside value (URL, browser back) without remounting the form.
   useEffect(() => setCurrent(value), [value]);
 
   const allItems: Option[] = all != null ? [{ valor: "", texto: all }, ...options] : [...options];
@@ -252,7 +252,7 @@ function Dropdown({
   const visibleItems = searchTerm ? allItems.filter((o) => normalize(`${o.texto} ${o.detalhe ?? ""}`).includes(searchTerm)) : allItems;
   const optionId = (i: number) => `${id}-op-${i}`;
 
-  // Ao abrir: limpa a busca, marca a opção escolhida e leva o foco para o painel.
+  // On open: clears the search, marks the selected option and moves focus into the panel.
   useLayoutEffect(() => {
     if (!isOpen) return;
     setFilter("");
@@ -264,7 +264,7 @@ function Dropdown({
     if (isOpen) document.getElementById(optionId(active))?.scrollIntoView({ block: "nearest" });
   }, [isOpen, active]);
 
-  // A busca muda a altura da lista: reposiciona (pode precisar abrir para cima).
+  // The search changes the list's height: reposition it (it may need to open upwards).
   useLayoutEffect(() => {
     if (isOpen) place();
   }, [isOpen, visibleItems.length, place]);
@@ -272,7 +272,7 @@ function Dropdown({
   function confirmAction(i: number) {
     const o = visibleItems[i];
     if (!o) return;
-    // O campo do formulário recebe o valor antes de quem envia o formulário ler.
+    // The form field receives the value before whoever submits the form reads it.
     if (entry.current) entry.current.value = o.valor;
     close();
     choose(o.valor, entry.current?.form ?? trigger.current?.closest("form") ?? null);
@@ -334,7 +334,7 @@ function Dropdown({
       case "Tab":
         return close(false);
     }
-    // Sem busca, digitar pula para a opção que começa com o texto (como no select nativo).
+    // Without search, typing jumps to the option that starts with the text (as in the native select).
     if (!search && e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
       const now = Date.now();
       const d = typed.current;
@@ -411,7 +411,7 @@ function Dropdown({
           aria-labelledby={labelId}
           aria-activedescendant={search ? undefined : withFocus}
           onKeyDown={search ? undefined : keys}
-          // Clicar numa opção não tira o foco do campo de busca/lista.
+          // Clicking an option does not take focus away from the search box/list.
           onPointerDown={(e) => e.preventDefault()}
           className={`max-h-72 overflow-y-auto outline-none ${columns ? "grid gap-1 p-1" : "min-w-56 py-0.5"}`}
           style={columns ? { gridTemplateColumns: `repeat(${columns}, minmax(4rem, 1fr))` } : undefined}
@@ -461,19 +461,19 @@ function optionClass(grid: boolean, active: boolean, chosen: boolean) {
   return `${base} ${background} ${color} ${grid && active ? "ring-2 ring-destaque-500/60" : ""}`;
 }
 
-// ---------------------------------------------------------------- menu de ações
+// ---------------------------------------------------------------- action menu
 
 export type MenuItem =
   | {
       texto: string;
       icone: ComponentType<SVGProps<SVGSVGElement>>;
-      /** Pode devolver uma confirmação curta, anunciada ao lado do botão (ex.: "Link copiado"). */
+      /** May return a short confirmation, announced next to the button (e.g. "Link copiado"). */
       aoEscolher: () => void | string | Promise<void | string>;
       desativado?: boolean;
     }
   | "separador";
 
-/** Botão "Mais" com ações da página. Teclado: setas, Home/End, Enter e Esc. */
+/** "Mais" (more) button with the page's actions. Keyboard: arrows, Home/End, Enter and Esc. */
 export function Menu({ rotulo: label = "Mais", itens: items }: { rotulo?: string; itens: readonly MenuItem[] }) {
   const id = useId();
   const { aberto: isOpen, abrir: open, fechar: close, alternar: toggle, gatilho: trigger, painel: panel } = usePanel({ alinhar: "fim" });
@@ -560,7 +560,7 @@ export function Menu({ rotulo: label = "Mais", itens: items }: { rotulo?: string
   );
 }
 
-// ---------------------------------------------------------------- período (calendário)
+// ---------------------------------------------------------------- date range (calendar)
 
 export type Shortcut = { texto: string; inicio: string; fim: string };
 
@@ -568,7 +568,7 @@ const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "jul
 const INITIALS = ["D", "S", "T", "Q", "Q", "S", "S"];
 const DAYS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 
-/** Atalhos comuns, contados a partir de hoje (horário de Brasília). */
+/** Common shortcuts, counted from today (Brasília time). */
 export function periodShortcuts(today = todayInBrasilia()): Shortcut[] {
   return [
     { texto: "Últimos 7 dias", inicio: addDays(today, -6), fim: today },
@@ -582,11 +582,11 @@ export function periodShortcuts(today = todayInBrasilia()): Shortcut[] {
 const weekday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay();
 
 /**
- * Período de datas ("YYYY-MM-DD"): um campo que abre dois meses lado a lado e atalhos. O primeiro clique
- * marca o início, o segundo o fim. Teclado na grade: setas (dia/semana), PageUp/PageDown (mês),
- * Home/End (semana), Enter, Esc. Dias depois de hoje ficam desativados.
+ * Date range ("YYYY-MM-DD"): a field that opens two months side by side plus shortcuts. The first click
+ * marks the start, the second the end. Keyboard in the grid: arrows (day/week), PageUp/PageDown (month),
+ * Home/End (week), Enter, Esc. Days after today are disabled.
  *
- * Só a versão customizada: quem usa decide o nativo com useNativo (ver CampoPeriodo).
+ * Custom version only: callers decide on the native one with useNative (see PeriodField).
  */
 export function PeriodPicker({
   rotulo: label,
@@ -600,7 +600,7 @@ export function PeriodPicker({
   nomes: [inicio: string, fim: string];
   valor: [inicio: string, fim: string];
   aoMudar: (start: string, end: string, form: HTMLFormElement | null) => void;
-  /** Texto sem período escolhido (ex.: o padrão da página, "Últimos 90 dias"). */
+  /** Text when no range is chosen (e.g. the page's default, "Últimos 90 dias"). */
   vazio?: string;
   atalhos?: Shortcut[];
 }) {
@@ -609,7 +609,7 @@ export function PeriodPicker({
   const { aberto: isOpen, alternar: toggle, fechar: close, gatilho: trigger, painel: panel, posicionar: place } = usePanel();
   const fields = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
-  // Rascunho enquanto o painel está aberto; só vai para o formulário com o período completo.
+  // Draft while the panel is open; only goes into the form once the range is complete.
   const [start, setStart] = useState(value[0]);
   const [end, setEnd] = useState(value[1]);
   const [preview, setPreview] = useState("");
@@ -669,7 +669,7 @@ export function PeriodPicker({
   function moveFocus(day: string) {
     const newValue = day > today ? today : day;
     setFocus(newValue);
-    // Mantém o dia em um dos dois meses visíveis.
+    // Keeps the day within one of the two visible months.
     if (newValue < base) setBase(monthStart(newValue));
     else if (newValue >= monthStart(base, 2)) setBase(monthStart(newValue, -1));
     focusAfter.current = true;
@@ -692,7 +692,7 @@ export function PeriodPicker({
     e.preventDefault();
   }
 
-  // Ao escolher o fim, a faixa acompanha o mouse.
+  // While choosing the end, the range follows the mouse.
   const rangeEnd = end || (start && preview >= start ? preview : "");
   const text = value[0] && value[1] ? `${data(value[0])} – ${data(value[1])}` : value[0] ? `Desde ${data(value[0])}` : value[1] ? `Até ${data(value[1])}` : empty;
   const activeShortcut = shortcuts.findIndex((a) => a.inicio === value[0] && a.fim === value[1]);

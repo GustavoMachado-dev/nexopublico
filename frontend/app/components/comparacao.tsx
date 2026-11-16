@@ -4,24 +4,26 @@ import { density, fractionBelow, quantile } from "~/lib/estatistica";
 import { FULL_MONTHS, number, percentage } from "~/lib/formato";
 
 /*
- * Gráficos de comparação: mostram um valor entre todos os outros, em vez de só o número. Marcas posicionadas em
- * porcentagem (HTML) e traços em SVG esticado: o texto fica nítido em qualquer largura e tudo sai do servidor.
- * Cada marca tem dica com o valor; o texto ao lado ou abaixo traz os números para quem não vê o gráfico.
+ * Comparison charts: they show a value among all the others instead of just the number. Marks positioned in
+ * percentages (HTML) and strokes in a stretched SVG: text stays sharp at any width and everything is rendered on
+ * the server. Each mark has a tooltip with its value; the text beside or below gives the numbers for those who
+ * cannot see the chart.
  */
 
-/** Posição de v entre lo e hi, em porcentagem (0 a 100). */
+/** Position of v between lo and hi, as a percentage (0 to 100). */
 function pos(v: number, lo: number, hi: number) {
   return hi === lo ? 50 : Math.min(100, Math.max(0, ((v - lo) / (hi - lo)) * 100));
 }
 
-// ---------------------------------------------------------------- comparação de uma métrica
+// ---------------------------------------------------------------- single-metric comparison
 
 /**
- * O deputado e as medianas da Câmara e do partido em barras com o valor escrito (percentuais na escala real, de 0 a
- * 100%; quantidades do zero ao maior dos três), seguidas da resposta em texto: a posição entre os deputados e a
- * diferença para a mediana da Câmara.
+ * The deputy and the Chamber and party medians as bars with the value written out (percentages on their true scale,
+ * 0 to 100%; counts from zero to the largest of the three), followed by the answer in text: the position among
+ * deputies and the difference from the Chamber median.
  *
- * @param distribuicao Valores da métrica entre os deputados da legislatura (a base das medianas), para a posição.
+ * @param distribuicao The metric's values across the legislative term's deputies (the basis of the medians), used
+ *                     for the position.
  */
 export function MetricComparison({
   valor: value,
@@ -87,14 +89,15 @@ export function MetricComparison({
   );
 }
 
-// ---------------------------------------------------------------- curva de distribuição
+// ---------------------------------------------------------------- distribution curve
 
 /**
- * Onde um valor fica entre todos: a densidade estimada dos valores (KDE, lib/estatistica.ts; não uma curva normal,
- * porque as métricas são assimétricas e limitadas), a metade central sombreada (do 1º ao 3º quartil), a mediana e o
- * valor do deputado, rotulado. Abaixo, a resposta em texto: posição, faixa central e se o valor está dentro dela.
+ * Where a value falls among all of them: the kernel density estimate of the values (KDE, lib/estatistica.ts; not a
+ * normal curve, because the metrics are skewed and bounded), the shaded middle half (1st to 3rd quartile), the
+ * median and the deputy's value, labeled. Below, the answer in text: position, middle range and whether the value
+ * falls within it.
  *
- * @param ordenados Valores de todos, em ordem crescente (a base das medianas).
+ * @param ordenados Everyone's values, in ascending order (the basis of the medians).
  */
 export function DistributionCurve({
   ordenados: sorted,
@@ -108,9 +111,9 @@ export function DistributionCurve({
   valor: number;
   formatar: (v: number) => string;
   formatarEixo: (v: number) => string;
-  /** O que cada valor é, no plural ("deputados"). */
+  /** What each value is, in the plural ("deputados"). */
   unidade: string;
-  /** Frase a mais no fim do texto (ex.: a mediana do partido). */
+  /** Extra sentence at the end of the text (e.g. the party median). */
   comparacaoExtra?: string;
 }) {
   if (sorted.length < 10) return null;
@@ -137,7 +140,7 @@ export function DistributionCurve({
 
   return (
     <figure className="mt-3 flex flex-col gap-1">
-      {/* Rótulo do deputado sobre o gráfico, alinhado para não sair do cartão nas pontas. */}
+      {/* Deputy label above the chart, aligned so it does not overflow the card at either end. */}
       <div className="relative h-5 text-xs font-semibold text-serie-1">
         <span
           className={`absolute whitespace-nowrap tabular-nums ${valuePos > 70 ? "-translate-x-full" : valuePos < 30 ? "" : "-translate-x-1/2"}`}
@@ -188,13 +191,13 @@ export function DistributionCurve({
   );
 }
 
-// ---------------------------------------------------------------- pontos por grupo
+// ---------------------------------------------------------------- dots per group
 
 export type Point = { chave: string; rotulo: string; detalhe?: string; valor: number; peso?: number; href?: string };
 
 /**
- * Um ponto por grupo numa escala ajustada aos dados (não começa em zero: o subtítulo de quem usa deve dizer isso),
- * com uma linha de referência. Para comparar médias próximas, que em barras ficariam quase do mesmo tamanho.
+ * One dot per group on a scale fitted to the data (it does not start at zero: the caller's subtitle must say so),
+ * with a reference line. For comparing close averages, which as bars would look almost the same size.
  */
 export function DotChart({
   pontos: points,
@@ -265,7 +268,7 @@ export function DotChart({
   );
 }
 
-/** Extremos arredondados para baixo e para cima numa unidade "redonda" (1, 2 ou 5 × 10^n), com folga. */
+/** Extremes rounded down and up to a "round" unit (1, 2 or 5 × 10^n), with some margin. */
 export function roundedScale(min: number, max: number): [number, number] {
   const amplitude = Math.max(max - min, Math.abs(max) * 0.05, 1);
   const raw = amplitude / 4;
@@ -274,17 +277,17 @@ export function roundedScale(min: number, max: number): [number, number] {
   return [Math.floor(min / stride) * stride, Math.ceil(max / stride) * stride];
 }
 
-// ---------------------------------------------------------------- histograma
+// ---------------------------------------------------------------- histogram
 
-/** Maior largura "redonda" (1, 2, 2,5 ou 5 × 10^n) que não passa de alvo. */
+/** Largest "round" width (1, 2, 2.5 or 5 × 10^n) that does not exceed the target. */
 function roundWidth(target: number): number {
   const power = 10 ** Math.floor(Math.log10(target));
   return [5, 2.5, 2, 1].map((m) => m * power).find((l) => l <= target) ?? power;
 }
 
 /**
- * Quantos itens caem em cada faixa de valor (faixas de largura igual, a partir de zero), com a contagem escrita em
- * cada coluna e o início das faixas no eixo. Responde "como os valores se distribuem".
+ * How many items fall into each value range (equal-width bins, starting at zero), with the count written on each
+ * column and the start of each bin on the axis. Answers "how are the values distributed".
  */
 export function Histogram({
   valores: values,
@@ -293,9 +296,9 @@ export function Histogram({
   faixas: bins = 12,
 }: {
   valores: readonly number[];
-  /** Texto curto do limite de uma faixa no eixo (ex.: "400 mil"). */
+  /** Short text for a bin boundary on the axis (e.g. "400 mil"). */
   formatarFaixa: (v: number) => string;
-  /** O que cada item é, no plural (ex.: "deputados"). */
+  /** What each item is, in the plural (e.g. "deputados"). */
   unidade: string;
   faixas?: number;
 }) {
@@ -335,9 +338,9 @@ export function Histogram({
   );
 }
 
-// ---------------------------------------------------------------- mapa de quadrados
+// ---------------------------------------------------------------- tile map
 
-/** Posição aproximada de cada UF no mapa (coluna, linha), numa grade de 6 × 8. */
+/** Approximate position of each state (UF) on the map (column, row), on a 6 × 8 grid. */
 const STATE_POSITION: Record<string, [number, number]> = {
   RR: [2, 1], AP: [4, 1],
   AM: [2, 2], PA: [3, 2], MA: [4, 2], CE: [5, 2], RN: [6, 2],
@@ -350,8 +353,8 @@ const STATE_POSITION: Record<string, [number, number]> = {
 };
 
 /**
- * Um quadrado por UF, na posição aproximada do mapa, com a escala de calor (verde = menor, vermelho = maior) em cinco
- * faixas iguais entre o menor e o maior valor. Cada quadrado é um link (funciona sem JavaScript).
+ * One tile per state (UF), at its approximate map position, with the heat scale (green = lowest, red = highest) in
+ * five equal bins between the lowest and the highest value. Each tile is a link (works without JavaScript).
  */
 export function StateMap({
   ufs: states,
@@ -423,13 +426,13 @@ export function StateMap({
   );
 }
 
-// ---------------------------------------------------------------- gasto por mês
+// ---------------------------------------------------------------- spending per month
 
 const MONTH_INITIALS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 
 /**
- * Gasto de cada mês em colunas (do zero ao maior mês), com a inicial do mês embaixo e o valor na dica; acima, a
- * média dos meses com gasto e o maior mês, escritos.
+ * Spending for each month as columns (from zero to the highest month), with the month's initial below and the value
+ * in the tooltip; above, the average of the months with spending and the highest month, written out.
  */
 export function SpendingByMonth({ valores: values, ano: year, formatar: format }: { valores: readonly number[]; ano: number; formatar: (v: number) => string }) {
   const max = Math.max(...values);

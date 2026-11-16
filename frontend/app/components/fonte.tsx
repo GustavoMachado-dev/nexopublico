@@ -5,9 +5,9 @@ import { resourceName } from "~/lib/recursos";
 import type { TargetState, PendingItem, SourceStatus } from "~/types/referencias";
 
 /*
- * Situação da fonte (Câmara): o site sempre responde da base própria; estes componentes dizem se a Câmara está
- * respondendo, até quando vão os dados exibidos e se alguma carga foi recusada. O estado vem sempre com ícone e
- * texto, nunca só com cor.
+ * Source status (the Chamber): the site always serves from its own database; these components say whether the
+ * Chamber is responding, how recent the displayed data is and whether any data load was rejected. The status always
+ * comes with an icon and text, never color alone.
  */
 
 const STATES: Record<TargetState["estado"], { texto: string; tom: string; Icone: typeof IconOk }> = {
@@ -18,7 +18,7 @@ const STATES: Record<TargetState["estado"], { texto: string; tom: string; Icone:
   SEM_DADOS: { texto: "Sem verificação recente", tom: "text-slate-600 dark:text-slate-400", Icone: IconClock },
 };
 
-/** Há algo que quem lê os dados precisa saber agora. */
+/** There is something that readers of the data need to know right now. */
 export function hasProblem(f: SourceStatus) {
   return f.arquivos.estado === "FORA" || f.api.estado === "FORA" || f.recusas.length > 0;
 }
@@ -33,13 +33,13 @@ function State({ estado: state, className = "" }: { estado: TargetState["estado"
   );
 }
 
-/** O rodapé só mostra a Câmara quando há algo a saber: lentidão, instabilidade, queda ou carga recusada. */
+/** The footer shows the Chamber only when it matters: slowness, instability, outage or a rejected data load. */
 export function sourceDeservesNotice(f: SourceStatus) {
   const state = worst(f.api.estado, f.arquivos.estado);
   return (state !== "ONLINE" && state !== "SEM_DADOS") || f.recusas.length > 0;
 }
 
-/** Uma linha no rodapé, quando fonteMerecaAviso. */
+/** A single line in the footer, when sourceDeservesNotice. */
 export function SourceIndicator({ fonte: source }: { fonte: SourceStatus }) {
   return (
     <Link to="/sobre#fonte" className="inline-flex flex-wrap items-center gap-x-1.5 hover:underline">
@@ -49,7 +49,7 @@ export function SourceIndicator({ fonte: source }: { fonte: SourceStatus }) {
   );
 }
 
-/** Aviso no topo das páginas, só quando a Câmara está fora do ar ou alguma carga foi recusada. */
+/** Notice at the top of the pages, only when the Chamber is down or some data load was rejected. */
 export function SourceNotice({ fonte: source }: { fonte: SourceStatus }) {
   if (!hasProblem(source)) return null;
   const outside = source.arquivos.estado === "FORA" ? source.arquivos : source.api.estado === "FORA" ? source.api : null;
@@ -82,7 +82,7 @@ export function SourceNotice({ fonte: source }: { fonte: SourceStatus }) {
   );
 }
 
-/** Painel completo, na página Sobre. */
+/** Full panel, on the Sobre (about) page. */
 export function SourceCard({ fonte: source }: { fonte: SourceStatus }) {
   return (
     <div className="space-y-5">
@@ -187,7 +187,7 @@ function PendingList({ titulo: title, descricao: description, itens: items }: { 
   );
 }
 
-/** O estado mais grave dos dois, para o resumo de uma linha. */
+/** The more severe of the two states, for the one-line summary. */
 function worst(a: TargetState["estado"], b: TargetState["estado"]) {
   const order: TargetState["estado"][] = ["ONLINE", "SEM_DADOS", "LENTA", "INSTAVEL", "FORA"];
   return order.indexOf(a) >= order.indexOf(b) ? a : b;
