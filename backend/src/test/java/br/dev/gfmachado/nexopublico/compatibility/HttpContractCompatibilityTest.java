@@ -132,7 +132,8 @@ class HttpContractCompatibilityTest extends IntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(header().string("Cache-Control", "no-store"))
-                .andExpect(jsonPath("$.type").value("about:blank"))
+                // RFC 9457: an absent "type" means "about:blank"; the API has never sent the field.
+                .andExpect(jsonPath("$.type").doesNotExist())
                 .andExpect(jsonPath("$.title").value("Recurso não encontrado"))
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.recurso").value("deputado"))
