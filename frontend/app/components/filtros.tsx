@@ -1,76 +1,76 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Form, Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import type { Item } from "~/types/comum";
-import { comParametros, type Mudancas } from "~/lib/url";
-import { useLinkComParametros } from "~/lib/use-parametros";
-import { useHidratado } from "~/lib/use-hidratado";
-import { SeletorPeriodo, Selecao, useNativo, type Opcao } from "./controles";
-import { IconeDirecao, IconeFechar, IconeFiltro } from "./icones";
+import { withParameters, type Changes } from "~/lib/url";
+import { useLinkWithParameters } from "~/lib/use-parametros";
+import { useHydrated } from "~/lib/use-hidratado";
+import { PeriodPicker, Selection, useNative, type Option } from "./controles";
+import { IconDirection, IconClose, IconFilter } from "./icones";
 
-export type FiltroAtivo = { param: string; valor: string; rotulo: string };
+export type ActiveFilter = { param: string; valor: string; rotulo: string };
 /** Filtro que vira chip quando está na URL; `texto` traduz o valor (ex.: id → nome). */
-export type DefinicaoFiltro = { param: string; rotulo: string; texto?: (valor: string) => string };
+export type FilterDefinition = { param: string; rotulo: string; texto?: (value: string) => string };
 
 /**
  * Barra de filtros padrão: um formulário GET (funciona sem JavaScript) que, com JavaScript, envia a cada
  * mudança e omite os campos vazios da URL. Parâmetros fora do formulário (ordenação, visão) são mantidos.
  * Os filtros presentes na URL aparecem como chips removíveis, com "Limpar tudo".
  */
-export function BarraFiltros({
+export function FilterBar({
   children,
-  filtros,
-  manter = ["ordenarPor", "ordem", "visao"],
+  filtros: filters,
+  manter: keep = ["ordenarPor", "ordem", "visao"],
   vertical = false,
 }: {
   children: ReactNode;
-  filtros: DefinicaoFiltro[];
+  filtros: FilterDefinition[];
   manter?: string[];
   /** Campos um abaixo do outro, para a coluna de filtros (3 colunas da grade) ao lado dos resultados. */
   vertical?: boolean;
 }) {
-  const [busca] = useSearchParams();
-  const ativos = filtrosAtivos(busca, filtros);
+  const [search] = useSearchParams();
+  const activeOnes = activeFilters(search, filters);
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const [aberto, setAberto] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
 
-  function enviar(e: React.FormEvent<HTMLFormElement>) {
+  function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     // Com o botão que enviou (ex.: CampoOrdem), que também é um campo do formulário.
-    const dados = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
-    const novo = new URLSearchParams();
+    const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+    const newValue = new URLSearchParams();
     // O botão vem antes do campo com o valor anterior (ver CampoOrdem): vale o primeiro.
-    const doBotao = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("name");
-    for (const [chave, valor] of dados) {
-      if (chave === doBotao && novo.has(chave)) continue;
-      if (typeof valor === "string" && valor.trim() !== "") novo.append(chave, valor.trim());
+    const fromButton = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("name");
+    for (const [key, value] of data) {
+      if (key === fromButton && newValue.has(key)) continue;
+      if (typeof value === "string" && value.trim() !== "") newValue.append(key, value.trim());
     }
-    const texto = novo.toString();
-    navigate(`${pathname}${texto ? `?${texto}` : ""}`, { preventScrollReset: true });
+    const text = newValue.toString();
+    navigate(`${pathname}${text ? `?${text}` : ""}`, { preventScrollReset: true });
   }
 
-  const limpar = Object.fromEntries(ativos.map((a) => [a.param, null]));
+  const clear = Object.fromEntries(activeOnes.map((a) => [a.param, null]));
 
   return (
     <div className={vertical ? "" : "mb-6"}>
       <button
         type="button"
         className="botao mb-3 md:hidden"
-        aria-expanded={aberto}
+        aria-expanded={isOpen}
         aria-controls="barra-filtros"
-        onClick={() => setAberto((a) => !a)}
+        onClick={() => setIsOpen((a) => !a)}
       >
-        <IconeFiltro /> Filtros{ativos.length > 0 && ` (${ativos.length})`}
+        <IconFilter /> Filtros{activeOnes.length > 0 && ` (${activeOnes.length})`}
       </button>
       <Form
         id="barra-filtros"
         method="get"
-        onSubmit={enviar}
-        className={`${aberto ? "grid" : "hidden"} cartao grid-cols-1 gap-3 p-3 sm:p-6 md:grid ${
+        onSubmit={send}
+        className={`${isOpen ? "grid" : "hidden"} cartao grid-cols-1 gap-3 p-3 sm:p-6 md:grid ${
           vertical ? "sm:grid-cols-2 xl:grid-cols-1" : "sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6"
         }`}
       >
-        {manter.flatMap((p) => busca.getAll(p).map((v) => <input key={p + v} type="hidden" name={p} value={v} />))}
+        {keep.flatMap((p) => search.getAll(p).map((v) => <input key={p + v} type="hidden" name={p} value={v} />))}
         {children}
         <noscript>
           <button type="submit" className="botao-primario">
@@ -79,25 +79,25 @@ export function BarraFiltros({
         </noscript>
       </Form>
 
-      {ativos.length > 0 && (
+      {activeOnes.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="suave text-xs">Filtros ativos:</span>
-          {ativos.map((a) => {
-            const restantes = busca.getAll(a.param).filter((v) => v !== a.valor);
+          {activeOnes.map((a) => {
+            const remainingItems = search.getAll(a.param).filter((v) => v !== a.valor);
             return (
               <Link
                 key={a.param + a.valor}
-                to={pathname + comParametros(busca, { [a.param]: restantes })}
+                to={pathname + withParameters(search, { [a.param]: remainingItems })}
                 preventScrollReset
                 className="chip hover:border-slate-400"
               >
                 {a.rotulo}
-                <IconeFechar className="size-3" />
+                <IconClose className="size-3" />
                 <span className="sr-only">(remover filtro)</span>
               </Link>
             );
           })}
-          <Link to={pathname + comParametros(busca, limpar)} preventScrollReset className="link text-xs">
+          <Link to={pathname + withParameters(search, clear)} preventScrollReset className="link text-xs">
             Limpar tudo
           </Link>
         </div>
@@ -106,19 +106,19 @@ export function BarraFiltros({
   );
 }
 
-function Rotulo({ texto, children, className = "" }: { texto: string; children: ReactNode; className?: string }) {
+function Label({ texto: text, children, className = "" }: { texto: string; children: ReactNode; className?: string }) {
   return (
     <label className={`flex flex-col gap-1 text-sm ${className}`}>
-      <span className="font-medium text-slate-700 dark:text-slate-300">{texto}</span>
+      <span className="font-medium text-slate-700 dark:text-slate-300">{text}</span>
       {children}
     </label>
   );
 }
 
 /** Valor do campo: o informado (ex.: ano padrão vindo do loader) ou, sem ele, o da URL. */
-function useValorDaUrl(nome: string, valor?: string | null) {
-  const [busca] = useSearchParams();
-  return valor !== undefined ? valor : busca.get(nome);
+function useUrlValue(name: string, value?: string | null) {
+  const [search] = useSearchParams();
+  return value !== undefined ? value : search.get(name);
 }
 
 /**
@@ -126,50 +126,50 @@ function useValorDaUrl(nome: string, valor?: string | null) {
  * (chip removido, voltar no navegador), atualiza só este campo: remontar o formulário inteiro apagaria
  * o que a pessoa estivesse digitando em outro campo.
  */
-function useSincronizar<E extends HTMLInputElement>(valor: string, propriedade: "value" | "checked" = "value") {
+function useSync<E extends HTMLInputElement>(value: string, property: "value" | "checked" = "value") {
   const ref = useRef<E>(null);
   useEffect(() => {
-    const campo = ref.current;
-    if (!campo) return;
-    if (propriedade === "checked") campo.checked = valor === "true";
-    else if (campo.value !== valor) campo.value = valor;
-  }, [valor, propriedade]);
+    const field = ref.current;
+    if (!field) return;
+    if (property === "checked") field.checked = value === "true";
+    else if (field.value !== value) field.value = value;
+  }, [value, property]);
   return ref;
 }
 
-const enviarAoMudar = (e: React.ChangeEvent<HTMLInputElement>) => e.currentTarget.form?.requestSubmit();
+const submitOnChange = (e: React.ChangeEvent<HTMLInputElement>) => e.currentTarget.form?.requestSubmit();
 
-const enviarFormulario = (_: string, form: HTMLFormElement | null) => form?.requestSubmit();
+const submitForm = (_: string, form: HTMLFormElement | null) => form?.requestSubmit();
 
 /** Seleção ligada à URL, que envia o formulário ao escolher. `colunas` mostra as opções em grade (anos). */
-export function CampoSelecao({
-  nome,
-  rotulo,
-  opcoes,
-  valor,
-  todos = "Todos",
-  colunas,
+export function SelectField({
+  nome: name,
+  rotulo: label,
+  opcoes: options,
+  valor: value,
+  todos: all = "Todos",
+  colunas: columns,
   className,
 }: {
   nome: string;
   rotulo: string;
-  opcoes: readonly Opcao[];
+  opcoes: readonly Option[];
   /** Padrão: o parâmetro `nome` da URL. */
   valor?: string | null;
   todos?: string | null;
   colunas?: number;
   className?: string;
 }) {
-  const atual = useValorDaUrl(nome, valor) ?? "";
+  const current = useUrlValue(name, value) ?? "";
   return (
-    <Selecao
-      nome={nome}
-      rotulo={rotulo}
-      opcoes={opcoes}
-      valor={atual}
-      todos={todos}
-      colunas={colunas}
-      aoMudar={enviarFormulario}
+    <Selection
+      nome={name}
+      rotulo={label}
+      opcoes={options}
+      valor={current}
+      todos={all}
+      colunas={columns}
+      aoMudar={submitForm}
       className={className}
     />
   );
@@ -179,11 +179,11 @@ export function CampoSelecao({
  * Período com dois parâmetros da URL (ex.: dataInicio e dataFim). Com JavaScript, no computador, um
  * calendário; sem JavaScript e no celular, dois campos de data nativos.
  */
-export function CampoPeriodo({
-  nomes,
-  rotulo,
-  rotulosNativos = ["De", "Até"],
-  vazio,
+export function PeriodField({
+  nomes: names,
+  rotulo: label,
+  rotulosNativos: nativeLabels = ["De", "Até"],
+  vazio: empty,
 }: {
   nomes: [inicio: string, fim: string];
   rotulo: string;
@@ -191,40 +191,40 @@ export function CampoPeriodo({
   /** Texto sem período escolhido (o padrão da página, ex.: "Últimos 90 dias"). */
   vazio?: string;
 }) {
-  const [busca] = useSearchParams();
-  const nativo = useNativo();
-  if (nativo) {
+  const [search] = useSearchParams();
+  const isNative = useNative();
+  if (isNative) {
     return (
       <>
-        <CampoTexto nome={nomes[0]} rotulo={rotulosNativos[0]} tipo="date" />
-        <CampoTexto nome={nomes[1]} rotulo={rotulosNativos[1]} tipo="date" />
+        <TextField nome={names[0]} rotulo={nativeLabels[0]} tipo="date" />
+        <TextField nome={names[1]} rotulo={nativeLabels[1]} tipo="date" />
       </>
     );
   }
   return (
-    <SeletorPeriodo
-      rotulo={rotulo}
-      nomes={nomes}
-      valor={[busca.get(nomes[0]) ?? "", busca.get(nomes[1]) ?? ""]}
-      vazio={vazio}
+    <PeriodPicker
+      rotulo={label}
+      nomes={names}
+      valor={[search.get(names[0]) ?? "", search.get(names[1]) ?? ""]}
+      vazio={empty}
       aoMudar={(_, __, form) => form?.requestSubmit()}
     />
   );
 }
 
 /** Um filtro só, solto no topo da página: formulário GET que vai para a nova URL ao escolher. */
-export function FiltroRapido({
-  nome,
-  rotulo,
-  opcoes,
-  valor,
+export function QuickFilter({
+  nome: name,
+  rotulo: label,
+  opcoes: options,
+  valor: value,
   action,
-  rotuloVisivel = true,
-  colunas,
+  rotuloVisivel: visibleLabel = true,
+  colunas: columns,
 }: {
   nome: string;
   rotulo: string;
-  opcoes: readonly Opcao[];
+  opcoes: readonly Option[];
   valor: string;
   action?: string;
   rotuloVisivel?: boolean;
@@ -232,16 +232,16 @@ export function FiltroRapido({
 }) {
   return (
     <Form method="get" action={action} className="flex items-center gap-2">
-      <Selecao
-        nome={nome}
-        rotulo={rotulo}
-        opcoes={opcoes}
-        valor={valor}
+      <Selection
+        nome={name}
+        rotulo={label}
+        opcoes={options}
+        valor={value}
         todos={null}
-        colunas={colunas}
+        colunas={columns}
         disposicao="linha"
-        rotuloVisivel={rotuloVisivel}
-        aoMudar={enviarFormulario}
+        rotuloVisivel={visibleLabel}
+        aoMudar={submitForm}
       />
       <noscript>
         <button className="botao">Ver</button>
@@ -250,12 +250,12 @@ export function FiltroRapido({
   );
 }
 
-export function CampoTexto({
-  nome,
-  rotulo,
-  valor,
+export function TextField({
+  nome: name,
+  rotulo: label,
+  valor: value,
   placeholder,
-  tipo = "search",
+  tipo: kind = "search",
   className,
   maxLength = 80,
 }: {
@@ -268,46 +268,46 @@ export function CampoTexto({
   className?: string;
   maxLength?: number;
 }) {
-  const atual = useValorDaUrl(nome, valor) ?? "";
-  const ref = useSincronizar<HTMLInputElement>(atual);
+  const current = useUrlValue(name, value) ?? "";
+  const ref = useSync<HTMLInputElement>(current);
   return (
-    <Rotulo texto={rotulo} className={className}>
+    <Label texto={label} className={className}>
       <input
         ref={ref}
-        type={tipo}
-        name={nome}
-        defaultValue={atual}
+        type={kind}
+        name={name}
+        defaultValue={current}
         placeholder={placeholder}
-        maxLength={tipo === "search" ? maxLength : undefined}
-        min={tipo === "number" ? 1 : undefined}
+        maxLength={kind === "search" ? maxLength : undefined}
+        min={kind === "number" ? 1 : undefined}
         // Texto envia no Enter ou ao sair do campo; datas e números, ao mudar.
-        onChange={tipo === "date" ? enviarAoMudar : undefined}
+        onChange={kind === "date" ? submitOnChange : undefined}
         onBlur={(e) => {
-          if (tipo !== "date" && e.currentTarget.value !== atual) e.currentTarget.form?.requestSubmit();
+          if (kind !== "date" && e.currentTarget.value !== current) e.currentTarget.form?.requestSubmit();
         }}
         className="campo"
       />
-    </Rotulo>
+    </Label>
   );
 }
 
 /** Interruptor. Ligado, envia `nome=valor`; desligado, o parâmetro sai da URL. */
-export function CampoMarcar({ nome, rotulo, valor = "true" }: { nome: string; rotulo: string; valor?: string }) {
-  const atual = useValorDaUrl(nome) ?? "";
-  const ref = useSincronizar<HTMLInputElement>(String(atual === valor), "checked");
+export function CheckboxField({ nome: name, rotulo: label, valor: value = "true" }: { nome: string; rotulo: string; valor?: string }) {
+  const current = useUrlValue(name) ?? "";
+  const ref = useSync<HTMLInputElement>(String(current === value), "checked");
   return (
     <label className="flex min-h-[38px] cursor-pointer items-center gap-2.5 self-end text-sm font-medium text-slate-700 dark:text-slate-300">
       <input
         ref={ref}
         type="checkbox"
         role="switch"
-        name={nome}
-        value={valor}
-        defaultChecked={atual === valor}
-        onChange={enviarAoMudar}
+        name={name}
+        value={value}
+        defaultChecked={current === value}
+        onChange={submitOnChange}
         className="chave"
       />
-      {rotulo}
+      {label}
     </label>
   );
 }
@@ -316,20 +316,20 @@ export function CampoMarcar({ nome, rotulo, valor = "true" }: { nome: string; ro
  * Alternância de visão fora do formulário de filtros (ex.: Cartões/Tabela, número de grupos): links que mudam
  * parâmetros da URL, então funcionam sem JavaScript e ficam no link compartilhado.
  */
-export function Alternancia({
-  rotulo,
-  opcoes,
+export function Alternation({
+  rotulo: label,
+  opcoes: options,
 }: {
   rotulo: string;
-  opcoes: readonly { chave: string; texto: ReactNode; mudancas: Mudancas; ativa: boolean; titulo?: string }[];
+  opcoes: readonly { chave: string; texto: ReactNode; mudancas: Changes; ativa: boolean; titulo?: string }[];
 }) {
-  const linkCom = useLinkComParametros();
+  const linkWith = useLinkWithParameters();
   return (
-    <div className="trilho-segmentos" role="group" aria-label={rotulo}>
-      {opcoes.map((o) => (
+    <div className="trilho-segmentos" role="group" aria-label={label}>
+      {options.map((o) => (
         <Link
           key={o.chave}
-          to={linkCom(o.mudancas)}
+          to={linkWith(o.mudancas)}
           preventScrollReset
           aria-current={o.ativa ? "true" : undefined}
           title={o.titulo}
@@ -343,12 +343,12 @@ export function Alternancia({
 }
 
 /** Poucas opções (2 a 4) visíveis lado a lado; radios nativos. `todos` é a opção sem filtro. */
-export function CampoSegmentado({
-  nome,
-  rotulo,
-  opcoes,
-  valor,
-  todos = "Todos",
+export function SegmentedField({
+  nome: name,
+  rotulo: label,
+  opcoes: options,
+  valor: value,
+  todos: all = "Todos",
   className = "",
 }: {
   nome: string;
@@ -359,28 +359,28 @@ export function CampoSegmentado({
   todos?: string | null;
   className?: string;
 }) {
-  const atual = useValorDaUrl(nome, valor) ?? "";
+  const current = useUrlValue(name, value) ?? "";
   const ref = useRef<HTMLFieldSetElement>(null);
   // Como em useSincronizar: acompanha a URL sem remontar o formulário.
   useEffect(() => {
-    const marcado = ref.current?.querySelector<HTMLInputElement>(`input[value="${CSS.escape(atual)}"]`);
-    if (marcado) marcado.checked = true;
-  }, [atual]);
-  const todas = todos != null ? [{ valor: "", texto: todos }, ...opcoes] : opcoes;
+    const checked = ref.current?.querySelector<HTMLInputElement>(`input[value="${CSS.escape(current)}"]`);
+    if (checked) checked.checked = true;
+  }, [current]);
+  const allItems = all != null ? [{ valor: "", texto: all }, ...options] : options;
   // Com três ou mais opções, o campo ocupa duas colunas da barra e o trilho as preenche (opções de largura igual), na
   // altura dos outros campos (38 px); nunca encolhe abaixo do texto das opções.
   return (
-    <fieldset ref={ref} className={`flex min-w-0 flex-col gap-1 text-sm ${todas.length >= 3 ? "md:col-span-2" : ""} ${className}`}>
-      <legend className="mb-1 font-medium text-slate-700 dark:text-slate-300">{rotulo}</legend>
+    <fieldset ref={ref} className={`flex min-w-0 flex-col gap-1 text-sm ${allItems.length >= 3 ? "md:col-span-2" : ""} ${className}`}>
+      <legend className="mb-1 font-medium text-slate-700 dark:text-slate-300">{label}</legend>
       <div className="trilho-segmentos min-h-[38px] w-full min-w-max">
-        {todas.map((o) => (
+        {allItems.map((o) => (
           <label key={o.valor} className="segmento">
             <input
               type="radio"
-              name={nome}
+              name={name}
               value={o.valor}
-              defaultChecked={o.valor === atual}
-              onChange={enviarAoMudar}
+              defaultChecked={o.valor === current}
+              onChange={submitOnChange}
               className="sr-only"
             />
             {o.texto}
@@ -398,34 +398,34 @@ export function CampoSegmentado({
  * Com JavaScript, um campo oculto guarda a ordem da URL para ela sobreviver à troca de outro filtro.
  * Sem JavaScript ele não existe: o envio nativo mandaria `ordem` duas vezes.
  */
-export function CampoOrdem({
-  nome = "ordem",
-  atual,
-  alfabetica,
+export function SortField({
+  nome: name = "ordem",
+  atual: current,
+  alfabetica: alphabetical,
 }: {
   nome?: string;
   atual: "asc" | "desc";
   /** Ordenação por texto: mostra A–Z / Z–A em vez de Menor / Maior primeiro. */
   alfabetica: boolean;
 }) {
-  const daUrl = useValorDaUrl(nome);
-  const hidratado = useHidratado();
-  const texto = alfabetica ? (atual === "asc" ? "A–Z" : "Z–A") : atual === "asc" ? "Menor primeiro" : "Maior primeiro";
+  const fromUrl = useUrlValue(name);
+  const hydrated = useHydrated();
+  const text = alphabetical ? (current === "asc" ? "A–Z" : "Z–A") : current === "asc" ? "Menor primeiro" : "Maior primeiro";
   return (
     <div className="flex flex-col gap-1 self-end text-sm">
       <span className="font-medium text-slate-700 dark:text-slate-300">Ordem</span>
       <button
         type="submit"
-        name={nome}
-        value={atual === "asc" ? "desc" : "asc"}
+        name={name}
+        value={current === "asc" ? "desc" : "asc"}
         className="botao min-h-[38px] justify-start"
         title="Inverter a ordem"
       >
-        <IconeDirecao direcao={atual} />
-        {texto}
+        <IconDirection direcao={current} />
+        {text}
         <span className="sr-only">(inverter a ordem)</span>
       </button>
-      {hidratado && daUrl && <input type="hidden" name={nome} value={daUrl} />}
+      {hydrated && fromUrl && <input type="hidden" name={name} value={fromUrl} />}
     </div>
   );
 }
@@ -433,32 +433,32 @@ export function CampoOrdem({
 // ---------------------------------------------------------------- opções comuns
 
 /** Itens com sigla mostram a sigla e, na lista, o nome ao lado (ex.: órgão "CCJC" — Constituição e Justiça). */
-export const opcoesItens = (itens: readonly Item[], usarSigla = false): Opcao[] =>
-  itens.map((i) =>
-    usarSigla || !i.sigla
-      ? { valor: usarSigla && i.sigla ? i.sigla : i.id, texto: i.nome }
+export const itemOptions = (items: readonly Item[], withAcronym = false): Option[] =>
+  items.map((i) =>
+    withAcronym || !i.sigla
+      ? { valor: withAcronym && i.sigla ? i.sigla : i.id, texto: i.nome }
       : { valor: i.id, texto: i.sigla, detalhe: i.nome },
   );
 
 /** O valor é a sigla (ex.: partido "PT"); a lista mostra o nome ao lado. */
-export const opcoesSiglas = (itens: readonly Item[]): Opcao[] =>
-  itens.map((i) => ({ valor: i.sigla ?? i.id, texto: i.sigla ?? i.nome, detalhe: i.sigla ? i.nome : undefined }));
+export const acronymOptions = (items: readonly Item[]): Option[] =>
+  items.map((i) => ({ valor: i.sigla ?? i.id, texto: i.sigla ?? i.nome, detalhe: i.sigla ? i.nome : undefined }));
 
 /** Anos com dados; o corrente vem marcado como parcial (a Câmara ainda publica lançamentos). */
-export const opcoesAnos = (anos: readonly number[]): Opcao[] => {
-  const corrente = new Date().getFullYear();
-  return anos.map((a) => ({ valor: String(a), texto: String(a), detalhe: a === corrente ? "parcial" : undefined }));
+export const yearOptions = (years: readonly number[]): Option[] => {
+  const current = new Date().getFullYear();
+  return years.map((a) => ({ valor: String(a), texto: String(a), detalhe: a === current ? "parcial" : undefined }));
 };
 
 /** Rótulo do chip a partir das opções (ex.: id da categoria → nome). */
-export function rotuloDe(opcoes: readonly Opcao[], valor: string) {
-  return opcoes.find((o) => o.valor === valor)?.texto ?? valor;
+export function labelOf(options: readonly Option[], value: string) {
+  return options.find((o) => o.valor === value)?.texto ?? value;
 }
 
 /** Monta a lista de chips a partir dos parâmetros presentes na URL. */
-function filtrosAtivos(busca: URLSearchParams, definicoes: DefinicaoFiltro[]): FiltroAtivo[] {
-  return definicoes.flatMap((d) =>
-    busca
+function activeFilters(search: URLSearchParams, definitions: FilterDefinition[]): ActiveFilter[] {
+  return definitions.flatMap((d) =>
+    search
       .getAll(d.param)
       .filter((v) => v.trim() !== "")
       .map((v) => ({ param: d.param, valor: v, rotulo: `${d.rotulo}: ${d.texto ? d.texto(v) : v}` })),

@@ -1,13 +1,13 @@
-import { escaparXml } from "./xml";
+import { escapeXml } from "./xml";
 
 /*
  * Feeds Atom 1.0 (RFC 4287). Os ids são URIs tag: (RFC 4151) com a data em que os feeds foram publicados pela
  * primeira vez, fixa no código: o id de uma entrada nunca muda, mesmo que o domínio mude depois.
  */
 
-export const DATA_TAG = "2026-10-21";
+export const DATE_TAG = "2026-10-21";
 
-export type EntradaAtom = {
+export type AtomEntry = {
   /** Parte específica do id ("votacao/2589598-15"). */
   id: string;
   titulo: string;
@@ -19,7 +19,7 @@ export type EntradaAtom = {
   categoria?: string;
 };
 
-export type FeedAtom = {
+export type AtomFeed = {
   id: string;
   titulo: string;
   subtitulo: string;
@@ -27,35 +27,35 @@ export type FeedAtom = {
   self: string;
   /** URL absoluta da página correspondente no site. */
   pagina: string;
-  entradas: EntradaAtom[];
+  entradas: AtomEntry[];
 };
 
 /**
  * RFC 3339. Data sem hora vira meia-noite no horário de Brasília; data e hora sem fuso (como a Câmara publica)
  * são horário de Brasília. Instante com fuso fica como está, em UTC.
  */
-export function instanteRfc3339(valor: string): string {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) return `${valor}T00:00:00-03:00`;
-  const local = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(:\d{2})?(\.\d+)?$/.exec(valor);
+export function rfc3339Instant(value: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return `${value}T00:00:00-03:00`;
+  const local = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(:\d{2})?(\.\d+)?$/.exec(value);
   if (local) return `${local[1]}${local[2] ?? ":00"}-03:00`;
-  return new Date(valor).toISOString();
+  return new Date(value).toISOString();
 }
 
-export function idTag(dominio: string, parte: string): string {
-  return `tag:${dominio},${DATA_TAG}:${parte}`;
+export function idTag(domain: string, part: string): string {
+  return `tag:${domain},${DATE_TAG}:${part}`;
 }
 
-export function gerarAtom(feed: FeedAtom, dominio: string): string {
-  const entradas = [...feed.entradas].sort((a, b) => instanteRfc3339(b.atualizado).localeCompare(instanteRfc3339(a.atualizado)));
-  const atualizado = entradas[0] ? instanteRfc3339(entradas[0].atualizado) : `${DATA_TAG}T00:00:00-03:00`;
-  const x = escaparXml;
-  const itens = entradas.map((e) =>
+export function generateAtom(feed: AtomFeed, domain: string): string {
+  const arrivals = [...feed.entradas].sort((a, b) => rfc3339Instant(b.atualizado).localeCompare(rfc3339Instant(a.atualizado)));
+  const updated = arrivals[0] ? rfc3339Instant(arrivals[0].atualizado) : `${DATE_TAG}T00:00:00-03:00`;
+  const x = escapeXml;
+  const items = arrivals.map((e) =>
     [
       "  <entry>",
-      `    <id>${x(idTag(dominio, e.id))}</id>`,
+      `    <id>${x(idTag(domain, e.id))}</id>`,
       `    <title>${x(e.titulo)}</title>`,
       `    <link rel="alternate" type="text/html" href="${x(e.link)}"/>`,
-      `    <updated>${instanteRfc3339(e.atualizado)}</updated>`,
+      `    <updated>${rfc3339Instant(e.atualizado)}</updated>`,
       e.categoria ? `    <category term="${x(e.categoria)}"/>` : null,
       `    <content type="text">${x(e.conteudo)}</content>`,
       "  </entry>",
@@ -66,15 +66,15 @@ export function gerarAtom(feed: FeedAtom, dominio: string): string {
   return [
     '<?xml version="1.0" encoding="utf-8"?>',
     '<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="pt-BR">',
-    `  <id>${x(idTag(dominio, feed.id))}</id>`,
+    `  <id>${x(idTag(domain, feed.id))}</id>`,
     `  <title>${x(feed.titulo)}</title>`,
     `  <subtitle>${x(feed.subtitulo)}</subtitle>`,
     `  <link rel="self" type="application/atom+xml" href="${x(feed.self)}"/>`,
     `  <link rel="alternate" type="text/html" href="${x(feed.pagina)}"/>`,
-    `  <updated>${atualizado}</updated>`,
+    `  <updated>${updated}</updated>`,
     "  <author><name>NexoPúblico</name></author>",
     "  <rights>Dados da Câmara dos Deputados. Textos do NexoPúblico sob CC BY 4.0.</rights>",
-    ...itens,
+    ...items,
     "</feed>",
     "",
   ].join("\n");

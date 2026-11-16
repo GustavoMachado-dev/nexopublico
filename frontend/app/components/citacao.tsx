@@ -1,13 +1,13 @@
 import { useLocation, useRouteLoaderData, useSearchParams } from "react-router";
 import type { loader as rootLoader } from "~/root";
-import { abnt, apa, bibtex, chaveBibtex, selecionarCargas, type Citacao } from "~/lib/citacao";
-import { baixarArquivo } from "~/lib/csv";
-import { instante } from "~/lib/formato";
-import { linkPermanente, type Efetivos } from "~/lib/link-permanente";
-import { nomeRecurso } from "~/lib/recursos";
-import { linkExterno } from "~/lib/url";
-import { IconeBaixar } from "./icones";
-import { CopiarTexto } from "./ui";
+import { abnt, apa, bibtex, bibtexKey, selectLoads, type Citation } from "~/lib/citacao";
+import { downloadFile } from "~/lib/csv";
+import { instant } from "~/lib/formato";
+import { permalink, type Effective } from "~/lib/link-permanente";
+import { resourceName } from "~/lib/recursos";
+import { externalLink } from "~/lib/url";
+import { IconDownload } from "./icones";
+import { CopyText } from "./ui";
 
 /**
  * "Como citar esta página": link permanente, citação em ABNT, APA e BibTeX e os arquivos da Câmara de que os
@@ -19,32 +19,32 @@ import { CopiarTexto } from "./ui";
  * @param anos      Anos dos conjuntos anuais; sem ele, todos os anos carregados.
  * @param efetivos  Valores que a página usou no lugar dos parâmetros ausentes (ver lib/link-permanente).
  */
-export function ComoCitar({
-  titulo,
-  recursos,
-  anos,
-  efetivos,
+export function HowToCite({
+  titulo: title,
+  recursos: resources,
+  anos: years,
+  efetivos: effective,
 }: {
   titulo: string;
   recursos: readonly string[];
   anos?: readonly number[];
-  efetivos?: Efetivos;
+  efetivos?: Effective;
 }) {
-  const raiz = useRouteLoaderData<typeof rootLoader>("root");
+  const root = useRouteLoaderData<typeof rootLoader>("root");
   const { pathname } = useLocation();
-  const [parametros] = useSearchParams();
-  if (!raiz?.siteUrl) return null;
+  const [parameters] = useSearchParams();
+  if (!root?.siteUrl) return null;
 
-  const citacao: Citacao = {
-    titulo,
-    link: linkPermanente(raiz.siteUrl, pathname, parametros, efetivos),
-    acessoEm: raiz.hoje,
-    cargas: selecionarCargas(raiz.fontes, recursos, anos),
+  const citation: Citation = {
+    titulo: title,
+    link: permalink(root.siteUrl, pathname, parameters, effective),
+    acessoEm: root.hoje,
+    cargas: selectLoads(root.fontes, resources, years),
   };
-  const formatos = [
-    { nome: "ABNT", texto: abnt(citacao) },
-    { nome: "APA", texto: apa(citacao) },
-    { nome: "BibTeX", texto: bibtex(citacao) },
+  const formats = [
+    { nome: "ABNT", texto: abnt(citation) },
+    { nome: "APA", texto: apa(citation) },
+    { nome: "BibTeX", texto: bibtex(citation) },
   ];
 
   return (
@@ -55,24 +55,24 @@ export function ComoCitar({
           <h3 className="font-medium">Link permanente</h3>
           <p className="suave mt-0.5 text-xs">Com os filtros e os valores padrão desta consulta, para mostrar o mesmo recorte depois.</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            <code className="min-w-0 rounded bg-slate-100 px-2 py-1 break-all dark:bg-slate-800">{citacao.link}</code>
-            <CopiarTexto valor={citacao.link} texto="Copiar" copiado="Copiado" className="botao text-xs" />
+            <code className="min-w-0 rounded bg-slate-100 px-2 py-1 break-all dark:bg-slate-800">{citation.link}</code>
+            <CopyText valor={citation.link} texto="Copiar" copiado="Copiado" className="botao text-xs" />
           </div>
         </div>
 
-        {formatos.map((f) => (
+        {formats.map((f) => (
           <div key={f.nome}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-medium">{f.nome}</h3>
               <div className="flex gap-2">
-                <CopiarTexto valor={f.texto} texto="Copiar" copiado="Copiado" className="botao text-xs" />
+                <CopyText valor={f.texto} texto="Copiar" copiado="Copiado" className="botao text-xs" />
                 {f.nome === "BibTeX" && (
                   <button
                     type="button"
                     className="botao text-xs"
-                    onClick={() => baixarArquivo(`${chaveBibtex(citacao.link)}.bib`, f.texto + "\n", "application/x-bibtex;charset=utf-8")}
+                    onClick={() => downloadFile(`${bibtexKey(citation.link)}.bib`, f.texto + "\n", "application/x-bibtex;charset=utf-8")}
                   >
-                    <IconeBaixar /> Baixar .bib
+                    <IconDownload /> Baixar .bib
                   </button>
                 )}
               </div>
@@ -83,7 +83,7 @@ export function ComoCitar({
 
         <div>
           <h3 className="font-medium">Origem dos dados</h3>
-          {citacao.cargas.length === 0 ? (
+          {citation.cargas.length === 0 ? (
             <p className="suave mt-1">A situação das cargas está indisponível agora.</p>
           ) : (
             <div className="mt-1.5 overflow-x-auto">
@@ -97,13 +97,13 @@ export function ComoCitar({
                   </tr>
                 </thead>
                 <tbody>
-                  {citacao.cargas.map((c) => {
-                    const url = linkExterno(c.origem);
+                  {citation.cargas.map((c) => {
+                    const url = externalLink(c.origem);
                     return (
                       <tr key={`${c.recurso}-${c.ano}`} className="border-b border-slate-200 align-top last:border-0 dark:border-slate-700">
-                        <td className="py-1.5 pr-3">{nomeRecurso(c.recurso)}</td>
+                        <td className="py-1.5 pr-3">{resourceName(c.recurso)}</td>
                         <td className="py-1.5 pr-3 tabular-nums">{c.ano ?? "cadastro"}</td>
-                        <td className="py-1.5 pr-3 tabular-nums whitespace-nowrap">{instante(c.concluidaEm)}</td>
+                        <td className="py-1.5 pr-3 tabular-nums whitespace-nowrap">{instant(c.concluidaEm)}</td>
                         <td className="py-1.5 break-all">
                           {url ? (
                             <a href={url} className="link" rel="noreferrer">

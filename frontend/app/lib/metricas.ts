@@ -3,23 +3,23 @@
  * Mesmas regras do backend (core/rule e scripts de resumo).
  */
 
-export type Definicao = {
+export type Definition = {
   titulo: string;
   definicao: string;
   fonte: string;
   ressalvas?: string[];
 };
 
-const VOTACOES = "Votações nominais do Plenário (Dados Abertos da Câmara: votações, votos e orientações).";
-const COTA = "Cota para o Exercício da Atividade Parlamentar (arquivos anuais de despesas da Câmara).";
+const VOTING_EVENTS = "Votações nominais do Plenário (Dados Abertos da Câmara: votações, votos e orientações).";
+const ALLOWANCE = "Cota para o Exercício da Atividade Parlamentar (arquivos anuais de despesas da Câmara).";
 
-export const DEFINICOES = {
+export const DEFINITIONS = {
   gasto: {
     titulo: "Gasto da cota parlamentar",
     definicao:
       "Soma do valor líquido (valor do documento menos glosas) dos lançamentos da cota no período. " +
       "A comparação usa a mediana dos deputados no mesmo período.",
-    fonte: COTA,
+    fonte: ALLOWANCE,
     ressalvas: [
       "Lançamentos de lideranças partidárias não entram na conta de nenhum deputado.",
       "A data é a do documento fiscal; a Câmara pode publicar lançamentos com atraso.",
@@ -30,7 +30,7 @@ export const DEFINICOES = {
     definicao:
       "Votações nominais do Plenário em que o deputado registrou voto, divididas pelas votações que " +
       "ocorreram enquanto ele estava em exercício.",
-    fonte: VOTACOES,
+    fonte: VOTING_EVENTS,
     ressalvas: [
       "Votações simbólicas não têm voto individual e ficam de fora.",
       "O Presidente da Câmara normalmente não vota.",
@@ -43,7 +43,7 @@ export const DEFINICOES = {
     definicao:
       "Em quantas votações o deputado votou igual à orientação do próprio partido, contando só aquelas " +
       "em que o partido orientou Sim ou Não.",
-    fonte: VOTACOES,
+    fonte: VOTING_EVENTS,
     ressalvas: [
       "Orientações de partido só existem no Plenário.",
       "Votações com orientação \"Liberado\" ou sem orientação não entram na conta.",
@@ -58,7 +58,7 @@ export const DEFINICOES = {
     definicao:
       "Em quantas votações o deputado votou igual à orientação do Governo, contando só aquelas em que o " +
       "Governo orientou Sim ou Não.",
-    fonte: VOTACOES,
+    fonte: VOTING_EVENTS,
     ressalvas: ["Orientações do Governo só existem no Plenário."],
   },
   presencaReunioes: {
@@ -88,13 +88,13 @@ export const DEFINICOES = {
     definicao:
       "Quanto a bancada votou unida (índice de Rice): 0 = dividida ao meio entre Sim e Não, 1 = todos " +
       "votaram igual. No partido, é a média das votações nominais do Plenário.",
-    fonte: VOTACOES,
+    fonte: VOTING_EVENTS,
     ressalvas: ["Abstenções e obstruções não entram no índice."],
   },
   proximidade: {
     titulo: "Proximidade entre deputados",
     definicao: "Das votações em que os dois votaram Sim ou Não, em quantas votaram igual.",
-    fonte: VOTACOES,
+    fonte: VOTING_EVENTS,
     ressalvas: ["Com poucas votações em comum, a porcentagem é pouco confiável."],
   },
   acimaDoPadrao: {
@@ -103,7 +103,7 @@ export const DEFINICOES = {
       "Lançamento muito acima do valor típico da mesma categoria de despesa no ano: a distância até a " +
       "mediana da categoria passa de 3,5 vezes a variação típica (z-score robusto, com o desvio absoluto " +
       "mediano). Se a categoria quase não varia, vale o que passar do percentil 90.",
-    fonte: COTA,
+    fonte: ALLOWANCE,
     ressalvas: ["Indica um valor incomum para a categoria, não uma irregularidade. O documento fiscal original pode ser consultado."],
   },
   tramitacao: {
@@ -127,7 +127,7 @@ export const DEFINICOES = {
       "multidimensional clássico (Torgerson) posiciona os pontos num plano de forma que as distâncias no " +
       "plano aproximem essas distâncias. Os eixos estão na mesma unidade: 0,1 no plano equivale a cerca de " +
       "10 pontos percentuais de discordância.",
-    fonte: VOTACOES,
+    fonte: VOTING_EVENTS,
     ressalvas: [
       "Os eixos são as duas direções que mais separam os deputados. Não têm nome nem sentido político " +
         "pré-definido (não são \"esquerda\" e \"direita\"), e o sinal de cada eixo é arbitrário.",
@@ -142,7 +142,7 @@ export const DEFINICOES = {
       "Algoritmo k-medoides (PAM) aplicado às mesmas distâncias do mapa, não às posições no plano. Cada grupo " +
       "tem um deputado central (medoide), e cada deputado fica no grupo do medoide de que está mais perto. " +
       "Os grupos são numerados do maior para o menor.",
-    fonte: VOTACOES,
+    fonte: VOTING_EVENTS,
     ressalvas: [
       "Os grupos são estatísticos: saem só dos votos e não usam o partido de ninguém.",
       "O mapa mostra no máximo 3 grupos, porque acima disso as cores deixam de ser distinguíveis.",
@@ -154,7 +154,7 @@ export const DEFINICOES = {
       "Para cada deputado, compara a distância média até o próprio grupo com a distância média até o grupo " +
       "vizinho mais próximo: (vizinho − próprio) ÷ o maior dos dois. A silhueta do agrupamento é a média de " +
       "todos os deputados, de −1 a 1.",
-    fonte: VOTACOES,
+    fonte: VOTING_EVENTS,
     ressalvas: [
       "Referência de Kaufman e Rousseeuw: acima de 0,70, estrutura forte; de 0,51 a 0,70, razoável; de 0,26 a 0,50, fraca; " +
         "até 0,25, sem estrutura relevante.",
@@ -166,7 +166,7 @@ export const DEFINICOES = {
     definicao:
       "Média da concordância entre todos os pares de deputados de um grupo ou partido, nas votações nominais " +
       "do Plenário em que os dois votaram Sim ou Não. Entre dois grupos, é a média entre pares com um deputado de cada.",
-    fonte: VOTACOES,
+    fonte: VOTING_EVENTS,
     ressalvas: [
       "Pares com menos de 10 votações em comum ficam fora da média.",
       "Mede votos iguais entre deputados. A coesão (índice de Rice) mede outra coisa: o quanto a bancada se dividiu em cada votação.",
@@ -191,7 +191,7 @@ export const DEFINICOES = {
       "limite calculado para a categoria no ano. O limite depende do método (MAD, IQR ou percentil), do parâmetro e da " +
       "escala (valor ou logaritmo) escolhidos. O critério padrão (MAD, 3,5, escala de valor) é o mesmo do selo " +
       "\"acima do padrão\" usado no resto do site.",
-    fonte: COTA,
+    fonte: ALLOWANCE,
     ressalvas: [
       "Valor incomum não indica irregularidade: é só um valor raro para a categoria. Confira o documento fiscal original.",
       "Categorias com menos de 30 lançamentos no ano não são avaliadas.",
@@ -199,11 +199,11 @@ export const DEFINICOES = {
       "Lançamentos de lideranças partidárias não entram, como no resto do site.",
     ],
   },
-} satisfies Record<string, Definicao>;
+} satisfies Record<string, Definition>;
 
-export type ChaveMetrica = keyof typeof DEFINICOES;
+export type MetricKey = keyof typeof DEFINITIONS;
 
-export const RESSALVAS_GERAIS = [
+export const GENERAL_CAVEATS = [
   "Votações simbólicas não têm voto individual.",
   "Orientações de partido e do Governo só existem no Plenário.",
   "O Presidente da Câmara normalmente não vota.",

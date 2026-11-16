@@ -1,37 +1,37 @@
-import { bytes, instante, numero } from "~/lib/formato";
-import { nomeRecurso } from "~/lib/recursos";
-import { linkExterno } from "~/lib/url";
-import type { CatalogoDados, ConjuntoDados } from "~/types/dados";
-import { IconeBaixar, IconeChevron, IconeDocumento, IconeSeta } from "./icones";
-import { CopiarTexto, Secao } from "./ui";
+import { bytes, instant, number } from "~/lib/formato";
+import { resourceName } from "~/lib/recursos";
+import { externalLink } from "~/lib/url";
+import type { DataCatalog, Dataset } from "~/types/dados";
+import { IconDownload, IconChevron, IconDocument, IconArrow } from "./icones";
+import { CopyText, Section } from "./ui";
 
 /** Soma de bytes e intervalo de anos dos arquivos de um conjunto. */
-function extensao(arquivos: { ano: number; bytes: number }[]) {
-  const anos = arquivos.map((a) => a.ano);
+function extension(files: { ano: number; bytes: number }[]) {
+  const years = files.map((a) => a.ano);
   return {
-    anos: anos.length ? (Math.min(...anos) === Math.max(...anos) ? `${anos[0]}` : `${Math.min(...anos)}–${Math.max(...anos)}`) : null,
-    bytes: arquivos.reduce((s, a) => s + a.bytes, 0),
+    anos: years.length ? (Math.min(...years) === Math.max(...years) ? `${years[0]}` : `${Math.min(...years)}–${Math.max(...years)}`) : null,
+    bytes: files.reduce((s, a) => s + a.bytes, 0),
   };
 }
 
 /** Resumo da base: conjuntos, anos cobertos, arquivos e tamanho, licença. */
-export function ResumoBase({ catalogo }: { catalogo: CatalogoDados }) {
-  const arquivos = catalogo.conjuntos.flatMap((c) => c.arquivos);
-  const { anos, bytes: total } = extensao(arquivos);
-  const itens: [string, string, string?][] = [
-    ["Conjuntos", numero(catalogo.conjuntos.length)],
-    ["Anos", anos ?? "—"],
-    ["Arquivos", numero(arquivos.length), bytes(total)],
-    ["Licença", catalogo.licenca.nome.replace(/-/g, " ")],
+export function BaseSummary({ catalogo: catalog }: { catalogo: DataCatalog }) {
+  const files = catalog.conjuntos.flatMap((c) => c.arquivos);
+  const { anos: years, bytes: total } = extension(files);
+  const items: [string, string, string?][] = [
+    ["Conjuntos", number(catalog.conjuntos.length)],
+    ["Anos", years ?? "—"],
+    ["Arquivos", number(files.length), bytes(total)],
+    ["Licença", catalog.licenca.nome.replace(/-/g, " ")],
   ];
   return (
     <dl className="cartao grid grid-cols-2 divide-slate-200 overflow-hidden lg:grid-cols-4 lg:divide-x dark:divide-slate-700">
-      {itens.map(([rotulo, valor, detalhe]) => (
-        <div key={rotulo} className="p-3 sm:p-6">
-          <dt className="rotulo">{rotulo}</dt>
+      {items.map(([label, value, detail]) => (
+        <div key={label} className="p-3 sm:p-6">
+          <dt className="rotulo">{label}</dt>
           <dd className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold tracking-tight tabular-nums">{valor}</span>
-            {detalhe && <span className="suave text-sm tabular-nums">{detalhe}</span>}
+            <span className="text-2xl font-semibold tracking-tight tabular-nums">{value}</span>
+            {detail && <span className="suave text-sm tabular-nums">{detail}</span>}
           </dd>
         </div>
       ))}
@@ -40,12 +40,12 @@ export function ResumoBase({ catalogo }: { catalogo: CatalogoDados }) {
 }
 
 /** Índice dos conjuntos: um cartão por conjunto, com âncora para a seção dele. */
-export function IndiceConjuntos({ conjuntos }: { conjuntos: ConjuntoDados[] }) {
+export function DatasetIndex({ conjuntos: datasetList }: { conjuntos: Dataset[] }) {
   return (
     <nav aria-label="Conjuntos">
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {conjuntos.map((c) => {
-          const { anos, bytes: total } = extensao(c.arquivos);
+        {datasetList.map((c) => {
+          const { anos: years, bytes: total } = extension(c.arquivos);
           return (
             <li key={c.conjunto}>
               <a
@@ -54,11 +54,11 @@ export function IndiceConjuntos({ conjuntos }: { conjuntos: ConjuntoDados[] }) {
               >
                 <span className="flex items-start justify-between gap-3">
                   <span className="font-semibold group-hover:text-marca-800 dark:group-hover:text-marca-300">{c.titulo}</span>
-                  <IconeSeta className="mt-1 size-4 shrink-0 rotate-90 text-slate-400 group-hover:text-marca-600" />
+                  <IconArrow className="mt-1 size-4 shrink-0 rotate-90 text-slate-400 group-hover:text-marca-600" />
                 </span>
                 <span className="suave line-clamp-2 text-sm">{c.descricao}</span>
                 <span className="mt-auto flex flex-wrap gap-1.5 pt-1">
-                  {anos && <span className="chip tabular-nums">{anos}</span>}
+                  {years && <span className="chip tabular-nums">{years}</span>}
                   <span className="chip tabular-nums">{c.campos.length} colunas</span>
                   {total > 0 && <span className="chip tabular-nums">{bytes(total)}</span>}
                 </span>
@@ -72,9 +72,9 @@ export function IndiceConjuntos({ conjuntos }: { conjuntos: ConjuntoDados[] }) {
 }
 
 /** Um conjunto da base: um cartão por ano (baixar, verificação e origem) e o dicionário de dados. */
-export function ConjuntoBase({ conjunto: c, apiPublica }: { conjunto: ConjuntoDados; apiPublica: string }) {
+export function BaseDataset({ conjunto: c, apiPublica: publicApi }: { conjunto: Dataset; apiPublica: string }) {
   return (
-    <Secao
+    <Section
       id={c.conjunto}
       className="scroll-mt-24"
       titulo={c.titulo}
@@ -99,27 +99,27 @@ export function ConjuntoBase({ conjunto: c, apiPublica }: { conjunto: ConjuntoDa
                 <span className="suave text-xs tabular-nums">{bytes(a.bytes)}</span>
               </div>
               <div className="suave -mt-2 text-xs tabular-nums">
-                {numero(a.linhas)} linhas · {instante(a.geradaEm).slice(0, 10)}
+                {number(a.linhas)} linhas · {instant(a.geradaEm).slice(0, 10)}
               </div>
-              <a href={`${apiPublica}${a.url}`} className="botao-primario w-full" download>
-                <IconeBaixar /> Baixar CSV
+              <a href={`${publicApi}${a.url}`} className="botao-primario w-full" download>
+                <IconDownload /> Baixar CSV
               </a>
               <details className="group text-xs">
                 <summary className="suave flex cursor-pointer list-none items-center gap-1 hover:text-slate-900 dark:hover:text-slate-100 [&::-webkit-details-marker]:hidden">
-                  <IconeChevron className="size-3 -rotate-90 transition-transform group-open:rotate-0" /> Verificação e origem
+                  <IconChevron className="size-3 -rotate-90 transition-transform group-open:rotate-0" /> Verificação e origem
                 </summary>
                 <div className="mt-2 space-y-2">
                   <div>
                     <div className="suave">SHA-256</div>
                     <code className="block font-mono break-all text-[0.6875rem] leading-snug">{a.sha256}</code>
-                    <CopiarTexto valor={a.sha256} texto="Copiar" copiado="Copiado" className="link mt-0.5 inline-flex items-center gap-1" />
+                    <CopyText valor={a.sha256} texto="Copiar" copiado="Copiado" className="link mt-0.5 inline-flex items-center gap-1" />
                   </div>
                   {a.origens.length > 0 && (
                     <div>
                       <div className="suave">Arquivos da Câmara</div>
                       <ul className="mt-0.5 space-y-0.5">
                         {a.origens.map((o) => {
-                          const url = linkExterno(o.origem);
+                          const url = externalLink(o.origem);
                           return (
                             <li key={o.cargaId} className="break-words">
                               {url ? (
@@ -128,7 +128,7 @@ export function ConjuntoBase({ conjunto: c, apiPublica }: { conjunto: ConjuntoDa
                                 </a>
                               ) : (
                                 <>
-                                  {nomeRecurso(o.recurso)}
+                                  {resourceName(o.recurso)}
                                   {o.ano != null && ` ${o.ano}`} (API)
                                 </>
                               )}
@@ -150,7 +150,7 @@ export function ConjuntoBase({ conjunto: c, apiPublica }: { conjunto: ConjuntoDa
           <span>
             Dicionário de dados <span className="suave font-normal">· {c.campos.length} colunas</span>
           </span>
-          <IconeChevron className="size-4 text-slate-400 transition-transform group-open:rotate-180" />
+          <IconChevron className="size-4 text-slate-400 transition-transform group-open:rotate-180" />
         </summary>
         <div className="overflow-x-auto border-t border-slate-200 dark:border-slate-700">
           <table className="w-full text-sm">
@@ -162,26 +162,26 @@ export function ConjuntoBase({ conjunto: c, apiPublica }: { conjunto: ConjuntoDa
               </tr>
             </thead>
             <tbody>
-              {c.campos.map((campo) => (
-                <tr key={campo.nome} className="border-t border-slate-200 align-top dark:border-slate-700">
+              {c.campos.map((field) => (
+                <tr key={field.nome} className="border-t border-slate-200 align-top dark:border-slate-700">
                   <td className="px-3 py-2 whitespace-nowrap">
-                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs dark:bg-slate-800">{campo.nome}</code>
+                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs dark:bg-slate-800">{field.nome}</code>
                   </td>
-                  <td className="suave px-3 py-2 font-mono text-xs">{campo.tipo}</td>
-                  <td className="px-3 py-2">{campo.descricao}</td>
+                  <td className="suave px-3 py-2 font-mono text-xs">{field.tipo}</td>
+                  <td className="px-3 py-2">{field.descricao}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         <p className="suave border-t border-slate-200 px-3 py-2.5 text-xs dark:border-slate-700">
-          <a href={`${apiPublica}${c.dicionario}`} className="link inline-flex items-center gap-1">
-            <IconeDocumento className="size-3.5" /> datapackage.json
+          <a href={`${publicApi}${c.dicionario}`} className="link inline-flex items-center gap-1">
+            <IconDocument className="size-3.5" /> datapackage.json
           </a>{" "}
           · o mesmo dicionário em formato legível por máquina (Frictionless Data Package)
         </p>
       </details>
-    </Secao>
+    </Section>
   );
 }
 
@@ -189,31 +189,31 @@ export function ConjuntoBase({ conjunto: c, apiPublica }: { conjunto: ConjuntoDa
  * Marcação schema.org/Dataset de cada conjunto, lida por buscadores de dados (Google Dataset Search). O JSON vai
  * num <script>; "<" é escapado para que nenhum texto feche a tag.
  */
-export function DadosEstruturados({ catalogo, siteUrl, apiPublica }: { catalogo: CatalogoDados; siteUrl: string; apiPublica: string }) {
-  const datasets = catalogo.conjuntos
+export function StructuredData({ catalogo: catalog, siteUrl, apiPublica: publicApi }: { catalogo: DataCatalog; siteUrl: string; apiPublica: string }) {
+  const datasets = catalog.conjuntos
     .filter((c) => c.arquivos.length > 0)
     .map((c) => {
-      const anos = c.arquivos.map((a) => a.ano);
+      const years = c.arquivos.map((a) => a.ano);
       return {
         "@context": "https://schema.org",
         "@type": "Dataset",
         name: `${c.titulo} — NexoPúblico`,
         description: `${c.descricao} ${c.observacoes.join(" ")}`.slice(0, 5000),
         url: `${siteUrl}/dados#${c.conjunto}`,
-        license: catalogo.licenca.url,
+        license: catalog.licenca.url,
         isAccessibleForFree: true,
         creator: { "@type": "Organization", name: "NexoPúblico", url: siteUrl },
-        isBasedOn: catalogo.fonte,
+        isBasedOn: catalog.fonte,
         inLanguage: "pt-BR",
         spatialCoverage: { "@type": "Place", name: "Brasil" },
-        temporalCoverage: `${Math.min(...anos)}/${Math.max(...anos)}`,
+        temporalCoverage: `${Math.min(...years)}/${Math.max(...years)}`,
         dateModified: c.arquivos.map((a) => a.geradaEm).sort().at(-1),
-        variableMeasured: c.campos.map((campo) => campo.nome),
+        variableMeasured: c.campos.map((field) => field.nome),
         distribution: c.arquivos.map((a) => ({
           "@type": "DataDownload",
           name: `${c.conjunto}-${a.ano}.csv.gz`,
           encodingFormat: "text/csv",
-          contentUrl: `${apiPublica}${a.url}`,
+          contentUrl: `${publicApi}${a.url}`,
           contentSize: bytes(a.bytes),
         })),
       };

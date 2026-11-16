@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { IconeFaisca } from "./icones";
+import { IconSpark } from "./icones";
 
 /*
  * Texto de relatório gerado por modelo de linguagem: tratado como não confiável (docs/spec-contas-ia-infra.md,
@@ -12,7 +12,7 @@ import { IconeFaisca } from "./icones";
 
 const so = (url: string) => (/^https?:\/\//i.test(url) ? url : "");
 
-const COMPONENTES: Components = {
+const COMPONENTS: Components = {
   h1: ({ children }) => <h2 className="mt-6 mb-2 text-xl font-semibold tracking-tight first:mt-0">{children}</h2>,
   h2: ({ children }) => <h3 className="mt-6 mb-2 text-lg font-semibold tracking-tight first:mt-0">{children}</h3>,
   h3: ({ children }) => <h4 className="mt-5 mb-1.5 font-semibold first:mt-0">{children}</h4>,
@@ -41,13 +41,13 @@ const COMPONENTES: Components = {
     ),
 };
 
-export function TextoRelatorio({ markdown, rodape }: { markdown: string; rodape?: ReactNode }) {
+export function ReportText({ markdown, rodape: footer }: { markdown: string; rodape?: ReactNode }) {
   return (
     <div className="text-[0.95rem]">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml disallowedElements={["img"]} unwrapDisallowed urlTransform={so} components={COMPONENTES}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml disallowedElements={["img"]} unwrapDisallowed urlTransform={so} components={COMPONENTS}>
         {markdown}
       </ReactMarkdown>
-      {rodape}
+      {footer}
     </div>
   );
 }
@@ -56,11 +56,11 @@ export function TextoRelatorio({ markdown, rodape }: { markdown: string; rodape?
  * Link para gerar um relatório com IA já com os dados da página (chaves de lib/relatorio/recortes). Recarrega o
  * documento: a página de relatórios tem uma CSP própria.
  */
-export function LinkRelatorio({ recortes }: { recortes: string[] }) {
-  const busca = recortes.map((r) => `recorte=${encodeURIComponent(r)}`).join("&");
+export function ReportLink({ recortes: slices }: { recortes: string[] }) {
+  const search = slices.map((r) => `recorte=${encodeURIComponent(r)}`).join("&");
   return (
-    <Link to={`/relatorios?${busca}`} reloadDocument className="botao" title="Gerar um relatório com estes dados usando a sua chave de API.">
-      <IconeFaisca /> Relatório com IA
+    <Link to={`/relatorios?${search}`} reloadDocument className="botao" title="Gerar um relatório com estes dados usando a sua chave de API.">
+      <IconSpark /> Relatório com IA
     </Link>
   );
 }

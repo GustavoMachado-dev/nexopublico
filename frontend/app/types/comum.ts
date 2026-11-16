@@ -4,19 +4,19 @@
  */
 
 /** Percentual com a sua base, para mostrar "87,3% (412 de 472)". */
-export type Indicador = { percentual: number | null; parte: number; total: number };
+export type Indicator = { percentual: number | null; parte: number; total: number };
 
-export type DeputadoRef = { id: number; nome: string | null; partido: string | null; uf: string | null };
-export type OrgaoRef = { id: number; sigla: string; nome: string };
-export type ProposicaoRef = { id: number; titulo: string; ementa: string | null };
+export type DeputyRef = { id: number; nome: string | null; partido: string | null; uf: string | null };
+export type LegislativeBodyRef = { id: number; sigla: string; nome: string };
+export type LegislativeProposalRef = { id: number; titulo: string; ementa: string | null };
 /** Resultado da votação: o informado pela Câmara ou, sem ele, o que a descrição diz ("Mantido o texto"). */
-export type ResultadoVotacao = "APROVADA" | "REJEITADA" | "TEXTO_MANTIDO" | "TEXTO_SUPRIMIDO";
+export type VotingOutcome = "APROVADA" | "REJEITADA" | "TEXTO_MANTIDO" | "TEXTO_SUPRIMIDO";
 
-export type VotacaoRef = { id: string; data: string; orgao: string; descricao: string; aprovada: boolean | null; resultado: ResultadoVotacao | null };
-export type FrenteRef = { id: number; titulo: string };
+export type VotingEventRef = { id: string; data: string; orgao: string; descricao: string; aprovada: boolean | null; resultado: VotingOutcome | null };
+export type ParliamentaryFrontRef = { id: number; titulo: string };
 export type Item = { id: string; sigla: string | null; nome: string };
 
-export type Pagina<T> = {
+export type Page<T> = {
   itens: T[];
   pagina: number;
   itensPorPagina: number;

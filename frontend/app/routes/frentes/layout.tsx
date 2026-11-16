@@ -1,19 +1,19 @@
 import { Outlet, useLocation } from "react-router";
-import { IconeCamadas, IconeLista } from "~/components/icones";
-import { Abas, TituloPagina } from "~/components/ui";
+import { IconLayers, IconList } from "~/components/icones";
+import { Tabs, PageTitle } from "~/components/ui";
 
-export default function Frentes() {
+export default function ParliamentaryFronts() {
   const { pathname } = useLocation();
   return (
     <>
-      <TituloPagina
+      <PageTitle
         titulo="Frentes parlamentares"
         descricao="Grupos de deputados (e senadores) organizados em torno de um tema ou setor. Cada deputado pode participar de várias frentes."
       />
-      <Abas
+      <Tabs
         abas={[
-          { href: "/frentes", titulo: "Lista de frentes", icone: IconeLista, ativa: pathname === "/frentes" },
-          { href: "/frentes/sobreposicao", titulo: "Sobreposição entre frentes", icone: IconeCamadas, ativa: pathname.startsWith("/frentes/sobreposicao") },
+          { href: "/frentes", titulo: "Lista de frentes", icone: IconList, ativa: pathname === "/frentes" },
+          { href: "/frentes/sobreposicao", titulo: "Sobreposição entre frentes", icone: IconLayers, ativa: pathname.startsWith("/frentes/sobreposicao") },
         ]}
       />
       <div className="pt-5">

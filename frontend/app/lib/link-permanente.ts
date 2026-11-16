@@ -8,20 +8,20 @@
  * parâmetros, porque é o que os buscadores indexam.
  */
 
-export type Efetivos = Record<string, string | number | null | undefined>;
+export type Effective = Record<string, string | number | null | undefined>;
 
 /**
- * @param atuais    Parâmetros da URL atual; os que estão na URL têm precedência.
- * @param efetivos  Valores que a página usou no lugar dos parâmetros ausentes (ex.: { legislatura: 57 }).
+ * @param current    Parâmetros da URL atual; os que estão na URL têm precedência.
+ * @param effective  Valores que a página usou no lugar dos parâmetros ausentes (ex.: { legislatura: 57 }).
  */
-export function linkPermanente(siteUrl: string, caminho: string, atuais: URLSearchParams, efetivos: Efetivos = {}): string {
-  const parametros = new URLSearchParams();
-  const chaves = new Set([...atuais.keys(), ...Object.keys(efetivos)]);
-  for (const chave of [...chaves].sort()) {
-    const daUrl = atuais.getAll(chave).filter((v) => v !== "");
-    const valores = daUrl.length > 0 ? daUrl : [efetivos[chave]].filter((v) => v != null && v !== "").map(String);
-    for (const v of valores) parametros.append(chave, v);
+export function permalink(siteUrl: string, path: string, current: URLSearchParams, effective: Effective = {}): string {
+  const parameters = new URLSearchParams();
+  const keys = new Set([...current.keys(), ...Object.keys(effective)]);
+  for (const key of [...keys].sort()) {
+    const fromUrl = current.getAll(key).filter((v) => v !== "");
+    const values = fromUrl.length > 0 ? fromUrl : [effective[key]].filter((v) => v != null && v !== "").map(String);
+    for (const v of values) parameters.append(key, v);
   }
-  const query = parametros.toString();
-  return `${siteUrl}${caminho}${query ? `?${query}` : ""}`;
+  const query = parameters.toString();
+  return `${siteUrl}${path}${query ? `?${query}` : ""}`;
 }

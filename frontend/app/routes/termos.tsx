@@ -1,15 +1,15 @@
 import { Link, useRouteLoaderData } from "react-router";
 import type { loader as rootLoader } from "~/root";
-import { MetaPagina } from "~/components/compartilhamento";
-import { Alineas, DocumentoLegal, type Clausula } from "~/components/documento-legal";
-import { VERSAO_TERMOS } from "~/lib/termos";
+import { PageMeta } from "~/components/compartilhamento";
+import { Subparagraphs, LegalDocument, type Clause } from "~/components/documento-legal";
+import { TERMS_VERSION } from "~/lib/termos";
 
 /*
  * Termos de uso. Ao mudar o texto, mudar a versão (lib/termos.ts e PoliticaPrivacidade.VERSAO), o que pede um novo
  * aceite às contas.
  */
 
-function clausulas(contato: string): Clausula[] {
+function clauses(contact: string): Clause[] {
   return [
     {
       id: "aceitacao",
@@ -33,7 +33,7 @@ function clausulas(contato: string): Clausula[] {
         "Para os fins destes Termos, considera-se:",
         {
           bloco: (
-            <Alineas
+            <Subparagraphs
               itens={[
                 <><strong>Plataforma:</strong> o site NexoPúblico, sua interface de programação (API) pública, os arquivos disponibilizados para download e os serviços a eles associados;</>,
                 <><strong>Responsável:</strong> Gustavo Machado, responsável pelo desenvolvimento e pela manutenção da Plataforma;</>,
@@ -84,7 +84,7 @@ function clausulas(contato: string): Clausula[] {
         "É vedado ao Visitante e ao Usuário:",
         {
           bloco: (
-            <Alineas
+            <Subparagraphs
               itens={[
                 "utilizar a Plataforma para fins ilícitos ou contrários à moral, aos bons costumes ou à ordem pública;",
                 "acessar ou tentar acessar áreas, sistemas ou dados não disponibilizados publicamente, ou contornar mecanismos de segurança e de limitação de uso;",
@@ -156,7 +156,7 @@ function clausulas(contato: string): Clausula[] {
         "Na extensão permitida pela legislação aplicável, o Responsável não responde por:",
         {
           bloco: (
-            <Alineas
+            <Subparagraphs
               itens={[
                 "erros, omissões, atrasos ou indisponibilidade da Fonte;",
                 "decisões tomadas, ou interpretações formuladas, com base no conteúdo da Plataforma;",
@@ -186,8 +186,8 @@ function clausulas(contato: string): Clausula[] {
         "Os alertas sobre itens seguidos são enviados somente ao Usuário que optar por seguir algum item, na frequência por ele escolhida, e podem ser interrompidos a qualquer momento em Minha conta ou pelo link presente em cada e-mail.",
         <>
           As comunicações dirigidas ao Responsável devem ser encaminhadas a{" "}
-          <a href={`mailto:${contato}`} className="link">
-            {contato}
+          <a href={`mailto:${contact}`} className="link">
+            {contact}
           </a>
           .
         </>,
@@ -220,21 +220,21 @@ function clausulas(contato: string): Clausula[] {
   ];
 }
 
-export default function Termos() {
-  const contato = useRouteLoaderData<typeof rootLoader>("root")?.emailPrivacidade ?? "privacidade@gfmachado.dev.br";
+export default function Terms() {
+  const contact = useRouteLoaderData<typeof rootLoader>("root")?.emailPrivacidade ?? "privacidade@gfmachado.dev.br";
   return (
     <>
-      <MetaPagina titulo="Termos de uso" descricao="Condições de acesso e de utilização da Plataforma NexoPúblico." />
-      <DocumentoLegal
+      <PageMeta titulo="Termos de uso" descricao="Condições de acesso e de utilização da Plataforma NexoPúblico." />
+      <LegalDocument
         titulo="Termos de uso"
-        versao={VERSAO_TERMOS}
+        versao={TERMS_VERSION}
         preambulo={
           <p>
             Estes Termos de uso estabelecem as condições de acesso e de utilização da Plataforma NexoPúblico, que disponibiliza para consulta dados
             abertos publicados pela Câmara dos Deputados. Leia-os com atenção antes de criar uma conta.
           </p>
         }
-        clausulas={clausulas(contato)}
+        clausulas={clauses(contact)}
       />
     </>
   );

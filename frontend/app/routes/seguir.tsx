@@ -1,8 +1,8 @@
 import { Link, redirect } from "react-router";
 import type { Route } from "./+types/seguir";
-import { CartaoConta, MensagemConta } from "~/components/conta";
-import { MetaPagina } from "~/components/compartilhamento";
-import { campo, chamarConta, exigirContas, exigirMesmaOrigem, lerFormulario, mensagemDoProblema, tokenDaSessao, usuarioDaRequisicao, voltaSegura } from "~/lib/conta.server";
+import { AccountCard, AccountMessage } from "~/components/conta";
+import { PageMeta } from "~/components/compartilhamento";
+import { field, callAccount, requireAccounts, requireSameOrigin, readForm, problemMessage, sessionToken, requestUser, safeReturnTo } from "~/lib/conta.server";
 
 /*
  * Seguir e deixar de seguir (botão BotaoSeguir das páginas de deputado, proposição, tema e votações). Só POST.
@@ -15,24 +15,24 @@ export function loader() {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  exigirContas();
-  exigirMesmaOrigem(request);
-  const f = await lerFormulario(request);
-  const volta = voltaSegura(campo(f, "volta"));
-  const token = tokenDaSessao(request);
-  if (!token || !(await usuarioDaRequisicao(request))) throw redirect(`/entrar?volta=${encodeURIComponent(volta)}`);
-  const caminho = campo(f, "acao") === "deixar" ? "/deixar-de-seguir" : "/seguir";
-  const r = await chamarConta(caminho, { sessao: token, tipo: campo(f, "tipo"), alvo: campo(f, "alvo") });
-  if (r.ok) throw redirect(volta);
-  return { erro: mensagemDoProblema(r.problema), volta };
+  requireAccounts();
+  requireSameOrigin(request);
+  const f = await readForm(request);
+  const returnTo = safeReturnTo(field(f, "volta"));
+  const token = sessionToken(request);
+  if (!token || !(await requestUser(request))) throw redirect(`/entrar?volta=${encodeURIComponent(returnTo)}`);
+  const path = field(f, "acao") === "deixar" ? "/deixar-de-seguir" : "/seguir";
+  const r = await callAccount(path, { sessao: token, tipo: field(f, "tipo"), alvo: field(f, "alvo") });
+  if (r.ok) throw redirect(returnTo);
+  return { erro: problemMessage(r.problema), volta: returnTo };
 }
 
-export default function Seguir({ actionData }: Route.ComponentProps) {
+export default function Follow({ actionData }: Route.ComponentProps) {
   return (
     <>
-      <MetaPagina titulo="Seguir" indexar={false} />
-      <CartaoConta titulo="Não foi possível seguir">
-        <MensagemConta tom="erro">{actionData?.erro ?? "Tente de novo."}</MensagemConta>
+      <PageMeta titulo="Seguir" indexar={false} />
+      <AccountCard titulo="Não foi possível seguir">
+        <AccountMessage tom="erro">{actionData?.erro ?? "Tente de novo."}</AccountMessage>
         <div className="mt-4 flex flex-wrap gap-3 text-sm">
           <Link to={actionData?.volta ?? "/"} className="link">
             Voltar
@@ -41,7 +41,7 @@ export default function Seguir({ actionData }: Route.ComponentProps) {
             Itens seguidos
           </Link>
         </div>
-      </CartaoConta>
+      </AccountCard>
     </>
   );
 }

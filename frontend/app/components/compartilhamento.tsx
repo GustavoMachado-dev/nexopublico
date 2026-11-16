@@ -1,23 +1,23 @@
 import { useLocation, useRouteLoaderData } from "react-router";
-import { IconeFeed } from "./icones";
+import { IconFeed } from "./icones";
 import type { loader as rootLoader } from "~/root";
-import { SECOES, textoAlternativo, type Previa } from "~/lib/compartilhamento";
+import { SECTIONS, altText, type Preview } from "~/lib/compartilhamento";
 
 const SITE = "NexoPúblico";
 
 /** Imagem de prévia (/imagens/:tipo/:id.png), com os parâmetros que definem o conteúdo e o texto alternativo. */
-export type ImagemPrevia = { caminho: string; parametros?: Record<string, string | number | null | undefined>; alt: string };
+export type PreviewImage = { caminho: string; parametros?: Record<string, string | number | null | undefined>; alt: string };
 
 /** Imagem de prévia de um item, a partir da mesma Previa que gera a imagem no servidor. */
-export function imagemPrevia(tipo: string, id: string | number, previa: Previa, parametros?: ImagemPrevia["parametros"]): ImagemPrevia {
-  return { caminho: `/imagens/${tipo}/${id}.png`, parametros, alt: textoAlternativo(previa) };
+export function previewImage(kind: string, id: string | number, preview: Preview, parameters?: PreviewImage["parametros"]): PreviewImage {
+  return { caminho: `/imagens/${kind}/${id}.png`, parametros: parameters, alt: altText(preview) };
 }
 
 /** Imagem da seção do caminho (primeiro segmento; "/" é o início), para páginas sem imagem própria. */
-function imagemDaSecao(pathname: string): ImagemPrevia | null {
-  const secao = pathname.split("/")[1] || "inicio";
-  const s = SECOES[secao];
-  return s ? { caminho: `/imagens/secao/${secao}.png`, alt: `${s.titulo}. ${s.texto}` } : null;
+function sectionImage(pathname: string): PreviewImage | null {
+  const section = pathname.split("/")[1] || "inicio";
+  const s = SECTIONS[section];
+  return s ? { caminho: `/imagens/secao/${section}.png`, alt: `${s.titulo}. ${s.texto}` } : null;
 }
 
 /**
@@ -34,66 +34,66 @@ function imagemDaSecao(pathname: string): ImagemPrevia | null {
  * @param imagem  Imagem própria da página; sem ela, a da seção do caminho.
  * @param feed    Feed Atom da página, anunciado aos leitores de feed (link rel="alternate").
  */
-export function MetaPagina({
-  titulo,
-  descricao,
-  indexar = true,
-  semSufixo = false,
-  imagem,
+export function PageMeta({
+  titulo: title,
+  descricao: description,
+  indexar: index = true,
+  semSufixo: withoutSuffix = false,
+  imagem: image,
   feed,
 }: {
   titulo: string;
   descricao?: string | null;
   indexar?: boolean;
   semSufixo?: boolean;
-  imagem?: ImagemPrevia;
+  imagem?: PreviewImage;
   feed?: { caminho: string; titulo: string };
 }) {
   const siteUrl = useRouteLoaderData<typeof rootLoader>("root")?.siteUrl;
   const { pathname } = useLocation();
-  const tituloCompleto = semSufixo ? titulo : `${titulo} — ${SITE}`;
-  if (!indexar) {
+  const fullTitle = withoutSuffix ? title : `${title} — ${SITE}`;
+  if (!index) {
     return (
       <>
-        <title>{tituloCompleto}</title>
+        <title>{fullTitle}</title>
         <meta name="robots" content="noindex" />
       </>
     );
   }
 
-  const canonico = siteUrl ? siteUrl + pathname : null;
-  const previa = imagem ?? imagemDaSecao(pathname);
-  const descricaoPrevia = descricao ?? (previa ? previa.alt : null);
-  let urlImagem: string | null = null;
-  if (siteUrl && previa) {
+  const canonical = siteUrl ? siteUrl + pathname : null;
+  const preview = image ?? sectionImage(pathname);
+  const previewDescription = description ?? (preview ? preview.alt : null);
+  let imageUrl: string | null = null;
+  if (siteUrl && preview) {
     const query = new URLSearchParams();
-    for (const [chave, valor] of Object.entries(previa.parametros ?? {})) if (valor != null && valor !== "") query.set(chave, String(valor));
-    urlImagem = `${siteUrl}${previa.caminho}${query.size ? `?${query}` : ""}`;
+    for (const [key, value] of Object.entries(preview.parametros ?? {})) if (value != null && value !== "") query.set(key, String(value));
+    imageUrl = `${siteUrl}${preview.caminho}${query.size ? `?${query}` : ""}`;
   }
 
   return (
     <>
-      <title>{tituloCompleto}</title>
-      {descricao && <meta name="description" content={descricao} />}
-      {canonico && <link rel="canonical" href={canonico} />}
+      <title>{fullTitle}</title>
+      {description && <meta name="description" content={description} />}
+      {canonical && <link rel="canonical" href={canonical} />}
       {siteUrl && feed && <link rel="alternate" type="application/atom+xml" title={feed.titulo} href={siteUrl + feed.caminho} />}
-      {canonico && (
+      {canonical && (
         <>
           <meta property="og:site_name" content={SITE} />
           <meta property="og:locale" content="pt_BR" />
           <meta property="og:type" content="website" />
-          <meta property="og:title" content={titulo} />
-          {descricaoPrevia && <meta property="og:description" content={descricaoPrevia} />}
-          <meta property="og:url" content={canonico} />
+          <meta property="og:title" content={title} />
+          {previewDescription && <meta property="og:description" content={previewDescription} />}
+          <meta property="og:url" content={canonical} />
         </>
       )}
-      {urlImagem && previa && (
+      {imageUrl && preview && (
         <>
-          <meta property="og:image" content={urlImagem} />
+          <meta property="og:image" content={imageUrl} />
           <meta property="og:image:type" content="image/png" />
           <meta property="og:image:width" content="1200" />
           <meta property="og:image:height" content="630" />
-          <meta property="og:image:alt" content={previa.alt} />
+          <meta property="og:image:alt" content={preview.alt} />
           <meta name="twitter:card" content="summary_large_image" />
         </>
       )}
@@ -102,14 +102,14 @@ export function MetaPagina({
 }
 
 /** Link visível para o feed Atom, com a explicação do que é um feed. */
-export function LinkFeed({ caminho, descricao, className = "botao text-xs" }: { caminho: string; descricao: string; className?: string }) {
+export function FeedLink({ caminho: path, descricao: description, className = "botao text-xs" }: { caminho: string; descricao: string; className?: string }) {
   return (
     <a
-      href={caminho}
+      href={path}
       className={className}
-      title={`${descricao} Um leitor de feeds mostra as novidades sem que seja preciso voltar ao site.`}
+      title={`${description} Um leitor de feeds mostra as novidades sem que seja preciso voltar ao site.`}
     >
-      <IconeFeed /> Acompanhar (Atom)
+      <IconFeed /> Acompanhar (Atom)
     </a>
   );
 }

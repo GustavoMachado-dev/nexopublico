@@ -5,30 +5,30 @@
  */
 
 /** Quantil p (0 a 1) de valores já ordenados, com interpolação linear entre os vizinhos (tipo 7, o do R e do Excel). */
-export function quantil(ordenados: readonly number[], p: number): number {
-  if (ordenados.length === 0) return NaN;
-  const h = (ordenados.length - 1) * p;
+export function quantile(sorted: readonly number[], p: number): number {
+  if (sorted.length === 0) return NaN;
+  const h = (sorted.length - 1) * p;
   const i = Math.floor(h);
-  return i + 1 < ordenados.length ? ordenados[i] + (h - i) * (ordenados[i + 1] - ordenados[i]) : ordenados[i];
+  return i + 1 < sorted.length ? sorted[i] + (h - i) * (sorted[i + 1] - sorted[i]) : sorted[i];
 }
 
 /** Fração (0 a 1) dos valores estritamente menores que v. */
-export function fracaoAbaixo(valores: readonly number[], v: number): number {
-  return valores.length === 0 ? NaN : valores.filter((x) => x < v).length / valores.length;
+export function fractionBelow(values: readonly number[], v: number): number {
+  return values.length === 0 ? NaN : values.filter((x) => x < v).length / values.length;
 }
 
 /**
  * Largura de banda de Silverman (versão robusta): 0,9 × min(desvio-padrão, intervalo interquartil / 1,34) × n^(-1/5).
  * Ordenados em ordem crescente.
  */
-export function larguraSilverman(ordenados: readonly number[]): number {
-  const n = ordenados.length;
+export function silvermanWidth(sorted: readonly number[]): number {
+  const n = sorted.length;
   if (n < 2) return 1;
-  const media = ordenados.reduce((s, v) => s + v, 0) / n;
-  const dp = Math.sqrt(ordenados.reduce((s, v) => s + (v - media) ** 2, 0) / (n - 1));
-  const iqr = quantil(ordenados, 0.75) - quantil(ordenados, 0.25);
-  const escala = Math.min(dp, iqr / 1.34) || dp || 1;
-  return 0.9 * escala * n ** -0.2;
+  const mean = sorted.reduce((s, v) => s + v, 0) / n;
+  const dp = Math.sqrt(sorted.reduce((s, v) => s + (v - mean) ** 2, 0) / (n - 1));
+  const iqr = quantile(sorted, 0.75) - quantile(sorted, 0.25);
+  const scale = Math.min(dp, iqr / 1.34) || dp || 1;
+  return 0.9 * scale * n ** -0.2;
 }
 
 /**
@@ -36,14 +36,14 @@ export function larguraSilverman(ordenados: readonly number[]): number {
  * o núcleo poria fora de [lo, hi] é refletida de volta nas bordas, para a curva não cair artificialmente junto a um
  * limite real (zero, ou o teto da cota).
  */
-export function densidade(ordenados: readonly number[], lo: number, hi: number, pontos = 120): { x: number; y: number }[] {
-  const h = larguraSilverman(ordenados);
-  const n = ordenados.length;
+export function density(sorted: readonly number[], lo: number, hi: number, points = 120): { x: number; y: number }[] {
+  const h = silvermanWidth(sorted);
+  const n = sorted.length;
   const k = (u: number) => Math.exp(-0.5 * u * u);
-  return Array.from({ length: pontos }, (_, i) => {
-    const x = lo + ((hi - lo) * i) / (pontos - 1);
-    let soma = 0;
-    for (const v of ordenados) soma += k((x - v) / h) + k((x - (2 * lo - v)) / h) + k((x - (2 * hi - v)) / h);
-    return { x, y: soma / (n * h * Math.sqrt(2 * Math.PI)) };
+  return Array.from({ length: points }, (_, i) => {
+    const x = lo + ((hi - lo) * i) / (points - 1);
+    let sum = 0;
+    for (const v of sorted) sum += k((x - v) / h) + k((x - (2 * lo - v)) / h) + k((x - (2 * hi - v)) / h);
+    return { x, y: sum / (n * h * Math.sqrt(2 * Math.PI)) };
   });
 }

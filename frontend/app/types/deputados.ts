@@ -1,19 +1,19 @@
 /** Tipos do domínio deputados: listagem, perfil, gastos/votos/proposições do deputado, comparação. */
-import type { DeputadoRef, FrenteRef, Indicador, OrgaoRef, Pagina, ProposicaoRef, ResultadoVotacao } from "./comum";
-import type { Categoria } from "./gastos";
+import type { DeputyRef, ParliamentaryFrontRef, Indicator, LegislativeBodyRef, Page, LegislativeProposalRef, VotingOutcome } from "./comum";
+import type { Category } from "./gastos";
 
-export type Metricas = {
+export type Metrics = {
   gasto: number;
   lancamentos: number;
-  presencaVotacoes: Indicador;
-  fidelidadePartidaria: Indicador;
-  alinhamentoGoverno: Indicador;
-  presencaReunioes: Indicador;
+  presencaVotacoes: Indicator;
+  fidelidadePartidaria: Indicator;
+  alinhamentoGoverno: Indicator;
+  presencaReunioes: Indicator;
   proposicoesApresentadas: number;
   proposicoesTransformadas: number;
 };
 
-export type Medianas = {
+export type Medians = {
   gasto: number | null;
   presencaVotacoes: number | null;
   fidelidadePartidaria: number | null;
@@ -22,20 +22,20 @@ export type Medianas = {
   proposicoesApresentadas: number | null;
 };
 
-export type DeputadoListagem = {
+export type DeputyListing = {
   id: number;
   nome: string;
   partido: string | null;
   uf: string | null;
   situacao: string | null;
   urlFoto: string | null;
-  metricas: Metricas;
+  metricas: Metrics;
   /** Gasto mês a mês (reais) do ano mais recente com dados na legislatura; null sem gastos. */
   gastoMensal: { ano: number; valores: number[] } | null;
 };
 
 /** Valores de cada métrica entre os deputados da legislatura, em ordem crescente (a base das medianas). */
-export type Distribuicao = {
+export type Distribution = {
   legislatura: number;
   gasto: number[];
   presencaVotacoes: number[];
@@ -45,7 +45,7 @@ export type Distribuicao = {
   proposicoesApresentadas: number[];
 };
 
-export type Mandato = {
+export type Mandate = {
   legislatura: number;
   partido: string | null;
   uf: string | null;
@@ -55,7 +55,7 @@ export type Mandato = {
   fim: string | null;
 };
 
-export type Perfil = {
+export type Profile = {
   id: number;
   nome: string;
   nomeCivil: string | null;
@@ -69,30 +69,30 @@ export type Perfil = {
   urlFoto: string | null;
   legislaturaInicial: number | null;
   legislaturaFinal: number | null;
-  mandatoAtual: Mandato | null;
+  mandatoAtual: Mandate | null;
   legislatura: number;
-  metricas: Metricas;
-  comparacao: { camara: Medianas; partido: Medianas | null };
+  metricas: Metrics;
+  comparacao: { camara: Medians; partido: Medians | null };
   frentes: number;
   comissoesAtuais: number;
   relatorias: number;
 };
 
-export type VotoDeputado = {
+export type DeputyVote = {
   votacaoId: string;
   data: string;
   orgao: string;
   descricao: string;
-  proposicao: ProposicaoRef | null;
+  proposicao: LegislativeProposalRef | null;
   voto: string;
   orientacaoPartido: string | null;
   orientacaoGoverno: string | null;
   divergiuDoPartido: boolean;
   aprovada: boolean | null;
-  resultado: ResultadoVotacao | null;
+  resultado: VotingOutcome | null;
 };
 
-export type Autoria = {
+export type Authorship = {
   proposicaoId: number;
   titulo: string;
   ementa: string | null;
@@ -102,37 +102,37 @@ export type Autoria = {
   ordemAssinatura: number;
 };
 
-export type Atuacao = {
+export type Activity = {
   legislatura: number;
-  orgaos: { orgao: OrgaoRef; cargo: string | null; inicio: string | null; fim: string | null; atual: boolean }[];
-  frentes: { frente: FrenteRef; cargo: string | null }[];
+  orgaos: { orgao: LegislativeBodyRef; cargo: string | null; inicio: string | null; fim: string | null; atual: boolean }[];
+  frentes: { frente: ParliamentaryFrontRef; cargo: string | null }[];
   relatorias: number;
 };
 
-export type Semelhante = { deputado: DeputadoRef; concordancia: number; votacoesEmComum: number };
+export type SimilarDeputy = { deputado: DeputyRef; concordancia: number; votacoesEmComum: number };
 
-export type ComparacaoDeputados = {
+export type DeputyComparison = {
   legislatura: number;
-  deputados: Perfil[];
+  deputados: Profile[];
   concordancia: { deputadoA: number; deputadoB: number; concordancia: number | null; votacoesEmComum: number }[];
   /** Ano dos gastos (null se não foi pedido). */
   ano: number | null;
-  gastos: GastosComparados[];
+  gastos: ComparedSpending[];
 };
 
-export type GastosComparados = { deputadoId: number; porCategoria: Categoria[] };
+export type ComparedSpending = { deputadoId: number; porCategoria: Category[] };
 
-export type GastosDeputado = {
+export type DeputySpendingView = {
   deputado: { id: number; nome: string };
   periodo: { ano: number; mes: number | null };
   resumo: { totalLiquido: number; lancamentos: number; medianaCamaraAnual: number | null };
-  porCategoria: Categoria[];
+  porCategoria: Category[];
   /** Os 12 meses do ano, mesmo com o filtro de mês. */
   porMes: { mes: number; total: number }[];
-  lancamentos: Pagina<Lancamento>;
+  lancamentos: Page<Entry>;
 };
 
-export type Lancamento = {
+export type Entry = {
   data: string | null;
   mes: number;
   categoriaId: number;

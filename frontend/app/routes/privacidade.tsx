@@ -1,8 +1,8 @@
 import { Link, useRouteLoaderData } from "react-router";
 import type { loader as rootLoader } from "~/root";
-import { MetaPagina } from "~/components/compartilhamento";
-import { Alineas, Destaque, DocumentoLegal, TabelaLegal, type Clausula } from "~/components/documento-legal";
-import { VERSAO_TERMOS } from "~/lib/termos";
+import { PageMeta } from "~/components/compartilhamento";
+import { Subparagraphs, Highlight, LegalDocument, LegalTable, type Clause } from "~/components/documento-legal";
+import { TERMS_VERSION } from "~/lib/termos";
 
 /*
  * Política de privacidade. Cada dado, prazo e operador corresponde ao que o sistema faz de fato (esquema conta,
@@ -11,10 +11,10 @@ import { VERSAO_TERMOS } from "~/lib/termos";
  * novo aceite às contas.
  */
 
-function clausulas(contato: string): Clausula[] {
+function clauses(contact: string): Clause[] {
   const email = (
-    <a href={`mailto:${contato}`} className="link">
-      {contato}
+    <a href={`mailto:${contact}`} className="link">
+      {contact}
     </a>
   );
   return [
@@ -25,7 +25,7 @@ function clausulas(contato: string): Clausula[] {
         "Para os fins desta Política, aplicam-se as definições do art. 5º da Lei nº 13.709/2018 (Lei Geral de Proteção de Dados Pessoais — LGPD), em especial:",
         {
           bloco: (
-            <Alineas
+            <Subparagraphs
               itens={[
                 <><strong>Dado pessoal:</strong> informação relacionada a pessoa natural identificada ou identificável;</>,
                 <><strong>Titular:</strong> pessoa natural a quem se referem os dados pessoais objeto de tratamento;</>,
@@ -60,7 +60,7 @@ function clausulas(contato: string): Clausula[] {
         "Na criação e no uso de conta, são tratados os seguintes dados:",
         {
           bloco: (
-            <TabelaLegal
+            <LegalTable
               colunas={["Categoria", "Dados"]}
               linhas={[
                 ["Identificação e contato", "Nome completo e endereço de e-mail"],
@@ -97,7 +97,7 @@ function clausulas(contato: string): Clausula[] {
         "Os dados pessoais são tratados para as finalidades e com as bases legais indicadas a seguir:",
         {
           bloco: (
-            <TabelaLegal
+            <LegalTable
               colunas={["Finalidade", "Dados", "Base legal (LGPD)"]}
               linhas={[
                 ["Criação, manutenção e autenticação da conta", "Identificação, autenticação, sessão", "Execução de contrato (art. 7º, V)"],
@@ -114,11 +114,11 @@ function clausulas(contato: string): Clausula[] {
         },
         {
           bloco: (
-            <Destaque>
+            <Highlight>
               <strong>Informação em destaque (LGPD, art. 9º, § 3º; Lei nº 12.965/2014, art. 7º, IX).</strong> O fornecimento dos dados de perfil e o consentimento para o seu tratamento são
               condição para a criação e a manutenção de conta. O Visitante pode utilizar todas as funcionalidades públicas da Plataforma sem conta.
               A revogação do consentimento implica a exclusão da conta, que pode ser realizada a qualquer momento em Minha conta.
-            </Destaque>
+            </Highlight>
           ),
         },
         "As estatísticas de público e de uso das funcionalidades da conta são divulgadas exclusivamente de forma agregada, por Unidade da Federação, faixa etária e perfil de uso, e somente para grupos com no mínimo 5 (cinco) contas. Grupos menores são agregados na categoria “Outros”, e funcionalidades utilizadas por menos de 5 (cinco) contas não são divulgadas. Nome, e-mail, data de nascimento, itens seguidos e conteúdo de relatórios nunca são divulgados.",
@@ -141,7 +141,7 @@ function clausulas(contato: string): Clausula[] {
         "Os dados pessoais não são vendidos, alugados ou cedidos para fins comerciais. O compartilhamento ocorre apenas com os Operadores necessários à prestação do serviço, que tratam os dados em nome do Controlador e segundo suas instruções:",
         {
           bloco: (
-            <TabelaLegal
+            <LegalTable
               colunas={["Operador", "Atividade", "Localização"]}
               linhas={[
                 ["Hetzner Online GmbH", "Hospedagem da aplicação e do banco de dados", "União Europeia (Alemanha ou Finlândia)"],
@@ -180,7 +180,7 @@ function clausulas(contato: string): Clausula[] {
         "É utilizado exclusivamente o cookie estritamente necessário descrito a seguir, criado apenas quando o Usuário acessa a sua conta:",
         {
           bloco: (
-            <TabelaLegal
+            <LegalTable
               colunas={["Cookie", "Finalidade", "Duração"]}
               linhas={[["__Host-nexo_sessao", "Manter a sessão autenticada do Usuário", "30 dias, renovados a cada acesso; removido ao sair da conta"]]}
             />
@@ -197,7 +197,7 @@ function clausulas(contato: string): Clausula[] {
         "Os dados pessoais são mantidos pelo período necessário ao cumprimento das finalidades desta Política, conforme os prazos a seguir:",
         {
           bloco: (
-            <TabelaLegal
+            <LegalTable
               colunas={["Dados", "Prazo de retenção"]}
               linhas={[
                 ["Identificação, perfil, autenticação e consentimento", "Enquanto a conta existir"],
@@ -226,7 +226,7 @@ function clausulas(contato: string): Clausula[] {
         "O Controlador adota medidas técnicas e administrativas aptas a proteger os dados pessoais de acessos não autorizados e de situações acidentais ou ilícitas de destruição, perda, alteração, comunicação ou difusão, nos termos do art. 46 da LGPD e do art. 13 do Decreto nº 8.771/2016, entre as quais:",
         {
           bloco: (
-            <Alineas
+            <Subparagraphs
               itens={[
                 "criptografia das comunicações entre o navegador e a Plataforma;",
                 "armazenamento de senhas, identificadores de sessão, códigos de verificação e chaves de API apenas sob forma de resumo criptográfico irreversível;",
@@ -249,7 +249,7 @@ function clausulas(contato: string): Clausula[] {
         "Nos termos do art. 18 da LGPD, o titular tem direito a obter do Controlador, mediante requisição:",
         {
           bloco: (
-            <Alineas
+            <Subparagraphs
               itens={[
                 "confirmação da existência de tratamento;",
                 "acesso aos dados;",
@@ -294,14 +294,14 @@ function clausulas(contato: string): Clausula[] {
   ];
 }
 
-export default function Privacidade() {
-  const contato = useRouteLoaderData<typeof rootLoader>("root")?.emailPrivacidade ?? "privacidade@gfmachado.dev.br";
+export default function Privacy() {
+  const contact = useRouteLoaderData<typeof rootLoader>("root")?.emailPrivacidade ?? "privacidade@gfmachado.dev.br";
   return (
     <>
-      <MetaPagina titulo="Política de privacidade" descricao="Tratamento de dados pessoais na Plataforma NexoPúblico, nos termos da Lei nº 13.709/2018 (LGPD)." />
-      <DocumentoLegal
+      <PageMeta titulo="Política de privacidade" descricao="Tratamento de dados pessoais na Plataforma NexoPúblico, nos termos da Lei nº 13.709/2018 (LGPD)." />
+      <LegalDocument
         titulo="Política de privacidade"
-        versao={VERSAO_TERMOS}
+        versao={TERMS_VERSION}
         preambulo={
           <>
             <p>
@@ -317,7 +317,7 @@ export default function Privacidade() {
             </p>
           </>
         }
-        clausulas={clausulas(contato)}
+        clausulas={clauses(contact)}
       />
     </>
   );

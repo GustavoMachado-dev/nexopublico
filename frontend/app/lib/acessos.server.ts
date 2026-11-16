@@ -1,4 +1,4 @@
-import { postarInterno } from "./api.server";
+import { postInternal } from "./api.server";
 
 /*
  * Contagem de requisições dos arquivos que não são páginas (rotas de app/arquivos/): imagens de prévia,
@@ -6,12 +6,12 @@ import { postarInterno } from "./api.server";
  * nada identifica quem pediu. Sem esperar, como a contagem de visitas: a resposta não depende do registro.
  */
 
-export type TipoAcesso = "imagem" | "sitemap" | "feed";
+export type AccessKind = "imagem" | "sitemap" | "feed";
 
-export function registrarAcesso(request: Request, tipo: TipoAcesso, detalhe?: string) {
-  void postarInterno("/interno/acessos", {
-    tipo,
-    detalhe,
+export function recordAccess(request: Request, kind: AccessKind, detail?: string) {
+  void postInternal("/interno/acessos", {
+    tipo: kind,
+    detalhe: detail,
     userAgent: (request.headers.get("User-Agent") ?? "").slice(0, 512),
   }).catch(() => {});
 }

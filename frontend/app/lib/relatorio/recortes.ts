@@ -3,9 +3,9 @@
  * que os identifica na URL (?recorte=deputado:220593&recorte=gastos:2025). Usado pela página e pela rota de dados.
  */
 
-export type TipoRecorte = "deputado" | "gastos-deputado" | "comparacao" | "votacao" | "proposicao" | "partido" | "gastos";
+export type SliceKind = "deputado" | "gastos-deputado" | "comparacao" | "votacao" | "proposicao" | "partido" | "gastos";
 
-export const TIPOS_RECORTE: readonly { tipo: TipoRecorte; titulo: string; campo: string; ajuda: string; ano?: boolean }[] = [
+export const SLICE_KINDS: readonly { tipo: SliceKind; titulo: string; campo: string; ajuda: string; ano?: boolean }[] = [
   { tipo: "deputado", titulo: "Deputado: perfil e métricas", campo: "Deputado", ajuda: "" },
   { tipo: "gastos-deputado", titulo: "Deputado: gastos da cota no ano", campo: "Deputado", ajuda: "", ano: true },
   { tipo: "comparacao", titulo: "Comparação de deputados", campo: "Deputados", ajuda: "De 2 a 4 deputados", ano: true },
@@ -16,27 +16,27 @@ export const TIPOS_RECORTE: readonly { tipo: TipoRecorte; titulo: string; campo:
 ];
 
 /** Chave "tipo:alvo[:ano]" validada, ou null. alvo: id (ou ids separados por vírgula na comparação). */
-export function lerChave(chave: string): { tipo: TipoRecorte; alvo: string; ano: number | null } | null {
-  const [tipo, alvo = "", ano] = chave.split(":");
-  const anoValido = ano && /^\d{4}$/.test(ano) ? Number(ano) : null;
-  switch (tipo) {
+export function readKey(key: string): { tipo: SliceKind; alvo: string; ano: number | null } | null {
+  const [kind, target = "", year] = key.split(":");
+  const validYear = year && /^\d{4}$/.test(year) ? Number(year) : null;
+  switch (kind) {
     case "deputado":
     case "gastos-deputado":
     case "partido":
-      return /^[1-9]\d{0,9}$/.test(alvo) ? { tipo, alvo, ano: anoValido } : null;
+      return /^[1-9]\d{0,9}$/.test(target) ? { tipo: kind, alvo: target, ano: validYear } : null;
     case "proposicao":
-      return /^[1-9]\d{0,9}$/.test(alvo) ? { tipo, alvo, ano: null } : null;
+      return /^[1-9]\d{0,9}$/.test(target) ? { tipo: kind, alvo: target, ano: null } : null;
     case "votacao":
-      return /^\d{1,10}-\d{1,6}$/.test(alvo) ? { tipo, alvo, ano: null } : null;
+      return /^\d{1,10}-\d{1,6}$/.test(target) ? { tipo: kind, alvo: target, ano: null } : null;
     case "comparacao":
-      return /^[1-9]\d{0,9}(,[1-9]\d{0,9}){1,3}$/.test(alvo) ? { tipo, alvo, ano: anoValido } : null;
+      return /^[1-9]\d{0,9}(,[1-9]\d{0,9}){1,3}$/.test(target) ? { tipo: kind, alvo: target, ano: validYear } : null;
     case "gastos":
-      return { tipo, alvo: "", ano: anoValido };
+      return { tipo: kind, alvo: "", ano: validYear };
     default:
       return null;
   }
 }
 
-export function montarChave(tipo: TipoRecorte, alvo: string, ano?: number | null): string {
-  return `${tipo}:${alvo}${ano ? `:${ano}` : ""}`;
+export function buildKey(kind: SliceKind, target: string, year?: number | null): string {
+  return `${kind}:${target}${year ? `:${year}` : ""}`;
 }

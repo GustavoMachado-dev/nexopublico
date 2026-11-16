@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import satori from "satori";
-import type { Previa } from "./compartilhamento";
+import type { Preview } from "./compartilhamento";
 
 /*
  * Imagens de prévia (Open Graph, 1200×630 PNG): o modelo em JSX vira SVG pelo satori, e o SVG vira PNG pelo
@@ -13,61 +13,61 @@ import type { Previa } from "./compartilhamento";
  * de ESPERA_MS recebe ServidorOcupado (a rota responde 503).
  */
 
-export const LARGURA = 1200;
-export const ALTURA = 630;
-const MAXIMO_CACHE = 300;
-const SIMULTANEAS = 2;
-const ESPERA_MS = 2000;
+export const WIDTH = 1200;
+export const HEIGHT = 630;
+const MAX_CACHE = 300;
+const CONCURRENT = 2;
+const WAIT_MS = 2000;
 
-const COR = { texto: "#0f172a", suave: "#475569", fraco: "#64748b", destaque: "#1d4ed8", linha: "#dbeafe" };
+const COLOR = { texto: "#0f172a", suave: "#475569", fraco: "#64748b", destaque: "#1d4ed8", linha: "#dbeafe" };
 
-export class ServidorOcupado extends Error {}
+export class ServerBusy extends Error {}
 
-const requerer = createRequire(import.meta.url);
-let preparo: Promise<{ nome: string; data: ArrayBuffer; weight: 400 | 700; style: "normal" }[]> | null = null;
+const ensure = createRequire(import.meta.url);
+let preparation: Promise<{ nome: string; data: ArrayBuffer; weight: 400 | 700; style: "normal" }[]> | null = null;
 
 /** Lê as fontes e inicia o WASM do resvg uma vez por processo. */
-function preparar() {
-  preparo ??= (async () => {
-    const [regular, negrito, wasm] = await Promise.all([
-      readFile(requerer.resolve("@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff")),
-      readFile(requerer.resolve("@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-700-normal.woff")),
-      readFile(requerer.resolve("@resvg/resvg-wasm/index_bg.wasm")),
+function prepare() {
+  preparation ??= (async () => {
+    const [regular, bold, wasm] = await Promise.all([
+      readFile(ensure.resolve("@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff")),
+      readFile(ensure.resolve("@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-700-normal.woff")),
+      readFile(ensure.resolve("@resvg/resvg-wasm/index_bg.wasm")),
     ]);
     await initWasm(wasm);
     const buffer = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
     return [
       { nome: "IBM Plex Sans", data: buffer(regular), weight: 400 as const, style: "normal" as const },
-      { nome: "IBM Plex Sans", data: buffer(negrito), weight: 700 as const, style: "normal" as const },
+      { nome: "IBM Plex Sans", data: buffer(bold), weight: 700 as const, style: "normal" as const },
     ];
   })();
-  preparo.catch(() => (preparo = null));
-  return preparo;
+  preparation.catch(() => (preparation = null));
+  return preparation;
 }
 
 // ---------------------------------------------------------------- concorrência
 
-let emUso = 0;
-const espera: (() => void)[] = [];
+let inUse = 0;
+const waitTime: (() => void)[] = [];
 
-async function vaga(): Promise<() => void> {
-  if (emUso >= SIMULTANEAS) {
-    await new Promise<void>((liberar, recusar) => {
-      const vez = () => {
-        clearTimeout(prazo);
-        liberar();
+async function slot(): Promise<() => void> {
+  if (inUse >= CONCURRENT) {
+    await new Promise<void>((release, reject) => {
+      const turn = () => {
+        clearTimeout(deadline);
+        release();
       };
-      const prazo = setTimeout(() => {
-        espera.splice(espera.indexOf(vez), 1);
-        recusar(new ServidorOcupado());
-      }, ESPERA_MS);
-      espera.push(vez);
+      const deadline = setTimeout(() => {
+        waitTime.splice(waitTime.indexOf(turn), 1);
+        reject(new ServerBusy());
+      }, WAIT_MS);
+      waitTime.push(turn);
     });
   }
-  emUso += 1;
+  inUse += 1;
   return () => {
-    emUso -= 1;
-    espera.shift()?.();
+    inUse -= 1;
+    waitTime.shift()?.();
   };
 }
 
@@ -76,79 +76,79 @@ async function vaga(): Promise<() => void> {
 const cache = new Map<string, Uint8Array<ArrayBuffer>>();
 
 /** PNG da prévia; `chave` identifica o conteúdo (tipo, id, parâmetros e versão dos dados). */
-export async function imagemPng(chave: string, previa: Previa, rodape: string): Promise<Uint8Array<ArrayBuffer>> {
-  const guardada = cache.get(chave);
-  if (guardada) {
-    cache.delete(chave);
-    cache.set(chave, guardada); // mais recente no fim: a primeira do Map é a que sai
-    return guardada;
+export async function pngImage(key: string, preview: Preview, footer: string): Promise<Uint8Array<ArrayBuffer>> {
+  const stored = cache.get(key);
+  if (stored) {
+    cache.delete(key);
+    cache.set(key, stored); // mais recente no fim: a primeira do Map é a que sai
+    return stored;
   }
-  const liberar = await vaga();
+  const release = await slot();
   try {
-    const fontes = await preparar();
-    const svg = await satori(<Modelo previa={previa} rodape={rodape} />, {
-      width: LARGURA,
-      height: ALTURA,
-      fonts: fontes.map((f) => ({ name: f.nome, data: f.data, weight: f.weight, style: f.style })),
+    const sources = await prepare();
+    const svg = await satori(<Model previa={preview} rodape={footer} />, {
+      width: WIDTH,
+      height: HEIGHT,
+      fonts: sources.map((f) => ({ name: f.nome, data: f.data, weight: f.weight, style: f.style })),
     });
-    const png = new Uint8Array(new Resvg(svg, { fitTo: { mode: "width", value: LARGURA } }).render().asPng());
-    cache.set(chave, png);
-    if (cache.size > MAXIMO_CACHE) cache.delete(cache.keys().next().value!);
+    const png = new Uint8Array(new Resvg(svg, { fitTo: { mode: "width", value: WIDTH } }).render().asPng());
+    cache.set(key, png);
+    if (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value!);
     return png;
   } finally {
-    liberar();
+    release();
   }
 }
 
 // ---------------------------------------------------------------- modelo
 
 /** Moldura comum: marca e sobretítulo, título, texto opcional, até três números e o rodapé com a fonte. */
-function Modelo({ previa, rodape }: { previa: Previa; rodape: string }) {
-  const longo = previa.titulo.length > 55;
+function Model({ previa: preview, rodape: footer }: { previa: Preview; rodape: string }) {
+  const lengthy = preview.titulo.length > 55;
   return (
     <div
       style={{
-        width: LARGURA,
-        height: ALTURA,
+        width: WIDTH,
+        height: HEIGHT,
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
         padding: "52px 64px 44px",
         fontFamily: "IBM Plex Sans",
-        color: COR.texto,
+        color: COLOR.texto,
         backgroundColor: "#ffffff",
         backgroundImage: "linear-gradient(135deg, #dbeafe 0%, #eff6ff 35%, #ffffff 75%)",
       }}
     >
       <div style={{ display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", alignItems: "baseline", fontSize: 26 }}>
-          <span style={{ color: COR.destaque, fontWeight: 700 }}>NexoPúblico</span>
-          <span style={{ color: COR.suave, marginLeft: 18 }}>{previa.sobretitulo}</span>
+          <span style={{ color: COLOR.destaque, fontWeight: 700 }}>NexoPúblico</span>
+          <span style={{ color: COLOR.suave, marginLeft: 18 }}>{preview.sobretitulo}</span>
         </div>
-        <div style={{ display: "flex", marginTop: 26, fontSize: longo ? 48 : 62, fontWeight: 700, lineHeight: 1.12 }}>
-          {previa.titulo}
+        <div style={{ display: "flex", marginTop: 26, fontSize: lengthy ? 48 : 62, fontWeight: 700, lineHeight: 1.12 }}>
+          {preview.titulo}
         </div>
-        {previa.texto && (
-          <div style={{ display: "flex", marginTop: 18, fontSize: previa.linhas.length ? 24 : 30, color: COR.suave, lineHeight: 1.35 }}>
-            {previa.texto}
+        {preview.texto && (
+          <div style={{ display: "flex", marginTop: 18, fontSize: preview.linhas.length ? 24 : 30, color: COLOR.suave, lineHeight: 1.35 }}>
+            {preview.texto}
           </div>
         )}
       </div>
 
-      {previa.linhas.length > 0 && (
+      {preview.linhas.length > 0 && (
         <div style={{ display: "flex", gap: 56 }}>
-          {previa.linhas.slice(0, 3).map((l) => (
+          {preview.linhas.slice(0, 3).map((l) => (
             <div key={l.rotulo} style={{ display: "flex", flexDirection: "column", maxWidth: 520 }}>
-              <span style={{ fontSize: 21, color: COR.suave }}>{l.rotulo}</span>
+              <span style={{ fontSize: 21, color: COLOR.suave }}>{l.rotulo}</span>
               <span style={{ fontSize: l.valor.length > 26 ? 28 : 40, fontWeight: 700, marginTop: 4, lineHeight: 1.2 }}>{l.valor}</span>
-              {l.referencia && <span style={{ fontSize: 20, color: COR.fraco, marginTop: 4 }}>{l.referencia}</span>}
+              {l.referencia && <span style={{ fontSize: 20, color: COLOR.fraco, marginTop: 4 }}>{l.referencia}</span>}
             </div>
           ))}
         </div>
       )}
 
-      <div style={{ display: "flex", fontSize: 19, color: COR.fraco, borderTop: `2px solid ${COR.linha}`, paddingTop: 14 }}>
-        {rodape}
+      <div style={{ display: "flex", fontSize: 19, color: COLOR.fraco, borderTop: `2px solid ${COLOR.linha}`, paddingTop: 14 }}>
+        {footer}
       </div>
     </div>
   );

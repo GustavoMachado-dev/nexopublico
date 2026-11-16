@@ -11,20 +11,20 @@
  */
 
 const TTL_MS = 2 * 60_000;
-const MAXIMO = 60;
-const PREFIXO = "nexo:cache:";
+const MAX = 60;
+const PREFIX = "nexo:cache:";
 
-type Entrada = { expira: number; dados: unknown };
+type CacheEntry = { expira: number; dados: unknown };
 
-const memoria = new Map<string, Entrada>();
+const memory = new Map<string, CacheEntry>();
 
 // Ao abrir a aba, descarta o que venceu desde a última visita.
 try {
-  const agora = Date.now();
-  for (const chave of Object.keys(sessionStorage)) {
-    if (!chave.startsWith(PREFIXO)) continue;
-    const entrada = JSON.parse(sessionStorage.getItem(chave) ?? "null") as Entrada | null;
-    if (!entrada || entrada.expira <= agora) sessionStorage.removeItem(chave);
+  const now = Date.now();
+  for (const key of Object.keys(sessionStorage)) {
+    if (!key.startsWith(PREFIX)) continue;
+    const entry = JSON.parse(sessionStorage.getItem(key) ?? "null") as CacheEntry | null;
+    if (!entry || entry.expira <= now) sessionStorage.removeItem(key);
   }
 } catch {
   // No servidor não há sessionStorage; no navegador, pode estar bloqueado.
@@ -35,62 +35,62 @@ try {
  * seu loader) e um nome, porque o layout e a aba filha respondem pela mesma URL:
  * `export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("frentes", args);`
  */
-export async function comCache<T>(rota: string, { request, serverLoader }: { request: Request; serverLoader: () => Promise<T> }) {
+export async function withCache<T>(route: string, { request, serverLoader }: { request: Request; serverLoader: () => Promise<T> }) {
   const url = new URL(request.url);
-  const chave = `${PREFIXO}${rota}:${url.pathname}${url.search}`;
-  const guardada = ler(chave);
-  if (guardada) return guardada.dados as T;
+  const key = `${PREFIX}${route}:${url.pathname}${url.search}`;
+  const stored = read(key);
+  if (stored) return stored.dados as T;
 
   // Erros não entram no cache: o ErrorBoundary mostra e "Tentar de novo" chama o servidor.
-  const dados = await serverLoader();
-  gravar(chave, { expira: Date.now() + TTL_MS, dados });
-  return dados;
+  const data = await serverLoader();
+  persist(key, { expira: Date.now() + TTL_MS, dados: data });
+  return data;
 }
 
-function ler(chave: string): Entrada | null {
-  const agora = Date.now();
-  let entrada = memoria.get(chave) ?? null;
-  if (!entrada) {
+function read(key: string): CacheEntry | null {
+  const now = Date.now();
+  let entry = memory.get(key) ?? null;
+  if (!entry) {
     try {
-      const texto = sessionStorage.getItem(chave);
-      entrada = texto ? (JSON.parse(texto) as Entrada) : null;
+      const text = sessionStorage.getItem(key);
+      entry = text ? (JSON.parse(text) as CacheEntry) : null;
     } catch {
-      entrada = null; // sessionStorage bloqueado (modo privado) ou entrada corrompida
+      entry = null; // sessionStorage bloqueado (modo privado) ou entrada corrompida
     }
   }
-  if (!entrada || entrada.expira <= agora) {
-    apagar(chave);
+  if (!entry || entry.expira <= now) {
+    remove(key);
     return null;
   }
   // Reinsere no fim: o Map fica em ordem do uso mais antigo para o mais recente.
-  memoria.delete(chave);
-  memoria.set(chave, entrada);
-  return entrada;
+  memory.delete(key);
+  memory.set(key, entry);
+  return entry;
 }
 
-function gravar(chave: string, entrada: Entrada) {
-  memoria.set(chave, entrada);
-  while (memoria.size > MAXIMO) apagar(memoria.keys().next().value!);
+function persist(key: string, entry: CacheEntry) {
+  memory.set(key, entry);
+  while (memory.size > MAX) remove(memory.keys().next().value!);
   try {
-    sessionStorage.setItem(chave, JSON.stringify(entrada));
+    sessionStorage.setItem(key, JSON.stringify(entry));
   } catch {
     // Cota cheia ou storage bloqueado: limpa o que é nosso e segue só com a memória.
-    limparStorage();
+    clearStorage();
   }
 }
 
-function apagar(chave: string) {
-  memoria.delete(chave);
+function remove(key: string) {
+  memory.delete(key);
   try {
-    sessionStorage.removeItem(chave);
+    sessionStorage.removeItem(key);
   } catch {
     // sem storage, só a memória
   }
 }
 
-function limparStorage() {
+function clearStorage() {
   try {
-    for (const chave of Object.keys(sessionStorage)) if (chave.startsWith(PREFIXO)) sessionStorage.removeItem(chave);
+    for (const key of Object.keys(sessionStorage)) if (key.startsWith(PREFIX)) sessionStorage.removeItem(key);
   } catch {
     // sem storage, só a memória
   }

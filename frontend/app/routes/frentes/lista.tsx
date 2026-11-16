@@ -1,28 +1,28 @@
 import { Link } from "react-router";
 import type { Route } from "./+types/lista";
-import { BarraFiltros, CampoSelecao, CampoTexto, type DefinicaoFiltro } from "~/components/filtros";
-import { SecaoListagem, type Coluna } from "~/components/tabela";
-import { listarFrentes } from "~/server/frentes.server";
-import { comCache } from "~/lib/cache-cliente";
-import { numero } from "~/lib/formato";
-import { useReferencias } from "~/lib/use-referencias";
-import type { Frente } from "~/types/frentes";
-import { MetaPagina } from "~/components/compartilhamento";
+import { FilterBar, SelectField, TextField, type FilterDefinition } from "~/components/filtros";
+import { ListingSection, type Column } from "~/components/tabela";
+import { listFronts } from "~/server/frentes.server";
+import { withCache } from "~/lib/cache-cliente";
+import { number } from "~/lib/formato";
+import { useReferences } from "~/lib/use-referencias";
+import type { ParliamentaryFront } from "~/types/frentes";
+import { PageMeta } from "~/components/compartilhamento";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const busca = new URL(request.url).searchParams;
-  const pagina = await listarFrentes(request, {
-    legislatura: busca.get("legislatura"),
-    busca: busca.get("busca"),
-    pagina: busca.get("pagina"),
+  const search = new URL(request.url).searchParams;
+  const page = await listFronts(request, {
+    legislatura: search.get("legislatura"),
+    busca: search.get("busca"),
+    pagina: search.get("pagina"),
     itens: 30,
   });
-  return { pagina };
+  return { pagina: page };
 }
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("frentes", args);
+export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("frentes", args);
 
-const colunas: Coluna<Frente>[] = [
+const columns: Column<ParliamentaryFront>[] = [
   {
     titulo: "Frente",
     principal: true,
@@ -34,30 +34,30 @@ const colunas: Coluna<Frente>[] = [
     csv: (f) => f.titulo,
   },
   { titulo: "Coordenação", celula: (f) => f.coordenador ?? "—", csv: (f) => f.coordenador },
-  { titulo: "Deputados", alinhar: "direita", celula: (f) => numero(f.membros), csv: (f) => f.membros },
+  { titulo: "Deputados", alinhar: "direita", celula: (f) => number(f.membros), csv: (f) => f.membros },
 ];
 
-export default function Frentes({ loaderData }: Route.ComponentProps) {
-  const { pagina } = loaderData;
-  const refs = useReferencias();
-  const filtros: DefinicaoFiltro[] = [
+export default function ParliamentaryFronts({ loaderData }: Route.ComponentProps) {
+  const { pagina: page } = loaderData;
+  const refs = useReferences();
+  const filters: FilterDefinition[] = [
     { param: "busca", rotulo: "Busca" },
     { param: "legislatura", rotulo: "Legislatura", texto: (v) => `${v}ª` },
   ];
 
   return (
     <>
-      <MetaPagina titulo="Frentes parlamentares" />
-      <BarraFiltros filtros={filtros}>
-        <CampoTexto nome="busca" rotulo="Título" placeholder="Ex.: saúde" className="sm:col-span-2" />
-        <CampoSelecao
+      <PageMeta titulo="Frentes parlamentares" />
+      <FilterBar filtros={filters}>
+        <TextField nome="busca" rotulo="Título" placeholder="Ex.: saúde" className="sm:col-span-2" />
+        <SelectField
           nome="legislatura"
           rotulo="Legislatura"
           todos="Atual"
           opcoes={refs.legislaturas.map((l) => ({ valor: String(l.id), texto: `${l.id}ª` }))}
         />
-      </BarraFiltros>
-      <SecaoListagem pagina={pagina} colunas={colunas} chave={(f) => f.id} legenda="Frentes" contagem={["frente", "frentes"]} csv="frentes" />
+      </FilterBar>
+      <ListingSection pagina={page} colunas={columns} chave={(f) => f.id} legenda="Frentes" contagem={["frente", "frentes"]} csv="frentes" />
     </>
   );
 }

@@ -1,37 +1,37 @@
 import { Link } from "react-router";
 import type { Route } from "./+types/votacoes";
-import { BarraFiltros, CampoMarcar, CampoSelecao, type DefinicaoFiltro, opcoesAnos } from "~/components/filtros";
-import { MarcaVoto } from "~/components/graficos";
-import { SecaoListagem, type Coluna } from "~/components/tabela";
-import { ComoCalculamos, Ressalva, Selo, SeloResultado } from "~/components/ui";
-import { ROTULO_RESULTADO } from "~/lib/votacao";
-import { listarVotosDeputado } from "~/server/deputados.server";
-import { anosDisponiveis } from "~/server/referencias.server";
-import { comCache } from "~/lib/cache-cliente";
+import { FilterBar, CheckboxField, SelectField, type FilterDefinition, yearOptions } from "~/components/filtros";
+import { VoteMark } from "~/components/graficos";
+import { ListingSection, type Column } from "~/components/tabela";
+import { HowWeCalculate, Caveat, Badge, ResultBadge } from "~/components/ui";
+import { RESULT_LABEL } from "~/lib/votacao";
+import { listDeputyVotes } from "~/server/deputados.server";
+import { availableYears } from "~/server/referencias.server";
+import { withCache } from "~/lib/cache-cliente";
 import { data } from "~/lib/formato";
-import type { VotoDeputado } from "~/types/deputados";
-import { idDaRota } from "~/lib/url";
-import { ComoCitarDeputado } from "~/components/deputado";
-import { FONTES } from "~/lib/citacao";
+import type { DeputyVote } from "~/types/deputados";
+import { routeId } from "~/lib/url";
+import { HowToCiteDeputy } from "~/components/deputado";
+import { SOURCES } from "~/lib/citacao";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const id = idDaRota(params.id);
-  const busca = new URL(request.url).searchParams;
-  const [votos, anos] = await Promise.all([
-    listarVotosDeputado(request, id, {
-      ano: busca.get("ano"),
-      divergencias: busca.get("divergencias"),
-      pagina: busca.get("pagina"),
+  const id = routeId(params.id);
+  const search = new URL(request.url).searchParams;
+  const [votes, years] = await Promise.all([
+    listDeputyVotes(request, id, {
+      ano: search.get("ano"),
+      divergencias: search.get("divergencias"),
+      pagina: search.get("pagina"),
       itens: 25,
     }),
-    anosDisponiveis("votacoes"),
+    availableYears("votacoes"),
   ]);
-  return { votos, anos };
+  return { votos: votes, anos: years };
 }
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("deputado/votacoes", args);
+export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputado/votacoes", args);
 
-const colunas: Coluna<VotoDeputado>[] = [
+const columns: Column<DeputyVote>[] = [
   { titulo: "Data", celula: (v) => <span className="tabular-nums">{data(v.data)}</span>, csv: (v) => v.data },
   {
     titulo: "Votação",
@@ -52,37 +52,37 @@ const colunas: Coluna<VotoDeputado>[] = [
     titulo: "Voto",
     celula: (v) => (
       <div className="flex flex-col items-start gap-1">
-        <MarcaVoto voto={v.voto} />
-        {v.divergiuDoPartido && <Selo tom="aviso">divergiu do partido</Selo>}
+        <VoteMark voto={v.voto} />
+        {v.divergiuDoPartido && <Badge tom="aviso">divergiu do partido</Badge>}
       </div>
     ),
     csv: (v) => v.voto,
   },
-  { titulo: "Partido orientou", celula: (v) => <MarcaVoto voto={v.orientacaoPartido} />, csv: (v) => v.orientacaoPartido },
-  { titulo: "Governo orientou", celula: (v) => <MarcaVoto voto={v.orientacaoGoverno} />, csv: (v) => v.orientacaoGoverno },
+  { titulo: "Partido orientou", celula: (v) => <VoteMark voto={v.orientacaoPartido} />, csv: (v) => v.orientacaoPartido },
+  { titulo: "Governo orientou", celula: (v) => <VoteMark voto={v.orientacaoGoverno} />, csv: (v) => v.orientacaoGoverno },
   { titulo: "Divergiu do partido", celula: () => null, somenteCsv: true, csv: (v) => (v.divergiuDoPartido ? "sim" : "não") },
-  { titulo: "Resultado", classe: "hidden lg:table-cell", celula: (v) => <SeloResultado resultado={v.resultado} />, csv: (v) => (v.resultado ? ROTULO_RESULTADO[v.resultado].toLowerCase() : "") },
+  { titulo: "Resultado", classe: "hidden lg:table-cell", celula: (v) => <ResultBadge resultado={v.resultado} />, csv: (v) => (v.resultado ? RESULT_LABEL[v.resultado].toLowerCase() : "") },
 ];
 
-export default function VotosDoDeputado({ loaderData, params }: Route.ComponentProps) {
-  const { votos, anos } = loaderData;
-  const filtros: DefinicaoFiltro[] = [
+export default function DeputyVotes({ loaderData, params }: Route.ComponentProps) {
+  const { votos: votes, anos: years } = loaderData;
+  const filters: FilterDefinition[] = [
     { param: "ano", rotulo: "Ano" },
     { param: "divergencias", rotulo: "Votos", texto: () => "só onde divergiu do partido" },
   ];
 
   return (
     <>
-      <SecaoListagem
+      <ListingSection
         titulo="Votos nas votações nominais"
         descricao={
           <span className="inline-flex flex-wrap items-center gap-1">
             O voto do deputado ao lado das orientações do partido e do Governo.
-            <ComoCalculamos metrica="fidelidadePartidaria" />
+            <HowWeCalculate metrica="fidelidadePartidaria" />
           </span>
         }
-        pagina={votos}
-        colunas={colunas}
+        pagina={votes}
+        colunas={columns}
         chave={(v) => v.votacaoId}
         destacar={(v) => v.divergiuDoPartido}
         legenda="Votos do deputado"
@@ -90,18 +90,18 @@ export default function VotosDoDeputado({ loaderData, params }: Route.ComponentP
         csv={`votos-${params.id}`}
         vazio={{ titulo: "Nenhum voto para estes filtros" }}
         acima={
-          <BarraFiltros filtros={filtros} manter={["legislatura"]}>
-            <CampoSelecao nome="ano" rotulo="Ano" todos="Toda a legislatura" opcoes={opcoesAnos(anos)} />
-            <CampoMarcar nome="divergencias" rotulo="Só onde divergiu do partido" />
-          </BarraFiltros>
+          <FilterBar filtros={filters} manter={["legislatura"]}>
+            <SelectField nome="ano" rotulo="Ano" todos="Toda a legislatura" opcoes={yearOptions(years)} />
+            <CheckboxField nome="divergencias" rotulo="Só onde divergiu do partido" />
+          </FilterBar>
         }
       >
-        <Ressalva className="mt-3">
+        <Caveat className="mt-3">
           Orientações de partido e do Governo só existem no Plenário. Votações simbólicas não têm voto individual e não
           aparecem aqui.
-        </Ressalva>
-      </SecaoListagem>
-      <ComoCitarDeputado assunto="votos em votações nominais" recursos={FONTES.votacoes} />
+        </Caveat>
+      </ListingSection>
+      <HowToCiteDeputy assunto="votos em votações nominais" recursos={SOURCES.votacoes} />
     </>
   );
 }

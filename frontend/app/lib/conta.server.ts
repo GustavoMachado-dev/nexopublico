@@ -1,9 +1,9 @@
 import { data, redirect } from "react-router";
-import { ipDoVisitante, postarInternoJson } from "./api.server";
+import { visitorIp, postInternalJson } from "./api.server";
 import { config } from "./config.server";
-import type { Problema } from "./problema";
-import { enderecoDaPagina } from "./url";
-import type { Seguindo, TipoSeguimento, UsuarioConta } from "~/types/conta";
+import type { Problem } from "./problema";
+import { pageAddress } from "./url";
+import type { Following, FollowTargetType, AccountUser } from "~/types/conta";
 
 /*
  * Sessão de conta no servidor do site (docs/spec-contas-ia-infra.md, 2.3). O navegador só tem o cookie
@@ -14,15 +14,15 @@ import type { Seguindo, TipoSeguimento, UsuarioConta } from "~/types/conta";
  * SameSite=Lax do cookie (proteção contra CSRF).
  */
 
-export const COOKIE_SESSAO = "__Host-nexo_sessao";
+export const SESSION_COOKIE = "__Host-nexo_sessao";
 
 /** Token da sessão no cookie, ou null. */
-export function tokenDaSessao(request: Request): string | null {
+export function sessionToken(request: Request): string | null {
   const cookies = request.headers.get("Cookie") ?? "";
-  for (const parte of cookies.split(";")) {
-    const [nome, ...valor] = parte.trim().split("=");
-    if (nome === COOKIE_SESSAO) {
-      const token = valor.join("=");
+  for (const part of cookies.split(";")) {
+    const [name, ...value] = part.trim().split("=");
+    if (name === SESSION_COOKIE) {
+      const token = value.join("=");
       return /^[A-Za-z0-9_-]{20,100}$/.test(token) ? token : null;
     }
   }
@@ -30,37 +30,37 @@ export function tokenDaSessao(request: Request): string | null {
 }
 
 /** Validade da sessão no backend (SessoesConta.VALIDADE), renovada a cada uso. */
-const VALIDADE_SEGUNDOS = 30 * 24 * 3600;
+const VALIDITY_SECONDS = 30 * 24 * 3600;
 
-export function cookieSessao(token: string): string {
-  return `${COOKIE_SESSAO}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${VALIDADE_SEGUNDOS}`;
+export function sessionCookie(token: string): string {
+  return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${VALIDITY_SECONDS}`;
 }
 
-export function cookieSessaoApagado(): string {
-  return `${COOKIE_SESSAO}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+export function clearedSessionCookie(): string {
+  return `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 }
 
 /** invalida: o backend recusou o token (401). Com o backend fora, usuario é null e invalida é false. */
-type Consulta = { usuario: UsuarioConta | null; invalida: boolean };
+type Query = { usuario: AccountUser | null; invalida: boolean };
 
-const consultas = new WeakMap<Request, Promise<Consulta>>();
+const queries = new WeakMap<Request, Promise<Query>>();
 
-function consultarSessao(request: Request, token: string): Promise<Consulta> {
-  let atual = consultas.get(request);
-  if (!atual) {
-    atual = chamarConta<UsuarioConta>("/sessao", { sessao: token })
-      .then((r): Consulta => (r.ok ? { usuario: r.dados, invalida: false } : { usuario: null, invalida: r.status === 401 }))
-      .catch((): Consulta => ({ usuario: null, invalida: false }));
-    consultas.set(request, atual);
+function querySession(request: Request, token: string): Promise<Query> {
+  let current = queries.get(request);
+  if (!current) {
+    current = callAccount<AccountUser>("/sessao", { sessao: token })
+      .then((r): Query => (r.ok ? { usuario: r.dados, invalida: false } : { usuario: null, invalida: r.status === 401 }))
+      .catch((): Query => ({ usuario: null, invalida: false }));
+    queries.set(request, current);
   }
-  return atual;
+  return current;
 }
 
 /** Usuário da sessão do cookie (uma consulta ao backend por requisição), ou null. */
-export async function usuarioDaRequisicao(request: Request): Promise<UsuarioConta | null> {
+export async function requestUser(request: Request): Promise<AccountUser | null> {
   if (!config.contas) return null;
-  const token = tokenDaSessao(request);
-  return token ? (await consultarSessao(request, token)).usuario : null;
+  const token = sessionToken(request);
+  return token ? (await querySession(request, token)).usuario : null;
 }
 
 /**
@@ -69,69 +69,69 @@ export async function usuarioDaRequisicao(request: Request): Promise<UsuarioCont
  * backend também é renovada) ou o apaga quando o backend recusou o token. Uma action que já escreveu Set-Cookie
  * (entrar, sair) prevalece.
  */
-export async function manterSessao(request: Request, proxima: () => Promise<Response>): Promise<Response> {
-  const resposta = await proxima();
-  if (!(request.headers.get("Cookie") ?? "").includes(`${COOKIE_SESSAO}=`)) return resposta;
-  resposta.headers.set("Cache-Control", "private, no-store");
-  if (resposta.headers.has("Set-Cookie")) return resposta;
-  const token = tokenDaSessao(request);
-  const consulta = token ? consultas.get(request) : undefined;
-  if (!token) resposta.headers.append("Set-Cookie", cookieSessaoApagado());
-  else if (consulta) {
-    const { usuario, invalida } = await consulta;
-    if (usuario) resposta.headers.append("Set-Cookie", cookieSessao(token));
-    else if (invalida) resposta.headers.append("Set-Cookie", cookieSessaoApagado());
+export async function keepSession(request: Request, nextOne: () => Promise<Response>): Promise<Response> {
+  const reply = await nextOne();
+  if (!(request.headers.get("Cookie") ?? "").includes(`${SESSION_COOKIE}=`)) return reply;
+  reply.headers.set("Cache-Control", "private, no-store");
+  if (reply.headers.has("Set-Cookie")) return reply;
+  const token = sessionToken(request);
+  const query = token ? queries.get(request) : undefined;
+  if (!token) reply.headers.append("Set-Cookie", clearedSessionCookie());
+  else if (query) {
+    const { usuario: user, invalida: invalid } = await query;
+    if (user) reply.headers.append("Set-Cookie", sessionCookie(token));
+    else if (invalid) reply.headers.append("Set-Cookie", clearedSessionCookie());
   }
-  return resposta;
+  return reply;
 }
 
-const seguimentos = new WeakMap<Request, Promise<Set<string> | null>>();
+const follows = new WeakMap<Request, Promise<Set<string> | null>>();
 
 /**
  * Se a pessoa logada segue o item: true ou false; null sem sessão (o botão "Seguir" leva a /entrar). Uma consulta
  * ao backend por requisição, compartilhada pelos loaders da página.
  */
-export async function estaSeguindo(request: Request, tipo: TipoSeguimento, alvo: string | number = ""): Promise<boolean | null> {
+export async function isFollowing(request: Request, kind: FollowTargetType, target: string | number = ""): Promise<boolean | null> {
   if (!config.contas) return null;
-  let atual = seguimentos.get(request);
-  if (!atual) {
-    atual = (async () => {
-      const token = tokenDaSessao(request);
-      if (!token || !(await usuarioDaRequisicao(request))) return null;
-      const r = await chamarConta<Seguindo>("/seguimentos", { sessao: token }).catch(() => null);
+  let current = follows.get(request);
+  if (!current) {
+    current = (async () => {
+      const token = sessionToken(request);
+      if (!token || !(await requestUser(request))) return null;
+      const r = await callAccount<Following>("/seguimentos", { sessao: token }).catch(() => null);
       return r?.ok ? new Set(r.dados.itens.map((i) => `${i.tipo}:${i.alvo}`)) : null;
     })();
-    seguimentos.set(request, atual);
+    follows.set(request, current);
   }
-  const chaves = await atual;
-  return chaves ? chaves.has(`${tipo}:${alvo}`) : null;
+  const keys = await current;
+  return keys ? keys.has(`${kind}:${target}`) : null;
 }
 
 /** Usuário logado e o token, ou redireciona para /entrar voltando à página pedida. */
-export async function exigirUsuario(request: Request): Promise<{ usuario: UsuarioConta; token: string }> {
-  exigirContas();
-  const usuario = await usuarioDaRequisicao(request);
-  const token = tokenDaSessao(request);
-  if (!usuario || !token) {
-    const { caminho, busca } = enderecoDaPagina(request);
-    throw redirect(`/entrar?volta=${encodeURIComponent(caminho + busca)}`);
+export async function requireUser(request: Request): Promise<{ usuario: AccountUser; token: string }> {
+  requireAccounts();
+  const user = await requestUser(request);
+  const token = sessionToken(request);
+  if (!user || !token) {
+    const { caminho: path, busca: search } = pageAddress(request);
+    throw redirect(`/entrar?volta=${encodeURIComponent(path + search)}`);
   }
-  return { usuario, token };
+  return { usuario: user, token };
 }
 
 /** 404 nas páginas de conta com NEXO_CONTAS desligado. */
-export function exigirContas() {
+export function requireAccounts() {
   if (!config.contas) throw data({ title: "Página não encontrada" }, { status: 404 });
 }
 
 /** Recusa (403) um POST cuja origem não é o próprio site. */
-export function exigirMesmaOrigem(request: Request) {
-  const esperado = new URL(config.siteUrl ?? request.url).origin;
-  const origem = request.headers.get("Origin") ?? origemDoReferer(request.headers.get("Referer"));
-  if (origem !== esperado) throw data({ title: "Origem não permitida", status: 403 } satisfies Problema, { status: 403 });
+export function requireSameOrigin(request: Request) {
+  const expected = new URL(config.siteUrl ?? request.url).origin;
+  const origin = request.headers.get("Origin") ?? refererOrigin(request.headers.get("Referer"));
+  if (origin !== expected) throw data({ title: "Origem não permitida", status: 403 } satisfies Problem, { status: 403 });
 }
 
-function origemDoReferer(referer: string | null): string | null {
+function refererOrigin(referer: string | null): string | null {
   try {
     return referer ? new URL(referer).origin : null;
   } catch {
@@ -140,60 +140,60 @@ function origemDoReferer(referer: string | null): string | null {
 }
 
 /** Endereço de volta depois de entrar: só caminhos do próprio site (nada de //outro-site). */
-export function voltaSegura(valor: string | null | undefined): string {
-  return valor && /^\/(?!\/)[^\s\\]*$/.test(valor) ? valor : "/conta";
+export function safeReturnTo(value: string | null | undefined): string {
+  return value && /^\/(?!\/)[^\s\\]*$/.test(value) ? value : "/conta";
 }
 
-export type RespostaConta<T> = { ok: true; status: number; dados: T } | { ok: false; status: number; problema: Problema };
+export type AccountReply<T> = { ok: true; status: number; dados: T } | { ok: false; status: number; problema: Problem };
 
 /** POST numa rota /interno/conta; 4xx viram { ok: false, problema } para a página mostrar. */
-export async function chamarConta<T>(caminho: string, corpo: Record<string, unknown>): Promise<RespostaConta<T>> {
-  const resposta = await postarInternoJson(`/interno/conta${caminho}`, corpo);
-  if (resposta.ok) {
-    const texto = await resposta.text();
-    return { ok: true, status: resposta.status, dados: (texto ? JSON.parse(texto) : null) as T };
+export async function callAccount<T>(path: string, body: Record<string, unknown>): Promise<AccountReply<T>> {
+  const reply = await postInternalJson(`/interno/conta${path}`, body);
+  if (reply.ok) {
+    const text = await reply.text();
+    return { ok: true, status: reply.status, dados: (text ? JSON.parse(text) : null) as T };
   }
-  let problema: Problema;
+  let problem: Problem;
   try {
-    problema = (await resposta.json()) as Problema;
+    problem = (await reply.json()) as Problem;
   } catch {
-    problema = { title: resposta.statusText };
+    problem = { title: reply.statusText };
   }
-  if (resposta.status >= 500 && resposta.status !== 503) console.error(`[conta] ${resposta.status} em ${caminho}`, problema);
-  return { ok: false, status: resposta.status, problema: { ...problema, status: resposta.status } };
+  if (reply.status >= 500 && reply.status !== 503) console.error(`[conta] ${reply.status} em ${path}`, problem);
+  return { ok: false, status: reply.status, problema: { ...problem, status: reply.status } };
 }
 
 /** IP do visitante (limites do backend) e o User-Agent (descrição da sessão, "Firefox em Linux"). */
-export function origemDoPedido(request: Request): { ip?: string; userAgent?: string } {
-  return { ip: ipDoVisitante(request) || undefined, userAgent: request.headers.get("User-Agent")?.slice(0, 512) };
+export function requestOrigin(request: Request): { ip?: string; userAgent?: string } {
+  return { ip: visitorIp(request) || undefined, userAgent: request.headers.get("User-Agent")?.slice(0, 512) };
 }
 
 /** Corpo do formulário; vazio quando o POST não traz um (Content-Type ausente ou de outro tipo). */
-export async function lerFormulario(request: Request): Promise<FormData> {
+export async function readForm(request: Request): Promise<FormData> {
   return request.formData().catch(() => new FormData());
 }
 
 /** Campo de texto de um formulário ("" quando ausente). */
-export function campo(formulario: FormData, nome: string): string {
-  const valor = formulario.get(nome);
-  return typeof valor === "string" ? valor : "";
+export function field(formData: FormData, name: string): string {
+  const value = formData.get(name);
+  return typeof value === "string" ? value : "";
 }
 
 /** Campos do perfil no formulário, como a API os recebe. */
-export function perfilDoFormulario(f: FormData) {
-  return { nome: campo(f, "nome"), nascimento: campo(f, "nascimento") || null, uf: campo(f, "uf"), perfil: campo(f, "perfil") };
+export function formProfile(f: FormData) {
+  return { nome: field(f, "nome"), nascimento: field(f, "nascimento") || null, uf: field(f, "uf"), perfil: field(f, "perfil") };
 }
 
 /** Erro de formulário: a mensagem e, quando a API apontou um, o campo (para mostrar a mensagem junto dele). */
-export type ErroFormulario = { erro: string; campo?: string };
+export type FormError = { erro: string; campo?: string };
 
-export function erroDoProblema(p: Problema): ErroFormulario {
-  const erros = p.erros ?? [];
-  return erros.length === 1 && p.status === 400 ? { erro: erros[0].mensagem, campo: erros[0].campo } : { erro: mensagemDoProblema(p) };
+export function problemError(p: Problem): FormError {
+  const errors = p.erros ?? [];
+  return errors.length === 1 && p.status === 400 ? { erro: errors[0].mensagem, campo: errors[0].campo } : { erro: problemMessage(p) };
 }
 
 /** Mensagem de um problema para o formulário: o detalhe da API ou um texto padrão por status. */
-export function mensagemDoProblema(p: Problema): string {
+export function problemMessage(p: Problem): string {
   if (p.status === 429) return p.detail ?? "Muitas tentativas. Tente de novo mais tarde.";
   if (p.status === 503) return p.detail ?? "Serviço temporariamente indisponível. Tente de novo em alguns minutos.";
   if (p.erros?.length) return p.erros.map((e) => e.mensagem).join(" ");

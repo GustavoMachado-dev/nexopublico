@@ -5,7 +5,7 @@ import { config } from "~/lib/config.server";
  * absoluto do site (NEXO_SITE_URL), que só o servidor conhece.
  */
 
-const POLITICA = `# NexoPúblico: política de rastreamento
+const POLICY = `# NexoPúblico: política de rastreamento
 #
 # Os dados vêm dos Dados Abertos da Câmara dos Deputados (https://dadosabertos.camara.leg.br). Para obter o
 # conjunto completo, use a fonte original ou a API deste site, documentada em /swagger-ui.html, em vez de
@@ -31,7 +31,7 @@ Crawl-delay: 5
 
 export function loader() {
   const sitemap = config.siteUrl ? `\nSitemap: ${config.siteUrl}/sitemap.xml\n` : "";
-  return new Response(POLITICA + sitemap, {
+  return new Response(POLICY + sitemap, {
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=86400" },
   });
 }

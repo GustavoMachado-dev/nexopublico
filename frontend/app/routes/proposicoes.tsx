@@ -1,18 +1,18 @@
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/proposicoes";
-import { BarraFiltros, CampoPeriodo, CampoSelecao, CampoTexto, opcoesSiglas, rotuloDe, type DefinicaoFiltro } from "~/components/filtros";
-import { SecaoListagem, type Coluna } from "~/components/tabela";
-import { ComoCalculamos, Selo, TituloPagina } from "~/components/ui";
-import { BotaoSeguir } from "~/components/conta";
-import { listarProposicoes } from "~/server/proposicoes.server";
-import { comCache } from "~/lib/cache-cliente";
-import { data, numero } from "~/lib/formato";
-import type { Proposicao } from "~/types/proposicoes";
-import { selecionar } from "~/lib/url";
-import { useReferencias } from "~/lib/use-referencias";
-import { LinkFeed, MetaPagina } from "~/components/compartilhamento";
+import { FilterBar, PeriodField, SelectField, TextField, acronymOptions, labelOf, type FilterDefinition } from "~/components/filtros";
+import { ListingSection, type Column } from "~/components/tabela";
+import { HowWeCalculate, Badge, PageTitle } from "~/components/ui";
+import { FollowButton } from "~/components/conta";
+import { listProposals } from "~/server/proposicoes.server";
+import { withCache } from "~/lib/cache-cliente";
+import { data, number } from "~/lib/formato";
+import type { LegislativeProposal } from "~/types/proposicoes";
+import { select } from "~/lib/url";
+import { useReferences } from "~/lib/use-referencias";
+import { FeedLink, PageMeta } from "~/components/compartilhamento";
 
-const PARAMETROS = [
+const PARAMETERS = [
   "q",
   "tipo",
   "ano",
@@ -29,7 +29,7 @@ const PARAMETROS = [
   "pagina",
 ] as const;
 
-const TIPOS = [
+const KINDS = [
   { valor: "PL", texto: "PL — Projeto de Lei" },
   { valor: "PLP", texto: "PLP — Lei Complementar" },
   { valor: "PEC", texto: "PEC — Emenda à Constituição" },
@@ -42,14 +42,14 @@ const TIPOS = [
 ];
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const parametros = selecionar(new URL(request.url).searchParams, PARAMETROS);
-  parametros.set("itens", "25");
-  return { pagina: await listarProposicoes(request, parametros) };
+  const parameters = select(new URL(request.url).searchParams, PARAMETERS);
+  parameters.set("itens", "25");
+  return { pagina: await listProposals(request, parameters) };
 }
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("proposicoes", args);
+export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("proposicoes", args);
 
-const colunas: Coluna<Proposicao>[] = [
+const columns: Column<LegislativeProposal>[] = [
   {
     titulo: "Proposição",
     principal: true,
@@ -86,100 +86,100 @@ const colunas: Coluna<Proposicao>[] = [
       p.diasSemMovimentacao == null ? (
         "—"
       ) : (
-        <span className={p.diasSemMovimentacao > 365 ? "font-medium" : ""}>{numero(p.diasSemMovimentacao)} dias</span>
+        <span className={p.diasSemMovimentacao > 365 ? "font-medium" : ""}>{number(p.diasSemMovimentacao)} dias</span>
       ),
     csv: (p) => p.diasSemMovimentacao,
   },
 ];
 
-export default function Proposicoes({ loaderData }: Route.ComponentProps) {
-  const { pagina } = loaderData;
-  const refs = useReferencias();
-  const [busca] = useSearchParams();
-  const opcoesTema = refs.temas.map((t) => ({ valor: t.id, texto: t.nome }));
-  const opcoesSituacao = refs.situacoesProposicao.filter((s) => !s.nome.startsWith("<")).map((s) => ({ valor: s.id, texto: s.nome }));
-  const opcoesOrgao = refs.comissoes.map((c) => ({ valor: c.id, texto: `${c.sigla} — ${c.nome}` }));
-  const filtros: DefinicaoFiltro[] = [
+export default function LegislativeProposals({ loaderData }: Route.ComponentProps) {
+  const { pagina: page } = loaderData;
+  const refs = useReferences();
+  const [search] = useSearchParams();
+  const themeOptions = refs.temas.map((t) => ({ valor: t.id, texto: t.nome }));
+  const situationOptions = refs.situacoesProposicao.filter((s) => !s.nome.startsWith("<")).map((s) => ({ valor: s.id, texto: s.nome }));
+  const bodyOptions = refs.comissoes.map((c) => ({ valor: c.id, texto: `${c.sigla} — ${c.nome}` }));
+  const filters: FilterDefinition[] = [
     { param: "q", rotulo: "Texto" },
     { param: "tipo", rotulo: "Tipo" },
     { param: "ano", rotulo: "Ano" },
     { param: "numero", rotulo: "Número" },
     { param: "autor", rotulo: "Autor (id)" },
     { param: "partidoAutor", rotulo: "Partido do autor" },
-    { param: "tema", rotulo: "Tema", texto: (v) => rotuloDe(opcoesTema, v) },
-    { param: "situacao", rotulo: "Situação", texto: (v) => rotuloDe(opcoesSituacao, v) },
-    { param: "orgao", rotulo: "Órgão", texto: (v) => rotuloDe(opcoesOrgao, v).split(" — ")[0] },
+    { param: "tema", rotulo: "Tema", texto: (v) => labelOf(themeOptions, v) },
+    { param: "situacao", rotulo: "Situação", texto: (v) => labelOf(situationOptions, v) },
+    { param: "orgao", rotulo: "Órgão", texto: (v) => labelOf(bodyOptions, v).split(" — ")[0] },
     { param: "paradaHaDias", rotulo: "Parada há", texto: (v) => `${v}+ dias` },
     { param: "apresentacaoInicio", rotulo: "Apresentada de", texto: data },
     { param: "apresentacaoFim", rotulo: "Apresentada até", texto: data },
   ];
-  const tema = busca.get("tema");
-  const feedTema = tema && /^\d{1,6}$/.test(tema) ? `/feeds/temas/${tema}.xml` : null;
-  const ordenarPor = busca.get("ordenarPor") ?? (busca.get("q") ? "relevancia" : "apresentacao");
+  const theme = search.get("tema");
+  const themeFeed = theme && /^\d{1,6}$/.test(theme) ? `/feeds/temas/${theme}.xml` : null;
+  const sortBy = search.get("ordenarPor") ?? (search.get("q") ? "relevancia" : "apresentacao");
 
   return (
     <>
-      <MetaPagina titulo="Proposições" feed={feedTema ? { caminho: feedTema, titulo: "Proposições deste tema" } : undefined} />
-      <TituloPagina
+      <PageMeta titulo="Proposições" feed={themeFeed ? { caminho: themeFeed, titulo: "Proposições deste tema" } : undefined} />
+      <PageTitle
         titulo="Proposições"
         descricao="Projetos de lei, emendas à Constituição, medidas provisórias e demais proposições. Sem tipo escolhido, aparecem só as que podem virar lei."
         acoes={
-          feedTema ? (
+          themeFeed ? (
             <>
-              <BotaoSeguir tipo="TEMA" alvo={tema!} descricao={`Receber por e-mail as proposições novas sobre ${rotuloDe(opcoesTema, tema!)}.`} />
-              <LinkFeed caminho={feedTema} descricao="As 50 proposições mais recentes deste tema." />
+              <FollowButton tipo="TEMA" alvo={theme!} descricao={`Receber por e-mail as proposições novas sobre ${labelOf(themeOptions, theme!)}.`} />
+              <FeedLink caminho={themeFeed} descricao="As 50 proposições mais recentes deste tema." />
             </>
           ) : undefined
         }
       />
 
-      <BarraFiltros filtros={filtros} manter={[]}>
-        <CampoTexto
+      <FilterBar filtros={filters} manter={[]}>
+        <TextField
           nome="q"
           rotulo="Busca na ementa"
           placeholder={'Ex.: "saúde mental" -escola'}
           maxLength={200}
           className="sm:col-span-2 md:col-span-3 lg:col-span-2 xl:col-span-3"
         />
-        <CampoSelecao nome="tipo" rotulo="Tipo" todos="Podem virar lei" opcoes={TIPOS} />
-        <CampoTexto nome="ano" rotulo="Ano" tipo="number" placeholder="Ex.: 2024" />
-        <CampoTexto nome="numero" rotulo="Número" tipo="number" />
-        <CampoSelecao nome="tema" rotulo="Tema" opcoes={opcoesTema} />
-        <CampoSelecao nome="partidoAutor" rotulo="Partido do autor" opcoes={opcoesSiglas(refs.partidos)} />
-        <CampoSelecao nome="situacao" rotulo="Situação" todos="Todas" opcoes={opcoesSituacao} />
-        <CampoSelecao nome="orgao" rotulo="Está no órgão" opcoes={opcoesOrgao} />
-        <CampoTexto nome="paradaHaDias" rotulo="Parada há mais de (dias)" tipo="number" />
-        <CampoPeriodo nomes={["apresentacaoInicio", "apresentacaoFim"]} rotulo="Apresentada em" rotulosNativos={["Apresentada de", "até"]} />
-        <CampoSelecao
+        <SelectField nome="tipo" rotulo="Tipo" todos="Podem virar lei" opcoes={KINDS} />
+        <TextField nome="ano" rotulo="Ano" tipo="number" placeholder="Ex.: 2024" />
+        <TextField nome="numero" rotulo="Número" tipo="number" />
+        <SelectField nome="tema" rotulo="Tema" opcoes={themeOptions} />
+        <SelectField nome="partidoAutor" rotulo="Partido do autor" opcoes={acronymOptions(refs.partidos)} />
+        <SelectField nome="situacao" rotulo="Situação" todos="Todas" opcoes={situationOptions} />
+        <SelectField nome="orgao" rotulo="Está no órgão" opcoes={bodyOptions} />
+        <TextField nome="paradaHaDias" rotulo="Parada há mais de (dias)" tipo="number" />
+        <PeriodField nomes={["apresentacaoInicio", "apresentacaoFim"]} rotulo="Apresentada em" rotulosNativos={["Apresentada de", "até"]} />
+        <SelectField
           nome="ordenarPor"
           rotulo="Ordenar por"
-          valor={ordenarPor}
+          valor={sortBy}
           todos={null}
           opcoes={[
-            ...(busca.get("q") ? [{ valor: "relevancia", texto: "Relevância" }] : []),
+            ...(search.get("q") ? [{ valor: "relevancia", texto: "Relevância" }] : []),
             { valor: "apresentacao", texto: "Mais recentes" },
             { valor: "ultimaTramitacao", texto: "Última movimentação" },
           ]}
         />
-        {busca.get("autor") && <input type="hidden" name="autor" value={busca.get("autor")!} />}
-      </BarraFiltros>
+        {search.get("autor") && <input type="hidden" name="autor" value={search.get("autor")!} />}
+      </FilterBar>
 
-      <SecaoListagem
-        pagina={pagina}
-        colunas={colunas}
+      <ListingSection
+        pagina={page}
+        colunas={columns}
         chave={(p) => p.id}
         legenda="Proposições"
         contagem={["proposição", "proposições"]}
         csv="proposicoes"
         acoes={
           <span className="suave inline-flex items-center gap-1 text-xs">
-            Tempo parado <ComoCalculamos metrica="tramitacao" />
+            Tempo parado <HowWeCalculate metrica="tramitacao" />
           </span>
         }
         acima={
-          busca.get("q") && (
+          search.get("q") && (
             <p className="suave mb-3 text-xs">
-              Dica: use aspas para frases exatas (<Selo>"reforma tributária"</Selo>) e hífen para excluir palavras (<Selo>-emenda</Selo>).
+              Dica: use aspas para frases exatas (<Badge>"reforma tributária"</Badge>) e hífen para excluir palavras (<Badge>-emenda</Badge>).
             </p>
           )
         }

@@ -1,28 +1,28 @@
 /** Tipos do domínio gastos: panorama da cota parlamentar, fornecedores. */
-import type { DeputadoRef } from "./comum";
+import type { DeputyRef } from "./comum";
 
-export type ValorMes = { mes: number; total: number };
-export type Categoria = { id: number; nome: string; total: number; lancamentos: number };
-export type GastoDeputado = { deputado: DeputadoRef; total: number; lancamentos: number };
-export type GastoPartido = { partido: string; total: number; deputados: number; mediaPorDeputado: number };
+export type MonthValue = { mes: number; total: number };
+export type Category = { id: number; nome: string; total: number; lancamentos: number };
+export type DeputySpending = { deputado: DeputyRef; total: number; lancamentos: number };
+export type PartySpending = { partido: string; total: number; deputados: number; mediaPorDeputado: number };
 
-export type PanoramaGastos = {
+export type SpendingOverview = {
   ano: number;
   mes: number | null;
   total: number;
   lancamentos: number;
   deputados: number;
   mediaPorDeputado: number;
-  serieMensal: ValorMes[];
-  porCategoria: Categoria[];
-  maioresDeputados: GastoDeputado[];
-  porPartido: GastoPartido[];
+  serieMensal: MonthValue[];
+  porCategoria: Category[];
+  maioresDeputados: DeputySpending[];
+  porPartido: PartySpending[];
   /** Todos os deputados com gasto no filtro, do maior para o menor. */
-  porDeputado: GastoDeputado[];
+  porDeputado: DeputySpending[];
   porUf: { uf: string; total: number; deputados: number; mediaPorDeputado: number }[];
 };
 
-export type Fornecedor = {
+export type Supplier = {
   id: number;
   nome: string;
   cnpjCpf: string | null;
@@ -31,14 +31,14 @@ export type Fornecedor = {
   deputados: number;
 };
 
-export type FornecedorDetalhe = {
+export type SupplierDetail = {
   id: number;
   nome: string;
   cnpjCpf: string | null;
   ano: number;
   total: number;
   lancamentos: number;
-  porDeputado: GastoDeputado[];
-  serieMensal: ValorMes[];
-  porCategoria: Categoria[];
+  porDeputado: DeputySpending[];
+  serieMensal: MonthValue[];
+  porCategoria: Category[];
 };

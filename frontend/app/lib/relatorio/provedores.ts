@@ -6,10 +6,10 @@
  * Cada endereço aqui precisa estar no connect-src da CSP de /relatorios (implantacao/Caddyfile, no backend).
  */
 
-export type IdProvedor = "anthropic" | "openai" | "gemini" | "qwen" | "deepseek" | "mistral" | "xai" | "moonshot" | "groq" | "openrouter";
+export type ProviderId = "anthropic" | "openai" | "gemini" | "qwen" | "deepseek" | "mistral" | "xai" | "moonshot" | "groq" | "openrouter";
 
-export type Provedor = {
-  id: IdProvedor;
+export type Provider = {
+  id: ProviderId;
   /** Nome no seletor. */
   nome: string;
   /** Quem cobra pelo uso, como aparece nos textos ("enviada apenas à OpenAI"). */
@@ -28,7 +28,7 @@ export type Provedor = {
   usoNoFluxo?: boolean;
 };
 
-export const PROVEDORES: readonly Provedor[] = [
+export const PROVIDERS: readonly Provider[] = [
   { id: "anthropic", nome: "Claude", empresa: "Anthropic", artigo: "a", base: "https://api.anthropic.com", chaves: "https://console.anthropic.com/settings/keys", exemploChave: "sk-ant-…" },
   { id: "openai", nome: "OpenAI", empresa: "OpenAI", artigo: "a", base: "https://api.openai.com/v1", chaves: "https://platform.openai.com/api-keys", exemploChave: "sk-…", campoMaximo: "max_completion_tokens", usoNoFluxo: true },
   { id: "gemini", nome: "Gemini", empresa: "Google", artigo: "o", base: "https://generativelanguage.googleapis.com/v1beta/openai", chaves: "https://aistudio.google.com/apikey", exemploChave: "AIza…", usoNoFluxo: true },
@@ -41,26 +41,26 @@ export const PROVEDORES: readonly Provedor[] = [
   { id: "openrouter", nome: "OpenRouter", empresa: "OpenRouter", artigo: "a", base: "https://openrouter.ai/api/v1", chaves: "https://openrouter.ai/keys", exemploChave: "sk-or-…" },
 ];
 
-export const PROVEDOR_PADRAO: IdProvedor = "anthropic";
+export const DEFAULT_PROVIDER: ProviderId = "anthropic";
 
-export const provedor = (id: string): Provedor => PROVEDORES.find((p) => p.id === id) ?? PROVEDORES[0];
+export const provider = (id: string): Provider => PROVIDERS.find((p) => p.id === id) ?? PROVIDERS[0];
 
 /** Origens das APIs; as mesmas do connect-src de /relatorios no Caddyfile (backend), que precisa acompanhar esta lista. */
-export const HOSTS_PROVEDORES = [...new Set(PROVEDORES.map((p) => new URL(p.base).origin))];
+export const PROVIDER_HOSTS = [...new Set(PROVIDERS.map((p) => new URL(p.base).origin))];
 
 /**
  * Modelo como fica registrado no relatório salvo: o id puro para Claude (como antes), "provedor:modelo" para os
  * demais, para que o mesmo nome em provedores diferentes não se confunda.
  */
-export function modeloRegistrado(id: IdProvedor, modelo: string): string {
-  return id === "anthropic" ? modelo : `${id}:${modelo}`;
+export function registeredModel(id: ProviderId, model: string): string {
+  return id === "anthropic" ? model : `${id}:${model}`;
 }
 
 /** "à OpenAI", "ao Google". */
-export const aoProvedor = (p: Provedor) => `${p.artigo === "a" ? "à" : "ao"} ${p.empresa}`;
+export const toProvider = (p: Provider) => `${p.artigo === "a" ? "à" : "ao"} ${p.empresa}`;
 /** "na OpenAI", "no Google". */
-export const noProvedor = (p: Provedor) => `${p.artigo === "a" ? "na" : "no"} ${p.empresa}`;
+export const atProvider = (p: Provider) => `${p.artigo === "a" ? "na" : "no"} ${p.empresa}`;
 /** "da OpenAI", "do Google". */
-export const doProvedor = (p: Provedor) => `${p.artigo === "a" ? "da" : "do"} ${p.empresa}`;
+export const fromProvider = (p: Provider) => `${p.artigo === "a" ? "da" : "do"} ${p.empresa}`;
 /** "a OpenAI", "o Google". */
-export const oProvedor = (p: Provedor) => `${p.artigo} ${p.empresa}`;
+export const theProvider = (p: Provider) => `${p.artigo} ${p.empresa}`;

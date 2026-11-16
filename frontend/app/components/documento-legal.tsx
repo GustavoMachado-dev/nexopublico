@@ -6,26 +6,26 @@ import { data } from "~/lib/formato";
  * sumário com âncoras e a versão vigente. Um item { bloco } entra sem número (tabelas, listas de alíneas).
  */
 
-export type ItemClausula = ReactNode | { bloco: ReactNode };
-export type Clausula = { id: string; titulo: string; itens: ItemClausula[] };
+export type ClauseItem = ReactNode | { bloco: ReactNode };
+export type Clause = { id: string; titulo: string; itens: ClauseItem[] };
 
-const ehBloco = (i: ItemClausula): i is { bloco: ReactNode } => typeof i === "object" && i !== null && "bloco" in (i as object);
+const isBlock = (i: ClauseItem): i is { bloco: ReactNode } => typeof i === "object" && i !== null && "bloco" in (i as object);
 
-export function DocumentoLegal({ titulo, versao, preambulo, clausulas }: { titulo: string; versao: string; preambulo: ReactNode; clausulas: Clausula[] }) {
+export function LegalDocument({ titulo: title, versao: version, preambulo: preamble, clausulas: clauses }: { titulo: string; versao: string; preambulo: ReactNode; clausulas: Clause[] }) {
   return (
     <article className="max-w-4xl">
       <header className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{titulo}</h1>
-        <p className="suave mt-1.5 text-sm">Versão vigente a partir de {data(versao)}.</p>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+        <p className="suave mt-1.5 text-sm">Versão vigente a partir de {data(version)}.</p>
       </header>
 
       <div className="cartao p-3 sm:p-9">
-        <div className="space-y-3 font-serif text-sm leading-relaxed text-pretty">{preambulo}</div>
+        <div className="space-y-3 font-serif text-sm leading-relaxed text-pretty">{preamble}</div>
 
         <nav aria-label="Sumário" className="mt-6 border-y border-slate-200 py-4 dark:border-slate-700">
           <h2 className="rotulo mb-2">Sumário</h2>
           <ol className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-            {clausulas.map((c, i) => (
+            {clauses.map((c, i) => (
               <li key={c.id}>
                 <a href={`#${c.id}`} className="link">
                   {i + 1}. {c.titulo}
@@ -35,7 +35,7 @@ export function DocumentoLegal({ titulo, versao, preambulo, clausulas }: { titul
           </ol>
         </nav>
 
-        {clausulas.map((c, i) => {
+        {clauses.map((c, i) => {
           let n = 0;
           return (
             <section key={c.id} id={c.id} className="mt-8 scroll-mt-24">
@@ -44,7 +44,7 @@ export function DocumentoLegal({ titulo, versao, preambulo, clausulas }: { titul
               </h2>
               <div className="mt-3 space-y-3 font-serif text-sm leading-relaxed text-pretty">
                 {c.itens.map((item, j) =>
-                  ehBloco(item) ? (
+                  isBlock(item) ? (
                     <div key={j}>{item.bloco}</div>
                   ) : (
                     <p key={j} className="flex gap-3">
@@ -65,10 +65,10 @@ export function DocumentoLegal({ titulo, versao, preambulo, clausulas }: { titul
 }
 
 /** Alíneas (a), b), c)...) dentro de uma cláusula. */
-export function Alineas({ itens }: { itens: ReactNode[] }) {
+export function Subparagraphs({ itens: items }: { itens: ReactNode[] }) {
   return (
     <ol className="ml-12 space-y-1.5">
-      {itens.map((item, i) => (
+      {items.map((item, i) => (
         <li key={i} className="flex gap-2">
           <span className="w-5 shrink-0">{String.fromCharCode(97 + i)})</span>
           <span className="min-w-0">{item}</span>
@@ -79,13 +79,13 @@ export function Alineas({ itens }: { itens: ReactNode[] }) {
 }
 
 /** Tabela de um documento jurídico (dados, finalidades, prazos, operadores). */
-export function TabelaLegal({ colunas, linhas }: { colunas: string[]; linhas: ReactNode[][] }) {
+export function LegalTable({ colunas: columns, linhas: rows }: { colunas: string[]; linhas: ReactNode[][] }) {
   return (
     <div className="-mx-1 overflow-x-auto px-1 sm:ml-12">
       <table className="w-full min-w-[560px] border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-slate-300 dark:border-slate-700">
-            {colunas.map((c) => (
+            {columns.map((c) => (
               <th key={c} scope="col" className="py-2 pr-4 align-bottom font-semibold">
                 {c}
               </th>
@@ -93,11 +93,11 @@ export function TabelaLegal({ colunas, linhas }: { colunas: string[]; linhas: Re
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
-          {linhas.map((l, i) => (
+          {rows.map((l, i) => (
             <tr key={i} className="align-top">
-              {l.map((celula, j) => (
+              {l.map((cell, j) => (
                 <td key={j} className={`py-2 pr-4 ${j > 0 ? "suave" : ""}`}>
-                  {celula}
+                  {cell}
                 </td>
               ))}
             </tr>
@@ -109,6 +109,6 @@ export function TabelaLegal({ colunas, linhas }: { colunas: string[]; linhas: Re
 }
 
 /** Trecho em destaque exigido pela lei (ex.: LGPD, art. 9º, § 3º). */
-export function Destaque({ children }: { children: ReactNode }) {
+export function Highlight({ children }: { children: ReactNode }) {
   return <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:ml-12 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">{children}</div>;
 }

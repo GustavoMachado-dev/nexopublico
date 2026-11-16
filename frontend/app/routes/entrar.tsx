@@ -1,54 +1,54 @@
 import { Form, Link, redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/entrar";
-import { BotaoEnviar, CampoEmail, CampoSenha, CartaoConta, MensagemConta } from "~/components/conta";
-import { MetaPagina } from "~/components/compartilhamento";
+import { SubmitButton, EmailField, PasswordField, AccountCard, AccountMessage } from "~/components/conta";
+import { PageMeta } from "~/components/compartilhamento";
 import {
-  campo,
-  lerFormulario,
-  chamarConta,
-  cookieSessao,
-  exigirContas,
-  exigirMesmaOrigem,
-  mensagemDoProblema,
-  origemDoPedido,
-  usuarioDaRequisicao,
-  voltaSegura,
+  field,
+  readForm,
+  callAccount,
+  sessionCookie,
+  requireAccounts,
+  requireSameOrigin,
+  problemMessage,
+  requestOrigin,
+  requestUser,
+  safeReturnTo,
 } from "~/lib/conta.server";
-import { contaIncompleta, type SessaoAberta } from "~/types/conta";
+import { incompleteAccount, type OpenSession } from "~/types/conta";
 
 /** Avisos vindos de outras páginas (?aviso=). */
-const AVISOS: Record<string, string> = {
+const WARNINGS: Record<string, string> = {
   "senha-trocada": "Senha alterada.",
   "conta-excluida": "Conta excluída.",
   saiu: "Sessão encerrada.",
 };
 
 export async function loader({ request }: Route.LoaderArgs) {
-  exigirContas();
-  if (await usuarioDaRequisicao(request)) throw redirect(voltaSegura(new URL(request.url).searchParams.get("volta")));
+  requireAccounts();
+  if (await requestUser(request)) throw redirect(safeReturnTo(new URL(request.url).searchParams.get("volta")));
   return null;
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  exigirContas();
-  exigirMesmaOrigem(request);
-  const f = await lerFormulario(request);
-  const email = campo(f, "email");
-  const r = await chamarConta<SessaoAberta>("/entrada", { email, senha: campo(f, "senha"), ...origemDoPedido(request) });
-  if (!r.ok) return { erro: mensagemDoProblema(r.problema), email };
-  const volta = voltaSegura(campo(f, "volta"));
+  requireAccounts();
+  requireSameOrigin(request);
+  const f = await readForm(request);
+  const email = field(f, "email");
+  const r = await callAccount<OpenSession>("/entrada", { email, senha: field(f, "senha"), ...requestOrigin(request) });
+  if (!r.ok) return { erro: problemMessage(r.problema), email };
+  const returnTo = safeReturnTo(field(f, "volta"));
   // Conta sem perfil ou sem o aceite dos termos vigentes: completa antes de seguir.
-  const destino = contaIncompleta(r.dados.usuario) ? `/conta/perfil?volta=${encodeURIComponent(volta)}` : volta;
-  return redirect(destino, { headers: { "Set-Cookie": cookieSessao(r.dados.sessao) } });
+  const destination = incompleteAccount(r.dados.usuario) ? `/conta/perfil?volta=${encodeURIComponent(returnTo)}` : returnTo;
+  return redirect(destination, { headers: { "Set-Cookie": sessionCookie(r.dados.sessao) } });
 }
 
-export default function Entrar({ actionData }: Route.ComponentProps) {
-  const [busca] = useSearchParams();
-  const aviso = AVISOS[busca.get("aviso") ?? ""];
+export default function SignIn({ actionData }: Route.ComponentProps) {
+  const [search] = useSearchParams();
+  const warning = WARNINGS[search.get("aviso") ?? ""];
   return (
     <>
-      <MetaPagina titulo="Entrar" indexar={false} />
-      <CartaoConta
+      <PageMeta titulo="Entrar" indexar={false} />
+      <AccountCard
         painel
         titulo="Entrar"
         rodape={
@@ -63,19 +63,19 @@ export default function Entrar({ actionData }: Route.ComponentProps) {
         }
       >
         <Form method="post" className="flex flex-col gap-4">
-          {aviso && !actionData && <MensagemConta tom="aviso">{aviso}</MensagemConta>}
-          {actionData?.erro && <MensagemConta tom="erro">{actionData.erro}</MensagemConta>}
-          <input type="hidden" name="volta" value={busca.get("volta") ?? ""} />
-          <CampoEmail valor={actionData?.email} />
-          <CampoSenha />
+          {warning && !actionData && <AccountMessage tom="aviso">{warning}</AccountMessage>}
+          {actionData?.erro && <AccountMessage tom="erro">{actionData.erro}</AccountMessage>}
+          <input type="hidden" name="volta" value={search.get("volta") ?? ""} />
+          <EmailField valor={actionData?.email} />
+          <PasswordField />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <BotaoEnviar>Entrar</BotaoEnviar>
+            <SubmitButton>Entrar</SubmitButton>
             <Link to="/recuperar-senha" className="link text-sm">
               Recuperar senha
             </Link>
           </div>
         </Form>
-      </CartaoConta>
+      </AccountCard>
     </>
   );
 }

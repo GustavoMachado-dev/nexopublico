@@ -1,6 +1,6 @@
 /** Tipos da base para download (/api/dados). */
 
-export type OrigemArquivo = {
+export type FileOrigin = {
   cargaId: number;
   recurso: string;
   ano: number | null;
@@ -9,7 +9,7 @@ export type OrigemArquivo = {
   concluidaEm: string | null;
 };
 
-export type ArquivoDados = {
+export type DataFile = {
   ano: number;
   /** Relativo à API pública. */
   url: string;
@@ -17,10 +17,10 @@ export type ArquivoDados = {
   bytes: number;
   sha256: string;
   geradaEm: string;
-  origens: OrigemArquivo[];
+  origens: FileOrigin[];
 };
 
-export type ConjuntoDados = {
+export type Dataset = {
   conjunto: string;
   titulo: string;
   descricao: string;
@@ -28,11 +28,11 @@ export type ConjuntoDados = {
   campos: { nome: string; tipo: string; descricao: string }[];
   /** Pacote de dados (datapackage.json), relativo à API pública. */
   dicionario: string;
-  arquivos: ArquivoDados[];
+  arquivos: DataFile[];
 };
 
-export type CatalogoDados = {
+export type DataCatalog = {
   licenca: { nome: string; url: string };
   fonte: string;
-  conjuntos: ConjuntoDados[];
+  conjuntos: Dataset[];
 };

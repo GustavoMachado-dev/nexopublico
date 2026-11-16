@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
-import { baixarCsv, gerarCsv } from "~/lib/csv";
-import { numero } from "~/lib/formato";
-import type { Pagina } from "~/types/comum";
-import { comParametros } from "~/lib/url";
-import { Vazio } from "./estados";
+import { downloadCsv, generateCsv } from "~/lib/csv";
+import { number } from "~/lib/formato";
+import type { Page } from "~/types/comum";
+import { withParameters } from "~/lib/url";
+import { Empty } from "./estados";
 import { Menu } from "./controles";
-import { IconeBaixar, IconeChevron, IconeCopiar, IconeOrdem } from "./icones";
-import { copiarEndereco, Secao } from "./ui";
+import { IconDownload, IconChevron, IconCopy, IconSort } from "./icones";
+import { copyAddress, Section } from "./ui";
 
-export type Coluna<T> = {
+export type Column<T> = {
   titulo: string;
   celula: (item: T) => ReactNode;
   /** Valor de `ordenarPor` na API; sem ele, a coluna não é ordenável. */
@@ -25,13 +25,13 @@ export type Coluna<T> = {
   somenteCsv?: boolean;
 };
 
-type Ordenacao = { campo: string | null; ordem: "asc" | "desc" };
+type Sorting = { campo: string | null; ordem: "asc" | "desc" };
 
-type PropsTabela<T> = {
+type TableProps<T> = {
   itens: readonly T[];
-  colunas: readonly Coluna<T>[];
-  chave: (item: T, indice: number) => string | number;
-  ordenacao?: Ordenacao;
+  colunas: readonly Column<T>[];
+  chave: (item: T, index: number) => string | number;
+  ordenacao?: Sorting;
   legenda?: string;
   /** Linhas com fundo de destaque neutro (ex.: lançamento acima do padrão). */
   destacar?: (item: T) => boolean;
@@ -41,41 +41,41 @@ type PropsTabela<T> = {
  * Tabela de dados: cabeçalhos ordenáveis (o estado fica na URL) e, em telas pequenas, uma lista de
  * cartões com as mesmas informações.
  */
-export function Tabela<T>({ itens, colunas, chave, ordenacao, legenda, destacar }: PropsTabela<T>) {
-  const visiveis = colunas.filter((c) => !c.somenteCsv);
-  const principal = visiveis.find((c) => c.principal) ?? visiveis[0];
-  const demais = visiveis.filter((c) => c !== principal);
+export function Table<T>({ itens: items, colunas: columns, chave: key, ordenacao: sorting, legenda: legend, destacar: highlight }: TableProps<T>) {
+  const visibleItems = columns.filter((c) => !c.somenteCsv);
+  const principal = visibleItems.find((c) => c.principal) ?? visibleItems[0];
+  const others = visibleItems.filter((c) => c !== principal);
 
   return (
     <>
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-sm font-stretch-semi-condensed">
-          {legenda && <caption className="sr-only">{legenda}</caption>}
+          {legend && <caption className="sr-only">{legend}</caption>}
           <thead>
             <tr className="border-b border-slate-200 text-left dark:border-slate-700">
-              {visiveis.map((c) => (
+              {visibleItems.map((c) => (
                 <th
                   key={c.titulo}
                   scope="col"
-                  aria-sort={ariaSort(c, ordenacao)}
+                  aria-sort={ariaSort(c, sorting)}
                   className={`px-3 py-2 font-medium text-slate-600 dark:text-slate-400 ${
                     c.alinhar === "direita" ? "text-right" : ""
                   } ${c.classe ?? ""}`}
                 >
-                  {c.ordenar && ordenacao ? <LinkOrdenacao coluna={c} ordenacao={ordenacao} /> : c.titulo}
+                  {c.ordenar && sorting ? <SortLink coluna={c} ordenacao={sorting} /> : c.titulo}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {itens.map((item, i) => (
+            {items.map((item, i) => (
               <tr
-                key={chave(item, i)}
+                key={key(item, i)}
                 className={`border-b border-slate-200 last:border-0 dark:border-slate-700 ${
-                  destacar?.(item) ? "bg-amber-50/70 dark:bg-amber-950/25" : ""
+                  highlight?.(item) ? "bg-amber-50/70 dark:bg-amber-950/25" : ""
                 }`}
               >
-                {visiveis.map((c) => (
+                {visibleItems.map((c) => (
                   <td
                     key={c.titulo}
                     className={`px-3 py-2.5 align-top ${c.alinhar === "direita" ? "text-right tabular-nums" : ""} ${
@@ -91,17 +91,17 @@ export function Tabela<T>({ itens, colunas, chave, ordenacao, legenda, destacar 
         </table>
       </div>
 
-      <ul className="space-y-2 md:hidden" aria-label={legenda}>
-        {itens.map((item, i) => (
+      <ul className="space-y-2 md:hidden" aria-label={legend}>
+        {items.map((item, i) => (
           <li
-            key={chave(item, i)}
+            key={key(item, i)}
             className={`rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-700 ${
-              destacar?.(item) ? "bg-amber-50/70 dark:bg-amber-950/25" : ""
+              highlight?.(item) ? "bg-amber-50/70 dark:bg-amber-950/25" : ""
             }`}
           >
             <div className="mb-1.5 font-medium">{principal.celula(item)}</div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
-              {demais.map((c) => (
+              {others.map((c) => (
                 <div key={c.titulo} className="contents">
                   <dt className="suave">{c.titulo}</dt>
                   <dd className="text-right tabular-nums">{c.celula(item)}</dd>
@@ -115,89 +115,89 @@ export function Tabela<T>({ itens, colunas, chave, ordenacao, legenda, destacar 
   );
 }
 
-function ariaSort<T>(c: Coluna<T>, o?: Ordenacao): "ascending" | "descending" | undefined {
+function ariaSort<T>(c: Column<T>, o?: Sorting): "ascending" | "descending" | undefined {
   if (!o || !c.ordenar || o.campo !== c.ordenar) return undefined;
   return o.ordem === "asc" ? "ascending" : "descending";
 }
 
-function LinkOrdenacao<T>({ coluna, ordenacao }: { coluna: Coluna<T>; ordenacao: Ordenacao }) {
-  const [busca] = useSearchParams();
+function SortLink<T>({ coluna: column, ordenacao: sorting }: { coluna: Column<T>; ordenacao: Sorting }) {
+  const [search] = useSearchParams();
   const { pathname } = useLocation();
-  const ativa = ordenacao.campo === coluna.ordenar;
+  const active = sorting.campo === column.ordenar;
   // Primeiro clique: métricas do maior para o menor; texto em ordem alfabética.
-  const primeira = coluna.alinhar === "direita" ? "desc" : "asc";
-  const proxima = ativa ? (ordenacao.ordem === "asc" ? "desc" : "asc") : primeira;
+  const first = column.alinhar === "direita" ? "desc" : "asc";
+  const nextOne = active ? (sorting.ordem === "asc" ? "desc" : "asc") : first;
   return (
     <Link
-      to={pathname + comParametros(busca, { ordenarPor: coluna.ordenar, ordem: proxima })}
+      to={pathname + withParameters(search, { ordenarPor: column.ordenar, ordem: nextOne })}
       preventScrollReset
       className={`inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-slate-100 ${
-        ativa ? "text-slate-900 dark:text-slate-100" : ""
+        active ? "text-slate-900 dark:text-slate-100" : ""
       }`}
     >
-      {coluna.titulo}
-      <IconeOrdem direcao={ativa ? ordenacao.ordem : null} className={`size-3.5 ${ativa ? "" : "opacity-40"}`} />
+      {column.titulo}
+      <IconSort direcao={active ? sorting.ordem : null} className={`size-3.5 ${active ? "" : "opacity-40"}`} />
       <span className="sr-only">(ordenar)</span>
     </Link>
   );
 }
 
 /** "1–20 de 575" e links de página. Máximo de 50 itens por página (limite da API). */
-export function Paginacao({ pagina }: { pagina: Pick<Pagina<unknown>, "pagina" | "itensPorPagina" | "total" | "totalPaginas"> }) {
-  const [busca] = useSearchParams();
+export function Pagination({ pagina: page }: { pagina: Pick<Page<unknown>, "pagina" | "itensPorPagina" | "total" | "totalPaginas"> }) {
+  const [search] = useSearchParams();
   const { pathname } = useLocation();
-  if (pagina.total === 0) return null;
+  if (page.total === 0) return null;
 
-  const atual = pagina.pagina;
-  const inicio = (atual - 1) * pagina.itensPorPagina + 1;
-  const fim = Math.min(atual * pagina.itensPorPagina, pagina.total);
-  const href = (p: number) => pathname + comParametros(busca, { pagina: p === 1 ? null : p });
+  const current = page.pagina;
+  const start = (current - 1) * page.itensPorPagina + 1;
+  const end = Math.min(current * page.itensPorPagina, page.total);
+  const href = (p: number) => pathname + withParameters(search, { pagina: p === 1 ? null : p });
 
-  const paginas = new Set([1, atual - 1, atual, atual + 1, pagina.totalPaginas]);
-  const lista = [...paginas].filter((p) => p >= 1 && p <= pagina.totalPaginas).sort((a, b) => a - b);
+  const pages = new Set([1, current - 1, current, current + 1, page.totalPaginas]);
+  const items = [...pages].filter((p) => p >= 1 && p <= page.totalPaginas).sort((a, b) => a - b);
 
   return (
     <nav aria-label="Paginação" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
       <p className="suave tabular-nums">
-        {numero(inicio)}–{numero(fim)} de {numero(pagina.total)}
+        {number(start)}–{number(end)} de {number(page.total)}
       </p>
-      {pagina.totalPaginas > 1 && (
+      {page.totalPaginas > 1 && (
         <ul className="flex items-center gap-1">
           <li>
-            {atual > 1 ? (
-              <Link to={href(atual - 1)} className="botao" rel="prev">
-                <IconeChevron lado="esquerda" /> Anterior
+            {current > 1 ? (
+              <Link to={href(current - 1)} className="botao" rel="prev">
+                <IconChevron lado="esquerda" /> Anterior
               </Link>
             ) : (
               <span className="botao opacity-40" aria-disabled="true">
-                <IconeChevron lado="esquerda" /> Anterior
+                <IconChevron lado="esquerda" /> Anterior
               </span>
             )}
           </li>
-          {lista.map((p, i) => (
+          {items.map((p, i) => (
             <li key={p} className="hidden items-center gap-1 sm:flex">
-              {i > 0 && p - lista[i - 1] > 1 && <span className="suave px-1">…</span>}
+              {i > 0 && p - items[i - 1] > 1 && <span className="suave px-1">…</span>}
               <Link
                 to={href(p)}
-                aria-current={p === atual ? "page" : undefined}
+                aria-current={p === current ? "page" : undefined}
                 className={`min-w-9 rounded-lg px-2 py-1.5 text-center tabular-nums ${
-                  p === atual
+                  p === current
                     ? "bg-destaque-700 font-semibold text-white dark:bg-destaque-500 dark:text-slate-950"
                     : "hover:bg-slate-100 dark:hover:bg-slate-800"
                 }`}
               >
-                {numero(p)}
+                {number(p)}
               </Link>
             </li>
           ))}
           <li>
-            {atual < pagina.totalPaginas ? (
-              <Link to={href(atual + 1)} className="botao" rel="next">
-                Próxima <IconeChevron lado="direita" />
+            {current < page.totalPaginas ? (
+              <Link to={href(current + 1)} className="botao" rel="next">
+                Próxima <IconChevron lado="direita" />
               </Link>
             ) : (
               <span className="botao opacity-40" aria-disabled="true">
-                Próxima <IconeChevron lado="direita" />
+                Próxima <IconChevron lado="direita" />
               </span>
             )}
           </li>
@@ -208,58 +208,58 @@ export function Paginacao({ pagina }: { pagina: Pick<Pagina<unknown>, "pagina" |
 }
 
 /** Exporta as linhas carregadas (a página atual) para CSV. */
-export function ExportarCsv<T>({
-  itens,
-  colunas,
-  arquivo,
-  texto = "Exportar CSV",
+export function ExportCsv<T>({
+  itens: items,
+  colunas: columns,
+  arquivo: file,
+  texto: text = "Exportar CSV",
 }: {
   itens: readonly T[];
-  colunas: readonly Coluna<T>[];
+  colunas: readonly Column<T>[];
   arquivo: string;
   texto?: string;
 }) {
-  const exportaveis = colunas.filter((c) => c.csv);
+  const exportable = columns.filter((c) => c.csv);
   return (
     <button
       type="button"
       className="botao"
-      disabled={itens.length === 0}
+      disabled={items.length === 0}
       title="Exporta as linhas desta página"
       onClick={() =>
-        baixarCsv(
-          arquivo,
-          gerarCsv(
-            itens,
-            exportaveis.map((c) => ({ titulo: c.titulo, valor: c.csv! })),
+        downloadCsv(
+          file,
+          generateCsv(
+            items,
+            exportable.map((c) => ({ titulo: c.titulo, valor: c.csv! })),
           ),
         )
       }
     >
-      <IconeBaixar /> {texto}
+      <IconDownload /> {text}
     </button>
   );
 }
 
 /** Ações de uma listagem: exportar a página em CSV e copiar o link da pesquisa. */
-export function AcoesListagem<T>({ itens, colunas, arquivo }: { itens: readonly T[]; colunas: readonly Coluna<T>[]; arquivo: string }) {
-  const exportaveis = colunas.filter((c) => c.csv);
+export function ListingActions<T>({ itens: items, colunas: columns, arquivo: file }: { itens: readonly T[]; colunas: readonly Column<T>[]; arquivo: string }) {
+  const exportable = columns.filter((c) => c.csv);
   return (
     <Menu
       itens={[
         {
           texto: "Exportar esta página (CSV)",
-          icone: IconeBaixar,
-          desativado: itens.length === 0,
+          icone: IconDownload,
+          desativado: items.length === 0,
           aoEscolher: () => {
-            baixarCsv(arquivo, gerarCsv(itens, exportaveis.map((c) => ({ titulo: c.titulo, valor: c.csv! }))));
+            downloadCsv(file, generateCsv(items, exportable.map((c) => ({ titulo: c.titulo, valor: c.csv! }))));
             return "CSV baixado";
           },
         },
         {
           texto: "Copiar link desta pesquisa",
-          icone: IconeCopiar,
-          aoEscolher: async () => ((await copiarEndereco()) ? "Link copiado" : undefined),
+          icone: IconCopy,
+          aoEscolher: async () => ((await copyAddress()) ? "Link copiado" : undefined),
         },
       ]}
     />
@@ -267,26 +267,26 @@ export function AcoesListagem<T>({ itens, colunas, arquivo }: { itens: readonly 
 }
 
 /** Contagem de resultados acima da tabela. */
-export function Contagem({ total, singular, plural }: { total: number; singular: string; plural: string }) {
+export function Count({ total, singular, plural }: { total: number; singular: string; plural: string }) {
   return (
     <span className="block text-sm font-medium tabular-nums" role="status">
-      {numero(total)} {total === 1 ? singular : plural}
+      {number(total)} {total === 1 ? singular : plural}
     </span>
   );
 }
 
-type PropsTabelaPaginada<T> = Omit<PropsTabela<T>, "itens"> & {
-  pagina: Pagina<T>;
+type PaginatedTableProps<T> = Omit<TableProps<T>, "itens"> & {
+  pagina: Page<T>;
   /** Texto do estado vazio; o padrão sugere remover filtros. */
   vazio?: { titulo?: string; sugestao?: ReactNode };
 };
 
 /** Uma página da API: a tabela (ou o estado vazio) seguida da paginação. */
-export function TabelaPaginada<T>({ pagina, vazio, ...tabela }: PropsTabelaPaginada<T>) {
+export function PaginatedTable<T>({ pagina: page, vazio: empty, ...table }: PaginatedTableProps<T>) {
   return (
     <>
-      {pagina.itens.length === 0 ? <Vazio {...vazio} /> : <Tabela itens={pagina.itens} {...tabela} />}
-      <Paginacao pagina={pagina} />
+      {page.itens.length === 0 ? <Empty {...empty} /> : <Table itens={page.itens} {...table} />}
+      <Pagination pagina={page} />
     </>
   );
 }
@@ -296,16 +296,16 @@ export function TabelaPaginada<T>({ pagina, vazio, ...tabela }: PropsTabelaPagin
  * e um rodapé (children).
  * Sem `titulo`, a contagem é o título da seção; com ele, a contagem vem logo acima da tabela.
  */
-export function SecaoListagem<T>({
-  titulo,
-  descricao,
+export function ListingSection<T>({
+  titulo: title,
+  descricao: description,
   contagem: [singular, plural],
   csv,
-  acoes,
-  acima,
+  acoes: actions,
+  acima: above,
   children,
-  ...tabela
-}: PropsTabelaPaginada<T> & {
+  ...table
+}: PaginatedTableProps<T> & {
   titulo?: ReactNode;
   descricao?: ReactNode;
   contagem: [singular: string, plural: string];
@@ -315,24 +315,24 @@ export function SecaoListagem<T>({
   acima?: ReactNode;
   children?: ReactNode;
 }) {
-  const contagem = <Contagem total={tabela.pagina.total} singular={singular} plural={plural} />;
+  const count = <Count total={table.pagina.total} singular={singular} plural={plural} />;
   return (
-    <Secao
-      titulo={titulo ?? contagem}
-      descricao={descricao}
+    <Section
+      titulo={title ?? count}
+      descricao={description}
       acoes={
-        (csv || acoes) && (
+        (csv || actions) && (
           <>
-            {acoes}
-            {csv && <AcoesListagem itens={tabela.pagina.itens} colunas={tabela.colunas} arquivo={csv} />}
+            {actions}
+            {csv && <ListingActions itens={table.pagina.itens} colunas={table.colunas} arquivo={csv} />}
           </>
         )
       }
     >
-      {acima}
-      {titulo && <div className="mb-2">{contagem}</div>}
-      <TabelaPaginada {...tabela} />
+      {above}
+      {title && <div className="mb-2">{count}</div>}
+      <PaginatedTable {...table} />
       {children}
-    </Secao>
+    </Section>
   );
 }

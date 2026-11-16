@@ -1,11 +1,11 @@
 /** Usecases do domínio partidos. */
-import { obter } from "~/lib/api.server";
-import type { Partido, PartidoDetalhe } from "~/types/partidos";
+import { get } from "~/lib/api.server";
+import type { Party, PartyDetail } from "~/types/partidos";
 
-export function listarPartidos(request: Request, legislatura?: string | null) {
-  return obter<Partido[]>(request, "/api/partidos", { legislatura });
+export function listParties(request: Request, term?: string | null) {
+  return get<Party[]>(request, "/api/partidos", { legislatura: term });
 }
 
-export function buscarPartido(request: Request, id: number, legislatura?: string | null) {
-  return obter<PartidoDetalhe>(request, `/api/partidos/${id}`, { legislatura });
+export function fetchParty(request: Request, id: number, term?: string | null) {
+  return get<PartyDetail>(request, `/api/partidos/${id}`, { legislatura: term });
 }

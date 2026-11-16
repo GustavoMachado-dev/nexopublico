@@ -10,9 +10,9 @@ import {
   type SVGProps,
 } from "react";
 import { data } from "~/lib/formato";
-import { hojeEmBrasilia, inicioDoMes, somarDias, somarMeses } from "~/lib/datas";
-import { useHidratado } from "~/lib/use-hidratado";
-import { IconeAgenda, IconeBusca, IconeChevron, IconeMais, IconeOk } from "./icones";
+import { todayInBrasilia, monthStart, addDays, addMonths } from "~/lib/datas";
+import { useHydrated } from "~/lib/use-hidratado";
+import { IconAgenda, IconSearch, IconChevron, IconPlus, IconOk } from "./icones";
 
 /**
  * Controles customizados (seleção, menu, calendário). Todos abrem um painel suspenso na camada superior
@@ -25,93 +25,93 @@ import { IconeAgenda, IconeBusca, IconeChevron, IconeMais, IconeOk } from "./ico
 // ---------------------------------------------------------------- painel suspenso
 
 /** Abre e fecha um painel ancorado ao gatilho: posiciona abaixo (ou acima, sem espaço) e fecha ao clicar fora. */
-export function usePainel<G extends HTMLElement = HTMLButtonElement>({ alinhar = "inicio" }: { alinhar?: "inicio" | "fim" } = {}) {
-  const [aberto, setAberto] = useState(false);
-  const gatilho = useRef<G>(null);
-  const painel = useRef<HTMLDivElement>(null);
+export function usePanel<G extends HTMLElement = HTMLButtonElement>({ alinhar: align = "inicio" }: { alinhar?: "inicio" | "fim" } = {}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const trigger = useRef<G>(null);
+  const panel = useRef<HTMLDivElement>(null);
 
-  const posicionar = useCallback(() => {
-    const g = gatilho.current?.getBoundingClientRect();
-    const p = painel.current;
+  const place = useCallback(() => {
+    const g = trigger.current?.getBoundingClientRect();
+    const p = panel.current;
     if (!g || !p) return;
     p.style.minWidth = `${g.width}px`;
-    const { offsetWidth: largura, offsetHeight: altura } = p;
-    const abaixo = window.innerHeight - g.bottom;
-    const paraCima = abaixo < altura + 12 && g.top > abaixo;
-    p.style.top = `${paraCima ? Math.max(8, g.top - altura - 6) : g.bottom + 6}px`;
+    const { offsetWidth: width, offsetHeight: height } = p;
+    const below = window.innerHeight - g.bottom;
+    const upward = below < height + 12 && g.top > below;
+    p.style.top = `${upward ? Math.max(8, g.top - height - 6) : g.bottom + 6}px`;
     // Largura útil, sem a barra de rolagem. Sem espaço à direita, alinha pela direita do gatilho.
     const util = document.documentElement.clientWidth;
-    let esquerda = alinhar === "fim" ? g.right - largura : g.left;
-    if (esquerda + largura > util - 8) esquerda = g.right - largura;
-    p.style.left = `${Math.max(8, Math.min(esquerda, util - largura - 8))}px`;
-  }, [alinhar]);
+    let left = align === "fim" ? g.right - width : g.left;
+    if (left + width > util - 8) left = g.right - width;
+    p.style.left = `${Math.max(8, Math.min(left, util - width - 8))}px`;
+  }, [align]);
 
-  const fechar = useCallback((devolverFoco = true) => {
-    setAberto(false);
-    if (devolverFoco) gatilho.current?.focus();
+  const close = useCallback((returnFocus = true) => {
+    setIsOpen(false);
+    if (returnFocus) trigger.current?.focus();
   }, []);
 
   useLayoutEffect(() => {
-    const p = painel.current;
+    const p = panel.current;
     if (!p) return;
-    if (!aberto) {
+    if (!isOpen) {
       if (p.matches(":popover-open")) p.hidePopover();
       return;
     }
     p.showPopover();
-    posicionar();
-    const fora = (e: PointerEvent) => {
-      const alvo = e.target as Node;
-      if (!p.contains(alvo) && !gatilho.current?.contains(alvo)) fechar(false);
+    place();
+    const outside = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (!p.contains(target) && !trigger.current?.contains(target)) close(false);
     };
-    document.addEventListener("pointerdown", fora);
-    window.addEventListener("resize", posicionar);
-    window.addEventListener("scroll", posicionar, true);
+    document.addEventListener("pointerdown", outside);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
     return () => {
-      document.removeEventListener("pointerdown", fora);
-      window.removeEventListener("resize", posicionar);
-      window.removeEventListener("scroll", posicionar, true);
+      document.removeEventListener("pointerdown", outside);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
     };
-  }, [aberto, posicionar, fechar]);
+  }, [isOpen, place, close]);
 
-  return { aberto, abrir: () => setAberto(true), fechar, alternar: () => setAberto((a) => !a), gatilho, painel, posicionar };
+  return { aberto: isOpen, abrir: () => setIsOpen(true), fechar: close, alternar: () => setIsOpen((a) => !a), gatilho: trigger, painel: panel, posicionar: place };
 }
 
 /** Atributos do elemento do painel (popover manual, fora do fluxo e da regra visual dos popovers de diálogo). */
-export const atributosPainel = { popover: "manual", "data-suspenso": "" } as const;
+export const panelAttributes = { popover: "manual", "data-suspenso": "" } as const;
 
-const telaEstreita = "(max-width: 767px)";
+const narrowScreen = "(max-width: 767px)";
 
 /** Celular: os controles usam o elemento nativo. */
-function useTelaEstreita() {
+function useNarrowScreen() {
   return useSyncExternalStore(
-    (avisar) => {
-      const m = matchMedia(telaEstreita);
-      m.addEventListener("change", avisar);
-      return () => m.removeEventListener("change", avisar);
+    (notify) => {
+      const m = matchMedia(narrowScreen);
+      m.addEventListener("change", notify);
+      return () => m.removeEventListener("change", notify);
     },
-    () => matchMedia(telaEstreita).matches,
+    () => matchMedia(narrowScreen).matches,
     () => false,
   );
 }
 
 /** Usa o controle nativo: no HTML do servidor (sem JavaScript) e no celular. */
-export function useNativo() {
-  const hidratado = useHidratado();
-  const estreita = useTelaEstreita();
-  return !hidratado || estreita;
+export function useNative() {
+  const hydrated = useHydrated();
+  const narrow = useNarrowScreen();
+  return !hydrated || narrow;
 }
 
 // ---------------------------------------------------------------- seleção
 
-export type Opcao = {
+export type Option = {
   valor: string;
   texto: string;
   /** Segunda linha discreta na lista (ex.: nome do partido ao lado da sigla, "parcial" num ano). */
   detalhe?: string;
 };
 
-const normalizar = (s: string) => s.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/\p{Diacritic}/gu, "");
+const normalize = (s: string) => s.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/\p{Diacritic}/gu, "");
 
 /**
  * Seleção de uma opção. Listas longas ganham um campo de busca (ignora acentos); `colunas` mostra as opções
@@ -120,24 +120,24 @@ const normalizar = (s: string) => s.toLocaleLowerCase("pt-BR").normalize("NFD").
  *
  * O valor vai num campo `nome` do formulário. `aoMudar` recebe o formulário, para quem envia ao mudar.
  */
-export function Selecao({
-  rotulo,
-  opcoes,
-  valor,
-  aoMudar,
-  nome,
-  todos = "Todos",
-  busca = opcoes.length > 12,
-  colunas,
-  disposicao = "coluna",
-  rotuloVisivel = true,
-  obrigatorio = false,
+export function Selection({
+  rotulo: label,
+  opcoes: options,
+  valor: value,
+  aoMudar: onValueChange,
+  nome: name,
+  todos: all = "Todos",
+  busca: search = options.length > 12,
+  colunas: columns,
+  disposicao: arrangement = "coluna",
+  rotuloVisivel: visibleLabel = true,
+  obrigatorio: required = false,
   className = "",
 }: {
   rotulo: string;
-  opcoes: readonly Opcao[];
+  opcoes: readonly Option[];
   valor: string;
-  aoMudar?: (valor: string, form: HTMLFormElement | null) => void;
+  aoMudar?: (value: string, form: HTMLFormElement | null) => void;
   nome?: string;
   /** Primeira opção, sem filtro (valor vazio). `null`: sem essa opção. */
   todos?: string | null;
@@ -151,36 +151,36 @@ export function Selecao({
   className?: string;
 }) {
   const id = useId();
-  const nativo = useNativo();
-  const [atual, setAtual] = useState(valor);
+  const isNative = useNative();
+  const [current, setCurrent] = useState(value);
   // Acompanha o valor de fora (URL, voltar do navegador) sem remontar o formulário.
-  useEffect(() => setAtual(valor), [valor]);
+  useEffect(() => setCurrent(value), [value]);
 
-  const todas: Opcao[] = todos != null ? [{ valor: "", texto: todos }, ...opcoes] : [...opcoes];
-  const escolhida = todas.find((o) => o.valor === atual);
-  const classeRotulo = rotuloVisivel ? "font-medium text-slate-700 dark:text-slate-300" : "sr-only";
-  const classeRaiz = `flex text-sm ${disposicao === "linha" ? "items-center gap-2" : "min-w-0 flex-col gap-1"} ${className}`;
-  const classeCampo = disposicao === "linha" ? "py-1.5" : "";
+  const allItems: Option[] = all != null ? [{ valor: "", texto: all }, ...options] : [...options];
+  const chosen = allItems.find((o) => o.valor === current);
+  const labelClass = visibleLabel ? "font-medium text-slate-700 dark:text-slate-300" : "sr-only";
+  const rootClass = `flex text-sm ${arrangement === "linha" ? "items-center gap-2" : "min-w-0 flex-col gap-1"} ${className}`;
+  const fieldClass = arrangement === "linha" ? "py-1.5" : "";
 
-  if (nativo) {
+  if (isNative) {
     return (
-      <div className={classeRaiz}>
-        <label htmlFor={id} className={disposicao === "linha" && rotuloVisivel ? "suave" : classeRotulo}>
-          {rotulo}
+      <div className={rootClass}>
+        <label htmlFor={id} className={arrangement === "linha" && visibleLabel ? "suave" : labelClass}>
+          {label}
         </label>
         <select
           id={id}
-          name={nome}
-          value={atual}
-          required={obrigatorio}
+          name={name}
+          value={current}
+          required={required}
           onChange={(e) => {
-            setAtual(e.target.value);
-            aoMudar?.(e.target.value, e.currentTarget.form);
+            setCurrent(e.target.value);
+            onValueChange?.(e.target.value, e.currentTarget.form);
           }}
-          className={`campo ${classeCampo}`}
+          className={`campo ${fieldClass}`}
         >
-          {todas.map((o) => (
-            <option key={o.valor} value={o.valor} disabled={obrigatorio && o.valor === ""}>
+          {allItems.map((o) => (
+            <option key={o.valor} value={o.valor} disabled={required && o.valor === ""}>
               {o.detalhe ? `${o.texto} — ${o.detalhe}` : o.texto}
             </option>
           ))}
@@ -190,47 +190,47 @@ export function Selecao({
   }
 
   return (
-    <ListaSuspensa
+    <Dropdown
       id={id}
-      rotulo={rotulo}
-      todas={todas}
-      atual={atual}
-      escolhida={escolhida}
-      nome={nome}
-      busca={busca && !colunas}
-      colunas={colunas}
-      vazio={atual === "" && todos != null}
-      classeRaiz={classeRaiz}
-      classeRotulo={disposicao === "linha" && rotuloVisivel ? "suave" : classeRotulo}
-      classeCampo={classeCampo}
+      rotulo={label}
+      todas={allItems}
+      atual={current}
+      escolhida={chosen}
+      nome={name}
+      busca={search && !columns}
+      colunas={columns}
+      vazio={current === "" && all != null}
+      classeRaiz={rootClass}
+      classeRotulo={arrangement === "linha" && visibleLabel ? "suave" : labelClass}
+      classeCampo={fieldClass}
       escolher={(v, form) => {
-        setAtual(v);
-        aoMudar?.(v, form);
+        setCurrent(v);
+        onValueChange?.(v, form);
       }}
     />
   );
 }
 
-function ListaSuspensa({
+function Dropdown({
   id,
-  rotulo,
-  todas,
-  atual,
-  escolhida,
-  nome,
-  busca,
-  colunas,
-  vazio,
-  classeRaiz,
-  classeRotulo,
-  classeCampo,
-  escolher,
+  rotulo: label,
+  todas: allItems,
+  atual: current,
+  escolhida: chosen,
+  nome: name,
+  busca: search,
+  colunas: columns,
+  vazio: empty,
+  classeRaiz: rootClass,
+  classeRotulo: labelClass,
+  classeCampo: fieldClass,
+  escolher: choose,
 }: {
   id: string;
   rotulo: string;
-  todas: Opcao[];
+  todas: Option[];
   atual: string;
-  escolhida: Opcao | undefined;
+  escolhida: Option | undefined;
   nome?: string;
   busca: boolean;
   colunas?: number;
@@ -238,195 +238,195 @@ function ListaSuspensa({
   classeRaiz: string;
   classeRotulo: string;
   classeCampo: string;
-  escolher: (valor: string, form: HTMLFormElement | null) => void;
+  escolher: (value: string, form: HTMLFormElement | null) => void;
 }) {
-  const { aberto, abrir, fechar, alternar, gatilho, painel, posicionar } = usePainel();
-  const entrada = useRef<HTMLInputElement>(null);
-  const campoBusca = useRef<HTMLInputElement>(null);
-  const lista = useRef<HTMLDivElement>(null);
-  const [filtro, setFiltro] = useState("");
-  const [ativo, setAtivo] = useState(0);
-  const digitado = useRef({ texto: "", ate: 0 });
+  const { aberto: isOpen, abrir: open, fechar: close, alternar: toggle, gatilho: trigger, painel: panel, posicionar: place } = usePanel();
+  const entry = useRef<HTMLInputElement>(null);
+  const searchField = useRef<HTMLInputElement>(null);
+  const items = useRef<HTMLDivElement>(null);
+  const [filter, setFilter] = useState("");
+  const [active, setActive] = useState(0);
+  const typed = useRef({ texto: "", ate: 0 });
 
-  const termo = normalizar(filtro.trim());
-  const visiveis = termo ? todas.filter((o) => normalizar(`${o.texto} ${o.detalhe ?? ""}`).includes(termo)) : todas;
-  const idOpcao = (i: number) => `${id}-op-${i}`;
+  const searchTerm = normalize(filter.trim());
+  const visibleItems = searchTerm ? allItems.filter((o) => normalize(`${o.texto} ${o.detalhe ?? ""}`).includes(searchTerm)) : allItems;
+  const optionId = (i: number) => `${id}-op-${i}`;
 
   // Ao abrir: limpa a busca, marca a opção escolhida e leva o foco para o painel.
   useLayoutEffect(() => {
-    if (!aberto) return;
-    setFiltro("");
-    setAtivo(Math.max(0, todas.findIndex((o) => o.valor === atual)));
-    (campoBusca.current ?? lista.current)?.focus();
-  }, [aberto]);
+    if (!isOpen) return;
+    setFilter("");
+    setActive(Math.max(0, allItems.findIndex((o) => o.valor === current)));
+    (searchField.current ?? items.current)?.focus();
+  }, [isOpen]);
 
   useEffect(() => {
-    if (aberto) document.getElementById(idOpcao(ativo))?.scrollIntoView({ block: "nearest" });
-  }, [aberto, ativo]);
+    if (isOpen) document.getElementById(optionId(active))?.scrollIntoView({ block: "nearest" });
+  }, [isOpen, active]);
 
   // A busca muda a altura da lista: reposiciona (pode precisar abrir para cima).
   useLayoutEffect(() => {
-    if (aberto) posicionar();
-  }, [aberto, visiveis.length, posicionar]);
+    if (isOpen) place();
+  }, [isOpen, visibleItems.length, place]);
 
-  function confirmar(i: number) {
-    const o = visiveis[i];
+  function confirmAction(i: number) {
+    const o = visibleItems[i];
     if (!o) return;
     // O campo do formulário recebe o valor antes de quem envia o formulário ler.
-    if (entrada.current) entrada.current.value = o.valor;
-    fechar();
-    escolher(o.valor, entrada.current?.form ?? gatilho.current?.closest("form") ?? null);
+    if (entry.current) entry.current.value = o.valor;
+    close();
+    choose(o.valor, entry.current?.form ?? trigger.current?.closest("form") ?? null);
   }
 
-  function teclas(e: React.KeyboardEvent) {
-    const ultimo = visiveis.length - 1;
-    const passo = colunas ?? 1;
-    const mover = (i: number) => setAtivo(Math.max(0, Math.min(ultimo, i)));
+  function keys(e: React.KeyboardEvent) {
+    const lastItem = visibleItems.length - 1;
+    const stride = columns ?? 1;
+    const move = (i: number) => setActive(Math.max(0, Math.min(lastItem, i)));
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault();
-        return mover(ativo + passo);
+        return move(active + stride);
       case "ArrowUp":
         e.preventDefault();
-        return mover(ativo - passo);
+        return move(active - stride);
       case "ArrowRight":
-        if (colunas) {
+        if (columns) {
           e.preventDefault();
-          mover(ativo + 1);
+          move(active + 1);
         }
         return;
       case "ArrowLeft":
-        if (colunas) {
+        if (columns) {
           e.preventDefault();
-          mover(ativo - 1);
+          move(active - 1);
         }
         return;
       case "PageDown":
         e.preventDefault();
-        return mover(ativo + 8);
+        return move(active + 8);
       case "PageUp":
         e.preventDefault();
-        return mover(ativo - 8);
+        return move(active - 8);
       case "Home":
-        if (!busca) {
+        if (!search) {
           e.preventDefault();
-          mover(0);
+          move(0);
         }
         return;
       case "End":
-        if (!busca) {
+        if (!search) {
           e.preventDefault();
-          mover(ultimo);
+          move(lastItem);
         }
         return;
       case "Enter":
         e.preventDefault();
-        return confirmar(ativo);
+        return confirmAction(active);
       case " ":
-        if (!busca) {
+        if (!search) {
           e.preventDefault();
-          confirmar(ativo);
+          confirmAction(active);
         }
         return;
       case "Escape":
         e.preventDefault();
-        return fechar();
+        return close();
       case "Tab":
-        return fechar(false);
+        return close(false);
     }
     // Sem busca, digitar pula para a opção que começa com o texto (como no select nativo).
-    if (!busca && e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
-      const agora = Date.now();
-      const d = digitado.current;
-      d.texto = (agora < d.ate ? d.texto : "") + normalizar(e.key);
-      d.ate = agora + 700;
-      const i = visiveis.findIndex((o) => normalizar(o.texto).startsWith(d.texto));
-      if (i >= 0) setAtivo(i);
+    if (!search && e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+      const now = Date.now();
+      const d = typed.current;
+      d.texto = (now < d.ate ? d.texto : "") + normalize(e.key);
+      d.ate = now + 700;
+      const i = visibleItems.findIndex((o) => normalize(o.texto).startsWith(d.texto));
+      if (i >= 0) setActive(i);
     }
   }
 
-  const idRotulo = `${id}-rotulo`;
-  const idValor = `${id}-valor`;
-  const idLista = `${id}-lista`;
-  const comFoco = aberto && visiveis.length > 0 ? idOpcao(ativo) : undefined;
+  const labelId = `${id}-rotulo`;
+  const valueId = `${id}-valor`;
+  const listId = `${id}-lista`;
+  const withFocus = isOpen && visibleItems.length > 0 ? optionId(active) : undefined;
 
   return (
-    <div className={classeRaiz}>
-      <span id={idRotulo} className={classeRotulo}>
-        {rotulo}
+    <div className={rootClass}>
+      <span id={labelId} className={labelClass}>
+        {label}
       </span>
       <button
-        ref={gatilho}
+        ref={trigger}
         type="button"
         aria-haspopup="listbox"
-        aria-expanded={aberto}
-        aria-controls={idLista}
-        aria-labelledby={`${idRotulo} ${idValor}`}
-        onClick={alternar}
+        aria-expanded={isOpen}
+        aria-controls={listId}
+        aria-labelledby={`${labelId} ${valueId}`}
+        onClick={toggle}
         onKeyDown={(e) => {
           if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
             e.preventDefault();
-            abrir();
+            open();
           }
         }}
-        className={`campo flex items-center gap-2 text-left aria-expanded:border-destaque-500 aria-expanded:ring-3 aria-expanded:ring-destaque-500/20 ${classeCampo}`}
+        className={`campo flex items-center gap-2 text-left aria-expanded:border-destaque-500 aria-expanded:ring-3 aria-expanded:ring-destaque-500/20 ${fieldClass}`}
       >
-        <span id={idValor} className={`min-w-0 flex-1 truncate ${vazio ? "text-slate-500 dark:text-slate-400" : ""}`}>
-          {escolhida?.texto ?? atual}
+        <span id={valueId} className={`min-w-0 flex-1 truncate ${empty ? "text-slate-500 dark:text-slate-400" : ""}`}>
+          {chosen?.texto ?? current}
         </span>
-        <IconeChevron className={`text-slate-400 transition-transform motion-reduce:transition-none ${aberto ? "rotate-180" : ""}`} />
+        <IconChevron className={`text-slate-400 transition-transform motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`} />
       </button>
-      {nome && <input ref={entrada} type="hidden" name={nome} value={atual} />}
+      {name && <input ref={entry} type="hidden" name={name} value={current} />}
 
-      <div ref={painel} {...atributosPainel} className="painel-suspenso">
-        {busca && (
+      <div ref={panel} {...panelAttributes} className="painel-suspenso">
+        {search && (
           <div className="relative border-b border-slate-200 p-1 pb-1.5 dark:border-slate-700">
-            <IconeBusca className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400" />
+            <IconSearch className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400" />
             <input
-              ref={campoBusca}
+              ref={searchField}
               type="text"
-              value={filtro}
+              value={filter}
               onChange={(e) => {
-                setFiltro(e.target.value);
-                setAtivo(0);
+                setFilter(e.target.value);
+                setActive(0);
               }}
-              onKeyDown={teclas}
+              onKeyDown={keys}
               role="combobox"
-              aria-expanded={aberto}
-              aria-controls={idLista}
-              aria-activedescendant={comFoco}
+              aria-expanded={isOpen}
+              aria-controls={listId}
+              aria-activedescendant={withFocus}
               aria-autocomplete="list"
-              aria-label={`Filtrar ${rotulo.toLowerCase()}`}
-              placeholder={`Filtrar ${rotulo.toLowerCase()}`}
+              aria-label={`Filtrar ${label.toLowerCase()}`}
+              placeholder={`Filtrar ${label.toLowerCase()}`}
               autoComplete="off"
               className="w-full rounded-md border border-slate-200 bg-slate-50 py-1.5 pr-2 pl-8 text-sm outline-none focus:border-destaque-500 dark:border-slate-700 dark:bg-slate-800"
             />
           </div>
         )}
         <div
-          ref={lista}
-          id={idLista}
+          ref={items}
+          id={listId}
           role="listbox"
           tabIndex={-1}
-          aria-labelledby={idRotulo}
-          aria-activedescendant={busca ? undefined : comFoco}
-          onKeyDown={busca ? undefined : teclas}
+          aria-labelledby={labelId}
+          aria-activedescendant={search ? undefined : withFocus}
+          onKeyDown={search ? undefined : keys}
           // Clicar numa opção não tira o foco do campo de busca/lista.
           onPointerDown={(e) => e.preventDefault()}
-          className={`max-h-72 overflow-y-auto outline-none ${colunas ? "grid gap-1 p-1" : "min-w-56 py-0.5"}`}
-          style={colunas ? { gridTemplateColumns: `repeat(${colunas}, minmax(4rem, 1fr))` } : undefined}
+          className={`max-h-72 overflow-y-auto outline-none ${columns ? "grid gap-1 p-1" : "min-w-56 py-0.5"}`}
+          style={columns ? { gridTemplateColumns: `repeat(${columns}, minmax(4rem, 1fr))` } : undefined}
         >
-          {visiveis.map((o, i) => (
+          {visibleItems.map((o, i) => (
             <div
               key={o.valor}
-              id={idOpcao(i)}
+              id={optionId(i)}
               role="option"
-              aria-selected={o.valor === atual}
-              onClick={() => confirmar(i)}
-              onPointerMove={() => i !== ativo && setAtivo(i)}
-              className={opcaoClasse(Boolean(colunas), i === ativo, o.valor === atual)}
+              aria-selected={o.valor === current}
+              onClick={() => confirmAction(i)}
+              onPointerMove={() => i !== active && setActive(i)}
+              className={optionClass(Boolean(columns), i === active, o.valor === current)}
             >
-              {colunas ? (
+              {columns ? (
                 <>
                   <span className="tabular-nums">{o.texto}</span>
                   {o.detalhe && <span className="text-[10px] leading-none font-medium opacity-80">{o.detalhe}</span>}
@@ -435,14 +435,14 @@ function ListaSuspensa({
                 <>
                   <span className={o.detalhe ? "min-w-12 font-semibold" : ""}>{o.texto}</span>
                   {o.detalhe && <span className="min-w-0 flex-1 truncate text-xs text-slate-500 dark:text-slate-400">{o.detalhe}</span>}
-                  <IconeOk className={`ml-auto ${o.valor === atual ? "" : "invisible"}`} />
+                  <IconOk className={`ml-auto ${o.valor === current ? "" : "invisible"}`} />
                 </>
               )}
             </div>
           ))}
-          {visiveis.length === 0 && (
+          {visibleItems.length === 0 && (
             <p className="px-3 py-2 text-sm text-slate-500 dark:text-slate-400" role="status">
-              Nada encontrado para “{filtro}”.
+              Nada encontrado para “{filter}”.
             </p>
           )}
         </div>
@@ -451,19 +451,19 @@ function ListaSuspensa({
   );
 }
 
-function opcaoClasse(grade: boolean, ativa: boolean, escolhida: boolean) {
-  const base = grade
+function optionClass(grid: boolean, active: boolean, chosen: boolean) {
+  const base = grid
     ? "grid h-11 cursor-pointer place-content-center justify-items-center gap-0.5 rounded-md text-sm font-medium"
     : "flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm";
-  if (grade && escolhida) return `${base} bg-destaque-700 text-white dark:bg-destaque-500 dark:text-slate-950 ${ativa ? "ring-2 ring-destaque-300" : ""}`;
-  const fundo = ativa ? "bg-slate-100 dark:bg-slate-800" : "";
-  const cor = escolhida ? "font-medium text-destaque-700 dark:text-destaque-300" : "";
-  return `${base} ${fundo} ${cor} ${grade && ativa ? "ring-2 ring-destaque-500/60" : ""}`;
+  if (grid && chosen) return `${base} bg-destaque-700 text-white dark:bg-destaque-500 dark:text-slate-950 ${active ? "ring-2 ring-destaque-300" : ""}`;
+  const background = active ? "bg-slate-100 dark:bg-slate-800" : "";
+  const color = chosen ? "font-medium text-destaque-700 dark:text-destaque-300" : "";
+  return `${base} ${background} ${color} ${grid && active ? "ring-2 ring-destaque-500/60" : ""}`;
 }
 
 // ---------------------------------------------------------------- menu de ações
 
-export type ItemMenu =
+export type MenuItem =
   | {
       texto: string;
       icone: ComponentType<SVGProps<SVGSVGElement>>;
@@ -474,39 +474,39 @@ export type ItemMenu =
   | "separador";
 
 /** Botão "Mais" com ações da página. Teclado: setas, Home/End, Enter e Esc. */
-export function Menu({ rotulo = "Mais", itens }: { rotulo?: string; itens: readonly ItemMenu[] }) {
+export function Menu({ rotulo: label = "Mais", itens: items }: { rotulo?: string; itens: readonly MenuItem[] }) {
   const id = useId();
-  const { aberto, abrir, fechar, alternar, gatilho, painel } = usePainel({ alinhar: "fim" });
-  const [aviso, setAviso] = useState("");
-  const foco = useRef<"primeiro" | "ultimo">("primeiro");
-  const opcoes = () => [...(painel.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled)") ?? [])];
+  const { aberto: isOpen, abrir: open, fechar: close, alternar: toggle, gatilho: trigger, painel: panel } = usePanel({ alinhar: "fim" });
+  const [warning, setWarning] = useState("");
+  const focus = useRef<"primeiro" | "ultimo">("primeiro");
+  const options = () => [...(panel.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled)") ?? [])];
 
   useLayoutEffect(() => {
-    if (aberto) (foco.current === "primeiro" ? opcoes()[0] : opcoes().at(-1))?.focus();
-  }, [aberto]);
+    if (isOpen) (focus.current === "primeiro" ? options()[0] : options().at(-1))?.focus();
+  }, [isOpen]);
 
   useEffect(() => {
-    if (!aviso) return;
-    const t = setTimeout(() => setAviso(""), 2500);
+    if (!warning) return;
+    const t = setTimeout(() => setWarning(""), 2500);
     return () => clearTimeout(t);
-  }, [aviso]);
+  }, [warning]);
 
-  async function escolher(item: Exclude<ItemMenu, "separador">) {
-    fechar();
-    const resposta = await item.aoEscolher();
-    if (resposta) setAviso(resposta);
+  async function choose(item: Exclude<MenuItem, "separador">) {
+    close();
+    const reply = await item.aoEscolher();
+    if (reply) setWarning(reply);
   }
 
-  function teclas(e: React.KeyboardEvent) {
-    const lista = opcoes();
-    const i = lista.indexOf(document.activeElement as HTMLButtonElement);
-    const ir = (n: number) => lista[(n + lista.length) % lista.length]?.focus();
-    if (e.key === "ArrowDown") ir(i + 1);
-    else if (e.key === "ArrowUp") ir(i - 1);
-    else if (e.key === "Home") ir(0);
-    else if (e.key === "End") ir(lista.length - 1);
-    else if (e.key === "Escape") fechar();
-    else if (e.key === "Tab") return fechar(false);
+  function keys(e: React.KeyboardEvent) {
+    const items = options();
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    const go = (n: number) => items[(n + items.length) % items.length]?.focus();
+    if (e.key === "ArrowDown") go(i + 1);
+    else if (e.key === "ArrowUp") go(i - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(items.length - 1);
+    else if (e.key === "Escape") close();
+    else if (e.key === "Tab") return close(false);
     else return;
     e.preventDefault();
   }
@@ -514,29 +514,29 @@ export function Menu({ rotulo = "Mais", itens }: { rotulo?: string; itens: reado
   return (
     <div className="flex items-center gap-2">
       <span role="status" className="text-xs font-medium text-destaque-700 dark:text-destaque-300">
-        {aviso}
+        {warning}
       </span>
       <button
-        ref={gatilho}
+        ref={trigger}
         type="button"
         aria-haspopup="menu"
-        aria-expanded={aberto}
+        aria-expanded={isOpen}
         aria-controls={id}
-        onClick={alternar}
+        onClick={toggle}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
-            foco.current = e.key === "ArrowDown" ? "primeiro" : "ultimo";
-            abrir();
+            focus.current = e.key === "ArrowDown" ? "primeiro" : "ultimo";
+            open();
           }
         }}
         className="botao"
       >
-        <IconeMais /> {rotulo}
+        <IconPlus /> {label}
       </button>
-      <div ref={painel} {...atributosPainel} className="painel-suspenso">
-        <div id={id} role="menu" aria-label={rotulo} onKeyDown={teclas} className="min-w-56">
-          {itens.map((item, i) =>
+      <div ref={panel} {...panelAttributes} className="painel-suspenso">
+        <div id={id} role="menu" aria-label={label} onKeyDown={keys} className="min-w-56">
+          {items.map((item, i) =>
             item === "separador" ? (
               <div key={i} role="separator" className="mx-1.5 my-1 h-px bg-slate-100 dark:bg-slate-800" />
             ) : (
@@ -546,7 +546,7 @@ export function Menu({ rotulo = "Mais", itens }: { rotulo?: string; itens: reado
                 role="menuitem"
                 tabIndex={-1}
                 disabled={item.desativado}
-                onClick={() => escolher(item)}
+                onClick={() => choose(item)}
                 className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm outline-none hover:bg-slate-100 focus:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-800 dark:focus:bg-slate-800"
               >
                 <item.icone className="text-slate-500 dark:text-slate-400" />
@@ -562,24 +562,24 @@ export function Menu({ rotulo = "Mais", itens }: { rotulo?: string; itens: reado
 
 // ---------------------------------------------------------------- período (calendário)
 
-export type Atalho = { texto: string; inicio: string; fim: string };
+export type Shortcut = { texto: string; inicio: string; fim: string };
 
-const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-const INICIAIS = ["D", "S", "T", "Q", "Q", "S", "S"];
-const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const INITIALS = ["D", "S", "T", "Q", "Q", "S", "S"];
+const DAYS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 
 /** Atalhos comuns, contados a partir de hoje (horário de Brasília). */
-export function atalhosPeriodo(hoje = hojeEmBrasilia()): Atalho[] {
+export function periodShortcuts(today = todayInBrasilia()): Shortcut[] {
   return [
-    { texto: "Últimos 7 dias", inicio: somarDias(hoje, -6), fim: hoje },
-    { texto: "Últimos 30 dias", inicio: somarDias(hoje, -29), fim: hoje },
-    { texto: "Últimos 90 dias", inicio: somarDias(hoje, -89), fim: hoje },
-    { texto: "Este ano", inicio: `${hoje.slice(0, 4)}-01-01`, fim: hoje },
-    { texto: "Ano passado", inicio: `${Number(hoje.slice(0, 4)) - 1}-01-01`, fim: `${Number(hoje.slice(0, 4)) - 1}-12-31` },
+    { texto: "Últimos 7 dias", inicio: addDays(today, -6), fim: today },
+    { texto: "Últimos 30 dias", inicio: addDays(today, -29), fim: today },
+    { texto: "Últimos 90 dias", inicio: addDays(today, -89), fim: today },
+    { texto: "Este ano", inicio: `${today.slice(0, 4)}-01-01`, fim: today },
+    { texto: "Ano passado", inicio: `${Number(today.slice(0, 4)) - 1}-01-01`, fim: `${Number(today.slice(0, 4)) - 1}-12-31` },
   ];
 }
 
-const diaSemana = (dia: string) => new Date(`${dia}T00:00:00Z`).getUTCDay();
+const weekday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay();
 
 /**
  * Período de datas ("YYYY-MM-DD"): um campo que abre dois meses lado a lado e atalhos. O primeiro clique
@@ -588,176 +588,176 @@ const diaSemana = (dia: string) => new Date(`${dia}T00:00:00Z`).getUTCDay();
  *
  * Só a versão customizada: quem usa decide o nativo com useNativo (ver CampoPeriodo).
  */
-export function SeletorPeriodo({
-  rotulo,
-  nomes,
-  valor,
-  aoMudar,
-  vazio = "Qualquer data",
-  atalhos = atalhosPeriodo(),
+export function PeriodPicker({
+  rotulo: label,
+  nomes: names,
+  valor: value,
+  aoMudar: onValueChange,
+  vazio: empty = "Qualquer data",
+  atalhos: shortcuts = periodShortcuts(),
 }: {
   rotulo: string;
   nomes: [inicio: string, fim: string];
   valor: [inicio: string, fim: string];
-  aoMudar: (inicio: string, fim: string, form: HTMLFormElement | null) => void;
+  aoMudar: (start: string, end: string, form: HTMLFormElement | null) => void;
   /** Texto sem período escolhido (ex.: o padrão da página, "Últimos 90 dias"). */
   vazio?: string;
-  atalhos?: Atalho[];
+  atalhos?: Shortcut[];
 }) {
   const id = useId();
-  const hoje = hojeEmBrasilia();
-  const { aberto, alternar, fechar, gatilho, painel, posicionar } = usePainel();
-  const campos = useRef<HTMLDivElement>(null);
-  const grade = useRef<HTMLDivElement>(null);
+  const today = todayInBrasilia();
+  const { aberto: isOpen, alternar: toggle, fechar: close, gatilho: trigger, painel: panel, posicionar: place } = usePanel();
+  const fields = useRef<HTMLDivElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
   // Rascunho enquanto o painel está aberto; só vai para o formulário com o período completo.
-  const [inicio, setInicio] = useState(valor[0]);
-  const [fim, setFim] = useState(valor[1]);
-  const [previa, setPrevia] = useState("");
-  const [foco, setFoco] = useState(valor[1] || valor[0] || hoje);
-  const [base, setBase] = useState(inicioDoMes(foco, -1));
-  const focarDepois = useRef(false);
+  const [start, setStart] = useState(value[0]);
+  const [end, setEnd] = useState(value[1]);
+  const [preview, setPreview] = useState("");
+  const [focus, setFocus] = useState(value[1] || value[0] || today);
+  const [base, setBase] = useState(monthStart(focus, -1));
+  const focusAfter = useRef(false);
 
   useEffect(() => {
-    setInicio(valor[0]);
-    setFim(valor[1]);
-  }, [valor[0], valor[1]]);
+    setStart(value[0]);
+    setEnd(value[1]);
+  }, [value[0], value[1]]);
 
   useLayoutEffect(() => {
-    if (!aberto) return;
-    const alvo = valor[1] || valor[0] || hoje;
-    setInicio(valor[0]);
-    setFim(valor[1]);
-    setPrevia("");
-    setFoco(alvo);
-    setBase(inicioDoMes(alvo, -1));
-    focarDepois.current = true;
-  }, [aberto]);
+    if (!isOpen) return;
+    const target = value[1] || value[0] || today;
+    setStart(value[0]);
+    setEnd(value[1]);
+    setPreview("");
+    setFocus(target);
+    setBase(monthStart(target, -1));
+    focusAfter.current = true;
+  }, [isOpen]);
 
   useLayoutEffect(() => {
-    if (!aberto) return;
-    posicionar();
-    if (focarDepois.current) {
-      grade.current?.querySelector<HTMLButtonElement>(`[data-dia="${foco}"]`)?.focus();
-      focarDepois.current = false;
+    if (!isOpen) return;
+    place();
+    if (focusAfter.current) {
+      grid.current?.querySelector<HTMLButtonElement>(`[data-dia="${focus}"]`)?.focus();
+      focusAfter.current = false;
     }
   });
 
-  function aplicar(novoInicio: string, novoFim: string) {
-    const [a, b] = campos.current?.querySelectorAll("input") ?? [];
-    if (a) a.value = novoInicio;
-    if (b) b.value = novoFim;
-    setInicio(novoInicio);
-    setFim(novoFim);
-    fechar();
-    aoMudar(novoInicio, novoFim, gatilho.current?.closest("form") ?? null);
+  function apply(newStart: string, newEnd: string) {
+    const [a, b] = fields.current?.querySelectorAll("input") ?? [];
+    if (a) a.value = newStart;
+    if (b) b.value = newEnd;
+    setStart(newStart);
+    setEnd(newEnd);
+    close();
+    onValueChange(newStart, newEnd, trigger.current?.closest("form") ?? null);
   }
 
-  function escolherDia(dia: string) {
-    if (dia > hoje) return;
-    setFoco(dia);
-    setPrevia("");
-    if (!inicio || fim) {
-      setInicio(dia);
-      setFim("");
-    } else if (dia < inicio) {
-      setInicio(dia);
+  function chooseDay(day: string) {
+    if (day > today) return;
+    setFocus(day);
+    setPreview("");
+    if (!start || end) {
+      setStart(day);
+      setEnd("");
+    } else if (day < start) {
+      setStart(day);
     } else {
-      aplicar(inicio, dia);
+      apply(start, day);
     }
   }
 
-  function moverFoco(dia: string) {
-    const novo = dia > hoje ? hoje : dia;
-    setFoco(novo);
+  function moveFocus(day: string) {
+    const newValue = day > today ? today : day;
+    setFocus(newValue);
     // Mantém o dia em um dos dois meses visíveis.
-    if (novo < base) setBase(inicioDoMes(novo));
-    else if (novo >= inicioDoMes(base, 2)) setBase(inicioDoMes(novo, -1));
-    focarDepois.current = true;
+    if (newValue < base) setBase(monthStart(newValue));
+    else if (newValue >= monthStart(base, 2)) setBase(monthStart(newValue, -1));
+    focusAfter.current = true;
   }
 
-  function teclas(e: React.KeyboardEvent) {
+  function keys(e: React.KeyboardEvent) {
     if (e.key === "Escape") {
       e.preventDefault();
-      return fechar();
+      return close();
     }
     if (!(e.target as HTMLElement).dataset?.dia) return;
-    const passos: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
-    if (e.key in passos) moverFoco(somarDias(foco, passos[e.key]));
-    else if (e.key === "PageUp") moverFoco(somarMeses(foco, -1));
-    else if (e.key === "PageDown") moverFoco(somarMeses(foco, 1));
-    else if (e.key === "Home") moverFoco(somarDias(foco, -diaSemana(foco)));
-    else if (e.key === "End") moverFoco(somarDias(foco, 6 - diaSemana(foco)));
-    else if (e.key === "Enter" || e.key === " ") escolherDia(foco);
+    const stepList: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+    if (e.key in stepList) moveFocus(addDays(focus, stepList[e.key]));
+    else if (e.key === "PageUp") moveFocus(addMonths(focus, -1));
+    else if (e.key === "PageDown") moveFocus(addMonths(focus, 1));
+    else if (e.key === "Home") moveFocus(addDays(focus, -weekday(focus)));
+    else if (e.key === "End") moveFocus(addDays(focus, 6 - weekday(focus)));
+    else if (e.key === "Enter" || e.key === " ") chooseDay(focus);
     else return;
     e.preventDefault();
   }
 
   // Ao escolher o fim, a faixa acompanha o mouse.
-  const fimFaixa = fim || (inicio && previa >= inicio ? previa : "");
-  const texto = valor[0] && valor[1] ? `${data(valor[0])} – ${data(valor[1])}` : valor[0] ? `Desde ${data(valor[0])}` : valor[1] ? `Até ${data(valor[1])}` : vazio;
-  const atalhoAtivo = atalhos.findIndex((a) => a.inicio === valor[0] && a.fim === valor[1]);
-  const idRotulo = `${id}-rotulo`;
+  const rangeEnd = end || (start && preview >= start ? preview : "");
+  const text = value[0] && value[1] ? `${data(value[0])} – ${data(value[1])}` : value[0] ? `Desde ${data(value[0])}` : value[1] ? `Até ${data(value[1])}` : empty;
+  const activeShortcut = shortcuts.findIndex((a) => a.inicio === value[0] && a.fim === value[1]);
+  const labelId = `${id}-rotulo`;
 
   return (
     <div className="flex min-w-0 flex-col gap-1 text-sm">
-      <span id={idRotulo} className="font-medium text-slate-700 dark:text-slate-300">
-        {rotulo}
+      <span id={labelId} className="font-medium text-slate-700 dark:text-slate-300">
+        {label}
       </span>
       <button
-        ref={gatilho}
+        ref={trigger}
         type="button"
         aria-haspopup="dialog"
-        aria-expanded={aberto}
-        aria-labelledby={`${idRotulo} ${id}-valor`}
-        onClick={alternar}
+        aria-expanded={isOpen}
+        aria-labelledby={`${labelId} ${id}-valor`}
+        onClick={toggle}
         className="campo flex items-center gap-2 text-left aria-expanded:border-destaque-500 aria-expanded:ring-3 aria-expanded:ring-destaque-500/20"
       >
-        <IconeAgenda className="text-slate-400" />
-        <span id={`${id}-valor`} className={`min-w-0 flex-1 truncate tabular-nums ${valor[0] || valor[1] ? "" : "text-slate-500 dark:text-slate-400"}`}>
-          {texto}
+        <IconAgenda className="text-slate-400" />
+        <span id={`${id}-valor`} className={`min-w-0 flex-1 truncate tabular-nums ${value[0] || value[1] ? "" : "text-slate-500 dark:text-slate-400"}`}>
+          {text}
         </span>
-        <IconeChevron className={`text-slate-400 transition-transform motion-reduce:transition-none ${aberto ? "rotate-180" : ""}`} />
+        <IconChevron className={`text-slate-400 transition-transform motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`} />
       </button>
-      <div ref={campos} hidden>
-        <input type="hidden" name={nomes[0]} value={valor[0]} readOnly />
-        <input type="hidden" name={nomes[1]} value={valor[1]} readOnly />
+      <div ref={fields} hidden>
+        <input type="hidden" name={names[0]} value={value[0]} readOnly />
+        <input type="hidden" name={names[1]} value={value[1]} readOnly />
       </div>
 
-      <div ref={painel} {...atributosPainel} role="dialog" aria-label={`Escolher ${rotulo.toLowerCase()}`} className="painel-suspenso" onKeyDown={teclas}>
+      <div ref={panel} {...panelAttributes} role="dialog" aria-label={`Escolher ${label.toLowerCase()}`} className="painel-suspenso" onKeyDown={keys}>
         <div className="flex gap-4 p-2">
           <div className="flex w-36 flex-col gap-0.5 border-r border-slate-200 pr-3 dark:border-slate-700" role="group" aria-label="Atalhos">
-            {atalhos.map((a, i) => (
+            {shortcuts.map((a, i) => (
               <button
                 key={a.texto}
                 type="button"
-                aria-pressed={i === atalhoAtivo}
-                onClick={() => aplicar(a.inicio, a.fim)}
+                aria-pressed={i === activeShortcut}
+                onClick={() => apply(a.inicio, a.fim)}
                 className="rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-100 aria-pressed:bg-destaque-50 aria-pressed:font-medium aria-pressed:text-destaque-800 dark:hover:bg-slate-800 dark:aria-pressed:bg-destaque-950 dark:aria-pressed:text-destaque-200"
               >
                 {a.texto}
               </button>
             ))}
           </div>
-          <div ref={grade} className="flex gap-5" onPointerLeave={() => setPrevia("")}>
+          <div ref={grid} className="flex gap-5" onPointerLeave={() => setPreview("")}>
             {[0, 1].map((n) => (
-              <Mes
+              <Month
                 key={n}
-                primeiro={inicioDoMes(base, n)}
-                hoje={hoje}
-                inicio={inicio}
-                fimFaixa={fimFaixa}
-                foco={foco}
-                anterior={n === 0 ? () => setBase(inicioDoMes(base, -1)) : undefined}
-                proximo={n === 1 ? () => setBase(inicioDoMes(base, 1)) : undefined}
-                escolher={escolherDia}
-                passar={(dia) => inicio && !fim && setPrevia(dia)}
+                primeiro={monthStart(base, n)}
+                hoje={today}
+                inicio={start}
+                fimFaixa={rangeEnd}
+                foco={focus}
+                anterior={n === 0 ? () => setBase(monthStart(base, -1)) : undefined}
+                proximo={n === 1 ? () => setBase(monthStart(base, 1)) : undefined}
+                escolher={chooseDay}
+                passar={(day) => start && !end && setPreview(day)}
               />
             ))}
           </div>
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-slate-200 px-2 pt-2 pb-1 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
-          <span aria-live="polite">{inicio && !fim ? `Início em ${data(inicio)}. Escolha a data final.` : "Escolha o primeiro e o último dia."}</span>
-          <button type="button" className="botao py-1 text-xs" onClick={() => aplicar("", "")} disabled={!valor[0] && !valor[1]}>
+          <span aria-live="polite">{start && !end ? `Início em ${data(start)}. Escolha a data final.` : "Escolha o primeiro e o último dia."}</span>
+          <button type="button" className="botao py-1 text-xs" onClick={() => apply("", "")} disabled={!value[0] && !value[1]}>
             Limpar
           </button>
         </div>
@@ -766,16 +766,16 @@ export function SeletorPeriodo({
   );
 }
 
-function Mes({
-  primeiro,
-  hoje,
-  inicio,
-  fimFaixa,
-  foco,
-  anterior,
-  proximo,
-  escolher,
-  passar,
+function Month({
+  primeiro: first,
+  hoje: today,
+  inicio: start,
+  fimFaixa: rangeEnd,
+  foco: focus,
+  anterior: previous,
+  proximo: nextItem,
+  escolher: choose,
+  passar: pass,
 }: {
   primeiro: string;
   hoje: string;
@@ -784,78 +784,78 @@ function Mes({
   foco: string;
   anterior?: () => void;
   proximo?: () => void;
-  escolher: (dia: string) => void;
-  passar: (dia: string) => void;
+  escolher: (day: string) => void;
+  passar: (day: string) => void;
 }) {
-  const [ano, mes] = primeiro.split("-").map(Number);
-  const total = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
-  const vazios = new Date(Date.UTC(ano, mes - 1, 1)).getUTCDay();
-  const dias = Array.from({ length: total }, (_, i) => `${primeiro.slice(0, 8)}${String(i + 1).padStart(2, "0")}`);
-  const seta = "grid size-7 place-items-center rounded-md border border-slate-200 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800";
+  const [year, month] = first.split("-").map(Number);
+  const total = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const emptyItems = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+  const days = Array.from({ length: total }, (_, i) => `${first.slice(0, 8)}${String(i + 1).padStart(2, "0")}`);
+  const arrow = "grid size-7 place-items-center rounded-md border border-slate-200 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800";
 
   return (
     <div className="w-[252px]">
       <div className="mb-1.5 flex h-8 items-center justify-between font-semibold">
-        {anterior ? (
-          <button type="button" onClick={anterior} className={seta} aria-label="Mês anterior">
-            <IconeChevron lado="esquerda" />
+        {previous ? (
+          <button type="button" onClick={previous} className={arrow} aria-label="Mês anterior">
+            <IconChevron lado="esquerda" />
           </button>
         ) : (
           <span className="size-7" />
         )}
         <span>
-          {MESES[mes - 1]} {ano}
+          {MONTHS[month - 1]} {year}
         </span>
-        {proximo ? (
-          <button type="button" onClick={proximo} className={seta} aria-label="Próximo mês">
-            <IconeChevron lado="direita" />
+        {nextItem ? (
+          <button type="button" onClick={nextItem} className={arrow} aria-label="Próximo mês">
+            <IconChevron lado="direita" />
           </button>
         ) : (
           <span className="size-7" />
         )}
       </div>
-      <div className="grid grid-cols-7 gap-y-0.5" role="grid" aria-label={`${MESES[mes - 1]} de ${ano}`}>
-        {INICIAIS.map((s, i) => (
-          <span key={i} title={DIAS[i]} aria-hidden="true" className="grid h-6 place-items-center text-[11px] font-semibold text-slate-400">
+      <div className="grid grid-cols-7 gap-y-0.5" role="grid" aria-label={`${MONTHS[month - 1]} de ${year}`}>
+        {INITIALS.map((s, i) => (
+          <span key={i} title={DAYS[i]} aria-hidden="true" className="grid h-6 place-items-center text-[11px] font-semibold text-slate-400">
             {s}
           </span>
         ))}
-        {Array.from({ length: vazios }, (_, i) => (
+        {Array.from({ length: emptyItems }, (_, i) => (
           <span key={`v${i}`} />
         ))}
-        {dias.map((dia) => {
-          const futuro = dia > hoje;
-          const ehInicio = dia === inicio;
-          const ehFim = dia === fimFaixa;
-          const naFaixa = inicio && fimFaixa && dia > inicio && dia < fimFaixa;
-          const ponta = ehInicio || ehFim;
+        {days.map((day) => {
+          const future = day > today;
+          const isStart = day === start;
+          const isEnd = day === rangeEnd;
+          const inRange = start && rangeEnd && day > start && day < rangeEnd;
+          const tip = isStart || isEnd;
           return (
             <button
-              key={dia}
+              key={day}
               type="button"
-              data-dia={dia}
-              tabIndex={dia === foco ? 0 : -1}
-              aria-label={`${Number(dia.slice(8))} de ${MESES[mes - 1]} de ${ano}`}
-              aria-pressed={ponta}
-              aria-disabled={futuro || undefined}
-              aria-current={dia === hoje ? "date" : undefined}
-              onClick={() => escolher(dia)}
-              onPointerEnter={() => !futuro && passar(dia)}
+              data-dia={day}
+              tabIndex={day === focus ? 0 : -1}
+              aria-label={`${Number(day.slice(8))} de ${MONTHS[month - 1]} de ${year}`}
+              aria-pressed={tip}
+              aria-disabled={future || undefined}
+              aria-current={day === today ? "date" : undefined}
+              onClick={() => choose(day)}
+              onPointerEnter={() => !future && pass(day)}
               className={[
                 "relative h-9 text-[13px] tabular-nums outline-offset-[-2px]",
-                futuro ? "cursor-not-allowed text-slate-300 dark:text-slate-600" : "cursor-pointer",
-                ponta
+                future ? "cursor-not-allowed text-slate-300 dark:text-slate-600" : "cursor-pointer",
+                tip
                   ? "bg-destaque-700 font-semibold text-white dark:bg-destaque-500 dark:text-slate-950"
-                  : naFaixa
+                  : inRange
                     ? "bg-destaque-100 dark:bg-destaque-900"
-                    : futuro
+                    : future
                       ? ""
                       : "hover:bg-slate-100 dark:hover:bg-slate-800",
-                ehInicio && ehFim ? "rounded-md" : ehInicio ? (fimFaixa ? "rounded-l-md" : "rounded-md") : ehFim ? "rounded-r-md" : naFaixa ? "" : "rounded-md",
-                dia === hoje && !ponta ? "font-bold text-destaque-700 dark:text-destaque-300" : "",
+                isStart && isEnd ? "rounded-md" : isStart ? (rangeEnd ? "rounded-l-md" : "rounded-md") : isEnd ? "rounded-r-md" : inRange ? "" : "rounded-md",
+                day === today && !tip ? "font-bold text-destaque-700 dark:text-destaque-300" : "",
               ].join(" ")}
             >
-              {Number(dia.slice(8))}
+              {Number(day.slice(8))}
             </button>
           );
         })}

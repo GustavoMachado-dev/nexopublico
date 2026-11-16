@@ -1,5 +1,5 @@
 /** Nome de exibição de cada conjunto carregado da Câmara (o "recurso" de controle.carga). */
-export const NOMES_RECURSOS: Record<string, string> = {
+export const RESOURCE_NAMES: Record<string, string> = {
   deputados: "Deputados",
   deputados_historico: "Histórico dos deputados",
   orgaos: "Órgãos",
@@ -22,4 +22,4 @@ export const NOMES_RECURSOS: Record<string, string> = {
   votacoes_proposicoes: "Proposições das votações",
 };
 
-export const nomeRecurso = (recurso: string) => NOMES_RECURSOS[recurso] ?? recurso;
+export const resourceName = (resource: string) => RESOURCE_NAMES[resource] ?? resource;

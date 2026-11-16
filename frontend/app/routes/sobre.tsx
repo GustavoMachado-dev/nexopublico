@@ -2,47 +2,47 @@ import { Link, useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/sobre";
 import type { loader as rootLoader } from "~/root";
 import {
-  IconeAlerta,
-  IconeBaixar,
-  IconeBanco,
-  IconeCodigo,
-  IconeExterno,
-  IconeGithub,
-  IconeInstituicao,
-  IconeLinkedin,
-  IconeOk,
-  IconeRede,
-  IconeTela,
+  IconAlert,
+  IconDownload,
+  IconDatabase,
+  IconCode,
+  IconExternal,
+  IconGithub,
+  IconInstitution,
+  IconLinkedin,
+  IconOk,
+  IconNetwork,
+  IconScreen,
 } from "~/components/icones";
-import { SumarioPagina, type GrupoSumario } from "~/components/sumario";
-import { CartaoFonte } from "~/components/fonte";
-import { QuadroOrigens, QuadroPublico, QuadroVisitas } from "~/components/visitas";
-import { Secao, TituloPagina } from "~/components/ui";
-import { publico, situacaoDados, situacaoFonte, visitas } from "~/server/referencias.server";
+import { PageSummary, type SummaryGroup } from "~/components/sumario";
+import { SourceCard } from "~/components/fonte";
+import { OriginsBoard, PublicBoard, VisitsBoard } from "~/components/visitas";
+import { Section, PageTitle } from "~/components/ui";
+import { publicStats, dataStatus, sourceStatus, visits } from "~/server/referencias.server";
 import { config } from "~/lib/config.server";
-import { data, instante, numero } from "~/lib/formato";
-import { DEFINICOES, RESSALVAS_GERAIS } from "~/lib/metricas";
-import { nomeRecurso } from "~/lib/recursos";
-import { MetaPagina } from "~/components/compartilhamento";
+import { data, instant, number } from "~/lib/formato";
+import { DEFINITIONS, GENERAL_CAVEATS } from "~/lib/metricas";
+import { resourceName } from "~/lib/recursos";
+import { PageMeta } from "~/components/compartilhamento";
 
 export async function loader(_args: Route.LoaderArgs) {
   // A página continua útil sem a situação dos dados ou da fonte.
-  const [situacao, fonte, contagem, cadastrados] = await Promise.allSettled([
-    situacaoDados(),
-    situacaoFonte(),
-    visitas(),
-    config.contas ? publico() : Promise.reject(),
+  const [situation, source, count, registered] = await Promise.allSettled([
+    dataStatus(),
+    sourceStatus(),
+    visits(),
+    config.contas ? publicStats() : Promise.reject(),
   ]);
   return {
-    publico: cadastrados.status === "fulfilled" ? cadastrados.value : null,
-    situacao: situacao.status === "fulfilled" ? situacao.value : null,
-    fonte: fonte.status === "fulfilled" ? fonte.value : null,
-    visitas: contagem.status === "fulfilled" ? contagem.value : null,
+    publico: registered.status === "fulfilled" ? registered.value : null,
+    situacao: situation.status === "fulfilled" ? situation.value : null,
+    fonte: source.status === "fulfilled" ? source.value : null,
+    visitas: count.status === "fulfilled" ? count.value : null,
   };
 }
 
 /** Quem desenvolve o projeto. linkedin null: o botão não aparece. */
-const AUTOR = {
+const AUTHOR = {
   nome: "Gustavo Machado",
   local: "Porto Alegre, RS",
   foto: "/autor/gustavo-machado.webp",
@@ -50,13 +50,13 @@ const AUTOR = {
   linkedin: "https://www.linkedin.com/in/gustavomachado-dev/" as string | null,
 };
 
-const FLUXO = [
-  { icone: IconeInstituicao, titulo: "Câmara dos Deputados", texto: "Arquivos anuais em massa (CSV/JSON) e a API REST de Dados Abertos." },
-  { icone: IconeBaixar, titulo: "Ingestão", texto: "Download, hash do arquivo (pula se não mudou), COPY para tabelas de carga e scripts SQL." },
-  { icone: IconeBanco, titulo: "PostgreSQL", texto: "Núcleo normalizado (core) e tabelas de resumo (leitura) prontas para consulta." },
-  { icone: IconeRede, titulo: "Análise em memória", texto: "Matriz de votos por legislatura: proximidade, fidelidade e coesão." },
-  { icone: IconeCodigo, titulo: "API REST", texto: "Java 21 e Spring Boot 4: validação, limite de requisições, cache e OpenAPI." },
-  { icone: IconeTela, titulo: "Este site", texto: "React Router 8 com renderização no servidor e Tailwind CSS 4." },
+const FLOW = [
+  { icone: IconInstitution, titulo: "Câmara dos Deputados", texto: "Arquivos anuais em massa (CSV/JSON) e a API REST de Dados Abertos." },
+  { icone: IconDownload, titulo: "Ingestão", texto: "Download, hash do arquivo (pula se não mudou), COPY para tabelas de carga e scripts SQL." },
+  { icone: IconDatabase, titulo: "PostgreSQL", texto: "Núcleo normalizado (core) e tabelas de resumo (leitura) prontas para consulta." },
+  { icone: IconNetwork, titulo: "Análise em memória", texto: "Matriz de votos por legislatura: proximidade, fidelidade e coesão." },
+  { icone: IconCode, titulo: "API REST", texto: "Java 21 e Spring Boot 4: validação, limite de requisições, cache e OpenAPI." },
+  { icone: IconScreen, titulo: "Este site", texto: "React Router 8 com renderização no servidor e Tailwind CSS 4." },
 ];
 
 const STACK = [
@@ -70,7 +70,7 @@ const STACK = [
   ["Tailwind CSS 4", "estilo, modo claro e escuro"],
 ];
 
-const DECISOES = [
+const DECISIONS = [
   {
     titulo: "Banco como fonte, não cache",
     texto: "A Câmara só alimenta o banco. Uma pesquisa de visitante nunca chama a Câmara: as respostas não dependem da disponibilidade dela.",
@@ -106,30 +106,30 @@ const DECISOES = [
 ];
 
 /** Conjuntos que a tabela de atualização mostra (os demais são partes deles). */
-const RECURSOS_EXIBIDOS = new Set([
+const DISPLAYED_RESOURCES = new Set([
   "deputados", "despesas", "votacoes", "votacoes_votos", "proposicoes", "proposicoes_tramitacoes", "eventos", "frentes",
   "orgaos", "partidos",
 ]);
 
-export default function Sobre({ loaderData }: Route.ComponentProps) {
-  const { situacao, fonte, visitas: contagem } = loaderData;
-  const raiz = useRouteLoaderData<typeof rootLoader>("root");
-  const apiPublica = raiz?.apiPublica;
+export default function About({ loaderData }: Route.ComponentProps) {
+  const { situacao: situation, fonte: source, visitas: count } = loaderData;
+  const root = useRouteLoaderData<typeof rootLoader>("root");
+  const publicApi = root?.apiPublica;
 
-  const ultimas = new Map<string, { anos: number[]; concluidaEm: string | null }>();
-  for (const c of situacao?.cargas ?? []) {
-    if (!RECURSOS_EXIBIDOS.has(c.recurso)) continue;
-    const atual = ultimas.get(c.recurso) ?? { anos: [], concluidaEm: null };
-    if (c.ano != null) atual.anos.push(c.ano);
-    if (c.concluidaEm && (!atual.concluidaEm || c.concluidaEm > atual.concluidaEm)) atual.concluidaEm = c.concluidaEm;
-    ultimas.set(c.recurso, atual);
+  const latest = new Map<string, { anos: number[]; concluidaEm: string | null }>();
+  for (const c of situation?.cargas ?? []) {
+    if (!DISPLAYED_RESOURCES.has(c.recurso)) continue;
+    const current = latest.get(c.recurso) ?? { anos: [], concluidaEm: null };
+    if (c.ano != null) current.anos.push(c.ano);
+    if (c.concluidaEm && (!current.concluidaEm || c.concluidaEm > current.concluidaEm)) current.concluidaEm = c.concluidaEm;
+    latest.set(c.recurso, current);
   }
-  const ultimaCarga = [...ultimas.values()].reduce<string | null>((m, u) => (u.concluidaEm && (!m || u.concluidaEm > m) ? u.concluidaEm : m), null);
+  const lastLoad = [...latest.values()].reduce<string | null>((m, u) => (u.concluidaEm && (!m || u.concluidaEm > m) ? u.concluidaEm : m), null);
 
-  const totais = situacao?.totais;
-  const anosBase = [...ultimas.values()].flatMap((u) => u.anos);
+  const totals = situation?.totais;
+  const baseYears = [...latest.values()].flatMap((u) => u.anos);
 
-  const grupos: GrupoSumario[] = [
+  const groups: SummaryGroup[] = [
     { titulo: "Projeto", itens: [{ id: "projeto", titulo: "Objetivo e critérios" }, { id: "autoria", titulo: "Autoria" }] },
     { titulo: "Métricas", itens: [{ id: "metodologia", titulo: "Metodologia" }, { id: "ressalvas", titulo: "Ressalvas gerais" }] },
     {
@@ -145,7 +145,7 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
       itens: [
         { id: "visitas", titulo: "Visitas" },
         ...(loaderData.publico ? [{ id: "publico", titulo: "Público cadastrado" }] : []),
-        ...(contagem?.origens ? [{ id: "origens", titulo: "Origem das visitas" }] : []),
+        ...(count?.origens ? [{ id: "origens", titulo: "Origem das visitas" }] : []),
       ],
     },
     {
@@ -160,8 +160,8 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <MetaPagina titulo="Sobre o projeto" />
-      <TituloPagina
+      <PageMeta titulo="Sobre o projeto" />
+      <PageTitle
         sobretitulo="Projeto independente"
         titulo="Sobre o projeto"
         descricao="Origem dos dados, regras de cálculo, limitações conhecidas e arquitetura do NexoPúblico."
@@ -169,7 +169,7 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
 
       <div className="grade-12">
         <div className="col-span-12 space-y-9 xl:col-span-9">
-          <SumarioPagina grupos={grupos} forma="linha" />
+          <PageSummary grupos={groups} forma="linha" />
 
           {/* ---------------------------------------------------------------- projeto */}
           <section id="projeto" className="cartao scroll-mt-20 overflow-hidden">
@@ -196,28 +196,28 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
                     "O projeto não tem vínculo com a Câmara dos Deputados.",
                   ].map((c) => (
                     <li key={c} className="flex gap-2">
-                      <IconeOk className="mt-0.5 size-4 shrink-0 text-marca-600 dark:text-marca-400" />
+                      <IconOk className="mt-0.5 size-4 shrink-0 text-marca-600 dark:text-marca-400" />
                       {c}
                     </li>
                   ))}
                 </ul>
               </div>
             </div>
-            {totais && (
+            {totals && (
               <dl className="grid grid-cols-2 border-t border-slate-200 bg-slate-50/70 sm:grid-cols-3 lg:grid-cols-6 dark:border-slate-700 dark:bg-slate-900/40">
                 {(
                   [
-                    ["Deputados", totais.deputados],
-                    ["Proposições", totais.proposicoes],
-                    ["Votações", totais.votacoes],
-                    ["Votos", totais.votos],
-                    ["Despesas", totais.despesas],
-                    ["Eventos", totais.eventos],
+                    ["Deputados", totals.deputados],
+                    ["Proposições", totals.proposicoes],
+                    ["Votações", totals.votacoes],
+                    ["Votos", totals.votos],
+                    ["Despesas", totals.despesas],
+                    ["Eventos", totals.eventos],
                   ] as const
-                ).map(([rotulo, valor]) => (
-                  <div key={rotulo} className="px-6 py-4">
-                    <dt className="suave text-xs">{rotulo}</dt>
-                    <dd className="text-xl font-semibold tracking-tight tabular-nums">{numero(valor)}</dd>
+                ).map(([label, value]) => (
+                  <div key={label} className="px-6 py-4">
+                    <dt className="suave text-xs">{label}</dt>
+                    <dd className="text-xl font-semibold tracking-tight tabular-nums">{number(value)}</dd>
                   </div>
                 ))}
               </dl>
@@ -225,34 +225,34 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
           </section>
 
           <section id="autoria" className="cartao flex scroll-mt-20 flex-col gap-6 p-6 sm:flex-row sm:items-center lg:px-9">
-            <img src={AUTOR.foto} alt="" width={96} height={96} className="size-20 shrink-0 rounded-full object-cover ring-4 ring-marca-100 dark:ring-marca-900/60" />
+            <img src={AUTHOR.foto} alt="" width={96} height={96} className="size-20 shrink-0 rounded-full object-cover ring-4 ring-marca-100 dark:ring-marca-900/60" />
             <div className="min-w-0 flex-1">
               <h2 className="rotulo">Autoria</h2>
-              <p className="mt-1 text-xl font-semibold tracking-tight">{AUTOR.nome}</p>
+              <p className="mt-1 text-xl font-semibold tracking-tight">{AUTHOR.nome}</p>
               <p className="suave mt-0.5 text-sm">
-                Desenvolvimento e manutenção do NexoPúblico · {AUTOR.local}
+                Desenvolvimento e manutenção do NexoPúblico · {AUTHOR.local}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <a href={AUTOR.github} target="_blank" rel="noreferrer me" className="botao">
-                <IconeGithub /> GitHub
+              <a href={AUTHOR.github} target="_blank" rel="noreferrer me" className="botao">
+                <IconGithub /> GitHub
               </a>
-              {AUTOR.linkedin && (
-                <a href={AUTOR.linkedin} target="_blank" rel="noreferrer me" className="botao">
-                  <IconeLinkedin /> LinkedIn
+              {AUTHOR.linkedin && (
+                <a href={AUTHOR.linkedin} target="_blank" rel="noreferrer me" className="botao">
+                  <IconLinkedin /> LinkedIn
                 </a>
               )}
             </div>
           </section>
 
           {/* ---------------------------------------------------------------- métricas */}
-          <Capitulo numero={1} titulo="Métricas" />
+          <Chapter numero={1} titulo="Métricas" />
           <section id="metodologia" className="scroll-mt-20">
             <h3 className="mb-1 text-base font-semibold">Metodologia</h3>
             <p className="suave mb-4 text-sm">Como cada métrica é calculada.</p>
             <ul className="grid gap-3 md:grid-cols-2">
-              {Object.entries(DEFINICOES).map(([chave, d]) => (
-                <li key={chave} className="cartao flex flex-col p-4">
+              {Object.entries(DEFINITIONS).map(([key, d]) => (
+                <li key={key} className="cartao flex flex-col p-4">
                   <h4 className="font-semibold">{d.titulo}</h4>
                   <p className="mt-1.5 text-sm leading-relaxed text-pretty">{d.definicao}</p>
                   {"ressalvas" in d && d.ressalvas && (d.ressalvas as string[]).length > 0 && (
@@ -270,10 +270,10 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
             className="scroll-mt-20 rounded-xl border-l-4 border-amber-400 bg-amber-50 p-6 text-sm text-amber-950 dark:border-amber-500 dark:bg-amber-950/40 dark:text-amber-100"
           >
             <h3 className="flex items-center gap-2 font-semibold">
-              <IconeAlerta className="size-4" /> Ressalvas gerais
+              <IconAlert className="size-4" /> Ressalvas gerais
             </h3>
             <ul className="mt-2 list-disc space-y-1 pl-5 marker:text-amber-500">
-              {RESSALVAS_GERAIS.map((r) => (
+              {GENERAL_CAVEATS.map((r) => (
                 <li key={r}>{r}</li>
               ))}
               <li>Um gasto “acima do padrão” indica um valor incomum para a categoria, não uma irregularidade.</li>
@@ -281,8 +281,8 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
           </section>
 
           {/* ---------------------------------------------------------------- dados */}
-          <Capitulo numero={2} titulo="Dados" />
-          <Secao
+          <Chapter numero={2} titulo="Dados" />
+          <Section
             id="atualizacao"
             className="scroll-mt-20"
             titulo="Fontes e atualização"
@@ -292,17 +292,17 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
                 <a href="https://dadosabertos.camara.leg.br/" target="_blank" rel="noreferrer" className="link">
                   Dados Abertos da Câmara dos Deputados
                 </a>
-                {anosBase.length > 0 && (
+                {baseYears.length > 0 && (
                   <>
                     {" "}
-                    e cobrem de {Math.min(...anosBase)} a {Math.max(...anosBase)}
+                    e cobrem de {Math.min(...baseYears)} a {Math.max(...baseYears)}
                   </>
                 )}
                 .
               </>
             }
           >
-            {situacao ? (
+            {situation ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
@@ -313,9 +313,9 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
                     </tr>
                   </thead>
                   <tbody>
-                    {[...ultimas.entries()].map(([recurso, u]) => (
-                      <tr key={recurso} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
-                        <td className="py-2 pr-3 font-medium">{nomeRecurso(recurso)}</td>
+                    {[...latest.entries()].map(([resource, u]) => (
+                      <tr key={resource} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
+                        <td className="py-2 pr-3 font-medium">{resourceName(resource)}</td>
                         <td className="py-2 pr-3 tabular-nums">
                           {u.anos.length ? (
                             <span className="chip tabular-nums">{`${Math.min(...u.anos)}–${Math.max(...u.anos)}`}</span>
@@ -323,7 +323,7 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
                             <span className="suave">cadastro</span>
                           )}
                         </td>
-                        <td className="py-2 text-right tabular-nums">{instante(u.concluidaEm)}</td>
+                        <td className="py-2 text-right tabular-nums">{instant(u.concluidaEm)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -336,9 +336,9 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
               Fora do escopo: Senado, dados eleitorais (TSE) e emendas orçamentárias. Um dado corrigido pela Câmara aparece aqui na
               próxima carga.
             </p>
-          </Secao>
+          </Section>
 
-          <Secao titulo="Créditos da fonte" id="creditos" className="scroll-mt-20">
+          <Section titulo="Créditos da fonte" id="creditos" className="scroll-mt-20">
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
               <a
                 href="https://dadosabertos.camara.leg.br/"
@@ -349,7 +349,7 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
                 <img src="/fontes/camara-dados-abertos.png" alt="Dados Abertos" width={240} height={81} className="h-auto w-40" />
                 <img src="/fontes/camara-deputados.png" alt="Câmara dos Deputados" width={226} height={24} className="h-auto w-56" />
                 <span className="inline-flex items-center gap-1 text-sm font-medium text-white">
-                  dadosabertos.camara.leg.br <IconeExterno className="size-3" />
+                  dadosabertos.camara.leg.br <IconExternal className="size-3" />
                 </span>
               </a>
               <div className="space-y-3 text-sm leading-relaxed">
@@ -370,28 +370,28 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
                   <h3 className="rotulo mb-1">Como citar a fonte</h3>
                   <p className="font-serif">
                     CÂMARA DOS DEPUTADOS. <i>Dados Abertos da Câmara dos Deputados</i>. Brasília, DF. Disponível em:
-                    https://dadosabertos.camara.leg.br/. Dados obtidos em {ultimaCarga ? data(ultimaCarga) : "—"}.
+                    https://dadosabertos.camara.leg.br/. Dados obtidos em {lastLoad ? data(lastLoad) : "—"}.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <a href="https://dadosabertos.camara.leg.br/swagger/api.html" target="_blank" rel="noreferrer" className="botao">
-                    Documentação da API da Câmara <IconeExterno className="size-3" />
+                    Documentação da API da Câmara <IconExternal className="size-3" />
                   </a>
                   <a href="https://dadosabertos.camara.leg.br/swagger/arquivos.html" target="_blank" rel="noreferrer" className="botao">
-                    Arquivos em massa <IconeExterno className="size-3" />
+                    Arquivos em massa <IconExternal className="size-3" />
                   </a>
                 </div>
               </div>
             </div>
-          </Secao>
+          </Section>
 
-          <Secao id="fonte" className="scroll-mt-20" titulo="Situação da fonte" descricao="Disponibilidade da fonte e situação das atualizações.">
-            {fonte ? <CartaoFonte fonte={fonte} /> : <p className="suave text-sm">A situação da fonte está indisponível agora.</p>}
-          </Secao>
+          <Section id="fonte" className="scroll-mt-20" titulo="Situação da fonte" descricao="Disponibilidade da fonte e situação das atualizações.">
+            {source ? <SourceCard fonte={source} /> : <p className="suave text-sm">A situação da fonte está indisponível agora.</p>}
+          </Section>
 
           {/* ---------------------------------------------------------------- uso do site */}
-          <Capitulo numero={3} titulo="Uso do site" />
-          <Secao
+          <Chapter numero={3} titulo="Uso do site" />
+          <Section
             id="visitas"
             className="scroll-mt-20"
             titulo="Visitas"
@@ -405,31 +405,31 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
               </>
             }
           >
-            {contagem ? <QuadroVisitas visitas={contagem} /> : <p className="suave text-sm">A contagem de visitas está indisponível agora.</p>}
-          </Secao>
+            {count ? <VisitsBoard visitas={count} /> : <p className="suave text-sm">A contagem de visitas está indisponível agora.</p>}
+          </Section>
 
           {loaderData.publico && (
-            <Secao id="publico" className="scroll-mt-20" titulo="Público cadastrado">
-              <QuadroPublico publico={loaderData.publico} />
-            </Secao>
+            <Section id="publico" className="scroll-mt-20" titulo="Público cadastrado">
+              <PublicBoard publico={loaderData.publico} />
+            </Section>
           )}
 
-          {contagem?.origens && (
-            <Secao
+          {count?.origens && (
+            <Section
               id="origens"
               className="scroll-mt-20"
               titulo="Origem das visitas"
               descricao="Sites de origem das visitas e pedidos de arquivos (prévias, sitemaps, feeds, downloads) nos últimos 30 dias."
             >
-              <QuadroOrigens origens={contagem.origens} />
-            </Secao>
+              <OriginsBoard origens={count.origens} />
+            </Section>
           )}
 
           {/* ---------------------------------------------------------------- tecnologia */}
-          <Capitulo numero={4} titulo="Tecnologia" />
-          <Secao id="arquitetura" className="scroll-mt-20" titulo="Arquitetura" descricao="O caminho de um dado, da Câmara até esta página.">
+          <Chapter numero={4} titulo="Tecnologia" />
+          <Section id="arquitetura" className="scroll-mt-20" titulo="Arquitetura" descricao="O caminho de um dado, da Câmara até esta página.">
             <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {FLUXO.map((f, i) => (
+              {FLOW.map((f, i) => (
                 <li key={f.titulo} className="relative rounded-lg border border-slate-200 bg-white/60 p-4 dark:border-slate-700 dark:bg-slate-900/40">
                   <div className="flex items-center justify-between">
                     <span className="grid size-10 place-items-center rounded-lg bg-marca-100 text-marca-700 dark:bg-marca-900/60 dark:text-marca-300">
@@ -442,23 +442,23 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
                 </li>
               ))}
             </ol>
-          </Secao>
+          </Section>
 
-          <Secao id="tecnologias" className="scroll-mt-20" titulo="Tecnologias">
+          <Section id="tecnologias" className="scroll-mt-20" titulo="Tecnologias">
             <div className="grid gap-6 md:grid-cols-2">
               {(
                 [
                   ["Backend", STACK.slice(0, 5)],
                   ["Frontend", STACK.slice(5)],
                 ] as const
-              ).map(([grupo, itens]) => (
-                <div key={grupo}>
-                  <h3 className="rotulo mb-2">{grupo}</h3>
+              ).map(([group, items]) => (
+                <div key={group}>
+                  <h3 className="rotulo mb-2">{group}</h3>
                   <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-slate-700 dark:border-slate-700">
-                    {itens.map(([nome, papel]) => (
-                      <li key={nome} className="flex items-baseline justify-between gap-3 px-3 py-2">
-                        <span className="text-sm font-semibold">{nome}</span>
-                        <span className="suave text-right text-xs">{papel}</span>
+                    {items.map(([name, role]) => (
+                      <li key={name} className="flex items-baseline justify-between gap-3 px-3 py-2">
+                        <span className="text-sm font-semibold">{name}</span>
+                        <span className="suave text-right text-xs">{role}</span>
                       </li>
                     ))}
                   </ul>
@@ -466,27 +466,27 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
               ))}
             </div>
             <div className="mt-6 flex flex-wrap gap-2">
-              {apiPublica && (
+              {publicApi && (
                 <>
-                  <a href={`${apiPublica}/swagger-ui.html`} target="_blank" rel="noreferrer" className="botao">
-                    Documentação da API (Swagger) <IconeExterno className="size-3" />
+                  <a href={`${publicApi}/swagger-ui.html`} target="_blank" rel="noreferrer" className="botao">
+                    Documentação da API (Swagger) <IconExternal className="size-3" />
                   </a>
-                  <a href={`${apiPublica}/v3/api-docs`} target="_blank" rel="noreferrer" className="botao">
-                    Especificação OpenAPI <IconeExterno className="size-3" />
+                  <a href={`${publicApi}/v3/api-docs`} target="_blank" rel="noreferrer" className="botao">
+                    Especificação OpenAPI <IconExternal className="size-3" />
                   </a>
                 </>
               )}
-              {raiz?.repositorio && (
-                <a href={raiz.repositorio} target="_blank" rel="noreferrer" className="botao">
-                  <IconeGithub /> Código-fonte
+              {root?.repositorio && (
+                <a href={root.repositorio} target="_blank" rel="noreferrer" className="botao">
+                  <IconGithub /> Código-fonte
                 </a>
               )}
             </div>
-          </Secao>
+          </Section>
 
-          <Secao id="decisoes" className="scroll-mt-20" titulo="Decisões técnicas">
+          <Section id="decisoes" className="scroll-mt-20" titulo="Decisões técnicas">
             <ol className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
-              {DECISOES.map((d, i) => (
+              {DECISIONS.map((d, i) => (
                 <li key={d.titulo} className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
                   <div className="suave font-mono text-xs tabular-nums">{String(i + 1).padStart(2, "0")}</div>
                   <h3 className="mt-1 text-sm font-semibold">{d.titulo}</h3>
@@ -494,11 +494,11 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
                 </li>
               ))}
             </ol>
-          </Secao>
+          </Section>
         </div>
 
         <aside className="hidden xl:col-span-3 xl:block">
-          <SumarioPagina grupos={grupos} forma="coluna" />
+          <PageSummary grupos={groups} forma="coluna" />
         </aside>
       </div>
     </>
@@ -506,11 +506,11 @@ export default function Sobre({ loaderData }: Route.ComponentProps) {
 }
 
 /** Abertura de um capítulo da página: número e título, com um filete até a margem. */
-function Capitulo({ numero: n, titulo }: { numero: number; titulo: string }) {
+function Chapter({ numero: n, titulo: title }: { numero: number; titulo: string }) {
   return (
     <div className="flex items-center gap-3 pt-3" aria-hidden="true">
       <span className="font-mono text-xs text-marca-700 tabular-nums dark:text-marca-400">{String(n).padStart(2, "0")}</span>
-      <span className="text-xs font-semibold tracking-widest text-slate-900 uppercase dark:text-slate-100">{titulo}</span>
+      <span className="text-xs font-semibold tracking-widest text-slate-900 uppercase dark:text-slate-100">{title}</span>
       <span className="h-px flex-1 bg-slate-300 dark:bg-slate-700" />
     </div>
   );

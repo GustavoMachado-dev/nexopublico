@@ -1,5 +1,5 @@
-import { custo, dolares, MODELOS, type Esforco, type Uso } from "./modelos";
-import { doProvedor, provedor, type IdProvedor } from "./provedores";
+import { cost, dollars, MODELS, type Effort, type TokenUsage } from "./modelos";
+import { fromProvider, provider, type ProviderId } from "./provedores";
 
 /*
  * Montagem do que vai ao modelo e da identificação do texto gerado (docs/spec-contas-ia-infra.md, 6.4 e 6.7).
@@ -7,7 +7,7 @@ import { doProvedor, provedor, type IdProvedor } from "./provedores";
  */
 
 /** Arquivo da Câmara de onde vêm os dados de um recorte (como em "Como citar"). */
-export type ArquivoOrigem = { recurso: string; ano: number | null; sha256: string | null };
+export type SourceFile = { recurso: string; ano: number | null; sha256: string | null };
 
 /**
  * Um conjunto de dados escolhido para o relatório, como /relatorios/dados o devolve.
@@ -15,16 +15,16 @@ export type ArquivoOrigem = { recurso: string; ano: number | null; sha256: strin
  * @param fonte Endereço na API pública (com a consulta), citado pelo modelo e no apêndice.
  * @param carga Data da carga mais recente dos arquivos usados (AAAA-MM-DD).
  */
-export type Recorte = { chave: string; rotulo: string; fonte: string; carga: string | null; arquivos: ArquivoOrigem[]; dados: unknown };
+export type DataSlice = { chave: string; rotulo: string; fonte: string; carga: string | null; arquivos: SourceFile[]; dados: unknown };
 
-const atributo = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const attribute = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 /** Um bloco <dados> por recorte, com JSON compacto e os atributos de origem. */
-export function montarDados(recortes: readonly Recorte[]): string {
-  return recortes
+export function buildData(slices: readonly DataSlice[]): string {
+  return slices
     .map((r) => {
       const hashes = r.arquivos.map((a) => a.sha256).filter(Boolean).join(",");
-      const attrs = [`fonte="${atributo(r.fonte)}"`, r.carga && `carga="${atributo(r.carga)}"`, hashes && `sha256="${atributo(hashes)}"`]
+      const attrs = [`fonte="${attribute(r.fonte)}"`, r.carga && `carga="${attribute(r.carga)}"`, hashes && `sha256="${attribute(hashes)}"`]
         .filter(Boolean)
         .join(" ");
       return `<dados ${attrs}>\n${JSON.stringify(r.dados)}\n</dados>`;
@@ -33,21 +33,21 @@ export function montarDados(recortes: readonly Recorte[]): string {
 }
 
 /** Estimativa grosseira (antes de ter a chave para contar): cerca de 3 caracteres por token em JSON. */
-export const tokensAproximados = (texto: string) => Math.ceil(texto.length / 3);
+export const approximateTokens = (text: string) => Math.ceil(text.length / 3);
 
 /**
  * Conjunto pronto para colar num chat de IA (ChatGPT, Claude, Gemini ou outro): as instruções do NexoPúblico ao
  * modelo, os dados escolhidos e o pedido, num texto só. É o mesmo conteúdo da geração feita aqui (sistema + dados +
  * pedido), reunido para quem prefere usar a própria interface da IA, sem chave de API. `sistema` é SISTEMA_RELATORIO.
  */
-export function pacoteIa(sistema: string, recortes: readonly Recorte[], pedido: string): string {
-  const p = pedido.trim();
+export function aiPackage(system: string, slices: readonly DataSlice[], input: string): string {
+  const p = input.trim();
   return [
-    sistema.trim(),
+    system.trim(),
     "",
     "---",
     "",
-    montarDados(recortes),
+    buildData(slices),
     "",
     "---",
     "",
@@ -56,30 +56,30 @@ export function pacoteIa(sistema: string, recortes: readonly Recorte[], pedido: 
 }
 
 /** provedor ausente: Claude (relatórios anteriores aos outros provedores). esforco só existe no Claude. */
-export type Identificacao = { modelo: string; esforco: Esforco | null; data: string; provedor?: IdProvedor };
+export type Identification = { modelo: string; esforco: Effort | null; data: string; provedor?: ProviderId };
 
 /** Cabeçalho obrigatório de todo relatório exibido, copiado, baixado ou salvo. */
-export function cabecalho(i: Identificacao): string {
+export function header(i: Identification): string {
   return (
-    `> Texto gerado por modelo de linguagem (\`${i.modelo}\`${i.provedor && i.provedor !== "anthropic" ? `, via ${provedor(i.provedor).empresa}` : ""}` +
-    `${i.esforco ? `, esforço \`${i.esforco}\`` : ""}) em ${dataBr(i.data)}, a pedido do usuário, ` +
+    `> Texto gerado por modelo de linguagem (\`${i.modelo}\`${i.provedor && i.provedor !== "anthropic" ? `, via ${provider(i.provedor).empresa}` : ""}` +
+    `${i.esforco ? `, esforço \`${i.esforco}\`` : ""}) em ${brDate(i.data)}, a pedido do usuário, ` +
     "a partir dos dados listados no fim. Não foi revisado pelo NexoPúblico e pode conter erros; confira os números nas fontes."
   );
 }
 
-export type Apendice = {
+export type Appendix = {
   pedido: string;
   versaoSistema: string;
-  recortes: readonly Pick<Recorte, "fonte" | "carga" | "arquivos">[];
-  uso?: Uso | null;
+  recortes: readonly Pick<DataSlice, "fonte" | "carga" | "arquivos">[];
+  uso?: TokenUsage | null;
   modeloId: string;
   site: string;
-  provedor?: IdProvedor;
+  provedor?: ProviderId;
 };
 
 /** Apêndice: o pedido, a versão do prompt de sistema, os dados enviados e o uso de tokens. */
-export function apendice(a: Apendice): string {
-  const linhas = [
+export function appendix(a: Appendix): string {
+  const rows = [
     "---",
     "",
     "## Sobre este relatório",
@@ -92,36 +92,36 @@ export function apendice(a: Apendice): string {
     "",
     ...a.recortes.map((r) => {
       const hashes = r.arquivos.filter((x) => x.sha256).map((x) => `${x.recurso}${x.ano ? ` ${x.ano}` : ""}: \`${x.sha256}\``);
-      return `- ${a.site}${r.fonte}${r.carga ? ` (carga de ${dataBr(r.carga)})` : ""}${hashes.length ? `; SHA-256 ${hashes.join("; ")}` : ""}`;
+      return `- ${a.site}${r.fonte}${r.carga ? ` (carga de ${brDate(r.carga)})` : ""}${hashes.length ? `; SHA-256 ${hashes.join("; ")}` : ""}`;
     }),
   ];
   if (a.uso && (a.uso.input_tokens || a.uso.output_tokens)) {
     const u = a.uso;
-    linhas.push(
+    rows.push(
       "",
       `**Uso:** ${u.input_tokens.toLocaleString("pt-BR")} tokens de entrada, ${(u.cache_read_input_tokens ?? 0).toLocaleString("pt-BR")} lidos do cache, ` +
         `${(u.cache_creation_input_tokens ?? 0).toLocaleString("pt-BR")} gravados no cache e ${u.output_tokens.toLocaleString("pt-BR")} de saída; ` +
-        custoTexto(a),
+        costText(a),
     );
   }
-  return linhas.join("\n");
+  return rows.join("\n");
 }
 
 /** Custo pela tabela, quando o modelo é um dos Claude com preço conhecido; senão, quem cobra. */
-function custoTexto(a: Apendice): string {
-  const pv = provedor(a.provedor ?? "anthropic");
-  const m = pv.id === "anthropic" ? MODELOS.find((x) => x.id === a.modeloId) : undefined;
+function costText(a: Appendix): string {
+  const pv = provider(a.provedor ?? "anthropic");
+  const m = pv.id === "anthropic" ? MODELS.find((x) => x.id === a.modeloId) : undefined;
   return m && a.uso
-    ? `custo aproximado de ${dolares(custo(m, a.uso))}, cobrado pel${pv.artigo} ${pv.empresa} na conta do usuário.`
-    : `custo conforme a tabela de preços ${doProvedor(pv)}, cobrado na conta do usuário.`;
+    ? `custo aproximado de ${dollars(cost(m, a.uso))}, cobrado pel${pv.artigo} ${pv.empresa} na conta do usuário.`
+    : `custo conforme a tabela de preços ${fromProvider(pv)}, cobrado na conta do usuário.`;
 }
 
 /** Documento completo em Markdown: cabeçalho, texto do modelo e apêndice. */
-export function documento(i: Identificacao, texto: string, a: Apendice): string {
-  return `${cabecalho(i)}\n\n${texto.trim()}\n\n${apendice(a)}\n`;
+export function doc(i: Identification, text: string, a: Appendix): string {
+  return `${header(i)}\n\n${text.trim()}\n\n${appendix(a)}\n`;
 }
 
-function dataBr(iso: string): string {
-  const [ano, mes, dia] = iso.slice(0, 10).split("-");
-  return `${dia}/${mes}/${ano}`;
+function brDate(iso: string): string {
+  const [year, month, day] = iso.slice(0, 10).split("-");
+  return `${day}/${month}/${year}`;
 }

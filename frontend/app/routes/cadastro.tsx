@@ -1,22 +1,22 @@
 import { Form, Link, redirect } from "react-router";
 import type { Route } from "./+types/cadastro";
-import { BotaoEnviar, CampoAceite, CampoCodigo, CampoEmail, CampoSenha, CamposPerfil, CartaoConta, MensagemConta } from "~/components/conta";
-import { MetaPagina } from "~/components/compartilhamento";
+import { SubmitButton, AcceptanceField, CodeField, EmailField, PasswordField, ProfileFields, AccountCard, AccountMessage } from "~/components/conta";
+import { PageMeta } from "~/components/compartilhamento";
 import {
-  campo,
-  chamarConta,
-  cookieSessao,
-  erroDoProblema,
-  exigirContas,
-  exigirMesmaOrigem,
-  lerFormulario,
-  mensagemDoProblema,
-  origemDoPedido,
-  perfilDoFormulario,
-  usuarioDaRequisicao,
-  type ErroFormulario,
+  field,
+  callAccount,
+  sessionCookie,
+  problemError,
+  requireAccounts,
+  requireSameOrigin,
+  readForm,
+  problemMessage,
+  requestOrigin,
+  formProfile,
+  requestUser,
+  type FormError,
 } from "~/lib/conta.server";
-import type { PerfilConta, SessaoAberta } from "~/types/conta";
+import type { AccountProfile, OpenSession } from "~/types/conta";
 
 /*
  * Cadastro em duas etapas na mesma página: perfil, e-mail e senha; depois o código de 6 dígitos enviado ao e-mail.
@@ -25,48 +25,48 @@ import type { PerfilConta, SessaoAberta } from "~/types/conta";
  * aparece junto do campo que a API apontou.
  */
 
-type Resposta = { etapa: "dados" | "codigo"; email: string; perfil?: Partial<PerfilConta> } & Partial<ErroFormulario>;
+type ActionReply = { etapa: "dados" | "codigo"; email: string; perfil?: Partial<AccountProfile> } & Partial<FormError>;
 
-const ETAPAS = ["Dados", "Confirmação"];
-const CAMPOS_COM_ERRO = new Set(["email", "senha", "senha2", "nome", "nascimento", "uf", "perfil", "aceite"]);
+const STEPS = ["Dados", "Confirmação"];
+const FIELDS_WITH_ERROR = new Set(["email", "senha", "senha2", "nome", "nascimento", "uf", "perfil", "aceite"]);
 
 export async function loader({ request }: Route.LoaderArgs) {
-  exigirContas();
-  if (await usuarioDaRequisicao(request)) throw redirect("/conta");
+  requireAccounts();
+  if (await requestUser(request)) throw redirect("/conta");
   return null;
 }
 
-export async function action({ request }: Route.ActionArgs): Promise<Resposta | Response> {
-  exigirContas();
-  exigirMesmaOrigem(request);
-  const f = await lerFormulario(request);
-  const email = campo(f, "email");
-  if (campo(f, "intencao") === "confirmar") {
-    const r = await chamarConta<SessaoAberta>("/cadastro/confirmar", { email, codigo: campo(f, "codigo").trim(), ...origemDoPedido(request) });
-    if (!r.ok) return { etapa: "codigo", email, erro: mensagemDoProblema(r.problema) };
-    return redirect("/conta?aviso=bem-vindo", { headers: { "Set-Cookie": cookieSessao(r.dados.sessao) } });
+export async function action({ request }: Route.ActionArgs): Promise<ActionReply | Response> {
+  requireAccounts();
+  requireSameOrigin(request);
+  const f = await readForm(request);
+  const email = field(f, "email");
+  if (field(f, "intencao") === "confirmar") {
+    const r = await callAccount<OpenSession>("/cadastro/confirmar", { email, codigo: field(f, "codigo").trim(), ...requestOrigin(request) });
+    if (!r.ok) return { etapa: "codigo", email, erro: problemMessage(r.problema) };
+    return redirect("/conta?aviso=bem-vindo", { headers: { "Set-Cookie": sessionCookie(r.dados.sessao) } });
   }
-  const perfil = perfilDoFormulario(f);
-  const devolver = (e: ErroFormulario): Resposta => ({ etapa: "dados", email, perfil: { ...perfil, nascimento: perfil.nascimento ?? undefined }, ...e });
-  const senha = campo(f, "senha");
-  if (senha !== campo(f, "senha2")) return devolver({ erro: "As duas senhas não são iguais.", campo: "senha2" });
-  const r = await chamarConta("/cadastro", { email, senha, ...perfil, aceite: campo(f, "aceite") === "sim", ip: origemDoPedido(request).ip });
-  if (!r.ok) return devolver(erroDoProblema(r.problema));
+  const profile = formProfile(f);
+  const giveBack = (e: FormError): ActionReply => ({ etapa: "dados", email, perfil: { ...profile, nascimento: profile.nascimento ?? undefined }, ...e });
+  const password = field(f, "senha");
+  if (password !== field(f, "senha2")) return giveBack({ erro: "As duas senhas não são iguais.", campo: "senha2" });
+  const r = await callAccount("/cadastro", { email, senha: password, ...profile, aceite: field(f, "aceite") === "sim", ip: requestOrigin(request).ip });
+  if (!r.ok) return giveBack(problemError(r.problema));
   return { etapa: "codigo", email };
 }
 
-export default function Cadastro({ actionData }: Route.ComponentProps) {
-  const r = actionData as Resposta | undefined;
-  if (r?.etapa === "codigo") return <ConfirmarEmail r={r} />;
-  const erros: Record<string, string> = r?.campo && r.erro ? { [r.campo]: r.erro } : {};
-  const erroGeral = r?.erro && !(r.campo && CAMPOS_COM_ERRO.has(r.campo)) ? r.erro : null;
+export default function Registration({ actionData }: Route.ComponentProps) {
+  const r = actionData as ActionReply | undefined;
+  if (r?.etapa === "codigo") return <ConfirmEmail r={r} />;
+  const errors: Record<string, string> = r?.campo && r.erro ? { [r.campo]: r.erro } : {};
+  const generalError = r?.erro && !(r.campo && FIELDS_WITH_ERROR.has(r.campo)) ? r.erro : null;
   return (
     <>
-      <MetaPagina titulo="Criar conta" indexar={false} />
-      <CartaoConta
+      <PageMeta titulo="Criar conta" indexar={false} />
+      <AccountCard
         painel
         largo
-        etapas={{ titulos: ETAPAS, atual: 0 }}
+        etapas={{ titulos: STEPS, atual: 0 }}
         titulo="Criar conta"
         rodape={
           <p>
@@ -78,43 +78,43 @@ export default function Cadastro({ actionData }: Route.ComponentProps) {
         }
       >
         <Form method="post" className="flex flex-col gap-6">
-          {erroGeral && <MensagemConta tom="erro">{erroGeral}</MensagemConta>}
-          {r?.erro && !erroGeral && <MensagemConta tom="erro">Verifique o campo indicado.</MensagemConta>}
+          {generalError && <AccountMessage tom="erro">{generalError}</AccountMessage>}
+          {r?.erro && !generalError && <AccountMessage tom="erro">Verifique o campo indicado.</AccountMessage>}
 
           <section className="flex flex-col gap-4">
             <h2 className="font-semibold">Dados pessoais</h2>
-            <CamposPerfil valores={r?.perfil} erros={erros} />
+            <ProfileFields valores={r?.perfil} erros={errors} />
           </section>
 
           <section className="flex flex-col gap-4 border-t border-slate-200 pt-5 dark:border-slate-700">
             <h2 className="font-semibold">Dados de acesso</h2>
-            <CampoEmail valor={r?.email} erro={erros.email} />
+            <EmailField valor={r?.email} erro={errors.email} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <CampoSenha nova erro={erros.senha} />
-              <CampoSenha nome="senha2" rotulo="Confirmar senha" nova erro={erros.senha2} />
+              <PasswordField nova erro={errors.senha} />
+              <PasswordField nome="senha2" rotulo="Confirmar senha" nova erro={errors.senha2} />
             </div>
           </section>
 
           <div className="flex flex-col gap-1 border-t border-slate-200 pt-5 dark:border-slate-700">
-            <CampoAceite erro={erros.aceite} />
+            <AcceptanceField erro={errors.aceite} />
           </div>
 
           <div>
-            <BotaoEnviar>Continuar</BotaoEnviar>
+            <SubmitButton>Continuar</SubmitButton>
           </div>
         </Form>
-      </CartaoConta>
+      </AccountCard>
     </>
   );
 }
 
-function ConfirmarEmail({ r }: { r: Resposta }) {
+function ConfirmEmail({ r }: { r: ActionReply }) {
   return (
     <>
-      <MetaPagina titulo="Confirmação de e-mail" indexar={false} />
-      <CartaoConta
+      <PageMeta titulo="Confirmação de e-mail" indexar={false} />
+      <AccountCard
         painel
-        etapas={{ titulos: ETAPAS, atual: 1 }}
+        etapas={{ titulos: STEPS, atual: 1 }}
         titulo="Confirmação de e-mail"
         descricao={
           <div className="flex flex-col gap-3">
@@ -146,18 +146,18 @@ function ConfirmarEmail({ r }: { r: Resposta }) {
       >
         <Form method="post" className="flex flex-col gap-4">
           {r.erro && (
-            <MensagemConta tom="erro">
+            <AccountMessage tom="erro">
               {r.erro} Confira se é o código da mensagem mais recente: um novo pedido troca o código.
-            </MensagemConta>
+            </AccountMessage>
           )}
           <input type="hidden" name="intencao" value="confirmar" />
           <input type="hidden" name="email" value={r.email} />
-          <CampoCodigo />
+          <CodeField />
           <div>
-            <BotaoEnviar>Confirmar</BotaoEnviar>
+            <SubmitButton>Confirmar</SubmitButton>
           </div>
         </Form>
-      </CartaoConta>
+      </AccountCard>
     </>
   );
 }

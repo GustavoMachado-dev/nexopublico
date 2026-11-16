@@ -1,45 +1,45 @@
 import { Form, Link, redirect } from "react-router";
 import type { Route } from "./+types/recuperar-senha";
-import { BotaoEnviar, CampoCodigo, CampoEmail, CampoSenha, CartaoConta, MensagemConta } from "~/components/conta";
-import { MetaPagina } from "~/components/compartilhamento";
-import { campo, lerFormulario, chamarConta, cookieSessaoApagado, exigirContas, exigirMesmaOrigem, mensagemDoProblema, origemDoPedido } from "~/lib/conta.server";
+import { SubmitButton, CodeField, EmailField, PasswordField, AccountCard, AccountMessage } from "~/components/conta";
+import { PageMeta } from "~/components/compartilhamento";
+import { field, readForm, callAccount, clearedSessionCookie, requireAccounts, requireSameOrigin, problemMessage, requestOrigin } from "~/lib/conta.server";
 
 /*
  * Senha nova em duas etapas: o e-mail; depois o código enviado a ele e a senha nova. A primeira etapa responde
  * igual para e-mail com e sem conta. A troca encerra todas as sessões (inclusive a deste navegador, se houver).
  */
 
-type Resposta = { etapa: "email" | "codigo"; email: string; erro?: string };
+type ActionReply = { etapa: "email" | "codigo"; email: string; erro?: string };
 
 export function loader() {
-  exigirContas();
+  requireAccounts();
   return null;
 }
 
-export async function action({ request }: Route.ActionArgs): Promise<Resposta | Response> {
-  exigirContas();
-  exigirMesmaOrigem(request);
-  const f = await lerFormulario(request);
-  const email = campo(f, "email");
-  if (campo(f, "intencao") === "confirmar") {
-    const novaSenha = campo(f, "senha");
-    if (novaSenha !== campo(f, "senha2")) return { etapa: "codigo", email, erro: "As duas senhas não são iguais." };
-    const r = await chamarConta("/senha/recuperar/confirmar", { email, codigo: campo(f, "codigo").trim(), novaSenha });
-    if (!r.ok) return { etapa: "codigo", email, erro: mensagemDoProblema(r.problema) };
-    return redirect("/entrar?aviso=senha-trocada", { headers: { "Set-Cookie": cookieSessaoApagado() } });
+export async function action({ request }: Route.ActionArgs): Promise<ActionReply | Response> {
+  requireAccounts();
+  requireSameOrigin(request);
+  const f = await readForm(request);
+  const email = field(f, "email");
+  if (field(f, "intencao") === "confirmar") {
+    const newPasswordValue = field(f, "senha");
+    if (newPasswordValue !== field(f, "senha2")) return { etapa: "codigo", email, erro: "As duas senhas não são iguais." };
+    const r = await callAccount("/senha/recuperar/confirmar", { email, codigo: field(f, "codigo").trim(), novaSenha: newPasswordValue });
+    if (!r.ok) return { etapa: "codigo", email, erro: problemMessage(r.problema) };
+    return redirect("/entrar?aviso=senha-trocada", { headers: { "Set-Cookie": clearedSessionCookie() } });
   }
-  const r = await chamarConta("/senha/recuperar", { email, ip: origemDoPedido(request).ip });
-  if (!r.ok) return { etapa: "email", email, erro: mensagemDoProblema(r.problema) };
+  const r = await callAccount("/senha/recuperar", { email, ip: requestOrigin(request).ip });
+  if (!r.ok) return { etapa: "email", email, erro: problemMessage(r.problema) };
   return { etapa: "codigo", email };
 }
 
-export default function RecuperarSenha({ actionData }: Route.ComponentProps) {
-  const r = actionData as Resposta | undefined;
+export default function RecoverPassword({ actionData }: Route.ComponentProps) {
+  const r = actionData as ActionReply | undefined;
   return (
     <>
-      <MetaPagina titulo="Recuperar a senha" indexar={false} />
+      <PageMeta titulo="Recuperar a senha" indexar={false} />
       {r?.etapa === "codigo" ? (
-        <CartaoConta
+        <AccountCard
           painel
           titulo="Nova senha"
           descricao={
@@ -57,19 +57,19 @@ export default function RecuperarSenha({ actionData }: Route.ComponentProps) {
           }
         >
           <Form method="post" className="flex flex-col gap-4">
-            {r.erro && <MensagemConta tom="erro">{r.erro}</MensagemConta>}
+            {r.erro && <AccountMessage tom="erro">{r.erro}</AccountMessage>}
             <input type="hidden" name="intencao" value="confirmar" />
             <input type="hidden" name="email" value={r.email} />
-            <CampoCodigo />
-            <CampoSenha rotulo="Nova senha" nova />
-            <CampoSenha nome="senha2" rotulo="Confirmar nova senha" nova />
+            <CodeField />
+            <PasswordField rotulo="Nova senha" nova />
+            <PasswordField nome="senha2" rotulo="Confirmar nova senha" nova />
             <div>
-              <BotaoEnviar>Salvar nova senha</BotaoEnviar>
+              <SubmitButton>Salvar nova senha</SubmitButton>
             </div>
           </Form>
-        </CartaoConta>
+        </AccountCard>
       ) : (
-        <CartaoConta
+        <AccountCard
           painel
           titulo="Recuperar senha"
           descricao="Informe o e-mail cadastrado para receber um código de verificação."
@@ -82,13 +82,13 @@ export default function RecuperarSenha({ actionData }: Route.ComponentProps) {
           }
         >
           <Form method="post" className="flex flex-col gap-4">
-            {r?.erro && <MensagemConta tom="erro">{r.erro}</MensagemConta>}
-            <CampoEmail valor={r?.email} />
+            {r?.erro && <AccountMessage tom="erro">{r.erro}</AccountMessage>}
+            <EmailField valor={r?.email} />
             <div>
-              <BotaoEnviar>Enviar código</BotaoEnviar>
+              <SubmitButton>Enviar código</SubmitButton>
             </div>
           </Form>
-        </CartaoConta>
+        </AccountCard>
       )}
     </>
   );

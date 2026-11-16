@@ -1,22 +1,22 @@
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/deputados";
-import { Avatar, CartaoDeputado } from "~/components/deputado";
-import { Vazio } from "~/components/estados";
-import { Alternancia, BarraFiltros, CampoMarcar, CampoOrdem, CampoSegmentado, CampoSelecao, CampoTexto, opcoesSiglas, rotuloDe, type DefinicaoFiltro } from "~/components/filtros";
-import { IconeGrade, IconeLista } from "~/components/icones";
-import { AcoesListagem, Contagem, Paginacao, Tabela, type Coluna } from "~/components/tabela";
-import { ComoCalculamos, TituloPagina, ValorIndicador } from "~/components/ui";
-import { listarDeputados } from "~/server/deputados.server";
-import { comCache } from "~/lib/cache-cliente";
-import { moedaCompacta, numero } from "~/lib/formato";
-import type { DeputadoListagem } from "~/types/deputados";
-import { selecionar } from "~/lib/url";
-import { useReferencias } from "~/lib/use-referencias";
-import { MetaPagina } from "~/components/compartilhamento";
+import { Avatar, DeputyCard } from "~/components/deputado";
+import { Empty } from "~/components/estados";
+import { Alternation, FilterBar, CheckboxField, SortField, SegmentedField, SelectField, TextField, acronymOptions, labelOf, type FilterDefinition } from "~/components/filtros";
+import { IconGrid, IconList } from "~/components/icones";
+import { ListingActions, Count, Pagination, Table, type Column } from "~/components/tabela";
+import { HowWeCalculate, PageTitle, IndicatorValue } from "~/components/ui";
+import { listDeputies } from "~/server/deputados.server";
+import { withCache } from "~/lib/cache-cliente";
+import { compactCurrency, number } from "~/lib/formato";
+import type { DeputyListing } from "~/types/deputados";
+import { select } from "~/lib/url";
+import { useReferences } from "~/lib/use-referencias";
+import { PageMeta } from "~/components/compartilhamento";
 
-const PARAMETROS = ["legislatura", "nome", "partido", "uf", "sexo", "emExercicio", "ordenarPor", "ordem", "pagina"] as const;
+const PARAMETERS = ["legislatura", "nome", "partido", "uf", "sexo", "emExercicio", "ordenarPor", "ordem", "pagina"] as const;
 
-const ORDENACOES = [
+const SORTINGS = [
   { valor: "nome", texto: "Nome" },
   { valor: "gasto", texto: "Gasto" },
   { valor: "presenca", texto: "Presença" },
@@ -26,15 +26,15 @@ const ORDENACOES = [
 ];
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const busca = new URL(request.url).searchParams;
-  const parametros = selecionar(busca, PARAMETROS);
-  parametros.set("itens", "24");
-  return { pagina: await listarDeputados(request, parametros) };
+  const search = new URL(request.url).searchParams;
+  const parameters = select(search, PARAMETERS);
+  parameters.set("itens", "24");
+  return { pagina: await listDeputies(request, parameters) };
 }
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("deputados", args);
+export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputados", args);
 
-const colunas: Coluna<DeputadoListagem>[] = [
+const columns: Column<DeputyListing>[] = [
   {
     titulo: "Deputado",
     principal: true,
@@ -56,21 +56,21 @@ const colunas: Coluna<DeputadoListagem>[] = [
     titulo: "Gasto",
     ordenar: "gasto",
     alinhar: "direita",
-    celula: (d) => moedaCompacta(d.metricas.gasto),
+    celula: (d) => compactCurrency(d.metricas.gasto),
     csv: (d) => d.metricas.gasto,
   },
   {
     titulo: "Presença",
     ordenar: "presenca",
     alinhar: "direita",
-    celula: (d) => <ValorIndicador indicador={d.metricas.presencaVotacoes} />,
+    celula: (d) => <IndicatorValue indicador={d.metricas.presencaVotacoes} />,
     csv: (d) => d.metricas.presencaVotacoes.percentual,
   },
   {
     titulo: "Fidelidade",
     ordenar: "fidelidade",
     alinhar: "direita",
-    celula: (d) => <ValorIndicador indicador={d.metricas.fidelidadePartidaria} />,
+    celula: (d) => <IndicatorValue indicador={d.metricas.fidelidadePartidaria} />,
     csv: (d) => d.metricas.fidelidadePartidaria.percentual,
   },
   {
@@ -78,7 +78,7 @@ const colunas: Coluna<DeputadoListagem>[] = [
     ordenar: "alinhamentoGoverno",
     alinhar: "direita",
     classe: "hidden lg:table-cell",
-    celula: (d) => <ValorIndicador indicador={d.metricas.alinhamentoGoverno} />,
+    celula: (d) => <IndicatorValue indicador={d.metricas.alinhamentoGoverno} />,
     csv: (d) => d.metricas.alinhamentoGoverno.percentual,
   },
   {
@@ -86,106 +86,106 @@ const colunas: Coluna<DeputadoListagem>[] = [
     ordenar: "proposicoes",
     alinhar: "direita",
     classe: "hidden lg:table-cell",
-    celula: (d) => numero(d.metricas.proposicoesApresentadas),
+    celula: (d) => number(d.metricas.proposicoesApresentadas),
     csv: (d) => d.metricas.proposicoesApresentadas,
   },
 ];
 
-export default function Deputados({ loaderData }: Route.ComponentProps) {
-  const { pagina } = loaderData;
-  const refs = useReferencias();
-  const [busca] = useSearchParams();
-  const visao = busca.get("visao") === "tabela" ? "tabela" : "grade";
-  const legislatura = busca.get("legislatura") ?? String(refs.legislaturaAtual);
-  const ordenarPor = busca.get("ordenarPor");
-  const ordem = (busca.get("ordem") as "asc" | "desc" | null) ?? (!ordenarPor || ordenarPor === "nome" ? "asc" : "desc");
+export default function Deputies({ loaderData }: Route.ComponentProps) {
+  const { pagina: page } = loaderData;
+  const refs = useReferences();
+  const [search] = useSearchParams();
+  const view = search.get("visao") === "tabela" ? "tabela" : "grade";
+  const term = search.get("legislatura") ?? String(refs.legislaturaAtual);
+  const sortBy = search.get("ordenarPor");
+  const order = (search.get("ordem") as "asc" | "desc" | null) ?? (!sortBy || sortBy === "nome" ? "asc" : "desc");
 
-  const opcoesLegislatura = refs.legislaturas.map((l) => ({
+  const termOptions = refs.legislaturas.map((l) => ({
     valor: String(l.id),
     texto: `${l.id}ª (${l.inicio.slice(0, 4)}–${l.fim?.slice(0, 4) ?? ""})`,
   }));
-  const opcoesUf = refs.ufs.map((u) => ({ valor: u.id, texto: u.nome }));
-  const opcoesSexo = [
+  const stateOptions = refs.ufs.map((u) => ({ valor: u.id, texto: u.nome }));
+  const sexOptions = [
     { valor: "F", texto: "Mulheres" },
     { valor: "M", texto: "Homens" },
   ];
 
-  const filtros: DefinicaoFiltro[] = [
+  const filters: FilterDefinition[] = [
     { param: "legislatura", rotulo: "Legislatura", texto: (v) => `${v}ª` },
     { param: "nome", rotulo: "Nome" },
     { param: "partido", rotulo: "Partido" },
     { param: "uf", rotulo: "UF" },
-    { param: "sexo", rotulo: "Sexo", texto: (v) => rotuloDe(opcoesSexo, v.toUpperCase()) },
+    { param: "sexo", rotulo: "Sexo", texto: (v) => labelOf(sexOptions, v.toUpperCase()) },
     { param: "emExercicio", rotulo: "Situação", texto: () => "em exercício" },
   ];
 
   return (
     <>
-      <MetaPagina titulo="Deputados" />
-      <TituloPagina
+      <PageMeta titulo="Deputados" />
+      <PageTitle
         titulo="Deputados"
         descricao="Gasto da cota, presença, fidelidade ao partido e alinhamento com o governo de cada deputado na legislatura."
       />
 
-      <BarraFiltros filtros={filtros} manter={["visao"]}>
-        <CampoTexto nome="nome" rotulo="Nome" placeholder="Ex.: Silva" />
-        <CampoSelecao nome="partido" rotulo="Partido" opcoes={opcoesSiglas(refs.partidos)} />
-        <CampoSelecao nome="uf" rotulo="UF" opcoes={opcoesUf} todos="Todas" />
-        <CampoSegmentado nome="sexo" rotulo="Sexo" opcoes={opcoesSexo} />
-        <CampoSelecao nome="legislatura" rotulo="Legislatura" valor={legislatura} opcoes={opcoesLegislatura} todos={null} />
-        <CampoMarcar nome="emExercicio" rotulo="Só em exercício" />
-        <CampoSelecao nome="ordenarPor" rotulo="Ordenar por" valor={ordenarPor ?? "nome"} opcoes={ORDENACOES} todos={null} />
-        <CampoOrdem atual={ordem} alfabetica={!ordenarPor || ordenarPor === "nome"} />
-      </BarraFiltros>
+      <FilterBar filtros={filters} manter={["visao"]}>
+        <TextField nome="nome" rotulo="Nome" placeholder="Ex.: Silva" />
+        <SelectField nome="partido" rotulo="Partido" opcoes={acronymOptions(refs.partidos)} />
+        <SelectField nome="uf" rotulo="UF" opcoes={stateOptions} todos="Todas" />
+        <SegmentedField nome="sexo" rotulo="Sexo" opcoes={sexOptions} />
+        <SelectField nome="legislatura" rotulo="Legislatura" valor={term} opcoes={termOptions} todos={null} />
+        <CheckboxField nome="emExercicio" rotulo="Só em exercício" />
+        <SelectField nome="ordenarPor" rotulo="Ordenar por" valor={sortBy ?? "nome"} opcoes={SORTINGS} todos={null} />
+        <SortField atual={order} alfabetica={!sortBy || sortBy === "nome"} />
+      </FilterBar>
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <Contagem total={pagina.total} singular="deputado" plural="deputados" />
+        <Count total={page.total} singular="deputado" plural="deputados" />
         <div className="flex flex-wrap items-center gap-2">
-          <Alternancia
+          <Alternation
             rotulo="Visão"
             opcoes={(["grade", "tabela"] as const).map((v) => ({
               chave: v,
               texto: (
                 <>
-                  {v === "grade" ? <IconeGrade /> : <IconeLista />} {v === "grade" ? "Cartões" : "Tabela"}
+                  {v === "grade" ? <IconGrid /> : <IconList />} {v === "grade" ? "Cartões" : "Tabela"}
                 </>
               ),
-              mudancas: { visao: v === "grade" ? null : v, pagina: busca.get("pagina") },
-              ativa: visao === v,
+              mudancas: { visao: v === "grade" ? null : v, pagina: search.get("pagina") },
+              ativa: view === v,
             }))}
           />
-          <AcoesListagem itens={pagina.itens} colunas={colunas} arquivo={`deputados-pagina-${pagina.pagina}`} />
+          <ListingActions itens={page.itens} colunas={columns} arquivo={`deputados-pagina-${page.pagina}`} />
         </div>
       </div>
 
-      {pagina.itens.length === 0 ? (
-        <Vazio />
-      ) : visao === "tabela" ? (
+      {page.itens.length === 0 ? (
+        <Empty />
+      ) : view === "tabela" ? (
         <div className="cartao p-2">
-          <Tabela itens={pagina.itens} colunas={colunas} chave={(d) => d.id} ordenacao={{ campo: ordenarPor ?? "nome", ordem }} legenda="Deputados" />
+          <Table itens={page.itens} colunas={columns} chave={(d) => d.id} ordenacao={{ campo: sortBy ?? "nome", ordem: order }} legenda="Deputados" />
         </div>
       ) : (
         <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
-          {pagina.itens.map((d) => (
+          {page.itens.map((d) => (
             <li key={d.id}>
-              <CartaoDeputado d={d} />
+              <DeputyCard d={d} />
             </li>
           ))}
         </ul>
       )}
 
-      <Paginacao pagina={pagina} />
+      <Pagination pagina={page} />
 
       <div className="suave mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-        <span>Métricas da {legislatura}ª legislatura. Gasto: total da cota na legislatura.</span>
+        <span>Métricas da {term}ª legislatura. Gasto: total da cota na legislatura.</span>
         <span className="inline-flex items-center gap-1">
-          Presença <ComoCalculamos metrica="presencaVotacoes" />
+          Presença <HowWeCalculate metrica="presencaVotacoes" />
         </span>
         <span className="inline-flex items-center gap-1">
-          Fidelidade <ComoCalculamos metrica="fidelidadePartidaria" />
+          Fidelidade <HowWeCalculate metrica="fidelidadePartidaria" />
         </span>
         <span className="inline-flex items-center gap-1">
-          Alinhamento <ComoCalculamos metrica="alinhamentoGoverno" />
+          Alinhamento <HowWeCalculate metrica="alinhamentoGoverno" />
         </span>
       </div>
     </>

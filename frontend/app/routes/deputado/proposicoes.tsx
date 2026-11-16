@@ -1,19 +1,19 @@
 import { Link, useRouteLoaderData } from "react-router";
 import type { loader as deputadoLoader } from "./layout";
 import type { Route } from "./+types/proposicoes";
-import { BarraFiltros, CampoMarcar, CampoSelecao, type DefinicaoFiltro } from "~/components/filtros";
-import { SecaoListagem, type Coluna } from "~/components/tabela";
-import { CartaoMetrica, Selo } from "~/components/ui";
-import { listarProposicoesDeputado } from "~/server/deputados.server";
-import { comCache } from "~/lib/cache-cliente";
-import { data, numero, percentual } from "~/lib/formato";
-import type { Autoria } from "~/types/deputados";
-import { idDaRota } from "~/lib/url";
-import { FONTES } from "~/lib/citacao";
-import { ComoCitarDeputado } from "~/components/deputado";
+import { FilterBar, CheckboxField, SelectField, type FilterDefinition } from "~/components/filtros";
+import { ListingSection, type Column } from "~/components/tabela";
+import { MetricCard, Badge } from "~/components/ui";
+import { listDeputyProposals } from "~/server/deputados.server";
+import { withCache } from "~/lib/cache-cliente";
+import { data, number, percentage } from "~/lib/formato";
+import type { Authorship } from "~/types/deputados";
+import { routeId } from "~/lib/url";
+import { SOURCES } from "~/lib/citacao";
+import { HowToCiteDeputy } from "~/components/deputado";
 
 /** Tipos mais comuns de autoria de um deputado (a lista completa de tipos tem mais de cem siglas). */
-const TIPOS = [
+const KINDS = [
   { valor: "PL", texto: "PL — Projeto de Lei" },
   { valor: "PLP", texto: "PLP — Projeto de Lei Complementar" },
   { valor: "PEC", texto: "PEC — Proposta de Emenda à Constituição" },
@@ -27,20 +27,20 @@ const TIPOS = [
 ];
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const id = idDaRota(params.id);
-  const busca = new URL(request.url).searchParams;
-  const autorias = await listarProposicoesDeputado(request, id, {
-    tipo: busca.get("tipo"),
-    proponente: busca.get("proponente"),
-    pagina: busca.get("pagina"),
+  const id = routeId(params.id);
+  const search = new URL(request.url).searchParams;
+  const authorships = await listDeputyProposals(request, id, {
+    tipo: search.get("tipo"),
+    proponente: search.get("proponente"),
+    pagina: search.get("pagina"),
     itens: 25,
   });
-  return { autorias };
+  return { autorias: authorships };
 }
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("deputado/proposicoes", args);
+export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputado/proposicoes", args);
 
-const colunas: Coluna<Autoria>[] = [
+const columns: Column<Authorship>[] = [
   {
     titulo: "Proposição",
     principal: true,
@@ -51,7 +51,7 @@ const colunas: Coluna<Autoria>[] = [
         </Link>
         {a.ordemAssinatura === 1 && a.proponente && (
           <span className="ml-2">
-            <Selo>primeiro autor</Selo>
+            <Badge>primeiro autor</Badge>
           </span>
         )}
         {a.ementa && <p className="suave line-clamp-2 text-xs">{a.ementa}</p>}
@@ -65,11 +65,11 @@ const colunas: Coluna<Autoria>[] = [
   { titulo: "Autoria", celula: (a) => (a.proponente ? "Proponente" : "Coautor"), csv: (a) => (a.proponente ? "proponente" : "coautor") },
 ];
 
-export default function ProposicoesDoDeputado({ loaderData, params }: Route.ComponentProps) {
-  const { autorias } = loaderData;
-  const perfil = useRouteLoaderData<typeof deputadoLoader>("routes/deputado/layout")?.perfil;
-  const m = perfil?.metricas;
-  const filtros: DefinicaoFiltro[] = [
+export default function DeputyProposals({ loaderData, params }: Route.ComponentProps) {
+  const { autorias: authorships } = loaderData;
+  const profile = useRouteLoaderData<typeof deputadoLoader>("routes/deputado/layout")?.perfil;
+  const m = profile?.metricas;
+  const filters: FilterDefinition[] = [
     { param: "tipo", rotulo: "Tipo" },
     { param: "proponente", rotulo: "Autoria", texto: () => "só como proponente" },
   ];
@@ -78,42 +78,42 @@ export default function ProposicoesDoDeputado({ loaderData, params }: Route.Comp
     <div className="space-y-6">
       {m && (
         <div className="grade-12">
-          <CartaoMetrica
+          <MetricCard
             className="s3"
             rotulo="Podem virar lei"
-            valor={numero(m.proposicoesApresentadas)}
+            valor={number(m.proposicoesApresentadas)}
             detalhe="PL, PLP, PEC, MPV e PDL como proponente"
             metrica="proposicoesApresentadas"
-            periodo={`${perfil.legislatura}ª legislatura`}
+            periodo={`${profile.legislatura}ª legislatura`}
           />
-          <CartaoMetrica className="s3" rotulo="Viraram lei" valor={numero(m.proposicoesTransformadas)} metrica="transformacaoLei" />
-          <CartaoMetrica
+          <MetricCard className="s3" rotulo="Viraram lei" valor={number(m.proposicoesTransformadas)} metrica="transformacaoLei" />
+          <MetricCard
             className="s6"
             rotulo="Taxa de transformação em lei"
-            valor={m.proposicoesApresentadas > 0 ? percentual((m.proposicoesTransformadas / m.proposicoesApresentadas) * 100) : "—"}
+            valor={m.proposicoesApresentadas > 0 ? percentage((m.proposicoesTransformadas / m.proposicoesApresentadas) * 100) : "—"}
             metrica="transformacaoLei"
           />
         </div>
       )}
 
-      <SecaoListagem
+      <ListingSection
         titulo="Autoria"
         descricao="Tudo o que o deputado assinou, incluindo requerimentos, emendas e pareceres."
-        pagina={autorias}
-        colunas={colunas}
+        pagina={authorships}
+        colunas={columns}
         chave={(a) => a.proposicaoId}
         legenda="Proposições do deputado"
         contagem={["proposição", "proposições"]}
         csv={`proposicoes-${params.id}`}
         vazio={{ titulo: "Nenhuma proposição para estes filtros" }}
         acima={
-          <BarraFiltros filtros={filtros} manter={["legislatura"]}>
-            <CampoSelecao nome="tipo" rotulo="Tipo" opcoes={TIPOS} />
-            <CampoMarcar nome="proponente" rotulo="Só como proponente" />
-          </BarraFiltros>
+          <FilterBar filtros={filters} manter={["legislatura"]}>
+            <SelectField nome="tipo" rotulo="Tipo" opcoes={KINDS} />
+            <CheckboxField nome="proponente" rotulo="Só como proponente" />
+          </FilterBar>
         }
       />
-      <ComoCitarDeputado assunto="proposições de autoria" recursos={FONTES.proposicoes} anos={null} />
+      <HowToCiteDeputy assunto="proposições de autoria" recursos={SOURCES.proposicoes} anos={null} />
     </div>
   );
 }

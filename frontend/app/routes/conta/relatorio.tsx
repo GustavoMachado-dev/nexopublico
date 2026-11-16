@@ -1,34 +1,34 @@
 import { data, Link } from "react-router";
 import type { Route } from "./+types/relatorio";
-import { MetaPagina } from "~/components/compartilhamento";
-import { TextoRelatorio } from "~/components/relatorio";
-import { Secao } from "~/components/ui";
-import { chamarConta, exigirUsuario } from "~/lib/conta.server";
-import { instante } from "~/lib/formato";
-import { idDaRota } from "~/lib/url";
-import type { RelatorioSalvo } from "~/types/conta";
+import { PageMeta } from "~/components/compartilhamento";
+import { ReportText } from "~/components/relatorio";
+import { Section } from "~/components/ui";
+import { callAccount, requireUser } from "~/lib/conta.server";
+import { instant } from "~/lib/formato";
+import { routeId } from "~/lib/url";
+import type { SavedReport } from "~/types/conta";
 
 /* Um relatório salvo: o texto como foi gerado, com a identificação e o apêndice que já vêm nele. */
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const { token } = await exigirUsuario(request);
-  const r = await chamarConta<RelatorioSalvo>("/relatorios/abrir", { sessao: token, id: idDaRota(params.id) });
+  const { token } = await requireUser(request);
+  const r = await callAccount<SavedReport>("/relatorios/abrir", { sessao: token, id: routeId(params.id) });
   if (!r.ok) throw data({ title: r.status === 404 ? "Relatório não encontrado" : "Não foi possível abrir o relatório" }, { status: r.status === 404 ? 404 : 502 });
   return { relatorio: r.dados };
 }
 
-export default function RelatorioSalvoPagina({ loaderData }: Route.ComponentProps) {
+export default function SavedReportPage({ loaderData }: Route.ComponentProps) {
   const r = loaderData.relatorio;
-  const baixar = `data:text/markdown;charset=utf-8,${encodeURIComponent(r.texto)}`;
+  const download = `data:text/markdown;charset=utf-8,${encodeURIComponent(r.texto)}`;
   return (
     <>
-      <MetaPagina titulo={r.titulo} indexar={false} />
-      <Secao
+      <PageMeta titulo={r.titulo} indexar={false} />
+      <Section
         titulo={r.titulo}
-        descricao={`${instante(r.criadoEm)} · ${r.modelo}`}
+        descricao={`${instant(r.criadoEm)} · ${r.modelo}`}
         acoes={
           <div className="flex flex-wrap gap-2 print:hidden">
-            <a href={baixar} download={`relatorio-nexopublico-${r.id}.md`} className="botao text-xs">
+            <a href={download} download={`relatorio-nexopublico-${r.id}.md`} className="botao text-xs">
               Markdown
             </a>
             <Link to="/conta/relatorios" className="botao text-xs">
@@ -38,9 +38,9 @@ export default function RelatorioSalvoPagina({ loaderData }: Route.ComponentProp
         }
       >
         <article>
-          <TextoRelatorio markdown={r.texto} />
+          <ReportText markdown={r.texto} />
         </article>
-      </Secao>
+      </Section>
     </>
   );
 }

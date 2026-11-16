@@ -1,15 +1,15 @@
 import { Form, redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/entrar";
-import { MetaPagina } from "~/components/compartilhamento";
-import { campo, lerFormulario } from "~/lib/conta.server";
+import { PageMeta } from "~/components/compartilhamento";
+import { field, readForm } from "~/lib/conta.server";
 import {
-  cookiePainel,
-  criarTokenPainel,
-  exigirMesmaOrigemPainel,
-  exigirPainelHabilitado,
-  senhaDoPainelCorreta,
-  temSessaoPainel,
-  voltaPainel,
+  panelCookie,
+  createPanelToken,
+  requirePanelSameOrigin,
+  requirePanelEnabled,
+  panelPasswordCorrect,
+  hasPanelSession,
+  panelReturnTo,
 } from "~/lib/painel.server";
 
 export function headers() {
@@ -17,25 +17,25 @@ export function headers() {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  exigirPainelHabilitado();
-  if (temSessaoPainel(request)) throw redirect(voltaPainel(new URL(request.url).searchParams.get("volta")));
+  requirePanelEnabled();
+  if (hasPanelSession(request)) throw redirect(panelReturnTo(new URL(request.url).searchParams.get("volta")));
   return null;
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  exigirPainelHabilitado();
-  exigirMesmaOrigemPainel(request);
-  const f = await lerFormulario(request);
-  if (!senhaDoPainelCorreta(campo(f, "senha"))) return { erro: "Senha incorreta." };
-  const volta = voltaPainel(campo(f, "volta"));
-  return redirect(volta, { headers: { "Set-Cookie": cookiePainel(criarTokenPainel()) } });
+  requirePanelEnabled();
+  requirePanelSameOrigin(request);
+  const f = await readForm(request);
+  if (!panelPasswordCorrect(field(f, "senha"))) return { erro: "Senha incorreta." };
+  const returnTo = panelReturnTo(field(f, "volta"));
+  return redirect(returnTo, { headers: { "Set-Cookie": panelCookie(createPanelToken()) } });
 }
 
-export default function PainelEntrar({ actionData }: Route.ComponentProps) {
-  const [busca] = useSearchParams();
+export default function PanelSignIn({ actionData }: Route.ComponentProps) {
+  const [search] = useSearchParams();
   return (
     <>
-      <MetaPagina titulo="Entrar no painel" indexar={false} />
+      <PageMeta titulo="Entrar no painel" indexar={false} />
       <div className="mx-auto mt-6 w-full max-w-sm cartao p-6">
         <h1 className="text-lg font-semibold">Acesso restrito</h1>
         <p className="mt-1 text-sm suave">Entre com a senha do painel de administração.</p>
@@ -45,7 +45,7 @@ export default function PainelEntrar({ actionData }: Route.ComponentProps) {
               {actionData.erro}
             </p>
           )}
-          <input type="hidden" name="volta" value={busca.get("volta") ?? ""} />
+          <input type="hidden" name="volta" value={search.get("volta") ?? ""} />
           <label className="flex flex-col gap-1.5">
             <span className="rotulo">Senha do painel</span>
             <input type="password" name="senha" autoComplete="current-password" autoFocus required className="campo" />

@@ -1,111 +1,111 @@
 import { Form, useRouteLoaderData, useSearchParams } from "react-router";
 import type { Route } from "./+types/sessoes";
 import type { loader as contaLoader } from "./layout";
-import { BotaoEnviar, EscolhaTamanhoTexto, MensagemConta } from "~/components/conta";
-import { MetaPagina } from "~/components/compartilhamento";
-import { Secao, Selo } from "~/components/ui";
-import { campo, lerFormulario, chamarConta, exigirMesmaOrigem, exigirUsuario, mensagemDoProblema } from "~/lib/conta.server";
-import { instante } from "~/lib/formato";
-import { tituloPerfil } from "~/lib/perfil";
-import type { SessaoListada } from "~/types/conta";
+import { SubmitButton, TextSizeChoice, AccountMessage } from "~/components/conta";
+import { PageMeta } from "~/components/compartilhamento";
+import { Section, Badge } from "~/components/ui";
+import { field, readForm, callAccount, requireSameOrigin, requireUser, problemMessage } from "~/lib/conta.server";
+import { instant } from "~/lib/formato";
+import { profileTitle } from "~/lib/perfil";
+import type { ListedSession } from "~/types/conta";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const { token } = await exigirUsuario(request);
-  const r = await chamarConta<SessaoListada[]>("/sessoes", { sessao: token });
+  const { token } = await requireUser(request);
+  const r = await callAccount<ListedSession[]>("/sessoes", { sessao: token });
   return { sessoes: r.ok ? r.dados : null };
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  exigirMesmaOrigem(request);
-  const { token } = await exigirUsuario(request);
-  const f = await lerFormulario(request);
-  const r = await chamarConta("/sessoes/encerrar", { sessao: token, id: campo(f, "id") });
-  return r.ok ? { aviso: "Dispositivo desconectado." } : { erro: mensagemDoProblema(r.problema) };
+  requireSameOrigin(request);
+  const { token } = await requireUser(request);
+  const f = await readForm(request);
+  const r = await callAccount("/sessoes/encerrar", { sessao: token, id: field(f, "id") });
+  return r.ok ? { aviso: "Dispositivo desconectado." } : { erro: problemMessage(r.problema) };
 }
 
-export default function Sessoes({ loaderData, actionData }: Route.ComponentProps) {
-  const usuario = useRouteLoaderData<typeof contaLoader>("routes/conta/layout")?.usuario;
-  const [busca] = useSearchParams();
-  const { sessoes } = loaderData;
+export default function Sessions({ loaderData, actionData }: Route.ComponentProps) {
+  const user = useRouteLoaderData<typeof contaLoader>("routes/conta/layout")?.usuario;
+  const [search] = useSearchParams();
+  const { sessoes: sessions } = loaderData;
   return (
     <>
-      <MetaPagina titulo="Minha conta" indexar={false} />
-      {busca.get("aviso") === "bem-vindo" && !actionData && <MensagemConta tom="aviso">Conta criada.</MensagemConta>}
-      {actionData?.aviso && <MensagemConta tom="aviso">{actionData.aviso}</MensagemConta>}
-      {actionData?.erro && <MensagemConta tom="erro">{actionData.erro}</MensagemConta>}
+      <PageMeta titulo="Minha conta" indexar={false} />
+      {search.get("aviso") === "bem-vindo" && !actionData && <AccountMessage tom="aviso">Conta criada.</AccountMessage>}
+      {actionData?.aviso && <AccountMessage tom="aviso">{actionData.aviso}</AccountMessage>}
+      {actionData?.erro && <AccountMessage tom="erro">{actionData.erro}</AccountMessage>}
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <Secao titulo="Conta">
+        <Section titulo="Conta">
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div>
               <dt className="rotulo">E-mail</dt>
-              <dd className="mt-0.5 break-all">{usuario?.email}</dd>
+              <dd className="mt-0.5 break-all">{user?.email}</dd>
             </div>
             <div>
               <dt className="rotulo">Criada em</dt>
-              <dd className="mt-0.5 tabular-nums">{instante(usuario?.criadoEm)}</dd>
+              <dd className="mt-0.5 tabular-nums">{instant(user?.criadoEm)}</dd>
             </div>
-            {usuario?.perfil && (
+            {user?.perfil && (
               <>
                 <div>
                   <dt className="rotulo">Nome</dt>
-                  <dd className="mt-0.5">{usuario.perfil.nome}</dd>
+                  <dd className="mt-0.5">{user.perfil.nome}</dd>
                 </div>
                 <div>
                   <dt className="rotulo">UF e perfil</dt>
                   <dd className="mt-0.5">
-                    {usuario.perfil.uf} · {tituloPerfil(usuario.perfil.perfil)}
+                    {user.perfil.uf} · {profileTitle(user.perfil.perfil)}
                   </dd>
                 </div>
               </>
             )}
           </dl>
-        </Secao>
+        </Section>
 
-        <Secao titulo="Acessibilidade">
-          <EscolhaTamanhoTexto />
-        </Secao>
+        <Section titulo="Acessibilidade">
+          <TextSizeChoice />
+        </Section>
       </div>
 
-      <Secao
+      <Section
         titulo="Dispositivos conectados"
         acoes={
           <Form method="post" action="/sair">
             <input type="hidden" name="todas" value="sim" />
-            <BotaoEnviar perigo>Sair de todos</BotaoEnviar>
+            <SubmitButton perigo>Sair de todos</SubmitButton>
           </Form>
         }
       >
-        {sessoes == null ? (
-          <MensagemConta tom="erro">Não foi possível listar as sessões agora. Tente de novo em instantes.</MensagemConta>
+        {sessions == null ? (
+          <AccountMessage tom="erro">Não foi possível listar as sessões agora. Tente de novo em instantes.</AccountMessage>
         ) : (
           <ul className="divide-y divide-slate-200 dark:divide-slate-700">
-            {sessoes.map((s) => (
+            {sessions.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0 text-sm">
                   <div className="flex items-center gap-2 font-medium">
                     {s.descricao ?? "Navegador não identificado"}
-                    {s.atual && <Selo tom="destaque">Este dispositivo</Selo>}
+                    {s.atual && <Badge tom="destaque">Este dispositivo</Badge>}
                   </div>
                   <div className="suave mt-0.5 text-xs tabular-nums">
-                    Conectado desde {instante(s.criadaEm)}
+                    Conectado desde {instant(s.criadaEm)}
                   </div>
                 </div>
                 {s.atual ? (
                   <Form method="post" action="/sair">
-                    <BotaoEnviar perigo>Sair</BotaoEnviar>
+                    <SubmitButton perigo>Sair</SubmitButton>
                   </Form>
                 ) : (
                   <Form method="post">
                     <input type="hidden" name="id" value={s.id} />
-                    <BotaoEnviar perigo>Desconectar</BotaoEnviar>
+                    <SubmitButton perigo>Desconectar</SubmitButton>
                   </Form>
                 )}
               </li>
             ))}
           </ul>
         )}
-      </Secao>
+      </Section>
     </>
   );
 }

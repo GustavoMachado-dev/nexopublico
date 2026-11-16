@@ -1,7 +1,7 @@
 import { Form, Link, Outlet } from "react-router";
 import type { Route } from "./+types/layout";
-import { MetaPagina } from "~/components/compartilhamento";
-import { exigirPainelHabilitado, temSessaoPainel } from "~/lib/painel.server";
+import { PageMeta } from "~/components/compartilhamento";
+import { requirePanelEnabled, hasPanelSession } from "~/lib/painel.server";
 
 /** Sem a moldura do site (barra lateral, cabeçalho, rodapé): o painel é uma área isolada. */
 export const handle = { moldura: false };
@@ -12,14 +12,14 @@ export function headers() {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  exigirPainelHabilitado();
-  return { autenticado: temSessaoPainel(request) };
+  requirePanelEnabled();
+  return { autenticado: hasPanelSession(request) };
 }
 
-export default function PainelLayout({ loaderData }: Route.ComponentProps) {
+export default function PanelLayout({ loaderData }: Route.ComponentProps) {
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <MetaPagina titulo="Painel de administração" indexar={false} />
+      <PageMeta titulo="Painel de administração" indexar={false} />
       <div className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-8 px-4 py-6 sm:px-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <Link to="/painel" className="flex items-center gap-2.5">

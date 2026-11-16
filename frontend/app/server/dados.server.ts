@@ -1,7 +1,7 @@
 /** Base para download: catálogo dos conjuntos (muda só ao fim das cargas). */
-import { obterComCache } from "~/lib/api.server";
-import type { CatalogoDados } from "~/types/dados";
+import { getWithCache } from "~/lib/api.server";
+import type { DataCatalog } from "~/types/dados";
 
-export function catalogoDados() {
-  return obterComCache<CatalogoDados>("/api/dados", 300);
+export function dataCatalog() {
+  return getWithCache<DataCatalog>("/api/dados", 300);
 }

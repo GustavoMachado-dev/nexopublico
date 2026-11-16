@@ -3,7 +3,7 @@
  * mapas com legenda em faixas; interpolação contínua em OKLab para as tabelas de calor. Vermelho e verde se confundem
  * para quem tem daltonismo vermelho-verde: por isso o valor sempre aparece escrito na célula ou na dica.
  */
-export const FAIXAS_CALOR = [
+export const HEAT_BINS = [
   { fundo: "#1a9850", texto: "#0f172a" },
   { fundo: "#91cf60", texto: "#0f172a" },
   { fundo: "#fee08b", texto: "#0f172a" },
@@ -11,19 +11,19 @@ export const FAIXAS_CALOR = [
   { fundo: "#d73027", texto: "#ffffff" },
 ] as const;
 
-const VERDE = FAIXAS_CALOR[0].fundo;
-const AMARELO = FAIXAS_CALOR[2].fundo;
-const VERMELHO = FAIXAS_CALOR[4].fundo;
+const GREEN = HEAT_BINS[0].fundo;
+const YELLOW = HEAT_BINS[2].fundo;
+const RED = HEAT_BINS[4].fundo;
 
 /** Cor de t (0 a 1) na escala verde → amarelo → vermelho. */
-export function corCalor(t: number): string {
+export function heatColor(t: number): string {
   const v = Math.max(0, Math.min(1, t));
   return v <= 0.5
-    ? `color-mix(in oklab, ${AMARELO} ${Math.round(v * 200)}%, ${VERDE})`
-    : `color-mix(in oklab, ${VERMELHO} ${Math.round((v - 0.5) * 200)}%, ${AMARELO})`;
+    ? `color-mix(in oklab, ${YELLOW} ${Math.round(v * 200)}%, ${GREEN})`
+    : `color-mix(in oklab, ${RED} ${Math.round((v - 0.5) * 200)}%, ${YELLOW})`;
 }
 
 /** Cor do texto sobre corCalor(t): escuro, a não ser no trecho vermelho mais intenso. */
-export function textoCalor(t: number): string {
+export function heatText(t: number): string {
   return t > 0.85 ? "#ffffff" : "#0f172a";
 }

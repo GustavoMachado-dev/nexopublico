@@ -1,13 +1,13 @@
-import { data, fracao, numero } from "~/lib/formato";
-import { tituloPerfil, UFS } from "~/lib/perfil";
-import type { GrupoPublico, OrigensVisitas, PeriodoVisitas, Publico, UsoPublico, Visitas } from "~/types/referencias";
+import { data, fraction, number } from "~/lib/formato";
+import { profileTitle, STATES } from "~/lib/perfil";
+import type { PublicGroup, VisitOrigins, VisitsPeriod, PublicStats, PublicUsage, Visits } from "~/types/referencias";
 
 /*
  * Contador de visitas. As unidades são definidas onde aparecem: "visita" é um navegador distinto num dia, e num
  * período maior é a soma dos dias (não o número de pessoas distintas, que o método não mede).
  */
 
-const PERIODOS: { chave: keyof Omit<Visitas, "desde" | "origens">; rotulo: string }[] = [
+const PERIODS: { chave: keyof Omit<Visits, "desde" | "origens">; rotulo: string }[] = [
   { chave: "hoje", rotulo: "Hoje" },
   { chave: "semana", rotulo: "Semana corrente" },
   { chave: "mes", rotulo: "Mês corrente" },
@@ -16,7 +16,7 @@ const PERIODOS: { chave: keyof Omit<Visitas, "desde" | "origens">; rotulo: strin
 ];
 
 /** Quadro completo com método e limitações, na página Sobre. */
-export function QuadroVisitas({ visitas }: { visitas: Visitas }) {
+export function VisitsBoard({ visitas: visits }: { visitas: Visits }) {
   return (
     <div className="space-y-5">
       <table className="w-full max-w-2xl text-sm">
@@ -31,14 +31,14 @@ export function QuadroVisitas({ visitas }: { visitas: Visitas }) {
           </tr>
         </thead>
         <tbody>
-          {PERIODOS.map(({ chave, rotulo }) => {
-            const p: PeriodoVisitas = visitas[chave];
+          {PERIODS.map(({ chave: key, rotulo: label }) => {
+            const p: VisitsPeriod = visits[key];
             return (
-              <tr key={chave} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
-                <th scope="row" className="py-2 text-left font-medium">{rotulo}</th>
-                <td className="suave py-2 tabular-nums">{chave === "hoje" ? "—" : data(p.inicio)}</td>
-                <td className="py-2 text-right tabular-nums">{numero(p.visitas)}</td>
-                <td className="py-2 text-right tabular-nums">{numero(p.paginas)}</td>
+              <tr key={key} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
+                <th scope="row" className="py-2 text-left font-medium">{label}</th>
+                <td className="suave py-2 tabular-nums">{key === "hoje" ? "—" : data(p.inicio)}</td>
+                <td className="py-2 text-right tabular-nums">{number(p.visitas)}</td>
+                <td className="py-2 text-right tabular-nums">{number(p.paginas)}</td>
                 <td className="py-2 text-right tabular-nums">{p.visitas ? (p.paginas / p.visitas).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "—"}</td>
               </tr>
             );
@@ -77,7 +77,7 @@ export function QuadroVisitas({ visitas }: { visitas: Visitas }) {
               É uma estimativa: robôs não identificados podem aumentá-la, e vários navegadores numa mesma rede podem ser contados como um
               só.
             </li>
-            {visitas.desde && <li>Contagem iniciada em {data(visitas.desde)}.</li>}
+            {visits.desde && <li>Contagem iniciada em {data(visits.desde)}.</li>}
           </ul>
         </div>
       </div>
@@ -85,14 +85,14 @@ export function QuadroVisitas({ visitas }: { visitas: Visitas }) {
   );
 }
 
-const ROTULOS_ARQUIVO: Record<string, string> = {
+const FILE_LABELS: Record<string, string> = {
   imagem: "Imagem de prévia",
   sitemap: "Sitemap",
   feed: "Feed",
   download: "Download da base",
 };
 
-const ROTULOS_DETALHE: Record<string, string> = {
+const DETAIL_LABELS: Record<string, string> = {
   whatsapp: "WhatsApp",
   telegram: "Telegram",
   discord: "Discord",
@@ -109,29 +109,29 @@ const ROTULOS_DETALHE: Record<string, string> = {
   tema: "Temas de proposições",
 };
 
-function nomeOrigem(origem: string, minimo: number) {
-  if (origem === "") return "Direta ou desconhecida";
-  if (origem === "*") return `Outras (menos de ${minimo} visitas cada)`;
-  return origem;
+function originName(origin: string, min: number) {
+  if (origin === "") return "Direta ou desconhecida";
+  if (origin === "*") return `Outras (menos de ${min} visitas cada)`;
+  return origin;
 }
 
 /** Origem das visitas e acessos a arquivos dos últimos 30 dias, com definições e limitações (página Sobre). */
-export function QuadroOrigens({ origens: o }: { origens: OrigensVisitas }) {
+export function OriginsBoard({ origens: o }: { origens: VisitOrigins }) {
   // Uma linha por origem, com as visitas em páginas do site e em gráficos incorporados.
-  const porOrigem = new Map<string, { pagina: number; incorporado: number }>();
+  const byOrigin = new Map<string, { pagina: number; incorporado: number }>();
   for (const v of o.visitas) {
-    const linha = porOrigem.get(v.origem) ?? { pagina: 0, incorporado: 0 };
-    linha[v.tipo] += v.visitas;
-    porOrigem.set(v.origem, linha);
+    const line = byOrigin.get(v.origem) ?? { pagina: 0, incorporado: 0 };
+    line[v.tipo] += v.visitas;
+    byOrigin.set(v.origem, line);
   }
-  const linhas = [...porOrigem.entries()].sort((a, b) => b[1].pagina + b[1].incorporado - (a[1].pagina + a[1].incorporado));
-  const periodo = `${data(o.inicio)} a ${data(o.fim)}`;
+  const rows = [...byOrigin.entries()].sort((a, b) => b[1].pagina + b[1].incorporado - (a[1].pagina + a[1].incorporado));
+  const period = `${data(o.inicio)} a ${data(o.fim)}`;
 
   return (
     <div className="space-y-5">
       <div className="grid gap-6 lg:grid-cols-2">
         <table className="w-full text-sm">
-          <caption className="mb-2 text-left font-semibold">Origem das visitas, {periodo}</caption>
+          <caption className="mb-2 text-left font-semibold">Origem das visitas, {period}</caption>
           <thead>
             <tr className="suave border-b border-slate-200 text-left dark:border-slate-700">
               <th scope="col" className="py-2 font-medium">Origem</th>
@@ -140,23 +140,23 @@ export function QuadroOrigens({ origens: o }: { origens: OrigensVisitas }) {
             </tr>
           </thead>
           <tbody>
-            {linhas.length === 0 && (
+            {rows.length === 0 && (
               <tr>
                 <td colSpan={3} className="suave py-2">Nenhuma visita no período.</td>
               </tr>
             )}
-            {linhas.map(([origem, n]) => (
-              <tr key={origem} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
-                <th scope="row" className="py-2 text-left font-medium break-all">{nomeOrigem(origem, o.minimoPorOrigem)}</th>
-                <td className="py-2 text-right tabular-nums">{numero(n.pagina)}</td>
-                <td className="py-2 text-right tabular-nums">{numero(n.incorporado)}</td>
+            {rows.map(([origin, n]) => (
+              <tr key={origin} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
+                <th scope="row" className="py-2 text-left font-medium break-all">{originName(origin, o.minimoPorOrigem)}</th>
+                <td className="py-2 text-right tabular-nums">{number(n.pagina)}</td>
+                <td className="py-2 text-right tabular-nums">{number(n.incorporado)}</td>
               </tr>
             ))}
           </tbody>
         </table>
 
         <table className="w-full text-sm">
-          <caption className="mb-2 text-left font-semibold">Arquivos que não são páginas, {periodo}</caption>
+          <caption className="mb-2 text-left font-semibold">Arquivos que não são páginas, {period}</caption>
           <thead>
             <tr className="suave border-b border-slate-200 text-left dark:border-slate-700">
               <th scope="col" className="py-2 font-medium">Arquivo</th>
@@ -172,9 +172,9 @@ export function QuadroOrigens({ origens: o }: { origens: OrigensVisitas }) {
             )}
             {o.arquivos.map((a) => (
               <tr key={`${a.tipo}-${a.detalhe}`} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
-                <th scope="row" className="py-2 text-left font-medium">{ROTULOS_ARQUIVO[a.tipo] ?? a.tipo}</th>
-                <td className="py-2">{ROTULOS_DETALHE[a.detalhe] ?? a.detalhe}</td>
-                <td className="py-2 text-right tabular-nums">{numero(a.requisicoes)}</td>
+                <th scope="row" className="py-2 text-left font-medium">{FILE_LABELS[a.tipo] ?? a.tipo}</th>
+                <td className="py-2">{DETAIL_LABELS[a.detalhe] ?? a.detalhe}</td>
+                <td className="py-2 text-right tabular-nums">{number(a.requisicoes)}</td>
               </tr>
             ))}
           </tbody>
@@ -226,25 +226,25 @@ export function QuadroOrigens({ origens: o }: { origens: OrigensVisitas }) {
   );
 }
 
-const FAIXAS: Record<string, string> = { "18-24": "18 a 24", "25-34": "25 a 34", "35-44": "35 a 44", "45-59": "45 a 59", "60+": "60 ou mais" };
+const BINS: Record<string, string> = { "18-24": "18 a 24", "25-34": "25 a 34", "35-44": "35 a 44", "45-59": "45 a 59", "60+": "60 ou mais" };
 
 /** Público cadastrado por UF, faixa etária e perfil de uso, com a participação de cada grupo no total. */
-const USOS: Record<UsoPublico["acao"], string> = {
+const USES: Record<PublicUsage["acao"], string> = {
   ALERTAS: "recebem alertas por e-mail",
   RELATORIOS: "têm relatórios com IA salvos",
   CHAVES: "têm chave de API ativa",
 };
 
-function tabelaPublico(titulo: string, grupos: GrupoPublico[], total: number, nome: (g: string) => string) {
+function publicTable(title: string, groups: PublicGroup[], total: number, name: (g: string) => string) {
   return (
     <table className="w-full text-sm">
-      <caption className="mb-2 text-left font-semibold">{titulo}</caption>
+      <caption className="mb-2 text-left font-semibold">{title}</caption>
       <tbody>
-        {grupos.map((g) => (
+        {groups.map((g) => (
           <tr key={g.grupo} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
-            <th scope="row" className="py-1.5 text-left font-medium">{g.grupo === "OUTROS" ? "Outros" : nome(g.grupo)}</th>
-            <td className="py-1.5 text-right tabular-nums">{numero(g.contas)}</td>
-            <td className="suave w-16 py-1.5 text-right tabular-nums">{fracao(g.contas / total)}</td>
+            <th scope="row" className="py-1.5 text-left font-medium">{g.grupo === "OUTROS" ? "Outros" : name(g.grupo)}</th>
+            <td className="py-1.5 text-right tabular-nums">{number(g.contas)}</td>
+            <td className="suave w-16 py-1.5 text-right tabular-nums">{fraction(g.contas / total)}</td>
           </tr>
         ))}
       </tbody>
@@ -252,36 +252,36 @@ function tabelaPublico(titulo: string, grupos: GrupoPublico[], total: number, no
   );
 }
 
-function TabelasPublico({ grupos, total }: { grupos: Pick<Publico, "porUf" | "porFaixa" | "porPerfil">; total: number }) {
+function PublicTables({ grupos: groups, total }: { grupos: Pick<PublicStats, "porUf" | "porFaixa" | "porPerfil">; total: number }) {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      {tabelaPublico("Por UF de residência", grupos.porUf, total, (g) => UFS.find((u) => u.sigla === g)?.nome ?? g)}
-      {tabelaPublico("Por faixa etária", grupos.porFaixa, total, (g) => FAIXAS[g] ?? g)}
-      {tabelaPublico("Por perfil de uso", grupos.porPerfil, total, tituloPerfil)}
+      {publicTable("Por UF de residência", groups.porUf, total, (g) => STATES.find((u) => u.sigla === g)?.nome ?? g)}
+      {publicTable("Por faixa etária", groups.porFaixa, total, (g) => BINS[g] ?? g)}
+      {publicTable("Por perfil de uso", groups.porPerfil, total, profileTitle)}
     </div>
   );
 }
 
-export function QuadroPublico({ publico: p }: { publico: Publico }) {
+export function PublicBoard({ publico: p }: { publico: PublicStats }) {
   if (p.total == null) return <p className="suave text-sm">Ainda não há contas suficientes para publicar estes totais.</p>;
   const total = p.total;
-  const usos = (p.uso ?? []).filter((u) => u.contas != null);
+  const uses = (p.uso ?? []).filter((u) => u.contas != null);
   return (
     <div className="space-y-4">
       <p className="text-sm">
-        <span className="font-semibold tabular-nums">{numero(total)}</span> contas com perfil completo.
+        <span className="font-semibold tabular-nums">{number(total)}</span> contas com perfil completo.
       </p>
-      <TabelasPublico grupos={p} total={total} />
-      {usos.length > 0 && (
+      <PublicTables grupos={p} total={total} />
+      {uses.length > 0 && (
         <div className="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-700">
           <h3 className="font-semibold">Uso das funcionalidades da conta</h3>
-          {usos.map((u) => (
+          {uses.map((u) => (
             <details key={u.acao} className="text-sm">
               <summary className="cursor-pointer">
-                <span className="font-semibold tabular-nums">{numero(u.contas!)}</span> contas ({fracao(u.contas! / total)}) {USOS[u.acao]}
+                <span className="font-semibold tabular-nums">{number(u.contas!)}</span> contas ({fraction(u.contas! / total)}) {USES[u.acao]}
               </summary>
               <div className="mt-3">
-                <TabelasPublico grupos={u} total={u.contas!} />
+                <PublicTables grupos={u} total={u.contas!} />
               </div>
             </details>
           ))}

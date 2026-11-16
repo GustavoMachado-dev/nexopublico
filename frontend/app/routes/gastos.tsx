@@ -1,137 +1,137 @@
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/gastos";
-import { Vazio } from "~/components/estados";
-import { BarraFiltros, CampoSelecao, type DefinicaoFiltro, opcoesAnos, opcoesSiglas, rotuloDe } from "~/components/filtros";
-import { BarrasHorizontais, ColunasMensais } from "~/components/graficos";
-import { GraficoPontos, Histograma, MapaUf } from "~/components/comparacao";
-import { CartaoMetrica, CopiarLink, Ressalva, Secao, TituloPagina } from "~/components/ui";
-import { buscarPanoramaGastos } from "~/server/gastos.server";
-import { anoMaisRecente, anosDisponiveis } from "~/server/referencias.server";
-import { comCache } from "~/lib/cache-cliente";
-import { categoria, MESES_COMPLETOS, moeda, moedaCompacta, moedaInteira, nomeDeputado, numero, partidoUf } from "~/lib/formato";
-import { useLinkComParametros } from "~/lib/use-parametros";
-import { inteiro } from "~/lib/url";
-import { useReferencias } from "~/lib/use-referencias";
-import { MetaPagina } from "~/components/compartilhamento";
-import { IconeFornecedores } from "~/components/icones";
-import { ComoCitar } from "~/components/citacao";
-import { FONTES } from "~/lib/citacao";
-import { Incorporar } from "~/components/incorporar";
+import { Empty } from "~/components/estados";
+import { FilterBar, SelectField, type FilterDefinition, yearOptions, acronymOptions, labelOf } from "~/components/filtros";
+import { HorizontalBars, MonthlyColumns } from "~/components/graficos";
+import { DotChart, Histogram, StateMap } from "~/components/comparacao";
+import { MetricCard, CopyLink, Caveat, Section, PageTitle } from "~/components/ui";
+import { fetchSpendingOverview } from "~/server/gastos.server";
+import { latestYear, availableYears } from "~/server/referencias.server";
+import { withCache } from "~/lib/cache-cliente";
+import { category, FULL_MONTHS, currency, compactCurrency, wholeCurrency, deputyName, number, partyState } from "~/lib/formato";
+import { useLinkWithParameters } from "~/lib/use-parametros";
+import { integer } from "~/lib/url";
+import { useReferences } from "~/lib/use-referencias";
+import { PageMeta } from "~/components/compartilhamento";
+import { IconSuppliers } from "~/components/icones";
+import { HowToCite } from "~/components/citacao";
+import { SOURCES } from "~/lib/citacao";
+import { Embed } from "~/components/incorporar";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const busca = new URL(request.url).searchParams;
+  const search = new URL(request.url).searchParams;
   // Com o ano na URL, as consultas saem sem esperar o ano padrão.
-  const ano = inteiro(busca.get("ano")) ?? (await anoMaisRecente("despesas"));
-  const filtros = {
-    ano,
-    mes: busca.get("mes"),
-    partido: busca.get("partido"),
-    uf: busca.get("uf"),
-    categoria: busca.get("categoria"),
+  const year = integer(search.get("ano")) ?? (await latestYear("despesas"));
+  const filters = {
+    ano: year,
+    mes: search.get("mes"),
+    partido: search.get("partido"),
+    uf: search.get("uf"),
+    categoria: search.get("categoria"),
   };
-  const [panorama, anos] = await Promise.all([buscarPanoramaGastos(request, filtros), anosDisponiveis("despesas")]);
-  return { panorama, anos };
+  const [overview, years] = await Promise.all([fetchSpendingOverview(request, filters), availableYears("despesas")]);
+  return { panorama: overview, anos: years };
 }
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("gastos", args);
+export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("gastos", args);
 
-export default function Gastos({ loaderData }: Route.ComponentProps) {
-  const { panorama: p, anos } = loaderData;
-  const refs = useReferencias();
-  const [busca] = useSearchParams();
-  const linkCom = useLinkComParametros();
-  const periodo = p.mes ? `${MESES_COMPLETOS[p.mes - 1]} de ${p.ano}` : String(p.ano);
-  const categoriaAtual = inteiro(busca.get("categoria"));
+export default function Spending({ loaderData }: Route.ComponentProps) {
+  const { panorama: p, anos: years } = loaderData;
+  const refs = useReferences();
+  const [search] = useSearchParams();
+  const linkWith = useLinkWithParameters();
+  const period = p.mes ? `${FULL_MONTHS[p.mes - 1]} de ${p.ano}` : String(p.ano);
+  const currentCategory = integer(search.get("categoria"));
 
-  const opcoesCategoria = refs.categoriasDespesa.map((c) => ({ valor: c.id, texto: categoria(c.nome) }));
-  const opcoesUf = refs.ufs.map((u) => ({ valor: u.id, texto: u.nome }));
-  const opcoesMes = MESES_COMPLETOS.map((m, i) => ({ valor: String(i + 1), texto: m }));
-  const filtros: DefinicaoFiltro[] = [
-    { param: "mes", rotulo: "Mês", texto: (v) => rotuloDe(opcoesMes, v) },
+  const categoryOptions = refs.categoriasDespesa.map((c) => ({ valor: c.id, texto: category(c.nome) }));
+  const stateOptions = refs.ufs.map((u) => ({ valor: u.id, texto: u.nome }));
+  const monthOptions = FULL_MONTHS.map((m, i) => ({ valor: String(i + 1), texto: m }));
+  const filters: FilterDefinition[] = [
+    { param: "mes", rotulo: "Mês", texto: (v) => labelOf(monthOptions, v) },
     { param: "partido", rotulo: "Partido" },
     { param: "uf", rotulo: "UF" },
-    { param: "categoria", rotulo: "Categoria", texto: (v) => rotuloDe(opcoesCategoria, v) },
+    { param: "categoria", rotulo: "Categoria", texto: (v) => labelOf(categoryOptions, v) },
   ];
-  const filtrado = Boolean(busca.get("partido") || busca.get("uf") || busca.get("categoria"));
-  const mostrarMapa = !busca.get("uf") && p.porUf.length > 0;
+  const filtered = Boolean(search.get("partido") || search.get("uf") || search.get("categoria"));
+  const showMap = !search.get("uf") && p.porUf.length > 0;
 
   return (
     <>
-      <MetaPagina titulo={`Gastos da cota parlamentar em ${periodo}`} />
-      <TituloPagina
+      <PageMeta titulo={`Gastos da cota parlamentar em ${period}`} />
+      <PageTitle
         titulo="Gastos da cota parlamentar"
         descricao="A cota paga despesas do mandato: passagens, combustível, divulgação, escritório, alimentação e outras. Valores líquidos, já descontadas as glosas."
         acoes={
           <>
-            <Link to={`/fornecedores?ano=${p.ano}${categoriaAtual ? `&categoria=${categoriaAtual}` : ""}`} className="botao">
-              <IconeFornecedores /> Fornecedores
+            <Link to={`/fornecedores?ano=${p.ano}${currentCategory ? `&categoria=${currentCategory}` : ""}`} className="botao">
+              <IconSuppliers /> Fornecedores
             </Link>
-            <CopiarLink />
+            <CopyLink />
           </>
         }
       />
 
-      <BarraFiltros filtros={filtros}>
-        <CampoSelecao nome="ano" rotulo="Ano" valor={String(p.ano)} todos={null} opcoes={opcoesAnos(anos)} colunas={4} />
-        <CampoSelecao nome="mes" rotulo="Mês" todos="Ano inteiro" opcoes={opcoesMes} />
-        <CampoSelecao nome="partido" rotulo="Partido" opcoes={opcoesSiglas(refs.partidos)} />
-        <CampoSelecao nome="uf" rotulo="UF" todos="Todas" opcoes={opcoesUf} />
-        <CampoSelecao nome="categoria" rotulo="Categoria" todos="Todas" opcoes={opcoesCategoria} className="sm:col-span-2" />
-      </BarraFiltros>
+      <FilterBar filtros={filters}>
+        <SelectField nome="ano" rotulo="Ano" valor={String(p.ano)} todos={null} opcoes={yearOptions(years)} colunas={4} />
+        <SelectField nome="mes" rotulo="Mês" todos="Ano inteiro" opcoes={monthOptions} />
+        <SelectField nome="partido" rotulo="Partido" opcoes={acronymOptions(refs.partidos)} />
+        <SelectField nome="uf" rotulo="UF" todos="Todas" opcoes={stateOptions} />
+        <SelectField nome="categoria" rotulo="Categoria" todos="Todas" opcoes={categoryOptions} className="sm:col-span-2" />
+      </FilterBar>
 
       {p.lancamentos === 0 ? (
-        <Secao>
-          <Vazio />
-        </Secao>
+        <Section>
+          <Empty />
+        </Section>
       ) : (
         <div className="space-y-6">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <CartaoMetrica rotulo={`Total em ${periodo}`} valor={moedaCompacta(p.total)} detalhe={moedaInteira(p.total)} metrica="gasto" periodo={periodo} />
-            <CartaoMetrica rotulo="Média por deputado" valor={moedaCompacta(p.mediaPorDeputado)} detalhe={`entre ${numero(p.deputados)} deputados com gastos`} />
-            <CartaoMetrica rotulo="Lançamentos" valor={numero(p.lancamentos)} detalhe={`média de ${moeda(p.total / p.lancamentos)}`} />
-            <CartaoMetrica rotulo="Deputados" valor={numero(p.deputados)} detalhe="com ao menos um lançamento" />
+            <MetricCard rotulo={`Total em ${period}`} valor={compactCurrency(p.total)} detalhe={wholeCurrency(p.total)} metrica="gasto" periodo={period} />
+            <MetricCard rotulo="Média por deputado" valor={compactCurrency(p.mediaPorDeputado)} detalhe={`entre ${number(p.deputados)} deputados com gastos`} />
+            <MetricCard rotulo="Lançamentos" valor={number(p.lancamentos)} detalhe={`média de ${currency(p.total / p.lancamentos)}`} />
+            <MetricCard rotulo="Deputados" valor={number(p.deputados)} detalhe="com ao menos um lançamento" />
           </div>
 
           {!p.mes && (
-            <Secao
+            <Section
               titulo={`Gasto por mês em ${p.ano}`}
               descricao="Pelo mês de competência (o mês da cota a que o lançamento pertence; a nota fiscal pode ser de outro mês). Meses recentes podem estar incompletos."
             >
-              <ColunasMensais
+              <MonthlyColumns
                 serie={p.serieMensal}
-                formatar={moeda}
-                formatarEixo={moedaCompacta}
+                formatar={currency}
+                formatarEixo={compactCurrency}
                 formatarCurto={(v) => `${(v / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mi`}
               />
-              <Incorporar caminho="/incorporar/gastos" efetivos={{ ano: p.ano }} titulo={`Gastos da cota parlamentar por mês em ${p.ano}`} altura={420} />
-            </Secao>
+              <Embed caminho="/incorporar/gastos" efetivos={{ ano: p.ano }} titulo={`Gastos da cota parlamentar por mês em ${p.ano}`} altura={420} />
+            </Section>
           )}
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Secao titulo="Por categoria" descricao="Clique para filtrar a página pela categoria.">
-              <BarrasHorizontais
+            <Section titulo="Por categoria" descricao="Clique para filtrar a página pela categoria.">
+              <HorizontalBars
                 barras={p.porCategoria.slice(0, 12).map((c) => ({
                   chave: c.id,
                   rotulo: (
                     <Link
-                      to={linkCom({ categoria: categoriaAtual === c.id ? null : c.id })}
+                      to={linkWith({ categoria: currentCategory === c.id ? null : c.id })}
                       preventScrollReset
-                      className={categoriaAtual === c.id ? "font-semibold text-destaque-700 dark:text-destaque-300" : "hover:underline"}
+                      className={currentCategory === c.id ? "font-semibold text-destaque-700 dark:text-destaque-300" : "hover:underline"}
                     >
-                      {categoria(c.nome)}
+                      {category(c.nome)}
                     </Link>
                   ),
                   valor: c.total,
-                  texto: moedaCompacta(c.total),
+                  texto: compactCurrency(c.total),
                 }))}
               />
-            </Secao>
+            </Section>
 
-            <Secao
+            <Section
               titulo="Por partido"
               descricao="Média por deputado, para não favorecer bancadas grandes. A escala começa perto da menor média, para mostrar a diferença; pontos maiores são bancadas maiores."
             >
-              <GraficoPontos
+              <DotChart
                 pontos={[...p.porPartido]
                   .filter((x) => x.deputados >= 2)
                   .sort((a, b) => b.mediaPorDeputado - a.mediaPorDeputado)
@@ -139,36 +139,36 @@ export default function Gastos({ loaderData }: Route.ComponentProps) {
                   .map((x) => ({
                     chave: x.partido,
                     rotulo: x.partido,
-                    detalhe: `${numero(x.deputados)} dep.`,
+                    detalhe: `${number(x.deputados)} dep.`,
                     valor: x.mediaPorDeputado,
                     peso: x.deputados,
-                    href: linkCom({ partido: x.partido }),
+                    href: linkWith({ partido: x.partido }),
                   }))}
                 referencia={{ valor: p.mediaPorDeputado, rotulo: "Média da Câmara" }}
-                formatar={moedaCompacta}
-                formatarEixo={(v) => `R$ ${numero(Math.round(v / 1000))} mil`}
+                formatar={compactCurrency}
+                formatarEixo={(v) => `R$ ${number(Math.round(v / 1000))} mil`}
               />
-            </Secao>
+            </Section>
           </div>
 
           {/* Deputados 6 + mapa por UF 6; com uma UF no filtro, o mapa sai e os deputados ocupam a linha. */}
           <div className="grid gap-6 lg:grid-cols-2">
-            <Secao
-              className={mostrarMapa ? "" : "lg:col-span-2"}
+            <Section
+              className={showMap ? "" : "lg:col-span-2"}
               titulo="Deputados que mais gastaram"
-              descricao={`${filtrado ? "Com os filtros aplicados" : `Em ${periodo}`}: quantos deputados gastaram em cada faixa de valor, e os que mais gastaram.`}
+              descricao={`${filtered ? "Com os filtros aplicados" : `Em ${period}`}: quantos deputados gastaram em cada faixa de valor, e os que mais gastaram.`}
             >
-              <Histograma
+              <Histogram
                 valores={p.porDeputado.map((g) => g.total)}
-                formatarFaixa={(v) => `${numero(Math.round(v / 1000))} mil`}
+                formatarFaixa={(v) => `${number(Math.round(v / 1000))} mil`}
                 unidade="deputados"
               />
               {p.porDeputado.length >= 15 && (
                 <p className="mt-3 text-sm">
-                  Mediana: <span className="font-semibold tabular-nums">{moedaCompacta(mediana(p.porDeputado.map((g) => g.total)))}</span>. Os 15
+                  Mediana: <span className="font-semibold tabular-nums">{compactCurrency(median(p.porDeputado.map((g) => g.total)))}</span>. Os 15
                   que mais gastaram ficam entre{" "}
-                  <span className="font-semibold tabular-nums">{moedaCompacta(p.porDeputado[14].total)}</span> e{" "}
-                  <span className="font-semibold tabular-nums">{moedaCompacta(p.porDeputado[0].total)}</span>.
+                  <span className="font-semibold tabular-nums">{compactCurrency(p.porDeputado[14].total)}</span> e{" "}
+                  <span className="font-semibold tabular-nums">{compactCurrency(p.porDeputado[0].total)}</span>.
                 </p>
               )}
               <ol className="mt-6 flex flex-col gap-1 text-sm">
@@ -177,48 +177,48 @@ export default function Gastos({ loaderData }: Route.ComponentProps) {
                     <span className="min-w-0 truncate">
                       <span className="suave tabular-nums">{i + 1}.</span>{" "}
                       <Link to={`/deputados/${g.deputado.id}`} className="hover:underline">
-                        {nomeDeputado(g.deputado)}
+                        {deputyName(g.deputado)}
                       </Link>{" "}
-                      <span className="suave text-xs">{partidoUf(g.deputado)}</span>
+                      <span className="suave text-xs">{partyState(g.deputado)}</span>
                     </span>
-                    <span className="font-medium tabular-nums">{moedaCompacta(g.total)}</span>
+                    <span className="font-medium tabular-nums">{compactCurrency(g.total)}</span>
                   </li>
                 ))}
               </ol>
               <Link to={`/deputados?ordenarPor=gasto`} className="link mt-3 inline-block text-sm">
                 Lista completa, ordenada por gasto
               </Link>
-            </Secao>
+            </Section>
 
-            {mostrarMapa && (
-              <Secao
-                titulo={`Média por deputado em cada UF${filtrado ? ", com os filtros aplicados" : ""}`}
+            {showMap && (
+              <Section
+                titulo={`Média por deputado em cada UF${filtered ? ", com os filtros aplicados" : ""}`}
                 descricao="Cada quadrado é uma UF, na posição aproximada do mapa; do verde (menor média) ao vermelho (maior), em cinco faixas iguais. Clique para filtrar a página pela UF."
               >
-                <MapaUf
+                <StateMap
                   ufs={p.porUf.map((u) => ({ uf: u.uf, valor: u.mediaPorDeputado, deputados: u.deputados }))}
-                  href={(uf) => linkCom({ uf })}
-                  formatar={moedaCompacta}
-                  formatarCurto={(v) => `${numero(Math.round(v / 1000))} mil`}
+                  href={(stateCode) => linkWith({ uf: stateCode })}
+                  formatar={compactCurrency}
+                  formatarCurto={(v) => `${number(Math.round(v / 1000))} mil`}
                 />
-              </Secao>
+              </Section>
             )}
           </div>
 
-          <Ressalva>
+          <Caveat>
             Lançamentos de lideranças partidárias não entram nos totais por deputado. Partido e UF são os do deputado na data
             de cada despesa: quem trocou de partido aparece nos dois.
-          </Ressalva>
+          </Caveat>
         </div>
       )}
-      <ComoCitar titulo={`Gastos da cota parlamentar em ${periodo}`} recursos={[...FONTES.deputados, ...FONTES.despesas]} anos={[p.ano]} efetivos={{ ano: p.ano }} />
+      <HowToCite titulo={`Gastos da cota parlamentar em ${period}`} recursos={[...SOURCES.deputados, ...SOURCES.despesas]} anos={[p.ano]} efetivos={{ ano: p.ano }} />
     </>
   );
 }
 
 /** Mediana de uma lista de valores (média dos dois do meio, com quantidade par). */
-function mediana(valores: number[]): number {
-  const o = [...valores].sort((a, b) => a - b);
+function median(values: number[]): number {
+  const o = [...values].sort((a, b) => a - b);
   const m = Math.floor(o.length / 2);
   return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2;
 }

@@ -1,60 +1,60 @@
 import type { Route } from "./+types/trajetoria";
-import { Vazio } from "~/components/estados";
-import { Secao, Selo } from "~/components/ui";
-import { comCache } from "~/lib/cache-cliente";
+import { Empty } from "~/components/estados";
+import { Section, Badge } from "~/components/ui";
+import { withCache } from "~/lib/cache-cliente";
 import { data } from "~/lib/formato";
-import { buscarTrajetoriaDeputado } from "~/server/deputados.server";
-import type { Mandato } from "~/types/deputados";
-import { idDaRota } from "~/lib/url";
-import { ComoCitarDeputado } from "~/components/deputado";
+import { fetchDeputyTrajectory } from "~/server/deputados.server";
+import type { Mandate } from "~/types/deputados";
+import { routeId } from "~/lib/url";
+import { HowToCiteDeputy } from "~/components/deputado";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const id = idDaRota(params.id);
-  return { mandatos: await buscarTrajetoriaDeputado(request, id) };
+  const id = routeId(params.id);
+  return { mandatos: await fetchDeputyTrajectory(request, id) };
 }
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("deputado/trajetoria", args);
+export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputado/trajetoria", args);
 
-type Periodo = Mandato & { mudouDePartido: string | null };
+type DatePeriod = Mandate & { mudouDePartido: string | null };
 
 /**
  * A Câmara registra cada mudança de situação como um período; registros de um dia só (ex.: "Fim de
  * Mandato" no último dia) se repetem e ficam de fora, exceto quando são o único registro da legislatura.
  */
-function organizar(mandatos: readonly Mandato[]): { legislatura: number; periodos: Periodo[] }[] {
-  const ordenados = [...mandatos].sort(
+function organize(mandates: readonly Mandate[]): { legislatura: number; periodos: DatePeriod[] }[] {
+  const sorted = [...mandates].sort(
     (a, b) => a.legislatura - b.legislatura || (a.inicio ?? "").localeCompare(b.inicio ?? ""),
   );
-  const porLegislatura = new Map<number, Mandato[]>();
-  for (const m of ordenados) {
-    const lista = porLegislatura.get(m.legislatura) ?? [];
-    lista.push(m);
-    porLegislatura.set(m.legislatura, lista);
+  const byTerm = new Map<number, Mandate[]>();
+  for (const m of sorted) {
+    const items = byTerm.get(m.legislatura) ?? [];
+    items.push(m);
+    byTerm.set(m.legislatura, items);
   }
 
-  let partidoAnterior: string | null = null;
-  const grupos: { legislatura: number; periodos: Periodo[] }[] = [];
-  for (const [legislatura, lista] of porLegislatura) {
-    const uteis = lista.filter((m) => m.inicio !== m.fim);
-    const periodos = (uteis.length ? uteis : lista.slice(-1)).map((m) => {
-      const mudou = partidoAnterior && m.partido && m.partido !== partidoAnterior ? partidoAnterior : null;
-      if (m.partido) partidoAnterior = m.partido;
-      return { ...m, mudouDePartido: mudou };
+  let previousParty: string | null = null;
+  const groups: { legislatura: number; periodos: DatePeriod[] }[] = [];
+  for (const [term, items] of byTerm) {
+    const useful = items.filter((m) => m.inicio !== m.fim);
+    const periods = (useful.length ? useful : items.slice(-1)).map((m) => {
+      const changed = previousParty && m.partido && m.partido !== previousParty ? previousParty : null;
+      if (m.partido) previousParty = m.partido;
+      return { ...m, mudouDePartido: changed };
     });
-    grupos.push({ legislatura, periodos });
+    groups.push({ legislatura: term, periodos: periods });
   }
-  return grupos.reverse();
+  return groups.reverse();
 }
 
-export default function Trajetoria({ loaderData }: Route.ComponentProps) {
-  const grupos = organizar(loaderData.mandatos);
-  if (grupos.length === 0) return <Vazio titulo="Sem mandatos registrados" sugestao={null} />;
+export default function Trajectory({ loaderData }: Route.ComponentProps) {
+  const groups = organize(loaderData.mandatos);
+  if (groups.length === 0) return <Empty titulo="Sem mandatos registrados" sugestao={null} />;
 
   return (
     <>
-      <Secao titulo="Trajetória na Câmara" descricao="Partido, UF e situação em cada legislatura, do mais recente ao mais antigo.">
+      <Section titulo="Trajetória na Câmara" descricao="Partido, UF e situação em cada legislatura, do mais recente ao mais antigo.">
         <ol className="relative ml-2 border-l border-slate-200 dark:border-slate-700">
-          {grupos.map((g) => (
+          {groups.map((g) => (
             <li key={g.legislatura} className="mb-6 ml-5 last:mb-0">
               <span className="absolute -left-[7px] mt-1.5 size-3 rounded-full border-2 border-white bg-destaque-600 dark:border-slate-900 dark:bg-destaque-400" />
               <h3 className="font-semibold">{g.legislatura}ª legislatura</h3>
@@ -67,12 +67,12 @@ export default function Trajetoria({ loaderData }: Route.ComponentProps) {
                     <span className="font-medium">
                       {p.partido ?? "sem partido"} · {p.uf}
                     </span>
-                    {p.situacao && <Selo>{p.situacao}</Selo>}
-                    {p.condicao && p.condicao !== "Titular" && <Selo>{p.condicao}</Selo>}
+                    {p.situacao && <Badge>{p.situacao}</Badge>}
+                    {p.condicao && p.condicao !== "Titular" && <Badge>{p.condicao}</Badge>}
                     {p.mudouDePartido && (
-                      <Selo tom="aviso">
+                      <Badge tom="aviso">
                         trocou {p.mudouDePartido} → {p.partido}
-                      </Selo>
+                      </Badge>
                     )}
                   </li>
                 ))}
@@ -80,8 +80,8 @@ export default function Trajetoria({ loaderData }: Route.ComponentProps) {
             </li>
           ))}
         </ol>
-      </Secao>
-      <ComoCitarDeputado assunto="trajetória de mandatos e partidos" recursos={[]} anos={null} />
+      </Section>
+      <HowToCiteDeputy assunto="trajetória de mandatos e partidos" recursos={[]} anos={null} />
     </>
   );
 }

@@ -1,7 +1,7 @@
 /** Tipos do domínio referências: valores de filtro, busca global e situação das cargas. */
 import type { Item } from "./comum";
 
-export type Referencias = {
+export type References = {
   legislaturas: { id: number; inicio: string; fim: string | null }[];
   legislaturaAtual: number;
   ufs: Item[];
@@ -14,7 +14,7 @@ export type Referencias = {
   comissoes: Item[];
 };
 
-export type Busca = {
+export type Search = {
   texto: string;
   deputados: Item[];
   proposicoes: Item[];
@@ -24,7 +24,7 @@ export type Busca = {
   fornecedores: Item[];
 };
 
-export type SituacaoDados = {
+export type DataStatus = {
   /** Última carga concluída de cada conjunto: URL e SHA-256 do arquivo da Câmara (sha256 nulo nas cargas pela API). */
   cargas: {
     recurso: string;
@@ -48,7 +48,7 @@ export type SituacaoDados = {
 };
 
 /** Situação de um alvo da Câmara (API ou portal de arquivos), verificada a cada 5 minutos pelo backend. */
-export type EstadoAlvo = {
+export type TargetState = {
   estado: "ONLINE" | "LENTA" | "INSTAVEL" | "FORA" | "SEM_DADOS";
   desde: string | null;
   verificadoEm: string | null;
@@ -60,7 +60,7 @@ export type EstadoAlvo = {
 };
 
 /** Arquivo com a carga recusada (motivo FORMATO ou SANIDADE) ou com aviso de cabeçalho (motivo null). */
-export type Pendencia = {
+export type PendingItem = {
   recurso: string;
   ano: number | null;
   quando: string;
@@ -69,33 +69,33 @@ export type Pendencia = {
   ultimaBoaEm: string | null;
 };
 
-export type SituacaoFonte = {
-  api: EstadoAlvo;
-  arquivos: EstadoAlvo;
+export type SourceStatus = {
+  api: TargetState;
+  arquivos: TargetState;
   dadosAtualizadosEm: string | null;
-  recusas: Pendencia[];
-  avisos: Pendencia[];
+  recusas: PendingItem[];
+  avisos: PendingItem[];
 };
 
 /** Visitas: navegadores distintos por dia; num período maior, a soma dos dias. Páginas: páginas servidas. */
-export type PeriodoVisitas = { inicio: string | null; visitas: number; paginas: number };
+export type VisitsPeriod = { inicio: string | null; visitas: number; paginas: number };
 
-export type Visitas = {
-  hoje: PeriodoVisitas;
-  semana: PeriodoVisitas;
-  mes: PeriodoVisitas;
-  ano: PeriodoVisitas;
-  total: PeriodoVisitas;
+export type Visits = {
+  hoje: VisitsPeriod;
+  semana: VisitsPeriod;
+  mes: VisitsPeriod;
+  ano: VisitsPeriod;
+  total: VisitsPeriod;
   /** Primeiro dia com contagem. */
   desde: string | null;
-  origens: OrigensVisitas;
+  origens: VisitOrigins;
 };
 
 /**
  * Últimos 30 dias. Origem: host do Referer da primeira página do dia de cada navegador; "" = direta ou
  * desconhecida; "*" = outras (abaixo de minimoPorOrigem no período, ou acima do teto diário de origens).
  */
-export type OrigensVisitas = {
+export type VisitOrigins = {
   inicio: string;
   fim: string;
   minimoPorOrigem: number;
@@ -107,15 +107,15 @@ export type OrigensVisitas = {
  * Público cadastrado: contas com perfil completo por UF, faixa etária e perfil de uso. Grupos com menos de 5 contas
  * vêm somados em OUTROS; total null quando há menos de 5 contas (nada publicado).
  */
-export type Publico = {
+export type PublicStats = {
   total: number | null;
-  porUf: GrupoPublico[];
-  porFaixa: GrupoPublico[];
-  porPerfil: GrupoPublico[];
+  porUf: PublicGroup[];
+  porFaixa: PublicGroup[];
+  porPerfil: PublicGroup[];
   /** Contas que usam cada funcionalidade, nos mesmos recortes; contas null abaixo do limiar. */
-  uso?: UsoPublico[];
+  uso?: PublicUsage[];
 };
 
-export type UsoPublico = { acao: "ALERTAS" | "RELATORIOS" | "CHAVES"; contas: number | null; porUf: GrupoPublico[]; porFaixa: GrupoPublico[]; porPerfil: GrupoPublico[] };
+export type PublicUsage = { acao: "ALERTAS" | "RELATORIOS" | "CHAVES"; contas: number | null; porUf: PublicGroup[]; porFaixa: PublicGroup[]; porPerfil: PublicGroup[] };
 
-export type GrupoPublico = { grupo: string; contas: number };
+export type PublicGroup = { grupo: string; contas: number };

@@ -1,7 +1,7 @@
 import { isRouteErrorResponse } from "react-router";
 
 /** Corpo Problem Details (RFC 9457) devolvido pela API, com as extensões que ela usa. */
-export type Problema = {
+export type Problem = {
   title?: string;
   status?: number;
   detail?: string;
@@ -15,7 +15,7 @@ export type Problema = {
   limite?: "paginas" | "requisicoes" | "cota";
 };
 
-export type ErroDescrito = {
+export type DescribedError = {
   status: number;
   titulo: string;
   detalhe: string;
@@ -28,9 +28,9 @@ export type ErroDescrito = {
 };
 
 /** Traduz o que chegou no ErrorBoundary em uma mensagem para o visitante. */
-export function descreverErro(error: unknown): ErroDescrito {
+export function describeError(error: unknown): DescribedError {
   if (isRouteErrorResponse(error)) {
-    const p = (typeof error.data === "object" && error.data ? error.data : {}) as Problema;
+    const p = (typeof error.data === "object" && error.data ? error.data : {}) as Problem;
     const base = {
       status: error.status,
       erros: p.erros ?? [],
