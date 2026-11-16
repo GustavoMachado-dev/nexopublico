@@ -9,7 +9,7 @@ import { CopyText, Section } from "./ui";
 function extension(files: { ano: number; bytes: number }[]) {
   const years = files.map((a) => a.ano);
   return {
-    anos: years.length ? (Math.min(...years) === Math.max(...years) ? `${years[0]}` : `${Math.min(...years)}–${Math.max(...years)}`) : null,
+    years: years.length ? (Math.min(...years) === Math.max(...years) ? `${years[0]}` : `${Math.min(...years)}–${Math.max(...years)}`) : null,
     bytes: files.reduce((s, a) => s + a.bytes, 0),
   };
 }
@@ -17,7 +17,7 @@ function extension(files: { ano: number; bytes: number }[]) {
 /** Database summary: datasets, years covered, files and size, license. */
 export function BaseSummary({ catalog: catalog }: { catalog: DataCatalog }) {
   const files = catalog.conjuntos.flatMap((c) => c.arquivos);
-  const { anos: years, bytes: total } = extension(files);
+  const { years: years, bytes: total } = extension(files);
   const items: [string, string, string?][] = [
     ["Conjuntos", number(catalog.conjuntos.length)],
     ["Anos", years ?? "—"],
@@ -45,7 +45,7 @@ export function DatasetIndex({ datasetList: datasetList }: { datasetList: Datase
     <nav aria-label="Conjuntos">
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {datasetList.map((c) => {
-          const { anos: years, bytes: total } = extension(c.arquivos);
+          const { years: years, bytes: total } = extension(c.arquivos);
           return (
             <li key={c.conjunto}>
               <a

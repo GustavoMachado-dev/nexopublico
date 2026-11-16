@@ -23,16 +23,16 @@ export function votingScore(v: VotingEventDetail): VoteTally | null {
  */
 export function VotingScoreboard({ score: score }: { score: VoteTally }) {
   const slices = [
-    { rotulo: "Sim", valor: score.sim, texto: "text-white" },
-    { rotulo: "Não", valor: score.nao, texto: "text-slate-950" },
-    { rotulo: "Abstenção", valor: score.abstencao, texto: "text-white" },
-    { rotulo: "Obstrução", valor: score.obstrucao, texto: "text-slate-950" },
+    { label: "Sim", value: score.sim, text: "text-white" },
+    { label: "Não", value: score.nao, text: "text-slate-950" },
+    { label: "Abstenção", value: score.abstencao, text: "text-white" },
+    { label: "Obstrução", value: score.obstrucao, text: "text-slate-950" },
   ] as const;
-  const total = slices.reduce((s, f) => s + f.valor, 0);
+  const total = slices.reduce((s, f) => s + f.value, 0);
   return (
     <div className="flex flex-col gap-3">
       <p className="sr-only">
-        Placar: {slices.map((f) => `${f.rotulo} ${number(f.valor)}`).join(", ")}.
+        Placar: {slices.map((f) => `${f.label} ${number(f.value)}`).join(", ")}.
       </p>
       {/* Segments with a 2 px gap; text only appears where the segment takes at least 12% of the bar. */}
       <div className="flex h-9 w-full gap-0.5 overflow-hidden rounded-lg" aria-hidden="true">
@@ -40,14 +40,14 @@ export function VotingScoreboard({ score: score }: { score: VoteTally }) {
           <div className="flex-1 bg-slate-100 dark:bg-slate-800" />
         ) : (
           slices.map((f) =>
-            f.valor > 0 ? (
+            f.value > 0 ? (
               <div
-                key={f.rotulo}
-                className={`flex basis-0 items-center overflow-hidden px-3 text-sm font-semibold whitespace-nowrap ${VOTE_COLOR[f.rotulo]} ${f.texto}`}
-                style={{ flexGrow: f.valor, minWidth: 4 }}
-                title={`${f.rotulo}: ${number(f.valor)}`}
+                key={f.label}
+                className={`flex basis-0 items-center overflow-hidden px-3 text-sm font-semibold whitespace-nowrap ${VOTE_COLOR[f.label]} ${f.text}`}
+                style={{ flexGrow: f.value, minWidth: 4 }}
+                title={`${f.label}: ${number(f.value)}`}
               >
-                {f.valor / total >= 0.12 && `${f.rotulo} ${number(f.valor)}`}
+                {f.value / total >= 0.12 && `${f.label} ${number(f.value)}`}
               </div>
             ) : null,
           )
@@ -55,10 +55,10 @@ export function VotingScoreboard({ score: score }: { score: VoteTally }) {
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm" aria-hidden="true">
         {slices.map((f) => (
-          <span key={f.rotulo} className="inline-flex items-center gap-1.5">
-            <span className={`inline-block size-2.5 rounded-sm ${VOTE_COLOR[f.rotulo]}`} />
-            <span className="suave">{f.rotulo}</span>
-            <span className="font-semibold tabular-nums">{number(f.valor)}</span>
+          <span key={f.label} className="inline-flex items-center gap-1.5">
+            <span className={`inline-block size-2.5 rounded-sm ${VOTE_COLOR[f.label]}`} />
+            <span className="suave">{f.label}</span>
+            <span className="font-semibold tabular-nums">{number(f.value)}</span>
           </span>
         ))}
       </div>

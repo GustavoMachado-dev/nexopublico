@@ -74,7 +74,7 @@ export function usePanel<G extends HTMLElement = HTMLButtonElement>({ align: ali
     };
   }, [isOpen, place, close]);
 
-  return { aberto: isOpen, abrir: () => setIsOpen(true), fechar: close, alternar: () => setIsOpen((a) => !a), gatilho: trigger, painel: panel, posicionar: place };
+  return { isOpen: isOpen, open: () => setIsOpen(true), close: close, toggle: () => setIsOpen((a) => !a), trigger: trigger, panel: panel, position: place };
 }
 
 /** Attributes of the panel element (manual popover, outside the flow and the visual rule for dialog popovers). */
@@ -240,13 +240,13 @@ function Dropdown({
   fieldClass: string;
   choose: (value: string, form: HTMLFormElement | null) => void;
 }) {
-  const { aberto: isOpen, abrir: open, fechar: close, alternar: toggle, gatilho: trigger, painel: panel, posicionar: place } = usePanel();
+  const { isOpen: isOpen, open: open, close: close, toggle: toggle, trigger: trigger, panel: panel, position: place } = usePanel();
   const entry = useRef<HTMLInputElement>(null);
   const searchField = useRef<HTMLInputElement>(null);
   const items = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState("");
   const [active, setActive] = useState(0);
-  const typed = useRef({ texto: "", ate: 0 });
+  const typed = useRef({ text: "", until: 0 });
 
   const searchTerm = normalize(filter.trim());
   const visibleItems = searchTerm ? allItems.filter((o) => normalize(`${o.text} ${o.detail ?? ""}`).includes(searchTerm)) : allItems;
@@ -338,9 +338,9 @@ function Dropdown({
     if (!search && e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
       const now = Date.now();
       const d = typed.current;
-      d.texto = (now < d.ate ? d.texto : "") + normalize(e.key);
-      d.ate = now + 700;
-      const i = visibleItems.findIndex((o) => normalize(o.text).startsWith(d.texto));
+      d.text = (now < d.until ? d.text : "") + normalize(e.key);
+      d.until = now + 700;
+      const i = visibleItems.findIndex((o) => normalize(o.text).startsWith(d.text));
       if (i >= 0) setActive(i);
     }
   }
@@ -476,7 +476,7 @@ export type MenuItem =
 /** "Mais" (more) button with the page's actions. Keyboard: arrows, Home/End, Enter and Esc. */
 export function Menu({ label: label = "Mais", items: items }: { label?: string; items: readonly MenuItem[] }) {
   const id = useId();
-  const { aberto: isOpen, abrir: open, fechar: close, alternar: toggle, gatilho: trigger, painel: panel } = usePanel({ align: "fim" });
+  const { isOpen: isOpen, open: open, close: close, toggle: toggle, trigger: trigger, panel: panel } = usePanel({ align: "fim" });
   const [warning, setWarning] = useState("");
   const focus = useRef<"primeiro" | "ultimo">("primeiro");
   const options = () => [...(panel.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled)") ?? [])];
@@ -606,7 +606,7 @@ export function PeriodPicker({
 }) {
   const id = useId();
   const today = todayInBrasilia();
-  const { aberto: isOpen, alternar: toggle, fechar: close, gatilho: trigger, painel: panel, posicionar: place } = usePanel();
+  const { isOpen: isOpen, toggle: toggle, close: close, trigger: trigger, panel: panel, position: place } = usePanel();
   const fields = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   // Draft while the panel is open; only goes into the form once the range is complete.
