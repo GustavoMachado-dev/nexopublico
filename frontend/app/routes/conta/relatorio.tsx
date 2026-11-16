@@ -8,7 +8,7 @@ import { instant } from "~/lib/formato";
 import { routeId } from "~/lib/url";
 import type { SavedReport } from "~/types/conta";
 
-/* Um relatório salvo: o texto como foi gerado, com a identificação e o apêndice que já vêm nele. */
+/* A saved report: the text as it was generated, with the identification and appendix it already contains. */
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { token } = await requireUser(request);

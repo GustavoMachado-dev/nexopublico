@@ -16,7 +16,7 @@ import {
 } from "~/lib/conta.server";
 import { incompleteAccount, type OpenSession } from "~/types/conta";
 
-/** Avisos vindos de outras páginas (?aviso=). */
+/** Notices coming from other pages (?aviso=). */
 const WARNINGS: Record<string, string> = {
   "senha-trocada": "Senha alterada.",
   "conta-excluida": "Conta excluída.",
@@ -37,7 +37,7 @@ export async function action({ request }: Route.ActionArgs) {
   const r = await callAccount<OpenSession>("/entrada", { email, senha: field(f, "senha"), ...requestOrigin(request) });
   if (!r.ok) return { erro: problemMessage(r.problema), email };
   const returnTo = safeReturnTo(field(f, "volta"));
-  // Conta sem perfil ou sem o aceite dos termos vigentes: completa antes de seguir.
+  // Account without a profile or without acceptance of the current terms: complete it before moving on.
   const destination = incompleteAccount(r.dados.usuario) ? `/conta/perfil?volta=${encodeURIComponent(returnTo)}` : returnTo;
   return redirect(destination, { headers: { "Set-Cookie": sessionCookie(r.dados.sessao) } });
 }

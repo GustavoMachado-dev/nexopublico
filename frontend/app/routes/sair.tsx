@@ -3,8 +3,8 @@ import type { Route } from "./+types/sair";
 import { field, readForm, callAccount, clearedSessionCookie, requireAccounts, requireSameOrigin, sessionToken } from "~/lib/conta.server";
 
 /*
- * Sair: só POST (um link GET poderia ser disparado por outro site). Com todas=sim, encerra as sessões de todos os
- * aparelhos. O cookie é apagado mesmo se o backend falhar.
+ * Sign out: POST only (a GET link could be triggered by another site). With todas=sim, ends the sessions on every
+ * device. The cookie is deleted even if the backend fails.
  */
 
 export function loader() {

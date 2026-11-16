@@ -20,7 +20,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const search = new URL(request.url).searchParams;
   const today = todayInBrasilia();
   const requested = search.get("semana");
-  // Sem semana escolhida: a corrente, ou, se a base não tem eventos de hoje em diante, a do último evento.
+  // No week chosen: the current one or, if the database has no events from today on, the week of the last event.
   const lastEvent = (await dataStatus().catch(() => null))?.datas.ultimoEvento ?? null;
   const reference = lastEvent && lastEvent < today ? lastEvent : today;
   const start = weekStart(valid(requested) ? requested : reference);

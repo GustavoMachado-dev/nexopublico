@@ -3,10 +3,10 @@ import type { Route } from "./+types/layout";
 import { pageAddress } from "~/lib/url";
 
 /*
- * Gráficos para exibir dentro de outros sites (iframe). O root não desenha cabeçalho nem rodapé nestas rotas
- * (handle.moldura) e aplica o tema pedido em ?tema=claro|escuro; sem ele, o do sistema do leitor. O Caddy
- * permite o iframe só neste caminho (frame-ancestors). A visita conta como 'incorporado', com o site que
- * incorporou como origem.
+ * Charts to display inside other sites (iframe). The root renders no header or footer on these routes
+ * (handle.moldura) and applies the theme requested in ?tema=claro|escuro; without it, the reader's system theme.
+ * Caddy allows the iframe only on this path (frame-ancestors). The visit counts as 'incorporado', with the embedding
+ * site as the origin.
  */
 
 export const handle = { moldura: false };
@@ -18,7 +18,7 @@ export function loader({ request }: Route.LoaderArgs) {
   return { tema: theme === "claro" || theme === "escuro" ? theme : null };
 }
 
-/** A altura do conteúdo vai para a página hospedeira, que pode ajustar o iframe (ver Incorporar). */
+/** The content height is sent to the host page, which can resize the iframe (see Embed). */
 const HEIGHT_SCRIPT = `(function(){function enviar(){parent.postMessage({tipo:"nexopublico:altura",altura:document.documentElement.scrollHeight},"*")}addEventListener("load",enviar);addEventListener("resize",enviar)})();`;
 
 export default function EmbeddedLayout() {

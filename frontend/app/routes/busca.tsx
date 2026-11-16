@@ -9,7 +9,7 @@ import { globalSearch } from "~/server/referencias.server";
 import { integer } from "~/lib/url";
 import { PageMeta } from "~/components/compartilhamento";
 
-/** Página de resultados e, via fetcher, as sugestões da busca global. */
+/** Results page and, through a fetcher, the global search suggestions. */
 export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const q = (url.searchParams.get("q") ?? "").trim().slice(0, 100);

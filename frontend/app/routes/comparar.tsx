@@ -19,7 +19,7 @@ import { HowToCite } from "~/components/citacao";
 import { SOURCES } from "~/lib/citacao";
 
 const MAX = 4;
-/** Cores das séries (uma por deputado, nunca de partido). */
+/** Series colors (one per deputy, never a party's). */
 const SERIES = ["bg-serie-1", "bg-serie-2", "bg-serie-3", "bg-serie-4"];
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -29,7 +29,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
   const year = await latestYear("despesas");
   const comparison = await compareDeputies(request, ids, search.get("legislatura"), year);
-  // Para a posição de cada deputado entre todos da legislatura; sem ela, só os valores.
+  // For each deputy's position among all deputies of the legislative term; without it, only the values.
   const distribution = await fetchDistribution(comparison.legislatura).catch(() => null);
   return { ids, comparacao: comparison, distribuicao: distribution };
 }
@@ -41,9 +41,9 @@ type Row = {
   metrica?: MetricKey;
   valor: (p: Profile) => number | null;
   texto: (p: Profile) => ReactNode;
-  /** Valores de todos os deputados da legislatura, para a posição de cada um. */
+  /** Values of all deputies of the legislative term, for each one's position. */
   distribuicao?: (d: Distribution) => number[];
-  /** Mediana da Câmara, formatada (a mesma para todos os comparados). */
+  /** The Chamber's median, formatted (the same for every compared deputy). */
   mediana?: (p: Profile) => string | null;
 };
 
@@ -115,7 +115,7 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
   const add = (id: number) => navigate(linkWith({ ids: [...ids, id] }), { preventScrollReset: true });
   const remove = (id: number) => linkWith({ ids: ids.filter((i) => i !== id) });
 
-  // Na ordem da URL (a API pode devolver em outra ordem).
+  // In URL order (the API may return them in another order).
   const deputies = comparison
     ? ids.map((id) => comparison.deputados.find((d) => d.id === id)).filter((d): d is Profile => d != null)
     : [];
@@ -260,7 +260,7 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
   );
 }
 
-/** Barras agrupadas por categoria: uma barra por deputado, nas maiores categorias somadas. */
+/** Bars grouped by category: one bar per deputy, in the largest categories by combined total. */
 function GroupedSpending({ deputados: deputies, gastos: spending, ano: year }: { deputados: Profile[]; gastos: ComparedSpending[]; ano: number }) {
   const byDeputy = new Map(spending.map((g) => [g.deputadoId, g]));
   const totalOf = (id: number) => byDeputy.get(id)?.porCategoria.reduce((sum, c) => sum + c.total, 0) ?? 0;

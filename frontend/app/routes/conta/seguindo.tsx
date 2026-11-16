@@ -7,7 +7,7 @@ import { field, callAccount, requireSameOrigin, requireUser, readForm, problemMe
 import { instant } from "~/lib/formato";
 import type { AlertFrequency, FollowedItem, Following } from "~/types/conta";
 
-/* Itens seguidos e a frequência dos e-mails de alertas. Formulários sem JavaScript, como o resto da conta. */
+/* Followed items and the alert e-mail frequency. Forms work without JavaScript, like the rest of the account area. */
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { token } = await requireUser(request);

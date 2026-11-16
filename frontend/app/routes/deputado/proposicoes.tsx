@@ -12,7 +12,7 @@ import { routeId } from "~/lib/url";
 import { SOURCES } from "~/lib/citacao";
 import { HowToCiteDeputy } from "~/components/deputado";
 
-/** Tipos mais comuns de autoria de um deputado (a lista completa de tipos tem mais de cem siglas). */
+/** A deputy's most common authored proposal types (the full type list has over a hundred acronyms). */
 const KINDS = [
   { valor: "PL", texto: "PL — Projeto de Lei" },
   { valor: "PLP", texto: "PLP — Projeto de Lei Complementar" },

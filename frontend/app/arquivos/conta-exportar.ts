@@ -1,7 +1,7 @@
 import type { Route } from "./+types/conta-exportar";
 import { callAccount, requireUser } from "~/lib/conta.server";
 
-/** Todos os dados pessoais da conta em JSON (LGPD, art. 18), como download. Só com sessão. */
+/** All of the account's personal data as JSON (LGPD, art. 18), as a download. Session required. */
 export async function loader({ request }: Route.LoaderArgs) {
   const { token } = await requireUser(request);
   const r = await callAccount<unknown>("/exportar", { sessao: token });

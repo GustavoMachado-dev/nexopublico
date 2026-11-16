@@ -5,12 +5,12 @@ import { config } from "~/lib/config.server";
 import { w3cDate, escapeXml } from "~/lib/xml";
 
 /*
- * Sitemap (protocolo sitemaps.org 0.9). /sitemap.xml é o índice; /sitemaps/paginas.xml lista as páginas fixas
- * e /sitemaps/{tipo}-{n}.xml, as páginas de detalhe, em blocos do tamanho das páginas de /interno/indice
- * (10.000; o limite do protocolo é 50.000). Sem changefreq e priority, que o Google declara ignorar.
+ * Sitemap (sitemaps.org protocol 0.9). /sitemap.xml is the index; /sitemaps/paginas.xml lists the fixed pages and
+ * /sitemaps/{tipo}-{n}.xml the detail pages, in chunks the size of /interno/indice pages (10,000; the protocol limit
+ * is 50,000). No changefreq or priority, which Google states it ignores.
  *
- * Os ids vêm do backend (/interno/indice), que aplica o critério de cada tipo: fornecedor com CPF fica de fora.
- * Sem NEXO_SITE_URL ou sem a credencial interna, 404.
+ * The ids come from the backend (/interno/indice), which applies each type's criteria: suppliers with a CPF are left
+ * out. Without NEXO_SITE_URL or without the internal credential, 404.
  */
 
 type Summary = { itensPorPagina: number; tipos: { tipo: string; total: number; atualizadoEm: string | null }[] };
@@ -70,7 +70,7 @@ function index(site: string, summary: Summary, update: string | undefined): stri
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items.join("\n")}\n</sitemapindex>\n`;
 }
 
-/** /sitemaps/{tipo}-{n}.xml; null se o tipo não existe ou n passa do total (a URL não cria entradas novas). */
+/** /sitemaps/{tipo}-{n}.xml; null if the type does not exist or n exceeds the total (the URL creates no entries). */
 async function part(site: string, summary: Summary, file: string): Promise<string | null> {
   const m = /^([a-z]+)-([1-9]\d{0,3})\.xml$/.exec(file);
   const kind = m && summary.tipos.find((t) => t.tipo === m[1]);

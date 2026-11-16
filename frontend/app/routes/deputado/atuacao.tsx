@@ -19,7 +19,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputado/atuacao", args);
 
-/** Cargos de direção primeiro; depois titulares e suplentes. */
+/** Leadership roles first; then full members and substitutes. */
 const ROLE_WEIGHT = (role: string | null) =>
   !role ? 9 : /presidente/i.test(role) && !/vice/i.test(role) ? 0 : /vice/i.test(role) ? 1 : /relator|coordenador/i.test(role) ? 2 : /titular/i.test(role) ? 3 : 4;
 

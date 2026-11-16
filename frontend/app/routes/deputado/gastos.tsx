@@ -20,7 +20,7 @@ import { Embed } from "~/components/incorporar";
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = routeId(params.id);
   const search = new URL(request.url).searchParams;
-  // Com o ano na URL, a consulta sai sem esperar o ano padrão.
+  // With the year in the URL, the query goes out without waiting for the default year.
   const year = integer(search.get("ano")) ?? (await latestYear("despesas"));
   const [spending, years] = await Promise.all([
     fetchDeputySpending(request, id, {
@@ -96,7 +96,7 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
   ];
 
   return (
-    // Filtros 3 + resultados 9 (os três números em 3 + 3 + 3).
+    // Filters 3 + results 9 (the three figures in 3 + 3 + 3).
     <div className="grade-12">
       <div className="col-span-12 xl:col-span-3">
         <div className="xl:sticky xl:top-20">
@@ -221,7 +221,7 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
   );
 }
 
-/** Média dos meses com gasto e o maior mês, escritos acima do gráfico. */
+/** Mean of the months with spending and the highest month, written above the chart. */
 function MonthsSummary({ porMes: byMonth }: { porMes: { mes: number; total: number }[] }) {
   const withSpending = byMonth.filter((m) => m.total > 0);
   const mean = withSpending.reduce((s, m) => s + m.total, 0) / withSpending.length;

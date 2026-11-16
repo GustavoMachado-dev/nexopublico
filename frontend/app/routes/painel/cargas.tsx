@@ -23,10 +23,10 @@ export function headers() {
 
 const KINDS: readonly LoadKind[] = ["cadastros", "ano", "proposicoes", "eventos", "votacoes", "despesas", "resumos"];
 
-// Máximo de anos num intervalo, para evitar enfileirar centenas de tarefas por engano.
+// Maximum number of years in a range, to avoid queuing hundreds of tasks by mistake.
 const MAX_INTERVAL = 40;
 
-// Etapas esperadas por tipo de carga (nomes de recurso da Câmara, na ordem), para o checklist ao vivo.
+// Expected steps per data load type (Chamber resource names, in order), for the live checklist.
 const PROCEDURE_STEPS: Record<LoadKind, string[]> = {
   cadastros: ["legislaturas", "partidos", "deputados", "deputados_historico", "orgaos", "orgaos_deputados", "frentes", "frentes_deputados"],
   ano: [
@@ -99,7 +99,7 @@ export default function LoadsPanel({ loaderData, actionData }: Route.ComponentPr
   const revalidator = useRevalidator();
   const active = !!queue && (!!queue.executando || queue.pendentes.length > 0);
 
-  // Progresso ao vivo (melhoria com JS; sem JS, recarregue): enquanto houver tarefa rodando ou na fila, revalida.
+  // Live progress (a JS enhancement; without JS, reload): revalidates while a task is running or queued.
   useEffect(() => {
     if (!active) return;
     const id = setInterval(() => {
@@ -146,7 +146,7 @@ export default function LoadsPanel({ loaderData, actionData }: Route.ComponentPr
   );
 }
 
-// ---- Enfileirar ----
+// ---- Enqueue ----
 
 function Enqueue({ anoAtual: currentYear }: { anoAtual: number }) {
   return (
@@ -194,7 +194,7 @@ function Enqueue({ anoAtual: currentYear }: { anoAtual: number }) {
   );
 }
 
-// ---- Execução (com etapas ao vivo) ----
+// ---- Execution (with live steps) ----
 
 function Execution({ tarefa: task }: { tarefa: Task }) {
   const steps = levelSteps(task);
@@ -236,7 +236,7 @@ function Execution({ tarefa: task }: { tarefa: Task }) {
   );
 }
 
-// ---- Pendentes ----
+// ---- Pending ----
 
 function Pending({ tarefas: tasks }: { tarefas: Task[] }) {
   return (
@@ -263,7 +263,7 @@ function Pending({ tarefas: tasks }: { tarefas: Task[] }) {
   );
 }
 
-// ---- Histórico ----
+// ---- History ----
 
 function History({ tarefas: tasks }: { tarefas: Task[] }) {
   return (
@@ -315,11 +315,11 @@ function History({ tarefas: tasks }: { tarefas: Task[] }) {
   );
 }
 
-// ---- Peças visuais ----
+// ---- Visual pieces ----
 
 type StepState = { recurso: string; etapa: Step | null; estado: "feito" | "executando" | "pendente" };
 
-/** Casa as etapas esperadas do tipo com as já concluídas, para um checklist ao vivo. */
+/** Matches the type's expected steps with the ones already completed, for a live checklist. */
 function levelSteps(t: Task): StepState[] {
   const expectedValues = PROCEDURE_STEPS[t.tipo] ?? [];
   const finishedItems = new Map(t.etapas.map((e) => [e.recurso, e] as const));
@@ -364,7 +364,7 @@ function Notice({ tom: tone, children }: { tom: "ok" | "erro"; children: React.R
   return <p className={`rounded-lg px-3 py-2 text-sm ${color}`}>{children}</p>;
 }
 
-// ---- Tons, rótulos, formatação ----
+// ---- Tones, labels, formatting ----
 
 type Tone = "ok" | "neutro" | "aviso" | "erro" | "exec" | "pendente";
 

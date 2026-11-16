@@ -67,7 +67,7 @@ function Detail({ p, seguindo: following }: { p: LegislativeProposalDetail; segu
         }
       />
 
-      {/* Conteúdo 9 + identificação 3. */}
+      {/* Content 9 + identification 3. */}
       <div className="grade-12">
         <div className="col-span-12 flex flex-col gap-6 xl:col-span-9">
           {steps && (

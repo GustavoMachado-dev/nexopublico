@@ -19,10 +19,10 @@ import {
 import type { AccountProfile, OpenSession } from "~/types/conta";
 
 /*
- * Cadastro em duas etapas na mesma página: perfil, e-mail e senha; depois o código de 6 dígitos enviado ao e-mail.
- * A conta só existe depois do código. Se o e-mail já tem conta, a resposta é a mesma (o aviso vai para o e-mail),
- * para a página não revelar quem tem conta. Num erro, os campos voltam preenchidos (menos as senhas) e a mensagem
- * aparece junto do campo que a API apontou.
+ * Two-step registration on the same page: profile, e-mail and password; then the 6-digit code sent to the e-mail.
+ * The account only exists after the code. If the e-mail already has an account, the response is the same (the notice
+ * goes to the e-mail), so the page does not reveal who has an account. On an error, the fields come back filled in
+ * (except the passwords) and the message appears next to the field the API pointed out.
  */
 
 type ActionReply = { etapa: "dados" | "codigo"; email: string; perfil?: Partial<AccountProfile> } & Partial<FormError>;
@@ -122,7 +122,8 @@ function ConfirmEmail({ r }: { r: ActionReply }) {
               Enviamos um e-mail para <strong className="font-medium text-slate-800 dark:text-slate-200">{r.email}</strong>. Digite o código
               da mensagem mais recente.
             </p>
-            {/* O site não diz se o e-mail já tem conta (não revela quem está cadastrado): explica o que pode chegar. */}
+            {/* The site does not say whether the e-mail already has an account (it does not reveal who is registered):
+                it explains what may arrive. */}
             <p>
               Se este endereço já tiver uma conta, a mensagem não traz código: traz os links para{" "}
               <Link to="/entrar" className="link">

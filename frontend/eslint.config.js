@@ -1,5 +1,5 @@
-// ESLint (flat config): regras de correção, não de estilo — o estilo fica com o Prettier (eslint-config-prettier
-// desliga as regras que conflitariam com ele).
+// ESLint (flat config): correctness rules, not style — style is left to Prettier (eslint-config-prettier turns off
+// the rules that would conflict with it).
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
@@ -14,7 +14,7 @@ export default tseslint.config(
     plugins: { "react-hooks": reactHooks },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      // Parâmetros/variáveis descartados por convenção começam com "_".
+      // By convention, discarded parameters/variables start with "_".
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", destructuredArrayIgnorePattern: "^_" }],
     },
   },

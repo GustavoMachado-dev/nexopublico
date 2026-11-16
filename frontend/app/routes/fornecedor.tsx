@@ -25,7 +25,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("fornecedor", args);
 
-/** A API devolve no máximo os 100 deputados que mais pagaram ao fornecedor. */
+/** The API returns at most the 100 deputies who paid the supplier the most. */
 const DEPUTY_LIMIT = 100;
 
 const columns: Column<DeputySpending>[] = [

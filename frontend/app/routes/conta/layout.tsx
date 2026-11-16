@@ -6,7 +6,7 @@ import { requireUser } from "~/lib/conta.server";
 import { pageAddress } from "~/lib/url";
 import { incompleteAccount } from "~/types/conta";
 
-/** Área da conta: só com sessão (sem ela, /entrar?volta=); conta incompleta vai primeiro ao perfil. */
+/** Account area: session required (without one, /entrar?volta=); an incomplete account goes to the profile first. */
 export async function loader({ request }: Route.LoaderArgs) {
   const { usuario: user } = await requireUser(request);
   if (incompleteAccount(user) && pageAddress(request).caminho !== "/conta/perfil") throw redirect("/conta/perfil");
@@ -24,7 +24,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     { href: "/conta/uso", titulo: "Uso", icone: IconAnalyses, ativa: pathname.startsWith("/conta/uso") },
     { href: "/conta/dados", titulo: "Dados e privacidade", icone: IconShield, ativa: pathname.startsWith("/conta/dados") },
   ];
-  // Menu da conta: linha de abas até lg; dali em diante, coluna fixa (3 de 12) ao lado do conteúdo (9 de 12).
+  // Account menu: a row of tabs up to lg; from there on, a sticky column (3 of 12) beside the content (9 of 12).
   return (
     <>
       <PageTitle titulo="Minha conta" descricao={loaderData.usuario.email} />

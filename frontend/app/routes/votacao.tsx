@@ -33,7 +33,7 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
   const preview = votingPreview(v);
   const score = votingScore(v);
   const parties = [...v.partidos].sort((a, b) => b.sim + b.nao + b.abstencao + b.obstrucao - (a.sim + a.nao + a.abstencao + a.obstrucao));
-  // Pelo projeto em jogo ("PLP 128/2025"), com o tipo da votação ("Destaque de Emenda (DTQ 11/0)") ao lado.
+  // By the bill at stake ("PLP 128/2025"), with the voting event type ("Destaque de Emenda (DTQ 11/0)") beside it.
   const name = votingTitle(v.proposicao, v.proposicoesAfetadas);
   const title = name.principal ?? `Votação ${v.id}`;
   const synopsis = (v.proposicoesAfetadas.find((p) => p.titulo === name.principal) ?? v.proposicao)?.ementa;
@@ -180,8 +180,8 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
 }
 
 /**
- * Um quadrado por deputado, agrupados pelo voto ou, com ?agrupar=partido, uma linha por partido (do maior ao
- * menor) com os votos em ordem. Filtro por partido (no agrupamento por voto) e destaque por nome.
+ * One square per deputy, grouped by vote or, with ?agrupar=partido, one row per party (largest to smallest) with the
+ * votes in order. Filter by party (when grouping by vote) and highlight by name.
  */
 function VoteGrid({ votos: votes }: { votos: IndividualVote[] }) {
   const [search] = useSearchParams();

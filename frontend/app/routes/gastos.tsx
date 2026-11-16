@@ -20,7 +20,7 @@ import { Embed } from "~/components/incorporar";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const search = new URL(request.url).searchParams;
-  // Com o ano na URL, as consultas saem sem esperar o ano padrão.
+  // With the year in the URL, the queries go out without waiting for the default year.
   const year = integer(search.get("ano")) ?? (await latestYear("despesas"));
   const filters = {
     ano: year,
@@ -151,7 +151,7 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
             </Section>
           </div>
 
-          {/* Deputados 6 + mapa por UF 6; com uma UF no filtro, o mapa sai e os deputados ocupam a linha. */}
+          {/* Deputies 6 + map by state 6; with a state in the filter, the map is hidden and deputies fill the row. */}
           <div className="grid gap-6 lg:grid-cols-2">
             <Section
               className={showMap ? "" : "lg:col-span-2"}
@@ -216,7 +216,7 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
   );
 }
 
-/** Mediana de uma lista de valores (média dos dois do meio, com quantidade par). */
+/** Median of a list of values (mean of the two middle values when the count is even). */
 function median(values: number[]): number {
   const o = [...values].sort((a, b) => a - b);
   const m = Math.floor(o.length / 2);

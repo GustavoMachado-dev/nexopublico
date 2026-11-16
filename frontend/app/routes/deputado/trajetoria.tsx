@@ -18,8 +18,8 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputad
 type DatePeriod = Mandate & { mudouDePartido: string | null };
 
 /**
- * A Câmara registra cada mudança de situação como um período; registros de um dia só (ex.: "Fim de
- * Mandato" no último dia) se repetem e ficam de fora, exceto quando são o único registro da legislatura.
+ * The Chamber records each status change as a period; single-day records (e.g. "Fim de Mandato" on the
+ * last day) are repeated and left out, unless they are the only record of the legislative term.
  */
 function organize(mandates: readonly Mandate[]): { legislatura: number; periodos: DatePeriod[] }[] {
   const sorted = [...mandates].sort(

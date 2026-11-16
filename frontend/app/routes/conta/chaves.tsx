@@ -9,8 +9,8 @@ import { instant } from "~/lib/formato";
 import type { AccountApiKey } from "~/types/conta";
 
 /*
- * Chaves de API pessoais (docs/spec-contas-ia-infra.md, C3). A chave nova aparece uma única vez, na resposta da
- * action; o servidor do site não a guarda.
+ * Personal API keys (docs/spec-contas-ia-infra.md, C3). A new key appears only once, in the action response; the
+ * site's server does not store it.
  */
 
 export async function loader({ request }: Route.LoaderArgs) {

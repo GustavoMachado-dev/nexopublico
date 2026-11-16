@@ -5,9 +5,9 @@ import { PageMeta } from "~/components/compartilhamento";
 import { field, callAccount, requireAccounts, requireSameOrigin, readForm, problemMessage, sessionToken, requestUser, safeReturnTo } from "~/lib/conta.server";
 
 /*
- * Seguir e deixar de seguir (botão BotaoSeguir das páginas de deputado, proposição, tema e votações). Só POST.
- * Volta à página de origem; sem sessão, passa por /entrar e volta. Um erro (item inexistente, limite) é mostrado
- * aqui, com o link de volta.
+ * Follow and unfollow (the FollowButton on deputy, legislative proposal, topic and voting event pages). POST only.
+ * Returns to the originating page; without a session, goes through /entrar and back. An error (nonexistent item,
+ * limit) is shown here, with the link back.
  */
 
 export function loader() {

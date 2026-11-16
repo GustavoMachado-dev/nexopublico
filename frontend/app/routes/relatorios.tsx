@@ -21,12 +21,13 @@ import { useReferences } from "~/lib/use-referencias";
 import { availableYears } from "~/server/referencias.server";
 
 /*
- * Relatórios com IA usando a chave de API do próprio usuário, no provedor que ele escolher (docs/spec-contas-ia-infra.md,
- * C4 e 6.9). Exige JavaScript: a chamada ao modelo sai do navegador, direto para o provedor, e a chave não passa pelo
- * NexoPúblico. Só esta página tem os provedores no connect-src da CSP (Caddyfile); por isso os links para cá recarregam o
- * documento (reloadDocument), para que a página venha com a CSP dela.
+ * AI reports using the user's own API key, with the provider of their choice (docs/spec-contas-ia-infra.md, C4 and
+ * 6.9). Requires JavaScript: the model call goes out from the browser, straight to the provider, and the key never
+ * passes through NexoPúblico. Only this page has the providers in the CSP connect-src (Caddyfile); that is why links
+ * here reload the document (reloadDocument), so the page arrives with its own CSP.
  *
- * A action só salva o relatório pronto na conta (sem a chave e sem os dados enviados, só a origem deles).
+ * The action only saves the finished report to the account (without the key and without the data sent, only its
+ * origin).
  */
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -51,7 +52,7 @@ export async function action({ request }: Route.ActionArgs) {
   return r.ok ? { salvo: r.dados.id } : { erro: problemMessage(r.problema) };
 }
 
-/** Uma chave e um modelo guardados por provedor; o provedor escolhido por último também. */
+/** One key and one model stored per provider; the last chosen provider is stored too. */
 const storedKey = (id: ProviderId) => `nexo:chave-${id}`;
 const storedModel = (id: ProviderId) => `nexo:modelo-${id}`;
 const STORED_PROVIDER = "nexo:provedor";
@@ -69,14 +70,14 @@ function writeLocal(name: string, value: string) {
     if (value) localStorage.setItem(name, value);
     else localStorage.removeItem(name);
   } catch {
-    // Armazenamento bloqueado: vale só para esta página.
+    // Storage blocked: applies to this page only.
   }
 }
 
 /*
- * Sugestões de pedido, em grupos, como ponto de partida para interpretar os dados. Todas pedem descrição e
- * contexto, nunca avaliação (o prompt de sistema já proíbe julgar pessoas, partidos ou condutas); cada uma cabe a um
- * ou mais tipos de recorte. Clicar numa substitui o texto do pedido.
+ * Request suggestions, in groups, as a starting point for interpreting the data. All of them ask for description and
+ * context, never assessment (the system prompt already forbids judging people, parties or conduct); each one fits one
+ * or more slice types. Clicking one replaces the request text.
  */
 const READY_REQUESTS: readonly { grupo: string; itens: readonly string[] }[] = [
   {
@@ -117,14 +118,14 @@ const READY_REQUESTS: readonly { grupo: string; itens: readonly string[] }[] = [
 ];
 
 /*
- * Dois modos de uso. "levar": o conjunto (instruções, dados e pedido) é montado aqui e copiado ou baixado, para colar
- * no chat de IA que a pessoa já usa — sem chave de API. "gerar": a chamada ao modelo sai do navegador com a chave do
- * próprio usuário (o fluxo original). O modo fica guardado para a próxima visita.
+ * Two usage modes. "levar": the bundle (instructions, data and request) is assembled here and copied or downloaded, to
+ * paste into the AI chat the person already uses — no API key. "gerar": the model call goes out from the browser with
+ * the user's own key (the original flow). The mode is remembered for the next visit.
  */
 type Mode = "levar" | "gerar";
 const STORED_MODE = "nexo:relatorio-modo";
 
-/** Interfaces de chat onde o conjunto pode ser colado. Abrir é uma navegação comum; nenhum dado sai daqui. */
+/** Chat interfaces where the bundle can be pasted. Opening one is a plain navigation; no data leaves this page. */
 const AI_CHATS: readonly { nome: string; url: string }[] = [
   { nome: "ChatGPT", url: "https://chatgpt.com/" },
   { nome: "Claude", url: "https://claude.ai/new" },
@@ -156,7 +157,7 @@ function storeKey(id: ProviderId, key: string, remember: boolean) {
     sessionStorage.removeItem(storedKey(id));
     if (key) (remember ? localStorage : sessionStorage).setItem(storedKey(id), key);
   } catch {
-    // Armazenamento bloqueado: a chave fica só na memória desta página.
+    // Storage blocked: the key stays only in this page's memory.
   }
 }
 
@@ -191,10 +192,10 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
     if (readLocal(STORED_MODE) === "gerar") setMode("gerar");
     setHydrated(true);
     initials.forEach((c) => add(c));
-    // Só ao abrir a página.
+    // Only when the page opens.
   }, []);
 
-  /** Troca de modo: fica guardado para a próxima visita (vazio no padrão, para não poluir o armazenamento). */
+  /** Switches mode: remembered for the next visit (empty for the default, so as not to clutter storage). */
   function switchMode(m: Mode) {
     setMode(m);
     writeLocal(STORED_MODE, m === "levar" ? "" : m);
@@ -208,7 +209,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
     if (hydrated && providerId !== "anthropic") writeLocal(storedModel(providerId), freeModel.trim());
   }, [freeModel, hydrated]);
 
-  /** Troca de provedor: cada um tem a própria chave e o próprio modelo guardados. */
+  /** Switches provider: each one has its own stored key and model. */
   function switchProvider(id: ProviderId) {
     const g = readStoredKey(id);
     setProviderId(id);
@@ -560,8 +561,8 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
 }
 
 /**
- * Escolha entre os dois modos de uso, com uma linha explicando o que cada um faz. Um grupo de rádio (radiogroup) com
- * dois segmentos no trilho do design; só com JavaScript, como o resto da página.
+ * Choice between the two usage modes, with one line explaining what each does. A radio group (radiogroup) with two
+ * segments on the design's track; JavaScript only, like the rest of the page.
  */
 function ModePicker({ modo: mode, aoMudar: onValueChange }: { modo: Mode; aoMudar: (m: Mode) => void }) {
   const options: { valor: Mode; titulo: string; detalhe: string }[] = [
@@ -585,8 +586,9 @@ function ModePicker({ modo: mode, aoMudar: onValueChange }: { modo: Mode; aoMuda
 }
 
 /**
- * Modo "Levar para outra IA": o conjunto (instruções, dados e pedido) pronto para copiar, baixar ou colar num chat.
- * Não chama nenhum provedor nem usa chave; o que acontece com os dados depois é do serviço que a pessoa escolher.
+ * "Levar para outra IA" mode: the bundle (instructions, data and request) ready to copy, download or paste into a
+ * chat. Calls no provider and uses no key; what happens to the data afterwards is up to the service the person
+ * chooses.
  */
 function TakeawayPanel({ pacote: dataPackage, temDados: hasData, temPedido: hasRequest }: { pacote: string; temDados: boolean; temPedido: boolean }) {
   const [copied, setCopied] = useState(false);
@@ -665,7 +667,7 @@ function TakeawayPanel({ pacote: dataPackage, temDados: hasData, temPedido: hasR
   );
 }
 
-/** Formulário para acrescentar um recorte: tipo, alvo e, quando cabe, o ano. */
+/** Form to add a slice: type, target and, when applicable, the year. */
 function SliceChoice({ anos: years, aoAdicionar: onAdd }: { anos: number[]; aoAdicionar: (key: string) => void }) {
   const refs = useReferences();
   const [kind, setKind] = useState<SliceKind>("deputado");
@@ -764,7 +766,7 @@ function SliceChoice({ anos: years, aoAdicionar: onAdd }: { anos: number[]; aoAd
   );
 }
 
-/** Texto em geração ou pronto, com a identificação, o apêndice e as ações. */
+/** Text being generated or finished, with the identification, the appendix and the actions. */
 function Result({
   geracao: generation,
   provedorId: providerId,
@@ -816,7 +818,7 @@ function Result({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Sem permissão para a área de transferência: o botão Baixar continua disponível.
+      // No clipboard permission: the Baixar button is still available.
     }
   }
 
