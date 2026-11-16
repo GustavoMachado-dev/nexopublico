@@ -29,7 +29,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const search = new URL(request.url).searchParams;
   const parameters = select(search, PARAMETERS);
   parameters.set("itens", "24");
-  return { pagina: await listDeputies(request, parameters) };
+  return { page: await listDeputies(request, parameters) };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputados", args);
@@ -92,7 +92,7 @@ const columns: Column<DeputyListing>[] = [
 ];
 
 export default function Deputies({ loaderData }: Route.ComponentProps) {
-  const { pagina: page } = loaderData;
+  const { page: page } = loaderData;
   const refs = useReferences();
   const [search] = useSearchParams();
   const view = search.get("visao") === "tabela" ? "tabela" : "grade";
@@ -150,7 +150,7 @@ export default function Deputies({ loaderData }: Route.ComponentProps) {
                   {v === "grade" ? <IconGrid /> : <IconList />} {v === "grade" ? "Cartões" : "Tabela"}
                 </>
               ),
-              changes: { visao: v === "grade" ? null : v, pagina: search.get("pagina") },
+              changes: { view: v === "grade" ? null : v, page: search.get("pagina") },
               active: view === v,
             }))}
           />

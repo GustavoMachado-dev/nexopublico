@@ -295,7 +295,7 @@ function clauses(contact: string): Clause[] {
 }
 
 export default function Privacy() {
-  const contact = useRouteLoaderData<typeof rootLoader>("root")?.emailPrivacidade ?? "privacidade@gfmachado.dev.br";
+  const contact = useRouteLoaderData<typeof rootLoader>("root")?.privacyEmail ?? "privacidade@gfmachado.dev.br";
   return (
     <>
       <PageMeta title="Política de privacidade" description="Tratamento de dados pessoais na Plataforma NexoPúblico, nos termos da Lei nº 13.709/2018 (LGPD)." />

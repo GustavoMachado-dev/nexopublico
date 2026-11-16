@@ -34,29 +34,29 @@ export async function loader(_args: Route.LoaderArgs) {
     config.accounts ? publicStats() : Promise.reject(),
   ]);
   return {
-    publico: registered.status === "fulfilled" ? registered.value : null,
-    situacao: situation.status === "fulfilled" ? situation.value : null,
-    fonte: source.status === "fulfilled" ? source.value : null,
-    visitas: count.status === "fulfilled" ? count.value : null,
+    publicStats: registered.status === "fulfilled" ? registered.value : null,
+    status: situation.status === "fulfilled" ? situation.value : null,
+    source: source.status === "fulfilled" ? source.value : null,
+    visits: count.status === "fulfilled" ? count.value : null,
   };
 }
 
 /** Who develops the project. `linkedin` null: the button does not appear. */
 const AUTHOR = {
-  nome: "Gustavo Machado",
+  name: "Gustavo Machado",
   local: "Porto Alegre, RS",
-  foto: "/autor/gustavo-machado.webp",
+  photo: "/autor/gustavo-machado.webp",
   github: "https://github.com/GustavoMachado-dev",
   linkedin: "https://www.linkedin.com/in/gustavomachado-dev/" as string | null,
 };
 
 const FLOW = [
-  { icone: IconInstitution, titulo: "Câmara dos Deputados", texto: "Arquivos anuais em massa (CSV/JSON) e a API REST de Dados Abertos." },
-  { icone: IconDownload, titulo: "Ingestão", texto: "Download, hash do arquivo (pula se não mudou), COPY para tabelas de carga e scripts SQL." },
-  { icone: IconDatabase, titulo: "PostgreSQL", texto: "Núcleo normalizado (core) e tabelas de resumo (leitura) prontas para consulta." },
-  { icone: IconNetwork, titulo: "Análise em memória", texto: "Matriz de votos por legislatura: proximidade, fidelidade e coesão." },
-  { icone: IconCode, titulo: "API REST", texto: "Java 21 e Spring Boot 4: validação, limite de requisições, cache e OpenAPI." },
-  { icone: IconScreen, titulo: "Este site", texto: "React Router 8 com renderização no servidor e Tailwind CSS 4." },
+  { icon: IconInstitution, title: "Câmara dos Deputados", text: "Arquivos anuais em massa (CSV/JSON) e a API REST de Dados Abertos." },
+  { icon: IconDownload, title: "Ingestão", text: "Download, hash do arquivo (pula se não mudou), COPY para tabelas de carga e scripts SQL." },
+  { icon: IconDatabase, title: "PostgreSQL", text: "Núcleo normalizado (core) e tabelas de resumo (leitura) prontas para consulta." },
+  { icon: IconNetwork, title: "Análise em memória", text: "Matriz de votos por legislatura: proximidade, fidelidade e coesão." },
+  { icon: IconCode, title: "API REST", text: "Java 21 e Spring Boot 4: validação, limite de requisições, cache e OpenAPI." },
+  { icon: IconScreen, title: "Este site", text: "React Router 8 com renderização no servidor e Tailwind CSS 4." },
 ];
 
 const STACK = [
@@ -72,36 +72,36 @@ const STACK = [
 
 const DECISIONS = [
   {
-    titulo: "Banco como fonte, não cache",
-    texto: "A Câmara só alimenta o banco. Uma pesquisa de visitante nunca chama a Câmara: as respostas não dependem da disponibilidade dela.",
+    title: "Banco como fonte, não cache",
+    text: "A Câmara só alimenta o banco. Uma pesquisa de visitante nunca chama a Câmara: as respostas não dependem da disponibilidade dela.",
   },
   {
-    titulo: "Arquivos em massa para o histórico",
-    texto: "Anos inteiros chegam por arquivos anuais com COPY, em vez de milhares de chamadas à API. O ano corrente é recarregado todo dia, e o hash evita reprocessar o que não mudou.",
+    title: "Arquivos em massa para o histórico",
+    text: "Anos inteiros chegam por arquivos anuais com COPY, em vez de milhares de chamadas à API. O ano corrente é recarregado todo dia, e o hash evita reprocessar o que não mudou.",
   },
   {
-    titulo: "Matriz de votos em memória",
-    texto: "Os votos de uma legislatura cabem em menos de 1 MB. Proximidade, fidelidade e o mapa de voto são calculados sobre essa matriz, sem consultas pesadas ao banco.",
+    title: "Matriz de votos em memória",
+    text: "Os votos de uma legislatura cabem em menos de 1 MB. Proximidade, fidelidade e o mapa de voto são calculados sobre essa matriz, sem consultas pesadas ao banco.",
   },
   {
-    titulo: "Resumos prontos para leitura",
-    texto: "Gastos por mês, votos por partido e métricas por deputado ficam em tabelas de resumo, recalculadas a cada carga. As páginas consultam dados já agregados.",
+    title: "Resumos prontos para leitura",
+    text: "Gastos por mês, votos por partido e métricas por deputado ficam em tabelas de resumo, recalculadas a cada carga. As páginas consultam dados já agregados.",
   },
   {
-    titulo: "Regras fora do framework",
-    texto: "Regras como fidelidade, coesão e “acima do padrão” são funções puras no núcleo, sem Spring nem banco, testadas isoladamente.",
+    title: "Regras fora do framework",
+    text: "Regras como fidelidade, coesão e “acima do padrão” são funções puras no núcleo, sem Spring nem banco, testadas isoladamente.",
   },
   {
-    titulo: "Testes com banco real, sem Docker",
-    texto: "Os testes de integração sobem um PostgreSQL embutido e servem arquivos da Câmara localmente: API e ingestão testadas de ponta a ponta, offline.",
+    title: "Testes com banco real, sem Docker",
+    text: "Os testes de integração sobem um PostgreSQL embutido e servem arquivos da Câmara localmente: API e ingestão testadas de ponta a ponta, offline.",
   },
   {
-    titulo: "Carga sob demanda",
-    texto: "Uma proposição que ainda não está na base é pedida à Câmara por uma fila; a página informa a espera e consulta de novo (HTTP 202 + Retry-After).",
+    title: "Carga sob demanda",
+    text: "Uma proposição que ainda não está na base é pedida à Câmara por uma fila; a página informa a espera e consulta de novo (HTTP 202 + Retry-After).",
   },
   {
-    titulo: "Estado na URL e no servidor",
-    texto: "Filtros, ordenação e página ficam na URL (links compartilháveis). O frontend busca os dados no servidor e entrega HTML pronto, que funciona até sem JavaScript.",
+    title: "Estado na URL e no servidor",
+    text: "Filtros, ordenação e página ficam na URL (links compartilháveis). O frontend busca os dados no servidor e entrega HTML pronto, que funciona até sem JavaScript.",
   },
 ];
 
@@ -112,48 +112,48 @@ const DISPLAYED_RESOURCES = new Set([
 ]);
 
 export default function About({ loaderData }: Route.ComponentProps) {
-  const { situacao: situation, fonte: source, visitas: count } = loaderData;
+  const { status: situation, source: source, visits: count } = loaderData;
   const root = useRouteLoaderData<typeof rootLoader>("root");
-  const publicApi = root?.apiPublica;
+  const publicApi = root?.publicApi;
 
-  const latest = new Map<string, { anos: number[]; concluidaEm: string | null }>();
+  const latest = new Map<string, { years: number[]; completedAt: string | null }>();
   for (const c of situation?.cargas ?? []) {
     if (!DISPLAYED_RESOURCES.has(c.recurso)) continue;
-    const current = latest.get(c.recurso) ?? { anos: [], concluidaEm: null };
-    if (c.ano != null) current.anos.push(c.ano);
-    if (c.concluidaEm && (!current.concluidaEm || c.concluidaEm > current.concluidaEm)) current.concluidaEm = c.concluidaEm;
+    const current = latest.get(c.recurso) ?? { years: [], completedAt: null };
+    if (c.ano != null) current.years.push(c.ano);
+    if (c.concluidaEm && (!current.completedAt || c.concluidaEm > current.completedAt)) current.completedAt = c.concluidaEm;
     latest.set(c.recurso, current);
   }
-  const lastLoad = [...latest.values()].reduce<string | null>((m, u) => (u.concluidaEm && (!m || u.concluidaEm > m) ? u.concluidaEm : m), null);
+  const lastLoad = [...latest.values()].reduce<string | null>((m, u) => (u.completedAt && (!m || u.completedAt > m) ? u.completedAt : m), null);
 
   const totals = situation?.totais;
-  const baseYears = [...latest.values()].flatMap((u) => u.anos);
+  const baseYears = [...latest.values()].flatMap((u) => u.years);
 
   const groups: SummaryGroup[] = [
-    { title: "Projeto", items: [{ id: "projeto", titulo: "Objetivo e critérios" }, { id: "autoria", titulo: "Autoria" }] },
-    { title: "Métricas", items: [{ id: "metodologia", titulo: "Metodologia" }, { id: "ressalvas", titulo: "Ressalvas gerais" }] },
+    { title: "Projeto", items: [{ id: "projeto", title: "Objetivo e critérios" }, { id: "autoria", title: "Autoria" }] },
+    { title: "Métricas", items: [{ id: "metodologia", title: "Metodologia" }, { id: "ressalvas", title: "Ressalvas gerais" }] },
     {
       title: "Dados",
       items: [
-        { id: "atualizacao", titulo: "Fontes e atualização" },
-        { id: "creditos", titulo: "Créditos da fonte" },
-        { id: "fonte", titulo: "Situação da fonte" },
+        { id: "atualizacao", title: "Fontes e atualização" },
+        { id: "creditos", title: "Créditos da fonte" },
+        { id: "fonte", title: "Situação da fonte" },
       ],
     },
     {
       title: "Uso do site",
       items: [
-        { id: "visitas", titulo: "Visitas" },
-        ...(loaderData.publico ? [{ id: "publico", titulo: "Público cadastrado" }] : []),
-        ...(count?.origens ? [{ id: "origens", titulo: "Origem das visitas" }] : []),
+        { id: "visitas", title: "Visitas" },
+        ...(loaderData.publicStats ? [{ id: "publico", title: "Público cadastrado" }] : []),
+        ...(count?.origens ? [{ id: "origens", title: "Origem das visitas" }] : []),
       ],
     },
     {
       title: "Tecnologia",
       items: [
-        { id: "arquitetura", titulo: "Arquitetura" },
-        { id: "tecnologias", titulo: "Tecnologias" },
-        { id: "decisoes", titulo: "Decisões técnicas" },
+        { id: "arquitetura", title: "Arquitetura" },
+        { id: "tecnologias", title: "Tecnologias" },
+        { id: "decisoes", title: "Decisões técnicas" },
       ],
     },
   ];
@@ -225,10 +225,10 @@ export default function About({ loaderData }: Route.ComponentProps) {
           </section>
 
           <section id="autoria" className="cartao flex scroll-mt-20 flex-col gap-6 p-6 sm:flex-row sm:items-center lg:px-9">
-            <img src={AUTHOR.foto} alt="" width={96} height={96} className="size-20 shrink-0 rounded-full object-cover ring-4 ring-marca-100 dark:ring-marca-900/60" />
+            <img src={AUTHOR.photo} alt="" width={96} height={96} className="size-20 shrink-0 rounded-full object-cover ring-4 ring-marca-100 dark:ring-marca-900/60" />
             <div className="min-w-0 flex-1">
               <h2 className="rotulo">Autoria</h2>
-              <p className="mt-1 text-xl font-semibold tracking-tight">{AUTHOR.nome}</p>
+              <p className="mt-1 text-xl font-semibold tracking-tight">{AUTHOR.name}</p>
               <p className="suave mt-0.5 text-sm">
                 Desenvolvimento e manutenção do NexoPúblico · {AUTHOR.local}
               </p>
@@ -246,7 +246,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
           </section>
 
           {/* ---------------------------------------------------------------- metrics */}
-          <Chapter number={1} titulo="Métricas" />
+          <Chapter number={1} title="Métricas" />
           <section id="metodologia" className="scroll-mt-20">
             <h3 className="mb-1 text-base font-semibold">Metodologia</h3>
             <p className="suave mb-4 text-sm">Como cada métrica é calculada.</p>
@@ -281,7 +281,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
           </section>
 
           {/* ---------------------------------------------------------------- data */}
-          <Chapter number={2} titulo="Dados" />
+          <Chapter number={2} title="Dados" />
           <Section
             id="atualizacao"
             className="scroll-mt-20"
@@ -317,13 +317,13 @@ export default function About({ loaderData }: Route.ComponentProps) {
                       <tr key={resource} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
                         <td className="py-2 pr-3 font-medium">{resourceName(resource)}</td>
                         <td className="py-2 pr-3 tabular-nums">
-                          {u.anos.length ? (
-                            <span className="chip tabular-nums">{`${Math.min(...u.anos)}–${Math.max(...u.anos)}`}</span>
+                          {u.years.length ? (
+                            <span className="chip tabular-nums">{`${Math.min(...u.years)}–${Math.max(...u.years)}`}</span>
                           ) : (
                             <span className="suave">cadastro</span>
                           )}
                         </td>
-                        <td className="py-2 text-right tabular-nums">{instant(u.concluidaEm)}</td>
+                        <td className="py-2 text-right tabular-nums">{instant(u.completedAt)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -390,7 +390,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
           </Section>
 
           {/* ---------------------------------------------------------------- site usage */}
-          <Chapter number={3} titulo="Uso do site" />
+          <Chapter number={3} title="Uso do site" />
           <Section
             id="visitas"
             className="scroll-mt-20"
@@ -408,9 +408,9 @@ export default function About({ loaderData }: Route.ComponentProps) {
             {count ? <VisitsBoard visits={count} /> : <p className="suave text-sm">A contagem de visitas está indisponível agora.</p>}
           </Section>
 
-          {loaderData.publico && (
+          {loaderData.publicStats && (
             <Section id="publico" className="scroll-mt-20" title="Público cadastrado">
-              <PublicBoard publicStats={loaderData.publico} />
+              <PublicBoard publicStats={loaderData.publicStats} />
             </Section>
           )}
 
@@ -426,19 +426,19 @@ export default function About({ loaderData }: Route.ComponentProps) {
           )}
 
           {/* ---------------------------------------------------------------- technology */}
-          <Chapter number={4} titulo="Tecnologia" />
+          <Chapter number={4} title="Tecnologia" />
           <Section id="arquitetura" className="scroll-mt-20" title="Arquitetura" description="O caminho de um dado, da Câmara até esta página.">
             <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {FLOW.map((f, i) => (
-                <li key={f.titulo} className="relative rounded-lg border border-slate-200 bg-white/60 p-4 dark:border-slate-700 dark:bg-slate-900/40">
+                <li key={f.title} className="relative rounded-lg border border-slate-200 bg-white/60 p-4 dark:border-slate-700 dark:bg-slate-900/40">
                   <div className="flex items-center justify-between">
                     <span className="grid size-10 place-items-center rounded-lg bg-marca-100 text-marca-700 dark:bg-marca-900/60 dark:text-marca-300">
-                      <f.icone className="size-5" />
+                      <f.icon className="size-5" />
                     </span>
                     <span className="suave font-mono text-xs tabular-nums">{String(i + 1).padStart(2, "0")}</span>
                   </div>
-                  <div className="mt-3 text-sm font-semibold">{f.titulo}</div>
-                  <p className="suave mt-1 text-xs leading-snug">{f.texto}</p>
+                  <div className="mt-3 text-sm font-semibold">{f.title}</div>
+                  <p className="suave mt-1 text-xs leading-snug">{f.text}</p>
                 </li>
               ))}
             </ol>
@@ -476,8 +476,8 @@ export default function About({ loaderData }: Route.ComponentProps) {
                   </a>
                 </>
               )}
-              {root?.repositorio && (
-                <a href={root.repositorio} target="_blank" rel="noreferrer" className="botao">
+              {root?.repository && (
+                <a href={root.repository} target="_blank" rel="noreferrer" className="botao">
                   <IconGithub /> Código-fonte
                 </a>
               )}
@@ -487,10 +487,10 @@ export default function About({ loaderData }: Route.ComponentProps) {
           <Section id="decisoes" className="scroll-mt-20" title="Decisões técnicas">
             <ol className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
               {DECISIONS.map((d, i) => (
-                <li key={d.titulo} className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
+                <li key={d.title} className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
                   <div className="suave font-mono text-xs tabular-nums">{String(i + 1).padStart(2, "0")}</div>
-                  <h3 className="mt-1 text-sm font-semibold">{d.titulo}</h3>
-                  <p className="suave mt-1 text-sm leading-snug">{d.texto}</p>
+                  <h3 className="mt-1 text-sm font-semibold">{d.title}</h3>
+                  <p className="suave mt-1 text-sm leading-snug">{d.text}</p>
                 </li>
               ))}
             </ol>
@@ -506,7 +506,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
 }
 
 /** Opening of a page chapter: number and title, with a rule running to the margin. */
-function Chapter({ number: n, titulo: title }: { number: number; titulo: string }) {
+function Chapter({ number: n, title: title }: { number: number; title: string }) {
   return (
     <div className="flex items-center gap-3 pt-3" aria-hidden="true">
       <span className="font-mono text-xs text-marca-700 tabular-nums dark:text-marca-400">{String(n).padStart(2, "0")}</span>

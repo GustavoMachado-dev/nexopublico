@@ -38,19 +38,19 @@ export async function loader({ request }: Route.LoaderArgs) {
   ]);
 
   return {
-    anoGastos: spendingYear,
-    anoProposicoes: proposalsYear,
-    gastos: spending,
-    proposicoesNoAno: proposals.total,
-    emExercicio: deputies.total,
-    votacoesRecentes: recentVotingEvents,
-    votacoesPlenario: plenaryVotingEvents,
-    andaram: moved,
+    spendingYear: spendingYear,
+    proposalsYear: proposalsYear,
+    spending: spending,
+    proposalsInYear: proposals.total,
+    inOffice: deputies.total,
+    recentVotingEvents: recentVotingEvents,
+    plenaryVotingEvents: plenaryVotingEvents,
+    moved: moved,
   };
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { gastos: spending, anoGastos: spendingYear, anoProposicoes: proposalsYear } = loaderData;
+  const { spending: spending, spendingYear: spendingYear, proposalsYear: proposalsYear } = loaderData;
   const { ufs: states } = useReferences();
   const lastMonth = spending.serieMensal.at(-1)?.mes;
 
@@ -109,7 +109,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             period={String(spendingYear)}
           />
           <Suspense fallback={<LoadingCard label="Votações nominais" />}>
-            <Await resolve={loaderData.votacoesRecentes} errorElement={<LoadingCard label="Votações nominais" error />}>
+            <Await resolve={loaderData.recentVotingEvents} errorElement={<LoadingCard label="Votações nominais" error />}>
               {(v) => (
                 <MetricCard
                   label="Votações nominais"
@@ -121,11 +121,11 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </Suspense>
           <MetricCard
             label={`Proposições em ${proposalsYear}`}
-            value={number(loaderData.proposicoesNoAno)}
+            value={number(loaderData.proposalsInYear)}
             detail="PL, PLP, PEC, MPV e PDL apresentados"
             metric="proposicoesApresentadas"
           />
-          <MetricCard label="Deputados em exercício" value={number(loaderData.emExercicio)} detail="de 513 cadeiras" />
+          <MetricCard label="Deputados em exercício" value={number(loaderData.inOffice)} detail="de 513 cadeiras" />
         </div>
       </section>
 
@@ -138,7 +138,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </Link>
           </div>
           <Suspense fallback={<LoadingList />}>
-            <Await resolve={loaderData.votacoesPlenario} errorElement={<p className="suave text-sm">Não foi possível carregar.</p>}>
+            <Await resolve={loaderData.plenaryVotingEvents} errorElement={<p className="suave text-sm">Não foi possível carregar.</p>}>
               {(v) =>
                 v.itens.length === 0 ? (
                   <p className="suave text-sm">Nenhuma votação nominal no Plenário nos últimos 90 dias.</p>
@@ -177,7 +177,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </Link>
           </div>
           <Suspense fallback={<LoadingList />}>
-            <Await resolve={loaderData.andaram} errorElement={<p className="suave text-sm">Não foi possível carregar.</p>}>
+            <Await resolve={loaderData.moved} errorElement={<p className="suave text-sm">Não foi possível carregar.</p>}>
               {(p) => (
                 <ul className="divide-y divide-slate-200 dark:divide-slate-700">
                   {p.itens.map((x) => (

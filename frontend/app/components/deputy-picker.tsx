@@ -25,7 +25,7 @@ export function DeputyPicker({
     // Only the query triggers the search (fetcher.load changes identity on every render).
   }, [query]);
 
-  const search = fetcher.data?.busca;
+  const search = fetcher.data?.search;
   const options =
     query.length >= 2 && search?.texto === query
       ? search.deputados.filter((d) => !remove.includes(Number(d.id)))

@@ -9,7 +9,7 @@ import { SOURCES } from "~/lib/citation";
 import { dataCatalog } from "~/server/data.server";
 
 export async function loader() {
-  return { catalogo: await dataCatalog() };
+  return { catalog: await dataCatalog() };
 }
 
 export { ErrorBoundary, shouldRevalidate } from "~/lib/route";
@@ -17,9 +17,9 @@ export { ErrorBoundary, shouldRevalidate } from "~/lib/route";
 const ALL_SOURCES = Object.values(SOURCES).flat();
 
 export default function Data({ loaderData }: Route.ComponentProps) {
-  const { catalogo: catalog } = loaderData;
+  const { catalog: catalog } = loaderData;
   const root = useRouteLoaderData<typeof rootLoader>("root");
-  const publicApi = root?.apiPublica ?? "";
+  const publicApi = root?.publicApi ?? "";
 
   return (
     <>

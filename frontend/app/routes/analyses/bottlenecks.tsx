@@ -29,13 +29,13 @@ export async function loader({ request }: Route.LoaderArgs) {
     fetchBottlenecks(request, { ano: year, tipo: search.get("tipo"), minimoPassagens: search.get("minimoPassagens") }),
     availableYears("proposicoes_tramitacoes"),
   ]);
-  return { gargalos: bottlenecks, ano: year, anos: years };
+  return { bottlenecks: bottlenecks, year: year, years: years };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("analises/gargalos", args);
 
 export default function Bottlenecks({ loaderData }: Route.ComponentProps) {
-  const { gargalos: bottlenecks, ano: year, anos: years } = loaderData;
+  const { bottlenecks: bottlenecks, year: year, years: years } = loaderData;
   const sorted = [...bottlenecks].sort((a, b) => b.medianaDias - a.medianaDias);
   const max = Math.max(...sorted.map((g) => g.p90Dias), 1);
   const filters: FilterDefinition[] = [

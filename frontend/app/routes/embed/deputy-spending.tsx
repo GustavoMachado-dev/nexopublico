@@ -6,11 +6,11 @@ import { category, currency, number } from "~/lib/format";
 import { embeddedDeputySpending } from "~/server/embed.server";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  return { gastos: await embeddedDeputySpending(params.id, new URL(request.url).searchParams) };
+  return { spending: await embeddedDeputySpending(params.id, new URL(request.url).searchParams) };
 }
 
 export default function EmbeddedDeputySpending({ loaderData }: Route.ComponentProps) {
-  const { gastos: g } = loaderData;
+  const { spending: g } = loaderData;
   const year = g.periodo.ano;
   const title = `${g.deputado.nome}: gastos da cota por categoria em ${year}`;
   return (

@@ -39,7 +39,7 @@ export function EmbeddedFrame({
       {children}
       {caveat && <p className="suave mt-3 text-xs">{caveat}</p>}
       <figcaption className="suave mt-3 border-t border-slate-200 pt-2 text-xs dark:border-slate-700">
-        Fonte: Câmara dos Deputados · NexoPúblico · dados de {instant(root?.atualizadoEm)} ·{" "}
+        Fonte: Câmara dos Deputados · NexoPúblico · dados de {instant(root?.updatedAt)} ·{" "}
         <a href={`${site}${page}`} target="_blank" rel="noopener" className="link">
           Ver página completa
         </a>

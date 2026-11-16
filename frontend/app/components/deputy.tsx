@@ -152,7 +152,7 @@ export function HowToCiteDeputy({
   years?: readonly number[] | null;
   effective?: Effective;
 }) {
-  const profile = useRouteLoaderData<typeof deputadoLoader>("routes/deputy/layout")?.perfil;
+  const profile = useRouteLoaderData<typeof deputadoLoader>("routes/deputy/layout")?.profile;
   const { legislaturas: terms } = useReferences();
   if (!profile) return null;
   return (

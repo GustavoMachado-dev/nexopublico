@@ -14,7 +14,7 @@ import { HowToCiteDeputy } from "~/components/deputy";
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = routeId(params.id);
   const term = integer(new URL(request.url).searchParams.get("legislatura"));
-  return { atuacao: await fetchDeputyActivity(request, id, term) };
+  return { activity: await fetchDeputyActivity(request, id, term) };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputado/atuacao", args);
@@ -24,7 +24,7 @@ const ROLE_WEIGHT = (role: string | null) =>
   !role ? 9 : /presidente/i.test(role) && !/vice/i.test(role) ? 0 : /vice/i.test(role) ? 1 : /relator|coordenador/i.test(role) ? 2 : /titular/i.test(role) ? 3 : 4;
 
 export default function DeputyActivity({ loaderData }: Route.ComponentProps) {
-  const { atuacao: a } = loaderData;
+  const { activity: a } = loaderData;
   const [showEnded, setShowEnded] = useState(false);
   const current = a.orgaos.filter((o) => o.atual).sort((x, y) => ROLE_WEIGHT(x.cargo) - ROLE_WEIGHT(y.cargo));
   const ended = a.orgaos.filter((o) => !o.atual);
@@ -44,7 +44,7 @@ export default function DeputyActivity({ loaderData }: Route.ComponentProps) {
             <Empty title="Sem participação registrada" suggestion={null} />
           ) : (
             <>
-              <BodyList itens={current} />
+              <BodyList items={current} />
               {ended.length > 0 && (
                 <div className="mt-4 border-t border-slate-200 pt-3 dark:border-slate-700">
                   <button type="button" className="link text-sm" aria-expanded={showEnded} onClick={() => setShowEnded((m) => !m)}>
@@ -52,7 +52,7 @@ export default function DeputyActivity({ loaderData }: Route.ComponentProps) {
                   </button>
                   {showEnded && (
                     <div className="mt-3">
-                      <BodyList itens={ended} />
+                      <BodyList items={ended} />
                     </div>
                   )}
                 </div>
@@ -83,7 +83,7 @@ export default function DeputyActivity({ loaderData }: Route.ComponentProps) {
   );
 }
 
-function BodyList({ itens: items }: { itens: Activity["orgaos"] }) {
+function BodyList({ items: items }: { items: Activity["orgaos"] }) {
   return (
     <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-700">
       {items.map((o, i) => (

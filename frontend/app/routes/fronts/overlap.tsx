@@ -25,9 +25,9 @@ export async function loader({ request }: Route.LoaderArgs) {
   const term = new URL(request.url).searchParams.get("legislatura");
   const [pairs, refs] = await Promise.all([fetchFrontOverlap(request, term, PAIRS), references()]);
   return {
-    pares: pairs,
-    legislatura: term ? Number(term) : refs.legislaturaAtual,
-    legislaturas: refs.legislaturas.map((l) => l.id),
+    pairs: pairs,
+    term: term ? Number(term) : refs.legislaturaAtual,
+    terms: refs.legislaturas.map((l) => l.id),
   };
 }
 
@@ -37,7 +37,7 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("frentes
 const containment = (p: Overlap) => p.membrosEmComum / Math.min(p.membrosA, p.membrosB);
 
 export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
-  const { pares: pairs, legislatura: term, legislaturas: terms } = loaderData;
+  const { pairs: pairs, term: term, terms: terms } = loaderData;
   const [search] = useSearchParams();
   const [searchTerm, setSearchTerm] = useState("");
   const size = MATRIX_SIZES.find((t) => String(t) === search.get("matriz")) ?? MATRIX_SIZES[0];
@@ -69,18 +69,18 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
   const house = (f: ParliamentaryFrontRef) => filter.length < 2 || normalize(f.titulo).includes(filter);
   const filteredItems = pairs.filter((p) => house(p.frenteA) || house(p.frenteB));
 
-  const frequency = new Map<number, { frente: ParliamentaryFrontRef; vezes: number }>();
+  const frequency = new Map<number, { front: ParliamentaryFrontRef; times: number }>();
   for (const p of filteredItems) {
     for (const f of [p.frenteA, p.frenteB]) {
-      const current = frequency.get(f.id) ?? { frente: f, vezes: 0 };
-      current.vezes += 1;
+      const current = frequency.get(f.id) ?? { front: f, times: 0 };
+      current.times += 1;
       frequency.set(f.id, current);
     }
   }
   const fronts = [...frequency.values()]
-    .sort((a, b) => b.vezes - a.vezes)
+    .sort((a, b) => b.times - a.times)
     .slice(0, size)
-    .map((x) => x.frente);
+    .map((x) => x.front);
   const pairIndex = new Map(pairs.map((p) => [key(p.frenteA.id, p.frenteB.id), p]));
   const min = Math.min(...pairs.map((p) => p.jaccard));
   // The heat scale runs from the lowest to the highest index shown: on a 0-to-1 scale, the pairs (all above the
@@ -158,7 +158,7 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
             options={MATRIX_SIZES.map((t) => ({
               paramKey: String(t),
               text: String(t),
-              changes: { matriz: t === MATRIX_SIZES[0] ? null : t },
+              changes: { matrix: t === MATRIX_SIZES[0] ? null : t },
               active: t === size,
             }))}
           />

@@ -9,7 +9,7 @@ import { field, readForm, callAccount, clearedSessionCookie, requireAccounts, re
  * same whether or not the e-mail has an account. The change ends all sessions (including this browser's, if any).
  */
 
-type ActionReply = { etapa: "email" | "codigo"; email: string; erro?: string };
+type ActionReply = { step: "email" | "codigo"; email: string; error?: string };
 
 export function loader() {
   requireAccounts();
@@ -23,14 +23,14 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionReply
   const email = field(f, "email");
   if (field(f, "intencao") === "confirmar") {
     const newPasswordValue = field(f, "senha");
-    if (newPasswordValue !== field(f, "senha2")) return { etapa: "codigo", email, erro: "As duas senhas não são iguais." };
+    if (newPasswordValue !== field(f, "senha2")) return { step: "codigo", email, error: "As duas senhas não são iguais." };
     const r = await callAccount("/senha/recuperar/confirmar", { email, codigo: field(f, "codigo").trim(), novaSenha: newPasswordValue });
-    if (!r.ok) return { etapa: "codigo", email, erro: problemMessage(r.problem) };
+    if (!r.ok) return { step: "codigo", email, error: problemMessage(r.problem) };
     return redirect("/entrar?aviso=senha-trocada", { headers: { "Set-Cookie": clearedSessionCookie() } });
   }
   const r = await callAccount("/senha/recuperar", { email, ip: requestOrigin(request).ip });
-  if (!r.ok) return { etapa: "email", email, erro: problemMessage(r.problem) };
-  return { etapa: "codigo", email };
+  if (!r.ok) return { step: "email", email, error: problemMessage(r.problem) };
+  return { step: "codigo", email };
 }
 
 export default function RecoverPassword({ actionData }: Route.ComponentProps) {
@@ -38,7 +38,7 @@ export default function RecoverPassword({ actionData }: Route.ComponentProps) {
   return (
     <>
       <PageMeta title="Recuperar a senha" index={false} />
-      {r?.etapa === "codigo" ? (
+      {r?.step === "codigo" ? (
         <AccountCard
           panel
           title="Nova senha"
@@ -57,7 +57,7 @@ export default function RecoverPassword({ actionData }: Route.ComponentProps) {
           }
         >
           <Form method="post" className="flex flex-col gap-4">
-            {r.erro && <AccountMessage tone="erro">{r.erro}</AccountMessage>}
+            {r.error && <AccountMessage tone="erro">{r.error}</AccountMessage>}
             <input type="hidden" name="intencao" value="confirmar" />
             <input type="hidden" name="email" value={r.email} />
             <CodeField />
@@ -82,7 +82,7 @@ export default function RecoverPassword({ actionData }: Route.ComponentProps) {
           }
         >
           <Form method="post" className="flex flex-col gap-4">
-            {r?.erro && <AccountMessage tone="erro">{r.erro}</AccountMessage>}
+            {r?.error && <AccountMessage tone="erro">{r.error}</AccountMessage>}
             <EmailField value={r?.email} />
             <div>
               <SubmitButton>Enviar código</SubmitButton>

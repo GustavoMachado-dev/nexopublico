@@ -30,7 +30,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     availableYears("votacoes"),
     dataStatus().catch(() => null),
   ]);
-  return { pagina: page, anos: years, ultimaVotacao: situation?.datas.ultimaVotacao ?? null };
+  return { page: page, years: years, lastVotingEvent: situation?.datas.ultimaVotacao ?? null };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("votacoes", args);
@@ -74,7 +74,7 @@ const columns: Column<VotingEvent>[] = [
 ];
 
 export default function VotingEvents({ loaderData }: Route.ComponentProps) {
-  const { pagina: page, anos: years, ultimaVotacao: lastVotingEvent } = loaderData;
+  const { page: page, years: years, lastVotingEvent: lastVotingEvent } = loaderData;
   const { comissoes: committees } = useReferences();
   const [search] = useSearchParams();
   const linkWith = useLinkWithParameters();

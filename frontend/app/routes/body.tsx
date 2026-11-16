@@ -19,7 +19,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const id = routeId(params.id);
   const year = new URL(request.url).searchParams.get("ano");
   const [body, years] = await Promise.all([fetchBody(request, id, year), availableYears("eventos")]);
-  return { orgao: body, anos: years };
+  return { body: body, years: years };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("orgao", args);
@@ -39,7 +39,7 @@ const columns: Column<Member>[] = [
 ];
 
 export default function LegislativeBodyPage({ loaderData }: Route.ComponentProps) {
-  const { orgao: o, anos: years } = loaderData;
+  const { body: o, years: years } = loaderData;
   const preview = bodyPreview(o);
   const members = [...o.membros].sort((a, b) => WEIGHT(a.cargo) - WEIGHT(b.cargo) || (a.deputado.nome ?? "").localeCompare(b.deputado.nome ?? ""));
 

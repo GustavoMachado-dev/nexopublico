@@ -7,11 +7,11 @@ import { RESULT_LABEL, votingTitle } from "~/lib/voting";
 import { embeddedVotingEvent } from "~/server/embed.server";
 
 export async function loader({ params }: Route.LoaderArgs) {
-  return { votacao: await embeddedVotingEvent(params.id) };
+  return { votingEvent: await embeddedVotingEvent(params.id) };
 }
 
 export default function EmbeddedVotingEvent({ loaderData }: Route.ComponentProps) {
-  const { votacao: v } = loaderData;
+  const { votingEvent: v } = loaderData;
   const score = votingScore(v);
   const name = votingTitle(v.proposicao, v.proposicoesAfetadas);
   const title = name.principal ?? `Votação ${v.id}`;

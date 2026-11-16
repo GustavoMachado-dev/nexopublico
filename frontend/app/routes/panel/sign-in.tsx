@@ -26,7 +26,7 @@ export async function action({ request }: Route.ActionArgs) {
   requirePanelEnabled();
   requirePanelSameOrigin(request);
   const f = await readForm(request);
-  if (!panelPasswordCorrect(field(f, "senha"))) return { erro: "Senha incorreta." };
+  if (!panelPasswordCorrect(field(f, "senha"))) return { error: "Senha incorreta." };
   const returnTo = panelReturnTo(field(f, "volta"));
   return redirect(returnTo, { headers: { "Set-Cookie": panelCookie(createPanelToken()) } });
 }
@@ -40,9 +40,9 @@ export default function PanelSignIn({ actionData }: Route.ComponentProps) {
         <h1 className="text-lg font-semibold">Acesso restrito</h1>
         <p className="mt-1 text-sm suave">Entre com a senha do painel de administração.</p>
         <Form method="post" className="mt-5 flex flex-col gap-4">
-          {actionData?.erro && (
+          {actionData?.error && (
             <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">
-              {actionData.erro}
+              {actionData.error}
             </p>
           )}
           <input type="hidden" name="volta" value={search.get("volta") ?? ""} />

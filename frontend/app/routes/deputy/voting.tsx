@@ -26,7 +26,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     }),
     availableYears("votacoes"),
   ]);
-  return { votos: votes, anos: years };
+  return { votes: votes, years: years };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputado/votacoes", args);
@@ -65,7 +65,7 @@ const columns: Column<DeputyVote>[] = [
 ];
 
 export default function DeputyVotes({ loaderData, params }: Route.ComponentProps) {
-  const { votos: votes, anos: years } = loaderData;
+  const { votes: votes, years: years } = loaderData;
   const filters: FilterDefinition[] = [
     { param: "ano", label: "Ano" },
     { param: "divergencias", label: "Votos", text: () => "só onde divergiu do partido" },

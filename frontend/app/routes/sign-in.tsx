@@ -35,7 +35,7 @@ export async function action({ request }: Route.ActionArgs) {
   const f = await readForm(request);
   const email = field(f, "email");
   const r = await callAccount<OpenSession>("/entrada", { email, senha: field(f, "senha"), ...requestOrigin(request) });
-  if (!r.ok) return { erro: problemMessage(r.problem), email };
+  if (!r.ok) return { error: problemMessage(r.problem), email };
   const returnTo = safeReturnTo(field(f, "volta"));
   // Account without a profile or without acceptance of the current terms: complete it before moving on.
   const destination = incompleteAccount(r.data.usuario) ? `/conta/perfil?volta=${encodeURIComponent(returnTo)}` : returnTo;
@@ -64,7 +64,7 @@ export default function SignIn({ actionData }: Route.ComponentProps) {
       >
         <Form method="post" className="flex flex-col gap-4">
           {warning && !actionData && <AccountMessage tone="aviso">{warning}</AccountMessage>}
-          {actionData?.erro && <AccountMessage tone="erro">{actionData.erro}</AccountMessage>}
+          {actionData?.error && <AccountMessage tone="erro">{actionData.error}</AccountMessage>}
           <input type="hidden" name="volta" value={search.get("volta") ?? ""} />
           <EmailField value={actionData?.email} />
           <PasswordField />

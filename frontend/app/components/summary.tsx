@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-export type SummaryGroup = { title: string; items: { id: string; titulo: string }[] };
+export type SummaryGroup = { title: string; items: { id: string; title: string }[] };
 
 /**
  * Table of contents for a long page ("Nesta página"). "coluna": sticky beside the content, with the visible section
@@ -16,7 +16,7 @@ export function PageSummary({ groups: groups, shape: shape }: { groups: SummaryG
           {groups.flatMap((g) => g.items).map((i) => (
             <li key={i.id}>
               <a href={`#${i.id}`} className="chip whitespace-nowrap hover:border-marca-400">
-                {i.titulo}
+                {i.title}
               </a>
             </li>
           ))}
@@ -39,7 +39,7 @@ export function PageSummary({ groups: groups, shape: shape }: { groups: SummaryG
                     aria-current={active === i.id ? "location" : undefined}
                     className="-ml-px block border-l-2 border-transparent py-1 pl-4 text-sm text-slate-600 hover:border-slate-400 hover:text-slate-900 aria-[current]:border-marca-600 aria-[current]:font-medium aria-[current]:text-marca-800 dark:text-slate-400 dark:hover:text-slate-100 dark:aria-[current]:border-marca-400 dark:aria-[current]:text-marca-300"
                   >
-                    {i.titulo}
+                    {i.title}
                   </a>
                 </li>
               ))}

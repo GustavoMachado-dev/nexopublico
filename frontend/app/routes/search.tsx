@@ -14,14 +14,14 @@ export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const q = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
   const limit = Math.min(integer(url.searchParams.get("limite")) ?? 10, 20);
-  if (q.length < 2) return { q, busca: null };
-  return { q, busca: await globalSearch(request, q, limit) };
+  if (q.length < 2) return { q, search: null };
+  return { q, search: await globalSearch(request, q, limit) };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("busca", args);
 
 export default function SearchPage({ loaderData }: Route.ComponentProps) {
-  const { q, busca: search } = loaderData;
+  const { q, search: search } = loaderData;
   const groups = search ? SEARCH_GROUPS.filter((g) => search[g.key].length > 0) : [];
 
   return (

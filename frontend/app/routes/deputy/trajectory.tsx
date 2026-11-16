@@ -10,18 +10,18 @@ import { HowToCiteDeputy } from "~/components/deputy";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = routeId(params.id);
-  return { mandatos: await fetchDeputyTrajectory(request, id) };
+  return { mandates: await fetchDeputyTrajectory(request, id) };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputado/trajetoria", args);
 
-type DatePeriod = Mandate & { mudouDePartido: string | null };
+type DatePeriod = Mandate & { changedParty: string | null };
 
 /**
  * The Chamber records each status change as a period; single-day records (e.g. "Fim de Mandato" on the
  * last day) are repeated and left out, unless they are the only record of the legislative term.
  */
-function organize(mandates: readonly Mandate[]): { legislatura: number; periodos: DatePeriod[] }[] {
+function organize(mandates: readonly Mandate[]): { term: number; periods: DatePeriod[] }[] {
   const sorted = [...mandates].sort(
     (a, b) => a.legislatura - b.legislatura || (a.inicio ?? "").localeCompare(b.inicio ?? ""),
   );
@@ -33,21 +33,21 @@ function organize(mandates: readonly Mandate[]): { legislatura: number; periodos
   }
 
   let previousParty: string | null = null;
-  const groups: { legislatura: number; periodos: DatePeriod[] }[] = [];
+  const groups: { term: number; periods: DatePeriod[] }[] = [];
   for (const [term, items] of byTerm) {
     const useful = items.filter((m) => m.inicio !== m.fim);
     const periods = (useful.length ? useful : items.slice(-1)).map((m) => {
       const changed = previousParty && m.partido && m.partido !== previousParty ? previousParty : null;
       if (m.partido) previousParty = m.partido;
-      return { ...m, mudouDePartido: changed };
+      return { ...m, changedParty: changed };
     });
-    groups.push({ legislatura: term, periodos: periods });
+    groups.push({ term: term, periods: periods });
   }
   return groups.reverse();
 }
 
 export default function Trajectory({ loaderData }: Route.ComponentProps) {
-  const groups = organize(loaderData.mandatos);
+  const groups = organize(loaderData.mandates);
   if (groups.length === 0) return <Empty title="Sem mandatos registrados" suggestion={null} />;
 
   return (
@@ -55,11 +55,11 @@ export default function Trajectory({ loaderData }: Route.ComponentProps) {
       <Section title="Trajetória na Câmara" description="Partido, UF e situação em cada legislatura, do mais recente ao mais antigo.">
         <ol className="relative ml-2 border-l border-slate-200 dark:border-slate-700">
           {groups.map((g) => (
-            <li key={g.legislatura} className="mb-6 ml-5 last:mb-0">
+            <li key={g.term} className="mb-6 ml-5 last:mb-0">
               <span className="absolute -left-[7px] mt-1.5 size-3 rounded-full border-2 border-white bg-destaque-600 dark:border-slate-900 dark:bg-destaque-400" />
-              <h3 className="font-semibold">{g.legislatura}ª legislatura</h3>
+              <h3 className="font-semibold">{g.term}ª legislatura</h3>
               <ul className="mt-1 space-y-1.5 text-sm">
-                {g.periodos.map((p, i) => (
+                {g.periods.map((p, i) => (
                   <li key={i} className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="suave tabular-nums">
                       {data(p.inicio)} – {data(p.fim)}
@@ -69,9 +69,9 @@ export default function Trajectory({ loaderData }: Route.ComponentProps) {
                     </span>
                     {p.situacao && <Badge>{p.situacao}</Badge>}
                     {p.condicao && p.condicao !== "Titular" && <Badge>{p.condicao}</Badge>}
-                    {p.mudouDePartido && (
+                    {p.changedParty && (
                       <Badge tone="aviso">
-                        trocou {p.mudouDePartido} → {p.partido}
+                        trocou {p.changedParty} → {p.partido}
                       </Badge>
                     )}
                   </li>

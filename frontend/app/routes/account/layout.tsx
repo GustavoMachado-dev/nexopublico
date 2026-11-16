@@ -10,7 +10,7 @@ import { incompleteAccount } from "~/types/account";
 export async function loader({ request }: Route.LoaderArgs) {
   const { user: user } = await requireUser(request);
   if (incompleteAccount(user) && pageAddress(request).path !== "/conta/perfil") throw redirect("/conta/perfil");
-  return { usuario: user };
+  return { user: user };
 }
 
 export default function Account({ loaderData }: Route.ComponentProps) {
@@ -27,7 +27,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   // Account menu: a row of tabs up to lg; from there on, a sticky column (3 of 12) beside the content (9 of 12).
   return (
     <>
-      <PageTitle title="Minha conta" description={loaderData.usuario.email} />
+      <PageTitle title="Minha conta" description={loaderData.user.email} />
       <div className="grade-12 items-start">
         <div className="col-span-12 lg:hidden">
           <Tabs tabs={tabs} />

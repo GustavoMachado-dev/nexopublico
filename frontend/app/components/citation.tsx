@@ -38,8 +38,8 @@ export function HowToCite({
   const citation: Citation = {
     title: title,
     link: permalink(root.siteUrl, pathname, parameters, effective),
-    accessedAt: root.hoje,
-    loads: selectLoads(root.fontes, resources, years),
+    accessedAt: root.today,
+    loads: selectLoads(root.sources, resources, years),
   };
   const formats = [
     { nome: "ABNT", texto: abnt(citation) },

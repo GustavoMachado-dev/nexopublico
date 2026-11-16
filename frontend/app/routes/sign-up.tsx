@@ -25,7 +25,7 @@ import type { AccountProfile, OpenSession } from "~/types/account";
  * (except the passwords) and the message appears next to the field the API pointed out.
  */
 
-type ActionReply = { etapa: "dados" | "codigo"; email: string; perfil?: Partial<AccountProfile> } & Partial<FormError>;
+type ActionReply = { step: "dados" | "codigo"; email: string; profile?: Partial<AccountProfile> } & Partial<FormError>;
 
 const STEPS = ["Dados", "Confirmação"];
 const FIELDS_WITH_ERROR = new Set(["email", "senha", "senha2", "nome", "nascimento", "uf", "perfil", "aceite"]);
@@ -43,21 +43,21 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionReply
   const email = field(f, "email");
   if (field(f, "intencao") === "confirmar") {
     const r = await callAccount<OpenSession>("/cadastro/confirmar", { email, codigo: field(f, "codigo").trim(), ...requestOrigin(request) });
-    if (!r.ok) return { etapa: "codigo", email, error: problemMessage(r.problem) };
+    if (!r.ok) return { step: "codigo", email, error: problemMessage(r.problem) };
     return redirect("/conta?aviso=bem-vindo", { headers: { "Set-Cookie": sessionCookie(r.data.sessao) } });
   }
   const profile = formProfile(f);
-  const giveBack = (e: FormError): ActionReply => ({ etapa: "dados", email, perfil: { ...profile, nascimento: profile.nascimento ?? undefined }, ...e });
+  const giveBack = (e: FormError): ActionReply => ({ step: "dados", email, profile: { ...profile, nascimento: profile.nascimento ?? undefined }, ...e });
   const password = field(f, "senha");
   if (password !== field(f, "senha2")) return giveBack({ error: "As duas senhas não são iguais.", field: "senha2" });
   const r = await callAccount("/cadastro", { email, senha: password, ...profile, aceite: field(f, "aceite") === "sim", ip: requestOrigin(request).ip });
   if (!r.ok) return giveBack(problemError(r.problem));
-  return { etapa: "codigo", email };
+  return { step: "codigo", email };
 }
 
 export default function Registration({ actionData }: Route.ComponentProps) {
   const r = actionData as ActionReply | undefined;
-  if (r?.etapa === "codigo") return <ConfirmEmail r={r} />;
+  if (r?.step === "codigo") return <ConfirmEmail r={r} />;
   const errors: Record<string, string> = r?.field && r.error ? { [r.field]: r.error } : {};
   const generalError = r?.error && !(r.field && FIELDS_WITH_ERROR.has(r.field)) ? r.error : null;
   return (
@@ -83,7 +83,7 @@ export default function Registration({ actionData }: Route.ComponentProps) {
 
           <section className="flex flex-col gap-4">
             <h2 className="font-semibold">Dados pessoais</h2>
-            <ProfileFields values={r?.perfil} errors={errors} />
+            <ProfileFields values={r?.profile} errors={errors} />
           </section>
 
           <section className="flex flex-col gap-4 border-t border-slate-200 pt-5 dark:border-slate-700">

@@ -46,13 +46,13 @@ export async function loader({ request }: Route.LoaderArgs) {
   requirePanel(request);
   const currentYear = new Date().getFullYear();
   try {
-    return { fila: await queueState(), anoAtual: currentYear, backendOk: true };
+    return { queue: await queueState(), currentYear: currentYear, backendOk: true };
   } catch {
-    return { fila: null as QueueState | null, anoAtual: currentYear, backendOk: false };
+    return { queue: null as QueueState | null, currentYear: currentYear, backendOk: false };
   }
 }
 
-type ActionResult = { ok?: string; erro?: string };
+type ActionResult = { ok?: string; error?: string };
 
 export async function action({ request }: Route.ActionArgs): Promise<ActionResult> {
   requirePanel(request);
@@ -73,16 +73,16 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionResul
     const untilText = field(f, "ate").trim();
     const until = untilText ? Number(untilText) : from;
     const force = field(f, "forcar") === "on";
-    if (!KINDS.includes(kind) || !positiveInteger(from) || !positiveInteger(until)) return { erro: "Parâmetros inválidos." };
+    if (!KINDS.includes(kind) || !positiveInteger(from) || !positiveInteger(until)) return { error: "Parâmetros inválidos." };
     const start = Math.min(from, until);
     const end = Math.max(from, until);
-    if (end - start + 1 > MAX_INTERVAL) return { erro: `Intervalo muito grande (máximo ${MAX_INTERVAL}).` };
+    if (end - start + 1 > MAX_INTERVAL) return { error: `Intervalo muito grande (máximo ${MAX_INTERVAL}).` };
     let queued = 0;
     for (let v = start; v <= end; v++) {
       const r = await enqueueLoad(kind, v, force);
       if (r.accepted) queued++;
     }
-    if (queued === 0) return { erro: "O backend recusou os parâmetros." };
+    if (queued === 0) return { error: "O backend recusou os parâmetros." };
     return {
       ok:
         start === end
@@ -90,12 +90,12 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionResul
           : `Enfileirados: ${kindLabel(kind)} ${start}–${end} (${queued} tarefas).`,
     };
   } catch {
-    return { erro: "Não foi possível falar com o backend. Ele está no ar?" };
+    return { error: "Não foi possível falar com o backend. Ele está no ar?" };
   }
 }
 
 export default function LoadsPanel({ loaderData, actionData }: Route.ComponentProps) {
-  const { fila: queue, anoAtual: currentYear, backendOk } = loaderData;
+  const { queue: queue, currentYear: currentYear, backendOk } = loaderData;
   const revalidator = useRevalidator();
   const active = !!queue && (!!queue.executando || queue.pendentes.length > 0);
 
@@ -127,7 +127,7 @@ export default function LoadsPanel({ loaderData, actionData }: Route.ComponentPr
         </div>
 
         {!backendOk && <Notice tone="erro">Não foi possível falar com o backend. Confira se a API está no ar.</Notice>}
-        {actionData?.erro && <Notice tone="erro">{actionData.erro}</Notice>}
+        {actionData?.error && <Notice tone="erro">{actionData.error}</Notice>}
         {actionData?.ok && <Notice tone="ok">{actionData.ok}</Notice>}
 
         <Enqueue currentYear={currentYear} />
@@ -198,7 +198,7 @@ function Enqueue({ currentYear: currentYear }: { currentYear: number }) {
 
 function Execution({ task: task }: { task: Task }) {
   const steps = levelSteps(task);
-  const finished = steps.filter((e) => e.estado === "feito").length;
+  const finished = steps.filter((e) => e.state === "feito").length;
   const total = steps.length;
   const pct = total ? Math.round((finished / total) * 100) : 0;
   return (
@@ -218,16 +218,16 @@ function Execution({ task: task }: { task: Task }) {
       </div>
       <ol className="divide-y divide-slate-100 dark:divide-slate-800">
         {steps.map((e) => (
-          <li key={e.recurso} className="flex items-center gap-3 px-5 py-2.5">
-            <StepIcon state={e.estado} situation={e.etapa?.situacao} />
-            <span className="flex-1 text-sm">{resourceLabel(e.recurso)}</span>
-            {e.etapa ? (
+          <li key={e.resource} className="flex items-center gap-3 px-5 py-2.5">
+            <StepIcon state={e.state} situation={e.step?.situacao} />
+            <span className="flex-1 text-sm">{resourceLabel(e.resource)}</span>
+            {e.step ? (
               <>
-                <span className="text-xs suave tabular-nums">{number(e.etapa.linhasGravadas)} gravadas</span>
-                <StepStatusTag situation={e.etapa.situacao} />
+                <span className="text-xs suave tabular-nums">{number(e.step.linhasGravadas)} gravadas</span>
+                <StepStatusTag situation={e.step.situacao} />
               </>
             ) : (
-              <span className="text-xs suave">{e.estado === "executando" ? "em andamento…" : "na fila"}</span>
+              <span className="text-xs suave">{e.state === "executando" ? "em andamento…" : "na fila"}</span>
             )}
           </li>
         ))}
@@ -317,7 +317,7 @@ function History({ tasks: tasks }: { tasks: Task[] }) {
 
 // ---- Visual pieces ----
 
-type StepState = { recurso: string; etapa: Step | null; estado: "feito" | "executando" | "pendente" };
+type StepState = { resource: string; step: Step | null; state: "feito" | "executando" | "pendente" };
 
 /** Matches the type's expected steps with the ones already completed, for a live checklist. */
 function levelSteps(t: Task): StepState[] {
@@ -328,12 +328,12 @@ function levelSteps(t: Task): StepState[] {
   let markedRunning = false;
   return order.map((resource): StepState => {
     const step = finishedItems.get(resource) ?? null;
-    if (step) return { recurso: resource, etapa: step, estado: "feito" };
+    if (step) return { resource: resource, step: step, state: "feito" };
     if (t.situacao === "EXECUTANDO" && !markedRunning) {
       markedRunning = true;
-      return { recurso: resource, etapa: null, estado: "executando" };
+      return { resource: resource, step: null, state: "executando" };
     }
-    return { recurso: resource, etapa: null, estado: "pendente" };
+    return { resource: resource, step: null, state: "pendente" };
   });
 }
 
