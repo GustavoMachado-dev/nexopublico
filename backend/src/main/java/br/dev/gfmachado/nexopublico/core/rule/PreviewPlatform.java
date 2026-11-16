@@ -5,9 +5,9 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * Plataforma que pediu um arquivo do site (imagem de prévia, sitemap), pelo User-Agent do robô dela. Os
- * padrões são os que cada plataforma documenta ou usa de forma estável; um User-Agent que não corresponda a
- * nenhum conta como {@link #OTHER}. Um robô pode se apresentar com o User-Agent de outro.
+ * Platform that requested a site file (preview image, sitemap), identified by its bot's User-Agent. The
+ * patterns are the ones each platform documents or uses consistently; a User-Agent that matches none counts
+ * as {@link #OTHER}. A bot may present itself with another bot's User-Agent.
  */
 public final class PreviewPlatform {
 
@@ -15,7 +15,7 @@ public final class PreviewPlatform {
 
     private record Default(String platform, Pattern pattern) {}
 
-    // A ordem importa: o WhatsApp se apresenta com "WhatsApp/…" e alguns robôs citam outros no User-Agent.
+    // Order matters: WhatsApp presents itself as "WhatsApp/…" and some bots mention others in their User-Agent.
     private static final List<Default> PATTERNS = List.of(
             new Default("whatsapp", Pattern.compile("whatsapp", Pattern.CASE_INSENSITIVE)),
             new Default("telegram", Pattern.compile("telegrambot", Pattern.CASE_INSENSITIVE)),
@@ -28,7 +28,7 @@ public final class PreviewPlatform {
             new Default("google", Pattern.compile("googlebot|google-inspectiontool|googleother", Pattern.CASE_INSENSITIVE)),
             new Default("bing", Pattern.compile("bingbot|bingpreview", Pattern.CASE_INSENSITIVE)));
 
-    /** Códigos possíveis, na ordem de busca, mais {@link #OTHER}. */
+    /** Possible codes, in search order, plus {@link #OTHER}. */
     public static final List<String> CODES =
             Stream.concat(PATTERNS.stream().map(Default::platform), Stream.of(OTHER)).toList();
 

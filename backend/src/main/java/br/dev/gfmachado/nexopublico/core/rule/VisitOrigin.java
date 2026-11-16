@@ -6,18 +6,18 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * Origin de uma visita: o nome do host do cabeçalho Referer da primeira página do dia, em minúsculas, sem
- * "www." e sem porta. O servidor do site só envia o Referer quando ele aponta para outro site.
+ * Origin of a visit: the host name from the Referer header of the day's first page, in lowercase, without
+ * "www." and without port. The site server only sends the Referer when it points to another site.
  *
- * Devolve {@link #DIRECT} quando não há Referer, quando ele não é http(s) (ex.: android-app://), quando o host
- * é um IP literal ou quando não tem o formato de um nome de domínio. O Referer vem do cliente: falta com
- * frequência (aplicativos de mensagem, configurações de privacidade) e pode ser falsificado.
+ * Returns {@link #DIRECT} when there is no Referer, when it is not http(s) (e.g. android-app://), when the host
+ * is an IP literal or when it does not have the format of a domain name. The Referer comes from the client: it is
+ * often missing (messaging apps, privacy settings) and can be forged.
  */
 public final class VisitOrigin {
 
-    /** Direta ou desconhecida: sem Referer utilizável. */
+    /** Direct or unknown: no usable Referer. */
     public static final String DIRECT = "";
-    /** Reservado às origens somadas ("outras"); nenhum host normalizado é igual a ele. */
+    /** Reserved for the summed origins ("others"); no normalized host equals it. */
     public static final String OTHERS = "*";
 
     private static final int MAX_SIZE = 253;

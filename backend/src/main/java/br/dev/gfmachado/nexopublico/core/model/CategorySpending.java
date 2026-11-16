@@ -1,4 +1,4 @@
 package br.dev.gfmachado.nexopublico.core.model;
 
-/** Total gasto numa categoria de despesa. Valor em centavos. */
+/** Total spending in an expense category. Amount in cents. */
 public record CategorySpending(int expenseKindId, String category, long netTotal, int entries) {}

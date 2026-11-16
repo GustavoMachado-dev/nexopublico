@@ -10,21 +10,21 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Descobre qual bancada orientou o partido de um deputado numa votação.
+ * Finds which caucus gave the voting guidance for a deputy's party in a voting event.
  *
- * No Plenário, muitos partidos não orientam em nome próprio, e sim pela federação ou pelo bloco, com
- * siglas abreviadas pela Câmara: "Fdr PT-PCdoB-PV", "Bl MdbPsdRepPode", "Bl UniPpFdrPsdbCid...".
- * SortOrder de busca:
- *   1. o próprio partido: sigla igual ("PL", "Novo"), nome truncado pela Câmara em 10 letras
- *      ("Solidaried" para SOLIDARIEDADE) ou nome por extenso ("Podemos" para PODE);
- *   2. uma federação que lista o partido ("Fdr PSOL-REDE");
- *   3. um bloco cuja abreviação contém um pedaço que corresponde ao partido: "Bl MdbPsdRepPode" se divide em
- *      Mdb, Psd, Rep, Pode. Siglas curtas (até 4 letras: PSDB, PODE, MDB) exigem o pedaço exato, para "PSDB" não
- *      casar com "Psd"; siglas longas aceitam o início ("REPUBLICANOS" com "Rep", "AVANTE" com "Avan").
- *      Vence o pedaço mais longo; empate entre blocos diferentes é ambíguo e não resolve.
+ * In the Plenary, many parties do not give guidance in their own name but through their federation or bloc,
+ * with acronyms abbreviated by the Chamber: "Fdr PT-PCdoB-PV", "Bl MdbPsdRepPode", "Bl UniPpFdrPsdbCid...".
+ * Search order:
+ *   1. the party itself: same acronym ("PL", "Novo"), name truncated by the Chamber to 10 letters
+ *      ("Solidaried" for SOLIDARIEDADE) or full name ("Podemos" for PODE);
+ *   2. a federation that lists the party ("Fdr PSOL-REDE");
+ *   3. a bloc whose abbreviation contains a chunk matching the party: "Bl MdbPsdRepPode" splits into
+ *      Mdb, Psd, Rep, Pode. Short acronyms (up to 4 letters: PSDB, PODE, MDB) require the exact chunk, so "PSDB"
+ *      does not match "Psd"; long acronyms accept a prefix ("REPUBLICANOS" with "Rep", "AVANTE" with "Avan").
+ *      The longest chunk wins; a tie between different blocs is ambiguous and does not resolve.
  *
- * Limitação: a Câmara trunca abreviações longas ("..."), e partidos no trecho cortado não são encontrados.
- * Lideranças (Governo, Maioria, Minoria, Oposição) nunca são a bancada de um partido.
+ * Limitation: the Chamber truncates long abbreviations ("..."), and parties in the cut-off part are not found.
+ * Leaderships (Governo, Maioria, Minoria, Oposição) are never a party's caucus.
  */
 public final class CaucusResolution {
 
@@ -71,14 +71,14 @@ public final class CaucusResolution {
         return best == null || tie ? Optional.empty() : Optional.of(best);
     }
 
-    /** Sigla igual, nome truncado em 10 letras ("SOLIDARIED") ou nome por extenso da sigla ("PODEMOS"). */
+    /** Same acronym, name truncated to 10 letters ("SOLIDARIED") or the acronym's full name ("PODEMOS"). */
     static boolean isOwnParty(String caucus, String party) {
         if (caucus.equals(party)) return true;
         if (caucus.length() >= MIN_TRUNCATION && party.startsWith(caucus)) return true;
         return party.length() >= SHORT_ACRONYM && caucus.startsWith(party) && !LIDERANCAS.contains(caucus);
     }
 
-    /** Sigla curta: só o pedaço exato. Sigla longa: o pedaço pode ser o início dela (nomes abreviados). */
+    /** Short acronym: only the exact chunk. Long acronym: the chunk may be its prefix (abbreviated names). */
     static boolean matchesChunk(String party, String chunk) {
         return party.length() <= SHORT_ACRONYM ? party.equals(chunk) : party.startsWith(chunk);
     }
@@ -90,7 +90,7 @@ public final class CaucusResolution {
         return parts;
     }
 
-    /** Sem acento, maiúsculas, só letras e dígitos: "União" → "UNIAO", "PCdoB" → "PCDOB". */
+    /** No accents, uppercase, letters and digits only: "União" → "UNIAO", "PCdoB" → "PCDOB". */
     static String normalize(String s) {
         return Normalizer.normalize(s, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "")

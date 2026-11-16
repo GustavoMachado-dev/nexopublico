@@ -1,14 +1,14 @@
 package br.dev.gfmachado.nexopublico.core.model;
 
 /**
- * Usage das funcionalidades da conta, para as estatísticas agregadas do público (métricas de uso): contas que, no
- * momento da consulta, recebem alertas, têm relatórios com IA salvos ou têm chave de API ativa.
+ * Usage of account features, for the aggregate public statistics (usage metrics): accounts that, at query time,
+ * receive alerts, have saved AI reports or have an active API key.
  */
 public enum AccountFeatureUsage {
-    /** Segue pelo menos um item e recebe os e-mails (frequência diferente de NENHUMA). */
+    /** Follows at least one item and receives the e-mails (frequency other than {@code NENHUMA}). */
     ALERTAS,
-    /** Tem pelo menos um relatório com IA salvo. */
+    /** Has at least one saved AI report. */
     RELATORIOS,
-    /** Tem pelo menos uma chave de API ativa. */
+    /** Has at least one active API key. */
     CHAVES
 }

@@ -5,7 +5,7 @@ import br.dev.gfmachado.nexopublico.core.model.UserProfile;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 
-/** Cadastros esperando o código (conta.cadastro_pendente). Um por e-mail; um pedido novo substitui o anterior. */
+/** Registrations awaiting the code ({@code conta.cadastro_pendente}). One per email; a new request overwrites it. */
 public interface PendingRegistrationPort {
 
     record Pending(String emailKey, String email, String passwordHash, UserProfile profile, String acceptanceVersion,

@@ -4,18 +4,18 @@ import br.dev.gfmachado.nexopublico.core.model.query.AnalysisQueries;
 
 import java.util.List;
 
-/** Data brutos para as análises numéricas feitas em memória no core. */
+/** Raw data for the numerical analyses computed in memory in the core. */
 public interface AnalysisQueryPort {
 
-    /** Votos Sim/Não nas votações nominais do Plenário da legislatura. */
+    /** {@code Sim}/{@code Não} votes in the Plenary roll-call voting events of the legislative term. */
     List<AnalysisQueries.BinaryVote> plenaryVotes(int term);
 
-    /** Party e UF mais recentes de cada deputado da legislatura (id da Câmara). */
+    /** Most recent party and state of each deputy in the legislative term (Chamber id). */
     List<AnalysisQueries.DeputyRef> deputies(int term);
 
-    /** Membros (ids de deputado) de cada frente da legislatura. */
+    /** Members (deputy ids) of each parliamentary front in the legislative term. */
     List<AnalysisQueries.FrontMembers> frontMembers(int term);
 
-    /** Tempo de passagem por órgão nas tramitações do ano; tipos = siglas (ex.: PL) ou vazio para todos. */
+    /** Time spent per legislative body in the year's processing steps; kinds = acronyms (e.g. PL) or empty for all. */
     List<AnalysisQueries.Bottleneck> bottlenecks(int year, List<String> kinds, int minPassages);
 }

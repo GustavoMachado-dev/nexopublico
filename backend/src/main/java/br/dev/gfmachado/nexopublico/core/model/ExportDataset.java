@@ -5,10 +5,10 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * SortedIdSets da base para download, um arquivo por ano. O código é o da URL e do nome do arquivo; a consulta e o
- * dicionário de cada um ficam em resources/exportacao/{codigo}.sql e .json.
+ * Datasets of the downloadable database, one file per year. The code is the one used in the URL and the file name;
+ * each dataset's query and dictionary live in resources/exportacao/{code}.sql and .json.
  *
- * @param resources Recursos de controle.carga de que os dados vêm (para registrar as cargas de origem).
+ * @param resources {@code controle.carga} resources the data comes from (to record the source data loads).
  */
 public enum ExportDataset {
     METRICAS_DEPUTADOS("metricas-deputados", List.of("despesas", "votacoes", "votacoes_votos", "votacoes_orientacoes",

@@ -1,8 +1,9 @@
 package br.dev.gfmachado.nexopublico.core.model;
 
 /**
- * Para que serve um código de verificação. O código entra no HMAC junto com a finalidade: um código de uma
- * finalidade não serve para outra. O cadastro usa conta.cadastro_pendente; a entrada não pede código (decisão D-4).
+ * What a verification code is for. The code goes into the HMAC together with the purpose: a code issued for one
+ * purpose does not work for another. Registration uses {@code conta.cadastro_pendente}; sign-in does not require a
+ * code (decision D-4).
  */
 public enum VerificationPurpose {
     CADASTRO,

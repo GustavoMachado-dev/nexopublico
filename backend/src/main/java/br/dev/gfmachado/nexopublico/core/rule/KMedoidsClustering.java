@@ -5,19 +5,19 @@ import java.util.Comparator;
 import java.util.stream.IntStream;
 
 /**
- * Clustering por k-medoides (PAM, Kaufman e Rousseeuw) sobre uma matriz de distâncias, e a silhueta
- * média para comparar valores de k.
+ * K-medoids clustering (PAM, Kaufman and Rousseeuw) over a distance matrix, plus the mean silhouette
+ * to compare values of k.
  *
- *   1. BUILD: escolhe os medoides um a um, sempre o que mais reduz a soma das distâncias
- *   2. SWAP: troca um medoide por um não medoide enquanto a troca reduzir essa soma
- *   3. cada ponto fica no grupo do medoide mais próximo
+ *   1. BUILD: picks the medoids one by one, always the one that most reduces the sum of distances
+ *   2. SWAP: swaps a medoid for a non-medoid while the swap reduces that sum
+ *   3. each point goes to the group of its nearest medoid
  *
- * Usa as distâncias originais, não coordenadas projetadas: o agrupamento não herda a perda de informação
- * do plano. Determinístico (empates pelo menor índice). Os grupos saem numerados do maior para o menor.
+ * Uses the original distances, not projected coordinates: the clustering does not inherit the information loss
+ * of the plane. Deterministic (ties broken by the lowest index). Groups are numbered from largest to smallest.
  */
 public final class KMedoidsClustering {
 
-    /** @param groups grupo de cada ponto (0 = o maior); @param medoids índice do medoide de cada grupo. */
+    /** @param groups group of each point (0 = the largest); @param medoids index of each group's medoid. */
     public record Result(int[] groups, int[] medoids) {}
 
     private static final int MAX_SWAPS = 200;
@@ -53,7 +53,7 @@ public final class KMedoidsClustering {
         return sortBySize(d, medoids);
     }
 
-    /** Silhouette média (−1 a 1): perto de 1, grupos bem separados; perto de 0, grupos que se misturam. */
+    /** Mean silhouette (−1 to 1): close to 1, well-separated groups; close to 0, overlapping groups. */
     public static double silhouette(double[][] d, int[] groups, int k) {
         int n = d.length;
         int[] size = new int[k];
@@ -63,7 +63,7 @@ public final class KMedoidsClustering {
             double[] sumByGroup = new double[k];
             for (int j = 0; j < n; j++) if (j != i) sumByGroup[groups[j]] += d[i][j];
             int own = groups[i];
-            if (size[own] <= 1) continue; // ponto sozinho no grupo: silhueta 0
+            if (size[own] <= 1) continue; // point alone in its group: silhouette 0
             double a = sumByGroup[own] / (size[own] - 1);
             double b = Double.POSITIVE_INFINITY;
             for (int g = 0; g < k; g++) {

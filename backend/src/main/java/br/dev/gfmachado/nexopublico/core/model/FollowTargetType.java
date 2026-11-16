@@ -1,12 +1,12 @@
 package br.dev.gfmachado.nexopublico.core.model;
 
 /**
- * O que uma conta pode seguir para receber alertas (docs/spec-contas-ia-infra.md, 4.1).
+ * What an account can follow to receive alerts (docs/spec-contas-ia-infra.md, 4.1).
  *
- *   DEPUTADO   votos nominais e proposições de autoria
- *   PROPOSICAO tramitações e votações da proposição
- *   TEMA       proposições apresentadas com o tema
- *   PLENARIO   votações nominais do Plenário
+ *   DEPUTADO   roll-call votes and authored legislative proposals
+ *   PROPOSICAO processing steps and voting events of the proposal
+ *   TEMA       legislative proposals introduced with the topic
+ *   PLENARIO   roll-call voting events in the Plenary
  */
 public enum FollowTargetType {
     DEPUTADO, PROPOSICAO, TEMA, PLENARIO

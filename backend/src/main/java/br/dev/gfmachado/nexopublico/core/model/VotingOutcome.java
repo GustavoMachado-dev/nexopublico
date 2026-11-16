@@ -3,11 +3,12 @@ package br.dev.gfmachado.nexopublico.core.model;
 import java.util.Locale;
 
 /**
- * Result de uma votação. A Câmara informa aprovada/rejeitada na maioria das votações; nos destaques e em parte
- * das votações de texto, o campo vem vazio e o resultado está só na descrição ("Mantido o texto", "Suprimido o
- * texto", "Aprovado o requerimento"). Sem nenhum dos dois, o resultado é desconhecido (null).
+ * Outcome of a voting event. The Chamber reports approved/rejected for most voting events; for separate-vote
+ * requests (destaques) and some text votes, the field comes empty and the outcome appears only in the description
+ * ("Mantido o texto", "Suprimido o texto", "Aprovado o requerimento"). Without either, the outcome is unknown
+ * (null).
  *
- * <p>A mesma regra existe em SQL, para filtrar: {@code VotingEventQueryAdapter.RESULT}.
+ * <p>The same rule exists in SQL, for filtering: {@code VotingEventQueryAdapter.RESULT}.
  */
 public enum VotingOutcome {
     APROVADA, REJEITADA, TEXTO_MANTIDO, TEXTO_SUPRIMIDO;
@@ -23,7 +24,7 @@ public enum VotingOutcome {
         return null;
     }
 
-    /** Valor do parâmetro de filtro ("aprovada", "texto-mantido"...), ou null. */
+    /** Value of the filter parameter ("aprovada", "texto-mantido"...), or null. */
     public static VotingOutcome fromParameter(String value) {
         return value == null ? null : valueOf(value.toUpperCase(Locale.ROOT).replace('-', '_'));
     }

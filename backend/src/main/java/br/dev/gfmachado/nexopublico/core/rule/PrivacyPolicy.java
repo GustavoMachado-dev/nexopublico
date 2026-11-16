@@ -1,8 +1,8 @@
 package br.dev.gfmachado.nexopublico.core.rule;
 
 /**
- * Versão vigente dos Termos de uso e da Política de privacidade (a data de publicação). Mudar esta versão faz o
- * site pedir um novo aceite a todas as contas; a data também aparece nas duas páginas do site.
+ * Current version of the Terms of Use and the Privacy Policy (the publication date). Changing this version makes
+ * the site ask every account for a new acceptance; the date also appears on both site pages.
  */
 public final class PrivacyPolicy {
 

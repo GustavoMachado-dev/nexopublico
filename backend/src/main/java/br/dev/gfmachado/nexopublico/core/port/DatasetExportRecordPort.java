@@ -6,10 +6,10 @@ import br.dev.gfmachado.nexopublico.core.model.DatasetExport;
 import java.util.List;
 import java.util.Optional;
 
-/** Registro dos arquivos publicados (controle.exportacao): o atual de cada conjunto e ano. */
+/** Record of published files ({@code controle.exportacao}): the current one for each dataset and year. */
 public interface DatasetExportRecordPort {
 
-    /** Registra o arquivo como o atual do conjunto e ano (o anterior deixa de ser o atual). */
+    /** Registers the file as the current one for the dataset and year (the previous one stops being current). */
     void register(DatasetExport export);
 
     List<DatasetExport> allCurrent();

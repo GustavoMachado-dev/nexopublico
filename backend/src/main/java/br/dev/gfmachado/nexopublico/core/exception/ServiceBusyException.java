@@ -1,6 +1,6 @@
 package br.dev.gfmachado.nexopublico.core.exception;
 
-/** O servidor não pode atender agora (vagas ou fila cheias); tente de novo depois de {@code seconds}. */
+/** The server cannot serve the request right now (slots or queue full); retry after {@code seconds}. */
 public class ServiceBusyException extends RuntimeException {
 
     private final int seconds;

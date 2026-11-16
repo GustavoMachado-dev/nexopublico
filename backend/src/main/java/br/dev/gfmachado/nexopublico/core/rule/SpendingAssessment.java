@@ -9,13 +9,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Regra "acima do padrão da categoria" (z-score robusto, Iglewicz e Hoaglin):
+ * "Above the category baseline" rule ("acima do padrão da categoria"; robust z-score, Iglewicz and Hoaglin):
  *
- *   z = 0,6745 × (valor − mediana) ÷ MAD      acima do padrão quando z > 3,5
+ *   z = 0.6745 × (amount − median) ÷ MAD      above the baseline when z > 3.5
  *
- * Quando o MAD é zero (mais da metade dos lançamentos tem o mesmo valor), o z não existe; nesse caso
- * o lançamento é acima do padrão se passar do percentil 90 e da mediana.
- * Só lançamentos positivos são avaliados: negativos são estornos.
+ * When the MAD is zero (more than half of the expense entries have the same amount), z does not exist; in that
+ * case the entry is above the baseline if it exceeds both the 90th percentile and the median.
+ * Only positive entries are assessed: negative ones are reversals.
  */
 public final class SpendingAssessment {
 
@@ -24,7 +24,7 @@ public final class SpendingAssessment {
 
     private SpendingAssessment() {}
 
-    /** Calcula a estatística de uma categoria a partir dos valores do ano. Ignora valores não positivos. */
+    /** Calculates a category's statistics from the year's amounts. Ignores non-positive amounts. */
     public static CategoryStatistics calculate(int expenseKindId, long[] values) {
         long[] positives = Arrays.stream(values).filter(v -> v > 0).sorted().toArray();
         if (positives.length == 0) return new CategoryStatistics(expenseKindId, 0, 0, 0, 0);
@@ -46,7 +46,7 @@ public final class SpendingAssessment {
         return z > Z_LIMIT;
     }
 
-    /** Avalia cada lançamento contra a estatística da sua categoria. */
+    /** Assesses each expense entry against its category's statistics. */
     public static List<AssessedExpense> evaluate(List<Expense> expenses, Map<Integer, CategoryStatistics> byCategory) {
         return expenses.stream()
                 .map(d -> new AssessedExpense(d, aboveNormal(d.netAmount(), byCategory.get(d.expenseKindId()))))

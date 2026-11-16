@@ -3,8 +3,8 @@ package br.dev.gfmachado.nexopublico.core.rule;
 import java.util.Optional;
 
 /**
- * Política de senha (NIST SP 800-63B): de {@value #MINIMO} a {@value #MAXIMO} caracteres, sem regras de
- * composição. Senhas que aparecem em vazamentos conhecidos são recusadas à parte (LeakedPasswordPort).
+ * Password policy (NIST SP 800-63B): from {@value #MIN} to {@value #MAX} characters, with no composition
+ * rules. Passwords that appear in known breaches are rejected separately (LeakedPasswordPort).
  */
 public final class PasswordPolicy {
 
@@ -13,7 +13,7 @@ public final class PasswordPolicy {
 
     private PasswordPolicy() {}
 
-    /** Message do problema, ou vazio se a senha atende à política. Conta caracteres, não bytes. */
+    /** Message describing the problem, or empty if the password meets the policy. Counts characters, not bytes. */
     public static Optional<String> problem(String password) {
         if (password == null) return Optional.of("Informe uma senha.");
         int size = password.codePointCount(0, password.length());

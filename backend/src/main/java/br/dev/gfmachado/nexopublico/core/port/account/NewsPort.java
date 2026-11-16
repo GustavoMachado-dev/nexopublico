@@ -5,19 +5,19 @@ import br.dev.gfmachado.nexopublico.core.model.Follow;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Novidades na base depois das marcas de um item seguido (docs/spec-contas-ia-infra.md, 4.3). */
+/** News in the database after the marks of a followed item (docs/spec-contas-ia-infra.md, 4.3). */
 public interface NewsPort {
 
     /**
-     * Um fato novo, já em texto.
+     * A new fact, already rendered as text.
      *
-     * @param path Página do site com o fato (ex.: "/votacoes/2355879-47").
+     * @param path Site page with the fact (e.g. "/votacoes/2355879-47").
      */
     record NewsItem(LocalDate date, String text, String path) {}
 
     /**
-     * Novidades do item e as marcas que as cobrem. Só fatos com data a partir de {@code desde}: uma carga de anos
-     * antigos cria linhas novas, mas não é novidade para quem segue.
+     * News for the item and the marks that cover them. Only facts dated from {@code since} onwards: a data load of
+     * old years creates new rows, but that is not news for followers.
      */
     record Result(List<NewsItem> news, int votingMark, int proposalMark, int proceedingMark) {}
 

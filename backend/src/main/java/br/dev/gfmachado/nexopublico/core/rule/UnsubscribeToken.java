@@ -9,8 +9,8 @@ import java.util.Arrays;
 import java.util.Base64;
 
 /**
- * Token do link de descadastro dos alertas: HMAC-SHA-256(segredo, "DESCADASTRO" + id da conta), 16 bytes em
- * base64url. Não é guardado: o servidor o recalcula. Só permite desligar os alertas daquela conta.
+ * Token for the alert unsubscribe link: HMAC-SHA-256(secret, "DESCADASTRO" + account id), 16 bytes in
+ * base64url. It is not stored: the server recomputes it. It only allows turning off that account's alerts.
  */
 public final class UnsubscribeToken {
 

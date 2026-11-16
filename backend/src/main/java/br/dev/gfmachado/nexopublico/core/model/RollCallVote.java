@@ -1,12 +1,13 @@
 package br.dev.gfmachado.nexopublico.core.model;
 
 /**
- * Vote individual numa votação nominal.
+ * Individual vote in a roll-call voting event.
  *
- * @param partyId     Party do deputado na data do voto (id interno); pode ser null.
- * @param partyAcronym  Sigla desse partido.
- * @param option         "Sim", "Não", "Abstenção", "Obstrução" ou "Artigo 17".
- * @param plenary      A votação foi no Plenário (base de presença, fidelidade e alinhamento).
+ * @param partyId     Deputy's party on the date of the vote (internal id); may be null.
+ * @param partyAcronym  Acronym of that party.
+ * @param option         "Sim", "Não", "Abstenção", "Obstrução" or "Artigo 17".
+ * @param plenary      The voting event took place in the Plenary (basis for attendance, party loyalty and
+ *                     government alignment).
  */
 public record RollCallVote(int votingEventId, int deputyId, Integer partyId, String partyAcronym, String option,
                           boolean plenary) {}

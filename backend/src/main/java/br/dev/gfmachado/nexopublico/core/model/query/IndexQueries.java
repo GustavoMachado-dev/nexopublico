@@ -2,21 +2,21 @@ package br.dev.gfmachado.nexopublico.core.model.query;
 
 import java.time.OffsetDateTime;
 
-/** Índice das páginas de detalhe, para o sitemap do site. */
+/** Index of the detail pages, for the site's sitemap. */
 public final class IndexQueries {
 
     private IndexQueries() {}
 
     /**
-     * @param kind         Caminho das páginas (ex.: "deputados").
-     * @param total        Itens listados.
-     * @param updatedAt DataLoad mais recente entre os itens.
+     * @param kind         Path of the pages (e.g. "deputados").
+     * @param total        Items listed.
+     * @param updatedAt Most recent data load among the items.
      */
     public record Kind(String kind, long total, OffsetDateTime updatedAt) {}
 
     /**
-     * @param id           Identificador da URL da página (o da Câmara; nos fornecedores, o do NexoPúblico).
-     * @param updatedAt Conclusão da carga que gravou o item por último.
+     * @param id           Identifier in the page URL (the Chamber's; for suppliers, NexoPúblico's).
+     * @param updatedAt Completion of the data load that last wrote the item.
      */
     public record Item(String id, OffsetDateTime updatedAt) {}
 }

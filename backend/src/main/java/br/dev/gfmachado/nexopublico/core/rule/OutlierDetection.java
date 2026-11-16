@@ -5,19 +5,21 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Valores incomuns (outliers) dentro de um grupo de comparação, por três métodos à escolha:
+ * Unusual values (outliers) within a comparison group, using one of three methods:
  *
- *   MAD        z robusto (Iglewicz e Hoaglin): incomum se 0,6745 × (x − mediana) ÷ MAD > k.
- *              Com MAD zero o z não existe e vale o percentil 90, como na regra "acima do padrão" do site.
- *   IQR        cerca de Tukey: incomum se x > Q3 + k × (Q3 − Q1).
- *   PERCENTIL  incomum se x passa do percentil p (marca sempre cerca de 100 − p % do grupo).
+ *   MAD        robust z (Iglewicz and Hoaglin): unusual if 0.6745 × (x − median) ÷ MAD > k.
+ *              With a zero MAD the z does not exist and the 90th percentile applies, as in the site's
+ *              "acima do padrão" (above the category baseline) rule.
+ *   IQR        Tukey fence: unusual if x > Q3 + k × (Q3 − Q1).
+ *   PERCENTIL  unusual if x exceeds the p-th percentile (always flags about 100 − p % of the group).
  *
- * Na escala LOG, MAD e IQR são aplicados ao logaritmo dos valores: valores em reais são muito assimétricos
- * (muitos pequenos, poucos enormes), e no log a cauda longa não infla o limite. O percentil não muda com a escala.
- * O critério padrão (MAD, 3,5, escala VALOR) é exatamente a regra "acima do padrão" ({@link SpendingAssessment}).
+ * On the LOG scale, MAD and IQR are applied to the logarithm of the values: amounts in reais are highly skewed
+ * (many small, few huge), and in log space the long tail does not inflate the threshold. The percentile does not
+ * change with the scale. The default criterion (MAD, 3.5, VALOR scale) is exactly the "acima do padrão" rule
+ * ({@link SpendingAssessment}).
  *
- * Só valores positivos entram (negativos são estornos). Grupos com menos de {@link #MIN_SAMPLE} valores
- * não são avaliados: os quartis e o MAD de poucos valores não são confiáveis. Só a cauda de cima é avaliada.
+ * Only positive values are considered (negatives are reversals). Groups with fewer than {@link #MIN_SAMPLE} values
+ * are not assessed: the quartiles and MAD of few values are unreliable. Only the upper tail is assessed.
  */
 public final class OutlierDetection {
 
@@ -26,27 +28,27 @@ public final class OutlierDetection {
     public enum Scale { VALOR, LOG }
 
     public record Criterion(DetectionMethod method, double parameter, Scale scale) {
-        /** A regra "acima do padrão" do site. */
+        /** The site's "acima do padrão" (above the category baseline) rule. */
         public static final Criterion DEFAULT = new Criterion(DetectionMethod.MAD, 3.5, Scale.VALOR);
     }
 
-    /** Por que um grupo não teve limite calculado, ou como o limite foi obtido. */
+    /** Why a group had no threshold calculated, or how the threshold was obtained. */
     public enum Note {
-        /** Menos de {@link #MIN_SAMPLE} valores positivos. */
+        /** Fewer than {@link #MIN_SAMPLE} positive values. */
         AMOSTRA_PEQUENA,
-        /** MAD zero: o limite é o percentil 90 (e acima da mediana). */
+        /** Zero MAD: the threshold is the 90th percentile (and above the median). */
         MAD_ZERO_USOU_P90
     }
 
     /**
-     * @param limit      Valor a partir do qual (exclusive) um lançamento é incomum; null quando não avaliado.
-     * @param above       Lançamentos acima do limite; {@code valorAcima} é a soma deles.
-     * @param note  null quando o método se aplicou normalmente.
+     * @param limit      Value above which (exclusive) an expense entry is unusual; null when not assessed.
+     * @param above       Expense entries above the threshold; {@code valueAbove} is their sum.
+     * @param note  null when the method applied normally.
      */
     public record Summary(int quantity, long min, long q1, long median, long q3, long max, long mad,
                          Long limit, int above, long valueAbove, Note note) {}
 
-    /** Bin do histograma em escala logarítmica: [inicio, fim); {@code acima} conta os valores acima do limite. */
+    /** Histogram bin on a logarithmic scale: [start, end); {@code above} counts the values above the threshold. */
     public record Bin(long start, long end, int total, int above) {}
 
     public static final int MIN_SAMPLE = 30;
@@ -94,7 +96,7 @@ public final class OutlierDetection {
         return new Summary(v.length, min, q1, median, q3, max, mad, limit, above, sum, obs);
     }
 
-    /** Histograma com faixas de largura igual na escala logarítmica, do menor ao maior valor positivo. */
+    /** Histogram with equal-width bins on a logarithmic scale, from the smallest to the largest positive value. */
     public static List<Bin> histogram(long[] values, Long limit, int bins) {
         long[] v = Arrays.stream(values).filter(x -> x > 0).sorted().toArray();
         List<Bin> result = new ArrayList<>();
@@ -119,13 +121,13 @@ public final class OutlierDetection {
         return result;
     }
 
-    /** Percentil fracionário (ex.: 99,5) pelo posto mais próximo, como {@link Statistics#percentile}. */
+    /** Fractional percentile (e.g. 99.5) by the nearest-rank method, like {@link Statistics#percentile}. */
     static long percentile(long[] sorted, double p) {
         int rank = (int) Math.ceil(p / 100.0 * sorted.length);
         return sorted[Math.min(sorted.length, Math.max(rank, 1)) - 1];
     }
 
-    /** MAD dos logaritmos. */
+    /** MAD of the logarithms. */
     private static double madLog(long[] sorted) {
         double[] logs = Arrays.stream(sorted).mapToDouble(Math::log).toArray();
         double med = medianDouble(logs);
@@ -143,8 +145,8 @@ public final class OutlierDetection {
     }
 
     /**
-     * Limite inteiro equivalente a um limite real L para valores inteiros: x > L ⇔ x > piso(L). Assim o critério
-     * padrão dá exatamente a mesma resposta que {@link SpendingAssessment#aboveNormal}.
+     * Integer threshold equivalent to a real threshold L for integer values: x > L ⇔ x > floor(L). This way the
+     * default criterion gives exactly the same answer as {@link SpendingAssessment#aboveNormal}.
      */
     private static long floor(double v) {
         return (long) Math.floor(v);

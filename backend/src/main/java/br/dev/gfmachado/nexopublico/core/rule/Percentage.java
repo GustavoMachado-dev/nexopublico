@@ -1,6 +1,6 @@
 package br.dev.gfmachado.nexopublico.core.rule;
 
-/** Percentage com uma casa decimal; null quando não há base (denominador zero). */
+/** Percentage with one decimal place; null when there is no base (zero denominator). */
 public final class Percentage {
 
     private Percentage() {}

@@ -1,8 +1,9 @@
 package br.dev.gfmachado.nexopublico.core.rule;
 
 /**
- * Descrição curta do navegador e do sistema ("Firefox em Linux"), para a lista de sessões da conta. Só o
- * resultado é gravado; o User-Agent não. Aproximada: um User-Agent desconhecido vira "Navegador desconhecido".
+ * Short description of the browser and operating system ("Firefox em Linux"), for the account's session list.
+ * Only the result is persisted, not the User-Agent. Approximate: an unknown User-Agent becomes
+ * "Navegador desconhecido".
  */
 public final class BrowserDescription {
 

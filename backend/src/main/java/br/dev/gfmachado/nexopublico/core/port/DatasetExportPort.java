@@ -9,22 +9,22 @@ import br.dev.gfmachado.nexopublico.core.model.query.ReferenceQueries;
 import java.io.OutputStream;
 import java.util.List;
 
-/** Leitura dos conjuntos da base para download a partir do banco. */
+/** Reads the downloadable datasets from the database. */
 public interface DatasetExportPort {
 
-    /** Anos com dados do conjunto, em ordem crescente. */
+    /** Years with data for the dataset, in ascending order. */
     List<Integer> years(ExportDataset dataset);
 
-    /** Escreve o CSV (cabeçalho e linhas, UTF-8) do conjunto no ano; devolve o número de linhas de dados. */
+    /** Writes the dataset's CSV (header and rows, UTF-8) for the year; returns the number of data rows. */
     long write(ExportDataset dataset, int year, OutputStream output);
 
-    /** Cargas concluídas mais recentes dos recursos de origem do conjunto, no ano (e os cadastros). */
+    /** Most recent completed data loads of the dataset's source resources in the year (plus reference data). */
     List<Integer> loads(ExportDataset dataset, int year);
 
-    /** DataFile da Câmara, data e SHA-256 de cada carga (para as fontes do pacote de dados). */
+    /** Chamber data file, date and SHA-256 of each data load (for the data package sources). */
     List<ReferenceQueries.LatestDataLoad> origins(List<Integer> loads);
 
-    /** Título, descrição e colunas do conjunto (dicionário de dados). */
+    /** Title, description and columns of the dataset (data dictionary). */
     Dictionary dictionary(ExportDataset dataset);
 
     record Dictionary(@JsonProperty("titulo") String title, @JsonProperty("descricao") String description, @JsonProperty("observacoes") List<String> notes, @JsonProperty("campos") List<ExportField> fields) {}

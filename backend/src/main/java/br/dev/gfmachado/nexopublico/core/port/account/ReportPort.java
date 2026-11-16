@@ -5,17 +5,17 @@ import br.dev.gfmachado.nexopublico.core.model.Report;
 import java.util.List;
 import java.util.Optional;
 
-/** Relatórios com IA salvos nas contas (conta.relatorio). */
+/** AI reports saved in accounts ({@code conta.relatorio}). */
 public interface ReportPort {
 
-    /** Grava e devolve o id; o id e a data de {@code r} são ignorados. */
+    /** Persists and returns the id; the id and date of {@code r} are ignored. */
     long save(long userId, Report r);
 
     int count(long userId);
 
     List<Report.Summary> list(long userId);
 
-    /** Só da própria conta. */
+    /** Only from the account itself. */
     Optional<Report> find(long userId, long id);
 
     boolean remove(long userId, long id);

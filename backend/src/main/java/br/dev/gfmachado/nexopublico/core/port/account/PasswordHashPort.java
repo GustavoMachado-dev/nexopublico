@@ -1,6 +1,6 @@
 package br.dev.gfmachado.nexopublico.core.port.account;
 
-/** Hash de senha (Argon2id na implementação). Lento de propósito: cerca de 100 ms por operação. */
+/** Password hashing (Argon2id in the implementation). Slow on purpose: about 100 ms per operation. */
 public interface PasswordHashPort {
 
     String generate(String password);

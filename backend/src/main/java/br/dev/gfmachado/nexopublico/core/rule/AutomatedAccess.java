@@ -3,9 +3,9 @@ package br.dev.gfmachado.nexopublico.core.rule;
 import java.util.regex.Pattern;
 
 /**
- * Se um User-Agent é de acesso automatizado (robôs de busca, monitores, pré-visualização de links em
- * mensageiros, ferramentas de linha de comando, navegadores sem interface). Esses acessos não contam como
- * visita. A lista é aproximada: um robô que se apresente como navegador comum é contado.
+ * Whether a User-Agent belongs to automated access (search crawlers, monitors, link previews in messaging
+ * apps, command-line tools, headless browsers). Such accesses do not count as a visit. The list is
+ * approximate: a bot that presents itself as a regular browser is counted.
  */
 public final class AutomatedAccess {
 
@@ -17,7 +17,7 @@ public final class AutomatedAccess {
 
     private AutomatedAccess() {}
 
-    /** Sem User-Agent também conta como automatizado: navegadores sempre enviam um. */
+    /** A missing User-Agent also counts as automated: browsers always send one. */
     public static boolean is(String userAgent) {
         return userAgent == null || userAgent.isBlank() || AUTOMATED.matcher(userAgent).find();
     }

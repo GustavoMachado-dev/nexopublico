@@ -3,8 +3,8 @@ package br.dev.gfmachado.nexopublico.core.model;
 import java.time.LocalDate;
 
 /**
- * Lançamento da cota parlamentar, como é consultado. Valores em centavos.
- * Valores negativos são estornos (ex.: passagem cancelada).
+ * Allowance (CEAP) expense entry, as it is queried. Amounts in cents.
+ * Negative amounts are reversals (e.g. a cancelled ticket).
  */
 public record Expense(
         long      id,

@@ -1,10 +1,10 @@
 package br.dev.gfmachado.nexopublico.core.model;
 
 /**
- * Distribuição dos valores de uma categoria de despesa num ano, só lançamentos positivos.
- * Valores em centavos.
+ * Distribution of the amounts of an expense category in a year, positive entries only.
+ * Amounts in cents.
  *
- * @param mad Desvio absoluto mediano: mediana de |valor - mediana|.
- * @param p90 Percentil 90.
+ * @param mad Median absolute deviation: median of |amount - median|.
+ * @param p90 90th percentile.
  */
 public record CategoryStatistics(int expenseKindId, int entries, long median, long mad, long p90) {}

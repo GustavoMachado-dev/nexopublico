@@ -3,19 +3,19 @@ package br.dev.gfmachado.nexopublico.core.rule;
 import java.util.Random;
 
 /**
- * Escalonamento multidimensional clássico (Torgerson): posiciona n pontos num plano de forma que as
- * distâncias no plano aproximem uma matriz de distâncias dada.
+ * Classical multidimensional scaling (Torgerson): places n points on a plane so that the distances on the
+ * plane approximate a given distance matrix.
  *
- *   1. B = −½ · J · D² · J, com J = I − (1/n)·11ᵀ (centralização dupla das distâncias ao quadrado)
- *   2. os k maiores autovalores λ e autovetores v de B (iteração de potência com deflação)
- *   3. coordenadas = v · √λ
+ *   1. B = −½ · J · D² · J, with J = I − (1/n)·11ᵀ (double centering of the squared distances)
+ *   2. the k largest eigenvalues λ and eigenvectors v of B (power iteration with deflation)
+ *   3. coordinates = v · √λ
  *
- * Variância explicada = soma dos k autovalores ÷ traço de B (soma de todos os autovalores); a de cada eixo é o
- * autovalor dele ÷ traço.
+ * Explained variance = sum of the k eigenvalues ÷ trace of B (sum of all eigenvalues); each axis's share is its
+ * eigenvalue ÷ trace.
  */
 public final class MultidimensionalScaling {
 
-    /** @param variances Fração da variação representada por cada eixo, na ordem dos eixos. */
+    /** @param variances Fraction of the variation represented by each axis, in axis order. */
     public record Result(double[][] coordinates, double explainedVariance, double[] variances) {}
 
     private static final int ITERATIONS = 500;
@@ -32,7 +32,7 @@ public final class MultidimensionalScaling {
         double[][] coords = new double[n][dimensions];
         double explained = 0;
         double[] eigenvalues = new double[dimensions];
-        Random random = new Random(42); // determinístico: o mesmo mapa a cada cálculo
+        Random random = new Random(42); // deterministic: the same map on every calculation
         for (int k = 0; k < dimensions; k++) {
             double[] v = new double[n];
             for (int i = 0; i < n; i++) v[i] = random.nextDouble() - 0.5;
@@ -52,7 +52,7 @@ public final class MultidimensionalScaling {
             eigenvalues[k] = lambda;
             double scale = Math.sqrt(lambda);
             for (int i = 0; i < n; i++) coords[i][k] = v[i] * scale;
-            // deflação: remove a componente encontrada para achar a próxima
+            // deflation: remove the component just found so the next one can be found
             for (int i = 0; i < n; i++) {
                 for (int j = 0; j < n; j++) b[i][j] -= lambda * v[i] * v[j];
             }

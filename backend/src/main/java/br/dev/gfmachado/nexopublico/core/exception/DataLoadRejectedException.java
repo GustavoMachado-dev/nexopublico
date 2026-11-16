@@ -1,15 +1,15 @@
 package br.dev.gfmachado.nexopublico.core.exception;
 
 /**
- * O arquivo da Câmara não passou na validação e a carga foi desfeita: o banco continua com a última carga boa.
- * Lançada dentro da transação da carga, para que o rollback aconteça antes de qualquer gravação valer.
+ * The Chamber file failed validation and the data load was undone: the database keeps the last good load.
+ * Thrown inside the data load transaction, so the rollback happens before any write takes effect.
  */
 public class DataLoadRejectedException extends RuntimeException {
 
     public enum Reason {
-        /** Faltam colunas que os scripts de carga usam: a Câmara mudou o formato do arquivo. */
+        /** Columns used by the load scripts are missing: the Chamber changed the file format. */
         FORMATO,
-        /** O arquivo veio vazio, encolheu demais ou teve linhas demais descartadas na conversão. */
+        /** The file came empty, shrank too much or had too many rows discarded during conversion. */
         SANIDADE
     }
 

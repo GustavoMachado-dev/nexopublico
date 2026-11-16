@@ -11,11 +11,11 @@ import java.security.SecureRandom;
 import java.util.Base64;
 
 /**
- * Códigos de verificação de 6 dígitos e tokens de sessão.
+ * 6-digit verification codes and session tokens.
  *
- * O código guardado é HMAC-SHA-256(segredo, finalidade + alvo + código): sem o segredo do servidor, o banco não
- * permite testar os 1 milhão de códigos possíveis, e um código de uma finalidade ou de outro alvo (e-mail ou
- * usuário) não confere. A comparação é em tempo constante.
+ * The stored code is HMAC-SHA-256(secret, purpose + target + code): without the server's secret, the database does
+ * not allow testing the 1 million possible codes, and a code for another purpose or another target (email or
+ * user) does not match. The comparison is constant-time.
  */
 public final class VerificationCode {
 
@@ -24,7 +24,7 @@ public final class VerificationCode {
 
     private VerificationCode() {}
 
-    /** "000000" a "999999", uniforme. */
+    /** "000000" to "999999", uniformly distributed. */
     public static String generate() {
         return String.format("%06d", RANDOM.nextInt(1_000_000));
     }
@@ -39,13 +39,13 @@ public final class VerificationCode {
         }
     }
 
-    /** Se o código digitado confere com o hash guardado. Formato fora de 6 dígitos nunca confere. */
+    /** Whether the typed code matches the stored hash. Anything other than 6 digits never matches. */
     public static boolean matches(byte[] stored, byte[] secret, VerificationPurpose purpose, String target, String typed) {
         if (typed == null || !typed.strip().matches("\\d{" + DIGITS + "}")) return false;
         return MessageDigest.isEqual(stored, hash(secret, purpose, target, typed.strip()));
     }
 
-    /** Token de sessão: 32 bytes aleatórios em base64url, sem preenchimento. */
+    /** Session token: 32 random bytes in base64url, without padding. */
     public static String token() {
         byte[] b = new byte[32];
         RANDOM.nextBytes(b);

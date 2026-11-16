@@ -8,8 +8,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Registro das cargas (controle.carga). Cada operação é gravada na sua própria transação, para que
- * uma falha na carga ainda deixe registrado que ela falhou.
+ * Record of data loads ({@code controle.carga}). Each operation is persisted in its own transaction, so that
+ * a failure during the load still leaves a record that it failed.
  */
 public interface DataLoadPort {
 
@@ -17,25 +17,25 @@ public interface DataLoadPort {
 
     void complete(int loadId, int rowsRead, int rowsWritten);
 
-    /** @param columns Cabeçalho recebido; @param warning diferença que não impediu a carga, ou null. */
+    /** @param columns Header received; @param warning difference that did not block the load, or null. */
     void complete(int loadId, int rowsRead, int rowsWritten, List<String> columns, String warning);
 
     void markFailed(int loadId, String error);
 
-    /** A validação recusou o arquivo; nada dele foi gravado. */
+    /** Validation rejected the file; nothing from it was persisted. */
     void reject(int loadId, DataLoadRejectedException.Reason reason, String message);
 
-    /** Última carga concluída do recurso a partir da mesma origem (URL), se houver. */
+    /** Last completed data load of the resource from the same origin (URL), if any. */
     Optional<LatestDataLoad> lastCompleted(String resource, String origin);
 
     /**
-     * @param mappingVersion Versão dos scripts ou do conversor usada naquela carga.
-     * @param columns          Cabeçalho recebido (null em cargas anteriores à validação).
+     * @param mappingVersion Version of the scripts or converter used in that load.
+     * @param columns          Header received (null in loads that predate validation).
      */
     record LatestDataLoad(byte[] hash, int mappingVersion, Integer rowsRead, Integer rowsWritten,
                        List<String> columns) {
 
-        /** Base da validação da próxima carga, se esta tiver os números necessários. */
+        /** Baseline for validating the next load, if this one has the required counts. */
         public Optional<DataLoadValidation.Previous> forValidation(int currentVersion) {
             if (rowsRead == null || rowsWritten == null) return Optional.empty();
             return Optional.of(new DataLoadValidation.Previous(rowsRead, rowsWritten, mappingVersion == currentVersion,

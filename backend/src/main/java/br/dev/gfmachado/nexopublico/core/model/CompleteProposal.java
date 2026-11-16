@@ -4,8 +4,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Uma proposição com autores, temas e tramitações, como chega pela API (busca sob demanda).
- * Referências a outras entidades por id da Câmara; a gravação as resolve para ids internos.
+ * A legislative proposal with authors, topics and processing steps, as it arrives from the API (on-demand fetch).
+ * References to other entities use Chamber ids; persistence resolves them to internal ids.
  */
 public record CompleteProposal(
         int chamberId, int codTipo, String kindAcronym, String kindDescription, int number, int year, String synopsis,

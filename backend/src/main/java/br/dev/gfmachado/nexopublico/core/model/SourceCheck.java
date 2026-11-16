@@ -3,20 +3,20 @@ package br.dev.gfmachado.nexopublico.core.model;
 import java.time.OffsetDateTime;
 
 /**
- * Result de uma chamada leve à Câmara.
+ * Result of a lightweight call to the Chamber.
  *
- * @param ok          Respondeu 200 no formato esperado.
- * @param httpStatus  Status da resposta, ou null se não houve resposta (tempo esgotado, rede).
- * @param publishedAt Quando a Câmara publicou o arquivo de referência (Last-Modified), só para ARQUIVOS.
- * @param detail     Reason da falha, ou null.
+ * @param ok          Answered 200 in the expected format.
+ * @param httpStatus  Response status, or null if there was no response (timeout, network).
+ * @param publishedAt When the Chamber published the reference file (Last-Modified), only for {@code ARQUIVOS}.
+ * @param detail     Reason for the failure, or null.
  */
 public record SourceCheck(Target target, OffsetDateTime verifiedAt, boolean ok, Integer httpStatus,
                                Integer latencyMs, OffsetDateTime publishedAt, String detail) {
 
     public enum Target {
-        /** API REST de Data Abertos (api/v2). */
+        /** Dados Abertos REST API (api/v2). */
         API,
-        /** Portal dos arquivos em massa, de onde vem quase tudo o que o site mostra. */
+        /** Bulk files portal, the source of almost everything the site shows. */
         ARQUIVOS
     }
 }

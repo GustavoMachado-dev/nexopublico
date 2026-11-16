@@ -3,15 +3,15 @@ package br.dev.gfmachado.nexopublico.core.model;
 import java.time.LocalDate;
 
 /**
- * Contagem de visitas por período de calendário (horário de Brasília).
+ * Visit counts per calendar period (Brasília time).
  *
- * Visit: um navegador distinto num dia. Num período maior que um dia, {@code visitas} é a soma das visitas
- * diárias: a mesma pessoa em dois dias conta duas vezes (o método não reconhece navegadores entre dias).
+ * Visit: one distinct browser on one day. For a period longer than a day, {@code visits} is the sum of the daily
+ * visits: the same person on two days counts twice (the method does not recognize browsers across days).
  *
- * @param since Primeiro dia com contagem; null se ainda não houve visita.
+ * @param since First day with a count; null if there has been no visit yet.
  */
 public record Visits(DatePeriod today, DatePeriod week, DatePeriod month, DatePeriod year, DatePeriod total, LocalDate since) {
 
-    /** @param start Primeiro dia do período (a semana começa na segunda-feira). */
+    /** @param start First day of the period (the week starts on Monday). */
     public record DatePeriod(LocalDate start, long visits, long pages) {}
 }

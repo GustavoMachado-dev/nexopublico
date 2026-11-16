@@ -6,12 +6,12 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
-/** Modelos de consulta do panorama de gastos e de fornecedores. Valores em centavos. */
+/** Query models for the spending overview and for suppliers. Amounts in cents. */
 public final class SpendingQueries {
 
     private SpendingQueries() {}
 
-    /** @param party Sigla do partido na data da despesa. */
+    /** @param party Party acronym on the expense date. */
     public record Filter(int year, Integer month, String party, String stateCode, Integer category) {}
 
     public record MonthValue(int month, long total) {}
@@ -23,25 +23,25 @@ public final class SpendingQueries {
     public record StateSpending(String stateCode, long total, int deputies) {}
 
     /**
-     * @param topDeputies Os primeiros de porDeputado.
-     * @param byDeputy      Todos os deputados com gasto no filtro, do maior para o menor.
+     * @param topDeputies The first entries of {@code byDeputy}.
+     * @param byDeputy      All deputies with spending in the filter, from highest to lowest.
      */
     public record Overview(long total, long entries, int deputies, List<MonthValue> monthlySeries,
                            List<CategorySpending> byCategory, List<DeputySpending> topDeputies,
                            List<PartySpending> byParty, List<DeputySpending> byDeputy, List<StateSpending> byState) {}
 
     /**
-     * Lançamentos acima do limite da própria categoria (laboratório de outliers).
+     * Expense entries above their own category's limit (outlier lab).
      *
-     * @param limits  Por categoria: limite e mediana, em centavos. Categorias fora do mapa não são avaliadas.
-     * @param order    "razao" (valor ÷ limite, padrão), "valor" ou "data".
+     * @param limits  Per category: limit and median, in cents. Categories missing from the map are not assessed.
+     * @param order    "razao" (amount ÷ limit, default), "valor" or "data".
      */
     public record UnusualEntriesFilter(int year, Map<Integer, long[]> limits, Integer category, String order, int page,
                                  int size) {
         public long offset() { return (long) (page - 1) * size; }
     }
 
-    /** @param limit Limite da categoria no critério escolhido; {@code mediana}, a mediana dela (centavos). */
+    /** @param limit The category's limit under the chosen criterion; {@code median}, its median (cents). */
     public record UnusualEntry(int deputyId, String deputy, String party, String stateCode, int categoryId,
                                     String category, Integer supplierId, String supplier, String cnpjCpf,
                                     LocalDate date, String numDocumento, long value, long limit, long median,
@@ -51,7 +51,7 @@ public final class SpendingQueries {
         public long offset() { return (long) (page - 1) * size; }
     }
 
-    /** @param id Id interno (fornecedor não tem id na Câmara; o CNPJ/CPF é a identificação pública). */
+    /** @param id Internal id (a supplier has no Chamber id; the CNPJ/CPF is the public identifier). */
     public record Supplier(int id, String name, String cnpjCpf, long total, int entries, int deputies) {}
 
     public record SupplierDetail(int id, String name, String cnpjCpf, int year, long total, int entries,
