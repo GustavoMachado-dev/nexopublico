@@ -26,7 +26,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Pipeline de leitura com portas simuladas: sem banco, sem Spring. */
+/** Read pipeline with simulated ports: no database, no Spring. */
 class FindDeputySpendingUsecaseTest {
 
     private static final DeputySummary DEPUTY = new DeputySummary(10, 62881, "Fulano");

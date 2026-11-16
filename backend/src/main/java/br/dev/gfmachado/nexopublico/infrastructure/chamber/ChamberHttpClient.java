@@ -7,11 +7,11 @@ import org.springframework.web.client.RestClient;
 import java.net.URI;
 
 /**
- * Executa qualquer ClientRequestRaw contra a API da Câmara.
- * A URI é montada pelo ChamberQueryBuilder e o JSON é desserializado no ServerResponseRaw informado.
+ * Executes any ClientRequestRaw against the Chamber API.
+ * The URI is built by ChamberQueryBuilder and the JSON is deserialized into the given ServerResponseRaw.
  *
- * Erros HTTP propagam como RestClientResponseException
- * (ex.: HttpClientErrorException.NotFound quando o {id} não existe).
+ * HTTP errors propagate as RestClientResponseException
+ * (e.g. HttpClientErrorException.NotFound when the {id} does not exist).
  */
 @Component
 public class ChamberHttpClient {

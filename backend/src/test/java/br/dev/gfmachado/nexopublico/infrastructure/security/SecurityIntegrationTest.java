@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** /api só leitura e público; /admin com HTTP Basic (senha "teste" no perfil de teste). */
+/** /api is read-only and public; /admin uses HTTP Basic (password "teste" in the test profile). */
 class SecurityIntegrationTest extends IntegrationTest {
 
     @Test
@@ -31,7 +31,7 @@ class SecurityIntegrationTest extends IntegrationTest {
 
     @Test
     void adminTriggersLoad() throws Exception {
-        // Recalcular os resumos com os mesmos dados não muda a base dos outros testes.
+        // Recalculating the summaries with the same data does not change the dataset of the other tests.
         mvc.perform(post("/admin/cargas/resumos/{ano}", YEAR).with(httpBasic("admin", "teste")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.situacao").value("CONCLUIDA"));
@@ -48,7 +48,7 @@ class SecurityIntegrationTest extends IntegrationTest {
 
     @Test
     void enqueuesAndRunsLoadWithSteps() throws Exception {
-        // 202 ao enfileirar; a recarga de resumos roda na fila e não muda a base dos outros testes.
+        // 202 on enqueue; the summary reload runs in the queue and does not change the dataset of the other tests.
         mvc.perform(post("/admin/cargas/fila")
                         .param("tipo", "resumos").param("valor", String.valueOf(YEAR))
                         .with(httpBasic("admin", "teste")))
@@ -71,7 +71,7 @@ class SecurityIntegrationTest extends IntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
-    /** Espera a fila (executor de uma thread) voltar ao ocioso: sem tarefa em execução. */
+    /** Waits for the queue (a single-thread executor) to become idle again: no task running. */
     private void awaitIdleQueue() throws Exception {
         for (int i = 0; i < 100; i++) {
             String body = mvc.perform(get("/admin/cargas/fila").with(httpBasic("admin", "teste")))
@@ -87,14 +87,14 @@ class SecurityIntegrationTest extends IntegrationTest {
         mvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("NexoPúblico API"))
-                // Os records de parâmetros (@ParameterObject) aparecem como query params separados.
+                // Parameter records (@ParameterObject) show up as separate query params.
                 .andExpect(jsonPath("$.paths['/api/deputados'].get.parameters[*].name").value(hasItem("partido")))
-                // Só o que um visitante pode usar: sem /admin, sem /interno e sem o atributo interno do cliente.
+                // Only what a visitor can use: no /admin, no /interno and no internal client attribute.
                 .andExpect(jsonPath("$.paths['/admin/cargas']").doesNotExist())
                 .andExpect(jsonPath("$.paths['/admin/cargas/cadastros']").doesNotExist())
                 .andExpect(jsonPath("$.paths['/interno/visitas']").doesNotExist())
                 .andExpect(jsonPath("$.paths['/api/proposicoes/{id}'].get.parameters[*].name").value(not(hasItem("cliente"))))
-                // Só a chave de API pessoal (opcional), nunca a credencial de /admin ou /interno.
+                // Only the personal API key (optional), never the /admin or /interno credential.
                 .andExpect(jsonPath("$.components.securitySchemes.length()").value(1))
                 .andExpect(jsonPath("$.components.securitySchemes.chaveApi.name").value("X-Nexo-Chave"))
                 .andExpect(jsonPath("$.security").doesNotExist());

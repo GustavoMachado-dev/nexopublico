@@ -11,18 +11,19 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * DTOs "Raw" da FRENTE DE BLOCOS na API de Dados Abertos da Câmara.
- * Cada endpoint tem sua própria classe aninhada contendo:
- *   - ClientRequestRaw  -> parâmetros enviados à Câmara (nomes dos campos iguais aos da API)
- *   - ServerResponseRaw -> espelho exato do JSON retornado pela Câmara
+ * "Raw" DTOs for the BLOCS section of the Chamber's Open Data API.
+ * Each endpoint has its own nested class containing:
+ *   - ClientRequestRaw  -> parameters sent to the Chamber (field names match the API's)
+ *   - ServerResponseRaw -> exact mirror of the JSON returned by the Chamber
  *
- * A URI de qualquer ClientRequestRaw é montada pelo CamaraQueryBuilder.
+ * The URI of any ClientRequestRaw is built by ChamberQueryBuilder.
  *
- * Obrigatoriedade (conforme a spec):
- *   - [obrigatório] path params ({id}); null lança IllegalArgumentException no CamaraQueryBuilder.
- *   - [opcional]    todos os query params; null (ou lista vazia) é omitido da URI e a API aplica seu padrão.
+ * Required vs. optional (per the spec):
+ *   - [required] path params ({id}); null throws IllegalArgumentException in ChamberQueryBuilder.
+ *   - [optional] all query params; null (or an empty list) is omitted from the URI and the API applies its default.
  *
- * Blocos existem só até o fim da legislatura em que foram criados. Federações também aparecem aqui (federacao = true).
+ * Blocs exist only until the end of the legislative term in which they were created. Party federations also
+ * appear here (federacao = true).
  *
  * Spec: https://dadosabertos.camara.leg.br/swagger/api.html
  */
@@ -33,21 +34,21 @@ public final class BlocosRaw {
     /**
      * @api [METHOD :: GET] /blocos
      *
-     * Sem idLegislatura, a API retorna só os blocos em atividade no momento da requisição.
+     * Without idLegislatura, the API returns only the blocs active at the time of the request.
      */
     public static final class Listar {
         private Listar() {}
         public enum OrdenarPor { idLegislatura, id, nome }
 
         /**
-         * Todos os campos são query params e opcionais.
+         * All fields are optional query params.
          *
-         * @param id            [opcional] Um ou mais ids de bloco.
-         * @param idLegislatura [opcional] Uma ou mais legislaturas; inclui blocos já extintos nelas.
-         * @param pagina        [opcional] Número da página, a partir de 1.
-         * @param itens         [opcional] Quantidade máxima de itens por página.
-         * @param ordem         [opcional] Padrão da API: ASC.
-         * @param ordenarPor    [opcional] Padrão da API: nome.
+         * @param id            [optional] One or more bloc ids.
+         * @param idLegislatura [optional] One or more legislative terms; includes blocs already dissolved in them.
+         * @param pagina        [optional] Page number, starting at 1.
+         * @param itens         [optional] Maximum number of items per page.
+         * @param ordem         [optional] API default: ASC.
+         * @param ordenarPor    [optional] API default: nome.
          */
         public record ClientRequestRaw(
                 List<Long>    id,
@@ -64,7 +65,7 @@ public final class BlocosRaw {
                 List<BlocoRaw> dados,
                 List<LinkRaw>  links
         ) implements ListaRaw<BlocoRaw> {
-            /** Atenção: id e idLegislatura vêm como String (ex.: "590", "57"). */
+            /** Note: id and idLegislatura come as String (e.g. "590", "57"). */
             public record BlocoRaw(
                     String  id,
                     String  uri,
@@ -82,14 +83,14 @@ public final class BlocosRaw {
 
         private BuscarPorId() {}
 
-        /** @param id [obrigatório] Identificador do bloco (path param). */
+        /** @param id [required] Bloc identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
             @Override public String path() { return "/blocos/{id}"; }
         }
 
-        /** Mesmos campos da listagem (a spec documenta "dados" como lista, mas a API retorna um objeto). */
+        /** Same fields as the listing (the spec documents "dados" as a list, but the API returns an object). */
         public record ServerResponseRaw(
                 BlocoRaw      dados,
                 List<LinkRaw> links
@@ -99,16 +100,16 @@ public final class BlocosRaw {
     /**
      * @api [METHOD :: GET] /blocos/{id}/partidos
      *
-     * Pode vir vazia (ex.: blocos já extintos ou de um só partido).
+     * May be empty (e.g. blocs already dissolved or made up of a single party).
      */
     public static final class Partidos {
 
         private Partidos() {}
 
         /**
-         * @param id   [obrigatório] Identificador do bloco (path param).
-         * @param data [opcional] Momento (AAAA-MM-DDTHH:mm) da composição desejada. Padrão da API: agora.
-         *             Nos testes, o valor não alterou o resultado (só valida o formato; inválido = 400).
+         * @param id   [required] Bloc identifier (path param).
+         * @param data [optional] Point in time (YYYY-MM-DDTHH:mm) of the desired composition. API default: now.
+         *             In tests, the value did not change the result (it only validates the format; invalid = 400).
          */
         public record ClientRequestRaw(
                 Long          id,
@@ -122,8 +123,8 @@ public final class BlocosRaw {
                 List<LinkRaw>    links
         ) implements ListaRaw<ServerResponseRaw.PartidoRaw> {
             /**
-             * Atenção (bug da API): id e uri vêm com o id do BLOCO, não do partido
-             * (ex.: PT aparece com id 584 em vez de 36844). Identificar o partido pela sigla.
+             * Note (API bug): id and uri carry the BLOC's id, not the party's
+             * (e.g. PT appears with id 584 instead of 36844). Identify the party by its acronym (sigla).
              */
             public record PartidoRaw(
                     Long   id,

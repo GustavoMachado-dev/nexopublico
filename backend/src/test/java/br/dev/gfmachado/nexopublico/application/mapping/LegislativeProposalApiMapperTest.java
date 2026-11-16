@@ -55,7 +55,7 @@ class LegislativeProposalApiMapperTest {
                 new CompleteProposal.Author("Fulano", 204554, null, 10000, "Deputado(a)", 1, true),
                 new CompleteProposal.Author("Mesa Diretora", null, 4, 40000, "Órgão do Poder Legislativo", 0, false));
         assertThat(p.themes()).containsExactly(new CompleteProposal.Topic(40, "Educação", 1));
-        // Tramitação sem data é descartada (não há como ordená-la no histórico)
+        // A processing step without a date is discarded (there is no way to order it in the history)
         assertThat(p.proceedings()).containsExactly(new CompleteProposal.ProcessingStep(1, DATE, 180, "Apresentação",
                 "100", null, null, "Ordinário", ""));
     }

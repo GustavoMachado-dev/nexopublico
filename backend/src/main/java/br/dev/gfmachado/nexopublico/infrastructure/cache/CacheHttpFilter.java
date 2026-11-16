@@ -19,21 +19,22 @@ import java.util.Arrays;
 import java.util.regex.Pattern;
 
 /**
- * Cache HTTP de /api/**. Os dados são públicos e só mudam nas cargas, então um 200 de GET pode ser guardado
- * por qualquer cache (navegador, proxy, CDN) por pouco tempo. O ETag permite revalidar depois disso: se o
- * corpo não mudou, a resposta é 304 sem corpo.
+ * HTTP cache for /api/**. The data is public and only changes during data loads, so a GET 200 may be stored
+ * by any cache (browser, proxy, CDN) for a short time. The ETag allows revalidating after that: if the
+ * body did not change, the response is 304 with no body.
  *
- * Todo o resto é no-store: erros, 202 ("pedido à Câmara", que muda em segundos), 429 e /admin/**. Por isso
- * o cabeçalho padrão do Spring Security fica desligado em SecurityConfig, e a decisão é toda daqui.
+ * Everything else is no-store: errors, 202 ("request to the Chamber", which changes within seconds), 429 and
+ * /admin/**. That is why Spring Security's default header is turned off in SecurityConfig, and the decision is
+ * made entirely here.
  */
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE + 2) // logo depois do limite de requisições: o 304 também gasta ficha
+@Order(Ordered.HIGHEST_PRECEDENCE + 2) // right after the rate limit: a 304 also spends a token
 public class CacheHttpFilter extends OncePerRequestFilter {
 
     static final String DO_NOT_STORE = "no-store";
-    /** Referências dos filtros: mudam no máximo uma vez por carga. */
+    /** Filter reference data: changes at most once per data load. */
     static final String REFERENCES = "public, max-age=600, stale-while-revalidate=3600";
-    /** Situação das cargas: muda enquanto uma carga roda. */
+    /** Data load status: changes while a data load runs. */
     static final String SITUATION = "public, max-age=60";
     static final String QUERIES = "public, max-age=120, stale-while-revalidate=600";
     static final Pattern DATABASE_FILE = Pattern.compile("/api/dados/[^/]+/[^/]+\\.csv\\.gz");
@@ -41,10 +42,10 @@ public class CacheHttpFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        // Padrão antes da cadeia: um erro enviado com sendError compromete a resposta e não passa mais por aqui.
+        // Default before the chain: an error sent with sendError commits the response and never comes back here.
         response.setHeader(HttpHeaders.CACHE_CONTROL, DO_NOT_STORE);
-        // Arquivos da base: o controller define ETag (o SHA-256) e Cache-Control; guardar o corpo para calcular um
-        // ETag carregaria dezenas de MB em memória por download.
+        // Database files: the controller sets ETag (the SHA-256) and Cache-Control; buffering the body to compute an
+        // ETag would load tens of MB into memory per download.
         if (!HttpMethod.GET.matches(request.getMethod()) || !RequestPath.fromApi(request)
                 || DATABASE_FILE.matcher(RequestPath.from(request)).matches()) {
             chain.doFilter(request, response);
@@ -59,13 +60,13 @@ public class CacheHttpFilter extends OncePerRequestFilter {
             return;
         }
 
-        // Fraco: a compressão do servidor muda os bytes, mas não o conteúdo.
+        // Weak: server compression changes the bytes, but not the content.
         String etag = "W/\"" + DigestUtils.md5DigestAsHex(reply.getContentAsByteArray()) + "\"";
         reply.setHeader(HttpHeaders.CACHE_CONTROL, policy(RequestPath.from(request)));
         reply.setHeader(HttpHeaders.ETAG, etag);
         if (corresponds(request.getHeader(HttpHeaders.IF_NONE_MATCH), etag)) {
             reply.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
-            return; // o corpo guardado é descartado
+            return; // the buffered body is discarded
         }
         reply.copyBodyToResponse();
     }
@@ -76,7 +77,7 @@ public class CacheHttpFilter extends OncePerRequestFilter {
         return QUERIES;
     }
 
-    /** If-None-Match compara ETags de forma fraca (RFC 9110, 13.1.2): ignora o prefixo W/. */
+    /** If-None-Match compares ETags weakly (RFC 9110, 13.1.2): ignores the W/ prefix. */
     private static boolean corresponds(String ifNoneMatch, String etag) {
         if (ifNoneMatch == null) return false;
         String value = etag.substring(2);

@@ -11,7 +11,10 @@ import java.nio.charset.StandardCharsets;
 @EnableConfigurationProperties(AccountsProperties.class)
 public class AccountsConfig {
 
-    /** Com as contas ligadas, sem segredo dos códigos a aplicação não sobe: um segredo vazio tornaria o HMAC inútil. */
+    /**
+     * With accounts enabled, the application does not start without the codes secret: an empty secret would make the
+     * HMAC useless.
+     */
     @Bean
     AccountParameters accountParameters(AccountsProperties p) {
         String secret = p.codesSecret() == null ? "" : p.codesSecret();

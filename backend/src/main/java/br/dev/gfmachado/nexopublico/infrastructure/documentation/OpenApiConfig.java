@@ -8,11 +8,11 @@ import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Cabeçalho da documentação OpenAPI (springdoc), gerada das interfaces de presentation/api.
- * Swagger UI em /swagger-ui.html; o JSON em /v3/api-docs.
+ * Header of the OpenAPI documentation (springdoc), generated from the presentation/api interfaces.
+ * Swagger UI at /swagger-ui.html; the JSON at /v3/api-docs.
  *
- * A chave de API pessoal é só declarada (botão Authorize da Swagger UI), sem requisito de segurança: a API responde
- * sem ela.
+ * The personal API key is only declared (Swagger UI's Authorize button), with no security requirement: the API
+ * responds without it.
  */
 @Configuration
 @OpenAPIDefinition(info = @Info(

@@ -18,7 +18,7 @@ class SpendingAssessmentTest {
 
     @Test
     void robustZScore() {
-        // mediana 10.000, MAD 1.000: limite = 10.000 + 3,5 × 1.000 / 0,6745 ≈ 15.189
+        // median 10,000, MAD 1,000: threshold = 10,000 + 3.5 × 1,000 / 0.6745 ≈ 15,189
         CategoryStatistics e = new CategoryStatistics(1, 100, 10_000, 1_000, 12_000);
         assertThat(SpendingAssessment.aboveNormal(15_100, e)).isFalse();
         assertThat(SpendingAssessment.aboveNormal(15_300, e)).isTrue();

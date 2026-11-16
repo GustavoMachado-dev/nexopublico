@@ -14,10 +14,10 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * Monta a URI de qualquer ClientRequestRaw a partir dos componentes do record:
- * - componentes citados como {nome} em path() viram path params (obrigatórios);
- * - os demais viram query params, ignorando null e listas vazias;
- * - listas são unidas por vírgula, enums usam name() e LocalDate usa AAAA-MM-DD.
+ * Builds the URI of any ClientRequestRaw from the record's components:
+ * - components referenced as {name} in path() become path params (required);
+ * - the others become query params, skipping null and empty lists;
+ * - lists are joined with commas, enums use name() and LocalDate uses YYYY-MM-DD.
  */
 public final class ChamberQueryBuilder {
 
@@ -74,6 +74,6 @@ public final class ChamberQueryBuilder {
             return c.stream().map(ChamberQueryBuilder::format).collect(Collectors.joining(","));
         }
         if (value instanceof Enum<?> e) return e.name();
-        return value.toString(); // LocalDate.toString() já é AAAA-MM-DD
+        return value.toString(); // LocalDate.toString() is already YYYY-MM-DD
     }
 }

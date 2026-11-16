@@ -20,11 +20,11 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 
 /**
- * Chamadas leves para saber se a Câmara responde no formato esperado:
- *   API:      a legislatura mais recente (um item); confere que "dados" traz id e dataInicio
- *   ARQUIVOS: HEAD do arquivo de frentes (pequeno e sempre presente); o Last-Modified diz quando a Câmara
- *             publicou os arquivos pela última vez
- * Timeouts curtos: uma Câmara lenta não pode prender a rotina.
+ * Lightweight calls to check whether the Chamber responds in the expected format:
+ *   API:   the most recent legislative term (one item); checks that "dados" carries id and dataInicio
+ *   FILES: HEAD of the parliamentary fronts file (small and always present); Last-Modified tells when the
+ *          Chamber last published the files
+ * Short timeouts: a slow Chamber must not hold up the routine.
  */
 @Component
 public class ChamberProbe implements SourceProbePort {
@@ -80,7 +80,7 @@ public class ChamberProbe implements SourceProbePort {
         }
     }
 
-    /** null se a resposta tem o formato esperado; senão, o que mudou. */
+    /** null if the response has the expected format; otherwise, what changed. */
     String formatProblem(String body) {
         JsonNode root;
         try {

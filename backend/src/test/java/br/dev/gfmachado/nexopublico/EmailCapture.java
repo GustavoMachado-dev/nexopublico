@@ -11,7 +11,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Envio de e-mail dos testes: guarda as mensagens em memória, no lugar do SMTP. */
+/** E-mail sending for tests: keeps the messages in memory instead of using SMTP. */
 @TestConfiguration(proxyBeanMethods = false)
 public class EmailCapture {
 
@@ -24,13 +24,13 @@ public class EmailCapture {
         return ENVIADOS::add;
     }
 
-    /** Último e-mail enviado ao endereço. */
+    /** Last e-mail sent to the address. */
     public static Optional<EmailSendingPort.Email> lastFor(String to) {
         for (int i = ENVIADOS.size() - 1; i >= 0; i--) if (ENVIADOS.get(i).to().equalsIgnoreCase(to)) return Optional.of(ENVIADOS.get(i));
         return Optional.empty();
     }
 
-    /** Código de 6 dígitos do último e-mail enviado ao endereço. */
+    /** 6-digit code from the last e-mail sent to the address. */
     public static String codeFor(String to) {
         EmailSendingPort.Email e = lastFor(to).orElseThrow(() -> new AssertionError("nenhum e-mail para " + to));
         Matcher m = CODE.matcher(e.text());

@@ -6,9 +6,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * Credencial dos endpoints /admin (prefixo "nexopublico.admin").
+ * Credential for the /admin endpoints (prefix "nexopublico.admin").
  *
- * @param password Sem senha, nenhum usuário é criado e /admin fica inacessível.
+ * @param password Without a password, no user is created and /admin stays inaccessible.
  */
 @ConfigurationProperties("nexopublico.admin")
 public record AdminProperties(@Name("usuario") @DefaultValue("admin") String user, @Name("senha") String password) {}

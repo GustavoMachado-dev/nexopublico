@@ -15,10 +15,10 @@ import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * /api/** é público e só leitura (GET), assim como a documentação OpenAPI. /admin/** exige HTTP Basic com o
- * usuário de AdminProperties; /interno/** (chamadas do servidor do site: registro de visitas e acessos, índice
- * do sitemap), o de InternalProperties.
- * Sem sessão nem cookies, por isso sem CSRF.
+ * /api/** is public and read-only (GET), as is the OpenAPI documentation. /admin/** requires HTTP Basic with the
+ * AdminProperties user; /interno/** (calls from the site's server: visit and access logging, sitemap index),
+ * the InternalProperties one.
+ * No session or cookies, hence no CSRF.
  */
 @Configuration
 @EnableConfigurationProperties({AdminProperties.class, InternalProperties.class})
@@ -35,7 +35,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/interno/**").hasRole("INTERNO")
                         .requestMatchers(HttpMethod.POST, "/interno/**").hasRole("INTERNO")
                         .anyRequest().denyAll())
-                // Cache-Control é decidido por CacheHttpFilter, por rota e por status.
+                // Cache-Control is decided by CacheHttpFilter, per route and per status.
                 .headers(h -> h.cacheControl(c -> c.disable()))
                 .httpBasic(Customizer.withDefaults())
                 .csrf(c -> c.disable())

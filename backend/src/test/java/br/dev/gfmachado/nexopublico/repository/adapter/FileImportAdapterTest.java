@@ -11,7 +11,7 @@ class FileImportAdapterTest {
     void requiredColumnsComeFromScript() {
         assertThat(FileImportAdapter.requiredColumns("votacoes_votos")).containsExactly(
                 "dataHoraVoto", "deputado_id", "deputado_siglaPartido", "deputado_uriPartido", "idVotacao", "voto");
-        // Sem aspas, o Postgres lê o nome em minúsculas: s.titulo exige "titulo".
+        // Without quotes, Postgres reads the name in lowercase: s.titulo requires "titulo".
         assertThat(FileImportAdapter.requiredColumns("frentes")).contains("titulo", "dataCriacao", "idLegislatura");
     }
 

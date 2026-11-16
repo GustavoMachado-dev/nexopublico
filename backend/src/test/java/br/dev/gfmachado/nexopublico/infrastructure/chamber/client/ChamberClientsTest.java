@@ -22,8 +22,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Chama a API real da Câmara (precisa de internet).
- * Sobe só os beans da Câmara + Jackson do Boot, sem banco. Fora do mvnw test padrão (tag "camara", ver pom.xml).
+ * Calls the Chamber's real API (needs internet access).
+ * Starts only the Chamber beans + Boot's Jackson, with no database. Excluded from the default mvnw test run
+ * (tag "camara", see pom.xml).
  */
 @Tag("camara")
 @SpringBootTest(classes = ChamberClientsTest.Context.class)

@@ -29,7 +29,7 @@ class DefaultPeriodTest {
     void agendaWithFutureEventsStartsTodayElseInLastEventWeek() {
         assertThat(DefaultPeriod.agendaStart(LocalDate.of(2026, 10, 30), TODAY)).isEqualTo(TODAY);
         assertThat(DefaultPeriod.agendaStart(TODAY, TODAY)).isEqualTo(TODAY);
-        // 22/12/2025 é segunda-feira; 24/12/2025, quarta.
+        // 2025-12-22 is a Monday; 2025-12-24, a Wednesday.
         assertThat(DefaultPeriod.agendaStart(LocalDate.of(2025, 12, 24), TODAY)).isEqualTo(LocalDate.of(2025, 12, 22));
         assertThat(DefaultPeriod.agendaStart(null, TODAY)).isEqualTo(TODAY);
     }

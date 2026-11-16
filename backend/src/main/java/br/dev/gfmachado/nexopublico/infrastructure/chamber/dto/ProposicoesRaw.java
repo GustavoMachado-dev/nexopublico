@@ -13,22 +13,22 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * DTOs "Raw" da FRENTE DE PROPOSIÇÕES na API de Dados Abertos da Câmara.
- * Cada endpoint tem sua própria classe aninhada contendo:
- *   - ClientRequestRaw  -> parâmetros enviados à Câmara (nomes dos campos iguais aos da API)
- *   - ServerResponseRaw -> espelho exato do JSON retornado pela Câmara
+ * "Raw" DTOs for the LEGISLATIVE PROPOSALS section of the Chamber's Open Data API.
+ * Each endpoint has its own nested class containing:
+ *   - ClientRequestRaw  -> parameters sent to the Chamber (field names match the API's)
+ *   - ServerResponseRaw -> exact mirror of the JSON returned by the Chamber
  *
- * A URI de qualquer ClientRequestRaw é montada pelo CamaraQueryBuilder.
+ * The URI of any ClientRequestRaw is built by ChamberQueryBuilder.
  *
- * Obrigatoriedade (conforme a spec):
- *   - [obrigatório] path params ({id}); null lança IllegalArgumentException no CamaraQueryBuilder.
- *   - [opcional]    todos os query params; null (ou lista vazia) é omitido da URI e a API aplica seu padrão.
+ * Required vs. optional (per the spec):
+ *   - [required] path params ({id}); null throws IllegalArgumentException in ChamberQueryBuilder.
+ *   - [optional] all query params; null (or an empty list) is omitted from the URI and the API applies its default.
  *
- * Além de /proposicoes/**, inclui os endpoints /referencias que a spec agrupa na seção Proposições.
+ * Besides /proposicoes/**, includes the /referencias endpoints the spec groups under the Proposições section.
  *
- * Atenção: na spec, os schemas de resposta de /proposicoes/{id}, /proposicoes/{id}/tramitacoes e de
- * várias /referencias estão errados (genéricos ou de outras frentes). Os records abaixo foram
- * montados a partir de respostas reais da API.
+ * Note: in the spec, the response schemas of /proposicoes/{id}, /proposicoes/{id}/tramitacoes and of
+ * several /referencias are wrong (generic or from other sections). The records below were
+ * built from real API responses.
  *
  * Spec: https://dadosabertos.camara.leg.br/swagger/api.html
  */
@@ -39,39 +39,39 @@ public final class ProposicoesRaw {
     /**
      * @api [METHOD :: GET] /proposicoes
      *
-     * Sem filtros, a API retorna só as proposições apresentadas ou que tramitaram nos últimos 30 dias.
-     * Se id, ano, dataApresentacaoInicio, dataApresentacaoFim ou autor forem informados, o intervalo
-     * de tramitação só é aplicado quando dataInicio e/ou dataFim forem passados explicitamente.
+     * Without filters, the API returns only the legislative proposals presented or processed in the last 30 days.
+     * If id, ano, dataApresentacaoInicio, dataApresentacaoFim or autor are given, the processing date range
+     * is applied only when dataInicio and/or dataFim are passed explicitly.
      */
     public static final class Listar {
         private Listar() {}
         public enum OrdenarPor { id, codTipo, siglaTipo, numero, ano }
 
         /**
-         * Todos os campos são query params e opcionais.
+         * All fields are optional query params.
          *
-         * @param id                     [opcional] Um ou mais ids de proposição.
-         * @param siglaTipo              [opcional] Uma ou mais siglas de tipo (ex.: PL, PEC). Ver SiglaTipo.
-         * @param numero                 [opcional] Um ou mais números oficiais (ex.: o 1234 de "PL 1234/2016").
-         * @param ano                    [opcional] Um ou mais anos de apresentação (AAAA).
-         * @param codTipo                [opcional] Um ou mais códigos de tipo. Ver SiglaTipo (campo cod).
-         * @param idDeputadoAutor        [opcional] Um ou mais ids de deputado autor.
-         * @param autor                  [opcional] Nome ou parte do nome do autor; a API exige o valor entre aspas.
-         * @param siglaPartidoAutor      [opcional] Uma ou mais siglas de partido dos autores.
-         * @param idPartidoAutor         [opcional] Id do partido dos autores.
-         * @param siglaUfAutor           [opcional] Uma ou mais siglas de UF pela qual os autores foram eleitos.
-         * @param keywords               [opcional] Uma ou mais palavras-chave do tema.
-         * @param tramitacaoSenado       [opcional] true para trazer apenas proposições que já tramitaram no Senado.
-         * @param dataInicio             [opcional] Início do intervalo de tramitação. Padrão da API: 30 dias atrás.
-         * @param dataFim                [opcional] Fim do intervalo de tramitação. Padrão da API: hoje.
-         * @param dataApresentacaoInicio [opcional] Início do intervalo de apresentação.
-         * @param dataApresentacaoFim    [opcional] Fim do intervalo de apresentação.
-         * @param codSituacao            [opcional] Um ou mais códigos de situação. Ver CodSituacao.
-         * @param codTema                [opcional] Um ou mais códigos de tema. Ver CodTema.
-         * @param pagina                 [opcional] Número da página, a partir de 1.
-         * @param itens                  [opcional] Quantidade máxima de itens por página.
-         * @param ordem                  [opcional] Padrão da API: ASC.
-         * @param ordenarPor             [opcional] Padrão da API: id.
+         * @param id                     [optional] One or more legislative proposal ids.
+         * @param siglaTipo              [optional] One or more type acronyms (e.g. PL, PEC). See SiglaTipo.
+         * @param numero                 [optional] One or more official numbers (e.g. the 1234 in "PL 1234/2016").
+         * @param ano                    [optional] One or more presentation years (YYYY).
+         * @param codTipo                [optional] One or more type codes. See SiglaTipo (cod field).
+         * @param idDeputadoAutor        [optional] One or more author deputy ids.
+         * @param autor                  [optional] Author's name or part of it; the API requires the value in quotes.
+         * @param siglaPartidoAutor      [optional] One or more party acronyms of the authors.
+         * @param idPartidoAutor         [optional] Party id of the authors.
+         * @param siglaUfAutor           [optional] One or more state (UF) acronyms for which the authors were elected.
+         * @param keywords               [optional] One or more topic keywords.
+         * @param tramitacaoSenado       [optional] true to return only proposals already processed in the Senate.
+         * @param dataInicio             [optional] Start of the processing date range. API default: 30 days ago.
+         * @param dataFim                [optional] End of the processing date range. API default: today.
+         * @param dataApresentacaoInicio [optional] Start of the presentation date range.
+         * @param dataApresentacaoFim    [optional] End of the presentation date range.
+         * @param codSituacao            [optional] One or more status codes. See CodSituacao.
+         * @param codTema                [optional] One or more topic codes. See CodTema.
+         * @param pagina                 [optional] Page number, starting at 1.
+         * @param itens                  [optional] Maximum number of items per page.
+         * @param ordem                  [optional] API default: ASC.
+         * @param ordenarPor             [optional] API default: id.
          */
         public record ClientRequestRaw(
                 List<Long>    id,
@@ -104,7 +104,7 @@ public final class ProposicoesRaw {
                 List<ProposicaoRaw> dados,
                 List<LinkRaw>       links
         ) implements ListaRaw<ServerResponseRaw.ProposicaoRaw> {
-            /** dataApresentacao vem sem segundos (ex.: "2020-07-03T16:28"). */
+            /** dataApresentacao comes without seconds (e.g. "2020-07-03T16:28"). */
             public record ProposicaoRaw(
                     Long          id,
                     String        uri,
@@ -125,7 +125,7 @@ public final class ProposicoesRaw {
 
         private BuscarPorId() {}
 
-        /** @param id [obrigatório] Identificador da proposição (path param). */
+        /** @param id [required] Legislative proposal identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -136,7 +136,7 @@ public final class ProposicoesRaw {
                 ProposicaoDetalheRaw dados,
                 List<LinkRaw>        links
         ) implements ObjetoRaw<ServerResponseRaw.ProposicaoDetalheRaw> {
-            /** uriPropPrincipal, uriPropAnterior, uriPropPosterior, urnFinal, texto e justificativa costumam vir null. */
+            /** Usually null: uriPropPrincipal, uriPropAnterior, uriPropPosterior, urnFinal, texto, justificativa. */
             public record ProposicaoDetalheRaw(
                     Long                id,
                     String              uri,
@@ -161,7 +161,7 @@ public final class ProposicoesRaw {
                     String              justificativa
             ) {}
 
-            /** Último passo de tramitação; mesmo formato de Tramitacoes.TramitacaoRaw. codTipoTramitacao vem como String. */
+            /** Latest processing step; same format as Tramitacoes.TramitacaoRaw. codTipoTramitacao comes as String. */
             public record StatusProposicaoRaw(
                     LocalDateTime dataHora,
                     Integer       sequencia,
@@ -188,7 +188,7 @@ public final class ProposicoesRaw {
 
         private Autores() {}
 
-        /** @param id [obrigatório] Identificador da proposição (path param). */
+        /** @param id [required] Legislative proposal identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -200,8 +200,8 @@ public final class ProposicoesRaw {
                 List<LinkRaw>  links
         ) implements ListaRaw<ServerResponseRaw.AutorRaw> {
             /**
-             * uri aponta para /deputados/{id} ou /orgaos/{id}, conforme o tipo do autor.
-             * codTipo segue CodTipoAutor.
+             * uri points to /deputados/{id} or /orgaos/{id}, depending on the author type.
+             * codTipo follows CodTipoAutor.
              */
             public record AutorRaw(
                     String  uri,
@@ -221,7 +221,7 @@ public final class ProposicoesRaw {
 
         private Relacionadas() {}
 
-        /** @param id [obrigatório] Identificador da proposição (path param). */
+        /** @param id [required] Legislative proposal identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -232,7 +232,7 @@ public final class ProposicoesRaw {
                 List<ProposicaoRelacionadaRaw> dados,
                 List<LinkRaw>                  links
         ) implements ListaRaw<ServerResponseRaw.ProposicaoRelacionadaRaw> {
-            /** Diferente de Listar: aqui codTipo, numero e ano vêm como String (ano pode ser "0"). */
+            /** Unlike Listar: here codTipo, numero and ano come as String (ano may be "0"). */
             public record ProposicaoRelacionadaRaw(
                     Long          id,
                     String        uri,
@@ -253,7 +253,7 @@ public final class ProposicoesRaw {
 
         private Temas() {}
 
-        /** @param id [obrigatório] Identificador da proposição (path param). */
+        /** @param id [required] Legislative proposal identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -264,7 +264,7 @@ public final class ProposicoesRaw {
                 List<TemaRaw> dados,
                 List<LinkRaw> links
         ) implements ListaRaw<ServerResponseRaw.TemaRaw> {
-            /** codTema segue CodTema. */
+            /** codTema follows CodTema. */
             public record TemaRaw(
                     Integer codTema,
                     String  tema,
@@ -281,9 +281,9 @@ public final class ProposicoesRaw {
         private Tramitacoes() {}
 
         /**
-         * @param id         [obrigatório] Identificador da proposição (path param).
-         * @param dataInicio [opcional] Início do intervalo de tramitação.
-         * @param dataFim    [opcional] Fim do intervalo de tramitação.
+         * @param id         [required] Legislative proposal identifier (path param).
+         * @param dataInicio [optional] Start of the processing date range.
+         * @param dataFim    [optional] End of the processing date range.
          */
         public record ClientRequestRaw(
                 Long      id,
@@ -293,12 +293,12 @@ public final class ProposicoesRaw {
             @Override public String path() { return "/proposicoes/{id}/tramitacoes"; }
         }
 
-        /** Não paginado: retorna todo o histórico de uma vez. */
+        /** Not paginated: returns the whole history at once. */
         public record ServerResponseRaw(
                 List<TramitacaoRaw> dados,
                 List<LinkRaw>       links
         ) implements ListaRaw<ServerResponseRaw.TramitacaoRaw> {
-            /** uriUltimoRelator e url podem ser null. codTipoTramitacao vem como String (ver CodTipoTramitacao). */
+            /** uriUltimoRelator and url may be null. codTipoTramitacao comes as String (see CodTipoTramitacao). */
             public record TramitacaoRaw(
                     LocalDateTime dataHora,
                     Integer       sequencia,
@@ -321,7 +321,7 @@ public final class ProposicoesRaw {
     /**
      * @api [METHOD :: GET] /proposicoes/{id}/votacoes
      *
-     * Atenção: para proposição sem votações a API responde 404 (code 6), não uma lista vazia.
+     * Note: for a proposal with no voting events the API responds 404 (code 6), not an empty list.
      */
     public static final class Votacoes {
 
@@ -330,9 +330,9 @@ public final class ProposicoesRaw {
         public enum OrdenarPor { id, dataHoraRegistro }
 
         /**
-         * @param id         [obrigatório] Identificador da proposição (path param).
-         * @param ordem      [opcional] Padrão da API: DESC.
-         * @param ordenarPor [opcional] Padrão da API: dataHoraRegistro.
+         * @param id         [required] Legislative proposal identifier (path param).
+         * @param ordem      [optional] API default: DESC.
+         * @param ordenarPor [optional] API default: dataHoraRegistro.
          */
         public record ClientRequestRaw(
                 Long       id,
@@ -342,7 +342,7 @@ public final class ProposicoesRaw {
             @Override public String path() { return "/proposicoes/{id}/votacoes"; }
         }
 
-        /** Itens reutilizam VotacaoRaw da frente Votações (mesmo schema "Votacao" na spec). */
+        /** Items reuse VotacaoRaw from VotacoesRaw (same "Votacao" schema in the spec). */
         public record ServerResponseRaw(
                 List<VotacaoRaw> dados,
                 List<LinkRaw>    links
@@ -356,7 +356,7 @@ public final class ProposicoesRaw {
 
         private CodSituacao() {}
 
-        /** Endpoint sem parâmetros. */
+        /** Endpoint without parameters. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/proposicoes/codSituacao"; }
         }
@@ -374,7 +374,7 @@ public final class ProposicoesRaw {
 
         private SituacoesProposicao() {}
 
-        /** Endpoint sem parâmetros. Retorna o mesmo conteúdo de /referencias/proposicoes/codSituacao. */
+        /** Endpoint without parameters. Returns the same content as /referencias/proposicoes/codSituacao. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/situacoesProposicao"; }
         }
@@ -392,7 +392,7 @@ public final class ProposicoesRaw {
 
         private CodTema() {}
 
-        /** Endpoint sem parâmetros. */
+        /** Endpoint without parameters. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/proposicoes/codTema"; }
         }
@@ -410,7 +410,7 @@ public final class ProposicoesRaw {
 
         private CodTipoAutor() {}
 
-        /** Endpoint sem parâmetros. */
+        /** Endpoint without parameters. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/proposicoes/codTipoAutor"; }
         }
@@ -428,7 +428,7 @@ public final class ProposicoesRaw {
 
         private TiposAutor() {}
 
-        /** Endpoint sem parâmetros. Retorna o mesmo conteúdo de /referencias/proposicoes/codTipoAutor. */
+        /** Endpoint without parameters. Returns the same content as /referencias/proposicoes/codTipoAutor. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/tiposAutor"; }
         }
@@ -446,7 +446,7 @@ public final class ProposicoesRaw {
 
         private CodTipoTramitacao() {}
 
-        /** Endpoint sem parâmetros. */
+        /** Endpoint without parameters. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/proposicoes/codTipoTramitacao"; }
         }
@@ -464,7 +464,7 @@ public final class ProposicoesRaw {
 
         private TiposTramitacao() {}
 
-        /** Endpoint sem parâmetros. Retorna o mesmo conteúdo de /referencias/proposicoes/codTipoTramitacao. */
+        /** Endpoint without parameters. Returns the same content as /referencias/proposicoes/codTipoTramitacao. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/tiposTramitacao"; }
         }
@@ -482,7 +482,7 @@ public final class ProposicoesRaw {
 
         private SiglaTipo() {}
 
-        /** Endpoint sem parâmetros. Aqui sigla vem preenchida (ex.: "PL") e cod é o codTipo. */
+        /** Endpoint without parameters. Here sigla is filled in (e.g. "PL") and cod is the codTipo. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/proposicoes/siglaTipo"; }
         }
@@ -500,7 +500,7 @@ public final class ProposicoesRaw {
 
         private TiposProposicao() {}
 
-        /** Endpoint sem parâmetros. Retorna o mesmo conteúdo de /referencias/proposicoes/siglaTipo. */
+        /** Endpoint without parameters. Returns the same content as /referencias/proposicoes/siglaTipo. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/tiposProposicao"; }
         }

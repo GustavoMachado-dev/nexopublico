@@ -17,8 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * A validação recusa arquivos fora do formato antes de qualquer gravação valer. Chama a importação direto,
- * com CSVs montados aqui: nenhuma carga é registrada e a base compartilhada termina como começou.
+ * Validation rejects files in the wrong format before any write takes effect. Calls the import directly, with CSVs
+ * built here: no data load is recorded and the shared dataset ends as it began.
  */
 class ImportValidationIntegrationTest extends IntegrationTest {
 
@@ -40,8 +40,8 @@ class ImportValidationIntegrationTest extends IntegrationTest {
     @Test
     void valuesDroppedByConversionRejectAndRollBackWrites() {
         String original = frontTitle(80001);
-        // A Câmara passa a prefixar os ids ("F80002"): o script descarta essas linhas em silêncio.
-        // Só a 80001 continua válida e é atualizada dentro da transação, que precisa ser desfeita.
+        // The Chamber starts prefixing the ids ("F80002"): the script silently discards those rows.
+        // Only 80001 remains valid and is updated inside the transaction, which must be rolled back.
         StringBuilder csv = new StringBuilder(HEADER).append('\n').append(line("80001", "Título alterado"));
         for (int i = 0; i < 150; i++) csv.append(line("F" + (90000 + i), "Frente " + i));
         Optional<DataLoadValidation.Previous> previous = Optional.of(new DataLoadValidation.Previous(151, 151, true, null));

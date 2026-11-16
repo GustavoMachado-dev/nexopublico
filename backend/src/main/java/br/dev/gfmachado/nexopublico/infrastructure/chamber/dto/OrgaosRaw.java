@@ -14,19 +14,19 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * DTOs "Raw" da FRENTE DE ÓRGÃOS na API de Dados Abertos da Câmara.
- * Cada endpoint tem sua própria classe aninhada contendo:
- *   - ClientRequestRaw  -> parâmetros enviados à Câmara (nomes dos campos iguais aos da API)
- *   - ServerResponseRaw -> espelho exato do JSON retornado pela Câmara
+ * "Raw" DTOs for the LEGISLATIVE BODIES section of the Chamber's Open Data API.
+ * Each endpoint has its own nested class containing:
+ *   - ClientRequestRaw  -> parameters sent to the Chamber (field names match the API's)
+ *   - ServerResponseRaw -> exact mirror of the JSON returned by the Chamber
  *
- * A URI de qualquer ClientRequestRaw é montada pelo CamaraQueryBuilder.
+ * The URI of any ClientRequestRaw is built by ChamberQueryBuilder.
  *
- * Obrigatoriedade (conforme a spec):
- *   - [obrigatório] path params ({id}); null lança IllegalArgumentException no CamaraQueryBuilder.
- *   - [opcional]    todos os query params; null (ou lista vazia) é omitido da URI e a API aplica seu padrão.
+ * Required vs. optional (per the spec):
+ *   - [required] path params ({id}); null throws IllegalArgumentException in ChamberQueryBuilder.
+ *   - [optional] all query params; null (or an empty list) is omitted from the URI and the API applies its default.
  *
- * Além de /orgaos/**, inclui os endpoints /referencias que a spec agrupa na seção Órgãos.
- * Os tipos de órgão (/referencias/orgaos/codTipoOrgao e /referencias/tiposOrgao) ficam em ReferenciasRaw.
+ * Besides /orgaos/**, includes the /referencias endpoints the spec groups under the Órgãos section.
+ * Legislative body types (/referencias/orgaos/codTipoOrgao and /referencias/tiposOrgao) live in ReferenciasRaw.
  *
  * Spec: https://dadosabertos.camara.leg.br/swagger/api.html
  */
@@ -42,17 +42,17 @@ public final class OrgaosRaw {
         public enum OrdenarPor { id, sigla, nome, apelido, codTipoOrgao, tipoOrgao, dataInicio, dataFim }
 
         /**
-         * Todos os campos são query params e opcionais.
+         * All fields are optional query params.
          *
-         * @param id           [opcional] Um ou mais ids de órgão.
-         * @param sigla        [opcional] Uma ou mais siglas (ex.: CCJC, PLEN).
-         * @param codTipoOrgao [opcional] Um ou mais códigos de tipo. Ver ReferenciasRaw.CodTipoOrgao.
-         * @param dataInicio   [opcional] Início do intervalo em que o órgão esteve ativo.
-         * @param dataFim      [opcional] Fim do intervalo em que o órgão esteve ativo.
-         * @param pagina       [opcional] Número da página, a partir de 1.
-         * @param itens        [opcional] Quantidade máxima de itens por página. Padrão da API: 100.
-         * @param ordem        [opcional] Padrão da API: ASC.
-         * @param ordenarPor   [opcional] Padrão da API: id.
+         * @param id           [optional] One or more legislative body ids.
+         * @param sigla        [optional] One or more acronyms (e.g. CCJC, PLEN).
+         * @param codTipoOrgao [optional] One or more type codes. See ReferenciasRaw.CodTipoOrgao.
+         * @param dataInicio   [optional] Start of the range in which the legislative body was active.
+         * @param dataFim      [optional] End of the range in which the legislative body was active.
+         * @param pagina       [optional] Page number, starting at 1.
+         * @param itens        [optional] Maximum number of items per page. API default: 100.
+         * @param ordem        [optional] API default: ASC.
+         * @param ordenarPor   [optional] API default: id.
          */
         public record ClientRequestRaw(
                 List<Long>    id,
@@ -72,7 +72,7 @@ public final class OrgaosRaw {
                 List<OrgaoRaw> dados,
                 List<LinkRaw>  links
         ) implements ListaRaw<ServerResponseRaw.OrgaoRaw> {
-            /** Mesmo formato de EventosRaw.Listar.OrgaoRaw. nomeResumido pode ser null. */
+            /** Same format as EventosRaw.Listar.OrgaoRaw. nomeResumido may be null. */
             public record OrgaoRaw(
                     Long    id,
                     String  uri,
@@ -94,7 +94,7 @@ public final class OrgaosRaw {
 
         private BuscarPorId() {}
 
-        /** @param id [obrigatório] Identificador do órgão (path param). */
+        /** @param id [required] Legislative body identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -106,8 +106,9 @@ public final class OrgaosRaw {
                 List<LinkRaw>   links
         ) implements ObjetoRaw<ServerResponseRaw.OrgaoDetalheRaw> {
             /**
-             * Datas vêm sem segundos (ex.: "2020-03-20T00:00") e podem ser null; dataFim null indica órgão ativo.
-             * casa veio "" em todas as respostas observadas. sala e urlWebsite podem ser null.
+             * Dates come without seconds (e.g. "2020-03-20T00:00") and may be null;
+             * a null dataFim means the legislative body is active.
+             * casa was "" in every observed response. sala and urlWebsite may be null.
              */
             public record OrgaoDetalheRaw(
                     Long          id,
@@ -133,21 +134,21 @@ public final class OrgaosRaw {
     /**
      * @api [METHOD :: GET] /orgaos/{id}/eventos
      *
-     * Sem datas, a API retorna os eventos de 2 dias antes até 2 dias depois da requisição.
+     * Without dates, the API returns the events from 2 days before to 2 days after the request.
      */
     public static final class Eventos {
 
         private Eventos() {}
 
         /**
-         * @param id           [obrigatório] Identificador do órgão (path param).
-         * @param idTipoEvento [opcional] Um ou mais tipos de evento. Ver EventosRaw.CodTipoEvento.
-         * @param dataInicio   [opcional] Início do intervalo.
-         * @param dataFim      [opcional] Fim do intervalo.
-         * @param pagina       [opcional] Número da página, a partir de 1.
-         * @param itens        [opcional] Quantidade máxima de itens por página.
-         * @param ordem        [opcional] Padrão da API: ASC.
-         * @param ordenarPor   [opcional] Campo do retorno. Padrão da API: dataHoraInicio.
+         * @param id           [required] Legislative body identifier (path param).
+         * @param idTipoEvento [optional] One or more event types. See EventosRaw.CodTipoEvento.
+         * @param dataInicio   [optional] Start of the range.
+         * @param dataFim      [optional] End of the range.
+         * @param pagina       [optional] Page number, starting at 1.
+         * @param itens        [optional] Maximum number of items per page.
+         * @param ordem        [optional] API default: ASC.
+         * @param ordenarPor   [optional] Response field. API default: dataHoraInicio.
          */
         public record ClientRequestRaw(
                 Long          id,
@@ -162,7 +163,7 @@ public final class OrgaosRaw {
             @Override public String path() { return "/orgaos/{id}/eventos"; }
         }
 
-        /** Itens reutilizam EventoRaw da frente Eventos (mesmo formato de /eventos). */
+        /** Items reuse EventoRaw from EventosRaw (same format as /eventos). */
         public record ServerResponseRaw(
                 List<EventoRaw> dados,
                 List<LinkRaw>   links
@@ -172,18 +173,19 @@ public final class OrgaosRaw {
     /**
      * @api [METHOD :: GET] /orgaos/{id}/membros
      *
-     * Sem datas, retorna os membros atuais. Órgão extinto ou não instalado retorna lista vazia.
+     * Without dates, returns the current members. A dissolved or not-installed legislative body returns
+     * an empty list.
      */
     public static final class Membros {
 
         private Membros() {}
 
         /**
-         * @param id         [obrigatório] Identificador do órgão (path param).
-         * @param dataInicio [opcional] Início do intervalo.
-         * @param dataFim    [opcional] Fim do intervalo.
-         * @param pagina     [opcional] Número da página, a partir de 1.
-         * @param itens      [opcional] Quantidade máxima de itens por página.
+         * @param id         [required] Legislative body identifier (path param).
+         * @param dataInicio [optional] Start of the range.
+         * @param dataFim    [optional] End of the range.
+         * @param pagina     [optional] Page number, starting at 1.
+         * @param itens      [optional] Maximum number of items per page.
          */
         public record ClientRequestRaw(
                 Long      id,
@@ -199,7 +201,7 @@ public final class OrgaosRaw {
                 List<MembroRaw> dados,
                 List<LinkRaw>   links
         ) implements ListaRaw<ServerResponseRaw.MembroRaw> {
-            /** titulo/codTitulo: ex. "Titular" (101). dataFim null indica cargo ainda ativo. */
+            /** titulo/codTitulo: e.g. "Titular" (101). A null dataFim means the position is still held. */
             public record MembroRaw(
                     Long      id,
                     String    uri,
@@ -221,25 +223,26 @@ public final class OrgaosRaw {
     /**
      * @api [METHOD :: GET] /orgaos/{id}/votacoes
      *
-     * Órgão permanente: sem datas, retorna as votações dos últimos 30 dias; as duas datas devem ser do mesmo ano.
-     * Órgão temporário (ex.: comissão especial): sem datas, retorna todas as votações.
+     * Permanent legislative body: without dates, returns the voting events of the last 30 days; both dates
+     * must be in the same year.
+     * Temporary legislative body (e.g. special committee): without dates, returns all voting events.
      */
     public static final class Votacoes {
 
         private Votacoes() {}
 
-        /** Mesmos valores de VotacoesRaw.Listar.OrdenarPor. */
+        /** Same values as VotacoesRaw.Listar.OrdenarPor. */
         public enum OrdenarPor { id, idOrgao, siglaOrgao, idEvento, idProposicao, data, dataHoraRegistro, idProposicaoObjeto }
 
         /**
-         * @param id           [obrigatório] Identificador do órgão (path param).
-         * @param idProposicao [opcional] Uma ou mais proposições objeto da votação ou afetadas por ela.
-         * @param dataInicio   [opcional] Início do intervalo. Deve ser do mesmo ano de dataFim.
-         * @param dataFim      [opcional] Fim do intervalo. Deve ser do mesmo ano de dataInicio.
-         * @param pagina       [opcional] Número da página, a partir de 1.
-         * @param itens        [opcional] Quantidade máxima de itens por página. Padrão e máximo da API: 100.
-         * @param ordem        [opcional] Padrão da API: DESC.
-         * @param ordenarPor   [opcional] Padrão da API: dataHoraRegistro.
+         * @param id           [required] Legislative body identifier (path param).
+         * @param idProposicao [optional] One or more proposals voted on or affected by the voting event.
+         * @param dataInicio   [optional] Start of the range. Must be in the same year as dataFim.
+         * @param dataFim      [optional] End of the range. Must be in the same year as dataInicio.
+         * @param pagina       [optional] Page number, starting at 1.
+         * @param itens        [optional] Maximum number of items per page. API default and maximum: 100.
+         * @param ordem        [optional] API default: DESC.
+         * @param ordenarPor   [optional] API default: dataHoraRegistro.
          */
         public record ClientRequestRaw(
                 Long       id,
@@ -254,7 +257,7 @@ public final class OrgaosRaw {
             @Override public String path() { return "/orgaos/{id}/votacoes"; }
         }
 
-        /** Itens reutilizam VotacaoRaw da frente Votações (mesmo schema "Votacao" na spec). */
+        /** Items reuse VotacaoRaw from VotacoesRaw (same "Votacao" schema in the spec). */
         public record ServerResponseRaw(
                 List<VotacaoRaw> dados,
                 List<LinkRaw>    links
@@ -268,7 +271,7 @@ public final class OrgaosRaw {
 
         private CodSituacao() {}
 
-        /** Endpoint sem parâmetros. */
+        /** Endpoint without parameters. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/orgaos/codSituacao"; }
         }
@@ -286,7 +289,7 @@ public final class OrgaosRaw {
 
         private SituacoesOrgao() {}
 
-        /** Endpoint sem parâmetros. Retorna o mesmo conteúdo de /referencias/orgaos/codSituacao. */
+        /** Endpoint without parameters. Returns the same content as /referencias/orgaos/codSituacao. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/situacoesOrgao"; }
         }

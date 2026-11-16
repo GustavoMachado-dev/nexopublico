@@ -20,9 +20,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Contas pelas rotas internas, de ponta a ponta, com os e-mails capturados (EmailCapture). Cada teste usa
- * e-mails e IPs próprios: os limites por e-mail e por IP ficam em memória durante todo o contexto. Nos testes, o
- * intervalo entre dois códigos para o mesmo e-mail é de 1 s (application-test.properties).
+ * Accounts through the internal routes, end to end, with the captured e-mails (EmailCapture). Each test uses its own
+ * e-mails and IPs: the per-e-mail and per-IP limits stay in memory for the whole context. In the tests, the interval
+ * between two codes for the same e-mail is 1 s (application-test.properties).
  */
 class AccountsIntegrationTest extends IntegrationTest {
 
@@ -39,7 +39,7 @@ class AccountsIntegrationTest extends IntegrationTest {
         account("/sessao", Map.of("sessao", session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(email));
-        // No banco, só o hash do token e o hash da senha.
+        // In the database, only the token hash and the password hash.
         assertThat(jdbc.sql("SELECT senha_hash FROM conta.usuario WHERE email = :e").param("e", email).query(String.class).single())
                 .startsWith("$argon2id$");
     }
@@ -182,7 +182,7 @@ class AccountsIntegrationTest extends IntegrationTest {
         account("/sessao", Map.of("sessao", session)).andExpect(status().isUnauthorized());
         account("/entrada", Map.of("email", email, "senha", PASSWORD, "ip", "198.51.100.42")).andExpect(status().isUnauthorized());
         signIn(email, created, "198.51.100.42");
-        // E-mail sem conta: mesma resposta, nenhum envio.
+        // E-mail without an account: same response, nothing sent.
         int before = EmailCapture.ENVIADOS.size();
         account("/senha/recuperar", Map.of("email", newEmail(), "ip", "198.51.100.43")).andExpect(status().isAccepted());
         assertThat(EmailCapture.ENVIADOS).hasSize(before);
@@ -237,14 +237,14 @@ class AccountsIntegrationTest extends IntegrationTest {
                 .andExpect(status().isUnauthorized());
     }
 
-    // ---------------------------------------------------------------- auxiliares
+    // ---------------------------------------------------------------- helpers
 
-    /** Intervalo mínimo entre dois códigos para o mesmo e-mail nos testes (1 s). */
+    /** Minimum interval between two codes for the same e-mail in the tests (1 s). */
     private static void waitInterval() throws InterruptedException {
         Thread.sleep(1100);
     }
 
-    /** Corpo de /cadastro com um perfil válido. */
+    /** /cadastro body with a valid profile. */
     private static Map<String, Object> registration(String email, String password, String ip) {
         return Map.of("email", email, "senha", password, "ip", ip,
                 "nome", "Maria da Silva", "nascimento", "1990-05-17", "uf", "pe", "perfil", "PESQUISADOR", "aceite", true);
@@ -254,7 +254,7 @@ class AccountsIntegrationTest extends IntegrationTest {
         return "teste-" + UUID.randomUUID().toString().substring(0, 8) + "@exemplo.com";
     }
 
-    /** Cadastra e confirma; devolve o e-mail. */
+    /** Registers and confirms; returns the e-mail. */
     private String signUp() throws Exception {
         String email = newEmail();
         account("/cadastro", registration(email, PASSWORD, "203.0.113." + (Math.abs(email.hashCode()) % 250)))
@@ -281,7 +281,7 @@ class AccountsIntegrationTest extends IntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content(json(body)));
     }
 
-    /** JSON de valores simples (texto sem aspas nem barras, booleanos). */
+    /** JSON of simple values (text without quotes or slashes, booleans). */
     private static String json(Map<String, ?> fields) {
         return new LinkedHashMap<>(fields).entrySet().stream()
                 .map(e -> "\"" + e.getKey() + "\":" + (e.getValue() instanceof Boolean b ? b.toString() : "\"" + e.getValue() + "\""))

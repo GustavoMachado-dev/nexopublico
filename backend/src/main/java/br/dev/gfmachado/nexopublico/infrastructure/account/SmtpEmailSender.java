@@ -10,8 +10,9 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 
 /**
- * E-mail por SMTP (spring.mail.*, preenchidos por NEXO_SMTP_*). Sem servidor SMTP configurado, o envio falha com
- * exceção: o registro marca FALHOU, e quem pediu o código recebe a mensagem de serviço indisponível.
+ * E-mail over SMTP (spring.mail.*, filled from NEXO_SMTP_*). Without a configured SMTP server, sending fails with
+ * an exception: the record is marked {@code FALHOU}, and whoever requested the code gets the service-unavailable
+ * message.
  */
 @Component
 public class SmtpEmailSender implements EmailSendingPort {

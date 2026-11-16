@@ -8,18 +8,18 @@ import br.dev.gfmachado.nexopublico.infrastructure.chamber.dto.CamaraRaw.Request
 import java.util.List;
 
 /**
- * DTOs "Raw" da FRENTE DE FRENTES PARLAMENTARES na API de Dados Abertos da Câmara.
- * Cada endpoint tem sua própria classe aninhada contendo:
- *   - ClientRequestRaw  -> parâmetros enviados à Câmara (nomes dos campos iguais aos da API)
- *   - ServerResponseRaw -> espelho exato do JSON retornado pela Câmara
+ * "Raw" DTOs for the PARLIAMENTARY FRONTS section of the Chamber's Open Data API.
+ * Each endpoint has its own nested class containing:
+ *   - ClientRequestRaw  -> parameters sent to the Chamber (field names match the API's)
+ *   - ServerResponseRaw -> exact mirror of the JSON returned by the Chamber
  *
- * A URI de qualquer ClientRequestRaw é montada pelo CamaraQueryBuilder.
+ * The URI of any ClientRequestRaw is built by ChamberQueryBuilder.
  *
- * Obrigatoriedade (conforme a spec):
- *   - [obrigatório] path params ({id}); null lança IllegalArgumentException no CamaraQueryBuilder.
- *   - [opcional]    todos os query params; null (ou lista vazia) é omitido da URI e a API aplica seu padrão.
+ * Required vs. optional (per the spec):
+ *   - [required] path params ({id}); null throws IllegalArgumentException in ChamberQueryBuilder.
+ *   - [optional] all query params; null (or an empty list) is omitted from the URI and the API applies its default.
  *
- * FrenteRaw (em Listar) também é usado por DeputadosRaw.Frentes.
+ * FrenteRaw (in Listar) is also used by DeputadosRaw.Frentes.
  *
  * Spec: https://dadosabertos.camara.leg.br/swagger/api.html
  */
@@ -30,17 +30,17 @@ public final class FrentesRaw {
     /**
      * @api [METHOD :: GET] /frentes
      *
-     * Sem idLegislatura, a API retorna todas as frentes criadas desde 2003.
+     * Without idLegislatura, the API returns all parliamentary fronts created since 2003.
      */
     public static final class Listar {
         private Listar() {}
 
         /**
-         * Todos os campos são query params e opcionais.
+         * All fields are optional query params.
          *
-         * @param idLegislatura [opcional] Uma ou mais legislaturas.
-         * @param pagina        [opcional] Número da página, a partir de 1.
-         * @param itens         [opcional] Quantidade máxima de itens por página.
+         * @param idLegislatura [optional] One or more legislative terms.
+         * @param pagina        [optional] Page number, starting at 1.
+         * @param itens         [optional] Maximum number of items per page.
          */
         public record ClientRequestRaw(
                 List<Integer> idLegislatura,
@@ -70,7 +70,7 @@ public final class FrentesRaw {
 
         private BuscarPorId() {}
 
-        /** @param id [obrigatório] Identificador da frente (path param). */
+        /** @param id [required] Parliamentary front identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -82,8 +82,8 @@ public final class FrentesRaw {
                 List<LinkRaw>    links
         ) implements ObjetoRaw<ServerResponseRaw.FrenteDetalheRaw> {
             /**
-             * situacao é texto livre (ex.: "04/05/2023 - Recebido o REQ 1397/2023, ..."), não um código.
-             * keywords, idSituacao e urlWebsite vieram null em todas as respostas observadas.
+             * situacao is free text (e.g. "04/05/2023 - Recebido o REQ 1397/2023, ..."), not a code.
+             * keywords, idSituacao and urlWebsite were null in every observed response.
              */
             public record FrenteDetalheRaw(
                     Long           id,
@@ -101,8 +101,8 @@ public final class FrentesRaw {
             ) {}
 
             /**
-             * Mesmo formato de DeputadosRaw.Listar.DeputadoRaw. Em frentes antigas pode vir só o nome,
-             * com os demais campos null.
+             * Same format as DeputadosRaw.Listar.DeputadoRaw. Older parliamentary fronts may carry only the name,
+             * with the other fields null.
              */
             public record CoordenadorRaw(
                     Long    id,
@@ -121,13 +121,13 @@ public final class FrentesRaw {
     /**
      * @api [METHOD :: GET] /frentes/{id}/membros
      *
-     * Em frentes mistas, só os deputados são listados (senadores não aparecem).
+     * In joint (mixed) parliamentary fronts, only deputies are listed (senators do not appear).
      */
     public static final class Membros {
 
         private Membros() {}
 
-        /** @param id [obrigatório] Identificador da frente (path param). */
+        /** @param id [required] Parliamentary front identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -139,8 +139,8 @@ public final class FrentesRaw {
                 List<LinkRaw>   links
         ) implements ListaRaw<ServerResponseRaw.MembroRaw> {
             /**
-             * titulo/codTitulo: ex. "Coordenador" (14), "Membro" (1004).
-             * dataInicio e dataFim mantidas como String: vieram null em todas as respostas, formato não confirmado.
+             * titulo/codTitulo: e.g. "Coordenador" (14), "Membro" (1004).
+             * dataInicio and dataFim kept as String: they were null in every response, format not confirmed.
              */
             public record MembroRaw(
                     Long    id,

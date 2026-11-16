@@ -5,8 +5,8 @@ import br.dev.gfmachado.nexopublico.infrastructure.chamber.dto.LegislaturasRaw;
 import org.springframework.stereotype.Component;
 
 /**
- * Client da API da Câmara para legislaturas: um método por endpoint de LegislaturasRaw.
- * Os parâmetros de cada chamada estão documentados no ClientRequestRaw correspondente.
+ * Chamber API client for legislative terms: one method per LegislaturasRaw endpoint.
+ * The parameters of each call are documented in the corresponding ClientRequestRaw.
  */
 @Component
 public class LegislativeTermsClient {

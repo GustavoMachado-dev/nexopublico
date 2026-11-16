@@ -11,10 +11,10 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * Base dos testes de integração: a aplicação inteira contra um Postgres real ({@link EmbeddedPostgresDatabase}), com
- * a base de teste ({@link TestDataLoad}) e os arquivos da Câmara servidos localmente
- * ({@link ChamberFileServer}). Sem Docker e sem internet. As subclasses com a mesma configuração
- * compartilham o contexto e o banco; por isso os testes não devem alterar os dados da base.
+ * Base class for integration tests: the whole application against a real Postgres
+ * ({@link EmbeddedPostgresDatabase}), with the test dataset ({@link TestDataLoad}) and the Chamber's files served
+ * locally ({@link ChamberFileServer}). No Docker and no internet. Subclasses with the same configuration share the
+ * context and the database; therefore tests must not modify the dataset.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -22,7 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @Import({EmbeddedPostgresDatabase.Tests.class, TestDataLoad.class, EmailCapture.class})
 public abstract class IntegrationTest {
 
-    /** Ano das despesas e votações da base de teste. */
+    /** Year of the test dataset's expenses and voting events. */
     public static final int YEAR = 2024;
 
     @Autowired protected MockMvc mvc;

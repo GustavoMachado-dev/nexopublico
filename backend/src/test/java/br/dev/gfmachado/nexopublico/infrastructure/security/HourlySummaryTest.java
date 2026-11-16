@@ -8,7 +8,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Totals por hora do limite de requisições: só saem na hora seguinte e não carregam IPs. */
+/** Hourly rate-limit totals: they are only emitted in the following hour and carry no IPs. */
 class HourlySummaryTest {
 
     private static final long HOUR = 3_600_000L;

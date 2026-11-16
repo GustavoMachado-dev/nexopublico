@@ -16,7 +16,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Índice das páginas de detalhe para o sitemap: só com a credencial interna. */
+/** Index of detail pages for the sitemap: only with the internal credential. */
 class IndexIntegrationTest extends IntegrationTest {
 
     @Test

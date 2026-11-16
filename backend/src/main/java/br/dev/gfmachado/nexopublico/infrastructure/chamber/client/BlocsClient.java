@@ -5,8 +5,8 @@ import br.dev.gfmachado.nexopublico.infrastructure.chamber.dto.BlocosRaw;
 import org.springframework.stereotype.Component;
 
 /**
- * Client da API da Câmara para blocos parlamentares: um método por endpoint de BlocosRaw.
- * Os parâmetros de cada chamada estão documentados no ClientRequestRaw correspondente.
+ * Chamber API client for parliamentary blocs: one method per BlocosRaw endpoint.
+ * The parameters of each call are documented in the corresponding ClientRequestRaw.
  */
 @Component
 public class BlocsClient {

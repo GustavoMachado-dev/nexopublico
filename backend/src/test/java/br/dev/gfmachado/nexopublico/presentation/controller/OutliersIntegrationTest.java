@@ -15,9 +15,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Laboratório de outliers contra a base de teste: 15 lançamentos em 2 categorias, abaixo do mínimo de 30 por
- * grupo. A detecção em si é coberta por OutlierDetectionTest; aqui, o contrato da API e a recusa de avaliar
- * amostras pequenas.
+ * Outlier lab against the test dataset: 15 expense entries in 2 categories, below the minimum of 30 per group.
+ * The detection itself is covered by OutlierDetectionTest; here, the API contract and the refusal to evaluate
+ * small samples.
  */
 class OutliersIntegrationTest extends IntegrationTest {
 
@@ -61,7 +61,7 @@ class OutliersIntegrationTest extends IntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
-    /** A lista não tinha cache: cada visita à página ocupava uma das vagas de HeavyQueries. */
+    /** The list had no cache: every page visit took one of the HeavyQueries slots. */
     @Test
     void entriesAreCachedWithBoundedKeys() throws Exception {
         var isNative = ((CaffeineCache) caches.getCache("lancamentos-incomuns")).getNativeCache();
@@ -69,7 +69,7 @@ class OutliersIntegrationTest extends IntegrationTest {
         String route = "/api/analises/outliers/lancamentos";
         mvc.perform(get(route).param("ano", String.valueOf(YEAR))).andExpect(status().isOk());
         mvc.perform(get(route).param("ano", String.valueOf(YEAR))).andExpect(status().isOk());
-        // Category fora da lista de referência vira "sem categoria", como em /outliers: mesma chave.
+        // A category outside the reference list becomes "no category", as in /outliers: same key.
         mvc.perform(get(route).param("ano", String.valueOf(YEAR)).param("categoria", "999999")).andExpect(status().isOk());
         isNative.cleanUp();
         assertThat(isNative.estimatedSize()).isEqualTo(1);

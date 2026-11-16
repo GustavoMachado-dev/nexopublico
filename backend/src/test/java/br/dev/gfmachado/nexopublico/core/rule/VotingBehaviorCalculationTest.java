@@ -21,10 +21,10 @@ class VotingBehaviorCalculationTest {
         List<RollCallVote> votes = List.of(
                 new RollCallVote(1, 10, 7, "PT", "Sim", true),
                 new RollCallVote(1, 11, 7, "PT", "Não", true),
-                new RollCallVote(1, 12, 8, "PDT", "Sim", true),        // bancada não identificada
-                new RollCallVote(1, 13, 9, "PL", "Artigo 17", true),   // ignorado
-                new RollCallVote(2, 10, 7, "PT", "Sim", true),         // Liberado: não conta na fidelidade
-                new RollCallVote(3, 10, 7, "PT", "Sim", false));       // comissão: só placar
+                new RollCallVote(1, 12, 8, "PDT", "Sim", true),        // caucus not identified
+                new RollCallVote(1, 13, 9, "PL", "Artigo 17", true),   // ignored
+                new RollCallVote(2, 10, 7, "PT", "Sim", true),         // Liberado: does not count toward loyalty
+                new RollCallVote(3, 10, 7, "PT", "Sim", false));       // committee: tally only
 
         VotingBehavior r = VotingBehaviorCalculation.calculate(votes, guidances);
 

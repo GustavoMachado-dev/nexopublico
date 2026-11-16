@@ -5,8 +5,8 @@ import br.dev.gfmachado.nexopublico.infrastructure.chamber.dto.EventosRaw;
 import org.springframework.stereotype.Component;
 
 /**
- * Client da API da Câmara para eventos: um método por endpoint de EventosRaw.
- * Os parâmetros de cada chamada estão documentados no ClientRequestRaw correspondente.
+ * Chamber API client for legislative events: one method per EventosRaw endpoint.
+ * The parameters of each call are documented in the corresponding ClientRequestRaw.
  */
 @Component
 public class LegislativeEventsClient {

@@ -16,7 +16,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Base dos testes das funcionalidades de conta (alertas, relatórios): criar conta e chamar /interno/conta. */
+/** Base class for account feature tests (alerts, reports): create an account and call /interno/conta. */
 abstract class AccountIntegrationTest extends IntegrationTest {
 
     static final String PASSWORD = "uma senha longa o bastante";
@@ -29,7 +29,7 @@ abstract class AccountIntegrationTest extends IntegrationTest {
         return newAccount(newEmail());
     }
 
-    /** Cadastra, confirma e devolve a sessão. */
+    /** Registers, confirms and returns the session. */
     String newAccount(String email) throws Exception {
         account("/cadastro", Map.of("email", email, "senha", PASSWORD, "ip", "192.0.2." + (Math.abs(email.hashCode()) % 250),
                 "nome", "Maria da Silva", "nascimento", "1990-05-17", "uf", "PE", "perfil", "PESQUISADOR", "aceite", true))
@@ -44,7 +44,7 @@ abstract class AccountIntegrationTest extends IntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content(json(body)));
     }
 
-    /** JSON de valores simples: texto (escapado), números, booleanos, mapas e listas. */
+    /** JSON of simple values: text (escaped), numbers, booleans, maps and lists. */
     static String json(Object v) {
         if (v == null) return "null";
         if (v instanceof Boolean || v instanceof Number) return v.toString();

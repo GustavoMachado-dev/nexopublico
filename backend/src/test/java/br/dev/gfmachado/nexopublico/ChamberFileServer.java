@@ -13,10 +13,11 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Imita os servidores de arquivos da Câmara (dadosabertos.camara.leg.br/arquivos e camara.leg.br/cotas)
- * servindo src/test/resources/arquivos-camara. Assim a ingestão roda de ponta a ponta nos testes: download,
- * hash, COPY e scripts de carga. Um ".zip" ausente é gerado do CSV de mesmo nome (a cota é um zip com um
- * CSV), sempre com os mesmos bytes, para que baixar de novo dê o mesmo hash. O que não existe responde 404.
+ * Mimics the Chamber's file servers (dadosabertos.camara.leg.br/arquivos and camara.leg.br/cotas) by serving
+ * src/test/resources/arquivos-camara. This way ingestion runs end to end in the tests: download, hash, COPY and
+ * data-load scripts. A missing ".zip" is generated from the CSV with the same name (the allowance file is a zip
+ * with one CSV), always with the same bytes, so that downloading again yields the same hash. Anything that does not
+ * exist responds 404.
  */
 public final class ChamberFileServer {
 
@@ -25,7 +26,7 @@ public final class ChamberFileServer {
 
     private ChamberFileServer() {}
 
-    /** Endereço base, ex.: http://127.0.0.1:51234. Sobe o servidor na primeira chamada. */
+    /** Base address, e.g. http://127.0.0.1:51234. Starts the server on the first call. */
     public static synchronized String url() {
         if (server == null) {
             try {

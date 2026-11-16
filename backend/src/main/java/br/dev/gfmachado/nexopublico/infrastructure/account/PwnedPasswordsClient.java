@@ -17,9 +17,9 @@ import java.util.HexFormat;
 import java.util.Locale;
 
 /**
- * Pwned Passwords por k-anonimato: só os 5 primeiros caracteres do SHA-1 da senha saem do servidor, e a resposta
- * traz todos os sufixos com esse início (com preenchimento, para o tamanho da resposta não indicar nada). Se o
- * serviço não responder em {@value #TEMPO_MAXIMO_S} s, a senha é aceita e a falha fica no log.
+ * Pwned Passwords via k-anonymity: only the first 5 characters of the password's SHA-1 leave the server, and the
+ * response carries every suffix with that prefix (with padding, so the response size reveals nothing). If the
+ * service does not respond within {@value #MAX_TIME_S} s, the password is accepted and the failure is logged.
  */
 @Component
 public class PwnedPasswordsClient implements LeakedPasswordPort {
@@ -48,17 +48,17 @@ public class PwnedPasswordsClient implements LeakedPasswordPort {
                     .GET().build();
             HttpResponse<String> reply = http.send(input, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (reply.statusCode() != 200) {
-                log.warn("Pwned Passwords respondeu {}; senha aceita sem verificação", reply.statusCode());
+                log.warn("Pwned Passwords responded {}; password accepted without verification", reply.statusCode());
                 return false;
             }
-            // Linhas "SUFIXO:contagem"; o preenchimento vem com contagem 0.
+            // Lines "SUFFIX:count"; the padding comes with count 0.
             return reply.body().lines().anyMatch(l -> {
                 int two = l.indexOf(':');
                 return two > 0 && l.substring(0, two).equalsIgnoreCase(suffix) && !l.substring(two + 1).strip().equals("0");
             });
         } catch (Exception e) {
             if (e instanceof InterruptedException) Thread.currentThread().interrupt();
-            log.warn("Pwned Passwords indisponível ({}); senha aceita sem verificação", e.toString());
+            log.warn("Pwned Passwords unavailable ({}); password accepted without verification", e.toString());
             return false;
         }
     }

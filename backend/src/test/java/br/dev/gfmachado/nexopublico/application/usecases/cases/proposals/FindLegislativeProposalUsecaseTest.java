@@ -17,7 +17,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Proposição fora do banco vira pedido na fila sob demanda: sem banco, sem Spring. */
+/** A legislative proposal not in the database becomes an on-demand queue request: no database, no Spring. */
 class FindLegislativeProposalUsecaseTest {
 
     private static final LegislativeProposalQueries.Detail DETALHE = new LegislativeProposalQueries.Detail(
@@ -28,7 +28,7 @@ class FindLegislativeProposalUsecaseTest {
     private OnDemandQueuePort.QueueRequest queueReply = OnDemandQueuePort.QueueRequest.ENFILEIRADO;
 
     private final OnDemandQueuePort queue = new OnDemandQueuePort() {
-        // Como o adaptador: sem cota, só o pedido que seria inserido é recusado.
+        // Like the adapter: without quota, only the request that would be inserted is refused.
         @Override public QueueRequest ask(String resource, String externalId, int maxPending, boolean canEnqueue) {
             if (queueReply == QueueRequest.ENFILEIRADO && !canEnqueue) return QueueRequest.SEM_COTA;
             if (queueReply == QueueRequest.ENFILEIRADO) requested.add(resource + ":" + externalId);
@@ -89,7 +89,7 @@ class FindLegislativeProposalUsecaseTest {
                 .isInstanceOf(LimitExceededException.class);
         assertThat(requested).hasSize(RequestsPerClient.MAX_PER_HOUR);
 
-        // Outro cliente e o detalhe do que já está no banco continuam disponíveis.
+        // Another client, and the detail of what is already in the database, remain available.
         assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(2000, "203.0.113.3")))
                 .isInstanceOf(DataBeingLoadedException.class);
         assertThat(usecase.execute(new FindLegislativeProposalUsecase.Input(2_000_000, "203.0.113.2"))).isSameAs(DETALHE);

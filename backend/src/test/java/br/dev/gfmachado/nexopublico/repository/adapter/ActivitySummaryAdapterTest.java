@@ -8,7 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Presença: o mandato que o histórico da Câmara deixou aberto não vira 0% num ano sem nenhuma atividade. */
+/** Attendance: a mandate the Chamber's history left open does not become 0% in a year with no activity at all. */
 @Transactional
 class ActivitySummaryAdapterTest extends IntegrationTest {
 
@@ -33,7 +33,7 @@ class ActivitySummaryAdapterTest extends IntegrationTest {
         Integer expectedEntries = jdbc.sql("SELECT votacoes_em_exercicio FROM leitura.resumo_deputado WHERE deputado_id = :d AND ano = :ano")
                 .param("d", deputy).param("ano", YEAR).query(Integer.class).optional().orElse(0);
         assertThat(expectedEntries).isZero();
-        // Quem votou continua com as votações esperadas.
+        // Deputies who voted keep their expected voting events.
         assertThat(jdbc.sql("SELECT count(*) FROM leitura.resumo_deputado WHERE ano = :ano AND votacoes_em_exercicio > 0 AND votos_registrados > 0")
                 .param("ano", YEAR).query(Integer.class).single()).isPositive();
     }

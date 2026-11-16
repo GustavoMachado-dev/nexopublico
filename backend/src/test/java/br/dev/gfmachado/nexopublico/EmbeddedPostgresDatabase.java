@@ -14,9 +14,9 @@ import java.sql.Statement;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Postgres de verdade sem Docker: os binários vêm do Maven (io.zonky.test.postgres), com pg_trgm e unaccent.
- * A aplicação recebe a conexão por um {@link JdbcConnectionDetails}, como faria com o Testcontainers, então as
- * propriedades spring.datasource.hikari.* continuam valendo e o Flyway aplica as migrações normalmente.
+ * A real Postgres without Docker: the binaries come from Maven (io.zonky.test.postgres), with pg_trgm and unaccent.
+ * The application receives the connection through a {@link JdbcConnectionDetails}, as it would with Testcontainers,
+ * so the spring.datasource.hikari.* properties still apply and Flyway runs the migrations normally.
  */
 public final class EmbeddedPostgresDatabase {
 
@@ -25,7 +25,7 @@ public final class EmbeddedPostgresDatabase {
 
     private EmbeddedPostgresDatabase() {}
 
-    /** Tests: servidor temporário, um por JVM, e um banco novo para cada contexto do Spring. */
+    /** Tests: a temporary server, one per JVM, and a new database for each Spring context. */
     @TestConfiguration(proxyBeanMethods = false)
     public static class Tests {
 
@@ -36,11 +36,11 @@ public final class EmbeddedPostgresDatabase {
     }
 
     /**
-     * App local ({@link TestNexopublicoApplication}): os dados ficam entre execuções, porque a carga de uma
-     * legislatura leva minutos. Porta fixa para conectar outras ferramentas (psql, DBeaver).
+     * Local app ({@link TestNexopublicoApplication}): the data persists between runs, because loading a legislative
+     * term takes minutes. Fixed port to connect other tools (psql, DBeaver).
      * <p>
-     * Os dados ficam em {@link #DATA}, não no tmpdir: em muitos Linux o /tmp é um tmpfs, que mora na RAM, é
-     * pequeno demais para vários anos de carga e se perde ao reiniciar. NEXO_DIRETORIO_DADOS muda o local.
+     * The data lives in {@link #DATA}, not in the tmpdir: on many Linux systems /tmp is a tmpfs, which lives in RAM,
+     * is too small for several years of data loads and is lost on reboot. NEXO_DIRETORIO_DADOS changes the location.
      */
     @TestConfiguration(proxyBeanMethods = false)
     public static class Development {
@@ -82,7 +82,7 @@ public final class EmbeddedPostgresDatabase {
         String url = server.getJdbcUrl("postgres", database);
         return new JdbcConnectionDetails() {
             @Override public String getUsername() { return "postgres"; }
-            @Override public String getPassword() { return "postgres"; } // autenticação "trust": ignorada
+            @Override public String getPassword() { return "postgres"; } // "trust" authentication: ignored
             @Override public String getJdbcUrl() { return url; }
         };
     }

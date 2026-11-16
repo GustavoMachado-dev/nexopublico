@@ -8,20 +8,20 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * DTOs "Raw" da FRENTE DE LÍDERES na API de Dados Abertos da Câmara.
- * Cada endpoint tem sua própria classe aninhada contendo:
- *   - ClientRequestRaw  -> parâmetros enviados à Câmara (nomes dos campos iguais aos da API)
- *   - ServerResponseRaw -> espelho exato do JSON retornado pela Câmara
+ * "Raw" DTOs for the LEADERS section of the Chamber's Open Data API.
+ * Each endpoint has its own nested class containing:
+ *   - ClientRequestRaw  -> parameters sent to the Chamber (field names match the API's)
+ *   - ServerResponseRaw -> exact mirror of the JSON returned by the Chamber
  *
- * A URI de qualquer ClientRequestRaw é montada pelo CamaraQueryBuilder.
+ * The URI of any ClientRequestRaw is built by ChamberQueryBuilder.
  *
- * Obrigatoriedade (conforme a spec):
- *   - [obrigatório] path params ({id}); null lança IllegalArgumentException no CamaraQueryBuilder.
- *   - [opcional]    todos os query params; null (ou lista vazia) é omitido da URI e a API aplica seu padrão.
+ * Required vs. optional (per the spec):
+ *   - [required] path params ({id}); null throws IllegalArgumentException in ChamberQueryBuilder.
+ *   - [optional] all query params; null (or an empty list) is omitted from the URI and the API applies its default.
  *
- * A spec não declara Líderes na lista de seções: a seção só existe como tag secundária
- * de /legislaturas/{id}/lideres (também em Deputados e Legislaturas) e de /partidos/{id}/lideres
- * (também em Partidos). Os dois endpoints ficam definidos só aqui.
+ * The spec does not declare Líderes in its list of sections: the section exists only as a secondary tag
+ * of /legislaturas/{id}/lideres (also under Deputados and Legislaturas) and of /partidos/{id}/lideres
+ * (also under Partidos). Both endpoints are defined only here.
  *
  * Spec: https://dadosabertos.camara.leg.br/swagger/api.html
  */
@@ -37,9 +37,9 @@ public final class LideresRaw {
         private PorLegislatura() {}
 
         /**
-         * @param id     [obrigatório] Número da legislatura (path param).
-         * @param pagina [opcional] Número da página, a partir de 1.
-         * @param itens  [opcional] Quantidade máxima de itens por página.
+         * @param id     [required] Legislative term number (path param).
+         * @param pagina [optional] Page number, starting at 1.
+         * @param itens  [optional] Maximum number of items per page.
          */
         public record ClientRequestRaw(
                 Integer id,
@@ -53,7 +53,10 @@ public final class LideresRaw {
                 List<LiderRaw> dados,
                 List<LinkRaw>  links
         ) implements ListaRaw<ServerResponseRaw.LiderRaw> {
-            /** titulo: ex. "Líder", "Vice-Líder", "Representante". dataFim null indica liderança ainda ativa. */
+            /**
+             * titulo: e.g. "Líder", "Vice-Líder", "Representante".
+             * A null dataFim means the leadership is still active.
+             */
             public record LiderRaw(
                     ParlamentarRaw parlamentar,
                     String         titulo,
@@ -74,7 +77,7 @@ public final class LideresRaw {
                     String  urlFoto
             ) {}
 
-            /** tipo: ex. "Partido Político", "Bloco Parlamentar", "Governo". */
+            /** tipo: e.g. "Partido Político", "Bloco Parlamentar", "Governo". */
             public record BancadaRaw(
                     String tipo,
                     String nome,
@@ -91,9 +94,9 @@ public final class LideresRaw {
         private PorPartido() {}
 
         /**
-         * @param id     [obrigatório] Identificador do partido (path param).
-         * @param pagina [opcional] Número da página, a partir de 1.
-         * @param itens  [opcional] Quantidade máxima de itens por página.
+         * @param id     [required] Party identifier (path param).
+         * @param pagina [optional] Page number, starting at 1.
+         * @param itens  [optional] Maximum number of items per page.
          */
         public record ClientRequestRaw(
                 Long    id,
@@ -107,7 +110,10 @@ public final class LideresRaw {
                 List<LiderRaw> dados,
                 List<LinkRaw>  links
         ) implements ListaRaw<ServerResponseRaw.LiderRaw> {
-            /** titulo: ex. "Líder", "Vice-Líder", "Líder Administrativo". dataFim null indica cargo ainda ativo. */
+            /**
+             * titulo: e.g. "Líder", "Vice-Líder", "Líder Administrativo".
+             * A null dataFim means the position is still held.
+             */
             public record LiderRaw(
                     Long      id,
                     String    uri,

@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** /api/deputados contra a base de teste (ver fixtures/base.sql e arquivos-camara/cotas/Ano-2024.csv). */
+/** /api/deputados against the test dataset (see fixtures/base.sql and arquivos-camara/cotas/Ano-2024.csv). */
 class DeputiesIntegrationTest extends IntegrationTest {
 
     @Test
@@ -37,7 +37,7 @@ class DeputiesIntegrationTest extends IntegrationTest {
 
     @Test
     void partyFilterUsesCurrentParty() throws Exception {
-        // João Ação era do MDN até 2023: conta só no PAB.
+        // João Ação was in MDN until 2023: he counts only under PAB.
         mvc.perform(get("/api/deputados").param("partido", "pab"))
                 .andExpect(jsonPath("$.itens[*].id").value(contains(10001, 10002)));
         mvc.perform(get("/api/deputados").param("partido", "MDN"))
@@ -71,7 +71,7 @@ class DeputiesIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.itens[0].metricas.fidelidadePartidaria.percentual").value(100.0));
 
         mvc.perform(get("/api/deputados").param("ordenarPor", "fidelidade").param("ordem", "asc"))
-                // MDN liberou todas as votações: sem orientação Sim/Não, a fidelidade não existe e vai para o fim.
+                // MDN released all voting events: with no Sim/Não guidance, loyalty does not exist and goes last.
                 .andExpect(jsonPath("$.itens[0].id").value(10002))
                 .andExpect(jsonPath("$.itens[0].metricas.fidelidadePartidaria.percentual").value(80.0))
                 .andExpect(jsonPath("$.itens[0].metricas.fidelidadePartidaria.parte").value(28))

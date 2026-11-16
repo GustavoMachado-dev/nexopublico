@@ -22,7 +22,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Proteções do download: tamanho máximo, redirecionamento para fora e versões guardadas. */
+/** Download safeguards: maximum size, redirects to other hosts and retained versions. */
 class ChamberFilesClientTest {
 
     @TempDir Path raw;
@@ -40,7 +40,7 @@ class ChamberFilesClientTest {
             try (OutputStream out = change.getResponseBody()) { out.write(body); }
         });
         server.createContext("/arquivos/sem-tamanho.csv", change -> {
-            change.sendResponseHeaders(200, 0); // chunked: sem Content-Length
+            change.sendResponseHeaders(200, 0); // chunked: no Content-Length
             try (OutputStream out = change.getResponseBody()) { out.write(new byte[5_000]); }
         });
         server.createContext("/arquivos/redireciona.csv", change -> {
@@ -89,7 +89,7 @@ class ChamberFilesClientTest {
         for (int version = 1; version <= 4; version++) {
             content.set("a;b\n" + version + ";2\n");
             last = client.download(base + "/dados.csv", "teste").path();
-            Thread.sleep(20); // datas de modificação distintas
+            Thread.sleep(20); // distinct modification times
         }
         assertThat(files("teste")).hasSize(2).contains(last);
         assertThat(Files.readString(last)).contains("4;2");

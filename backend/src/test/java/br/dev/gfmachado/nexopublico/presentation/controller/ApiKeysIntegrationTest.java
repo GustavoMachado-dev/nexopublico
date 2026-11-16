@@ -8,7 +8,7 @@ import java.util.Map;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Chaves de API pessoais (C3): criar (mostrada uma vez), listar sem o segredo, teto de 3, revogar, exportar. */
+/** Personal API keys (C3): create (shown once), list without the secret, cap of 3, revoke, export. */
 class ApiKeysIntegrationTest extends AccountIntegrationTest {
 
     @Test
@@ -27,7 +27,7 @@ class ApiKeysIntegrationTest extends AccountIntegrationTest {
                 .andExpect(jsonPath("$[0].prefixo").value(key.substring(0, 11)))
                 .andExpect(jsonPath("$[0].chave").doesNotExist());
         account("/exportar", Map.of("sessao", session)).andExpect(jsonPath("$.chaves[0].prefixo").value(key.substring(0, 11)));
-        // O banco guarda só o hash.
+        // The database stores only the hash.
         org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT count(*) FROM conta.chave_api WHERE prefixo = :p AND hash IS NOT NULL")
                 .param("p", key.substring(0, 11)).query(Integer.class).single()).isEqualTo(1);
 
@@ -54,7 +54,7 @@ class ApiKeysIntegrationTest extends AccountIntegrationTest {
         org.assertj.core.api.Assertions.assertThat(keys).singleElement().satisfies(n -> org.assertj.core.api.Assertions.assertThat(n).isGreaterThanOrEqualTo(5));
         java.util.List<String> actions = JsonPath.read(body, "$.uso[*].acao");
         org.assertj.core.api.Assertions.assertThat(actions).containsExactly("ALERTAS", "RELATORIOS", "CHAVES");
-        // Todas as contas de teste são de PE: o grupo aparece com o total da funcionalidade.
+        // All test accounts are from PE: the group shows up with the feature's total.
         java.util.List<Integer> pe = JsonPath.read(body, "$.uso[?(@.acao == 'CHAVES')].porUf[?(@.grupo == 'PE')].contas");
         org.assertj.core.api.Assertions.assertThat(pe).containsExactly(keys.get(0));
     }

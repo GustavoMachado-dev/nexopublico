@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Context próprio, sem vagas para consultas pesadas: todo cálculo novo de análise dá 503. */
+/** Dedicated context with no slots for heavy queries: every new analysis calculation returns 503. */
 @TestPropertySource(properties = {"nexopublico.pesadas.simultaneas=0", "nexopublico.pesadas.espera=10ms"})
 class ServiceBusyIntegrationTest extends IntegrationTest {
 

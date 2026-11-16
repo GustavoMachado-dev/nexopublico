@@ -31,17 +31,17 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * Baixa os arquivos em massa da Câmara (https://dadosabertos.camara.leg.br/arquivos) para
- * {@code diretorioBruto/<folder>/}, com o hash no nome. Os arquivos do ano corrente são regenerados
- * diariamente pela Câmara.
+ * Downloads the Chamber's bulk files (https://dadosabertos.camara.leg.br/arquivos) to
+ * {@code diretorioBruto/<folder>/}, with the hash in the name. The current year's files are regenerated
+ * daily by the Chamber.
  *
- * O servidor da Câmara encerra conexões longas (~18 s ou ~46 MB), então arquivos grandes nunca chegam
- * numa só requisição. O download é retomado de onde parou com HTTP Range, até {@value #TENTATIVAS}
- * vezes; o If-Range com o ETag garante que, se o arquivo mudar no meio, ele recomeça do zero.
+ * The Chamber's server closes long connections (~18 s or ~46 MB), so large files never arrive
+ * in a single request. The download resumes where it stopped using HTTP Range, up to {@value #ATTEMPTS}
+ * times; If-Range with the ETag ensures that, if the file changes midway, it starts over from scratch.
  *
- * Proteções: um arquivo maior que {@code maxSize} é recusado (pelo Content-Length ou durante a cópia); um
- * redirecionamento para fora dos hosts configurados é recusado; de cada arquivo ficam só as
- * {@value #VERSOES_GUARDADAS} versões mais recentes no diretório bruto.
+ * Safeguards: a file larger than {@code maxSize} is rejected (by Content-Length or during the copy); a
+ * redirect outside the configured hosts is rejected; only the {@value #RETAINED_VERSIONS} most recent
+ * versions of each file are kept in the raw directory.
  */
 @Component
 @EnableConfigurationProperties(FileProperties.class)
@@ -58,7 +58,7 @@ public class ChamberFilesClient {
     public ChamberFilesClient(FileProperties properties) {
         this.properties = properties;
         this.allowedHosts = Set.copyOf(List.of(host(properties.urlBase()), host(properties.urlCota().replace("{ano}", "0"))));
-        // HTTP/1.1: no HTTP/2 o servidor encerra downloads grandes com RST_STREAM, sem permitir retomada.
+        // HTTP/1.1: over HTTP/2 the server ends large downloads with RST_STREAM, without allowing a resume.
         this.http = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .followRedirects(HttpClient.Redirect.NORMAL)
@@ -66,15 +66,15 @@ public class ChamberFilesClient {
                 .build();
     }
 
-    /** URL completa de um arquivo a partir do caminho relativo (ex.: "votacoes/csv/votacoes-2024.csv"). */
+    /** Full URL of a file from its relative path (e.g. "votacoes/csv/votacoes-2024.csv"). */
     public String url(String relativePath) {
         return properties.urlBase().replaceAll("/+$", "") + "/" + relativePath;
     }
 
     /**
-     * @param url   URL completa do arquivo.
-     * @param folder Subpasta local (ex.: "votacoes").
-     * @throws FileUnavailableException se o servidor responder 404 (ex.: ano ainda sem arquivo).
+     * @param url    Full URL of the file.
+     * @param folder Local subfolder (e.g. "votacoes").
+     * @throws FileUnavailableException if the server responds 404 (e.g. a year with no file yet).
      */
     public DownloadedFile download(String url, String folder) {
         Path temporary = null;
@@ -117,7 +117,7 @@ public class ChamberFilesClient {
                 response = send(request.build());
             } catch (IOException e) {
                 if (attempt >= ATTEMPTS) throw e;
-                log.info("Conexão com {} falhou ({}); nova tentativa", url, e.toString());
+                log.info("Connection to {} failed ({}); retrying", url, e.toString());
                 continue;
             }
             int status = response.statusCode();
@@ -135,7 +135,7 @@ public class ChamberFilesClient {
                 throw new IOException("Download de " + url + " respondeu HTTP " + status);
             }
             if (status == 200) {
-                // Primeira requisição, ou o arquivo mudou no servidor (If-Range): recomeça do zero.
+                // First request, or the file changed on the server (If-Range): start over from scratch.
                 receivedItems = 0;
                 total = response.headers().firstValueAsLong("Content-Length").stream().boxed().findFirst().orElse(null);
                 etag = response.headers().firstValue("ETag").orElse(null);
@@ -156,7 +156,7 @@ public class ChamberFilesClient {
             } catch (IOException e) {
                 receivedItems = Files.size(file);
                 if (attempt >= ATTEMPTS) throw e;
-                log.info("Download de {} interrompido em {} de {} bytes; retomando (tentativa {})",
+                log.info("Download of {} interrupted at {} of {} bytes; resuming (attempt {})",
                         url, receivedItems, total, attempt + 1);
                 continue;
             }
@@ -166,7 +166,7 @@ public class ChamberFilesClient {
         }
     }
 
-    /** Copia até {@code limite} bytes; um byte além disso interrompe o download (sem Content-Length confiável). */
+    /** Copies up to {@code limit} bytes; one byte beyond that aborts the download (no reliable Content-Length). */
     private static void copyUpTo(InputStream in, OutputStream out, long limit, String url) throws IOException {
         byte[] buffer = new byte[1 << 16];
         long copied = 0;
@@ -178,8 +178,8 @@ public class ChamberFilesClient {
     }
 
     /**
-     * Apaga as versões mais antigas do arquivo (mesmo nome, outro hash), mantendo as {@value #VERSOES_GUARDADAS}
-     * mais recentes. Uma falha ao apagar não interrompe a carga.
+     * Deletes the older versions of the file (same name, different hash), keeping the {@value #RETAINED_VERSIONS}
+     * most recent ones. A failure to delete does not interrupt the data load.
      */
     private static void deleteOldVersions(Path folder, String base, String extension) {
         String pattern = Pattern.quote(base) + "-[0-9a-f]{12}" + Pattern.quote(extension);
@@ -189,7 +189,7 @@ public class ChamberFilesClient {
                     .toList();
             versions.stream().skip(RETAINED_VERSIONS).forEach(ChamberFilesClient::delete);
         } catch (IOException | UncheckedIOException e) {
-            log.warn("Não foi possível apagar versões antigas de {} em {}: {}", base, folder, e.toString());
+            log.warn("Could not delete old versions of {} in {}: {}", base, folder, e.toString());
         }
     }
 
@@ -241,7 +241,7 @@ public class ChamberFilesClient {
         try {
             Files.deleteIfExists(file);
         } catch (IOException ignored) {
-            // arquivo parcial em pasta temporária
+            // partial file in a temporary folder
         }
     }
 
@@ -256,14 +256,14 @@ public class ChamberFilesClient {
         }
     }
 
-    /** O arquivo passou do tamanho máximo durante a cópia; não é retomado. */
+    /** The file exceeded the maximum size during the copy; it is not resumed. */
     static class SizeExceededException extends IOException {
         SizeExceededException(String url) {
             super("Arquivo " + url + " passou do tamanho máximo configurado (nexopublico.arquivos.tamanho-maximo)");
         }
     }
 
-    /** O arquivo não existe (ex.: ano ainda sem dados). */
+    /** The file does not exist (e.g. a year with no data yet). */
     public static class FileUnavailableException extends RuntimeException {
         private final int status;
 

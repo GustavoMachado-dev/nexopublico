@@ -11,18 +11,18 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * DTOs "Raw" da FRENTE DE LEGISLATURAS na API de Dados Abertos da Câmara.
- * Cada endpoint tem sua própria classe aninhada contendo:
- *   - ClientRequestRaw  -> parâmetros enviados à Câmara (nomes dos campos iguais aos da API)
- *   - ServerResponseRaw -> espelho exato do JSON retornado pela Câmara
+ * "Raw" DTOs for the LEGISLATIVE TERMS section of the Chamber's Open Data API.
+ * Each endpoint has its own nested class containing:
+ *   - ClientRequestRaw  -> parameters sent to the Chamber (field names match the API's)
+ *   - ServerResponseRaw -> exact mirror of the JSON returned by the Chamber
  *
- * A URI de qualquer ClientRequestRaw é montada pelo CamaraQueryBuilder.
+ * The URI of any ClientRequestRaw is built by ChamberQueryBuilder.
  *
- * Obrigatoriedade (conforme a spec):
- *   - [obrigatório] path params ({id}); null lança IllegalArgumentException no CamaraQueryBuilder.
- *   - [opcional]    todos os query params; null (ou lista vazia) é omitido da URI e a API aplica seu padrão.
+ * Required vs. optional (per the spec):
+ *   - [required] path params ({id}); null throws IllegalArgumentException in ChamberQueryBuilder.
+ *   - [optional] all query params; null (or an empty list) is omitted from the URI and the API applies its default.
  *
- * /legislaturas/{id}/mesa fica em DeputadosRaw.Mesa e /legislaturas/{id}/lideres em LideresRaw.PorLegislatura.
+ * /legislaturas/{id}/mesa lives in DeputadosRaw.Mesa and /legislaturas/{id}/lideres in LideresRaw.PorLegislatura.
  *
  * Spec: https://dadosabertos.camara.leg.br/swagger/api.html
  */
@@ -37,14 +37,14 @@ public final class LegislaturasRaw {
         private Listar() {}
 
         /**
-         * Todos os campos são query params e opcionais.
+         * All fields are optional query params.
          *
-         * @param id         [opcional] Um ou mais números de legislatura. Padrão da API: todas.
-         * @param data       [opcional] Uma ou mais datas; retorna as legislaturas em curso nelas.
-         * @param pagina     [opcional] Número da página, a partir de 1.
-         * @param itens      [opcional] Quantidade máxima de itens por página.
-         * @param ordem      [opcional] Padrão da API: DESC.
-         * @param ordenarPor [opcional] Campo do retorno. Padrão da API: id.
+         * @param id         [optional] One or more legislative term numbers. API default: all.
+         * @param data       [optional] One or more dates; returns the legislative terms in progress on them.
+         * @param pagina     [optional] Page number, starting at 1.
+         * @param itens      [optional] Maximum number of items per page.
+         * @param ordem      [optional] API default: DESC.
+         * @param ordenarPor [optional] Response field. API default: id.
          */
         public record ClientRequestRaw(
                 List<Integer>   id,
@@ -77,14 +77,14 @@ public final class LegislaturasRaw {
 
         private BuscarPorId() {}
 
-        /** @param id [obrigatório] Número da legislatura (path param). */
+        /** @param id [required] Legislative term number (path param). */
         public record ClientRequestRaw(
                 Integer id
         ) implements RequestRaw {
             @Override public String path() { return "/legislaturas/{id}"; }
         }
 
-        /** Mesmos campos da listagem. */
+        /** Same fields as the listing. */
         public record ServerResponseRaw(
                 LegislaturaRaw dados,
                 List<LinkRaw>  links

@@ -14,8 +14,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Context próprio (limite ligado e pequeno), para não esgotar as fichas dos outros testes. Cada teste usa IPs
- * próprios, porque os baldes duram o contexto inteiro.
+ * Dedicated context (rate limit enabled and small), so as not to exhaust the other tests' tokens. Each test uses its
+ * own IPs, because the buckets last for the whole context.
  */
 @TestPropertySource(properties = {
         "nexopublico.limite.habilitado=true",
@@ -37,7 +37,7 @@ class RateLimitIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.status").value(429))
                 .andExpect(jsonPath("$.limite").value("requisicoes"));
 
-        // O limite vale só para /api.
+        // The limit applies only to /api.
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
     }
 
@@ -53,7 +53,7 @@ class RateLimitIntegrationTest extends IntegrationTest {
         mvc.perform(internal("10.0.0.4")).andExpect(status().isTooManyRequests());
         mvc.perform(internal("10.0.0.5")).andExpect(status().isOk());
 
-        // O balde é o do IP: o mesmo visitante, chamando a API direto, já está sem fichas.
+        // The bucket belongs to the IP: the same visitor, calling the API directly, is already out of tokens.
         mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.4")).andExpect(status().isTooManyRequests());
     }
 
@@ -69,7 +69,7 @@ class RateLimitIntegrationTest extends IntegrationTest {
     @Test
     void apiKeyHasOwnBucket() throws Exception {
         String key = newKey(false);
-        // O IP já sem fichas não impede quem envia a chave; a chave tem a própria capacidade (6).
+        // An IP already out of tokens does not block whoever sends the key; the key has its own capacity (6).
         exhaust(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.20"));
         for (int i = 0; i < 6; i++) {
             mvc.perform(get("/api/sobre/dados").header("X-Real-IP", "10.0.0.20").header("X-Nexo-Chave", key)).andExpect(status().isOk());
@@ -138,12 +138,12 @@ class RateLimitIntegrationTest extends IntegrationTest {
                 .header(RateLimitFilter.VISITOR_HEADER, visitor);
     }
 
-    /** Gasta as 3 fichas da rajada. */
+    /** Spends the 3 burst tokens. */
     private void exhaust(MockHttpServletRequestBuilder httpRequest) throws Exception {
         for (int i = 0; i < 3; i++) mvc.perform(httpRequest).andExpect(status().isOk());
     }
 
-    /** Conta e chave gravadas direto no banco; devolve a chave inteira. */
+    /** Account and key written directly to the database; returns the full key. */
     private String newKey(boolean revoked) {
         long user = jdbc.sql("INSERT INTO conta.usuario (email, senha_hash) VALUES (:e, 'x') RETURNING id")
                 .param("e", "chave-" + System.nanoTime() + "@exemplo.com").query(Long.class).single();

@@ -13,12 +13,12 @@ class AnalysisRulesTest {
 
     @Test
     void agreementByBitsets() {
-        // 70 votações (atravessa a fronteira de 64 bits de um long)
+        // 70 voting events (crosses the 64-bit boundary of a long)
         List<BinaryVote> votes = new ArrayList<>();
         for (int v = 0; v < 70; v++) {
             votes.add(new BinaryVote(1, v, true));
-            votes.add(new BinaryVote(2, v, v < 35));          // concorda com 1 em metade
-            if (v % 2 == 0) votes.add(new BinaryVote(3, v, true)); // só vota nas pares
+            votes.add(new BinaryVote(2, v, v < 35));          // agrees with 1 on half of them
+            if (v % 2 == 0) votes.add(new BinaryVote(3, v, true)); // votes only on the even ones
         }
         AgreementMatrix m = AgreementMatrix.from(votes);
         int a = m.indexOf(1), b = m.indexOf(2), c = m.indexOf(3);
@@ -44,7 +44,7 @@ class AnalysisRulesTest {
         MultidimensionalScaling.Result r = MultidimensionalScaling.classic(d, 2);
 
         assertThat(r.explainedVariance()).isCloseTo(1.0, within(1e-6));
-        // o lado de 4 varia mais que o de 3: o primeiro eixo leva a maior parte, e os dois somam o total
+        // the side of 4 varies more than the side of 3: the first axis takes most of it, and both add up to the total
         assertThat(r.variances()[0]).isGreaterThan(r.variances()[1]);
         assertThat(r.variances()[0] + r.variances()[1]).isCloseTo(1.0, within(1e-6));
         for (int i = 0; i < n; i++)
@@ -56,7 +56,7 @@ class AnalysisRulesTest {
 
     @Test
     void medoidsSeparateTwoBlocksAndPreferCorrectK() {
-        // 6 pontos em dois blocos distantes (0..2 perto de 0; 3..5 perto de 10) e um bloco menor (6, 7) perto de 20
+        // 6 points in two distant blocks (0..2 near 0; 3..5 near 10) and a smaller block (6, 7) near 20
         double[] x = {0, 0.5, 1, 10, 10.5, 11, 20, 20.5};
         int n = x.length;
         double[][] d = new double[n][n];
@@ -67,9 +67,9 @@ class AnalysisRulesTest {
         int[] g = three.groups();
         assertThat(g[0]).isEqualTo(g[1]).isEqualTo(g[2]);
         assertThat(g[3]).isEqualTo(g[4]).isEqualTo(g[5]);
-        assertThat(g[6]).isEqualTo(g[7]).isEqualTo(2);    // o menor bloco fica com o último índice
+        assertThat(g[6]).isEqualTo(g[7]).isEqualTo(2);    // the smallest block gets the last index
         assertThat(g[0]).isNotEqualTo(g[3]);
-        assertThat(three.medoids()).contains(1, 4);       // os centros dos blocos de 3
+        assertThat(three.medoids()).contains(1, 4);       // the centers of the blocks of 3
 
         double s2 = KMedoidsClustering.silhouette(d, KMedoidsClustering.group(d, 2).groups(), 2);
         double s3 = KMedoidsClustering.silhouette(d, g, 3);

@@ -5,9 +5,9 @@ import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 /**
- * Argon2id com os parâmetros recomendados pelo Spring Security 5.8+ (16 bytes de sal, 32 de hash, 1 thread,
- * 19 MiB, 2 iterações: as recomendações mínimas do OWASP). O hash carrega os parâmetros, então mudá-los depois
- * não invalida as senhas já gravadas.
+ * Argon2id with the parameters recommended by Spring Security 5.8+ (16-byte salt, 32-byte hash, 1 thread,
+ * 19 MiB, 2 iterations: OWASP's minimum recommendations). The hash carries the parameters, so changing them later
+ * does not invalidate passwords already stored.
  */
 @Component
 public class Argon2PasswordHash implements PasswordHashPort {

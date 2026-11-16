@@ -17,7 +17,7 @@ class StatisticsTest {
     void madIgnoresExtreme() {
         long[] values = {10, 11, 12, 13, 1_000};
         long median = Statistics.median(values);
-        // desvios: 2, 1, 0, 1, 988 -> ordenados 0, 1, 1, 2, 988 -> mediana 1
+        // deviations: 2, 1, 0, 1, 988 -> sorted 0, 1, 1, 2, 988 -> median 1
         assertThat(Statistics.mad(values, median)).isEqualTo(1);
     }
 

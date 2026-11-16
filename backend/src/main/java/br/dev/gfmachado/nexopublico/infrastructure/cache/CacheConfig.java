@@ -12,13 +12,13 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Cache em memória (Caffeine) para leituras caras e estáveis entre cargas: referências, análises.
- * Os dados só mudam nas cargas, e SynchronizationService limpa todos os caches ao final de cada uma.
+ * In-memory cache (Caffeine) for expensive reads that are stable between data loads: reference data, analyses.
+ * The data only changes during data loads, and SynchronizationService clears every cache at the end of each one.
  *
- * Cada cache tem um número máximo de entradas: parte das chaves vem de parâmetros da API, e sem teto um
- * cliente que varie os parâmetros faria o cache crescer até esgotar a memória. Acima do teto, saem as
- * entradas menos usadas. A validade de 24 h é uma segunda garantia, para o caso de uma carga não limpar.
- * Só existem os caches listados aqui: um nome novo em @Cacheable falha na primeira chamada.
+ * Each cache has a maximum number of entries: some of the keys come from API parameters, and without a cap a
+ * client that varies the parameters would make the cache grow until memory runs out. Above the cap, the
+ * least-used entries are evicted. The 24 h expiry is a second safeguard, in case a data load does not clear it.
+ * Only the caches listed here exist: a new name in @Cacheable fails on the first call.
  */
 @Configuration
 @EnableCaching
@@ -26,7 +26,7 @@ public class CacheConfig {
 
     static final Duration VALIDITY = Duration.ofHours(24);
 
-    /** Entradas máximas por cache. As análises por legislatura guardam objetos grandes (matriz de votos). */
+    /** Maximum entries per cache. The per-legislative-term analyses hold large objects (vote matrix). */
     static final Map<String, Integer> CAPS = Map.ofEntries(
             Map.entry("legislatura-atual", 1),
             Map.entry("situacao-dados", 1),
@@ -49,8 +49,8 @@ public class CacheConfig {
     CacheManager cacheManager() {
         CaffeineCacheManager manager = new CaffeineCacheManager();
         manager.setAllowNullValues(false);
-        // Lista vazia desliga a criação de caches sob demanda. Vem antes do registro: setCacheNames recria os
-        // caches que nomeia com a configuração padrão, sem teto.
+        // An empty list turns off on-demand cache creation. It comes before the registration: setCacheNames
+        // recreates the caches it names with the default configuration, without a cap.
         manager.setCacheNames(Set.of());
         CAPS.forEach((name, teto) -> manager.registerCustomCache(name,
                 Caffeine.newBuilder().maximumSize(teto).expireAfterWrite(VALIDITY).build()));

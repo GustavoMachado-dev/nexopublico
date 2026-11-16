@@ -25,7 +25,8 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * Baixa (via ChamberFilesClient) e lê o arquivo anual da cota parlamentar, que é um zip com um CSV.
+ * Downloads (via ChamberFilesClient) and reads the annual parliamentary expense allowance (CEAP) file, which is a
+ * zip with one CSV.
  */
 @Component
 public class AllowanceFileClient {
@@ -43,7 +44,7 @@ public class AllowanceFileClient {
     }
 
     /**
-     * Lê as linhas do CSV dentro do zip, uma por vez. O stream precisa ser fechado (try-with-resources).
+     * Reads the rows of the CSV inside the zip, one at a time. The stream must be closed (try-with-resources).
      */
     public Stream<CotaArquivoRaw> read(Path zip) {
         try {
@@ -59,14 +60,14 @@ public class AllowanceFileClient {
 
             BufferedReader reader = new BufferedReader(new InputStreamReader(zis, StandardCharsets.UTF_8));
             reader.mark(1);
-            if (reader.read() != '﻿') reader.reset(); // descarta o BOM
+            if (reader.read() != '﻿') reader.reset(); // discards the BOM
 
             CsvReader csv = new CsvReader(reader, ';');
             List<String> header = csv.nextRecord();
             if (header == null) throw new IllegalStateException("CSV vazio em " + zip);
             Map<String, Integer> column = new HashMap<>();
             for (int i = 0; i < header.size(); i++) column.put(header.get(i), i);
-            // Antes da primeira linha: com coluna faltando, a carga é recusada sem tocar no banco.
+            // Before the first row: if a column is missing, the data load is rejected without touching the database.
             DataLoadValidation.verifyFormat(COLUMNS, header, Optional.empty());
 
             Iterator<CotaArquivoRaw> rows = new Iterator<>() {
@@ -74,7 +75,7 @@ public class AllowanceFileClient {
 
                 @Override public boolean hasNext() {
                     while (current != null && current.size() == 1 && current.getFirst().isEmpty()) {
-                        current = csv.nextRecord(); // pula linhas em branco
+                        current = csv.nextRecord(); // skips blank lines
                     }
                     return current != null;
                 }
@@ -120,7 +121,7 @@ public class AllowanceFileClient {
                 field(r, column, "urlDocumento"));
     }
 
-    /** Colunas do arquivo da cota que a carga usa (as de {@link #toRaw}). */
+    /** Columns of the allowance file that the data load uses (those of {@link #toRaw}). */
     static final List<String> COLUMNS = List.of("ideCadastro", "txNomeParlamentar", "sgUF", "sgPartido", "txtDescricao",
             "txtFornecedor", "txtCNPJCPF", "datEmissao", "txtNumero", "vlrDocumento", "vlrGlosa", "vlrLiquido", "numMes",
             "numAno", "numParcela", "urlDocumento");

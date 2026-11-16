@@ -3,14 +3,14 @@ package br.dev.gfmachado.nexopublico;
 import org.springframework.boot.SpringApplication;
 
 /**
- * Sobe a aplicação com o Postgres embutido, sem Docker: {@code mvnw spring-boot:test-run}. O banco fica em
- * {@link EmbeddedPostgresDatabase.Development#DIRECTORY} e os arquivos brutos em
- * {@link EmbeddedPostgresDatabase.Development#RAW}, na porta {@link EmbeddedPostgresDatabase.Development#PORT}.
+ * Starts the application with the embedded Postgres, without Docker: {@code mvnw spring-boot:test-run}. The
+ * database lives in {@link EmbeddedPostgresDatabase.Development#DIRECTORY} and the raw files in
+ * {@link EmbeddedPostgresDatabase.Development#RAW}, on port {@link EmbeddedPostgresDatabase.Development#PORT}.
  */
 public class TestNexopublicoApplication {
 
 	public static void main(String[] args) {
-		// Propriedade de sistema, não argumento: o devtools reinicia chamando main de novo com os mesmos args.
+		// System property, not an argument: devtools restarts by calling main again with the same args.
 		System.setProperty("spring.docker.compose.enabled", "false");
 		if (System.getenv("NEXO_DIRETORIO_BRUTO") == null) {
 			System.setProperty("nexopublico.arquivos.diretorio-bruto", EmbeddedPostgresDatabase.Development.RAW.toString());

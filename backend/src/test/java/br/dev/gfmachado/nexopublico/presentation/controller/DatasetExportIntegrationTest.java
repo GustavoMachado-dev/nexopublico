@@ -34,8 +34,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Base para download. As cargas de despesas e resumos da base de teste passam por SynchronizationService, que gera
- * os arquivos de despesas e de métricas do ano: o teste confere o arquivo servido contra o banco e a API.
+ * Downloadable dataset. The test dataset's expense and summary data loads go through SynchronizationService, which
+ * generates the year's expense and metrics files: the test checks the served file against the database and the API.
  */
 class DatasetExportIntegrationTest extends IntegrationTest {
 
@@ -106,7 +106,7 @@ class DatasetExportIntegrationTest extends IntegrationTest {
                 + "valor_liquido_reais,url_documento");
         long inDatabase = jdbc.sql("SELECT count(*) FROM core.despesa WHERE ano = :ano").param("ano", YEAR).query(Long.class).single();
         assertThat(rows).hasSize((int) inDatabase + 1);
-        // Nenhum CPF completo: documento com 11 dígitos sai mascarado.
+        // No full CPF: an 11-digit document is output masked.
         assertThat(rows.stream().skip(1).map(l -> l.split(",")[8])).noneMatch(d -> d.matches("\\d{11}"));
     }
 
@@ -122,7 +122,7 @@ class DatasetExportIntegrationTest extends IntegrationTest {
             String id = v[columns.indexOf("deputado_id")];
             String profile = mvc.perform(get("/api/deputados/" + id).param("legislatura", v[columns.indexOf("legislatura")]))
                     .andReturn().getResponse().getContentAsString();
-            // A base de teste tem um ano só: a soma da legislatura é o próprio ano.
+            // The test dataset has a single year: the legislative term's sum is the year itself.
             assertThat(((Number) JsonPath.read(profile, "$.metricas.presencaVotacoes.parte")).intValue())
                     .as("votos registrados de %s", id).isEqualTo(Integer.parseInt(v[columns.indexOf("votos_registrados")]));
             assertThat(((Number) JsonPath.read(profile, "$.metricas.presencaVotacoes.total")).intValue())
@@ -148,7 +148,7 @@ class DatasetExportIntegrationTest extends IntegrationTest {
         mvc.perform(get(EXPENSES).requestAttr(RateLimitFilter.CLIENT_ATTRIBUTE, "198.51.100.43"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.limite").value("cota"));
-        // Continuar um download não gasta a cota.
+        // Resuming a download does not use up the quota.
         mvc.perform(get(EXPENSES).header("Range", "bytes=100-").requestAttr(RateLimitFilter.CLIENT_ATTRIBUTE, "198.51.100.43"))
                 .andExpect(status().isPartialContent());
     }

@@ -10,7 +10,7 @@ import java.util.Map;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Relatórios com IA salvos na conta (C4): salvar, listar, abrir só os da própria conta, excluir, exportar. */
+/** AI reports saved in the account (C4): save, list, open only the account's own, delete, export. */
 class ReportsIntegrationTest extends AccountIntegrationTest {
 
     @Test

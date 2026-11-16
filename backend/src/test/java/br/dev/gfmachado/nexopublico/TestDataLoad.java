@@ -13,11 +13,11 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import javax.sql.DataSource;
 
 /**
- * Base de teste, carregada uma vez por contexto do Spring (cada contexto tem um banco próprio). Os dados são
- * fictícios (src/test/resources/fixtures/base.sql e arquivos-camara/):
- *   1. cadastros, proposições, eventos e votações: SQL direto;
- *   2. frentes e despesas: pelo caminho real de ingestão, baixando do {@link ChamberFileServer};
- *   3. resumos de atividade: pelo recálculo real.
+ * Test dataset, loaded once per Spring context (each context has its own database). The data is fictitious
+ * (src/test/resources/fixtures/base.sql and arquivos-camara/):
+ *   1. reference data, legislative proposals, events and voting events: plain SQL;
+ *   2. parliamentary fronts and expenses: through the real ingestion path, downloading from {@link ChamberFileServer};
+ *   3. activity summaries: through the real recalculation.
  */
 @TestConfiguration(proxyBeanMethods = false)
 class TestDataLoad {

@@ -5,8 +5,8 @@ import br.dev.gfmachado.nexopublico.infrastructure.chamber.dto.ReferenciasRaw;
 import org.springframework.stereotype.Component;
 
 /**
- * Client da API da Câmara para referências: um método por endpoint de ReferenciasRaw.
- * Os parâmetros de cada chamada estão documentados no ClientRequestRaw correspondente.
+ * Chamber API client for reference data: one method per ReferenciasRaw endpoint.
+ * The parameters of each call are documented in the corresponding ClientRequestRaw.
  */
 @Component
 public class ReferencesClient {

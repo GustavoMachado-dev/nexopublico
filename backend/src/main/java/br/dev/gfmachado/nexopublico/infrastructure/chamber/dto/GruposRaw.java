@@ -12,19 +12,19 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * DTOs "Raw" da FRENTE DE GRUPOS INTERPARLAMENTARES na API de Dados Abertos da Câmara.
- * Cada endpoint tem sua própria classe aninhada contendo:
- *   - ClientRequestRaw  -> parâmetros enviados à Câmara (nomes dos campos iguais aos da API)
- *   - ServerResponseRaw -> espelho exato do JSON retornado pela Câmara
+ * "Raw" DTOs for the INTERPARLIAMENTARY GROUPS section of the Chamber's Open Data API.
+ * Each endpoint has its own nested class containing:
+ *   - ClientRequestRaw  -> parameters sent to the Chamber (field names match the API's)
+ *   - ServerResponseRaw -> exact mirror of the JSON returned by the Chamber
  *
- * A URI de qualquer ClientRequestRaw é montada pelo CamaraQueryBuilder.
+ * The URI of any ClientRequestRaw is built by ChamberQueryBuilder.
  *
- * Obrigatoriedade (conforme a spec):
- *   - [obrigatório] path params ({id}); null lança IllegalArgumentException no CamaraQueryBuilder.
- *   - [opcional]    todos os query params; null (ou lista vazia) é omitido da URI e a API aplica seu padrão.
+ * Required vs. optional (per the spec):
+ *   - [required] path params ({id}); null throws IllegalArgumentException in ChamberQueryBuilder.
+ *   - [optional] all query params; null (or an empty list) is omitted from the URI and the API applies its default.
  *
- * Atenção: nesta frente vários campos numéricos/booleanos vêm como String
- * (subvencionado, grupoMisto e ativo = "0"/"1"; anoCriacao e idLegislatura = "2004", "55").
+ * Note: in this section several numeric/boolean fields come as String
+ * (subvencionado, grupoMisto and ativo = "0"/"1"; anoCriacao and idLegislatura = "2004", "55").
  *
  * Spec: https://dadosabertos.camara.leg.br/swagger/api.html
  */
@@ -40,12 +40,12 @@ public final class GruposRaw {
         public enum OrdenarPor { id, idLegislatura }
 
         /**
-         * Todos os campos são query params e opcionais.
+         * All fields are optional query params.
          *
-         * @param pagina     [opcional] Número da página, a partir de 1.
-         * @param itens      [opcional] Quantidade máxima de itens por página.
-         * @param ordem      [opcional] Padrão da API: ASC.
-         * @param ordenarPor [opcional] Padrão da API: id.
+         * @param pagina     [optional] Page number, starting at 1.
+         * @param itens      [optional] Maximum number of items per page.
+         * @param ordem      [optional] API default: ASC.
+         * @param ordenarPor [optional] API default: id.
          */
         public record ClientRequestRaw(
                 Integer    pagina,
@@ -60,7 +60,7 @@ public final class GruposRaw {
                 List<GrupoRaw> dados,
                 List<LinkRaw>  links
         ) implements ListaRaw<ServerResponseRaw.GrupoRaw> {
-            /** anoCriacao, resolucaoTitulo e resolucaoUri podem ser null; observacoes pode vir "". */
+            /** anoCriacao, resolucaoTitulo and resolucaoUri may be null; observacoes may be "". */
             public record GrupoRaw(
                     Long            id,
                     String          uri,
@@ -75,7 +75,7 @@ public final class GruposRaw {
                     UltimoStatusRaw ultimoStatus
             ) {}
 
-            /** O objeto sempre vem na listagem; todos os campos podem ser null. */
+            /** The object is always present in the listing; all fields may be null. */
             public record UltimoStatusRaw(
                     String        idLegislatura,
                     LocalDateTime dataStatus,
@@ -94,7 +94,7 @@ public final class GruposRaw {
 
         private BuscarPorId() {}
 
-        /** @param id [obrigatório] Identificador do grupo (path param). */
+        /** @param id [required] Group identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -105,7 +105,7 @@ public final class GruposRaw {
                 GrupoDetalheRaw dados,
                 List<LinkRaw>   links
         ) implements ObjetoRaw<ServerResponseRaw.GrupoDetalheRaw> {
-            /** No detalhe, ultimoStatus vem null e os dados ficam em ultimoStatusID. */
+            /** In the detail, ultimoStatus is null and the data is in ultimoStatusID. */
             public record GrupoDetalheRaw(
                     Long              id,
                     String            uri,
@@ -123,7 +123,7 @@ public final class GruposRaw {
                     UltimoStatusIdRaw ultimoStatusID
             ) {}
 
-            /** presidenteUri, oficioTitulo, oficioUri e oficioAutorUri podem ser null. */
+            /** presidenteUri, oficioTitulo, oficioUri and oficioAutorUri may be null. */
             public record UltimoStatusIdRaw(
                     String        idLegislatura,
                     LocalDateTime dataStatus,
@@ -148,7 +148,7 @@ public final class GruposRaw {
 
         private Historico() {}
 
-        /** @param id [obrigatório] Identificador do grupo (path param). */
+        /** @param id [required] Group identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -159,7 +159,7 @@ public final class GruposRaw {
                 List<HistoricoRaw> dados,
                 List<LinkRaw>      links
         ) implements ListaRaw<ServerResponseRaw.HistoricoRaw> {
-            /** documentoSGM, oficioTitulo, oficioAutorUri, oficioDataPublicacao e presidenteUri podem ser null. */
+            /** documentoSGM, oficioTitulo, oficioAutorUri, oficioDataPublicacao and presidenteUri may be null. */
             public record HistoricoRaw(
                     String        idLegislatura,
                     LocalDateTime dataStatus,
@@ -180,7 +180,8 @@ public final class GruposRaw {
     /**
      * @api [METHOD :: GET] /grupos/{id}/membros
      *
-     * Sem datas, retorna os integrantes atuais. Lista vazia se o grupo não foi instalado na legislatura atual.
+     * Without dates, returns the current members. Empty list if the group was not installed in the
+     * current legislative term.
      */
     public static final class Membros {
 
@@ -189,11 +190,11 @@ public final class GruposRaw {
         public enum OrdenarPor { idLegislatura }
 
         /**
-         * @param id         [obrigatório] Identificador do grupo (path param).
-         * @param dataInicio [opcional] Início do intervalo.
-         * @param dataFim    [opcional] Fim do intervalo.
-         * @param ordem      [opcional] Padrão da API: ASC.
-         * @param ordenarPor [opcional] Padrão da API: idLegislatura.
+         * @param id         [required] Group identifier (path param).
+         * @param dataInicio [optional] Start of the range.
+         * @param dataFim    [optional] End of the range.
+         * @param ordem      [optional] API default: ASC.
+         * @param ordenarPor [optional] API default: idLegislatura.
          */
         public record ClientRequestRaw(
                 Long       id,
@@ -205,7 +206,7 @@ public final class GruposRaw {
             @Override public String path() { return "/grupos/{id}/membros"; }
         }
 
-        /** Cada item de "dados" é o próprio grupo, com a lista de membros dentro (na prática, um único item). */
+        /** Each item of "dados" is the group itself, with the member list inside (in practice, a single item). */
         public record ServerResponseRaw(
                 List<GrupoMembrosRaw> dados,
                 List<LinkRaw>         links
@@ -217,8 +218,8 @@ public final class GruposRaw {
             ) {}
 
             /**
-             * tipo: ex. "Deputado(a)". cargo (ex.: "Presidente", "1º Vice-Presidente") e ordemEntrada podem ser null.
-             * dataFim null indica participação ainda ativa.
+             * tipo: e.g. "Deputado(a)". cargo (e.g. "Presidente", "1º Vice-Presidente") and ordemEntrada may be null.
+             * A null dataFim means the membership is still active.
              */
             public record MembroRaw(
                     String        idLegislatura,

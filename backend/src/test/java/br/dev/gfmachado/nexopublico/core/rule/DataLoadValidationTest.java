@@ -36,7 +36,7 @@ class DataLoadValidationTest {
     void emptyFileOrNothingWrittenIsRejected() {
         assertSanity(() -> DataLoadValidation.checkSanity(0, 0, Optional.empty()), "não tem linhas");
         assertSanity(() -> DataLoadValidation.checkSanity(500, 0, Optional.empty()), "Nenhuma das 500");
-        // Poucas linhas e sem base de comparação: não há como julgar, a carga segue.
+        // Few rows and no baseline for comparison: there is no way to judge, so the data load proceeds.
         assertThatCode(() -> DataLoadValidation.checkSanity(10, 0, Optional.empty())).doesNotThrowAnyException();
     }
 
@@ -48,10 +48,10 @@ class DataLoadValidationTest {
 
     @Test
     void yieldDroppingByHalfIsRejected() {
-        // Antes: 90% gravadas. Agora 44%: valores que a conversão não reconhece foram descartados.
+        // Before: 90% written. Now 44%: values the conversion does not recognize were discarded.
         assertSanity(() -> DataLoadValidation.checkSanity(1000, 440, ANTERIOR), "Só 44.0% das linhas");
         assertThatCode(() -> DataLoadValidation.checkSanity(1000, 460, ANTERIOR)).doesNotThrowAnyException();
-        // Com outra versão dos scripts, o aproveitamento não é comparável.
+        // With a different version of the scripts, the yield is not comparable.
         Optional<DataLoadValidation.Previous> otherVersion = Optional.of(new DataLoadValidation.Previous(1000, 900, false, null));
         assertThatCode(() -> DataLoadValidation.checkSanity(1000, 100, otherVersion)).doesNotThrowAnyException();
     }

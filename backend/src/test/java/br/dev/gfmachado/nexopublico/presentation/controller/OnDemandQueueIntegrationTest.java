@@ -14,8 +14,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Tetos da fila sob demanda. O banco é compartilhado entre os testes de integração: cada teste usa ids e um
- * recurso próprios e apaga o que inseriu.
+ * On-demand queue caps. The database is shared among the integration tests: each test uses its own ids and resource
+ * and deletes what it inserted.
  */
 class OnDemandQueueIntegrationTest extends IntegrationTest {
 
@@ -46,7 +46,7 @@ class OnDemandQueueIntegrationTest extends IntegrationTest {
                 .andExpect(header().string("Cache-Control", "no-store"));
         assertThat(jdbc.sql("SELECT count(*) FROM controle.fila_sob_demanda WHERE id_externo = '770010'")
                 .query(Integer.class).single()).isZero();
-        // Sem cota, um id que já está na fila continua respondendo "em carga" (a página de espera recarrega).
+        // Without quota, an id already in the queue keeps responding "loading" (the waiting page reloads).
         mvc.perform(get("/api/proposicoes/{id}", 770_000).requestAttr(RateLimitFilter.CLIENT_ATTRIBUTE, "198.51.100.9"))
                 .andExpect(status().isAccepted());
         mvc.perform(get("/api/proposicoes/{id}", 770_010).requestAttr(RateLimitFilter.CLIENT_ATTRIBUTE, "198.51.100.10"))
