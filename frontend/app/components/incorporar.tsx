@@ -11,16 +11,16 @@ import { CopyText } from "./ui";
  */
 export function EmbeddedFrame({
   titulo: title,
-  periodo: period,
+  period: period,
   pagina: page,
-  ressalva: caveat,
+  caveat: caveat,
   children,
 }: {
   titulo: string;
-  periodo: string;
+  period: string;
   /** Path of the full page on the site, with its parameters. */
   pagina: string;
-  ressalva?: string;
+  caveat?: string;
   children: ReactNode;
 }) {
   const root = useRouteLoaderData<typeof rootLoader>("root");
@@ -56,7 +56,7 @@ export function EmbeddedFrame({
  * @param caminho  Path of the embed page (/incorporar/...).
  * @param efetivos Parameters that pin the content (e.g. { ano: 2025 }), as in the permalink.
  */
-export function Embed({ caminho: path, efetivos: effective, titulo: title, altura: height }: { caminho: string; efetivos?: Effective; titulo: string; altura: number }) {
+export function Embed({ path: path, effective: effective, titulo: title, height: height }: { path: string; effective?: Effective; titulo: string; height: number }) {
   const site = useRouteLoaderData<typeof rootLoader>("root")?.siteUrl;
   if (!site) return null;
   const url = permalink(site, path, new URLSearchParams(), effective);
@@ -75,7 +75,7 @@ export function Embed({ caminho: path, efetivos: effective, titulo: title, altur
         </p>
         <textarea readOnly rows={4} value={code} className="campo w-full font-mono text-xs" aria-label="Código para incorporar" />
         <div className="flex flex-wrap gap-2">
-          <CopyText valor={code} texto="Copiar código" copiado="Copiado" className="botao text-xs" />
+          <CopyText value={code} text="Copiar código" copied="Copiado" className="botao text-xs" />
           <a href={url} target="_blank" rel="noopener" className="botao text-xs">
             Ver o gráfico incorporado
           </a>

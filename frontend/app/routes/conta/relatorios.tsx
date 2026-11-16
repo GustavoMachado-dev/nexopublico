@@ -27,19 +27,19 @@ export default function SavedReports({ loaderData, actionData }: Route.Component
   const { relatorios: reports } = loaderData;
   return (
     <>
-      <PageMeta titulo="Relatórios salvos" indexar={false} />
-      {actionData?.aviso && <AccountMessage tom="aviso">{actionData.aviso}</AccountMessage>}
-      {actionData?.erro && <AccountMessage tom="erro">{actionData.erro}</AccountMessage>}
+      <PageMeta titulo="Relatórios salvos" index={false} />
+      {actionData?.aviso && <AccountMessage tone="aviso">{actionData.aviso}</AccountMessage>}
+      {actionData?.erro && <AccountMessage tone="erro">{actionData.erro}</AccountMessage>}
       <Section
         titulo="Relatórios salvos"
-        acoes={
+        actions={
           <Link to="/relatorios" reloadDocument className="botao-primario">
             Novo relatório
           </Link>
         }
       >
         {reports == null ? (
-          <AccountMessage tom="erro">Não foi possível carregar os relatórios agora. Tente de novo em instantes.</AccountMessage>
+          <AccountMessage tone="erro">Não foi possível carregar os relatórios agora. Tente de novo em instantes.</AccountMessage>
         ) : reports.length === 0 ? (
           <p className="suave text-sm">Nenhum relatório salvo.</p>
         ) : (
@@ -56,7 +56,7 @@ export default function SavedReports({ loaderData, actionData }: Route.Component
                 </div>
                 <Form method="post">
                   <input type="hidden" name="id" value={r.id} />
-                  <SubmitButton perigo>Excluir</SubmitButton>
+                  <SubmitButton danger>Excluir</SubmitButton>
                 </Form>
               </li>
             ))}

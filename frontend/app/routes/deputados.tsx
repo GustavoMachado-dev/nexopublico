@@ -41,7 +41,7 @@ const columns: Column<DeputyListing>[] = [
     ordenar: "nome",
     celula: (d) => (
       <Link to={`/deputados/${d.id}`} className="flex items-center gap-2.5 font-medium hover:underline">
-        <Avatar nome={d.nome} urlFoto={d.urlFoto} tamanho="p" />
+        <Avatar name={d.nome} photoUrl={d.urlFoto} size="p" />
         <span>
           {d.nome}
           {d.situacao && d.situacao !== "Exercício" && <span className="suave ml-1.5 text-xs font-normal">({d.situacao})</span>}
@@ -63,14 +63,14 @@ const columns: Column<DeputyListing>[] = [
     titulo: "Presença",
     ordenar: "presenca",
     alinhar: "direita",
-    celula: (d) => <IndicatorValue indicador={d.metricas.presencaVotacoes} />,
+    celula: (d) => <IndicatorValue indicator={d.metricas.presencaVotacoes} />,
     csv: (d) => d.metricas.presencaVotacoes.percentual,
   },
   {
     titulo: "Fidelidade",
     ordenar: "fidelidade",
     alinhar: "direita",
-    celula: (d) => <IndicatorValue indicador={d.metricas.fidelidadePartidaria} />,
+    celula: (d) => <IndicatorValue indicator={d.metricas.fidelidadePartidaria} />,
     csv: (d) => d.metricas.fidelidadePartidaria.percentual,
   },
   {
@@ -78,7 +78,7 @@ const columns: Column<DeputyListing>[] = [
     ordenar: "alinhamentoGoverno",
     alinhar: "direita",
     classe: "hidden lg:table-cell",
-    celula: (d) => <IndicatorValue indicador={d.metricas.alinhamentoGoverno} />,
+    celula: (d) => <IndicatorValue indicator={d.metricas.alinhamentoGoverno} />,
     csv: (d) => d.metricas.alinhamentoGoverno.percentual,
   },
   {
@@ -127,23 +127,23 @@ export default function Deputies({ loaderData }: Route.ComponentProps) {
         descricao="Gasto da cota, presença, fidelidade ao partido e alinhamento com o governo de cada deputado na legislatura."
       />
 
-      <FilterBar filtros={filters} manter={["visao"]}>
-        <TextField nome="nome" rotulo="Nome" placeholder="Ex.: Silva" />
-        <SelectField nome="partido" rotulo="Partido" opcoes={acronymOptions(refs.partidos)} />
-        <SelectField nome="uf" rotulo="UF" opcoes={stateOptions} todos="Todas" />
-        <SegmentedField nome="sexo" rotulo="Sexo" opcoes={sexOptions} />
-        <SelectField nome="legislatura" rotulo="Legislatura" valor={term} opcoes={termOptions} todos={null} />
-        <CheckboxField nome="emExercicio" rotulo="Só em exercício" />
-        <SelectField nome="ordenarPor" rotulo="Ordenar por" valor={sortBy ?? "nome"} opcoes={SORTINGS} todos={null} />
-        <SortField atual={order} alfabetica={!sortBy || sortBy === "nome"} />
+      <FilterBar filters={filters} keep={["visao"]}>
+        <TextField name="nome" label="Nome" placeholder="Ex.: Silva" />
+        <SelectField name="partido" label="Partido" options={acronymOptions(refs.partidos)} />
+        <SelectField name="uf" label="UF" options={stateOptions} all="Todas" />
+        <SegmentedField name="sexo" label="Sexo" options={sexOptions} />
+        <SelectField name="legislatura" label="Legislatura" value={term} options={termOptions} all={null} />
+        <CheckboxField name="emExercicio" label="Só em exercício" />
+        <SelectField name="ordenarPor" label="Ordenar por" value={sortBy ?? "nome"} options={SORTINGS} all={null} />
+        <SortField atual={order} alphabetical={!sortBy || sortBy === "nome"} />
       </FilterBar>
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <Count total={page.total} singular="deputado" plural="deputados" />
         <div className="flex flex-wrap items-center gap-2">
           <Alternation
-            rotulo="Visão"
-            opcoes={(["grade", "tabela"] as const).map((v) => ({
+            label="Visão"
+            options={(["grade", "tabela"] as const).map((v) => ({
               chave: v,
               texto: (
                 <>
@@ -154,7 +154,7 @@ export default function Deputies({ loaderData }: Route.ComponentProps) {
               ativa: view === v,
             }))}
           />
-          <ListingActions itens={page.itens} colunas={columns} arquivo={`deputados-pagina-${page.pagina}`} />
+          <ListingActions itens={page.itens} colunas={columns} file={`deputados-pagina-${page.pagina}`} />
         </div>
       </div>
 
@@ -162,7 +162,7 @@ export default function Deputies({ loaderData }: Route.ComponentProps) {
         <Empty />
       ) : view === "tabela" ? (
         <div className="cartao p-2">
-          <Table itens={page.itens} colunas={columns} chave={(d) => d.id} ordenacao={{ campo: sortBy ?? "nome", ordem: order }} legenda="Deputados" />
+          <Table itens={page.itens} colunas={columns} chave={(d) => d.id} sorting={{ campo: sortBy ?? "nome", ordem: order }} legenda="Deputados" />
         </div>
       ) : (
         <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
@@ -179,13 +179,13 @@ export default function Deputies({ loaderData }: Route.ComponentProps) {
       <div className="suave mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
         <span>Métricas da {term}ª legislatura. Gasto: total da cota na legislatura.</span>
         <span className="inline-flex items-center gap-1">
-          Presença <HowWeCalculate metrica="presencaVotacoes" />
+          Presença <HowWeCalculate metric="presencaVotacoes" />
         </span>
         <span className="inline-flex items-center gap-1">
-          Fidelidade <HowWeCalculate metrica="fidelidadePartidaria" />
+          Fidelidade <HowWeCalculate metric="fidelidadePartidaria" />
         </span>
         <span className="inline-flex items-center gap-1">
-          Alinhamento <HowWeCalculate metrica="alinhamentoGoverno" />
+          Alinhamento <HowWeCalculate metric="alinhamentoGoverno" />
         </span>
       </div>
     </>

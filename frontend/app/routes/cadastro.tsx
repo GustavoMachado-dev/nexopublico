@@ -62,13 +62,13 @@ export default function Registration({ actionData }: Route.ComponentProps) {
   const generalError = r?.erro && !(r.campo && FIELDS_WITH_ERROR.has(r.campo)) ? r.erro : null;
   return (
     <>
-      <PageMeta titulo="Criar conta" indexar={false} />
+      <PageMeta titulo="Criar conta" index={false} />
       <AccountCard
-        painel
-        largo
-        etapas={{ titulos: STEPS, atual: 0 }}
+        panel
+        wide
+        steps={{ titulos: STEPS, atual: 0 }}
         titulo="Criar conta"
-        rodape={
+        footer={
           <p>
             Já possui conta?{" "}
             <Link to="/entrar" className="link">
@@ -78,25 +78,25 @@ export default function Registration({ actionData }: Route.ComponentProps) {
         }
       >
         <Form method="post" className="flex flex-col gap-6">
-          {generalError && <AccountMessage tom="erro">{generalError}</AccountMessage>}
-          {r?.erro && !generalError && <AccountMessage tom="erro">Verifique o campo indicado.</AccountMessage>}
+          {generalError && <AccountMessage tone="erro">{generalError}</AccountMessage>}
+          {r?.erro && !generalError && <AccountMessage tone="erro">Verifique o campo indicado.</AccountMessage>}
 
           <section className="flex flex-col gap-4">
             <h2 className="font-semibold">Dados pessoais</h2>
-            <ProfileFields valores={r?.perfil} erros={errors} />
+            <ProfileFields values={r?.perfil} errors={errors} />
           </section>
 
           <section className="flex flex-col gap-4 border-t border-slate-200 pt-5 dark:border-slate-700">
             <h2 className="font-semibold">Dados de acesso</h2>
-            <EmailField valor={r?.email} erro={errors.email} />
+            <EmailField value={r?.email} error={errors.email} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <PasswordField nova erro={errors.senha} />
-              <PasswordField nome="senha2" rotulo="Confirmar senha" nova erro={errors.senha2} />
+              <PasswordField newOne error={errors.senha} />
+              <PasswordField name="senha2" label="Confirmar senha" newOne error={errors.senha2} />
             </div>
           </section>
 
           <div className="flex flex-col gap-1 border-t border-slate-200 pt-5 dark:border-slate-700">
-            <AcceptanceField erro={errors.aceite} />
+            <AcceptanceField error={errors.aceite} />
           </div>
 
           <div>
@@ -111,10 +111,10 @@ export default function Registration({ actionData }: Route.ComponentProps) {
 function ConfirmEmail({ r }: { r: ActionReply }) {
   return (
     <>
-      <PageMeta titulo="Confirmação de e-mail" indexar={false} />
+      <PageMeta titulo="Confirmação de e-mail" index={false} />
       <AccountCard
-        painel
-        etapas={{ titulos: STEPS, atual: 1 }}
+        panel
+        steps={{ titulos: STEPS, atual: 1 }}
         titulo="Confirmação de e-mail"
         descricao={
           <div className="flex flex-col gap-3">
@@ -137,7 +137,7 @@ function ConfirmEmail({ r }: { r: ActionReply }) {
             </p>
           </div>
         }
-        rodape={
+        footer={
           <p>
             <Link to="/cadastro" reloadDocument className="link">
               Solicitar novo código
@@ -147,7 +147,7 @@ function ConfirmEmail({ r }: { r: ActionReply }) {
       >
         <Form method="post" className="flex flex-col gap-4">
           {r.erro && (
-            <AccountMessage tom="erro">
+            <AccountMessage tone="erro">
               {r.erro} Confira se é o código da mensagem mais recente: um novo pedido troca o código.
             </AccountMessage>
           )}

@@ -306,7 +306,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
       <PageTitle
         titulo="Relatórios com IA"
         descricao="Escolha os dados, descreva o relatório e leve o conjunto para a IA da sua preferência. Copie o texto pronto para colar em qualquer chat (ChatGPT, Claude, Gemini e outros), sem chave, ou gere o relatório aqui mesmo com a sua chave de API."
-        acoes={
+        actions={
           loggedIn ? (
             <Link to="/conta/relatorios" className="botao">
               Relatórios salvos
@@ -315,18 +315,18 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
         }
       />
       <noscript>
-        <AccountMessage tom="erro">Esta página precisa de JavaScript: o conjunto é montado e o texto é gerado no seu navegador.</AccountMessage>
+        <AccountMessage tone="erro">Esta página precisa de JavaScript: o conjunto é montado e o texto é gerado no seu navegador.</AccountMessage>
       </noscript>
 
-      <ModePicker modo={mode} aoMudar={switchMode} />
+      <ModePicker mode={mode} onValueChange={switchMode} />
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           <Section titulo="1. Dados">
-            <SliceChoice anos={years} aoAdicionar={add} />
+            <SliceChoice years={years} onAdd={add} />
             {sliceError && (
               <div className="mt-3">
-                <AccountMessage tom="erro">{sliceError}</AccountMessage>
+                <AccountMessage tone="erro">{sliceError}</AccountMessage>
               </div>
             )}
             {(slices.length > 0 || loading.length > 0) && (
@@ -390,33 +390,33 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
 
           {mode === "gerar" && (
             <Result
-              geracao={generation}
-              provedorId={providerId}
-              modeloId={chosenModel}
-              esforco={claude ? effort : null}
-              pedido={input.trim()}
-              recortes={slices}
+              generation={generation}
+              providerId={providerId}
+              modelId={chosenModel}
+              effort={claude ? effort : null}
+              input={input.trim()}
+              slices={slices}
               site={site}
-              logado={loggedIn}
-              contas={accounts}
-              aoCancelar={() => cancel.current?.abort()}
+              loggedIn={loggedIn}
+              accounts={accounts}
+              onCancel={() => cancel.current?.abort()}
             />
           )}
         </div>
 
         <aside className="flex flex-col gap-6">
           {mode === "levar" ? (
-            <TakeawayPanel pacote={dataPackage} temDados={slices.length > 0} temPedido={!!input.trim()} />
+            <TakeawayPanel dataPackage={dataPackage} hasData={slices.length > 0} hasRequest={!!input.trim()} />
           ) : (
           <>
           <Section titulo="Provedor e chave">
             <div className="flex flex-col gap-2 text-sm">
               <Selection
-                rotulo="Provedor"
-                todos={null}
-                valor={providerId}
-                aoMudar={(v) => switchProvider(v as ProviderId)}
-                opcoes={PROVIDERS.map((x) => ({ valor: x.id, texto: x.nome, detalhe: x.nome === x.empresa ? undefined : x.empresa }))}
+                label="Provedor"
+                all={null}
+                value={providerId}
+                onValueChange={(v) => switchProvider(v as ProviderId)}
+                options={PROVIDERS.map((x) => ({ valor: x.id, texto: x.nome, detalhe: x.nome === x.empresa ? undefined : x.empresa }))}
               />
               <label htmlFor="chave" className="mt-1 font-medium">
                 Chave de API
@@ -462,18 +462,18 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
               {claude ? (
                 <>
                   <Selection
-                    rotulo="Modelo"
-                    todos={null}
-                    valor={modelId}
-                    aoMudar={setModelId}
-                    opcoes={MODELS.map((x) => ({ valor: x.id, texto: x.nome, detalhe: x.uso }))}
+                    label="Modelo"
+                    all={null}
+                    value={modelId}
+                    onValueChange={setModelId}
+                    options={MODELS.map((x) => ({ valor: x.id, texto: x.nome, detalhe: x.uso }))}
                   />
                   <Selection
-                    rotulo="Esforço"
-                    todos={null}
-                    valor={effort}
-                    aoMudar={(v) => setEffort(v as Effort)}
-                    opcoes={EFFORTS.map((x) => ({ valor: x.valor, texto: x.titulo }))}
+                    label="Esforço"
+                    all={null}
+                    value={effort}
+                    onValueChange={(v) => setEffort(v as Effort)}
+                    options={EFFORTS.map((x) => ({ valor: x.valor, texto: x.titulo }))}
                   />
                 </>
               ) : (
@@ -505,11 +505,11 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
                 </div>
               )}
               <Selection
-                rotulo="Tamanho máximo da resposta"
-                todos={null}
-                valor={String(maxTokens)}
-                aoMudar={(v) => setMaxTokens(Number(v))}
-                opcoes={OUTPUTS.map((x) => ({ valor: String(x), texto: `${x.toLocaleString("pt-BR")} tokens` }))}
+                label="Tamanho máximo da resposta"
+                all={null}
+                value={String(maxTokens)}
+                onValueChange={(v) => setMaxTokens(Number(v))}
+                options={OUTPUTS.map((x) => ({ valor: String(x), texto: `${x.toLocaleString("pt-BR")} tokens` }))}
               />
               {claude && <p className="suave text-xs">Mais esforço tende a produzir respostas mais cuidadosas e consome mais tokens de saída.</p>}
 
@@ -564,7 +564,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
  * Choice between the two usage modes, with one line explaining what each does. A radio group (radiogroup) with two
  * segments on the design's track; JavaScript only, like the rest of the page.
  */
-function ModePicker({ modo: mode, aoMudar: onValueChange }: { modo: Mode; aoMudar: (m: Mode) => void }) {
+function ModePicker({ mode: mode, onValueChange: onValueChange }: { mode: Mode; onValueChange: (m: Mode) => void }) {
   const options: { valor: Mode; titulo: string; detalhe: string }[] = [
     { valor: "levar", titulo: "Levar para outra IA", detalhe: "Copie ou baixe o conjunto pronto e cole no chat de IA que você já usa. Não precisa de chave de API." },
     { valor: "gerar", titulo: "Gerar aqui", detalhe: "Gere o relatório nesta página com a sua própria chave de API, no provedor que escolher." },
@@ -590,7 +590,7 @@ function ModePicker({ modo: mode, aoMudar: onValueChange }: { modo: Mode; aoMuda
  * chat. Calls no provider and uses no key; what happens to the data afterwards is up to the service the person
  * chooses.
  */
-function TakeawayPanel({ pacote: dataPackage, temDados: hasData, temPedido: hasRequest }: { pacote: string; temDados: boolean; temPedido: boolean }) {
+function TakeawayPanel({ dataPackage: dataPackage, hasData: hasData, hasRequest: hasRequest }: { dataPackage: string; hasData: boolean; hasRequest: boolean }) {
   const [copied, setCopied] = useState(false);
 
   async function copy(): Promise<boolean> {
@@ -668,7 +668,7 @@ function TakeawayPanel({ pacote: dataPackage, temDados: hasData, temPedido: hasR
 }
 
 /** Form to add a slice: type, target and, when applicable, the year. */
-function SliceChoice({ anos: years, aoAdicionar: onAdd }: { anos: number[]; aoAdicionar: (key: string) => void }) {
+function SliceChoice({ years: years, onAdd: onAdd }: { years: number[]; onAdd: (key: string) => void }) {
   const refs = useReferences();
   const [kind, setKind] = useState<SliceKind>("deputado");
   const [target, setTarget] = useState("");
@@ -689,33 +689,33 @@ function SliceChoice({ anos: years, aoAdicionar: onAdd }: { anos: number[]; aoAd
     <div className="flex flex-col gap-3 text-sm">
       <div className="flex flex-wrap items-end gap-3">
         <Selection
-          rotulo="Tipo"
-          todos={null}
-          valor={kind}
-          aoMudar={(v) => {
+          label="Tipo"
+          all={null}
+          value={kind}
+          onValueChange={(v) => {
             setKind(v as SliceKind);
             setTarget("");
             setIds([]);
           }}
-          opcoes={SLICE_KINDS.map((t) => ({ valor: t.tipo, texto: t.titulo }))}
+          options={SLICE_KINDS.map((t) => ({ valor: t.tipo, texto: t.titulo }))}
         />
         {def.ano && (
           <Selection
-            rotulo="Ano"
-            todos={null}
-            valor={year != null ? String(year) : ""}
-            aoMudar={(v) => setYear(Number(v))}
-            opcoes={years.map((a) => ({ valor: String(a), texto: String(a) }))}
+            label="Ano"
+            all={null}
+            value={year != null ? String(year) : ""}
+            onValueChange={(v) => setYear(Number(v))}
+            options={years.map((a) => ({ valor: String(a), texto: String(a) }))}
             colunas={4}
           />
         )}
       </div>
 
-      {byDeputy && <DeputyPicker rotulo="Deputado" aoEscolher={(id) => add(String(id))} />}
+      {byDeputy && <DeputyPicker label="Deputado" onChoose={(id) => add(String(id))} />}
 
       {kind === "comparacao" && (
         <div className="flex flex-col gap-2">
-          <DeputyPicker rotulo="Deputados" excluir={ids} aoEscolher={(id) => setIds((x) => (x.length < 4 ? [...x, id] : x))} />
+          <DeputyPicker label="Deputados" remove={ids} onChoose={(id) => setIds((x) => (x.length < 4 ? [...x, id] : x))} />
           {ids.length > 0 && <p className="suave text-xs">{ids.length} escolhido(s). Ids: {ids.join(", ")}</p>}
           <div>
             <button type="button" onClick={() => add()} disabled={ids.length < 2} className="botao disabled:opacity-60">
@@ -728,12 +728,12 @@ function SliceChoice({ anos: years, aoAdicionar: onAdd }: { anos: number[]; aoAd
       {kind === "partido" && (
         <div className="flex flex-wrap items-end gap-2">
           <Selection
-            rotulo="Partido"
-            rotuloVisivel={false}
-            todos="Escolha o partido"
-            valor={target}
-            aoMudar={setTarget}
-            opcoes={refs.partidos.map((p) => ({ valor: String(p.id), texto: p.sigla ?? p.nome }))}
+            label="Partido"
+            visibleLabel={false}
+            all="Escolha o partido"
+            value={target}
+            onValueChange={setTarget}
+            options={refs.partidos.map((p) => ({ valor: String(p.id), texto: p.sigla ?? p.nome }))}
           />
           <button type="button" onClick={() => add()} disabled={!target} className="botao disabled:opacity-60">
             Adicionar
@@ -768,27 +768,27 @@ function SliceChoice({ anos: years, aoAdicionar: onAdd }: { anos: number[]; aoAd
 
 /** Text being generated or finished, with the identification, the appendix and the actions. */
 function Result({
-  geracao: generation,
-  provedorId: providerId,
-  modeloId: modelId,
-  esforco: effort,
-  pedido: input,
-  recortes: slices,
+  generation: generation,
+  providerId: providerId,
+  modelId: modelId,
+  effort: effort,
+  input: input,
+  slices: slices,
   site,
-  logado: loggedIn,
-  contas: accounts,
-  aoCancelar: onCancel,
+  loggedIn: loggedIn,
+  accounts: accounts,
+  onCancel: onCancel,
 }: {
-  geracao: Generation;
-  provedorId: ProviderId;
-  modeloId: string;
-  esforco: Effort | null;
-  pedido: string;
-  recortes: DataSlice[];
+  generation: Generation;
+  providerId: ProviderId;
+  modelId: string;
+  effort: Effort | null;
+  input: string;
+  slices: DataSlice[];
   site: string;
-  logado: boolean;
-  contas: boolean;
-  aoCancelar: () => void;
+  loggedIn: boolean;
+  accounts: boolean;
+  onCancel: () => void;
 }) {
   const save = useFetcher<typeof action>();
   const [copied, setCopied] = useState(false);
@@ -839,7 +839,7 @@ function Result({
   return (
     <Section
       titulo="Relatório"
-      acoes={
+      actions={
         generation.estado === "gerando" ? (
           <button type="button" onClick={onCancel} className="botao text-xs">
             Cancelar
@@ -864,16 +864,16 @@ function Result({
         ) : undefined
       }
     >
-      {generation.estado === "erro" && <AccountMessage tom="erro">{generation.mensagem}</AccountMessage>}
+      {generation.estado === "erro" && <AccountMessage tone="erro">{generation.mensagem}</AccountMessage>}
       {generation.estado === "pronto" && generation.resultado.parada === "recusa" && (
-        <AccountMessage tom="erro">O modelo recusou o pedido.{generation.resultado.motivoRecusa ? ` ${generation.resultado.motivoRecusa}` : ""}</AccountMessage>
+        <AccountMessage tone="erro">O modelo recusou o pedido.{generation.resultado.motivoRecusa ? ` ${generation.resultado.motivoRecusa}` : ""}</AccountMessage>
       )}
       {generation.estado === "pronto" && generation.resultado.parada === "limite" && (
-        <AccountMessage tom="erro">A resposta atingiu o tamanho máximo e foi cortada. Aumente o tamanho máximo e gere de novo.</AccountMessage>
+        <AccountMessage tone="erro">A resposta atingiu o tamanho máximo e foi cortada. Aumente o tamanho máximo e gere de novo.</AccountMessage>
       )}
-      {save.data?.erro && <AccountMessage tom="erro">{save.data.erro}</AccountMessage>}
+      {save.data?.erro && <AccountMessage tone="erro">{save.data.erro}</AccountMessage>}
       {save.data?.salvo != null && (
-        <AccountMessage tom="aviso">
+        <AccountMessage tone="aviso">
           Salvo em{" "}
           <Link to={`/conta/relatorios/${save.data.salvo}`} className="link">
             Relatórios salvos

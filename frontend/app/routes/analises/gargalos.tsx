@@ -51,18 +51,18 @@ export default function Bottlenecks({ loaderData }: Route.ComponentProps) {
         descricao={
           <span className="inline-flex flex-wrap items-center gap-1">
             Tempo que as proposições passaram em cada órgão antes de seguir adiante, do órgão com a maior mediana para o de menor.
-            <HowWeCalculate metrica="gargalos" periodo={String(year)} />
+            <HowWeCalculate metric="gargalos" period={String(year)} />
           </span>
         }
       >
-        <FilterBar filtros={filters}>
-          <SelectField nome="ano" rotulo="Ano" valor={String(year)} todos={null} opcoes={yearOptions(years)} colunas={4} />
-          <SelectField nome="tipo" rotulo="Tipo" todos="Podem virar lei" opcoes={KINDS} />
+        <FilterBar filters={filters}>
+          <SelectField name="ano" label="Ano" value={String(year)} all={null} options={yearOptions(years)} colunas={4} />
+          <SelectField name="tipo" label="Tipo" all="Podem virar lei" options={KINDS} />
           <SelectField
-            nome="minimoPassagens"
-            rotulo="Mínimo de passagens"
-            todos="20 (padrão)"
-            opcoes={[5, 10, 50, 100].map((n) => ({ valor: String(n), texto: String(n) }))}
+            name="minimoPassagens"
+            label="Mínimo de passagens"
+            all="20 (padrão)"
+            options={[5, 10, 50, 100].map((n) => ({ valor: String(n), texto: String(n) }))}
           />
         </FilterBar>
 
@@ -108,7 +108,7 @@ export default function Bottlenecks({ loaderData }: Route.ComponentProps) {
           </>
         )}
       </Section>
-      <HowToCite titulo={`Gargalos da tramitação em ${year}`} recursos={SOURCES.proposicoes} anos={[year]} efetivos={{ ano: year }} />
+      <HowToCite titulo={`Gargalos da tramitação em ${year}`} resources={SOURCES.proposicoes} years={[year]} effective={{ ano: year }} />
     </>
   );
 }

@@ -36,13 +36,13 @@ export default function Keys({ loaderData, actionData }: Route.ComponentProps) {
   const newOne = actionData && "nova" in actionData ? actionData.nova : undefined;
   return (
     <>
-      <PageMeta titulo="Chaves de API" indexar={false} />
-      {actionData && "aviso" in actionData && <AccountMessage tom="aviso">{actionData.aviso}</AccountMessage>}
-      {actionData && "erro" in actionData && <AccountMessage tom="erro">{actionData.erro}</AccountMessage>}
+      <PageMeta titulo="Chaves de API" index={false} />
+      {actionData && "aviso" in actionData && <AccountMessage tone="aviso">{actionData.aviso}</AccountMessage>}
+      {actionData && "erro" in actionData && <AccountMessage tone="erro">{actionData.erro}</AccountMessage>}
 
       {newOne && (
         <Section titulo="Chave criada">
-          <AccountMessage tom="aviso">Copie a chave agora. Ela não será mostrada de novo.</AccountMessage>
+          <AccountMessage tone="aviso">Copie a chave agora. Ela não será mostrada de novo.</AccountMessage>
           <input readOnly value={newOne} onFocus={(e) => e.currentTarget.select()} className="campo mt-3 w-full font-mono text-xs" aria-label="Chave de API" />
           <p className="suave mt-3 text-sm">
             Envie a chave no cabeçalho <code>X-Nexo-Chave</code>:
@@ -55,7 +55,7 @@ export default function Keys({ loaderData, actionData }: Route.ComponentProps) {
 
       <Section titulo="Chaves de API" descricao="Com uma chave, as consultas à API contam num limite próprio, e não no limite do endereço IP.">
         {keys == null ? (
-          <AccountMessage tom="erro">Não foi possível carregar as chaves agora. Tente de novo em instantes.</AccountMessage>
+          <AccountMessage tone="erro">Não foi possível carregar as chaves agora. Tente de novo em instantes.</AccountMessage>
         ) : (
           <>
             {keys.length === 0 ? (
@@ -73,7 +73,7 @@ export default function Keys({ loaderData, actionData }: Route.ComponentProps) {
                     <Form method="post">
                       <input type="hidden" name="intencao" value="revogar" />
                       <input type="hidden" name="id" value={c.id} />
-                      <SubmitButton perigo>Revogar</SubmitButton>
+                      <SubmitButton danger>Revogar</SubmitButton>
                     </Form>
                   </li>
                 ))}
@@ -81,7 +81,7 @@ export default function Keys({ loaderData, actionData }: Route.ComponentProps) {
             )}
             <Form method="post" className="mt-5 flex flex-wrap items-end gap-3">
               <div className="w-64 max-w-full">
-                <AccountField name="nome" rotulo="Nome da chave" type="text" maxLength={60} placeholder="Ex.: script de pesquisa" autoComplete="off" />
+                <AccountField name="nome" label="Nome da chave" type="text" maxLength={60} placeholder="Ex.: script de pesquisa" autoComplete="off" />
               </div>
               <SubmitButton>Criar chave</SubmitButton>
             </Form>

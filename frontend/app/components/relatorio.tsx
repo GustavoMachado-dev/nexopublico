@@ -41,7 +41,7 @@ const COMPONENTS: Components = {
     ),
 };
 
-export function ReportText({ markdown, rodape: footer }: { markdown: string; rodape?: ReactNode }) {
+export function ReportText({ markdown, footer: footer }: { markdown: string; footer?: ReactNode }) {
   return (
     <div className="text-[0.95rem]">
       <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml disallowedElements={["img"]} unwrapDisallowed urlTransform={so} components={COMPONENTS}>
@@ -56,7 +56,7 @@ export function ReportText({ markdown, rodape: footer }: { markdown: string; rod
  * Link to generate an AI report already filled with the page's data (keys from lib/relatorio/recortes). Reloads
  * the document: the reports page has its own CSP.
  */
-export function ReportLink({ recortes: slices }: { recortes: string[] }) {
+export function ReportLink({ slices: slices }: { slices: string[] }) {
   const search = slices.map((r) => `recorte=${encodeURIComponent(r)}`).join("&");
   return (
     <Link to={`/relatorios?${search}`} reloadDocument className="botao" title="Gerar um relatório com estes dados usando a sua chave de API.">

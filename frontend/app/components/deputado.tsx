@@ -20,13 +20,13 @@ const SIZES = {
 
 /** Official Chamber photo; without a photo (or if it fails to load), the initials. */
 export function Avatar({
-  nome: name,
-  urlFoto: photoUrl,
-  tamanho: size = "m",
+  name: name,
+  photoUrl: photoUrl,
+  size: size = "m",
 }: {
-  nome: string;
-  urlFoto?: string | null;
-  tamanho?: keyof typeof SIZES;
+  name: string;
+  photoUrl?: string | null;
+  size?: keyof typeof SIZES;
 }) {
   const [failed, setFailed] = useState(false);
   const initials = name
@@ -64,7 +64,7 @@ export function Avatar({
 export const deputyPhoto = (id: number) => `https://www.camara.leg.br/internet/deputado/bandep/${id}.jpg`;
 
 /** "Nome (PT-SP)" linking to the profile. */
-export function DeputyLink({ deputado: deputy, mostrarPartido: showParty = true }: { deputado: DeputyRef; mostrarPartido?: boolean }) {
+export function DeputyLink({ deputy: deputy, showParty: showParty = true }: { deputy: DeputyRef; showParty?: boolean }) {
   const acronym = partyState(deputy);
   return (
     <span>
@@ -87,7 +87,7 @@ export function DeputyCard({ d }: { d: DeputyListing }) {
   return (
     <Link to={`/deputados/${d.id}`} className="cartao flex h-full flex-col p-3 transition hover:border-destaque-300 sm:p-6 dark:hover:border-destaque-700">
       <div className="flex items-center gap-3">
-        <Avatar nome={d.nome} urlFoto={d.urlFoto} />
+        <Avatar name={d.nome} photoUrl={d.urlFoto} />
         <div className="min-w-0">
           <div className="truncate font-semibold">{d.nome}</div>
           <div className="suave text-sm">
@@ -114,20 +114,20 @@ export function DeputyCard({ d }: { d: DeputyListing }) {
           <div className="flex items-baseline justify-between gap-3">
             <dt className="suave">Presença</dt>
             <dd className="font-semibold tabular-nums">
-              <IndicatorValue indicador={m.presencaVotacoes} />
+              <IndicatorValue indicator={m.presencaVotacoes} />
             </dd>
           </div>
           <div className="flex items-baseline justify-between gap-3">
             <dt className="suave">Fidelidade</dt>
             <dd className="font-semibold tabular-nums">
-              <IndicatorValue indicador={m.fidelidadePartidaria} />
+              <IndicatorValue indicator={m.fidelidadePartidaria} />
             </dd>
           </div>
         </dl>
       )}
       {d.gastoMensal && !outOfOffice(d) && (
         <div className="mt-6">
-          <SpendingByMonth valores={d.gastoMensal.valores} ano={d.gastoMensal.ano} formatar={compactCurrency} />
+          <SpendingByMonth values={d.gastoMensal.valores} year={d.gastoMensal.ano} format={compactCurrency} />
         </div>
       )}
     </Link>
@@ -138,19 +138,19 @@ export function DeputyCard({ d }: { d: DeputyListing }) {
  * "Como citar" (how to cite) for the deputy tabs: the title carries the name, the legislative term comes from the
  * profile (layout) and the annual files are the legislative term's years, unless the tab specifies others.
  *
- * @param assunto  What the tab shows ("gastos da cota parlamentar em 2025").
- * @param anos     Years of the files; null for all loaded years.
+ * @param subject  What the tab shows ("gastos da cota parlamentar em 2025").
+ * @param years    Years of the files; null for all loaded years.
  */
 export function HowToCiteDeputy({
-  assunto: subject,
-  recursos: resources,
-  anos: years,
-  efetivos: effective,
+  subject: subject,
+  resources: resources,
+  years: years,
+  effective: effective,
 }: {
-  assunto: string;
-  recursos: readonly string[];
-  anos?: readonly number[] | null;
-  efetivos?: Effective;
+  subject: string;
+  resources: readonly string[];
+  years?: readonly number[] | null;
+  effective?: Effective;
 }) {
   const profile = useRouteLoaderData<typeof deputadoLoader>("routes/deputado/layout")?.perfil;
   const { legislaturas: terms } = useReferences();
@@ -158,9 +158,9 @@ export function HowToCiteDeputy({
   return (
     <HowToCite
       titulo={`${profile.nome}: ${subject}`}
-      recursos={[...SOURCES.deputados, ...resources]}
-      anos={years === null ? undefined : (years ?? termYears(terms, profile.legislatura))}
-      efetivos={{ legislatura: profile.legislatura, ...effective }}
+      resources={[...SOURCES.deputados, ...resources]}
+      years={years === null ? undefined : (years ?? termYears(terms, profile.legislatura))}
+      effective={{ legislatura: profile.legislatura, ...effective }}
     />
   );
 }

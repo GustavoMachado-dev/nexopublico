@@ -37,10 +37,10 @@ export default function RecoverPassword({ actionData }: Route.ComponentProps) {
   const r = actionData as ActionReply | undefined;
   return (
     <>
-      <PageMeta titulo="Recuperar a senha" indexar={false} />
+      <PageMeta titulo="Recuperar a senha" index={false} />
       {r?.etapa === "codigo" ? (
         <AccountCard
-          painel
+          panel
           titulo="Nova senha"
           descricao={
             <>
@@ -48,7 +48,7 @@ export default function RecoverPassword({ actionData }: Route.ComponentProps) {
               enviado.
             </>
           }
-          rodape={
+          footer={
             <p>
               <Link to="/recuperar-senha" reloadDocument className="link">
                 Solicitar novo código
@@ -57,12 +57,12 @@ export default function RecoverPassword({ actionData }: Route.ComponentProps) {
           }
         >
           <Form method="post" className="flex flex-col gap-4">
-            {r.erro && <AccountMessage tom="erro">{r.erro}</AccountMessage>}
+            {r.erro && <AccountMessage tone="erro">{r.erro}</AccountMessage>}
             <input type="hidden" name="intencao" value="confirmar" />
             <input type="hidden" name="email" value={r.email} />
             <CodeField />
-            <PasswordField rotulo="Nova senha" nova />
-            <PasswordField nome="senha2" rotulo="Confirmar nova senha" nova />
+            <PasswordField label="Nova senha" newOne />
+            <PasswordField name="senha2" label="Confirmar nova senha" newOne />
             <div>
               <SubmitButton>Salvar nova senha</SubmitButton>
             </div>
@@ -70,10 +70,10 @@ export default function RecoverPassword({ actionData }: Route.ComponentProps) {
         </AccountCard>
       ) : (
         <AccountCard
-          painel
+          panel
           titulo="Recuperar senha"
           descricao="Informe o e-mail cadastrado para receber um código de verificação."
-          rodape={
+          footer={
             <p>
               <Link to="/entrar" className="link">
                 Voltar para Entrar
@@ -82,8 +82,8 @@ export default function RecoverPassword({ actionData }: Route.ComponentProps) {
           }
         >
           <Form method="post" className="flex flex-col gap-4">
-            {r?.erro && <AccountMessage tom="erro">{r.erro}</AccountMessage>}
-            <EmailField valor={r?.email} />
+            {r?.erro && <AccountMessage tone="erro">{r.erro}</AccountMessage>}
+            <EmailField value={r?.email} />
             <div>
               <SubmitButton>Enviar código</SubmitButton>
             </div>

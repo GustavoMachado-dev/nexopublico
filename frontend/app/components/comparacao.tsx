@@ -22,25 +22,25 @@ function pos(v: number, lo: number, hi: number) {
  * 0 to 100%; counts from zero to the largest of the three), followed by the answer in text: the position among
  * deputies and the difference from the Chamber median.
  *
- * @param distribuicao The metric's values across the legislative term's deputies (the basis of the medians), used
+ * @param distribution The metric's values across the legislative term's deputies (the basis of the medians), used
  *                     for the position.
  */
 export function MetricComparison({
-  valor: value,
-  medianaCamara: chamberMedian,
-  medianaPartido: partyMedian,
-  siglaPartido: partyAcronym,
-  escala: scale,
-  formatar: format,
-  distribuicao: distribution,
+  value: value,
+  chamberMedian: chamberMedian,
+  partyMedian: partyMedian,
+  partyAcronym: partyAcronym,
+  scale: scale,
+  format: format,
+  distribution: distribution,
 }: {
-  valor: number;
-  medianaCamara: number | null;
-  medianaPartido: number | null;
-  siglaPartido: string;
-  escala: "percentual" | "quantidade";
-  formatar: (v: number) => string;
-  distribuicao?: readonly number[];
+  value: number;
+  chamberMedian: number | null;
+  partyMedian: number | null;
+  partyAcronym: string;
+  scale: "percentual" | "quantidade";
+  format: (v: number) => string;
+  distribution?: readonly number[];
 }) {
   const items = [
     { rotulo: "Este deputado", valor: value, destaque: true },
@@ -97,24 +97,24 @@ export function MetricComparison({
  * median and the deputy's value, labeled. Below, the answer in text: position, middle range and whether the value
  * falls within it.
  *
- * @param ordenados Everyone's values, in ascending order (the basis of the medians).
+ * @param sorted Everyone's values, in ascending order (the basis of the medians).
  */
 export function DistributionCurve({
-  ordenados: sorted,
-  valor: value,
-  formatar: format,
-  formatarEixo: formatAxis,
-  unidade: unit,
-  comparacaoExtra: extraComparison,
+  sorted: sorted,
+  value: value,
+  format: format,
+  formatAxis: formatAxis,
+  unit: unit,
+  extraComparison: extraComparison,
 }: {
-  ordenados: readonly number[];
-  valor: number;
-  formatar: (v: number) => string;
-  formatarEixo: (v: number) => string;
+  sorted: readonly number[];
+  value: number;
+  format: (v: number) => string;
+  formatAxis: (v: number) => string;
   /** What each value is, in the plural ("deputados"). */
-  unidade: string;
+  unit: string;
   /** Extra sentence at the end of the text (e.g. the party median). */
-  comparacaoExtra?: string;
+  extraComparison?: string;
 }) {
   if (sorted.length < 10) return null;
   const lo = Math.min(0, sorted[0]);
@@ -200,15 +200,15 @@ export type Point = { chave: string; rotulo: string; detalhe?: string; valor: nu
  * with a reference line. For comparing close averages, which as bars would look almost the same size.
  */
 export function DotChart({
-  pontos: points,
-  referencia: reference,
-  formatar: format,
-  formatarEixo: formatAxis = format,
+  points: points,
+  reference: reference,
+  format: format,
+  formatAxis: formatAxis = format,
 }: {
-  pontos: readonly Point[];
-  referencia?: { valor: number; rotulo: string };
-  formatar: (v: number) => string;
-  formatarEixo?: (v: number) => string;
+  points: readonly Point[];
+  reference?: { valor: number; rotulo: string };
+  format: (v: number) => string;
+  formatAxis?: (v: number) => string;
 }) {
   if (points.length === 0) return null;
   const values = points.map((p) => p.valor).concat(reference ? [reference.valor] : []);
@@ -290,17 +290,17 @@ function roundWidth(target: number): number {
  * column and the start of each bin on the axis. Answers "how are the values distributed".
  */
 export function Histogram({
-  valores: values,
-  formatarFaixa: formatRange,
-  unidade: unit,
-  faixas: bins = 12,
+  values: values,
+  formatRange: formatRange,
+  unit: unit,
+  bins: bins = 12,
 }: {
-  valores: readonly number[];
+  values: readonly number[];
   /** Short text for a bin boundary on the axis (e.g. "400 mil"). */
-  formatarFaixa: (v: number) => string;
+  formatRange: (v: number) => string;
   /** What each item is, in the plural (e.g. "deputados"). */
-  unidade: string;
-  faixas?: number;
+  unit: string;
+  bins?: number;
 }) {
   if (values.length === 0) return null;
   const max = Math.max(...values);
@@ -357,15 +357,15 @@ const STATE_POSITION: Record<string, [number, number]> = {
  * five equal bins between the lowest and the highest value. Each tile is a link (works without JavaScript).
  */
 export function StateMap({
-  ufs: states,
+  states: states,
   href,
-  formatar: format,
-  formatarCurto: formatShort = format,
+  format: format,
+  formatShort: formatShort = format,
 }: {
-  ufs: readonly { uf: string; valor: number; deputados: number }[];
+  states: readonly { uf: string; valor: number; deputados: number }[];
   href: (stateCode: string) => string;
-  formatar: (v: number) => string;
-  formatarCurto?: (v: number) => string;
+  format: (v: number) => string;
+  formatShort?: (v: number) => string;
 }) {
   const present = states.filter((u) => STATE_POSITION[u.uf]);
   if (present.length === 0) return null;
@@ -434,7 +434,7 @@ const MONTH_INITIALS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "
  * Spending for each month as columns (from zero to the highest month), with the month's initial below and the value
  * in the tooltip; above, the average of the months with spending and the highest month, written out.
  */
-export function SpendingByMonth({ valores: values, ano: year, formatar: format }: { valores: readonly number[]; ano: number; formatar: (v: number) => string }) {
+export function SpendingByMonth({ values: values, year: year, format: format }: { values: readonly number[]; year: number; format: (v: number) => string }) {
   const max = Math.max(...values);
   if (!(max > 0)) return null;
   const withSpending = values.filter((v) => v > 0);

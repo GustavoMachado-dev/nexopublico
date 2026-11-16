@@ -56,16 +56,16 @@ export default function AccountData({ actionData }: Route.ComponentProps) {
   const deletion = r?.secao === "exclusao" ? r : undefined;
   return (
     <>
-      <PageMeta titulo="Dados e privacidade" indexar={false} />
+      <PageMeta titulo="Dados e privacidade" index={false} />
 
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <Section titulo="Alterar e-mail">
           {email?.etapa === "feito" ? (
-            <AccountMessage tom="aviso">E-mail alterado para {email.novoEmail}.</AccountMessage>
+            <AccountMessage tone="aviso">E-mail alterado para {email.novoEmail}.</AccountMessage>
           ) : email?.etapa === "codigo" ? (
             <Form method="post" className="flex max-w-md flex-col gap-4">
-              <AccountMessage tom="aviso">Código de verificação enviado para {email.novoEmail}.</AccountMessage>
-              {email.erro && <AccountMessage tom="erro">{email.erro}</AccountMessage>}
+              <AccountMessage tone="aviso">Código de verificação enviado para {email.novoEmail}.</AccountMessage>
+              {email.erro && <AccountMessage tone="erro">{email.erro}</AccountMessage>}
               <input type="hidden" name="intencao" value="confirmar-email" />
               <input type="hidden" name="novoEmail" value={email.novoEmail} />
               <CodeField />
@@ -75,10 +75,10 @@ export default function AccountData({ actionData }: Route.ComponentProps) {
             </Form>
           ) : (
             <Form method="post" className="flex max-w-md flex-col gap-4">
-              {email?.erro && <AccountMessage tom="erro">{email.erro}</AccountMessage>}
+              {email?.erro && <AccountMessage tone="erro">{email.erro}</AccountMessage>}
               <input type="hidden" name="intencao" value="trocar-email" />
-              <EmailField nome="novoEmail" rotulo="Novo e-mail" valor={email?.novoEmail} />
-              <PasswordField rotulo="Senha atual" />
+              <EmailField name="novoEmail" label="Novo e-mail" value={email?.novoEmail} />
+              <PasswordField label="Senha atual" />
               <div>
                 <SubmitButton>Enviar código</SubmitButton>
               </div>
@@ -98,21 +98,21 @@ export default function AccountData({ actionData }: Route.ComponentProps) {
         >
           {deletion?.etapa === "codigo" ? (
             <Form method="post" className="flex max-w-md flex-col gap-4">
-              <AccountMessage tom="aviso">Código de verificação enviado para o e-mail da conta.</AccountMessage>
-              {deletion.erro && <AccountMessage tom="erro">{deletion.erro}</AccountMessage>}
+              <AccountMessage tone="aviso">Código de verificação enviado para o e-mail da conta.</AccountMessage>
+              {deletion.erro && <AccountMessage tone="erro">{deletion.erro}</AccountMessage>}
               <input type="hidden" name="intencao" value="confirmar-exclusao" />
               <CodeField />
               <div>
-                <SubmitButton perigo>Excluir conta</SubmitButton>
+                <SubmitButton danger>Excluir conta</SubmitButton>
               </div>
             </Form>
           ) : (
             <Form method="post" className="flex max-w-md flex-col gap-4">
-              {deletion?.erro && <AccountMessage tom="erro">{deletion.erro}</AccountMessage>}
+              {deletion?.erro && <AccountMessage tone="erro">{deletion.erro}</AccountMessage>}
               <input type="hidden" name="intencao" value="excluir" />
-              <PasswordField rotulo="Senha atual" />
+              <PasswordField label="Senha atual" />
               <div>
-                <SubmitButton perigo>Continuar</SubmitButton>
+                <SubmitButton danger>Continuar</SubmitButton>
               </div>
             </Form>
           )}

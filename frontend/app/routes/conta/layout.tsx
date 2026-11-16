@@ -30,10 +30,10 @@ export default function Account({ loaderData }: Route.ComponentProps) {
       <PageTitle titulo="Minha conta" descricao={loaderData.usuario.email} />
       <div className="grade-12 items-start">
         <div className="col-span-12 lg:hidden">
-          <Tabs abas={tabs} />
+          <Tabs tabs={tabs} />
         </div>
         <div className="hidden lg:sticky lg:top-20 lg:col-span-3 lg:block">
-          <Tabs abas={tabs} vertical />
+          <Tabs tabs={tabs} vertical />
         </div>
         <div className="col-span-12 flex min-w-0 flex-col gap-6 lg:col-span-9">
           <Outlet />

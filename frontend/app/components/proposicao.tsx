@@ -6,7 +6,7 @@ import { IconOk } from "./icones";
  * Stages of the legislative process, with the current one marked (and the time without activity). An ordered list:
  * on mobile the stages are stacked one below the other; from sm up, side by side with the line connecting them.
  */
-export function Timeline({ etapas: steps, diasParada: stalledDays }: { etapas: readonly Step[]; diasParada: number | null }) {
+export function Timeline({ steps: steps, stalledDays: stalledDays }: { steps: readonly Step[]; stalledDays: number | null }) {
   return (
     <ol className="flex flex-col gap-3 sm:flex-row sm:gap-0" aria-label="Etapas do processo legislativo">
       {steps.map((e, i) => (

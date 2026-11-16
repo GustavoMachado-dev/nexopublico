@@ -7,7 +7,7 @@ export type SummaryGroup = { titulo: string; itens: { id: string; titulo: string
  * highlighted; "linha": shortcuts side by side at the top, for narrow screens (only below xl). Without JavaScript,
  * the anchors still work.
  */
-export function PageSummary({ grupos: groups, forma: shape }: { grupos: SummaryGroup[]; forma: "linha" | "coluna" }) {
+export function PageSummary({ groups: groups, shape: shape }: { groups: SummaryGroup[]; shape: "linha" | "coluna" }) {
   const active = useVisibleSection(shape === "coluna" ? groups.flatMap((g) => g.itens.map((i) => i.id)) : []);
   if (shape === "linha") {
     return (

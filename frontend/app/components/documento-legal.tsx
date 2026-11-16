@@ -12,7 +12,7 @@ export type Clause = { id: string; titulo: string; itens: ClauseItem[] };
 
 const isBlock = (i: ClauseItem): i is { bloco: ReactNode } => typeof i === "object" && i !== null && "bloco" in (i as object);
 
-export function LegalDocument({ titulo: title, versao: version, preambulo: preamble, clausulas: clauses }: { titulo: string; versao: string; preambulo: ReactNode; clausulas: Clause[] }) {
+export function LegalDocument({ titulo: title, version: version, preamble: preamble, clauses: clauses }: { titulo: string; version: string; preamble: ReactNode; clauses: Clause[] }) {
   return (
     <article className="max-w-4xl">
       <header className="mb-6">
@@ -80,7 +80,7 @@ export function Subparagraphs({ itens: items }: { itens: ReactNode[] }) {
 }
 
 /** Table in a legal document (data, purposes, retention periods, processors). */
-export function LegalTable({ colunas: columns, linhas: rows }: { colunas: string[]; linhas: ReactNode[][] }) {
+export function LegalTable({ colunas: columns, rows: rows }: { colunas: string[]; rows: ReactNode[][] }) {
   return (
     <div className="-mx-1 overflow-x-auto px-1 sm:ml-12">
       <table className="w-full min-w-[560px] border-collapse text-left text-sm">

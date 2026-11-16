@@ -14,14 +14,14 @@ import { sectionFromPath } from "./layout";
  * itself, whose name is already in the title right below); on the right, the page's actions on a single line (the
  * main one first). With no way back and no actions, the bar is not shown.
  */
-export function PageBar({ voltar: goBack, acoes: actions }: { voltar?: { href: string; texto: string } | null; acoes?: ReactNode }) {
+export function PageBar({ goBack: goBack, actions: actions }: { goBack?: { href: string; texto: string } | null; actions?: ReactNode }) {
   if (!goBack && !actions) return null;
   return (
     <div className="barra-pagina">
       <div className="min-w-0 flex-1">
         {goBack && (
           <Link to={goBack.href} className="suave inline-flex items-center gap-1 text-sm whitespace-nowrap hover:underline">
-            <IconChevron lado="esquerda" className="size-4" />
+            <IconChevron side="esquerda" className="size-4" />
             {goBack.texto}
           </Link>
         )}
@@ -38,22 +38,22 @@ export function PageBar({ voltar: goBack, acoes: actions }: { voltar?: { href: s
 export function PageTitle({
   titulo: title,
   descricao: description,
-  sobretitulo: overline,
-  acoes: actions,
-  voltar: goBack,
+  overline: overline,
+  actions: actions,
+  goBack: goBack,
 }: {
   titulo: ReactNode;
   descricao?: ReactNode;
-  sobretitulo?: ReactNode;
-  acoes?: ReactNode;
-  voltar?: { href: string; texto: string };
+  overline?: ReactNode;
+  actions?: ReactNode;
+  goBack?: { href: string; texto: string };
 }) {
   const { pathname } = useLocation();
   const section = sectionFromPath(pathname);
   const parent = goBack ?? (section && section.href !== pathname ? { href: section.href, texto: section.titulo } : null);
   return (
     <>
-      <PageBar voltar={parent} acoes={actions} />
+      <PageBar goBack={parent} actions={actions} />
       <div className="mb-6 min-w-0">
         {overline && <div className="rotulo mb-1">{overline}</div>}
         <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">{title}</h1>
@@ -66,14 +66,14 @@ export function PageTitle({
 export function Section({
   titulo: title,
   descricao: description,
-  acoes: actions,
+  actions: actions,
   children,
   className = "",
   id,
 }: {
   titulo?: ReactNode;
   descricao?: ReactNode;
-  acoes?: ReactNode;
+  actions?: ReactNode;
   children: ReactNode;
   className?: string;
   id?: string;
@@ -97,7 +97,7 @@ export function Section({
 // ---------------------------------------------------------------- metrics
 
 /** Summary number inside a <dl>: label, highlighted value and optional detail. */
-export function SummaryNumber({ rotulo: label, valor: value, detalhe: detail }: { rotulo: ReactNode; valor: string; detalhe?: ReactNode }) {
+export function SummaryNumber({ label: label, value: value, detail: detail }: { label: ReactNode; value: string; detail?: ReactNode }) {
   return (
     <div>
       <dt className="suave">{label}</dt>
@@ -108,7 +108,7 @@ export function SummaryNumber({ rotulo: label, valor: value, detalhe: detail }: 
 }
 
 /** "Como é calculado" (how it is calculated) button that opens a panel with the definition, source and caveats. */
-export function HowWeCalculate({ metrica: metric, periodo: period }: { metrica: MetricKey | Definition; periodo?: string }) {
+export function HowWeCalculate({ metric: metric, period: period }: { metric: MetricKey | Definition; period?: string }) {
   const def: Definition = typeof metric === "string" ? DEFINITIONS[metric] : metric;
   const id = useId().replace(/:/g, "");
   return (
@@ -187,35 +187,35 @@ export function HowWeCalculate({ metrica: metric, periodo: period }: { metrica: 
 
 /** Card with a large value, label, comparison and the "como é calculado" button. */
 export function MetricCard({
-  rotulo: label,
-  valor: value,
-  detalhe: detail,
-  comparacoes: comparisons = [],
-  metrica: metric,
-  periodo: period,
-  aviso: warning,
+  label: label,
+  value: value,
+  detail: detail,
+  comparisons: comparisons = [],
+  metric: metric,
+  period: period,
+  warning: warning,
   className = "",
-  tituloComparacoes: comparisonsTitle,
-  grafico: chart,
+  comparisonsTitle: comparisonsTitle,
+  chart: chart,
 }: {
-  rotulo: string;
-  valor: ReactNode;
-  detalhe?: ReactNode;
-  comparacoes?: { rotulo: string; valor: ReactNode }[];
-  metrica?: MetricKey;
-  periodo?: string;
-  aviso?: string;
+  label: string;
+  value: ReactNode;
+  detail?: ReactNode;
+  comparisons?: { rotulo: string; valor: ReactNode }[];
+  metric?: MetricKey;
+  period?: string;
+  warning?: string;
   className?: string;
   /** Short title above the comparisons (e.g. "Medianas"), so the labels fit in narrow cards. */
-  tituloComparacoes?: string;
+  comparisonsTitle?: string;
   /** Comparison chart (e.g. MetricComparison), between the value and the comparisons. */
-  grafico?: ReactNode;
+  chart?: ReactNode;
 }) {
   return (
     <div className={`cartao flex flex-col p-3 sm:p-6 ${className}`}>
       <div className="flex items-start justify-between gap-2">
         <span className="text-sm font-medium text-slate-600 dark:text-slate-300">{label}</span>
-        {metric && <HowWeCalculate metrica={metric} periodo={period} />}
+        {metric && <HowWeCalculate metric={metric} period={period} />}
       </div>
       <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
       {detail && <div className="suave text-xs tabular-nums">{detail}</div>}
@@ -240,7 +240,7 @@ export function MetricCard({
  * "87,3%" with the base ("412 de 472") in the tooltip. With a small base, the value is dimmed and the base appears
  * beside it in a neutral badge ("n = 1"): a percentage over few occurrences changes a lot with a single one.
  */
-export function IndicatorValue({ indicador: indicator, minimo: min = 20 }: { indicador: Indicator; minimo?: number }) {
+export function IndicatorValue({ indicator: indicator, min: min = 20 }: { indicator: Indicator; min?: number }) {
   if (indicator.percentual == null) return <span className="suave">sem dados</span>;
   const small = indicator.total < min;
   return (
@@ -272,7 +272,7 @@ export function Caveat({ children, className = "" }: { children: ReactNode; clas
 
 // ---------------------------------------------------------------- small elements
 
-export function Badge({ children, tom: tone = "neutro" }: { children: ReactNode; tom?: "neutro" | "destaque" | "aviso" }) {
+export function Badge({ children, tone: tone = "neutro" }: { children: ReactNode; tone?: "neutro" | "destaque" | "aviso" }) {
   const colors = {
     neutro: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
     destaque: "bg-destaque-50 text-destaque-800 dark:bg-destaque-950 dark:text-destaque-200",
@@ -286,9 +286,9 @@ export function Badge({ children, tom: tone = "neutro" }: { children: ReactNode;
 }
 
 /** Voting outcome, without red/green. With no known outcome, no badge. */
-export function ResultBadge({ resultado: result }: { resultado: VotingOutcome | null }) {
+export function ResultBadge({ result: result }: { result: VotingOutcome | null }) {
   if (result == null) return null;
-  return <Badge tom={result === "APROVADA" ? "destaque" : "neutro"}>{RESULT_LABEL[result]}</Badge>;
+  return <Badge tone={result === "APROVADA" ? "destaque" : "neutro"}>{RESULT_LABEL[result]}</Badge>;
 }
 
 /** Copies a text; without clipboard access, shows the text to be copied by hand. */
@@ -307,14 +307,14 @@ export const copyAddress = () => copyText(window.location.href);
 
 /** Copy button. Without `valor`, copies the page's address. */
 export function CopyText({
-  valor: value,
-  texto: text = "Copiar link desta pesquisa",
-  copiado: copiedText = "Link copiado",
+  value: value,
+  text: text = "Copiar link desta pesquisa",
+  copied: copiedText = "Link copiado",
   className = "botao",
 }: {
-  valor?: string;
-  texto?: string;
-  copiado?: string;
+  value?: string;
+  text?: string;
+  copied?: string;
   className?: string;
 }) {
   const [copied, setCopied] = useState(false);
@@ -335,13 +335,13 @@ export function CopyText({
   );
 }
 
-export const CopyLink = ({ texto: text }: { texto?: string }) => <CopyText texto={text} />;
+export const CopyLink = ({ text: text }: { text?: string }) => <CopyText text={text} />;
 
 /**
  * "⋯" menu with a page's secondary actions. A <details>: opens without JavaScript; with it, closes on an outside
  * click, on Esc and after an item is chosen.
  */
-export function ActionsMenu({ children, rotulo: label = "Mais ações" }: { children: ReactNode; rotulo?: string }) {
+export function ActionsMenu({ children, label: label = "Mais ações" }: { children: ReactNode; label?: string }) {
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (e: Event) => {
@@ -373,11 +373,11 @@ export function ActionsMenu({ children, rotulo: label = "Mais ações" }: { chil
 /** Tabs as links (each tab is its own URL, so they work without JavaScript and can be shared). */
 /** Navigation tabs between sibling pages. vertical: a column list (side menu) instead of the underlined row. */
 export function Tabs({
-  abas: tabs,
+  tabs: tabs,
   vertical = false,
 }: {
   vertical?: boolean;
-  abas: { href: string; titulo: string; ativa: boolean; icone?: ComponentType<SVGProps<SVGSVGElement>> }[];
+  tabs: { href: string; titulo: string; ativa: boolean; icone?: ComponentType<SVGProps<SVGSVGElement>> }[];
 }) {
   if (vertical) {
     return (
@@ -440,7 +440,7 @@ export function Skeleton({ className = "" }: { className?: string }) {
 }
 
 /** Long text that starts collapsed. */
-export function CollapsibleText({ texto: text, linhas: rows = 3 }: { texto: string; linhas?: 2 | 3 | 4 }) {
+export function CollapsibleText({ text: text, rows: rows = 3 }: { text: string; rows?: 2 | 3 | 4 }) {
   const [isOpen, setIsOpen] = useState(false);
   const clamp = { 2: "line-clamp-2", 3: "line-clamp-3", 4: "line-clamp-4" }[rows];
   const lengthy = text.length > 220;

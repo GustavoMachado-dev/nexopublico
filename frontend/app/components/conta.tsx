@@ -24,18 +24,18 @@ export function AccountCard({
   titulo: title,
   descricao: description,
   children,
-  rodape: footer,
-  largo: wide = false,
-  etapas: steps,
-  painel: panel = false,
+  footer: footer,
+  wide: wide = false,
+  steps: steps,
+  panel: panel = false,
 }: {
   titulo: string;
   descricao?: ReactNode;
   children: ReactNode;
-  rodape?: ReactNode;
-  largo?: boolean;
-  etapas?: { titulos: string[]; atual: number };
-  painel?: boolean;
+  footer?: ReactNode;
+  wide?: boolean;
+  steps?: { titulos: string[]; atual: number };
+  panel?: boolean;
 }) {
   const formElement = (
     <div className="flex flex-col justify-center p-6 sm:p-9">
@@ -102,11 +102,11 @@ function AccountPanel() {
 }
 
 /** A field's error: shown below it, in red, and marks the field as invalid. */
-type FieldError = { erro?: string | null };
+type FieldError = { error?: string | null };
 
 const INVALID_CLASS = "border-red-400 dark:border-red-700";
 
-function Label({ id, texto: text, ajuda: help, erro: error }: { id: string; texto: string; ajuda?: ReactNode; erro?: string | null }) {
+function Label({ id, text: text, help: help, error: error }: { id: string; text: string; help?: ReactNode; error?: string | null }) {
   return (
     <>
       <label htmlFor={id} className="text-sm font-medium">
@@ -151,11 +151,11 @@ function Steps({ titulos: titles, atual: current }: { titulos: string[]; atual: 
   );
 }
 
-export function AccountField({ rotulo: label, ajuda: help, erro: error, ...input }: { rotulo: string; ajuda?: ReactNode } & FieldError & InputHTMLAttributes<HTMLInputElement>) {
+export function AccountField({ label: label, help: help, error: error, ...input }: { label: string; help?: ReactNode } & FieldError & InputHTMLAttributes<HTMLInputElement>) {
   const id = `campo-${input.name}`;
   return (
     <div className="flex flex-col gap-1">
-      <Label id={id} texto={label} ajuda={help} erro={error} />
+      <Label id={id} text={label} help={help} error={error} />
       <input
         id={id}
         {...input}
@@ -167,46 +167,46 @@ export function AccountField({ rotulo: label, ajuda: help, erro: error, ...input
   );
 }
 
-export function PasswordField({ nome: name = "senha", rotulo: label = "Senha", nova: newOne = false, ajuda: help, erro: error }: { nome?: string; rotulo?: string; nova?: boolean; ajuda?: ReactNode } & FieldError) {
+export function PasswordField({ name: name = "senha", label: label = "Senha", newOne: newOne = false, help: help, error: error }: { name?: string; label?: string; newOne?: boolean; help?: ReactNode } & FieldError) {
   return (
     <AccountField
-      erro={error}
-      rotulo={label}
+      error={error}
+      label={label}
       name={name}
       type="password"
       required
       maxLength={MAX_PASSWORD}
       minLength={newOne ? MIN_PASSWORD : undefined}
       autoComplete={newOne ? "new-password" : "current-password"}
-      ajuda={help}
+      help={help}
     />
   );
 }
 
-export function EmailField({ nome: name = "email", rotulo: label = "E-mail", valor: value, erro: error, ajuda: help }: { nome?: string; rotulo?: string; valor?: string; ajuda?: ReactNode } & FieldError) {
-  return <AccountField rotulo={label} name={name} type="email" required maxLength={254} autoComplete="email" defaultValue={value} erro={error} ajuda={help} />;
+export function EmailField({ name: name = "email", label: label = "E-mail", value: value, error: error, help: help }: { name?: string; label?: string; value?: string; help?: ReactNode } & FieldError) {
+  return <AccountField label={label} name={name} type="email" required maxLength={254} autoComplete="email" defaultValue={value} error={error} help={help} />;
 }
 
 /**
  * Full name, date of birth, state (UF) and usage profile: on registration and in the Perfil tab. `erros` comes from
  * the field the backend flagged (`nome`, `nascimento`, `uf`, `perfil`).
  */
-export function ProfileFields({ valores: values, erros: errors = {} }: { valores?: Partial<AccountProfile>; erros?: Record<string, string> }) {
+export function ProfileFields({ values: values, errors: errors = {} }: { values?: Partial<AccountProfile>; errors?: Record<string, string> }) {
   const today = useRouteLoaderData<typeof rootLoader>("root")?.hoje;
   return (
     <div className="flex flex-col gap-4">
       <AccountField
-        rotulo="Nome completo"
+        label="Nome completo"
         name="nome"
         required
         maxLength={120}
         autoComplete="name"
         defaultValue={values?.nome}
-        erro={errors.nome}
+        error={errors.nome}
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <AccountField
-          rotulo="Data de nascimento"
+          label="Data de nascimento"
           name="nascimento"
           type="date"
           required
@@ -214,16 +214,16 @@ export function ProfileFields({ valores: values, erros: errors = {} }: { valores
           max={today ? maxBirth(today) : undefined}
           autoComplete="bday"
           defaultValue={values?.nascimento}
-          erro={errors.nascimento}
+          error={errors.nascimento}
         />
         <div className="flex flex-col gap-1">
           <Selection
-            nome="uf"
-            rotulo="UF de residência"
-            todos="Selecione"
-            obrigatorio
-            valor={values?.uf ?? ""}
-            opcoes={STATES.map((u) => ({ valor: u.sigla, texto: u.nome, detalhe: u.sigla }))}
+            name="uf"
+            label="UF de residência"
+            all="Selecione"
+            required
+            value={values?.uf ?? ""}
+            options={STATES.map((u) => ({ valor: u.sigla, texto: u.nome, detalhe: u.sigla }))}
           />
           {errors.uf && <p className="text-xs font-medium text-red-700 dark:text-red-300">{errors.uf}</p>}
         </div>
@@ -255,7 +255,7 @@ export function ProfileFields({ valores: values, erros: errors = {} }: { valores
 export function CodeField() {
   return (
     <AccountField
-      rotulo="Código de verificação"
+      label="Código de verificação"
       name="codigo"
       required
       inputMode="numeric"
@@ -267,7 +267,7 @@ export function CodeField() {
   );
 }
 
-export function AccountMessage({ tom: tone, children }: { tom: "erro" | "aviso"; children: ReactNode }) {
+export function AccountMessage({ tone: tone, children }: { tone: "erro" | "aviso"; children: ReactNode }) {
   const error = tone === "erro";
   return (
     <div
@@ -285,7 +285,7 @@ export function AccountMessage({ tom: tone, children }: { tom: "erro" | "aviso";
 }
 
 /** Submit button; disabled while the form is being submitted (with JavaScript). */
-export function SubmitButton({ children, perigo: danger = false, nome: name, valor: value }: { children: ReactNode; perigo?: boolean; nome?: string; valor?: string }) {
+export function SubmitButton({ children, danger: danger = false, name: name, value: value }: { children: ReactNode; danger?: boolean; name?: string; value?: string }) {
   const sending = useNavigation().state === "submitting";
   return (
     <button
@@ -301,7 +301,7 @@ export function SubmitButton({ children, perigo: danger = false, nome: name, val
 }
 
 /** Acceptance of the Termos de uso and the Política de privacidade (they open in another tab, so the form is kept). */
-export function AcceptanceField({ erro: error }: FieldError) {
+export function AcceptanceField({ error: error }: FieldError) {
   return (
     <div className="flex flex-col gap-1">
       <label className="flex items-start gap-2.5 text-sm">
@@ -332,15 +332,15 @@ export function AcceptanceField({ erro: error }: FieldError) {
  */
 /** principal: the page's main action (filled button even before following). */
 export function FollowButton({
-  tipo: kind,
-  alvo: target = "",
-  seguindo: following,
+  kind: kind,
+  target: target = "",
+  following: following,
   descricao: description,
   principal = false,
 }: {
-  tipo: FollowTargetType;
-  alvo?: string | number;
-  seguindo?: boolean | null;
+  kind: FollowTargetType;
+  target?: string | number;
+  following?: boolean | null;
   descricao: string;
   principal?: boolean;
 }) {

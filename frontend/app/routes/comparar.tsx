@@ -62,7 +62,7 @@ const ROWS: Row[] = [
     rotulo: "Presença em votações",
     metrica: "presencaVotacoes",
     valor: (p) => p.metricas.presencaVotacoes.percentual,
-    texto: (p) => <IndicatorValue indicador={p.metricas.presencaVotacoes} />,
+    texto: (p) => <IndicatorValue indicator={p.metricas.presencaVotacoes} />,
     distribuicao: (d) => d.presencaVotacoes,
     mediana: (p) => pct(p.comparacao.camara.presencaVotacoes),
   },
@@ -70,7 +70,7 @@ const ROWS: Row[] = [
     rotulo: "Fidelidade partidária",
     metrica: "fidelidadePartidaria",
     valor: (p) => p.metricas.fidelidadePartidaria.percentual,
-    texto: (p) => <IndicatorValue indicador={p.metricas.fidelidadePartidaria} />,
+    texto: (p) => <IndicatorValue indicator={p.metricas.fidelidadePartidaria} />,
     distribuicao: (d) => d.fidelidadePartidaria,
     mediana: (p) => pct(p.comparacao.camara.fidelidadePartidaria),
   },
@@ -78,7 +78,7 @@ const ROWS: Row[] = [
     rotulo: "Alinhamento com o governo",
     metrica: "alinhamentoGoverno",
     valor: (p) => p.metricas.alinhamentoGoverno.percentual,
-    texto: (p) => <IndicatorValue indicador={p.metricas.alinhamentoGoverno} />,
+    texto: (p) => <IndicatorValue indicator={p.metricas.alinhamentoGoverno} />,
     distribuicao: (d) => d.alinhamentoGoverno,
     mediana: (p) => pct(p.comparacao.camara.alinhamentoGoverno),
   },
@@ -86,7 +86,7 @@ const ROWS: Row[] = [
     rotulo: "Presença em reuniões",
     metrica: "presencaReunioes",
     valor: (p) => p.metricas.presencaReunioes.percentual,
-    texto: (p) => <IndicatorValue indicador={p.metricas.presencaReunioes} />,
+    texto: (p) => <IndicatorValue indicator={p.metricas.presencaReunioes} />,
     distribuicao: (d) => d.presencaReunioes,
     mediana: (p) => pct(p.comparacao.camara.presencaReunioes),
   },
@@ -126,12 +126,12 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
       <PageTitle
         titulo="Comparar deputados"
         descricao="Escolha de 2 a 4 deputados para ver métricas lado a lado, gastos por categoria e quanto votaram igual."
-        voltar={{ href: "/deputados", texto: "Deputados" }}
-        acoes={ids.length >= 2 ? <CopyLink texto="Copiar link da comparação" /> : undefined}
+        goBack={{ href: "/deputados", texto: "Deputados" }}
+        actions={ids.length >= 2 ? <CopyLink text="Copiar link da comparação" /> : undefined}
       />
 
       <div className="mb-6 flex flex-wrap items-end gap-4">
-        {ids.length < MAX && <DeputyPicker aoEscolher={add} excluir={ids} />}
+        {ids.length < MAX && <DeputyPicker onChoose={add} remove={ids} />}
         {ids.length < 2 && (
           <p className="suave text-sm">
             {ids.length === 0 ? "Escolha o primeiro deputado." : "Escolha mais um deputado para comparar."}
@@ -150,7 +150,7 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
                     {deputies.map((d, i) => (
                       <th key={d.id} scope="col" className="px-3 pb-3 text-left align-bottom font-normal">
                         <div className="flex items-start gap-2">
-                          <Avatar nome={d.nome} urlFoto={d.urlFoto} tamanho="p" />
+                          <Avatar name={d.nome} photoUrl={d.urlFoto} size="p" />
                           <div className="min-w-0">
                             <Link to={`/deputados/${d.id}`} className="link block">
                               {d.nome}
@@ -179,7 +179,7 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
                       <tr key={l.rotulo} className="border-t border-slate-200 dark:border-slate-700">
                         <th scope="row" className="py-2.5 pr-3 text-left font-medium">
                           <span className="inline-flex items-center gap-1">
-                            {l.rotulo} {l.metrica && <HowWeCalculate metrica={l.metrica} />}
+                            {l.rotulo} {l.metrica && <HowWeCalculate metric={l.metrica} />}
                           </span>
                         </th>
                         {deputies.map((d) => {
@@ -210,7 +210,7 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
             titulo="Quanto votaram igual"
             descricao={
               <span className="inline-flex items-center gap-1">
-                Votações nominais do Plenário em que os dois votaram Sim ou Não. <HowWeCalculate metrica="proximidade" />
+                Votações nominais do Plenário em que os dois votaram Sim ou Não. <HowWeCalculate metric="proximidade" />
               </span>
             }
           >
@@ -245,15 +245,15 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
             </ul>
           </Section>
 
-          {comparison.ano && <GroupedSpending deputados={deputies} gastos={comparison.gastos} ano={comparison.ano} />}
+          {comparison.ano && <GroupedSpending deputies={deputies} spending={comparison.gastos} year={comparison.ano} />}
         </div>
       )}
       {comparison && (
         <HowToCite
           titulo="Comparação de deputados"
-          recursos={[...SOURCES.deputados, ...SOURCES.despesas, ...SOURCES.votacoes]}
-          anos={comparison.ano != null ? [comparison.ano] : undefined}
-          efetivos={{ legislatura: comparison.legislatura, ano: comparison.ano }}
+          resources={[...SOURCES.deputados, ...SOURCES.despesas, ...SOURCES.votacoes]}
+          years={comparison.ano != null ? [comparison.ano] : undefined}
+          effective={{ legislatura: comparison.legislatura, ano: comparison.ano }}
         />
       )}
     </>
@@ -261,7 +261,7 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
 }
 
 /** Bars grouped by category: one bar per deputy, in the largest categories by combined total. */
-function GroupedSpending({ deputados: deputies, gastos: spending, ano: year }: { deputados: Profile[]; gastos: ComparedSpending[]; ano: number }) {
+function GroupedSpending({ deputies: deputies, spending: spending, year: year }: { deputies: Profile[]; spending: ComparedSpending[]; year: number }) {
   const byDeputy = new Map(spending.map((g) => [g.deputadoId, g]));
   const totalOf = (id: number) => byDeputy.get(id)?.porCategoria.reduce((sum, c) => sum + c.total, 0) ?? 0;
   const totals = new Map<number, { nome: string; total: number }>();

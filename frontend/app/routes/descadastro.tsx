@@ -41,12 +41,12 @@ export default function Unsubscribe({ loaderData, actionData }: Route.ComponentP
   const { u, t } = loaderData;
   return (
     <>
-      <PageMeta titulo="Cancelar e-mails de novidades" indexar={false} />
+      <PageMeta titulo="Cancelar e-mails de novidades" index={false} />
       <AccountCard titulo="Cancelar e-mails de novidades">
         {actionData?.ok ? (
-          <AccountMessage tom="aviso">Você não vai mais receber os e-mails de novidades. Os itens seguidos continuam na sua conta.</AccountMessage>
+          <AccountMessage tone="aviso">Você não vai mais receber os e-mails de novidades. Os itens seguidos continuam na sua conta.</AccountMessage>
         ) : actionData || !u || !t ? (
-          <AccountMessage tom="erro">Link inválido ou incompleto. Altere a preferência em Minha conta.</AccountMessage>
+          <AccountMessage tone="erro">Link inválido ou incompleto. Altere a preferência em Minha conta.</AccountMessage>
         ) : (
           <Form method="post" className="flex flex-col gap-4">
             <p className="text-sm">Deixar de receber os e-mails de novidades sobre os itens que você segue?</p>

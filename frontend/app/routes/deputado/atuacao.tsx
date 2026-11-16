@@ -33,9 +33,9 @@ export default function DeputyActivity({ loaderData }: Route.ComponentProps) {
   return (
     <div className="space-y-6">
       <div className="grade-12">
-        <MetricCard className="s3" rotulo="Comissões e órgãos atuais" valor={number(current.length)} detalhe={`${number(ended.length)} participações encerradas`} />
-        <MetricCard className="s3" rotulo="Frentes parlamentares" valor={number(a.frentes.length)} detalhe={`${a.legislatura}ª legislatura`} />
-        <MetricCard className="s6" rotulo="Relatorias" valor={number(a.relatorias)} detalhe="proposições em que foi designado relator" />
+        <MetricCard className="s3" label="Comissões e órgãos atuais" value={number(current.length)} detail={`${number(ended.length)} participações encerradas`} />
+        <MetricCard className="s3" label="Frentes parlamentares" value={number(a.frentes.length)} detail={`${a.legislatura}ª legislatura`} />
+        <MetricCard className="s6" label="Relatorias" value={number(a.relatorias)} detail="proposições em que foi designado relator" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -71,14 +71,14 @@ export default function DeputyActivity({ loaderData }: Route.ComponentProps) {
                   <Link to={`/frentes/${f.frente.id}`} className="link">
                     {f.frente.titulo}
                   </Link>
-                  {f.cargo && !/membro/i.test(f.cargo) && <Badge tom="destaque">{f.cargo}</Badge>}
+                  {f.cargo && !/membro/i.test(f.cargo) && <Badge tone="destaque">{f.cargo}</Badge>}
                 </li>
               ))}
             </ul>
           )}
         </Section>
       </div>
-      <HowToCiteDeputy assunto={`atuação na ${a.legislatura}ª legislatura`} recursos={[...SOURCES.orgaos, ...SOURCES.eventos, ...SOURCES.frentes, ...SOURCES.proposicoes]} efetivos={{ legislatura: a.legislatura }} />
+      <HowToCiteDeputy subject={`atuação na ${a.legislatura}ª legislatura`} resources={[...SOURCES.orgaos, ...SOURCES.eventos, ...SOURCES.frentes, ...SOURCES.proposicoes]} effective={{ legislatura: a.legislatura }} />
     </div>
   );
 }
@@ -95,7 +95,7 @@ function BodyList({ itens: items }: { itens: Activity["orgaos"] }) {
             <p className="suave line-clamp-2 text-xs">{o.orgao.nome}</p>
           </div>
           <div className="shrink-0 text-right">
-            {o.cargo && <Badge tom={/presidente|relator|coordenador/i.test(o.cargo) ? "destaque" : "neutro"}>{o.cargo}</Badge>}
+            {o.cargo && <Badge tone={/presidente|relator|coordenador/i.test(o.cargo) ? "destaque" : "neutro"}>{o.cargo}</Badge>}
             <div className="suave mt-0.5 text-xs tabular-nums">
               {data(o.inicio)} – {o.fim ? data(o.fim) : "atual"}
             </div>

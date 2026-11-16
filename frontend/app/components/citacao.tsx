@@ -15,20 +15,20 @@ import { CopyText } from "./ui";
  * text can be selected); with JavaScript, there are buttons to copy and to download the .bib file.
  *
  * @param titulo    The same page title as in PageMeta, without the site name.
- * @param recursos  Chamber datasets the page uses (see SOURCES in lib/citacao).
- * @param anos      Years of the annual datasets; without it, all loaded years.
- * @param efetivos  Values the page used in place of missing parameters (see lib/link-permanente).
+ * @param resources Chamber datasets the page uses (see SOURCES in lib/citacao).
+ * @param years     Years of the annual datasets; without it, all loaded years.
+ * @param effective Values the page used in place of missing parameters (see lib/link-permanente).
  */
 export function HowToCite({
   titulo: title,
-  recursos: resources,
-  anos: years,
-  efetivos: effective,
+  resources: resources,
+  years: years,
+  effective: effective,
 }: {
   titulo: string;
-  recursos: readonly string[];
-  anos?: readonly number[];
-  efetivos?: Effective;
+  resources: readonly string[];
+  years?: readonly number[];
+  effective?: Effective;
 }) {
   const root = useRouteLoaderData<typeof rootLoader>("root");
   const { pathname } = useLocation();
@@ -56,7 +56,7 @@ export function HowToCite({
           <p className="suave mt-0.5 text-xs">Com os filtros e os valores padrão desta consulta, para mostrar o mesmo recorte depois.</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <code className="min-w-0 rounded bg-slate-100 px-2 py-1 break-all dark:bg-slate-800">{citation.link}</code>
-            <CopyText valor={citation.link} texto="Copiar" copiado="Copiado" className="botao text-xs" />
+            <CopyText value={citation.link} text="Copiar" copied="Copiado" className="botao text-xs" />
           </div>
         </div>
 
@@ -65,7 +65,7 @@ export function HowToCite({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-medium">{f.nome}</h3>
               <div className="flex gap-2">
-                <CopyText valor={f.texto} texto="Copiar" copiado="Copiado" className="botao text-xs" />
+                <CopyText value={f.texto} text="Copiar" copied="Copiado" className="botao text-xs" />
                 {f.nome === "BibTeX" && (
                   <button
                     type="button"

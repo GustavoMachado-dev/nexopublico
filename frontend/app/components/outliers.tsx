@@ -36,7 +36,7 @@ export const parameterText = (method: OutlierMethod, p: number) =>
   method === "PERCENTIL" ? `${decimal(p, p % 1 ? 1 : 0)}º` : decimal(p, 1);
 
 /** What the chosen criterion means, in one sentence with the formula. */
-export function CriterionExplanation({ criterio: criterion }: { criterio: Criterion }) {
+export function CriterionExplanation({ criterion: criterion }: { criterion: Criterion }) {
   const k = parameterText(criterion.metodo, criterion.parametro);
   const log = criterion.escala === "LOG";
   const x = log ? "log(valor)" : "valor";
@@ -194,7 +194,7 @@ export function categoryName(name: string) {
  * Category histogram in logarithmic bins. The height uses a square root (stated on the axis), so the few tail bins,
  * where the unusual amounts are, do not vanish next to the full bins.
  */
-export function CategoryHistogram({ categoria: category, faixas: bins }: { categoria: CategoryOutliers; faixas: OutlierLab["histograma"] }) {
+export function CategoryHistogram({ category: category, bins: bins }: { category: CategoryOutliers; bins: OutlierLab["histograma"] }) {
   const largest = Math.max(...bins.map((f) => f.total), 1);
   const height = (n: number) => (n === 0 ? 0 : pct(Math.max(1.5, (Math.sqrt(n) / Math.sqrt(largest)) * 100)));
   const a = Math.log10(bins[0].inicio);

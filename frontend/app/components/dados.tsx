@@ -15,7 +15,7 @@ function extension(files: { ano: number; bytes: number }[]) {
 }
 
 /** Database summary: datasets, years covered, files and size, license. */
-export function BaseSummary({ catalogo: catalog }: { catalogo: DataCatalog }) {
+export function BaseSummary({ catalog: catalog }: { catalog: DataCatalog }) {
   const files = catalog.conjuntos.flatMap((c) => c.arquivos);
   const { anos: years, bytes: total } = extension(files);
   const items: [string, string, string?][] = [
@@ -40,7 +40,7 @@ export function BaseSummary({ catalogo: catalog }: { catalogo: DataCatalog }) {
 }
 
 /** Dataset index: one card per dataset, with an anchor to its section. */
-export function DatasetIndex({ conjuntos: datasetList }: { conjuntos: Dataset[] }) {
+export function DatasetIndex({ datasetList: datasetList }: { datasetList: Dataset[] }) {
   return (
     <nav aria-label="Conjuntos">
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -72,7 +72,7 @@ export function DatasetIndex({ conjuntos: datasetList }: { conjuntos: Dataset[] 
 }
 
 /** One dataset of the database: one card per year (download, verification and origin) and the data dictionary. */
-export function BaseDataset({ conjunto: c, apiPublica: publicApi }: { conjunto: Dataset; apiPublica: string }) {
+export function BaseDataset({ dataset: c, publicApi: publicApi }: { dataset: Dataset; publicApi: string }) {
   return (
     <Section
       id={c.conjunto}
@@ -112,7 +112,7 @@ export function BaseDataset({ conjunto: c, apiPublica: publicApi }: { conjunto: 
                   <div>
                     <div className="suave">SHA-256</div>
                     <code className="block font-mono break-all text-[0.6875rem] leading-snug">{a.sha256}</code>
-                    <CopyText valor={a.sha256} texto="Copiar" copiado="Copiado" className="link mt-0.5 inline-flex items-center gap-1" />
+                    <CopyText value={a.sha256} text="Copiar" copied="Copiado" className="link mt-0.5 inline-flex items-center gap-1" />
                   </div>
                   {a.origens.length > 0 && (
                     <div>
@@ -189,7 +189,7 @@ export function BaseDataset({ conjunto: c, apiPublica: publicApi }: { conjunto: 
  * schema.org/Dataset markup for each dataset, read by dataset search engines (Google Dataset Search). The JSON goes
  * in a <script>; "<" is escaped so that no text can close the tag.
  */
-export function StructuredData({ catalogo: catalog, siteUrl, apiPublica: publicApi }: { catalogo: DataCatalog; siteUrl: string; apiPublica: string }) {
+export function StructuredData({ catalog: catalog, siteUrl, publicApi: publicApi }: { catalog: DataCatalog; siteUrl: string; publicApi: string }) {
   const datasets = catalog.conjuntos
     .filter((c) => c.arquivos.length > 0)
     .map((c) => {

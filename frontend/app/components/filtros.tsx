@@ -18,13 +18,13 @@ export type FilterDefinition = { param: string; rotulo: string; texto?: (value: 
  */
 export function FilterBar({
   children,
-  filtros: filters,
-  manter: keep = ["ordenarPor", "ordem", "visao"],
+  filters: filters,
+  keep: keep = ["ordenarPor", "ordem", "visao"],
   vertical = false,
 }: {
   children: ReactNode;
-  filtros: FilterDefinition[];
-  manter?: string[];
+  filters: FilterDefinition[];
+  keep?: string[];
   /** Fields stacked one below the other, for the filter column (3 grid columns) next to the results. */
   vertical?: boolean;
 }) {
@@ -106,7 +106,7 @@ export function FilterBar({
   );
 }
 
-function Label({ texto: text, children, className = "" }: { texto: string; children: ReactNode; className?: string }) {
+function Label({ text: text, children, className = "" }: { text: string; children: ReactNode; className?: string }) {
   return (
     <label className={`flex flex-col gap-1 text-sm ${className}`}>
       <span className="font-medium text-slate-700 dark:text-slate-300">{text}</span>
@@ -143,33 +143,33 @@ const submitForm = (_: string, form: HTMLFormElement | null) => form?.requestSub
 
 /** URL-bound select that submits the form on choice. `colunas` lays the options out in a grid (years). */
 export function SelectField({
-  nome: name,
-  rotulo: label,
-  opcoes: options,
-  valor: value,
-  todos: all = "Todos",
+  name: name,
+  label: label,
+  options: options,
+  value: value,
+  all: all = "Todos",
   colunas: columns,
   className,
 }: {
-  nome: string;
-  rotulo: string;
-  opcoes: readonly Option[];
+  name: string;
+  label: string;
+  options: readonly Option[];
   /** Default: the URL parameter named by `nome`. */
-  valor?: string | null;
-  todos?: string | null;
+  value?: string | null;
+  all?: string | null;
   colunas?: number;
   className?: string;
 }) {
   const current = useUrlValue(name, value) ?? "";
   return (
     <Selection
-      nome={name}
-      rotulo={label}
-      opcoes={options}
-      valor={current}
-      todos={all}
+      name={name}
+      label={label}
+      options={options}
+      value={current}
+      all={all}
       colunas={columns}
-      aoMudar={submitForm}
+      onValueChange={submitForm}
       className={className}
     />
   );
@@ -180,14 +180,14 @@ export function SelectField({
  * calendar; without JavaScript and on mobile, two native date inputs.
  */
 export function PeriodField({
-  nomes: names,
-  rotulo: label,
-  rotulosNativos: nativeLabels = ["De", "Até"],
+  names: names,
+  label: label,
+  nativeLabels: nativeLabels = ["De", "Até"],
   vazio: empty,
 }: {
-  nomes: [inicio: string, fim: string];
-  rotulo: string;
-  rotulosNativos?: [string, string];
+  names: [inicio: string, fim: string];
+  label: string;
+  nativeLabels?: [string, string];
   /** Text when no range is chosen (the page's default, e.g. "Últimos 90 dias"). */
   vazio?: string;
 }) {
@@ -196,52 +196,52 @@ export function PeriodField({
   if (isNative) {
     return (
       <>
-        <TextField nome={names[0]} rotulo={nativeLabels[0]} tipo="date" />
-        <TextField nome={names[1]} rotulo={nativeLabels[1]} tipo="date" />
+        <TextField name={names[0]} label={nativeLabels[0]} kind="date" />
+        <TextField name={names[1]} label={nativeLabels[1]} kind="date" />
       </>
     );
   }
   return (
     <PeriodPicker
-      rotulo={label}
-      nomes={names}
-      valor={[search.get(names[0]) ?? "", search.get(names[1]) ?? ""]}
+      label={label}
+      names={names}
+      value={[search.get(names[0]) ?? "", search.get(names[1]) ?? ""]}
       vazio={empty}
-      aoMudar={(_, __, form) => form?.requestSubmit()}
+      onValueChange={(_, __, form) => form?.requestSubmit()}
     />
   );
 }
 
 /** A single standalone filter at the top of the page: a GET form that navigates to the new URL on choice. */
 export function QuickFilter({
-  nome: name,
-  rotulo: label,
-  opcoes: options,
-  valor: value,
+  name: name,
+  label: label,
+  options: options,
+  value: value,
   action,
-  rotuloVisivel: visibleLabel = true,
+  visibleLabel: visibleLabel = true,
   colunas: columns,
 }: {
-  nome: string;
-  rotulo: string;
-  opcoes: readonly Option[];
-  valor: string;
+  name: string;
+  label: string;
+  options: readonly Option[];
+  value: string;
   action?: string;
-  rotuloVisivel?: boolean;
+  visibleLabel?: boolean;
   colunas?: number;
 }) {
   return (
     <Form method="get" action={action} className="flex items-center gap-2">
       <Selection
-        nome={name}
-        rotulo={label}
-        opcoes={options}
-        valor={value}
-        todos={null}
+        name={name}
+        label={label}
+        options={options}
+        value={value}
+        all={null}
         colunas={columns}
-        disposicao="linha"
-        rotuloVisivel={visibleLabel}
-        aoMudar={submitForm}
+        arrangement="linha"
+        visibleLabel={visibleLabel}
+        onValueChange={submitForm}
       />
       <noscript>
         <button className="botao">Ver</button>
@@ -251,27 +251,27 @@ export function QuickFilter({
 }
 
 export function TextField({
-  nome: name,
-  rotulo: label,
-  valor: value,
+  name: name,
+  label: label,
+  value: value,
   placeholder,
-  tipo: kind = "search",
+  kind: kind = "search",
   className,
   maxLength = 80,
 }: {
-  nome: string;
-  rotulo: string;
+  name: string;
+  label: string;
   /** Default: the URL parameter named by `nome`. */
-  valor?: string | null;
+  value?: string | null;
   placeholder?: string;
-  tipo?: "search" | "number" | "date";
+  kind?: "search" | "number" | "date";
   className?: string;
   maxLength?: number;
 }) {
   const current = useUrlValue(name, value) ?? "";
   const ref = useSync<HTMLInputElement>(current);
   return (
-    <Label texto={label} className={className}>
+    <Label text={label} className={className}>
       <input
         ref={ref}
         type={kind}
@@ -292,7 +292,7 @@ export function TextField({
 }
 
 /** Toggle switch. When on, submits `nome=valor`; when off, the parameter is removed from the URL. */
-export function CheckboxField({ nome: name, rotulo: label, valor: value = "true" }: { nome: string; rotulo: string; valor?: string }) {
+export function CheckboxField({ name: name, label: label, value: value = "true" }: { name: string; label: string; value?: string }) {
   const current = useUrlValue(name) ?? "";
   const ref = useSync<HTMLInputElement>(String(current === value), "checked");
   return (
@@ -317,11 +317,11 @@ export function CheckboxField({ nome: name, rotulo: label, valor: value = "true"
  * parameters, so they work without JavaScript and are kept in the shared link.
  */
 export function Alternation({
-  rotulo: label,
-  opcoes: options,
+  label: label,
+  options: options,
 }: {
-  rotulo: string;
-  opcoes: readonly { chave: string; texto: ReactNode; mudancas: Changes; ativa: boolean; titulo?: string }[];
+  label: string;
+  options: readonly { chave: string; texto: ReactNode; mudancas: Changes; ativa: boolean; titulo?: string }[];
 }) {
   const linkWith = useLinkWithParameters();
   return (
@@ -344,19 +344,19 @@ export function Alternation({
 
 /** A few options (2 to 4) visible side by side; native radios. `todos` is the no-filter option. */
 export function SegmentedField({
-  nome: name,
-  rotulo: label,
-  opcoes: options,
-  valor: value,
-  todos: all = "Todos",
+  name: name,
+  label: label,
+  options: options,
+  value: value,
+  all: all = "Todos",
   className = "",
 }: {
-  nome: string;
-  rotulo: string;
-  opcoes: readonly { valor: string; texto: string }[];
+  name: string;
+  label: string;
+  options: readonly { valor: string; texto: string }[];
   /** Default: the URL parameter named by `nome` (e.g. the default value when it is not in the URL). */
-  valor?: string | null;
-  todos?: string | null;
+  value?: string | null;
+  all?: string | null;
   className?: string;
 }) {
   const current = useUrlValue(name, value) ?? "";
@@ -399,14 +399,14 @@ export function SegmentedField({
  * Without JavaScript it does not exist: the native submission would send `ordem` twice.
  */
 export function SortField({
-  nome: name = "ordem",
+  name: name = "ordem",
   atual: current,
-  alfabetica: alphabetical,
+  alphabetical: alphabetical,
 }: {
-  nome?: string;
+  name?: string;
   atual: "asc" | "desc";
   /** Text sort: shows A–Z / Z–A instead of Menor / Maior primeiro (smallest / largest first). */
-  alfabetica: boolean;
+  alphabetical: boolean;
 }) {
   const fromUrl = useUrlValue(name);
   const hydrated = useHydrated();
@@ -421,7 +421,7 @@ export function SortField({
         className="botao min-h-[38px] justify-start"
         title="Inverter a ordem"
       >
-        <IconDirection direcao={current} />
+        <IconDirection sortDirection={current} />
         {text}
         <span className="sr-only">(inverter a ordem)</span>
       </button>

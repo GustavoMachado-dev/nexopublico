@@ -11,13 +11,13 @@ export type Bar = { chave: string | number; rotulo: ReactNode; valor: number; te
 
 /** Ranking as horizontal bars. */
 export function HorizontalBars({
-  barras: bars,
-  cor: color = "bg-destaque-500/80 dark:bg-destaque-400/70",
-  rotuloLargo: wideLabel = false,
+  bars: bars,
+  color: color = "bg-destaque-500/80 dark:bg-destaque-400/70",
+  wideLabel: wideLabel = false,
 }: {
-  barras: readonly Bar[];
-  cor?: string;
-  rotuloLargo?: boolean;
+  bars: readonly Bar[];
+  color?: string;
+  wideLabel?: boolean;
 }) {
   const maxValue = Math.max(...bars.map((b) => b.valor), 0) || 1;
   return (
@@ -56,20 +56,20 @@ export function HorizontalBars({
  * stay empty. With hrefMes, each month is a link (e.g. to filter the page by month); mesDestacado dims the others.
  */
 export function MonthlyColumns({
-  serie: series,
-  formatar: format,
-  formatarEixo: formatAxis = format,
-  formatarCurto: formatShort,
-  mesDestacado: highlightedMonth,
-  hrefMes: monthHref,
+  series: series,
+  format: format,
+  formatAxis: formatAxis = format,
+  formatShort: formatShort,
+  highlightedMonth: highlightedMonth,
+  monthHref: monthHref,
 }: {
-  serie: readonly { mes: number; total: number }[];
-  formatar: (v: number) => string;
-  formatarEixo?: (v: number) => string;
+  series: readonly { mes: number; total: number }[];
+  format: (v: number) => string;
+  formatAxis?: (v: number) => string;
   /** Short value written above each column; without it, only in the tooltip. */
-  formatarCurto?: (v: number) => string;
-  mesDestacado?: number | null;
-  hrefMes?: (month: number) => string;
+  formatShort?: (v: number) => string;
+  highlightedMonth?: number | null;
+  monthHref?: (month: number) => string;
 }) {
   const byMonth = new Map(series.map((s) => [s.mes, s.total]));
   // With values written out, the top of the axis is raised by 12% to fit the tallest column's label and rounded up
@@ -131,13 +131,13 @@ export function MonthlyColumns({
 
 /** Simple line over time (e.g. caucus size month by month). */
 export function SeriesLine({
-  pontos: points,
-  formatar: format,
-  rotuloX: xLabel,
+  points: points,
+  format: format,
+  xLabel: xLabel,
 }: {
-  pontos: readonly { x: string; y: number }[];
-  formatar: (v: number) => string;
-  rotuloX: (x: string) => string;
+  points: readonly { x: string; y: number }[];
+  format: (v: number) => string;
+  xLabel: (x: string) => string;
 }) {
   if (points.length < 2) return null;
   const ys = points.map((p) => p.y);
@@ -175,7 +175,7 @@ export function SeriesLine({
 export type Slice = { chave: string; rotulo: string; valor: number; cor: string };
 
 /** Stacked bar with a legend and values as text (e.g. a Sim/Não/Abstenção/Obstrução vote tally). */
-export function StackedBar({ fatias: slices, formatar: format = String, altura: height = "h-3" }: { fatias: readonly Slice[]; formatar?: (v: number) => string; altura?: string }) {
+export function StackedBar({ slices: slices, format: format = String, height: height = "h-3" }: { slices: readonly Slice[]; format?: (v: number) => string; height?: string }) {
   const total = slices.reduce((s, f) => s + f.valor, 0);
   return (
     <div>
@@ -205,18 +205,18 @@ export function Legend({ itens: items, className = "" }: { itens: readonly { cor
 
 /** Legend for a sequential scale (e.g. a heat map): color strip with the values at both ends and the middle. */
 export function SequentialScale({
-  rotulo: label,
+  label: label,
   min,
   max,
-  cor: color,
-  formatar: format,
+  color: color,
+  format: format,
 }: {
-  rotulo: ReactNode;
+  label: ReactNode;
   min: number;
   max: number;
   /** Color for a value on the scale. */
-  cor: (v: number) => string;
-  formatar: (v: number) => string;
+  color: (v: number) => string;
+  format: (v: number) => string;
 }) {
   const stepList = Array.from({ length: 9 }, (_, i) => min + ((max - min) * i) / 8);
   return (
@@ -239,7 +239,7 @@ export function SequentialScale({
 }
 
 /** Index from 0 to 1 (e.g. voting cohesion) as a short bar with the value beside it. */
-export function IndexBar({ valor: value, texto: text }: { valor: number | null; texto: string }) {
+export function IndexBar({ value: value, text: text }: { value: number | null; text: string }) {
   return (
     <div className="flex items-center justify-end gap-2">
       <div className="h-2 w-20 rounded-full bg-slate-100 dark:bg-slate-800" aria-hidden="true">
@@ -264,7 +264,7 @@ export function voteColor(vote: string | null | undefined) {
   return (vote && VOTE_COLOR[vote]) || "bg-voto-outro";
 }
 
-export function VoteMark({ voto: vote }: { voto: string | null }) {
+export function VoteMark({ vote: vote }: { vote: string | null }) {
   if (!vote) return <span className="suave">—</span>;
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">

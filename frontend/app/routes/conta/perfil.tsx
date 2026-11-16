@@ -49,19 +49,19 @@ export default function Profile({ actionData }: Route.ComponentProps) {
   const incomplete = user ? incompleteAccount(user) : false;
   return (
     <>
-      <PageMeta titulo="Perfil" indexar={false} />
+      <PageMeta titulo="Perfil" index={false} />
       {incomplete && !r && (
-        <AccountMessage tom="aviso">
+        <AccountMessage tone="aviso">
           {user?.perfil ? "Os Termos de uso e a Política de privacidade foram atualizados." : "Complete o perfil para continuar."}
         </AccountMessage>
       )}
-      {r?.aviso && <AccountMessage tom="aviso">{r.aviso}</AccountMessage>}
-      {r?.erro && !r.campo && <AccountMessage tom="erro">{r.erro}</AccountMessage>}
+      {r?.aviso && <AccountMessage tone="aviso">{r.aviso}</AccountMessage>}
+      {r?.erro && !r.campo && <AccountMessage tone="erro">{r.erro}</AccountMessage>}
       <Section titulo="Perfil">
         {/* key: after saving, the fields reset to the stored values. */}
         <Form method="post" action={`/conta/perfil${search.size ? `?${search}` : ""}`} className="flex max-w-2xl flex-col gap-5" key={JSON.stringify(user?.perfil)}>
-          <ProfileFields valores={r?.perfil ?? user?.perfil ?? undefined} erros={errors} />
-          {user?.aceitePendente && <AcceptanceField erro={errors.aceite} />}
+          <ProfileFields values={r?.perfil ?? user?.perfil ?? undefined} errors={errors} />
+          {user?.aceitePendente && <AcceptanceField error={errors.aceite} />}
           <div>
             <SubmitButton>{incomplete ? "Continuar" : "Salvar"}</SubmitButton>
           </div>

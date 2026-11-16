@@ -40,28 +40,28 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <PageMeta titulo={`${title} — votação de ${data(v.data)}`} descricao={previewDescription(preview)} imagem={previewImage("votacoes", v.id, preview)} />
+      <PageMeta titulo={`${title} — votação de ${data(v.data)}`} descricao={previewDescription(preview)} image={previewImage("votacoes", v.id, preview)} />
       <PageTitle
-        sobretitulo={[v.orgao?.nome ?? "Votação", dateTime(v.registro ?? v.data), name.detalhe].filter(Boolean).join(" · ")}
+        overline={[v.orgao?.nome ?? "Votação", dateTime(v.registro ?? v.data), name.detalhe].filter(Boolean).join(" · ")}
         titulo={title}
         descricao={
           <div className="flex flex-col gap-3">
             {synopsis && name.detalhe && <p className="line-clamp-3">{synopsis}</p>}
             <p className="flex flex-wrap items-center gap-2">
-              <ResultBadge resultado={v.resultado} />
+              <ResultBadge result={v.resultado} />
               <span>{v.descricao}</span>
             </p>
           </div>
         }
-        voltar={{ href: "/votacoes", texto: "Votações" }}
-        acoes={<ReportLink recortes={[`votacao:${v.id}`]} />}
+        goBack={{ href: "/votacoes", texto: "Votações" }}
+        actions={<ReportLink slices={[`votacao:${v.id}`]} />}
       />
 
       <div className="space-y-6">
         {score ? (
           <Section titulo="Placar">
-            <VotingScoreboard placar={score} />
-            <Embed caminho={`/incorporar/votacoes/${v.id}`} titulo={`${title} — votação de ${data(v.data)}`} altura={300} />
+            <VotingScoreboard score={score} />
+            <Embed path={`/incorporar/votacoes/${v.id}`} titulo={`${title} — votação de ${data(v.data)}`} height={300} />
           </Section>
         ) : (
           <Section>
@@ -108,7 +108,7 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
                   {v.orientacoes.map((o) => (
                     <li key={o.bancada} className="flex justify-between gap-3 py-1.5">
                       <span className={/governo/i.test(o.bancada) ? "font-semibold" : ""}>{o.bancada}</span>
-                      <VoteMark voto={o.orientacao} />
+                      <VoteMark vote={o.orientacao} />
                     </li>
                   ))}
                 </ul>
@@ -119,7 +119,7 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
               titulo="Votos por partido"
               descricao={
                 <span className="inline-flex items-center gap-1">
-                  Coesão: 0 = bancada dividida ao meio, 1 = todos votaram igual. <HowWeCalculate metrica="coesao" />
+                  Coesão: 0 = bancada dividida ao meio, 1 = todos votaram igual. <HowWeCalculate metric="coesao" />
                 </span>
               }
             >
@@ -145,10 +145,10 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
                         <td className="hidden px-2 text-right tabular-nums sm:table-cell">{p.abstencao}</td>
                         <td className="hidden px-2 text-right tabular-nums sm:table-cell">{p.obstrucao}</td>
                         <td className="px-2">
-                          <VoteMark voto={p.orientacao} />
+                          <VoteMark vote={p.orientacao} />
                         </td>
                         <td className="px-2">
-                          <IndexBar valor={p.coesao} texto={index(p.coesao)} />
+                          <IndexBar value={p.coesao} text={index(p.coesao)} />
                         </td>
                       </tr>
                     ))}
@@ -159,22 +159,22 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
           </div>
         )}
 
-        {v.nominal && v.votos.length > 0 && <VoteGrid votos={v.votos} />}
+        {v.nominal && v.votos.length > 0 && <VoteGrid votes={v.votos} />}
 
         {v.dissidentes.length > 0 && (
           <Section titulo="Dissidentes" descricao="Votaram diferente da orientação Sim ou Não do próprio partido.">
             <ul className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
               {v.dissidentes.map((d) => (
                 <li key={d.deputado.id} className="flex items-center justify-between gap-2">
-                  <DeputyLink deputado={d.deputado} />
-                  <VoteMark voto={d.voto} />
+                  <DeputyLink deputy={d.deputado} />
+                  <VoteMark vote={d.voto} />
                 </li>
               ))}
             </ul>
           </Section>
         )}
       </div>
-      <HowToCite titulo={`${title} — votação de ${data(v.data)}`} recursos={[...SOURCES.votacoes, ...SOURCES.deputados]} anos={[Number(v.data.slice(0, 4))]} />
+      <HowToCite titulo={`${title} — votação de ${data(v.data)}`} resources={[...SOURCES.votacoes, ...SOURCES.deputados]} years={[Number(v.data.slice(0, 4))]} />
     </>
   );
 }
@@ -183,7 +183,7 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
  * One square per deputy, grouped by vote or, with ?agrupar=partido, one row per party (largest to smallest) with the
  * votes in order. Filter by party (when grouping by vote) and highlight by name.
  */
-function VoteGrid({ votos: votes }: { votos: IndividualVote[] }) {
+function VoteGrid({ votes: votes }: { votes: IndividualVote[] }) {
   const [search] = useSearchParams();
   const linkWith = useLinkWithParameters();
   const byParty = search.get("agrupar") === "partido";
@@ -240,7 +240,7 @@ function VoteGrid({ votos: votes }: { votos: IndividualVote[] }) {
           ? "Uma linha por partido, do maior ao menor; ao lado, os votos Sim e Não. As cores indicam o voto, nunca o partido."
           : "Cada quadrado é um deputado, agrupado pelo voto (as cores indicam o voto, nunca o partido). Passe o mouse para ver o nome; clique para abrir o perfil."
       }
-      acoes={
+      actions={
         <>
           <div className="trilho-segmentos" role="group" aria-label="Agrupar">
             <Link to={linkWith({ agrupar: null })} preventScrollReset replace className="segmento" aria-current={!byParty ? "true" : undefined}>
@@ -252,13 +252,13 @@ function VoteGrid({ votos: votes }: { votos: IndividualVote[] }) {
           </div>
           {!byParty && (
             <Selection
-              rotulo="Filtrar por partido"
-              rotuloVisivel={false}
-              disposicao="linha"
-              todos="Todos os partidos"
-              valor={party}
-              aoMudar={setParty}
-              opcoes={parties.map((p) => ({ valor: p, texto: p }))}
+              label="Filtrar por partido"
+              visibleLabel={false}
+              arrangement="linha"
+              all="Todos os partidos"
+              value={party}
+              onValueChange={setParty}
+              options={parties.map((p) => ({ valor: p, texto: p }))}
             />
           )}
           <input

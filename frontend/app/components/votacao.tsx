@@ -21,7 +21,7 @@ export function votingScore(v: VotingEventDetail): VoteTally | null {
  * Vote tally in a wide bar, with Sim and Não written inside (when the segment fits the text); abstention and
  * obstruction on a line below. Used on the voting event page and in the embedded chart.
  */
-export function VotingScoreboard({ placar: score }: { placar: VoteTally }) {
+export function VotingScoreboard({ score: score }: { score: VoteTally }) {
   const slices = [
     { rotulo: "Sim", valor: score.sim, texto: "text-white" },
     { rotulo: "Não", valor: score.nao, texto: "text-slate-950" },
@@ -68,7 +68,7 @@ export function VotingScoreboard({ placar: score }: { placar: VoteTally }) {
 }
 
 /** Thin tally bar for lists: Sim, Não and the rest, with the numbers beside it. */
-export function MiniScoreboard({ sim: yes, nao: no, outros: others }: { sim: number; nao: number; outros: number }) {
+export function MiniScoreboard({ yes: yes, no: no, others: others }: { yes: number; no: number; others: number }) {
   const total = yes + no + others;
   if (total === 0) return null;
   return (

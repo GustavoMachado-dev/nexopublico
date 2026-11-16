@@ -65,12 +65,12 @@ export default function Suppliers({ loaderData }: Route.ComponentProps) {
       <PageTitle
         titulo="Fornecedores da cota parlamentar"
         descricao="Empresas e pessoas que receberam pagamentos da cota, do maior para o menor valor no ano."
-        voltar={{ href: "/gastos", texto: "Gastos" }}
+        goBack={{ href: "/gastos", texto: "Gastos" }}
       />
-      <FilterBar filtros={filters}>
-        <TextField nome="busca" rotulo="Nome ou CNPJ/CPF" placeholder="Ex.: posto ou 02012862" className="sm:col-span-2" />
-        <SelectField nome="ano" rotulo="Ano" valor={String(year)} todos={null} opcoes={yearOptions(years)} colunas={4} />
-        <SelectField nome="categoria" rotulo="Categoria" todos="Todas" opcoes={categoryOptions} className="sm:col-span-2" />
+      <FilterBar filters={filters}>
+        <TextField name="busca" label="Nome ou CNPJ/CPF" placeholder="Ex.: posto ou 02012862" className="sm:col-span-2" />
+        <SelectField name="ano" label="Ano" value={String(year)} all={null} options={yearOptions(years)} colunas={4} />
+        <SelectField name="categoria" label="Categoria" all="Todas" options={categoryOptions} className="sm:col-span-2" />
       </FilterBar>
 
       <ListingSection
@@ -81,7 +81,7 @@ export default function Suppliers({ loaderData }: Route.ComponentProps) {
         contagem={["fornecedor", "fornecedores"]}
         csv={`fornecedores-${year}`}
       />
-      <HowToCite titulo={`Fornecedores da cota em ${year}`} recursos={SOURCES.despesas} anos={[year]} efetivos={{ ano: year }} />
+      <HowToCite titulo={`Fornecedores da cota em ${year}`} resources={SOURCES.despesas} years={[year]} effective={{ ano: year }} />
     </>
   );
 }

@@ -52,16 +52,16 @@ const columns: Column<DeputyVote>[] = [
     titulo: "Voto",
     celula: (v) => (
       <div className="flex flex-col items-start gap-1">
-        <VoteMark voto={v.voto} />
-        {v.divergiuDoPartido && <Badge tom="aviso">divergiu do partido</Badge>}
+        <VoteMark vote={v.voto} />
+        {v.divergiuDoPartido && <Badge tone="aviso">divergiu do partido</Badge>}
       </div>
     ),
     csv: (v) => v.voto,
   },
-  { titulo: "Partido orientou", celula: (v) => <VoteMark voto={v.orientacaoPartido} />, csv: (v) => v.orientacaoPartido },
-  { titulo: "Governo orientou", celula: (v) => <VoteMark voto={v.orientacaoGoverno} />, csv: (v) => v.orientacaoGoverno },
+  { titulo: "Partido orientou", celula: (v) => <VoteMark vote={v.orientacaoPartido} />, csv: (v) => v.orientacaoPartido },
+  { titulo: "Governo orientou", celula: (v) => <VoteMark vote={v.orientacaoGoverno} />, csv: (v) => v.orientacaoGoverno },
   { titulo: "Divergiu do partido", celula: () => null, somenteCsv: true, csv: (v) => (v.divergiuDoPartido ? "sim" : "não") },
-  { titulo: "Resultado", classe: "hidden lg:table-cell", celula: (v) => <ResultBadge resultado={v.resultado} />, csv: (v) => (v.resultado ? RESULT_LABEL[v.resultado].toLowerCase() : "") },
+  { titulo: "Resultado", classe: "hidden lg:table-cell", celula: (v) => <ResultBadge result={v.resultado} />, csv: (v) => (v.resultado ? RESULT_LABEL[v.resultado].toLowerCase() : "") },
 ];
 
 export default function DeputyVotes({ loaderData, params }: Route.ComponentProps) {
@@ -78,7 +78,7 @@ export default function DeputyVotes({ loaderData, params }: Route.ComponentProps
         descricao={
           <span className="inline-flex flex-wrap items-center gap-1">
             O voto do deputado ao lado das orientações do partido e do Governo.
-            <HowWeCalculate metrica="fidelidadePartidaria" />
+            <HowWeCalculate metric="fidelidadePartidaria" />
           </span>
         }
         pagina={votes}
@@ -90,9 +90,9 @@ export default function DeputyVotes({ loaderData, params }: Route.ComponentProps
         csv={`votos-${params.id}`}
         vazio={{ titulo: "Nenhum voto para estes filtros" }}
         acima={
-          <FilterBar filtros={filters} manter={["legislatura"]}>
-            <SelectField nome="ano" rotulo="Ano" todos="Toda a legislatura" opcoes={yearOptions(years)} />
-            <CheckboxField nome="divergencias" rotulo="Só onde divergiu do partido" />
+          <FilterBar filters={filters} keep={["legislatura"]}>
+            <SelectField name="ano" label="Ano" all="Toda a legislatura" options={yearOptions(years)} />
+            <CheckboxField name="divergencias" label="Só onde divergiu do partido" />
           </FilterBar>
         }
       >
@@ -101,7 +101,7 @@ export default function DeputyVotes({ loaderData, params }: Route.ComponentProps
           aparecem aqui.
         </Caveat>
       </ListingSection>
-      <HowToCiteDeputy assunto="votos em votações nominais" recursos={SOURCES.votacoes} />
+      <HowToCiteDeputy subject="votos em votações nominais" resources={SOURCES.votacoes} />
     </>
   );
 }

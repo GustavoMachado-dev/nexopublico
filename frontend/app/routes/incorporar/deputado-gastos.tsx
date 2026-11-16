@@ -15,16 +15,16 @@ export default function EmbeddedDeputySpending({ loaderData }: Route.ComponentPr
   const title = `${g.deputado.nome}: gastos da cota por categoria em ${year}`;
   return (
     <>
-      <PageMeta titulo={title} indexar={false} />
+      <PageMeta titulo={title} index={false} />
       <EmbeddedFrame
         titulo={title}
-        periodo={`Total: ${currency(g.resumo.totalLiquido)} em ${number(g.resumo.lancamentos)} lançamentos. Mediana anual dos deputados: ${currency(g.resumo.medianaCamaraAnual)}.`}
+        period={`Total: ${currency(g.resumo.totalLiquido)} em ${number(g.resumo.lancamentos)} lançamentos. Mediana anual dos deputados: ${currency(g.resumo.medianaCamaraAnual)}.`}
         pagina={`/deputados/${g.deputado.id}?ano=${year}`}
-        ressalva="Valor líquido (documento menos glosa). Um valor incomum não indica irregularidade."
+        caveat="Valor líquido (documento menos glosa). Um valor incomum não indica irregularidade."
       >
         <HorizontalBars
-          rotuloLargo
-          barras={g.porCategoria.map((c) => ({ chave: c.id, rotulo: category(c.nome), valor: c.total, texto: currency(c.total) }))}
+          wideLabel
+          bars={g.porCategoria.map((c) => ({ chave: c.id, rotulo: category(c.nome), valor: c.total, texto: currency(c.total) }))}
         />
       </EmbeddedFrame>
     </>

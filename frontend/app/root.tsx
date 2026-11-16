@@ -145,21 +145,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
             horizontally the extended background of the page bar (barra-pagina). Content spans the full column width,
             left-aligned; margins of 12 and 24 px. */}
         <div className="min-h-dvh lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">
-          <Sidebar conta={account} />
+          <Sidebar account={account} />
           <div className="flex min-h-dvh min-w-0 flex-col overflow-x-clip pad-inferior">
-            <MobileHeader conta={account} />
+            <MobileHeader account={account} />
             {data?.fonte && hasProblem(data.fonte) && (
               <div className="px-3 pt-3 lg:px-6">
-                <SourceNotice fonte={data.fonte} />
+                <SourceNotice source={data.fonte} />
               </div>
             )}
             <main id="conteudo" className="w-full flex-1 px-3 pt-3 lg:px-6 lg:pt-6">
               {children}
             </main>
-            <Footer atualizadoEm={data?.atualizadoEm ?? null} repositorio={data?.repositorio ?? null} fonte={data?.fonte ?? null} />
+            <Footer updatedAt={data?.atualizadoEm ?? null} repository={data?.repositorio ?? null} source={data?.fonte ?? null} />
           </div>
         </div>
-        <BottomNav conta={account} />
+        <BottomNav account={account} />
         <ServiceWorkerRegistrar />
         <ScrollRestoration />
         <Scripts />
@@ -175,7 +175,7 @@ export default function App() {
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   return (
     <>
-      <PageMeta titulo="Erro" indexar={false} />
+      <PageMeta titulo="Erro" index={false} />
       <RouteError error={error} />
     </>
   );

@@ -162,14 +162,14 @@ export default function About({ loaderData }: Route.ComponentProps) {
     <>
       <PageMeta titulo="Sobre o projeto" />
       <PageTitle
-        sobretitulo="Projeto independente"
+        overline="Projeto independente"
         titulo="Sobre o projeto"
         descricao="Origem dos dados, regras de cálculo, limitações conhecidas e arquitetura do NexoPúblico."
       />
 
       <div className="grade-12">
         <div className="col-span-12 space-y-9 xl:col-span-9">
-          <PageSummary grupos={groups} forma="linha" />
+          <PageSummary groups={groups} shape="linha" />
 
           {/* ---------------------------------------------------------------- project */}
           <section id="projeto" className="cartao scroll-mt-20 overflow-hidden">
@@ -246,7 +246,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
           </section>
 
           {/* ---------------------------------------------------------------- metrics */}
-          <Chapter numero={1} titulo="Métricas" />
+          <Chapter number={1} titulo="Métricas" />
           <section id="metodologia" className="scroll-mt-20">
             <h3 className="mb-1 text-base font-semibold">Metodologia</h3>
             <p className="suave mb-4 text-sm">Como cada métrica é calculada.</p>
@@ -281,7 +281,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
           </section>
 
           {/* ---------------------------------------------------------------- data */}
-          <Chapter numero={2} titulo="Dados" />
+          <Chapter number={2} titulo="Dados" />
           <Section
             id="atualizacao"
             className="scroll-mt-20"
@@ -386,11 +386,11 @@ export default function About({ loaderData }: Route.ComponentProps) {
           </Section>
 
           <Section id="fonte" className="scroll-mt-20" titulo="Situação da fonte" descricao="Disponibilidade da fonte e situação das atualizações.">
-            {source ? <SourceCard fonte={source} /> : <p className="suave text-sm">A situação da fonte está indisponível agora.</p>}
+            {source ? <SourceCard source={source} /> : <p className="suave text-sm">A situação da fonte está indisponível agora.</p>}
           </Section>
 
           {/* ---------------------------------------------------------------- site usage */}
-          <Chapter numero={3} titulo="Uso do site" />
+          <Chapter number={3} titulo="Uso do site" />
           <Section
             id="visitas"
             className="scroll-mt-20"
@@ -405,12 +405,12 @@ export default function About({ loaderData }: Route.ComponentProps) {
               </>
             }
           >
-            {count ? <VisitsBoard visitas={count} /> : <p className="suave text-sm">A contagem de visitas está indisponível agora.</p>}
+            {count ? <VisitsBoard visits={count} /> : <p className="suave text-sm">A contagem de visitas está indisponível agora.</p>}
           </Section>
 
           {loaderData.publico && (
             <Section id="publico" className="scroll-mt-20" titulo="Público cadastrado">
-              <PublicBoard publico={loaderData.publico} />
+              <PublicBoard publicStats={loaderData.publico} />
             </Section>
           )}
 
@@ -421,12 +421,12 @@ export default function About({ loaderData }: Route.ComponentProps) {
               titulo="Origem das visitas"
               descricao="Sites de origem das visitas e pedidos de arquivos (prévias, sitemaps, feeds, downloads) nos últimos 30 dias."
             >
-              <OriginsBoard origens={count.origens} />
+              <OriginsBoard origins={count.origens} />
             </Section>
           )}
 
           {/* ---------------------------------------------------------------- technology */}
-          <Chapter numero={4} titulo="Tecnologia" />
+          <Chapter number={4} titulo="Tecnologia" />
           <Section id="arquitetura" className="scroll-mt-20" titulo="Arquitetura" descricao="O caminho de um dado, da Câmara até esta página.">
             <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {FLOW.map((f, i) => (
@@ -498,7 +498,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
         </div>
 
         <aside className="hidden xl:col-span-3 xl:block">
-          <PageSummary grupos={groups} forma="coluna" />
+          <PageSummary groups={groups} shape="coluna" />
         </aside>
       </div>
     </>
@@ -506,7 +506,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
 }
 
 /** Opening of a page chapter: number and title, with a rule running to the margin. */
-function Chapter({ numero: n, titulo: title }: { numero: number; titulo: string }) {
+function Chapter({ number: n, titulo: title }: { number: number; titulo: string }) {
   return (
     <div className="flex items-center gap-3 pt-3" aria-hidden="true">
       <span className="font-mono text-xs text-marca-700 tabular-nums dark:text-marca-400">{String(n).padStart(2, "0")}</span>
