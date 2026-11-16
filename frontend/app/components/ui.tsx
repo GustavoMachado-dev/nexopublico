@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import { Link, useLocation } from "react-router";
-import { DEFINITIONS, type MetricKey, type Definition } from "~/lib/metricas";
-import { number, percentage } from "~/lib/formato";
-import type { Indicator, VotingOutcome } from "~/types/comum";
-import { RESULT_LABEL } from "~/lib/votacao";
-import { IconAlert, IconChevron, IconCopy, IconClose, IconInfo, IconPlus, IconArrow } from "./icones";
+import { DEFINITIONS, type MetricKey, type Definition } from "~/lib/metrics";
+import { number, percentage } from "~/lib/format";
+import type { Indicator, VotingOutcome } from "~/types/common";
+import { RESULT_LABEL } from "~/lib/voting";
+import { IconAlert, IconChevron, IconCopy, IconClose, IconInfo, IconPlus, IconArrow } from "./icons";
 import { sectionFromPath } from "./layout";
 
 // ---------------------------------------------------------------- page structure

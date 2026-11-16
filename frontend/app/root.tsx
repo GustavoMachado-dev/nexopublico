@@ -8,19 +8,19 @@ import "@fontsource/ibm-plex-serif/400.css";
 import "@fontsource/ibm-plex-serif/400-italic.css";
 import "@fontsource/ibm-plex-serif/600.css";
 import "./app.css";
-import { RouteError } from "./components/estados";
+import { RouteError } from "./components/states";
 import { Sidebar, ProgressBar, MobileHeader, BottomNav, ServiceWorkerRegistrar, Footer, THEME_SCRIPT } from "./components/layout";
-import { TEXT_SIZE_SCRIPT } from "./lib/exibicao";
+import { TEXT_SIZE_SCRIPT } from "./lib/display";
 import { config } from "./lib/config.server";
-import { countVisit } from "./lib/visitas.server";
-import { keepSession, requestUser } from "./lib/conta.server";
-import { limitPages, rejectIfLimited } from "./lib/limite.server";
-import { missingReferences } from "./lib/use-referencias";
-import { todayInBrasilia } from "./lib/datas";
-import type { References } from "./types/referencias";
-import { SourceNotice, hasProblem } from "./components/fonte";
-import { PageMeta } from "./components/compartilhamento";
-import { references, dataStatus, sourceStatus } from "./server/referencias.server";
+import { countVisit } from "./lib/visits.server";
+import { keepSession, requestUser } from "./lib/account.server";
+import { limitPages, rejectIfLimited } from "./lib/rate-limit.server";
+import { missingReferences } from "./lib/use-references";
+import { todayInBrasilia } from "./lib/dates";
+import type { References } from "./types/references";
+import { SourceNotice, hasProblem } from "./components/source";
+import { PageMeta } from "./components/sharing";
+import { references, dataStatus, sourceStatus } from "./server/references.server";
 
 // The IBM Plex family is served by the site itself (@fontsource): no third-party requests. Sans (variable in weight and
 // width) for body text, the condensed width in tables, Mono for codes and identifiers, Serif for document text.
@@ -32,9 +32,9 @@ export const links: Route.LinksFunction = () => [
 ];
 
 /**
- * Per-visitor page limit (lib/limite.server.ts) and visit counting for every page served (lib/visitas.server.ts).
+ * Per-visitor page limit (lib/rate-limit.server.ts) and visit counting for every page served (lib/visits.server.ts).
  * The rejection (429) is thrown after counting, which only counts 200 responses. With a session cookie, the response
- * becomes private and the cookie is renewed or deleted (lib/conta.server.ts).
+ * becomes private and the cookie is renewed or deleted (lib/account.server.ts).
  */
 export const middleware: Route.MiddlewareFunction[] = [
   ({ request }, nextOne) => keepSession(request, nextOne),

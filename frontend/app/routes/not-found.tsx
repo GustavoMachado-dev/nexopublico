@@ -1,0 +1,22 @@
+import { data } from "react-router";
+import type { Route } from "./+types/not-found";
+import { RouteError } from "~/components/states";
+import { PageMeta } from "~/components/sharing";
+
+/** Any path without a route: responds 404 (for search engine crawlers too). */
+export function loader() {
+  throw data({ title: "Página não encontrada" }, { status: 404 });
+}
+
+export default function NotFound() {
+  return null;
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  return (
+    <>
+      <PageMeta titulo="Página não encontrada" index={false} />
+      <RouteError error={error} />
+    </>
+  );
+}

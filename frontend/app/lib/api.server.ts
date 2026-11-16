@@ -1,6 +1,6 @@
 import { data } from "react-router";
 import { config } from "./config.server";
-import type { Problem } from "./problema";
+import type { Problem } from "./problem";
 
 /**
  * Backend API client, used only in loaders (on the server). The browser never talks to the API
