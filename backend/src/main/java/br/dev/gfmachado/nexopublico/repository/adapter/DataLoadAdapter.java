@@ -83,7 +83,7 @@ public class DataLoadAdapter implements DataLoadPort {
     @Override
     @Transactional(readOnly = true)
     public Optional<LatestDataLoad> lastCompleted(String resource, String origin) {
-        return jpa.findFirstByRecursoAndOrigemAndStatusOrderByIdDesc(resource, origin, "CONCLUIDA")
+        return jpa.findFirstByResourceAndOriginAndStatusOrderByIdDesc(resource, origin, "CONCLUIDA")
                 .map(c -> new LatestDataLoad(c.getContentHash(), c.getMappingVersion(), c.getRowsRead(),
                         c.getRowsWritten(), c.getColumns()));
     }

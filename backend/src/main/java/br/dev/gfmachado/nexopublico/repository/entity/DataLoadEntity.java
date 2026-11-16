@@ -21,49 +21,49 @@ public class DataLoadEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Column(nullable = false) private String fonte;
-    @Column(nullable = false) private String recurso;
-    @Column(nullable = false) private String origem;
-    @Column(name = "versao_api", nullable = false) private String versaoApi;
-    @Column(name = "versao_mapeamento", nullable = false) private Short versaoMapeamento;
-    @Column(name = "referencia_inicio") private LocalDate referenciaInicio;
-    @Column(name = "referencia_fim") private LocalDate referenciaFim;
-    @Column(name = "hash_conteudo") private byte[] hashConteudo;
-    @Column(name = "arquivo_bruto") private String arquivoBruto;
-    @Column(nullable = false) private String status;
-    @Column(name = "iniciada_em", nullable = false) private OffsetDateTime iniciadaEm;
-    @Column(name = "concluida_em") private OffsetDateTime concluidaEm;
-    @Column(name = "linhas_lidas") private Integer linhasLidas;
-    @Column(name = "linhas_gravadas") private Integer linhasGravadas;
-    private String erro;
-    /** FORMATO ou SANIDADE quando o status é RECUSADA. */
-    private String motivo;
-    @JdbcTypeCode(SqlTypes.ARRAY) private List<String> colunas;
-    private String aviso;
+    @Column(name = "fonte", nullable = false) private String source;
+    @Column(name = "recurso", nullable = false) private String resource;
+    @Column(name = "origem", nullable = false) private String origin;
+    @Column(name = "versao_api", nullable = false) private String apiVersion;
+    @Column(name = "versao_mapeamento", nullable = false) private Short mappingVersion;
+    @Column(name = "referencia_inicio") private LocalDate referenceStart;
+    @Column(name = "referencia_fim") private LocalDate referenceEnd;
+    @Column(name = "hash_conteudo") private byte[] contentHash;
+    @Column(name = "arquivo_bruto") private String rawFile;
+    @Column(name = "status", nullable = false) private String status;
+    @Column(name = "iniciada_em", nullable = false) private OffsetDateTime startedAt;
+    @Column(name = "concluida_em") private OffsetDateTime completedAt;
+    @Column(name = "linhas_lidas") private Integer rowsRead;
+    @Column(name = "linhas_gravadas") private Integer rowsWritten;
+    @Column(name = "erro") private String error;
+    /** FORMATO or SANIDADE when the status is RECUSADA. */
+    @Column(name = "motivo") private String reason;
+    @Column(name = "colunas") @JdbcTypeCode(SqlTypes.ARRAY) private List<String> columns;
+    @Column(name = "aviso") private String warning;
 
     public Integer getId() { return id; }
-    public byte[] getContentHash() { return hashConteudo; }
-    public Short getMappingVersion() { return versaoMapeamento; }
-    public Integer getRowsRead() { return linhasLidas; }
-    public Integer getRowsWritten() { return linhasGravadas; }
-    public List<String> getColumns() { return colunas; }
+    public byte[] getContentHash() { return contentHash; }
+    public Short getMappingVersion() { return mappingVersion; }
+    public Integer getRowsRead() { return rowsRead; }
+    public Integer getRowsWritten() { return rowsWritten; }
+    public List<String> getColumns() { return columns; }
 
-    public void setSource(String fonte) { this.fonte = fonte; }
-    public void setResource(String recurso) { this.recurso = recurso; }
-    public void setOrigin(String origem) { this.origem = origem; }
-    public void setApiVersion(String versaoApi) { this.versaoApi = versaoApi; }
-    public void setMappingVersion(Short versaoMapeamento) { this.versaoMapeamento = versaoMapeamento; }
-    public void setReferenceStart(LocalDate referenciaInicio) { this.referenciaInicio = referenciaInicio; }
-    public void setReferenceEnd(LocalDate referenciaFim) { this.referenciaFim = referenciaFim; }
-    public void setContentHash(byte[] hashConteudo) { this.hashConteudo = hashConteudo; }
-    public void setRawFile(String arquivoBruto) { this.arquivoBruto = arquivoBruto; }
+    public void setSource(String source) { this.source = source; }
+    public void setResource(String resource) { this.resource = resource; }
+    public void setOrigin(String origin) { this.origin = origin; }
+    public void setApiVersion(String apiVersion) { this.apiVersion = apiVersion; }
+    public void setMappingVersion(Short mappingVersion) { this.mappingVersion = mappingVersion; }
+    public void setReferenceStart(LocalDate referenceStart) { this.referenceStart = referenceStart; }
+    public void setReferenceEnd(LocalDate referenceEnd) { this.referenceEnd = referenceEnd; }
+    public void setContentHash(byte[] contentHash) { this.contentHash = contentHash; }
+    public void setRawFile(String rawFile) { this.rawFile = rawFile; }
     public void setStatus(String status) { this.status = status; }
-    public void setStartedAt(OffsetDateTime iniciadaEm) { this.iniciadaEm = iniciadaEm; }
-    public void setCompletedAt(OffsetDateTime concluidaEm) { this.concluidaEm = concluidaEm; }
-    public void setRowsRead(Integer linhasLidas) { this.linhasLidas = linhasLidas; }
-    public void setRowsWritten(Integer linhasGravadas) { this.linhasGravadas = linhasGravadas; }
-    public void setError(String erro) { this.erro = erro; }
-    public void setReason(String motivo) { this.motivo = motivo; }
-    public void setColumns(List<String> colunas) { this.colunas = colunas; }
-    public void setWarning(String aviso) { this.aviso = aviso; }
+    public void setStartedAt(OffsetDateTime startedAt) { this.startedAt = startedAt; }
+    public void setCompletedAt(OffsetDateTime completedAt) { this.completedAt = completedAt; }
+    public void setRowsRead(Integer rowsRead) { this.rowsRead = rowsRead; }
+    public void setRowsWritten(Integer rowsWritten) { this.rowsWritten = rowsWritten; }
+    public void setError(String error) { this.error = error; }
+    public void setReason(String reason) { this.reason = reason; }
+    public void setColumns(List<String> columns) { this.columns = columns; }
+    public void setWarning(String warning) { this.warning = warning; }
 }

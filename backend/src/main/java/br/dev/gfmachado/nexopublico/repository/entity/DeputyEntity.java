@@ -9,7 +9,7 @@ import jakarta.persistence.Table;
 
 import java.time.OffsetDateTime;
 
-/** Mapeia só as colunas usadas até agora; as demais de core.deputado entram conforme a necessidade. */
+/** Maps only the columns used so far; the rest of core.deputado comes in as needed. */
 @Entity
 @Table(schema = "core", name = "deputado")
 public class DeputyEntity {
@@ -18,12 +18,12 @@ public class DeputyEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Column(name = "id_camara", nullable = false, unique = true) private Integer idCamara;
-    @Column(name = "nome_parlamentar", nullable = false) private String nomeParlamentar;
-    @Column(name = "carga_id", nullable = false) private Integer cargaId;
-    @Column(name = "atualizado_em", nullable = false) private OffsetDateTime atualizadoEm;
+    @Column(name = "id_camara", nullable = false, unique = true) private Integer chamberId;
+    @Column(name = "nome_parlamentar", nullable = false) private String parliamentaryName;
+    @Column(name = "carga_id", nullable = false) private Integer loadId;
+    @Column(name = "atualizado_em", nullable = false) private OffsetDateTime updatedAt;
 
     public Integer getId() { return id; }
-    public Integer getChamberId() { return idCamara; }
-    public String getParliamentaryName() { return nomeParlamentar; }
+    public Integer getChamberId() { return chamberId; }
+    public String getParliamentaryName() { return parliamentaryName; }
 }

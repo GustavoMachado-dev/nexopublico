@@ -7,5 +7,5 @@ import java.util.Optional;
 
 public interface PartyJpaRepository extends JpaRepository<PartyEntity, Short> {
 
-    Optional<PartyEntity> findByIdCamara(Integer chamberId);
+    Optional<PartyEntity> findByChamberId(Integer chamberId);
 }

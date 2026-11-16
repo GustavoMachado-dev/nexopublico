@@ -39,7 +39,7 @@ public class ReferenceDataAdapter implements ReferenceDataPort {
     public int saveParties(List<Party> items, int loadId) {
         OffsetDateTime now = OffsetDateTime.now();
         for (Party p : items) {
-            PartyEntity entity = parties.findByIdCamara(p.chamberId()).orElseGet(PartyEntity::new);
+            PartyEntity entity = parties.findByChamberId(p.chamberId()).orElseGet(PartyEntity::new);
             entity.update(p.chamberId(), p.acronym(), p.name(), loadId, now);
             parties.save(entity);
         }
