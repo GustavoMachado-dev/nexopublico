@@ -3,10 +3,10 @@ import type { Route } from "./+types/layout";
 import { PageMeta } from "~/components/compartilhamento";
 import { requirePanelEnabled, hasPanelSession } from "~/lib/painel.server";
 
-/** Sem a moldura do site (barra lateral, cabeçalho, rodapé): o painel é uma área isolada. */
+/** Without the site frame (sidebar, header, footer): the admin panel is an isolated area. */
 export const handle = { moldura: false };
 
-/** Nenhuma página do painel é guardada por cache: são privadas do admin. */
+/** No admin panel page is cached: they are private to the admin. */
 export function headers() {
   return { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" };
 }

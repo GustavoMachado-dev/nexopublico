@@ -11,10 +11,10 @@ import type { LegislativeProposalDetail } from "~/types/proposicoes";
 import type { VotingEventDetail } from "~/types/votacoes";
 
 /*
- * Dados de um recorte para os relatórios com IA (/relatorios/dados?chave=deputado:220593): a resposta da API
- * pública, sem endereços de fotos e documentos (só gastariam tokens) e sem lançamentos individuais da cota (que
- * trazem o documento de fornecedores pessoas físicas), com a fonte, a data da carga e o SHA-256 dos arquivos.
- * Os dados são os mesmos que qualquer visitante vê; a chamada conta no limite de requisições do visitante.
+ * Data for one slice, for the AI reports (/relatorios/dados?chave=deputado:220593): the public API response, without
+ * photo and document URLs (they would only waste tokens) and without individual allowance expense entries (which
+ * carry the tax ID of suppliers who are individuals), with the source, the data load date and the files' SHA-256.
+ * The data is the same any visitor sees; the call counts toward the visitor's request limit.
  */
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -84,7 +84,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   }
 }
 
-/** Sem campos de endereço (fotos, documentos, sites): não informam o relatório e gastam tokens. */
+/** Drops URL fields (photos, documents, websites): they add nothing to the report and waste tokens. */
 function clear(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(clear);
   if (v && typeof v === "object") {

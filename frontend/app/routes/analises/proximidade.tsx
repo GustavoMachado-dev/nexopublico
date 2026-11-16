@@ -32,13 +32,13 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
   const [party, setParty] = useState("");
   const [name, setName] = useState("");
   const [acronyms, setAcronyms] = useState(true);
-  // Grupos escondidos pela legenda; valem só para o número de grupos em que foram escolhidos.
+  // Groups hidden via the legend; they only apply to the number of groups for which they were chosen.
   const [hidden, setHidden] = useState<{ k: number; grupos: ReadonlySet<number> }>({ k: 0, grupos: new Set() });
 
   const searchTerm = name.trim().toLocaleLowerCase("pt-BR");
   const filtering = party !== "" || searchTerm.length >= 2;
-  // Hooks antes de qualquer return antecipado (regras dos hooks). Memoizado: mantém a identidade estável entre os
-  // re-renders de hover do mapa (não recria o filtro) e só recalcula quando partido/termo mudam.
+  // Hooks before any early return (rules of hooks). Memoized: keeps a stable identity across the map's hover
+  // re-renders (does not recreate the filter) and only recomputes when party/search term change.
   const highlighted = useMemo(
     () =>
       filtering
@@ -61,7 +61,7 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
       </>
     );
 
-  // ?grupos=0 desliga as cores; sem o parâmetro, vale o número de grupos com maior silhueta.
+  // ?grupos=0 turns the colors off; without the parameter, the number of groups with the highest silhouette applies.
   const input = search.get("grupos");
   const k = input === "0" ? 0 : Number(input) || map.kSugerido;
   const position = map.agrupamentos.findIndex((a) => a.k === k);

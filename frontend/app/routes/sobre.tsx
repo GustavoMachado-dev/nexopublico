@@ -26,7 +26,7 @@ import { resourceName } from "~/lib/recursos";
 import { PageMeta } from "~/components/compartilhamento";
 
 export async function loader(_args: Route.LoaderArgs) {
-  // A página continua útil sem a situação dos dados ou da fonte.
+  // The page stays useful without the data status or the source status.
   const [situation, source, count, registered] = await Promise.allSettled([
     dataStatus(),
     sourceStatus(),
@@ -41,7 +41,7 @@ export async function loader(_args: Route.LoaderArgs) {
   };
 }
 
-/** Quem desenvolve o projeto. linkedin null: o botão não aparece. */
+/** Who develops the project. `linkedin` null: the button does not appear. */
 const AUTHOR = {
   nome: "Gustavo Machado",
   local: "Porto Alegre, RS",
@@ -105,7 +105,7 @@ const DECISIONS = [
   },
 ];
 
-/** Conjuntos que a tabela de atualização mostra (os demais são partes deles). */
+/** Datasets the update table shows (the others are parts of them). */
 const DISPLAYED_RESOURCES = new Set([
   "deputados", "despesas", "votacoes", "votacoes_votos", "proposicoes", "proposicoes_tramitacoes", "eventos", "frentes",
   "orgaos", "partidos",
@@ -171,7 +171,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
         <div className="col-span-12 space-y-9 xl:col-span-9">
           <PageSummary grupos={groups} forma="linha" />
 
-          {/* ---------------------------------------------------------------- projeto */}
+          {/* ---------------------------------------------------------------- project */}
           <section id="projeto" className="cartao scroll-mt-20 overflow-hidden">
             <div className="grid gap-6 p-6 lg:grid-cols-2 lg:p-9">
               <div>
@@ -245,7 +245,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
             </div>
           </section>
 
-          {/* ---------------------------------------------------------------- métricas */}
+          {/* ---------------------------------------------------------------- metrics */}
           <Chapter numero={1} titulo="Métricas" />
           <section id="metodologia" className="scroll-mt-20">
             <h3 className="mb-1 text-base font-semibold">Metodologia</h3>
@@ -280,7 +280,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
             </ul>
           </section>
 
-          {/* ---------------------------------------------------------------- dados */}
+          {/* ---------------------------------------------------------------- data */}
           <Chapter numero={2} titulo="Dados" />
           <Section
             id="atualizacao"
@@ -389,7 +389,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
             {source ? <SourceCard fonte={source} /> : <p className="suave text-sm">A situação da fonte está indisponível agora.</p>}
           </Section>
 
-          {/* ---------------------------------------------------------------- uso do site */}
+          {/* ---------------------------------------------------------------- site usage */}
           <Chapter numero={3} titulo="Uso do site" />
           <Section
             id="visitas"
@@ -425,7 +425,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
             </Section>
           )}
 
-          {/* ---------------------------------------------------------------- tecnologia */}
+          {/* ---------------------------------------------------------------- technology */}
           <Chapter numero={4} titulo="Tecnologia" />
           <Section id="arquitetura" className="scroll-mt-20" titulo="Arquitetura" descricao="O caminho de um dado, da Câmara até esta página.">
             <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -505,7 +505,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
   );
 }
 
-/** Abertura de um capítulo da página: número e título, com um filete até a margem. */
+/** Opening of a page chapter: number and title, with a rule running to the margin. */
 function Chapter({ numero: n, titulo: title }: { numero: number; titulo: string }) {
   return (
     <div className="flex items-center gap-3 pt-3" aria-hidden="true">

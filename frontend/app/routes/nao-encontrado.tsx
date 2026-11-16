@@ -3,7 +3,7 @@ import type { Route } from "./+types/nao-encontrado";
 import { RouteError } from "~/components/estados";
 import { PageMeta } from "~/components/compartilhamento";
 
-/** Qualquer caminho sem rota: responde 404 (também para robôs de busca). */
+/** Any path without a route: responds 404 (for search engine crawlers too). */
 export function loader() {
   throw data({ title: "Página não encontrada" }, { status: 404 });
 }

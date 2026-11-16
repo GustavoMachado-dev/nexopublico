@@ -7,8 +7,9 @@ import { Section } from "~/components/ui";
 import { field, readForm, callAccount, clearedSessionCookie, requireSameOrigin, requireUser, problemMessage, requestOrigin } from "~/lib/conta.server";
 
 /*
- * Troca de e-mail e exclusão da conta: as duas pedem a senha atual e depois o código de 6 dígitos (enviado ao
- * e-mail novo na troca; ao e-mail da conta na exclusão). Cada formulário diz a qual seção pertence (intencao).
+ * E-mail change and account deletion: both ask for the current password and then the 6-digit code (sent to the new
+ * e-mail for a change; to the account's e-mail for deletion). Each form states which section it belongs to
+ * (`intencao`).
  */
 
 type ActionReply = { secao: "email" | "exclusao"; etapa: "inicio" | "codigo" | "feito"; erro?: string; novoEmail?: string };

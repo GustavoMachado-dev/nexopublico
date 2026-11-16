@@ -1,8 +1,8 @@
 import { config } from "~/lib/config.server";
 
 /*
- * /robots.txt. Era um arquivo estático em public/; é uma rota porque a linha do sitemap leva o endereço
- * absoluto do site (NEXO_SITE_URL), que só o servidor conhece.
+ * /robots.txt. It used to be a static file in public/; it is a route because the sitemap line carries the site's
+ * absolute address (NEXO_SITE_URL), which only the server knows.
  */
 
 const POLICY = `# NexoPúblico: política de rastreamento

@@ -7,7 +7,7 @@ import { field, callAccount, requireSameOrigin, requireUser, readForm, problemMe
 import { instant } from "~/lib/formato";
 import type { ReportSummary } from "~/types/conta";
 
-/* Relatórios com IA salvos na conta: lista e exclusão. */
+/* AI reports saved to the account: list and deletion. */
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { token } = await requireUser(request);

@@ -18,8 +18,9 @@ import {
 import { incompleteAccount, type AccountProfile } from "~/types/conta";
 
 /*
- * Perfil da conta. Também é a etapa obrigatória de contas sem perfil ou sem o aceite dos termos vigentes: a área
- * da conta e a entrada levam para cá, e ao salvar a pessoa segue para onde ia (?volta=).
+ * Account profile. It is also the mandatory step for accounts without a profile or without acceptance of the current
+ * terms: the account area and sign-in lead here, and after saving the person continues to where they were going
+ * (?volta=).
  */
 
 type ActionReply = { aviso?: string; perfil?: Partial<AccountProfile> } & Partial<FormError>;
@@ -57,7 +58,7 @@ export default function Profile({ actionData }: Route.ComponentProps) {
       {r?.aviso && <AccountMessage tom="aviso">{r.aviso}</AccountMessage>}
       {r?.erro && !r.campo && <AccountMessage tom="erro">{r.erro}</AccountMessage>}
       <Section titulo="Perfil">
-        {/* key: depois de salvar, os campos voltam aos valores gravados. */}
+        {/* key: after saving, the fields reset to the stored values. */}
         <Form method="post" action={`/conta/perfil${search.size ? `?${search}` : ""}`} className="flex max-w-2xl flex-col gap-5" key={JSON.stringify(user?.perfil)}>
           <ProfileFields valores={r?.perfil ?? user?.perfil ?? undefined} erros={errors} />
           {user?.aceitePendente && <AcceptanceField erro={errors.aceite} />}

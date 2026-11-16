@@ -6,11 +6,11 @@ import { config } from "~/lib/config.server";
 import { deputyFeed, themeFeed, votingFeed } from "~/server/feeds.server";
 
 /*
- * Feeds Atom: /feeds/votacoes.xml (votações do Plenário), /feeds/deputados/:id.xml (votos e proposições de
- * autoria) e /feeds/temas/:tema.xml (proposições do tema). 50 entradas, da mais recente para a mais antiga. Os
- * dados mudam uma vez por dia, com a carga: a entrada aparece depois da carga que a traz.
+ * Atom feeds: /feeds/votacoes.xml (Plenary voting events), /feeds/deputados/:id.xml (votes and authored legislative
+ * proposals) and /feeds/temas/:tema.xml (legislative proposals on the topic). 50 entries, newest first. The data
+ * changes once a day, with the data load: an entry appears after the data load that brings it.
  *
- * ETag e 304: leitores de feed consultam periodicamente. Sem NEXO_SITE_URL, 404 (os links precisam ser absolutos).
+ * ETag and 304: feed readers poll periodically. Without NEXO_SITE_URL, 404 (links must be absolute).
  */
 
 const SUBTITLE =
@@ -38,7 +38,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   if (!feed) return notFound();
 
   const xml = generateAtom({ ...feed, subtitulo: SUBTITLE, self: site + path }, domain);
-  // Muda quando muda alguma entrada (ids e datas).
+  // Changes whenever any entry changes (ids and dates).
   const etag = `W/"${createHash("sha256").update(feed.entradas.map((e) => `${e.id}@${e.atualizado}`).join("|")).digest("base64url").slice(0, 22)}"`;
   recordAccess(request, "feed", feed.detalhe);
   const headings = { "Content-Type": "application/atom+xml; charset=utf-8", "Cache-Control": "public, max-age=900", ETag: etag };

@@ -5,8 +5,8 @@ import { PageMeta } from "~/components/compartilhamento";
 import { field, readForm, callAccount, clearedSessionCookie, requireAccounts, requireSameOrigin, problemMessage, requestOrigin } from "~/lib/conta.server";
 
 /*
- * Senha nova em duas etapas: o e-mail; depois o código enviado a ele e a senha nova. A primeira etapa responde
- * igual para e-mail com e sem conta. A troca encerra todas as sessões (inclusive a deste navegador, se houver).
+ * New password in two steps: the e-mail; then the code sent to it and the new password. The first step responds the
+ * same whether or not the e-mail has an account. The change ends all sessions (including this browser's, if any).
  */
 
 type ActionReply = { etapa: "email" | "codigo"; email: string; erro?: string };

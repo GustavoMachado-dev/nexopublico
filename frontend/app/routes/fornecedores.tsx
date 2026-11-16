@@ -16,7 +16,7 @@ import { SOURCES } from "~/lib/citacao";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const search = new URL(request.url).searchParams;
-  // Com o ano na URL, a consulta sai sem esperar o ano padrão.
+  // With the year in the URL, the query goes out without waiting for the default year.
   const year = integer(search.get("ano")) ?? (await latestYear("despesas"));
   const [page, years] = await Promise.all([
     listSuppliers(request, {

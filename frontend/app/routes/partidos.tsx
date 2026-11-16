@@ -21,7 +21,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("partidos", args);
 
-/** Poucos itens: a ordenação é feita aqui mesmo, a partir da URL. */
+/** Few items: sorting is done right here, from the URL. */
 const ORDERS: Record<string, (p: Party) => number | string> = {
   sigla: (p) => p.sigla,
   bancada: (p) => p.bancada,

@@ -5,8 +5,8 @@ import { Subparagraphs, LegalDocument, type Clause } from "~/components/document
 import { TERMS_VERSION } from "~/lib/termos";
 
 /*
- * Termos de uso. Ao mudar o texto, mudar a versão (lib/termos.ts e PoliticaPrivacidade.VERSAO), o que pede um novo
- * aceite às contas.
+ * Terms of use. When the text changes, change the version (lib/termos.ts and PrivacyPolicy.VERSION), which asks
+ * accounts for a new acceptance.
  */
 
 function clauses(contact: string): Clause[] {

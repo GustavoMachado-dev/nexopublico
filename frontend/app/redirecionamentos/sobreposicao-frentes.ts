@@ -2,9 +2,9 @@ import { redirect } from "react-router";
 import type { Route } from "./+types/sobreposicao-frentes";
 
 /*
- * A sobreposição entre frentes saiu de Análises (/analises/frentes) para Frentes (/frentes/sobreposicao).
- * Redirecionamento permanente, com os parâmetros, para que links já compartilhados e citados continuem
- * funcionando e os buscadores passem a indexar o endereço novo.
+ * The parliamentary front overlap moved from Análises (/analises/frentes) to Frentes (/frentes/sobreposicao).
+ * Permanent redirect, keeping the parameters, so that links already shared and cited keep working and search engines
+ * start indexing the new address.
  */
 export function loader({ request }: Route.LoaderArgs) {
   return redirect(`/frentes/sobreposicao${new URL(request.url).search}`, 301);

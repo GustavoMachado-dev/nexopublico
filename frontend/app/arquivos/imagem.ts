@@ -7,11 +7,11 @@ import { itemPreview } from "~/server/compartilhamento.server";
 import { dataStatus } from "~/server/referencias.server";
 
 /*
- * /imagens/:tipo/:id.png — imagem de prévia de compartilhamento (Open Graph) de uma página. Tipos: deputados,
- * votacoes, proposicoes, partidos, frentes, orgaos, fornecedores e secao (listagens e análises). Parâmetros
- * aceitos: legislatura (deputados, partidos) e ano (orgaos, fornecedores), validados contra a base.
+ * /imagens/:tipo/:id.png — a page's share preview image (Open Graph). Types: `deputados`, `votacoes`, `proposicoes`,
+ * `partidos`, `frentes`, `orgaos`, `fornecedores` and `secao` (listings and analyses). Accepted parameters:
+ * `legislatura` (`deputados`, `partidos`) and `ano` (`orgaos`, `fornecedores`), validated against the database.
  *
- * Guardada por uma hora no navegador e um dia no Cloudflare; o ETag muda quando os dados mudam.
+ * Cached for one hour in the browser and one day at Cloudflare; the ETag changes when the data changes.
  */
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -42,7 +42,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   }
 }
 
-/** Data da última carga concluída: entra na chave do cache e no rodapé da imagem. */
+/** Date of the latest completed data load: part of the cache key and of the image footer. */
 async function dataVersion(): Promise<string | null> {
   try {
     const { cargas: loads } = await dataStatus();

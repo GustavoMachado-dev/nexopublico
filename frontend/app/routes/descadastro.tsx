@@ -5,12 +5,12 @@ import { PageMeta } from "~/components/compartilhamento";
 import { callAccount, requireAccounts, readForm, field } from "~/lib/conta.server";
 
 /*
- * Descadastro dos e-mails de alertas pelo link do próprio e-mail (?u=conta&t=token), sem sessão.
+ * Unsubscribe from alert e-mails through the link in the e-mail itself (?u=conta&t=token), without a session.
  *
- * GET só mostra o botão: leitores de e-mail e antivírus abrem os links sozinhos, e isso não pode desligar nada.
- * POST desliga. O mesmo endereço atende o descadastro de um clique dos provedores de e-mail (RFC 8058), que
- * enviam POST com List-Unsubscribe=One-Click a partir dos servidores deles: por isso esta action não confere a
- * origem; o token, que só permite desligar os alertas daquela conta, é a autorização.
+ * GET only shows the button: e-mail clients and antivirus software open links on their own, and that must not turn
+ * anything off. POST turns alerts off. The same address handles the e-mail providers' one-click unsubscribe (RFC
+ * 8058), which send POST with List-Unsubscribe=One-Click from their own servers: that is why this action does not
+ * check the origin; the token, which only allows turning off that account's alerts, is the authorization.
  */
 
 function link(url: URL | FormData, name: string) {

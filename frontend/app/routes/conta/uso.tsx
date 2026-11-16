@@ -8,15 +8,15 @@ import { number } from "~/lib/formato";
 import type { KeyUsage, AccountUsage } from "~/types/conta";
 
 /*
- * Painel de uso das chaves de API da conta: requisições por dia, nos últimos dias (janela do backend). As
- * consultas sem chave contam no limite do IP e não são atribuídas à conta, por isso não aparecem aqui.
+ * Usage panel for the account's API keys: requests per day over the last days (backend window). Queries without a
+ * key count toward the IP limit and are not attributed to the account, so they do not appear here.
  */
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { token } = await requireUser(request);
   const r = await callAccount<AccountUsage>("/uso", { sessao: token });
   const usage = r.ok ? r.dados : null;
-  // Eixo de dias (terminando hoje, UTC) calculado no servidor: evita calcular datas no cliente (hidratação).
+  // Day axis (ending today, UTC) computed on the server: avoids computing dates on the client (hydration).
   const days: string[] = [];
   if (usage) {
     const today = new Date();
@@ -27,13 +27,13 @@ export async function loader({ request }: Route.LoaderArgs) {
   return { uso: usage, dias: days };
 }
 
-/** "2026-11-14" → "14/11" (determinístico, sem locale, para o mesmo texto no servidor e no cliente). */
+/** "2026-11-14" → "14/11" (deterministic, no locale, so the server and the client produce the same text). */
 const dayLabel = (iso: string) => {
   const [, m, d] = iso.split("-");
   return `${d}/${m}`;
 };
 
-/** Barras por dia da janela; a altura é proporcional ao pico da própria chave. */
+/** One bar per day of the window; the height is proportional to the key's own peak. */
 function Sparkline({ serie: series, dias: days, max }: { serie: KeyUsage["serie"]; dias: string[]; max: number }) {
   const byDay = new Map(series.map((s) => [s.dia, s.requisicoes]));
   return (

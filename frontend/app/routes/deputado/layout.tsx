@@ -22,14 +22,14 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const id = routeId(params.id);
   const term = integer(new URL(request.url).searchParams.get("legislatura"));
 
-  // A lista de semelhantes depende da matriz de votos (pode demorar na primeira vez): chega depois.
+  // The list of similar deputies depends on the vote matrix (may be slow the first time): it arrives later.
   const similarItems = fetchSimilar(request, id, term ?? null, 6);
   similarItems.catch(() => {});
   const [profile, refs, following] = await Promise.all([fetchDeputy(request, id, term), references(), isFollowing(request, "DEPUTADO", id)]);
-  // Para as réguas dos cartões; sem ela, os cartões ficam só com os números.
+  // For the cards' scales; without it, the cards show only the numbers.
   const distribution = await fetchDistribution(profile.legislatura).catch(() => null);
 
-  // Legislaturas do deputado que existem na base (para o seletor).
+  // The deputy's legislative terms that exist in the database (for the selector).
   const terms = refs.legislaturas
     .map((l) => l.id)
     .filter((l) => l >= (profile.legislaturaInicial ?? profile.legislatura) && l <= (profile.legislaturaFinal ?? profile.legislatura));
@@ -62,8 +62,8 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
     ...(partyValue != null ? [{ rotulo: partyAcronym, valor: partyValue }] : []),
   ];
 
-  // Comparação de uma métrica: barras com valor e a posição entre os deputados. Com base pequena (o valor já vem
-  // esmaecido) ou sem valor, só as medianas em texto.
+  // Comparison of one metric: bars with the value and the position among deputies. With a small base (the value
+  // already comes dimmed) or no value, only the medians as text.
   const comparison = (
     value: number | null,
     chamberM: number | null,
@@ -118,7 +118,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
         }
       />
 
-      {/* Grade 3:6:9: identificação 9 + mandato 3; métricas 6 + 3 + 3 e 3 + 3 + 6, espelhadas. */}
+      {/* 3:6:9 grid: identification 9 + mandate 3; metrics 6 + 3 + 3 and 3 + 3 + 6, mirrored. */}
       <div className="grade-12 mb-6">
         <div className="cartao s9 flex flex-col gap-6 p-3 sm:flex-row sm:items-center sm:p-6">
           <Avatar nome={p.nome} urlFoto={p.urlFoto} tamanho="g" />
@@ -159,7 +159,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
           </div>
         </div>
 
-        {/* Abaixo de xl, a linha inteira: em meia linha sobraria um vazio ao lado. */}
+        {/* Below xl, the full row: in half a row there would be an empty gap beside it. */}
         <div className="cartao col-span-12 flex flex-col gap-3 p-3 sm:p-6 xl:col-span-3">
           <span className="rotulo text-[11px]">Legislatura</span>
           {terms.length > 1 ? (

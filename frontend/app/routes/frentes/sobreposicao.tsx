@@ -16,7 +16,7 @@ import { PageMeta } from "~/components/compartilhamento";
 import { HowToCite } from "~/components/citacao";
 import { SOURCES } from "~/lib/citacao";
 
-/** Pares pedidos à API: os mais sobrepostos, base da matriz, das barras e da busca. */
+/** Pairs requested from the API: the most overlapping ones, the basis of the matrix, the bars and the search. */
 const PAIRS = 150;
 const MATRIX_SIZES = [10, 15, 20] as const;
 const BARS = 25;
@@ -33,7 +33,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("frentes/sobreposicao", args);
 
-/** Parte dos membros da frente menor que também está na maior (1 = a menor está contida na maior). */
+/** Fraction of the smaller front's members who are also in the larger one (1 = the smaller is contained in it). */
 const containment = (p: Overlap) => p.membrosEmComum / Math.min(p.membrosA, p.membrosB);
 
 export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
@@ -83,8 +83,8 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
     .map((x) => x.frente);
   const pairIndex = new Map(pairs.map((p) => [key(p.frenteA.id, p.frenteB.id), p]));
   const min = Math.min(...pairs.map((p) => p.jaccard));
-  // A escala de calor vai do menor ao maior índice mostrado: de 0 a 1, os pares (todos acima do mínimo) ficariam na
-  // mesma cor.
+  // The heat scale runs from the lowest to the highest index shown: on a 0-to-1 scale, the pairs (all above the
+  // minimum) would end up the same color.
   const max = Math.max(...pairs.map((p) => p.jaccard));
   const heat = (v: number) => (max > min ? (v - min) / (max - min) : 0.5);
   const sorted = [...filteredItems].sort((a, b) => (byContainment ? containment(b) - containment(a) : b.jaccard - a.jaccard));

@@ -22,8 +22,8 @@ import { SourceNotice, hasProblem } from "./components/fonte";
 import { PageMeta } from "./components/compartilhamento";
 import { references, dataStatus, sourceStatus } from "./server/referencias.server";
 
-// A família IBM Plex é servida pelo próprio site (@fontsource): nenhuma requisição a terceiros. Sans (variável em peso e
-// largura) no texto, a largura estreita nas tabelas, Mono em códigos e identificadores, Serif no texto dos documentos.
+// The IBM Plex family is served by the site itself (@fontsource): no third-party requests. Sans (variable in weight and
+// width) for body text, the condensed width in tables, Mono for codes and identifiers, Serif for document text.
 export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
   { rel: "icon", href: "/favicon-32.png", type: "image/png", sizes: "32x32" },
@@ -32,9 +32,9 @@ export const links: Route.LinksFunction = () => [
 ];
 
 /**
- * Limite de páginas por visitante (lib/limite.server.ts) e contagem da visita de cada página servida
- * (lib/visitas.server.ts). A recusa (429) é lançada depois da contagem, que só conta respostas 200. Com cookie de
- * sessão, a resposta fica privada e o cookie é renovado ou apagado (lib/conta.server.ts).
+ * Per-visitor page limit (lib/limite.server.ts) and visit counting for every page served (lib/visitas.server.ts).
+ * The rejection (429) is thrown after counting, which only counts 200 responses. With a session cookie, the response
+ * becomes private and the cookie is renewed or deleted (lib/conta.server.ts).
  */
 export const middleware: Route.MiddlewareFunction[] = [
   ({ request }, nextOne) => keepSession(request, nextOne),
@@ -44,10 +44,10 @@ export const middleware: Route.MiddlewareFunction[] = [
 ];
 
 /**
- * Dados do rodapé e as referências dos filtros (partidos, UFs, legislaturas...). Vêm uma vez, com o
- * documento, e as páginas leem com `useReferencias`, em vez de cada navegação trazê-las de novo.
- * Se a API estiver fora, a página ainda abre (cada rota mostra o próprio erro).
- * A situação da fonte (Câmara no ar? carga recusada?) vai para o aviso do topo e o indicador do rodapé.
+ * Footer data and the filter references (parties, states, legislative terms...). They come once, with the
+ * document, and pages read them with `useReferences` instead of every navigation fetching them again.
+ * If the API is down, the page still opens (each route shows its own error).
+ * The source status (is the Chamber up? was a data load rejected?) feeds the top notice and the footer indicator.
  */
 export async function loader({ request }: Route.LoaderArgs) {
   const [situation, refs, source, user] = await Promise.allSettled([dataStatus(), references(), sourceStatus(), requestUser(request)]);
@@ -61,7 +61,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       : null;
   return {
     atualizadoEm: updatedAt,
-    // Para a citação das páginas (ComoCitar): de qual arquivo da Câmara vem cada conjunto, e a data da consulta.
+    // For page citations (HowToCite): which Chamber file each dataset comes from, and the access date.
     fontes: situation.status === "fulfilled" ? situation.value.cargas : [],
     hoje: todayInBrasilia(),
     referencias: refs.status === "fulfilled" ? withoutProposalKinds(refs.value) : null,
@@ -71,27 +71,27 @@ export async function loader({ request }: Route.LoaderArgs) {
     siteUrl: config.siteUrl,
     contas: config.contas,
     emailPrivacidade: config.emailPrivacidade,
-    // Só o e-mail vai para a página (cabeçalho); o token fica no cookie HttpOnly.
+    // Only the e-mail goes to the page (header); the token stays in the HttpOnly cookie.
     usuario: user.status === "fulfilled" && user.value ? { email: user.value.email } : null,
   };
 }
 
-/** Os tipos de proposição não aparecem em nenhum filtro: não vão para o navegador. */
+/** Legislative proposal types do not appear in any filter: they are not sent to the browser. */
 function withoutProposalKinds({ tiposProposicao: _, ...used }: References) {
   return used;
 }
 
 /**
- * Não recarrega entre páginas, a não ser que as referências tenham faltado no carregamento. Depois de um POST
- * (entrar, sair, trocar o e-mail), recarrega: o cabeçalho mostra a conta.
+ * Does not reload between pages, unless the references were missing from the load. After a POST (sign in, sign
+ * out, change e-mail), it reloads: the header shows the account.
  */
 export function shouldRevalidate({ formMethod }: { formMethod?: string }) {
   return (formMethod != null && formMethod !== "GET") || missingReferences();
 }
 
 /**
- * Rotas com handle.moldura === false (gráficos incorporados em outros sites) saem sem cabeçalho, rodapé e aviso
- * da fonte, e com o tema do parâmetro ?tema= quando ele vem (sem ele, o do sistema).
+ * Routes with handle.moldura === false (charts embedded in other sites) render without header, footer and source
+ * notice, and with the theme from the ?tema= parameter when present (otherwise, the system theme).
  */
 function useEmbedded(): { incorporado: boolean; tema: "claro" | "escuro" | null } {
   const route = useMatches().find((m) => (m.handle as { moldura?: boolean } | undefined)?.moldura === false);
@@ -141,8 +141,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <a href="#conteudo" className="sr-only-focavel">
           Pular para o conteúdo
         </a>
-        {/* Barra lateral (14,5 rem, 232 px no tamanho padrão do texto, a partir de lg) e a coluna do conteúdo, que corta na horizontal o fundo estendido da
-            barra da página (barra-pagina). Conteúdo na largura toda da coluna, alinhado à esquerda; margens de 12 e 24 px. */}
+        {/* Sidebar (14.5 rem, 232 px at the default text size, from lg up) and the content column, which clips
+            horizontally the extended background of the page bar (barra-pagina). Content spans the full column width,
+            left-aligned; margins of 12 and 24 px. */}
         <div className="min-h-dvh lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">
           <Sidebar conta={account} />
           <div className="flex min-h-dvh min-w-0 flex-col overflow-x-clip pad-inferior">

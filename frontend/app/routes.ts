@@ -45,7 +45,7 @@ export default [
   route("dados", "routes/dados.tsx"),
   route("relatorios", "routes/relatorios.tsx"),
 
-  // Gráficos para incorporar em outros sites (sem cabeçalho e rodapé; ver routes/incorporar/layout.tsx).
+  // Charts to embed in other sites (no header or footer; see routes/incorporar/layout.tsx).
   route("incorporar", "routes/incorporar/layout.tsx", [
     route("gastos", "routes/incorporar/gastos.tsx"),
     route("deputados/:id/gastos", "routes/incorporar/deputado-gastos.tsx"),
@@ -55,7 +55,7 @@ export default [
   route("privacidade", "routes/privacidade.tsx"),
   route("termos", "routes/termos.tsx"),
 
-  // Contas (desligadas sem NEXO_CONTAS=true: as páginas respondem 404).
+  // Accounts (disabled without NEXO_CONTAS=true: the pages respond 404).
   route("entrar", "routes/entrar.tsx"),
   route("cadastro", "routes/cadastro.tsx"),
   route("recuperar-senha", "routes/recuperar-senha.tsx"),
@@ -73,18 +73,18 @@ export default [
     route("dados", "routes/conta/dados.tsx"),
   ]),
 
-  // Painel de administração isolado (desligado sem NEXO_PAINEL_SENHA: as páginas respondem 404). Sem a moldura
-  // do site; roda as cargas de dados pelo /admin do backend.
+  // Isolated admin panel (disabled without NEXO_PAINEL_SENHA: the pages respond 404). Without the site frame; runs
+  // the data loads through the backend's /admin.
   route("painel", "routes/painel/layout.tsx", [
     index("routes/painel/cargas.tsx"),
     route("entrar", "routes/painel/entrar.tsx"),
     route("sair", "routes/painel/sair.tsx"),
   ]),
 
-  // Endereços antigos que mudaram: redirecionamento permanente (301), sem página.
+  // Old addresses that changed: permanent redirect (301), no page.
   route("analises/frentes", "redirecionamentos/sobreposicao-frentes.ts"),
 
-  // Rotas de recurso (devolvem um arquivo, sem página): ficam em app/arquivos/, fora de app/routes/.
+  // Resource routes (return a file, no page): they live in app/arquivos/, outside app/routes/.
   route("robots.txt", "arquivos/robots.ts"),
   route("imagens/:tipo/:arquivo", "arquivos/imagem.ts"),
   route("sitemap.xml", "arquivos/sitemap.ts"),

@@ -8,7 +8,7 @@ export async function action({ request }: Route.ActionArgs) {
   return redirect("/painel/entrar", { headers: { "Set-Cookie": clearedPanelCookie() } });
 }
 
-/** Sem GET: só o POST do botão Sair encerra a sessão. */
+/** No GET: only the POST from the Sair button ends the session. */
 export async function loader() {
   throw redirect("/painel");
 }

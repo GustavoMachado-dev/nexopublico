@@ -5,10 +5,10 @@ import { Subparagraphs, Highlight, LegalDocument, LegalTable, type Clause } from
 import { TERMS_VERSION } from "~/lib/termos";
 
 /*
- * Política de privacidade. Cada dado, prazo e operador corresponde ao que o sistema faz de fato (esquema conta,
- * V9 a V11; LimpezaContas; lib/visitas.server.ts; implantacao/: Hetzner, Brevo, Cloudflare e backup de 14 dias).
- * Ao mudar o tratamento, mudar este texto e a versão (lib/termos.ts e PoliticaPrivacidade.VERSAO), o que pede um
- * novo aceite às contas.
+ * Privacy policy. Every piece of data, retention period and processor matches what the system actually does (`conta`
+ * schema, V9 to V11; AccountCleanup; lib/visitas.server.ts; implantacao/: Hetzner, Brevo, Cloudflare and 14-day
+ * backups). When the processing changes, change this text and the version (lib/termos.ts and PrivacyPolicy.VERSION),
+ * which asks accounts for a new acceptance.
  */
 
 function clauses(contact: string): Clause[] {

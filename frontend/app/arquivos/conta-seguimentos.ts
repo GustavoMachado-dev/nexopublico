@@ -3,8 +3,9 @@ import { callAccount, requireAccounts, sessionToken, requestUser } from "~/lib/c
 import type { Following } from "~/types/conta";
 
 /**
- * Itens seguidos pela conta da sessão, como "TIPO:alvo", para o BotaoSeguir das páginas que guardam os dados no
- * navegador (clientLoader com cache) e por isso não podem trazer o estado no loader. Sem sessão, chaves null.
+ * Items followed by the session's account, as "TIPO:alvo", for the FollowButton on pages that keep their data in the
+ * browser (clientLoader with cache) and therefore cannot bring that state in the loader. Without a session, `chaves`
+ * is null.
  */
 export async function loader({ request }: Route.LoaderArgs) {
   requireAccounts();

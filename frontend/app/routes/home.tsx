@@ -17,15 +17,15 @@ import { useReferences } from "~/lib/use-referencias";
 import { PageMeta } from "~/components/compartilhamento";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  // O que não depende do ano sai antes de esperar por ele. As listas da parte de baixo chegam depois
-  // (streaming), com esqueleto enquanto carregam.
+  // Whatever does not depend on the year goes out before waiting for it. The lists at the bottom arrive later
+  // (streaming), with a skeleton while they load.
   const recentVotingEvents = listVotingEvents(request, { nominal: true, itens: 1 });
-  // Lista da home: só o Plenário (as comissões votam muitos requerimentos de procedimento).
+  // Home list: Plenary only (committees vote on many procedural motions).
   const plenaryVotingEvents = listVotingEvents(request, { nominal: true, orgao: "PLEN", itens: 4 });
   plenaryVotingEvents.catch(() => {});
   const moved = listProposals(request, { ordenarPor: "ultimaTramitacao", itens: 5 });
   const inOffice = listDeputies(request, { emExercicio: true, itens: 1 });
-  // Evita "unhandled rejection" enquanto ainda não foram aguardadas; o erro aparece no <Await> ou no await abaixo.
+  // Avoids an "unhandled rejection" while they are not yet awaited; the error shows up in <Await> or the await below.
   recentVotingEvents.catch(() => {});
   moved.catch(() => {});
   inOffice.catch(() => {});
@@ -63,7 +63,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       />
 
       <section className="mx-auto max-w-3xl pt-4 pb-10 text-center sm:pt-10">
-        {/* Logo completo; no escuro, a versão com o "Nexo" e o slogan em verde-claro. */}
+        {/* Full logo; in dark mode, the version with "Nexo" and the tagline in light green. */}
         <img src="/marca/logo.webp" alt="NexoPúblico: gastos públicos mais transparentes" width={720} height={166} className="mx-auto mb-9 h-auto w-full max-w-md dark:hidden" />
         <img src="/marca/logo-escuro.webp" alt="NexoPúblico: gastos públicos mais transparentes" width={720} height={166} className="mx-auto mb-9 hidden h-auto w-full max-w-md dark:block" />
         <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-5xl">
@@ -84,7 +84,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             todos="Escolha a UF"
             obrigatorio
             valor=""
-            // Com JavaScript, escolher já leva à lista; o botão fica para quem navega sem.
+            // With JavaScript, choosing goes straight to the list; the button stays for those browsing without it.
             aoMudar={(stateCode, form) => stateCode && form?.requestSubmit()}
             opcoes={states.map((u) => ({ valor: u.id, texto: u.nome }))}
           />
