@@ -21,7 +21,7 @@ import { ReportLink } from "~/components/report";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = (params.id ?? "").slice(0, 30);
-  return { votacao: await fetchVotingEvent(request, id) };
+  return { votingEvent: await fetchVotingEvent(request, id) };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("votacao", args);
@@ -29,7 +29,7 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("votacao
 const VOTE_ORDER = ["Sim", "Não", "Abstenção", "Obstrução"];
 
 export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
-  const { votacao: v } = loaderData;
+  const { votingEvent: v } = loaderData;
   const preview = votingPreview(v);
   const score = votingScore(v);
   const parties = [...v.partidos].sort((a, b) => b.sim + b.nao + b.abstencao + b.obstrucao - (a.sim + a.nao + a.abstencao + a.obstrucao));

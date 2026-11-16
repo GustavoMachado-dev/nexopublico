@@ -16,7 +16,7 @@ import { termYears, SOURCES } from "~/lib/citation";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const term = new URL(request.url).searchParams.get("legislatura");
-  return { partidos: await listParties(request, term) };
+  return { parties: await listParties(request, term) };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("partidos", args);
@@ -72,7 +72,7 @@ const columns: Column<Party>[] = [
 ];
 
 export default function Parties({ loaderData }: Route.ComponentProps) {
-  const { partidos: parties } = loaderData;
+  const { parties: parties } = loaderData;
   const { legislaturas: terms, legislaturaAtual: currentTerm } = useReferences();
   const [search] = useSearchParams();
   const field = search.get("ordenarPor") && ORDERS[search.get("ordenarPor")!] ? search.get("ordenarPor")! : "bancada";

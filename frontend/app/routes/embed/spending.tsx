@@ -6,11 +6,11 @@ import { currency, compactCurrency } from "~/lib/format";
 import { embeddedOverview } from "~/server/embed.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  return { panorama: await embeddedOverview(new URL(request.url).searchParams) };
+  return { overview: await embeddedOverview(new URL(request.url).searchParams) };
 }
 
 export default function EmbeddedSpending({ loaderData }: Route.ComponentProps) {
-  const { panorama: p } = loaderData;
+  const { overview: p } = loaderData;
   return (
     <>
       <PageMeta title={`Gastos da cota parlamentar por mês em ${p.ano}`} index={false} />

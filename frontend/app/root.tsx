@@ -60,19 +60,19 @@ export async function loader({ request }: Route.LoaderArgs) {
           .at(-1) ?? null)
       : null;
   return {
-    atualizadoEm: updatedAt,
+    updatedAt: updatedAt,
     // For page citations (HowToCite): which Chamber file each dataset comes from, and the access date.
-    fontes: situation.status === "fulfilled" ? situation.value.cargas : [],
-    hoje: todayInBrasilia(),
-    referencias: refs.status === "fulfilled" ? withoutProposalKinds(refs.value) : null,
-    fonte: source.status === "fulfilled" ? source.value : null,
-    repositorio: config.repository,
-    apiPublica: config.publicApi,
+    sources: situation.status === "fulfilled" ? situation.value.cargas : [],
+    today: todayInBrasilia(),
+    references: refs.status === "fulfilled" ? withoutProposalKinds(refs.value) : null,
+    source: source.status === "fulfilled" ? source.value : null,
+    repository: config.repository,
+    publicApi: config.publicApi,
     siteUrl: config.siteUrl,
-    contas: config.accounts,
-    emailPrivacidade: config.privacyEmail,
+    accounts: config.accounts,
+    privacyEmail: config.privacyEmail,
     // Only the e-mail goes to the page (header); the token stays in the HttpOnly cookie.
-    usuario: user.status === "fulfilled" && user.value ? { email: user.value.email } : null,
+    user: user.status === "fulfilled" && user.value ? { email: user.value.email } : null,
   };
 }
 
@@ -90,18 +90,18 @@ export function shouldRevalidate({ formMethod }: { formMethod?: string }) {
 }
 
 /**
- * Routes with handle.moldura === false (charts embedded in other sites) render without header, footer and source
+ * Routes with handle.frame === false (charts embedded in other sites) render without header, footer and source
  * notice, and with the theme from the ?tema= parameter when present (otherwise, the system theme).
  */
-function useEmbedded(): { incorporado: boolean; tema: "claro" | "escuro" | null } {
-  const route = useMatches().find((m) => (m.handle as { moldura?: boolean } | undefined)?.moldura === false);
-  return { incorporado: !!route, tema: (route?.loaderData as { tema?: "claro" | "escuro" | null } | undefined)?.tema ?? null };
+function useEmbedded(): { embedded: boolean; theme: "claro" | "escuro" | null } {
+  const route = useMatches().find((m) => (m.handle as { frame?: boolean } | undefined)?.frame === false);
+  return { embedded: !!route, theme: (route?.loaderData as { theme?: "claro" | "escuro" | null } | undefined)?.theme ?? null };
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const data = useRouteLoaderData<typeof loader>("root");
-  const { incorporado: embedded, tema: theme } = useEmbedded();
-  const account = data?.contas ? { email: data.usuario?.email ?? null } : null;
+  const { embedded: embedded, theme: theme } = useEmbedded();
+  const account = data?.accounts ? { email: data.user?.email ?? null } : null;
   if (embedded) {
     return (
       <html lang="pt-BR" className={theme === "escuro" ? "incorporado dark" : "incorporado"} suppressHydrationWarning>
@@ -148,15 +148,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <Sidebar account={account} />
           <div className="flex min-h-dvh min-w-0 flex-col overflow-x-clip pad-inferior">
             <MobileHeader account={account} />
-            {data?.fonte && hasProblem(data.fonte) && (
+            {data?.source && hasProblem(data.source) && (
               <div className="px-3 pt-3 lg:px-6">
-                <SourceNotice source={data.fonte} />
+                <SourceNotice source={data.source} />
               </div>
             )}
             <main id="conteudo" className="w-full flex-1 px-3 pt-3 lg:px-6 lg:pt-6">
               {children}
             </main>
-            <Footer updatedAt={data?.atualizadoEm ?? null} repository={data?.repositorio ?? null} source={data?.fonte ?? null} />
+            <Footer updatedAt={data?.updatedAt ?? null} repository={data?.repository ?? null} source={data?.source ?? null} />
           </div>
         </div>
         <BottomNav account={account} />

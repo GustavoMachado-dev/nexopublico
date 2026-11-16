@@ -30,13 +30,13 @@ export async function loader({ request }: Route.LoaderArgs) {
     categoria: search.get("categoria"),
   };
   const [overview, years] = await Promise.all([fetchSpendingOverview(request, filters), availableYears("despesas")]);
-  return { panorama: overview, anos: years };
+  return { overview: overview, years: years };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("gastos", args);
 
 export default function Spending({ loaderData }: Route.ComponentProps) {
-  const { panorama: p, anos: years } = loaderData;
+  const { overview: p, years: years } = loaderData;
   const refs = useReferences();
   const [search] = useSearchParams();
   const linkWith = useLinkWithParameters();

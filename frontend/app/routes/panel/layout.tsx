@@ -4,7 +4,7 @@ import { PageMeta } from "~/components/sharing";
 import { requirePanelEnabled, hasPanelSession } from "~/lib/panel.server";
 
 /** Without the site frame (sidebar, header, footer): the admin panel is an isolated area. */
-export const handle = { moldura: false };
+export const handle = { frame: false };
 
 /** No admin panel page is cached: they are private to the admin. */
 export function headers() {
@@ -13,7 +13,7 @@ export function headers() {
 
 export async function loader({ request }: Route.LoaderArgs) {
   requirePanelEnabled();
-  return { autenticado: hasPanelSession(request) };
+  return { authenticated: hasPanelSession(request) };
 }
 
 export default function PanelLayout({ loaderData }: Route.ComponentProps) {
@@ -31,7 +31,7 @@ export default function PanelLayout({ loaderData }: Route.ComponentProps) {
               <span className="rotulo">NexoPúblico</span>
             </span>
           </Link>
-          {loaderData.autenticado && (
+          {loaderData.authenticated && (
             <Form method="post" action="/painel/sair">
               <button type="submit" className="botao">
                 Sair

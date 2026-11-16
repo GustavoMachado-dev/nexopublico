@@ -17,7 +17,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     pagina: search.get("pagina"),
     itens: 30,
   });
-  return { pagina: page };
+  return { page: page };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("orgaos", args);
@@ -41,7 +41,7 @@ const columns: Column<LegislativeBody>[] = [
 ];
 
 export default function LegislativeBodies({ loaderData }: Route.ComponentProps) {
-  const { pagina: page } = loaderData;
+  const { page: page } = loaderData;
   const filters: FilterDefinition[] = [
     { param: "busca", label: "Busca" },
     { param: "ativos", label: "Situação", text: (v) => (v === "false" ? "incluindo encerrados" : "só em funcionamento") },

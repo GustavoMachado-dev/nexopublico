@@ -23,7 +23,7 @@ import { incompleteAccount, type AccountProfile } from "~/types/account";
  * (?volta=).
  */
 
-type ActionReply = { aviso?: string; perfil?: Partial<AccountProfile> } & Partial<FormError>;
+type ActionReply = { notice?: string; profile?: Partial<AccountProfile> } & Partial<FormError>;
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireUser(request);
@@ -36,13 +36,13 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionReply
   const f = await readForm(request);
   const profile = formProfile(f);
   const r = await callAccount("/perfil", { sessao: token, ...profile, aceite: field(f, "aceite") === "sim" });
-  if (!r.ok) return { ...problemError(r.problem), perfil: { ...profile, nascimento: profile.nascimento ?? undefined } };
+  if (!r.ok) return { ...problemError(r.problem), profile: { ...profile, nascimento: profile.nascimento ?? undefined } };
   if (incompleteAccount(user)) return redirect(safeReturnTo(new URL(request.url).searchParams.get("volta")));
-  return { aviso: "Perfil atualizado." };
+  return { notice: "Perfil atualizado." };
 }
 
 export default function Profile({ actionData }: Route.ComponentProps) {
-  const user = useRouteLoaderData<typeof contaLoader>("routes/account/layout")?.usuario;
+  const user = useRouteLoaderData<typeof contaLoader>("routes/account/layout")?.user;
   const [search] = useSearchParams();
   const r = actionData as ActionReply | undefined;
   const errors: Record<string, string> = r?.field && r.error ? { [r.field]: r.error } : {};
@@ -55,12 +55,12 @@ export default function Profile({ actionData }: Route.ComponentProps) {
           {user?.perfil ? "Os Termos de uso e a Política de privacidade foram atualizados." : "Complete o perfil para continuar."}
         </AccountMessage>
       )}
-      {r?.aviso && <AccountMessage tone="aviso">{r.aviso}</AccountMessage>}
+      {r?.notice && <AccountMessage tone="aviso">{r.notice}</AccountMessage>}
       {r?.error && !r.field && <AccountMessage tone="erro">{r.error}</AccountMessage>}
       <Section title="Perfil">
         {/* key: after saving, the fields reset to the stored values. */}
         <Form method="post" action={`/conta/perfil${search.size ? `?${search}` : ""}`} className="flex max-w-2xl flex-col gap-5" key={JSON.stringify(user?.perfil)}>
-          <ProfileFields values={r?.perfil ?? user?.perfil ?? undefined} errors={errors} />
+          <ProfileFields values={r?.profile ?? user?.perfil ?? undefined} errors={errors} />
           {user?.aceitePendente && <AcceptanceField error={errors.aceite} />}
           <div>
             <SubmitButton>{incomplete ? "Continuar" : "Salvar"}</SubmitButton>

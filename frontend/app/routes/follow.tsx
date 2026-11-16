@@ -24,7 +24,7 @@ export async function action({ request }: Route.ActionArgs) {
   const path = field(f, "acao") === "deixar" ? "/deixar-de-seguir" : "/seguir";
   const r = await callAccount(path, { sessao: token, tipo: field(f, "tipo"), alvo: field(f, "alvo") });
   if (r.ok) throw redirect(returnTo);
-  return { erro: problemMessage(r.problem), volta: returnTo };
+  return { error: problemMessage(r.problem), returnTo: returnTo };
 }
 
 export default function Follow({ actionData }: Route.ComponentProps) {
@@ -32,9 +32,9 @@ export default function Follow({ actionData }: Route.ComponentProps) {
     <>
       <PageMeta title="Seguir" index={false} />
       <AccountCard title="Não foi possível seguir">
-        <AccountMessage tone="erro">{actionData?.erro ?? "Tente de novo."}</AccountMessage>
+        <AccountMessage tone="erro">{actionData?.error ?? "Tente de novo."}</AccountMessage>
         <div className="mt-4 flex flex-wrap gap-3 text-sm">
-          <Link to={actionData?.volta ?? "/"} className="link">
+          <Link to={actionData?.returnTo ?? "/"} className="link">
             Voltar
           </Link>
           <Link to="/conta/seguindo" className="link">

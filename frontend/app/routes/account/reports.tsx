@@ -12,7 +12,7 @@ import type { ReportSummary } from "~/types/account";
 export async function loader({ request }: Route.LoaderArgs) {
   const { token } = await requireUser(request);
   const r = await callAccount<ReportSummary[]>("/relatorios", { sessao: token });
-  return { relatorios: r.ok ? r.data : null };
+  return { reports: r.ok ? r.data : null };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -20,16 +20,16 @@ export async function action({ request }: Route.ActionArgs) {
   const { token } = await requireUser(request);
   const f = await readForm(request);
   const r = await callAccount("/relatorios/excluir", { sessao: token, id: Number(field(f, "id")) });
-  return r.ok ? { aviso: "Relatório excluído." } : { erro: problemMessage(r.problem) };
+  return r.ok ? { notice: "Relatório excluído." } : { error: problemMessage(r.problem) };
 }
 
 export default function SavedReports({ loaderData, actionData }: Route.ComponentProps) {
-  const { relatorios: reports } = loaderData;
+  const { reports: reports } = loaderData;
   return (
     <>
       <PageMeta title="Relatórios salvos" index={false} />
-      {actionData?.aviso && <AccountMessage tone="aviso">{actionData.aviso}</AccountMessage>}
-      {actionData?.erro && <AccountMessage tone="erro">{actionData.erro}</AccountMessage>}
+      {actionData?.notice && <AccountMessage tone="aviso">{actionData.notice}</AccountMessage>}
+      {actionData?.error && <AccountMessage tone="erro">{actionData.error}</AccountMessage>}
       <Section
         title="Relatórios salvos"
         actions={

@@ -44,7 +44,7 @@ const KINDS = [
 export async function loader({ request }: Route.LoaderArgs) {
   const parameters = select(new URL(request.url).searchParams, PARAMETERS);
   parameters.set("itens", "25");
-  return { pagina: await listProposals(request, parameters) };
+  return { page: await listProposals(request, parameters) };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("proposicoes", args);
@@ -93,7 +93,7 @@ const columns: Column<LegislativeProposal>[] = [
 ];
 
 export default function LegislativeProposals({ loaderData }: Route.ComponentProps) {
-  const { pagina: page } = loaderData;
+  const { page: page } = loaderData;
   const refs = useReferences();
   const [search] = useSearchParams();
   const themeOptions = refs.temas.map((t) => ({ value: t.id, text: t.nome }));

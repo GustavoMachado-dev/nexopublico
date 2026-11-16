@@ -12,7 +12,7 @@ import type { AlertFrequency, FollowedItem, Following } from "~/types/account";
 export async function loader({ request }: Route.LoaderArgs) {
   const { token } = await requireUser(request);
   const r = await callAccount<Following>("/seguimentos", { sessao: token });
-  return { seguindo: r.ok ? r.data : null };
+  return { following: r.ok ? r.data : null };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -21,16 +21,16 @@ export async function action({ request }: Route.ActionArgs) {
   const f = await readForm(request);
   if (field(f, "intencao") === "frequencia") {
     const r = await callAccount("/frequencia", { sessao: token, frequencia: field(f, "frequencia") });
-    return r.ok ? { aviso: "Preferência salva." } : { erro: problemMessage(r.problem) };
+    return r.ok ? { notice: "Preferência salva." } : { error: problemMessage(r.problem) };
   }
   const r = await callAccount("/deixar-de-seguir", { sessao: token, tipo: field(f, "tipo"), alvo: field(f, "alvo") });
-  return r.ok ? { aviso: "Item removido." } : { erro: problemMessage(r.problem) };
+  return r.ok ? { notice: "Item removido." } : { error: problemMessage(r.problem) };
 }
 
-const FREQUENCIES: { valor: AlertFrequency; titulo: string; descricao: string }[] = [
-  { valor: "DIARIA", titulo: "Diário", descricao: "Um e-mail por dia, quando houver novidade." },
-  { valor: "SEMANAL", titulo: "Semanal", descricao: "Um resumo às segundas-feiras." },
-  { valor: "NENHUMA", titulo: "Sem e-mails", descricao: "Os itens continuam salvos nesta página." },
+const FREQUENCIES: { value: AlertFrequency; title: string; description: string }[] = [
+  { value: "DIARIA", title: "Diário", description: "Um e-mail por dia, quando houver novidade." },
+  { value: "SEMANAL", title: "Semanal", description: "Um resumo às segundas-feiras." },
+  { value: "NENHUMA", title: "Sem e-mails", description: "Os itens continuam salvos nesta página." },
 ];
 
 const KINDS: Record<FollowedItem["tipo"], string> = { DEPUTADO: "Deputado", PROPOSICAO: "Proposição", TEMA: "Tema", PLENARIO: "Plenário" };
@@ -49,12 +49,12 @@ function link(i: FollowedItem): string {
 }
 
 export default function FollowingPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { seguindo: following } = loaderData;
+  const { following: following } = loaderData;
   return (
     <>
       <PageMeta title="Seguindo" index={false} />
-      {actionData?.aviso && <AccountMessage tone="aviso">{actionData.aviso}</AccountMessage>}
-      {actionData?.erro && <AccountMessage tone="erro">{actionData.erro}</AccountMessage>}
+      {actionData?.notice && <AccountMessage tone="aviso">{actionData.notice}</AccountMessage>}
+      {actionData?.error && <AccountMessage tone="erro">{actionData.error}</AccountMessage>}
 
       {following == null ? (
         <AccountMessage tone="erro">Não foi possível carregar os itens seguidos agora. Tente de novo em instantes.</AccountMessage>
@@ -66,11 +66,11 @@ export default function FollowingPage({ loaderData, actionData }: Route.Componen
               <fieldset className="grid gap-2 sm:grid-cols-3">
                 <legend className="sr-only">Frequência</legend>
                 {FREQUENCIES.map((f) => (
-                  <label key={f.valor} className="cartao flex cursor-pointer items-start gap-2.5 p-3 text-sm has-[:checked]:border-destaque-400">
-                    <input type="radio" name="frequencia" value={f.valor} defaultChecked={following.frequencia === f.valor} className="mt-0.5 accent-destaque-700" />
+                  <label key={f.value} className="cartao flex cursor-pointer items-start gap-2.5 p-3 text-sm has-[:checked]:border-destaque-400">
+                    <input type="radio" name="frequencia" value={f.value} defaultChecked={following.frequencia === f.value} className="mt-0.5 accent-destaque-700" />
                     <span>
-                      <span className="font-medium">{f.titulo}</span>
-                      <span className="suave block text-xs">{f.descricao}</span>
+                      <span className="font-medium">{f.title}</span>
+                      <span className="suave block text-xs">{f.description}</span>
                     </span>
                   </label>
                 ))}

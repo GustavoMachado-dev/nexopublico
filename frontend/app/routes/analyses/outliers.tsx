@@ -40,7 +40,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     }),
     availableYears("despesas"),
   ]);
-  return { lab, lancamentos: entries, anos: years, criterio: criterion };
+  return { lab, entries: entries, years: years, criterion: criterion };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("analises/outliers", args);
@@ -52,7 +52,7 @@ const ORDERS = [
 ];
 
 export default function Outliers({ loaderData }: Route.ComponentProps) {
-  const { lab, lancamentos: entries, anos: years, criterio: criterion } = loaderData;
+  const { lab, entries: entries, years: years, criterion: criterion } = loaderData;
   const [search] = useSearchParams();
   const category = lab.categorias.find((c) => c.id === lab.categoria) ?? null;
   const notEvaluated = lab.categorias.filter((c) => c.limite == null);
@@ -256,7 +256,7 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
                 options={ORDERS.map((o) => ({
                   paramKey: o.valor,
                   text: o.texto,
-                  changes: { ordem: o.valor === "razao" ? null : o.valor, pagina: null },
+                  changes: { order: o.valor === "razao" ? null : o.valor, page: null },
                   active: o.valor === order,
                 }))}
               />

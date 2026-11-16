@@ -192,7 +192,7 @@ export function EmailField({ name: name = "email", label: label = "E-mail", valu
  * the field the backend flagged (`nome`, `nascimento`, `uf`, `perfil`).
  */
 export function ProfileFields({ values: values, errors: errors = {} }: { values?: Partial<AccountProfile>; errors?: Record<string, string> }) {
-  const today = useRouteLoaderData<typeof rootLoader>("root")?.hoje;
+  const today = useRouteLoaderData<typeof rootLoader>("root")?.today;
   return (
     <div className="flex flex-col gap-4">
       <AccountField
@@ -348,12 +348,12 @@ export function FollowButton({
   const { pathname, search } = useLocation();
   const sending = useNavigation().formAction === "/seguir";
   const query = useFetcher<{ chaves: string[] | null }>({ key: "seguimentos" });
-  const runQuery = following === undefined && root?.contas && root.usuario != null;
+  const runQuery = following === undefined && root?.accounts && root.user != null;
   useEffect(() => {
     if (runQuery && query.state === "idle" && !query.data) query.load("/conta/seguimentos");
   }, [runQuery, query]);
-  if (!root?.contas) return null;
-  if (following === undefined) following = root.usuario ? (query.data?.chaves?.includes(`${kind}:${target}`) ?? false) : null;
+  if (!root?.accounts) return null;
+  if (following === undefined) following = root.user ? (query.data?.chaves?.includes(`${kind}:${target}`) ?? false) : null;
   return (
     <Form method="post" action="/seguir" preventScrollReset>
       <input type="hidden" name="tipo" value={kind} />

@@ -35,7 +35,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     pagina: search.get("pagina"),
     itens: 25,
   });
-  return { autorias: authorships };
+  return { authorships: authorships };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputado/proposicoes", args);
@@ -66,8 +66,8 @@ const columns: Column<Authorship>[] = [
 ];
 
 export default function DeputyProposals({ loaderData, params }: Route.ComponentProps) {
-  const { autorias: authorships } = loaderData;
-  const profile = useRouteLoaderData<typeof deputadoLoader>("routes/deputy/layout")?.perfil;
+  const { authorships: authorships } = loaderData;
+  const profile = useRouteLoaderData<typeof deputadoLoader>("routes/deputy/layout")?.profile;
   const m = profile?.metricas;
   const filters: FilterDefinition[] = [
     { param: "tipo", label: "Tipo" },

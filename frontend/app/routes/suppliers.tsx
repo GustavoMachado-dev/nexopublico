@@ -28,13 +28,13 @@ export async function loader({ request }: Route.LoaderArgs) {
     }),
     availableYears("despesas"),
   ]);
-  return { pagina: page, ano: year, anos: years };
+  return { page: page, year: year, years: years };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("fornecedores", args);
 
 export default function Suppliers({ loaderData }: Route.ComponentProps) {
-  const { pagina: page, ano: year, anos: years } = loaderData;
+  const { page: page, year: year, years: years } = loaderData;
   const refs = useReferences();
   const categoryOptions = refs.categoriasDespesa.map((c) => ({ value: c.id, text: category(c.nome) }));
   const filters: FilterDefinition[] = [

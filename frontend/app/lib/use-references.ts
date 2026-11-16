@@ -11,7 +11,7 @@ export const missingReferences = () => missed;
  * Without them the page cannot build its filters: the error goes to the route's ErrorBoundary.
  */
 export function useReferences() {
-  const references = useRouteLoaderData<typeof rootLoader>("root")?.referencias;
+  const references = useRouteLoaderData<typeof rootLoader>("root")?.references;
   missed = !references;
   if (!references) throw new Error("Não foi possível carregar os filtros. Tente de novo em instantes.");
   return references;

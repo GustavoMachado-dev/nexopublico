@@ -14,13 +14,13 @@ import { SOURCES } from "~/lib/citation";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = routeId(params.id);
-  return { frente: await fetchFront(request, id) };
+  return { front: await fetchFront(request, id) };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("frente", args);
 
 export default function ParliamentaryFrontPage({ loaderData }: Route.ComponentProps) {
-  const { frente: f } = loaderData;
+  const { front: f } = loaderData;
   const preview = frontPreview(f);
   const members = [...f.membros].sort(
     (a, b) =>

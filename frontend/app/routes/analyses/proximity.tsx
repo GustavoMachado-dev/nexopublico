@@ -20,20 +20,20 @@ import type { ProximityMap } from "~/types/analyses";
 export async function loader({ request }: Route.LoaderArgs) {
   const term = new URL(request.url).searchParams.get("legislatura");
   const [map, refs] = await Promise.all([fetchProximityMap(request, term), references()]);
-  return { mapa: map, legislaturas: refs.legislaturas.map((l) => l.id) };
+  return { map: map, terms: refs.legislaturas.map((l) => l.id) };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("analises/proximidade", args);
 
 export default function Proximity({ loaderData }: Route.ComponentProps) {
-  const { mapa: map, legislaturas: terms } = loaderData;
+  const { map: map, terms: terms } = loaderData;
   const references = useReferences();
   const [search] = useSearchParams();
   const [party, setParty] = useState("");
   const [name, setName] = useState("");
   const [acronyms, setAcronyms] = useState(true);
   // Groups hidden via the legend; they only apply to the number of groups for which they were chosen.
-  const [hidden, setHidden] = useState<{ k: number; grupos: ReadonlySet<number> }>({ k: 0, grupos: new Set() });
+  const [hidden, setHidden] = useState<{ k: number; groups: ReadonlySet<number> }>({ k: 0, groups: new Set() });
 
   const searchTerm = name.trim().toLocaleLowerCase("pt-BR");
   const filtering = party !== "" || searchTerm.length >= 2;
@@ -67,11 +67,11 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
   const position = map.agrupamentos.findIndex((a) => a.k === k);
   const grouping = position >= 0 ? position : null;
   const current = grouping == null ? null : map.agrupamentos[grouping];
-  const hiddenItems = hidden.k === k ? hidden.grupos : new Set<number>();
+  const hiddenItems = hidden.k === k ? hidden.groups : new Set<number>();
   const toggle = (g: number) => {
     const newItems = new Set(hiddenItems);
     if (!newItems.delete(g)) newItems.add(g);
-    setHidden({ k, grupos: newItems });
+    setHidden({ k, groups: newItems });
   };
   const period = `${map.legislatura}ª legislatura`;
 
@@ -109,7 +109,7 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
                 ...map.agrupamentos.map((a) => ({
                   paramKey: String(a.k),
                   text: `${a.k}${a.k === map.kSugerido ? " (sugerido)" : ""}`,
-                  changes: { grupos: a.k === map.kSugerido ? null : a.k },
+                  changes: { groups: a.k === map.kSugerido ? null : a.k },
                   active: a.k === k,
                   title: `Silhueta ${index(a.silhueta)}`,
                 })),

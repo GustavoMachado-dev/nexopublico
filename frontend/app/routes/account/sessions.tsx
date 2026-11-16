@@ -12,7 +12,7 @@ import type { ListedSession } from "~/types/account";
 export async function loader({ request }: Route.LoaderArgs) {
   const { token } = await requireUser(request);
   const r = await callAccount<ListedSession[]>("/sessoes", { sessao: token });
-  return { sessoes: r.ok ? r.data : null };
+  return { sessions: r.ok ? r.data : null };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -20,19 +20,19 @@ export async function action({ request }: Route.ActionArgs) {
   const { token } = await requireUser(request);
   const f = await readForm(request);
   const r = await callAccount("/sessoes/encerrar", { sessao: token, id: field(f, "id") });
-  return r.ok ? { aviso: "Dispositivo desconectado." } : { erro: problemMessage(r.problem) };
+  return r.ok ? { notice: "Dispositivo desconectado." } : { error: problemMessage(r.problem) };
 }
 
 export default function Sessions({ loaderData, actionData }: Route.ComponentProps) {
-  const user = useRouteLoaderData<typeof contaLoader>("routes/account/layout")?.usuario;
+  const user = useRouteLoaderData<typeof contaLoader>("routes/account/layout")?.user;
   const [search] = useSearchParams();
-  const { sessoes: sessions } = loaderData;
+  const { sessions: sessions } = loaderData;
   return (
     <>
       <PageMeta title="Minha conta" index={false} />
       {search.get("aviso") === "bem-vindo" && !actionData && <AccountMessage tone="aviso">Conta criada.</AccountMessage>}
-      {actionData?.aviso && <AccountMessage tone="aviso">{actionData.aviso}</AccountMessage>}
-      {actionData?.erro && <AccountMessage tone="erro">{actionData.erro}</AccountMessage>}
+      {actionData?.notice && <AccountMessage tone="aviso">{actionData.notice}</AccountMessage>}
+      {actionData?.error && <AccountMessage tone="erro">{actionData.error}</AccountMessage>}
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Section title="Conta">

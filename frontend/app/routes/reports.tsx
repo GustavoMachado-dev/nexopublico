@@ -34,22 +34,22 @@ export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const initials = url.searchParams.getAll("recorte").filter((c) => readKey(c) != null).slice(0, 10);
   const [years, user] = await Promise.all([availableYears("despesas"), requestUser(request)]);
-  return { iniciais: initials, anos: years, logado: user != null, contas: config.accounts, site: config.siteUrl ?? url.origin };
+  return { initialSlices: initials, years: years, loggedIn: user != null, accounts: config.accounts, site: config.siteUrl ?? url.origin };
 }
 
 export async function action({ request }: Route.ActionArgs) {
   requireSameOrigin(request);
   const token = sessionToken(request);
-  if (!token || !(await requestUser(request))) return { erro: "Entre na sua conta para salvar relatórios." };
+  if (!token || !(await requestUser(request))) return { error: "Entre na sua conta para salvar relatórios." };
   const f = await readForm(request);
   let report: Record<string, unknown>;
   try {
     report = JSON.parse(field(f, "relatorio")) as Record<string, unknown>;
   } catch {
-    return { erro: "Relatório inválido." };
+    return { error: "Relatório inválido." };
   }
   const r = await callAccount<{ id: number }>("/relatorios/salvar", { ...report, sessao: token });
-  return r.ok ? { salvo: r.data.id } : { erro: problemMessage(r.problem) };
+  return r.ok ? { saved: r.data.id } : { error: problemMessage(r.problem) };
 }
 
 /** One key and one model stored per provider; the last chosen provider is stored too. */
@@ -79,10 +79,10 @@ function writeLocal(name: string, value: string) {
  * context, never assessment (the system prompt already forbids judging people, parties or conduct); each one fits one
  * or more slice types. Clicking one replaces the request text.
  */
-const READY_REQUESTS: readonly { grupo: string; itens: readonly string[] }[] = [
+const READY_REQUESTS: readonly { group: string; items: readonly string[] }[] = [
   {
-    grupo: "Resumo e interpretação",
-    itens: [
+    group: "Resumo e interpretação",
+    items: [
       "Resuma os dados em linguagem acessível, com os números principais e o que eles significam.",
       "Explique estes dados para quem não acompanha a Câmara, definindo cada métrica citada.",
       "Aponte os padrões e os pontos fora do comum nos dados, explicando a que se referem, sem avaliá-los.",
@@ -91,24 +91,24 @@ const READY_REQUESTS: readonly { grupo: string; itens: readonly string[] }[] = [
     ],
   },
   {
-    grupo: "Gastos da cota",
-    itens: [
+    group: "Gastos da cota",
+    items: [
       "Liste as categorias de gasto em ordem decrescente de valor, com a participação de cada uma no total.",
       "Monte uma tabela das categorias com valor total, número de lançamentos e valor médio por lançamento.",
       "Descreva a distribuição dos gastos entre as categorias e os principais fornecedores, quando houver.",
     ],
   },
   {
-    grupo: "Comparação de deputados",
-    itens: [
+    group: "Comparação de deputados",
+    items: [
       "Compare os deputados nas métricas e nos gastos por categoria e aponte as maiores diferenças, sem avaliá-las.",
       "Destaque em que cada deputado mais se distancia dos demais, dizendo a métrica e a diferença.",
       "Contextualize cada valor comparando-o com a mediana dos deputados do conjunto.",
     ],
   },
   {
-    grupo: "Votações e proposições",
-    itens: [
+    group: "Votações e proposições",
+    items: [
       "Descreva a votação: resultado, placar, orientações e como cada partido votou.",
       "Aponte os partidos cujos votos divergiram da orientação da própria liderança.",
       "Descreva a tramitação da proposição em ordem cronológica e a situação atual.",
@@ -126,20 +126,20 @@ type Mode = "levar" | "gerar";
 const STORED_MODE = "nexo:relatorio-modo";
 
 /** Chat interfaces where the bundle can be pasted. Opening one is a plain navigation; no data leaves this page. */
-const AI_CHATS: readonly { nome: string; url: string }[] = [
-  { nome: "ChatGPT", url: "https://chatgpt.com/" },
-  { nome: "Claude", url: "https://claude.ai/new" },
-  { nome: "Gemini", url: "https://gemini.google.com/app" },
-  { nome: "Le Chat", url: "https://chat.mistral.ai/chat" },
-  { nome: "Grok", url: "https://grok.com/" },
-  { nome: "DeepSeek", url: "https://chat.deepseek.com/" },
+const AI_CHATS: readonly { name: string; url: string }[] = [
+  { name: "ChatGPT", url: "https://chatgpt.com/" },
+  { name: "Claude", url: "https://claude.ai/new" },
+  { name: "Gemini", url: "https://gemini.google.com/app" },
+  { name: "Le Chat", url: "https://chat.mistral.ai/chat" },
+  { name: "Grok", url: "https://grok.com/" },
+  { name: "DeepSeek", url: "https://chat.deepseek.com/" },
 ];
 
 type Generation =
-  | { estado: "ocioso" }
-  | { estado: "gerando"; texto: string; inicio: string }
-  | { estado: "pronto"; resultado: Result; inicio: string }
-  | { estado: "erro"; mensagem: string; texto?: string };
+  | { state: "ocioso" }
+  | { state: "gerando"; text: string; start: string }
+  | { state: "pronto"; result: Result; start: string }
+  | { state: "erro"; message: string; text?: string };
 
 function readStoredKey(id: ProviderId): { key: string; remember: boolean } {
   try {
@@ -162,7 +162,7 @@ function storeKey(id: ProviderId, key: string, remember: boolean) {
 }
 
 export default function Reports({ loaderData }: Route.ComponentProps) {
-  const { iniciais: initials, anos: years, logado: loggedIn, contas: accounts, site } = loaderData;
+  const { initialSlices: initials, years: years, loggedIn: loggedIn, accounts: accounts, site } = loaderData;
   const [hydrated, setHydrated] = useState(false);
   const [mode, setMode] = useState<Mode>("levar");
   const [providerId, setProviderId] = useState<ProviderId>(DEFAULT_PROVIDER);
@@ -182,7 +182,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
   const [maxTokens, setMaxTokens] = useState<number>(DEFAULT_OUTPUT);
   const [count, setCount] = useState<{ tokens: number; base: string } | null>(null);
   const [counting, setCounting] = useState(false);
-  const [generation, setGeneration] = useState<Generation>({ estado: "ocioso" });
+  const [generation, setGeneration] = useState<Generation>({ state: "ocioso" });
   const cancel = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -263,7 +263,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
   const currentCount = count?.base === countBase ? count.tokens : null;
   const approximate = approximateTokens(data + input);
   const aboveCap = (currentCount ?? approximate) > INPUT_CAP;
-  const generating = generation.estado === "gerando";
+  const generating = generation.state === "gerando";
   const canSubmit = hydrated && !!key.trim() && !!chosenModel && slices.length > 0 && !!input.trim() && !generating && !aboveCap;
 
   async function estimate() {
@@ -272,7 +272,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
       const tokens = await countTokens(providerRequest);
       if (tokens != null) setCount({ tokens, base: countBase });
     } catch (e) {
-      setGeneration({ estado: "erro", mensagem: (e as Error).message });
+      setGeneration({ state: "erro", message: (e as Error).message });
     } finally {
       setCounting(false);
     }
@@ -282,19 +282,19 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
     const start = new Date().toISOString();
     const control = new AbortController();
     cancel.current = control;
-    setGeneration({ estado: "gerando", texto: "", inicio: start });
+    setGeneration({ state: "gerando", text: "", start: start });
     try {
       const counted = currentCount ?? (await countTokens(providerRequest));
       if (counted != null) setCount({ tokens: counted, base: countBase });
       const tokens = counted ?? approximate;
       if (tokens > INPUT_CAP) {
-        setGeneration({ estado: "erro", mensagem: "Os dados escolhidos são grandes demais para um relatório. Remova algum recorte." });
+        setGeneration({ state: "erro", message: "Os dados escolhidos são grandes demais para um relatório. Remova algum recorte." });
         return;
       }
-      const result = await generate(providerRequest, (text) => setGeneration({ estado: "gerando", texto: text, inicio: start }), control.signal);
-      setGeneration({ estado: "pronto", resultado: result, inicio: start });
+      const result = await generate(providerRequest, (text) => setGeneration({ state: "gerando", text: text, start: start }), control.signal);
+      setGeneration({ state: "pronto", result: result, start: start });
     } catch (e) {
-      setGeneration((g) => ({ estado: "erro", mensagem: (e as Error).message, texto: g.estado === "gerando" ? g.texto : undefined }));
+      setGeneration((g) => ({ state: "erro", message: (e as Error).message, text: g.state === "gerando" ? g.text : undefined }));
     } finally {
       cancel.current = null;
     }
@@ -374,10 +374,10 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
             <p className="suave mt-3 text-xs">Sugestões para interpretar os dados — clique para usar como ponto de partida:</p>
             <div className="mt-2 flex flex-col gap-3">
               {READY_REQUESTS.map((g) => (
-                <div key={g.grupo}>
-                  <div className="rotulo mb-1.5">{g.grupo}</div>
+                <div key={g.group}>
+                  <div className="rotulo mb-1.5">{g.group}</div>
                   <div className="flex flex-wrap gap-1.5">
-                    {g.itens.map((p) => (
+                    {g.items.map((p) => (
                       <button key={p} type="button" onClick={() => setRequest(p)} className="chip text-left text-xs">
                         {p}
                       </button>
@@ -565,22 +565,22 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
  * segments on the design's track; JavaScript only, like the rest of the page.
  */
 function ModePicker({ mode: mode, onValueChange: onValueChange }: { mode: Mode; onValueChange: (m: Mode) => void }) {
-  const options: { valor: Mode; titulo: string; detalhe: string }[] = [
-    { valor: "levar", titulo: "Levar para outra IA", detalhe: "Copie ou baixe o conjunto pronto e cole no chat de IA que você já usa. Não precisa de chave de API." },
-    { valor: "gerar", titulo: "Gerar aqui", detalhe: "Gere o relatório nesta página com a sua própria chave de API, no provedor que escolher." },
+  const options: { value: Mode; title: string; detail: string }[] = [
+    { value: "levar", title: "Levar para outra IA", detail: "Copie ou baixe o conjunto pronto e cole no chat de IA que você já usa. Não precisa de chave de API." },
+    { value: "gerar", title: "Gerar aqui", detail: "Gere o relatório nesta página com a sua própria chave de API, no provedor que escolher." },
   ];
-  const current = options.find((o) => o.valor === mode)!;
+  const current = options.find((o) => o.value === mode)!;
   return (
     <Section title="Como você quer usar os dados?">
       <div role="radiogroup" aria-label="Como você quer usar os dados?" className="trilho-segmentos max-w-lg">
         {options.map((o) => (
-          <label key={o.valor} className="segmento">
-            <input type="radio" name="modo-relatorio" className="sr-only" checked={mode === o.valor} onChange={() => onValueChange(o.valor)} />
-            {o.titulo}
+          <label key={o.value} className="segmento">
+            <input type="radio" name="modo-relatorio" className="sr-only" checked={mode === o.value} onChange={() => onValueChange(o.value)} />
+            {o.title}
           </label>
         ))}
       </div>
-      <p className="suave mt-3 text-sm text-pretty">{current.detalhe}</p>
+      <p className="suave mt-3 text-sm text-pretty">{current.detail}</p>
     </Section>
   );
 }
@@ -639,8 +639,8 @@ function TakeawayPanel({ dataPackage: dataPackage, hasData: hasData, hasRequest:
             <div className="rotulo mb-1.5">Abrir um chat e colar</div>
             <div className="flex flex-wrap gap-1.5">
               {AI_CHATS.map((c) => (
-                <a key={c.nome} href={c.url} target="_blank" rel="noopener noreferrer" onClick={() => copy()} className="chip" title={`Copiar o conjunto e abrir o ${c.nome} em outra aba`}>
-                  {c.nome} <IconExternal className="size-3" />
+                <a key={c.name} href={c.url} target="_blank" rel="noopener noreferrer" onClick={() => copy()} className="chip" title={`Copiar o conjunto e abrir o ${c.name} em outra aba`}>
+                  {c.name} <IconExternal className="size-3" />
                 </a>
               ))}
             </div>
@@ -793,12 +793,12 @@ function Result({
   const save = useFetcher<typeof action>();
   const [copied, setCopied] = useState(false);
   const root = useRouteLoaderData<typeof rootLoader>("root");
-  if (generation.estado === "ocioso") return null;
+  if (generation.state === "ocioso") return null;
 
-  const text = generation.estado === "gerando" ? generation.texto : generation.estado === "pronto" ? generation.resultado.text : (generation.texto ?? "");
-  const start = generation.estado === "erro" ? new Date().toISOString() : generation.inicio;
-  const usedModel = generation.estado === "pronto" ? generation.resultado.model : modelId;
-  const usage = generation.estado === "pronto" ? generation.resultado.usage : null;
+  const text = generation.state === "gerando" ? generation.text : generation.state === "pronto" ? generation.result.text : (generation.text ?? "");
+  const start = generation.state === "erro" ? new Date().toISOString() : generation.start;
+  const usedModel = generation.state === "pronto" ? generation.result.model : modelId;
+  const usage = generation.state === "pronto" ? generation.result.usage : null;
   const identification = { model: usedModel, effort, data: start, provider: providerId };
   const appendixData = { request: input, systemVersion: SYSTEM_VERSION, slices, usage, modelId: usedModel, site, provider: providerId };
   const md = doc(identification, text, appendixData);
@@ -824,23 +824,23 @@ function Result({
 
   function store() {
     const report = {
-      pedido: input,
-      titulo: input.slice(0, 120),
-      recortes: slices.map((r) => ({ fonte: r.fonte, carga: r.carga })),
-      modelo: registeredModel(providerId, usedModel),
-      esforco: effort,
-      versaoSistema: SYSTEM_VERSION,
-      texto: md,
-      uso: usage,
+      input: input,
+      title: input.slice(0, 120),
+      slices: slices.map((r) => ({ source: r.fonte, load: r.carga })),
+      model: registeredModel(providerId, usedModel),
+      effort: effort,
+      systemVersion: SYSTEM_VERSION,
+      text: md,
+      usage: usage,
     };
-    save.submit({ relatorio: JSON.stringify(report) }, { method: "post" });
+    save.submit({ report: JSON.stringify(report) }, { method: "post" });
   }
 
   return (
     <Section
       title="Relatório"
       actions={
-        generation.estado === "gerando" ? (
+        generation.state === "gerando" ? (
           <button type="button" onClick={onCancel} className="botao text-xs">
             Cancelar
           </button>
@@ -855,36 +855,36 @@ function Result({
             <button type="button" onClick={() => window.print()} className="botao text-xs">
               Imprimir ou PDF
             </button>
-            {accounts && generation.estado === "pronto" && (loggedIn || root?.usuario) ? (
-              <button type="button" onClick={store} disabled={save.state !== "idle" || save.data?.salvo != null} className="botao-primario text-xs disabled:opacity-60">
-                {save.data?.salvo != null ? "Salvo" : save.state !== "idle" ? "Salvando…" : "Salvar na conta"}
+            {accounts && generation.state === "pronto" && (loggedIn || root?.user) ? (
+              <button type="button" onClick={store} disabled={save.state !== "idle" || save.data?.saved != null} className="botao-primario text-xs disabled:opacity-60">
+                {save.data?.saved != null ? "Salvo" : save.state !== "idle" ? "Salvando…" : "Salvar na conta"}
               </button>
             ) : null}
           </div>
         ) : undefined
       }
     >
-      {generation.estado === "erro" && <AccountMessage tone="erro">{generation.mensagem}</AccountMessage>}
-      {generation.estado === "pronto" && generation.resultado.stalled === "recusa" && (
-        <AccountMessage tone="erro">O modelo recusou o pedido.{generation.resultado.rejectionReason ? ` ${generation.resultado.rejectionReason}` : ""}</AccountMessage>
+      {generation.state === "erro" && <AccountMessage tone="erro">{generation.message}</AccountMessage>}
+      {generation.state === "pronto" && generation.result.stalled === "recusa" && (
+        <AccountMessage tone="erro">O modelo recusou o pedido.{generation.result.rejectionReason ? ` ${generation.result.rejectionReason}` : ""}</AccountMessage>
       )}
-      {generation.estado === "pronto" && generation.resultado.stalled === "limite" && (
+      {generation.state === "pronto" && generation.result.stalled === "limite" && (
         <AccountMessage tone="erro">A resposta atingiu o tamanho máximo e foi cortada. Aumente o tamanho máximo e gere de novo.</AccountMessage>
       )}
-      {save.data?.erro && <AccountMessage tone="erro">{save.data.erro}</AccountMessage>}
-      {save.data?.salvo != null && (
+      {save.data?.error && <AccountMessage tone="erro">{save.data.error}</AccountMessage>}
+      {save.data?.saved != null && (
         <AccountMessage tone="aviso">
           Salvo em{" "}
-          <Link to={`/conta/relatorios/${save.data.salvo}`} className="link">
+          <Link to={`/conta/relatorios/${save.data.saved}`} className="link">
             Relatórios salvos
           </Link>
           .
         </AccountMessage>
       )}
-      {(text || generation.estado === "gerando") && (
-        <article className="mt-3" aria-live="polite" aria-busy={generation.estado === "gerando"}>
-          <ReportText markdown={`${header(identification)}\n\n${text}${generation.estado === "gerando" ? " ▍" : ""}`} />
-          {generation.estado === "pronto" && (
+      {(text || generation.state === "gerando") && (
+        <article className="mt-3" aria-live="polite" aria-busy={generation.state === "gerando"}>
+          <ReportText markdown={`${header(identification)}\n\n${text}${generation.state === "gerando" ? " ▍" : ""}`} />
+          {generation.state === "pronto" && (
             <>
               <ReportText markdown={appendix(appendixData)} />
               {usage && providerId === "anthropic" && (

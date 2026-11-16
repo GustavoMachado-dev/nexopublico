@@ -16,7 +16,7 @@ import type { AccountApiKey } from "~/types/account";
 export async function loader({ request }: Route.LoaderArgs) {
   const { token } = await requireUser(request);
   const r = await callAccount<AccountApiKey[]>("/chaves", { sessao: token });
-  return { chaves: r.ok ? r.data : null, api: config.publicApi };
+  return { keys: r.ok ? r.data : null, api: config.publicApi };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -25,20 +25,20 @@ export async function action({ request }: Route.ActionArgs) {
   const f = await readForm(request);
   if (field(f, "intencao") === "revogar") {
     const r = await callAccount("/chaves/revogar", { sessao: token, id: Number(field(f, "id")) });
-    return r.ok ? { aviso: "Chave revogada." } : { erro: problemMessage(r.problem) };
+    return r.ok ? { notice: "Chave revogada." } : { error: problemMessage(r.problem) };
   }
   const r = await callAccount<{ chave: string }>("/chaves/criar", { sessao: token, nome: field(f, "nome") });
-  return r.ok ? { nova: r.data.chave } : { erro: problemMessage(r.problem) };
+  return r.ok ? { created: r.data.chave } : { error: problemMessage(r.problem) };
 }
 
 export default function Keys({ loaderData, actionData }: Route.ComponentProps) {
-  const { chaves: keys, api } = loaderData;
-  const newOne = actionData && "nova" in actionData ? actionData.nova : undefined;
+  const { keys: keys, api } = loaderData;
+  const newOne = actionData && "created" in actionData ? actionData.created : undefined;
   return (
     <>
       <PageMeta title="Chaves de API" index={false} />
-      {actionData && "aviso" in actionData && <AccountMessage tone="aviso">{actionData.aviso}</AccountMessage>}
-      {actionData && "erro" in actionData && <AccountMessage tone="erro">{actionData.erro}</AccountMessage>}
+      {actionData && "notice" in actionData && <AccountMessage tone="aviso">{actionData.notice}</AccountMessage>}
+      {actionData && "error" in actionData && <AccountMessage tone="erro">{actionData.error}</AccountMessage>}
 
       {newOne && (
         <Section title="Chave criada">

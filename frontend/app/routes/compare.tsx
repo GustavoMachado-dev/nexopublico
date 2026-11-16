@@ -25,91 +25,91 @@ const SERIES = ["bg-serie-1", "bg-serie-2", "bg-serie-3", "bg-serie-4"];
 export async function loader({ request }: Route.LoaderArgs) {
   const search = new URL(request.url).searchParams;
   const ids = [...new Set(search.getAll("ids").map(integer).filter((i): i is number => i !== undefined))].slice(0, MAX);
-  if (ids.length < 2) return { ids, comparacao: null, distribuicao: null };
+  if (ids.length < 2) return { ids, comparison: null, distribution: null };
 
   const year = await latestYear("despesas");
   const comparison = await compareDeputies(request, ids, search.get("legislatura"), year);
   // For each deputy's position among all deputies of the legislative term; without it, only the values.
   const distribution = await fetchDistribution(comparison.legislatura).catch(() => null);
-  return { ids, comparacao: comparison, distribuicao: distribution };
+  return { ids, comparison: comparison, distribution: distribution };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("comparar", args);
 
 type Row = {
-  rotulo: string;
-  metrica?: MetricKey;
-  valor: (p: Profile) => number | null;
-  texto: (p: Profile) => ReactNode;
+  label: string;
+  metric?: MetricKey;
+  value: (p: Profile) => number | null;
+  text: (p: Profile) => ReactNode;
   /** Values of all deputies of the legislative term, for each one's position. */
-  distribuicao?: (d: Distribution) => number[];
+  distribution?: (d: Distribution) => number[];
   /** The Chamber's median, formatted (the same for every compared deputy). */
-  mediana?: (p: Profile) => string | null;
+  median?: (p: Profile) => string | null;
 };
 
 const pct = (v: number | null) => (v == null ? null : percentage(v));
 
 const ROWS: Row[] = [
   {
-    rotulo: "Gasto da cota (legislatura)",
-    metrica: "gasto",
-    valor: (p) => p.metricas.gasto,
-    texto: (p) => compactCurrency(p.metricas.gasto),
-    distribuicao: (d) => d.gasto,
-    mediana: (p) => (p.comparacao.camara.gasto == null ? null : compactCurrency(p.comparacao.camara.gasto)),
+    label: "Gasto da cota (legislatura)",
+    metric: "gasto",
+    value: (p) => p.metricas.gasto,
+    text: (p) => compactCurrency(p.metricas.gasto),
+    distribution: (d) => d.gasto,
+    median: (p) => (p.comparacao.camara.gasto == null ? null : compactCurrency(p.comparacao.camara.gasto)),
   },
   {
-    rotulo: "Presença em votações",
-    metrica: "presencaVotacoes",
-    valor: (p) => p.metricas.presencaVotacoes.percentual,
-    texto: (p) => <IndicatorValue indicator={p.metricas.presencaVotacoes} />,
-    distribuicao: (d) => d.presencaVotacoes,
-    mediana: (p) => pct(p.comparacao.camara.presencaVotacoes),
+    label: "Presença em votações",
+    metric: "presencaVotacoes",
+    value: (p) => p.metricas.presencaVotacoes.percentual,
+    text: (p) => <IndicatorValue indicator={p.metricas.presencaVotacoes} />,
+    distribution: (d) => d.presencaVotacoes,
+    median: (p) => pct(p.comparacao.camara.presencaVotacoes),
   },
   {
-    rotulo: "Fidelidade partidária",
-    metrica: "fidelidadePartidaria",
-    valor: (p) => p.metricas.fidelidadePartidaria.percentual,
-    texto: (p) => <IndicatorValue indicator={p.metricas.fidelidadePartidaria} />,
-    distribuicao: (d) => d.fidelidadePartidaria,
-    mediana: (p) => pct(p.comparacao.camara.fidelidadePartidaria),
+    label: "Fidelidade partidária",
+    metric: "fidelidadePartidaria",
+    value: (p) => p.metricas.fidelidadePartidaria.percentual,
+    text: (p) => <IndicatorValue indicator={p.metricas.fidelidadePartidaria} />,
+    distribution: (d) => d.fidelidadePartidaria,
+    median: (p) => pct(p.comparacao.camara.fidelidadePartidaria),
   },
   {
-    rotulo: "Alinhamento com o governo",
-    metrica: "alinhamentoGoverno",
-    valor: (p) => p.metricas.alinhamentoGoverno.percentual,
-    texto: (p) => <IndicatorValue indicator={p.metricas.alinhamentoGoverno} />,
-    distribuicao: (d) => d.alinhamentoGoverno,
-    mediana: (p) => pct(p.comparacao.camara.alinhamentoGoverno),
+    label: "Alinhamento com o governo",
+    metric: "alinhamentoGoverno",
+    value: (p) => p.metricas.alinhamentoGoverno.percentual,
+    text: (p) => <IndicatorValue indicator={p.metricas.alinhamentoGoverno} />,
+    distribution: (d) => d.alinhamentoGoverno,
+    median: (p) => pct(p.comparacao.camara.alinhamentoGoverno),
   },
   {
-    rotulo: "Presença em reuniões",
-    metrica: "presencaReunioes",
-    valor: (p) => p.metricas.presencaReunioes.percentual,
-    texto: (p) => <IndicatorValue indicator={p.metricas.presencaReunioes} />,
-    distribuicao: (d) => d.presencaReunioes,
-    mediana: (p) => pct(p.comparacao.camara.presencaReunioes),
+    label: "Presença em reuniões",
+    metric: "presencaReunioes",
+    value: (p) => p.metricas.presencaReunioes.percentual,
+    text: (p) => <IndicatorValue indicator={p.metricas.presencaReunioes} />,
+    distribution: (d) => d.presencaReunioes,
+    median: (p) => pct(p.comparacao.camara.presencaReunioes),
   },
   {
-    rotulo: "Proposições apresentadas",
-    metrica: "proposicoesApresentadas",
-    valor: (p) => p.metricas.proposicoesApresentadas,
-    texto: (p) => number(p.metricas.proposicoesApresentadas),
-    distribuicao: (d) => d.proposicoesApresentadas,
-    mediana: (p) => (p.comparacao.camara.proposicoesApresentadas == null ? null : number(p.comparacao.camara.proposicoesApresentadas)),
+    label: "Proposições apresentadas",
+    metric: "proposicoesApresentadas",
+    value: (p) => p.metricas.proposicoesApresentadas,
+    text: (p) => number(p.metricas.proposicoesApresentadas),
+    distribution: (d) => d.proposicoesApresentadas,
+    median: (p) => (p.comparacao.camara.proposicoesApresentadas == null ? null : number(p.comparacao.camara.proposicoesApresentadas)),
   },
   {
-    rotulo: "Viraram lei",
-    metrica: "transformacaoLei",
-    valor: (p) => p.metricas.proposicoesTransformadas,
-    texto: (p) => number(p.metricas.proposicoesTransformadas),
+    label: "Viraram lei",
+    metric: "transformacaoLei",
+    value: (p) => p.metricas.proposicoesTransformadas,
+    text: (p) => number(p.metricas.proposicoesTransformadas),
   },
-  { rotulo: "Frentes parlamentares", valor: (p) => p.frentes, texto: (p) => number(p.frentes) },
-  { rotulo: "Comissões atuais", valor: (p) => p.comissoesAtuais, texto: (p) => number(p.comissoesAtuais) },
+  { label: "Frentes parlamentares", value: (p) => p.frentes, text: (p) => number(p.frentes) },
+  { label: "Comissões atuais", value: (p) => p.comissoesAtuais, text: (p) => number(p.comissoesAtuais) },
 ];
 
 export default function Compare({ loaderData }: Route.ComponentProps) {
-  const { ids, comparacao: comparison, distribuicao: distribution } = loaderData;
+  const { ids, comparison: comparison, distribution: distribution } = loaderData;
   const linkWith = useLinkWithParameters();
   const navigate = useNavigate();
   const add = (id: number) => navigate(linkWith({ ids: [...ids, id] }), { preventScrollReset: true });
@@ -174,26 +174,26 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
                 </thead>
                 <tbody>
                   {ROWS.map((l) => {
-                    const all = distribution && l.distribuicao ? l.distribuicao(distribution) : null;
+                    const all = distribution && l.distribution ? l.distribution(distribution) : null;
                     return (
-                      <tr key={l.rotulo} className="border-t border-slate-200 dark:border-slate-700">
+                      <tr key={l.label} className="border-t border-slate-200 dark:border-slate-700">
                         <th scope="row" className="py-2.5 pr-3 text-left font-medium">
                           <span className="inline-flex items-center gap-1">
-                            {l.rotulo} {l.metrica && <HowWeCalculate metric={l.metrica} />}
+                            {l.label} {l.metric && <HowWeCalculate metric={l.metric} />}
                           </span>
                         </th>
                         {deputies.map((d) => {
-                          const v = l.valor(d);
+                          const v = l.value(d);
                           return (
                             <td key={d.id} className="px-3 py-2.5 tabular-nums">
-                              <span className="font-medium">{l.texto(d)}</span>
+                              <span className="font-medium">{l.text(d)}</span>
                               {all && all.length > 0 && v != null && (
                                 <span className="suave block text-xs">maior que {percentage(fractionBelow(all, v) * 100, 0)} dos deputados</span>
                               )}
                             </td>
                           );
                         })}
-                        <td className="suave px-3 py-2.5 tabular-nums">{l.mediana?.(deputies[0]) ?? "—"}</td>
+                        <td className="suave px-3 py-2.5 tabular-nums">{l.median?.(deputies[0]) ?? "—"}</td>
                       </tr>
                     );
                   })}
@@ -264,10 +264,10 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
 function GroupedSpending({ deputies: deputies, spending: spending, year: year }: { deputies: Profile[]; spending: ComparedSpending[]; year: number }) {
   const byDeputy = new Map(spending.map((g) => [g.deputadoId, g]));
   const totalOf = (id: number) => byDeputy.get(id)?.porCategoria.reduce((sum, c) => sum + c.total, 0) ?? 0;
-  const totals = new Map<number, { nome: string; total: number }>();
+  const totals = new Map<number, { name: string; total: number }>();
   for (const g of spending) {
     for (const c of g.porCategoria) {
-      const current = totals.get(c.id) ?? { nome: c.nome, total: 0 };
+      const current = totals.get(c.id) ?? { name: c.nome, total: 0 };
       current.total += c.total;
       totals.set(c.id, current);
     }
@@ -294,7 +294,7 @@ function GroupedSpending({ deputies: deputies, spending: spending, year: year }:
         <ul className="space-y-4">
           {categories.map(([id, c]) => (
             <li key={id}>
-              <div className="mb-1 text-sm font-medium">{category(c.nome)}</div>
+              <div className="mb-1 text-sm font-medium">{category(c.name)}</div>
               <div className="space-y-1">
                 {deputies.map((d, i) => {
                   const value = byDeputy.get(d.id)?.porCategoria.find((x) => x.id === id)?.total ?? 0;

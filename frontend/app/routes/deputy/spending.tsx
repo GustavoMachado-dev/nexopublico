@@ -32,7 +32,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     }),
     availableYears("despesas"),
   ]);
-  return { gastos: spending, anos: years };
+  return { spending: spending, years: years };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputado/gastos", args);
@@ -80,7 +80,7 @@ const columns: Column<Entry>[] = [
 ];
 
 export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps) {
-  const { gastos: g, anos: years } = loaderData;
+  const { spending: g, years: years } = loaderData;
   const [search] = useSearchParams();
   const linkWith = useLinkWithParameters();
   const period = g.periodo.mes ? `${FULL_MONTHS[g.periodo.mes - 1]} de ${g.periodo.ano}` : String(g.periodo.ano);

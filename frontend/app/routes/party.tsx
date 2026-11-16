@@ -18,13 +18,13 @@ import { useReferences } from "~/lib/use-references";
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = routeId(params.id);
   const term = new URL(request.url).searchParams.get("legislatura");
-  return { detalhe: await fetchParty(request, id, term) };
+  return { detail: await fetchParty(request, id, term) };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("partido", args);
 
 export default function PartyPage({ loaderData }: Route.ComponentProps) {
-  const { detalhe: d } = loaderData;
+  const { detail: d } = loaderData;
   const { legislaturas: terms } = useReferences();
   const p = d.partido;
   const [showAll, setShowAll] = useState(false);
@@ -78,8 +78,8 @@ export default function PartyPage({ loaderData }: Route.ComponentProps) {
         )}
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <MigrationList titulo="Entradas" descricao="Deputados que vieram de outro partido." itens={d.entradas} prefix="veio do" />
-          <MigrationList titulo="Saídas" descricao="Deputados que foram para outro partido." itens={d.saidas} prefix="foi para o" />
+          <MigrationList title="Entradas" description="Deputados que vieram de outro partido." items={d.entradas} prefix="veio do" />
+          <MigrationList title="Saídas" description="Deputados que foram para outro partido." items={d.saidas} prefix="foi para o" />
         </div>
 
         <Section title={`Membros (${number(d.membros.length)})`} description="Deputados com mandato pelo partido na legislatura.">
@@ -115,7 +115,7 @@ export default function PartyPage({ loaderData }: Route.ComponentProps) {
   );
 }
 
-function MigrationList({ titulo: title, descricao: description, itens: items, prefix: prefix }: { titulo: string; descricao: string; itens: Migration[]; prefix: string }) {
+function MigrationList({ title: title, description: description, items: items, prefix: prefix }: { title: string; description: string; items: Migration[]; prefix: string }) {
   return (
     <Section title={`${title} (${number(items.length)})`} description={description}>
       {items.length === 0 ? (

@@ -34,7 +34,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     .map((l) => l.id)
     .filter((l) => l >= (profile.legislaturaInicial ?? profile.legislatura) && l <= (profile.legislaturaFinal ?? profile.legislatura));
 
-  return { perfil: profile, semelhantes: similarItems, legislaturas: terms, seguindo: following, distribuicao: distribution };
+  return { profile: profile, similar: similarItems, terms: terms, following: following, distribution: distribution };
 }
 
 export function shouldRevalidate(args: ShouldRevalidateFunctionArgs) {
@@ -42,7 +42,7 @@ export function shouldRevalidate(args: ShouldRevalidateFunctionArgs) {
 }
 
 export default function Deputy({ loaderData }: Route.ComponentProps) {
-  const { perfil: p, semelhantes: similarItems, legislaturas: terms, seguindo: following, distribuicao: dist } = loaderData;
+  const { profile: p, similar: similarItems, terms: terms, following: following, distribution: dist } = loaderData;
   const m = p.metricas;
   const chamber = p.comparacao.camara;
   const party = p.comparacao.partido;
@@ -51,7 +51,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
   const period = `${p.legislatura}ª legislatura`;
   const preview = deputyPreview(p);
   const { pathname } = useLocation();
-  const updatedAt = useRouteLoaderData<typeof rootLoader>("root")?.atualizadoEm;
+  const updatedAt = useRouteLoaderData<typeof rootLoader>("root")?.updatedAt;
   const [search] = useSearchParams();
   const suffix = search.get("legislatura") ? `?legislatura=${search.get("legislatura")}` : "";
   const base = `/deputados/${p.id}`;

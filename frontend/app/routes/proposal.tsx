@@ -21,13 +21,13 @@ import { SOURCES } from "~/lib/citation";
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = routeId(params.id);
   const [result, following] = await Promise.all([fetchProposal(request, id), isFollowing(request, "PROPOSICAO", id)]);
-  return { resultado: result, seguindo: following, tentativa: Date.now() };
+  return { result: result, following: following, attempt: Date.now() };
 }
 
 const INITIAL_PROCEEDINGS = 12;
 
 export default function LegislativeProposalPage({ loaderData }: Route.ComponentProps) {
-  const { resultado: result, seguindo: following, tentativa: attempt } = loaderData;
+  const { result: result, following: following, attempt: attempt } = loaderData;
   if (result.loading) {
     return (
       <>
