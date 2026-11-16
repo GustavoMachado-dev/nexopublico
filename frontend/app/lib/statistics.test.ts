@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { density, fractionBelow, silvermanWidth, quantile } from "./statistics";
+import { kernelDensityEstimate, fractionBelow, silvermanBandwidth, quantile } from "./statistics";
 
 describe("quantil", () => {
   it("interpola entre os vizinhos (tipo 7)", () => {
@@ -22,7 +22,7 @@ describe("densidade", () => {
   const sample = Array.from({ length: 200 }, (_, i) => 100 + (i % 20) * 5).sort((a, b) => a - b);
 
   it("integra aproximadamente 1 no intervalo (bordas refletidas)", () => {
-    const d = density(sample, 100, 195, 400);
+    const d = kernelDensityEstimate(sample, 100, 195, 400);
     const stride = (195 - 100) / 399;
     const area = d.reduce((s, p) => s + p.y * stride, 0);
     expect(area).toBeGreaterThan(0.97);
@@ -30,7 +30,7 @@ describe("densidade", () => {
   });
 
   it("largura de banda positiva e menor que a amplitude", () => {
-    const h = silvermanWidth(sample);
+    const h = silvermanBandwidth(sample);
     expect(h).toBeGreaterThan(0);
     expect(h).toBeLessThan(95);
   });

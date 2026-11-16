@@ -21,7 +21,7 @@ export function fractionBelow(values: readonly number[], v: number): number {
  * Silverman bandwidth (robust version): 0.9 × min(standard deviation, interquartile range / 1.34) × n^(-1/5).
  * Values sorted in ascending order.
  */
-export function silvermanWidth(sorted: readonly number[]): number {
+export function silvermanBandwidth(sorted: readonly number[]): number {
   const n = sorted.length;
   if (n < 2) return 1;
   const mean = sorted.reduce((s, v) => s + v, 0) / n;
@@ -36,8 +36,8 @@ export function silvermanWidth(sorted: readonly number[]): number {
  * would put outside [lo, hi] is reflected back at the edges, so the curve does not drop artificially next to a real
  * bound (zero, or the allowance cap).
  */
-export function density(sorted: readonly number[], lo: number, hi: number, points = 120): { x: number; y: number }[] {
-  const h = silvermanWidth(sorted);
+export function kernelDensityEstimate(sorted: readonly number[], lo: number, hi: number, points = 120): { x: number; y: number }[] {
+  const h = silvermanBandwidth(sorted);
   const n = sorted.length;
   const k = (u: number) => Math.exp(-0.5 * u * u);
   return Array.from({ length: points }, (_, i) => {
