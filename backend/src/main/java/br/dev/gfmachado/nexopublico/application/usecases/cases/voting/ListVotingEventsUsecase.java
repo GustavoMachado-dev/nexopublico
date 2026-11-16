@@ -6,7 +6,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.VotingEventQueries;
 import br.dev.gfmachado.nexopublico.core.port.query.VotingEventQueryPort;
 import org.springframework.stereotype.Component;
 
-/** Votações filtradas e paginadas, mais recentes primeiro. */
+/** Voting events, filtered and paginated, most recent first. */
 @Component
 public class ListVotingEventsUsecase implements Usecase<VotingEventQueries.Filter, Page<VotingEventQueries.Listing>> {
 

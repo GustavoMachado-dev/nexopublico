@@ -6,7 +6,7 @@ import br.dev.gfmachado.nexopublico.core.port.account.LeakedPasswordPort;
 import br.dev.gfmachado.nexopublico.core.rule.PasswordPolicy;
 import org.springframework.stereotype.Component;
 
-/** Validação e hash de uma senha escolhida (cadastro, recuperação): política de tamanho e vazamentos conhecidos. */
+/** Validation and hashing of a chosen password (registration, recovery): length policy and known breaches. */
 @Component
 public class NewPassword {
 
@@ -18,7 +18,7 @@ public class NewPassword {
         this.hash = hash;
     }
 
-    /** Hash da senha; 400 se não atende à política ou aparece em vazamentos. */
+    /** Password hash; 400 if it does not meet the policy or appears in breaches. */
     String validateAndHash(String password) {
         PasswordPolicy.problem(password).ifPresent(p -> {
             throw new InvalidDataException("senha", p);

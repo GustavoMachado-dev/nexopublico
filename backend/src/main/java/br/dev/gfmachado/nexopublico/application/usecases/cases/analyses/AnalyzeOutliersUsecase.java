@@ -12,12 +12,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Laboratório de outliers: aplica o critério escolhido a cada categoria de despesa do ano (a categoria é o grupo
- * de comparação) e, se uma categoria for pedida, monta o histograma dela.
+ * Outlier lab: applies the chosen criterion to each expense category of the year (the category is the comparison
+ * group) and, if a category is requested, builds its histogram.
  *
- * Em cache por pedido (os dados só mudam nas cargas, que limpam os caches): a listagem paginada dos lançamentos
- * reaproveita os limites sem recalcular. O cache fica aqui, e não no serviço, porque o serviço chama este caso de
- * uso a partir de dois métodos e o cache do Spring não vale para chamadas dentro da mesma classe.
+ * Cached per request (the data only changes with data loads, which clear the caches): the paginated list of entries
+ * reuses the thresholds without recalculating. The cache lives here, and not in the service, because the service
+ * calls this use case from two methods and Spring's cache does not apply to calls within the same class.
  */
 @Component
 public class AnalyzeOutliersUsecase implements Usecase<AnalyzeOutliersUsecase.Input, AnalysisQueries.OutlierLab> {

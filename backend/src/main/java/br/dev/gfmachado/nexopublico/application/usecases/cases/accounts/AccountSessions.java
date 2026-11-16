@@ -11,15 +11,15 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
 /**
- * Abertura de sessão: token aleatório devolvido uma vez a quem entrou; no banco, só o SHA-256 dele. Validade de
- * {@link #VALIDITY}, renovada pelo uso (ValidateSessionUsecase).
+ * Session opening: random token returned once to whoever signed in; in the database, only its SHA-256. Valid for
+ * {@link #VALIDITY}, renewed by use (ValidateSessionUsecase).
  */
 @Component
 public class AccountSessions {
 
     public static final Duration VALIDITY = Duration.ofDays(30);
 
-    /** @param token Só existe aqui e no cookie de quem entrou. */
+    /** @param token Exists only here and in the cookie of whoever signed in. */
     public record OpenSession(String token, OffsetDateTime expiresAt, User user) {}
 
     private final SessionPort sessions;

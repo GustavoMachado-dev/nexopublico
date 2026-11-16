@@ -6,7 +6,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.DeputyQueries;
 import br.dev.gfmachado.nexopublico.core.port.query.DeputyQueryPort;
 import org.springframework.stereotype.Component;
 
-/** Proposições de que o deputado é autor. */
+/** Legislative proposals authored by the deputy. */
 @Component
 public class ListDeputyProposalsUsecase implements Usecase<DeputyQueries.AuthorshipFilter, Page<DeputyQueries.Authorship>> {
 

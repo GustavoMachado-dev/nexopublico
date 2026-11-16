@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** Cargas mais recentes (controle.carga), para administração. */
+/** Most recent data loads ({@code controle.carga}), for administration. */
 @Component
 public class ListDataLoadsUsecase implements Usecase<Integer, List<ReferenceQueries.DataLoad>> {
 

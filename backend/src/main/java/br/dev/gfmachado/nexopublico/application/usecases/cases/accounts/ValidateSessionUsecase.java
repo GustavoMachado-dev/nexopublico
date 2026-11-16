@@ -14,8 +14,8 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 
 /**
- * Usuário de uma sessão, se ela existe e não expirou. A validade é renovada pelo uso, no máximo uma vez por dia
- * (para não gravar a cada página).
+ * User of a session, if it exists and has not expired. The validity is renewed by use, at most once a day
+ * (so as not to write on every page).
  */
 @Component
 public class ValidateSessionUsecase implements Usecase<String, Optional<User>> {

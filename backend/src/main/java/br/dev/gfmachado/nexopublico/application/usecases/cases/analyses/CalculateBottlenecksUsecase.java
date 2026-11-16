@@ -8,8 +8,8 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Órgãos onde as proposições ficam mais tempo paradas: mediana e percentil 90 dos dias de cada passagem
- * encerrada no ano. Por padrão considera só os tipos que podem virar lei.
+ * Legislative bodies where proposals stay stalled the longest: median and 90th percentile of the days of each
+ * passage closed in the year. By default considers only the types that can become law.
  */
 @Component
 public class CalculateBottlenecksUsecase implements Usecase<CalculateBottlenecksUsecase.Input, List<AnalysisQueries.Bottleneck>> {

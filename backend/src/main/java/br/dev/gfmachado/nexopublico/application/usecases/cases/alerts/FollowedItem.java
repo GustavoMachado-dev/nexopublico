@@ -3,7 +3,7 @@ package br.dev.gfmachado.nexopublico.application.usecases.cases.alerts;
 import br.dev.gfmachado.nexopublico.core.exception.InvalidDataException;
 import br.dev.gfmachado.nexopublico.core.model.FollowTargetType;
 
-/** Kind e alvo validados de um pedido de seguir ou deixar de seguir. */
+/** Validated kind and target of a follow or unfollow request. */
 record FollowedItem(FollowTargetType kind, String target) {
 
     static FollowedItem from(String kind, String target) {

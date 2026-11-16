@@ -5,7 +5,7 @@ import br.dev.gfmachado.nexopublico.core.exception.ResourceNotFoundException;
 import br.dev.gfmachado.nexopublico.core.port.account.SessionPort;
 import org.springframework.stereotype.Component;
 
-/** Encerra uma sessão do próprio usuário pelo id da lista de sessões (ListSessionsUsecase). */
+/** Ends one of the user's own sessions by the id from the session list (ListSessionsUsecase). */
 @Component
 public class EndSessionUsecase implements Usecase<EndSessionUsecase.Input, Void> {
 

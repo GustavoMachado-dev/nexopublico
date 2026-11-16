@@ -5,7 +5,7 @@ import br.dev.gfmachado.nexopublico.core.port.account.SessionPort;
 import br.dev.gfmachado.nexopublico.core.rule.VerificationCode;
 import org.springframework.stereotype.Component;
 
-/** Encerra a sessão do token ou, com {@code todas}, todas as sessões do mesmo usuário. */
+/** Ends the token's session or, with {@code everyOne}, all sessions of the same user. */
 @Component
 public class SignOutUsecase implements Usecase<SignOutUsecase.Input, Void> {
 

@@ -1,14 +1,14 @@
 package br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization;
 
 /**
- * Arquivos em massa da Câmara que o projeto carrega, na ordem de carga (cada um depende dos anteriores).
- * O nome do recurso é também o nome do script em resources/carga/{recurso}.sql.
+ * Chamber bulk files that the project loads, in load order (each one depends on the previous ones).
+ * The resource name is also the name of the script in resources/carga/{recurso}.sql.
  *
- * Referência: https://dadosabertos.camara.leg.br/swagger/api.html#staticfile
+ * Reference: https://dadosabertos.camara.leg.br/swagger/api.html#staticfile
  */
 public enum ChamberFile {
 
-    // Cadastros (arquivos completos, um só arquivo)
+    // Reference data (complete files, a single file each)
     DEPUTADOS("deputados", "deputados/csv/deputados.csv", Scope.UNICO),
     DEPUTADOS_HISTORICO("deputados_historico", "deputadosHistorico/csv/deputadosHistorico.csv", Scope.UNICO),
     ORGAOS("orgaos", "orgaos/csv/orgaos.csv", Scope.UNICO),
@@ -16,7 +16,7 @@ public enum ChamberFile {
     FRENTES("frentes", "frentes/csv/frentes.csv", Scope.UNICO),
     FRENTES_DEPUTADOS("frentes_deputados", "frentesDeputados/csv/frentesDeputados.csv", Scope.UNICO),
 
-    // Por ano (o do ano corrente é regenerado diariamente pela Câmara)
+    // Per year (the current year's file is regenerated daily by the Chamber)
     PROPOSICOES("proposicoes", "proposicoes/csv/proposicoes-{ref}.csv", Scope.ANO),
     PROPOSICOES_AUTORES("proposicoes_autores", "proposicoesAutores/csv/proposicoesAutores-{ref}.csv", Scope.ANO),
     PROPOSICOES_TEMAS("proposicoes_temas", "proposicoesTemas/csv/proposicoesTemas-{ref}.csv", Scope.ANO),
@@ -32,7 +32,7 @@ public enum ChamberFile {
     VOTACOES_OBJETOS("votacoes_objetos", "votacoesObjetos/csv/votacoesObjetos-{ref}.csv", Scope.ANO),
     VOTACOES_PROPOSICOES("votacoes_proposicoes", "votacoesProposicoes/csv/votacoesProposicoes-{ref}.csv", Scope.ANO);
 
-    /** Versão dos scripts de carga; gravada em controle.carga. Incremente ao mudar qualquer script. */
+    /** Version of the data load scripts; stored in {@code controle.carga}. Increment it when changing any script. */
     public static final int SCRIPTS_VERSION = 1;
 
     public enum Scope { UNICO, LEGISLATURA, ANO }
@@ -50,7 +50,7 @@ public enum ChamberFile {
     public String resource() { return resource; }
     public Scope scope()  { return scope; }
 
-    /** Caminho relativo do arquivo; {@code referencia} é o ano ou a legislatura (ignorado se UNICO). */
+    /** Relative path of the file; {@code reference} is the year or the legislative term (ignored if UNICO). */
     public String path(Integer reference) {
         if (scope != Scope.UNICO && reference == null) {
             throw new IllegalArgumentException(name() + " exige " + scope.name().toLowerCase());

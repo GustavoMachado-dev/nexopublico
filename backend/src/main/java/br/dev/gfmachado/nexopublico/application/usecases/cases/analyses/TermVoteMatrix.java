@@ -13,8 +13,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Matriz de concordância de uma legislatura, montada uma vez a partir dos votos do Plenário e mantida em
- * cache (menos de 1 MB) até a próxima carga. Base do mapa de proximidade, dos "semelhantes" e da comparação.
+ * Agreement matrix of a legislative term, built once from the Plenary votes and kept in
+ * cache (less than 1 MB) until the next data load. Basis of the proximity map, of the "similar" list and of the
+ * comparison.
  */
 @Component
 public class TermVoteMatrix {
@@ -35,7 +36,7 @@ public class TermVoteMatrix {
         AgreementMatrix matrix = AgreementMatrix.from(port.plenaryVotes(term));
         Map<Integer, AnalysisQueries.DeputyRef> deputies = port.deputies(term).stream()
                 .collect(Collectors.toMap(AnalysisQueries.DeputyRef::id, Function.identity(), (a, b) -> a));
-        log.info("Matriz de votos da legislatura {}: {} em {} ms", term, matrix,
+        log.info("Vote matrix of legislative term {}: {} in {} ms", term, matrix,
                 (System.nanoTime() - start) / 1_000_000);
         return new AnalysisBase(matrix, deputies);
     }

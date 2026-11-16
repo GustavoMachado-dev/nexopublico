@@ -9,8 +9,8 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Uma página do índice de um tipo, com {@value #ITENS} itens: o sitemap precisa de todos os ids, e as listagens
- * públicas paginam em 50. Por isso o índice só é exposto em /interno, para o servidor do site.
+ * One page of the index of a kind, with {@value #ITEMS} items: the sitemap needs all the ids, and the public
+ * listings paginate by 50. That is why the index is only exposed under /interno, for the site's server.
  */
 @Component
 public class ListIndexUsecase implements Usecase<ListIndexUsecase.Input, List<IndexQueries.Item>> {

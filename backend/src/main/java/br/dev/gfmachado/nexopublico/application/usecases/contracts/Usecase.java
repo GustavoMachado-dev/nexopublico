@@ -1,10 +1,10 @@
 package br.dev.gfmachado.nexopublico.application.usecases.contracts;
 
 /**
- * Contrato de todo caso de uso: uma operação, uma classe. Ver docs/arquitetura.md, seção 3.3.
+ * Contract of every use case: one operation, one class. See docs/arquitetura.md, section 3.3.
  *
- * @param <E> SignIn (DTO).
- * @param <S> Saída (DTO).
+ * @param <E> Input (DTO).
+ * @param <S> Output (DTO).
  */
 @FunctionalInterface
 public interface Usecase<E, S> {

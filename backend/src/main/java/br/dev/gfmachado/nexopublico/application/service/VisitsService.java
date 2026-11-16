@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
-/** Contagem de visitas e de acessos a arquivos: registro pelo servidor do site e leitura das contagens. */
+/** Counting of visits and file accesses: recording by the site's server and reading of the counts. */
 @Service
 public class VisitsService {
 

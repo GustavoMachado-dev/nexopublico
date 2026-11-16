@@ -14,22 +14,23 @@ import java.util.HexFormat;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Identificador de navegador válido só dentro de um dia: SHA-256(sal + IP + User-Agent).
+ * Browser identifier valid only within one day: SHA-256(salt + IP + User-Agent).
  *
- * O sal (32 bytes aleatórios) existe só na memória e é trocado quando o dia muda; o anterior é descartado. Sem
- * ele, nem o próprio sistema consegue ligar um hash a um IP ou a outro dia. Consequência conhecida: reiniciar o
- * backend troca o sal no meio do dia, e quem voltar depois disso conta outra visita naquele dia.
+ * The salt (32 random bytes) exists only in memory and is replaced when the day changes; the previous one is
+ * discarded. Without it, not even the system itself can link a hash to an IP or to another day. Known consequence:
+ * restarting the backend replaces the salt in the middle of the day, and whoever returns after that counts as
+ * another visit on that day.
  *
- * Também conta, no dia, quantos navegadores distintos já contaram visita a partir de cada IP (IPv6 por /64),
- * para o teto de {@link #MAX_BROWSERS_PER_IP}. A chave dessa contagem é SHA-256(sal + IP), só em memória
- * e descartada na troca do sal, como o próprio sal. Ver RecordVisitUsecase.
+ * Also counts, per day, how many distinct browsers have already counted a visit from each IP (IPv6 by /64),
+ * for the cap of {@link #MAX_BROWSERS_PER_IP}. The key of that count is SHA-256(salt + IP), in memory only
+ * and discarded when the salt is replaced, like the salt itself. See RecordVisitUsecase.
  */
 @Component
 class DailySalt {
 
-    /** Navegadores distintos (User-Agents) que contam visita, por IP, por dia. */
+    /** Distinct browsers (User-Agents) that count as a visit, per IP, per day. */
     static final int MAX_BROWSERS_PER_IP = 30;
-    /** IPs acompanhados por dia; acima disso, os menos recentes saem e recomeçam do zero. */
+    /** IPs tracked per day; above this, the least recent ones are dropped and start again from zero. */
     static final int MAX_TRACKED_IPS = 200_000;
 
     private final SecureRandom random = new SecureRandom();
@@ -39,7 +40,7 @@ class DailySalt {
     private LocalDate day;
     private byte[] salt;
 
-    /** @return o hash do navegador, o do IP e se o sal acabou de ser trocado (dia novo). */
+    /** @return the browser hash, the IP hash and whether the salt was just replaced (new day). */
     synchronized Result identify(LocalDate today, String ip, String userAgent) {
         boolean swapped = !today.equals(day);
         if (swapped) {
@@ -53,7 +54,7 @@ class DailySalt {
         return new Result(browser, ipKey, swapped);
     }
 
-    /** Se o IP ainda pode somar uma visita nova hoje. */
+    /** Whether the IP can still add a new visit today. */
     boolean belowCap(String ipKey) {
         AtomicInteger n = browsersPerIp.getIfPresent(ipKey);
         return n == null || n.get() < MAX_BROWSERS_PER_IP;
@@ -75,8 +76,8 @@ class DailySalt {
     }
 
     /**
-     * @param hash    SHA-256(sal + IP + User-Agent): o navegador no dia.
-     * @param ipKey SHA-256(sal + IP), em hexadecimal: o IP no dia, para o teto de navegadores.
+     * @param hash  SHA-256(salt + IP + User-Agent): the browser on that day.
+     * @param ipKey SHA-256(salt + IP), in hexadecimal: the IP on that day, for the browser cap.
      */
     record Result(byte[] hash, String ipKey, boolean newSalt) {}
 }

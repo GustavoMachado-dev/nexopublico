@@ -6,7 +6,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.DeputyQueries;
 import br.dev.gfmachado.nexopublico.core.port.query.DeputyQueryPort;
 import org.springframework.stereotype.Component;
 
-/** Órgãos (com cargo e período), frentes e relatorias do deputado na legislatura. */
+/** The deputy's bodies (with role and period), fronts and rapporteur assignments in the legislative term. */
 @Component
 public class FindDeputyActivityUsecase implements Usecase<FindDeputyActivityUsecase.Input, DeputyQueries.Activity> {
 

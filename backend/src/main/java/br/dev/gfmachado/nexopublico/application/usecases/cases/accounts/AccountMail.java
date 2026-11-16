@@ -14,9 +14,9 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 
 /**
- * Envio dos e-mails das contas com teto diário (docs/spec-contas-ia-infra.md, 2.4). Códigos usam até o teto;
- * os demais e-mails (avisos), até o teto menos a reserva dos códigos. Um código que não cabe ou cujo envio falha
- * vira 503 para quem o pediu; um aviso que não cabe é descartado e registrado. Nada do conteúdo é gravado.
+ * Sending of account e-mails with a daily cap (docs/spec-contas-ia-infra.md, 2.4). Codes may use up to the cap;
+ * the other e-mails (notices), up to the cap minus the reserve for codes. A code that does not fit or whose sending
+ * fails becomes 503 for the requester; a notice that does not fit is discarded and logged. No content is stored.
  */
 @Component
 public class AccountMail {
@@ -33,12 +33,12 @@ public class AccountMail {
         this.parameters = parameters;
     }
 
-    /** E-mail no modelo do site: texto simples e HTML com a identidade visual. */
+    /** E-mail in the site's template: plain text and HTML with the visual identity. */
     public EmailSendingPort.Email email(String to, Message m, String unsubscription) {
         return new EmailSendingPort.Email(to, m.subject(), m.text(), EmailTemplate.html(m, parameters.siteUrl()), unsubscription);
     }
 
-    /** E-mail com código: 503 se não couber no teto ou se o envio falhar. */
+    /** E-mail with a code: 503 if it does not fit under the cap or if sending fails. */
     public void code(String kind, Long userId, String to, Message m) {
         if (sentToday() >= parameters.emailDailyCap()) {
             registryEntry.register(userId, kind, EmailLogPort.Situation.RECUSADO_TETO);
@@ -48,18 +48,18 @@ public class AccountMail {
             sending.send(email(to, m, null));
             registryEntry.register(userId, kind, EmailLogPort.Situation.ENVIADO);
         } catch (RuntimeException e) {
-            log.error("Falha ao enviar e-mail {}: {}", kind, e.toString());
+            log.error("Failed to send e-mail {}: {}", kind, e.toString());
             registryEntry.register(userId, kind, EmailLogPort.Situation.FALHOU);
             throw unavailable();
         }
     }
 
-    /** E-mail de aviso (sem código): devolve false se não coube no teto ou falhou, sem interromper quem chamou. */
+    /** Notice e-mail (no code): false if it did not fit under the cap or failed, without interrupting the caller. */
     public boolean warning(String kind, Long userId, String to, Message m) {
         return warning(kind, userId, email(to, m, null));
     }
 
-    /** Aviso com o e-mail completo (alertas, com o endereço de descadastro). */
+    /** Notice with the complete e-mail (alerts, with the unsubscribe address). */
     public boolean warning(String kind, Long userId, EmailSendingPort.Email email) {
         if (sentToday() >= parameters.emailDailyCap() - parameters.codesFallbackEmail()) {
             registryEntry.register(userId, kind, EmailLogPort.Situation.RECUSADO_TETO);
@@ -70,13 +70,13 @@ public class AccountMail {
             registryEntry.register(userId, kind, EmailLogPort.Situation.ENVIADO);
             return true;
         } catch (RuntimeException e) {
-            log.error("Falha ao enviar e-mail {}: {}", kind, e.toString());
+            log.error("Failed to send e-mail {}: {}", kind, e.toString());
             registryEntry.register(userId, kind, EmailLogPort.Situation.FALHOU);
             return false;
         }
     }
 
-    /** Enviados desde a meia-noite UTC (o dia dos planos gratuitos dos serviços de e-mail). */
+    /** Sent since midnight UTC (the day used by the free plans of e-mail services). */
     private int sentToday() {
         return registryEntry.sentSince(LocalDate.now(ZoneOffset.UTC).atStartOfDay().atOffset(ZoneOffset.UTC));
     }

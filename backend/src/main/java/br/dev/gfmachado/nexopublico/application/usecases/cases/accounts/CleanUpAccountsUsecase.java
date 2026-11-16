@@ -17,10 +17,11 @@ import java.time.Period;
 import java.time.ZoneOffset;
 
 /**
- * Retenção (docs/spec-contas-ia-infra.md, 2.6, decisão D-7): cadastros e códigos expirados há mais de 24 h,
- * sessões expiradas há mais de 7 dias, tentativas de senha com mais de 1 dia, registros de envio de e-mail com
- * mais de 90 dias; aviso às contas sem entrada há
- * {@link #INACTIVITY} e exclusão das avisadas há {@link #DEADLINE_AFTER_NOTICE} que não entraram depois do aviso.
+ * Retention (docs/spec-contas-ia-infra.md, 2.6, decision D-7): registrations and codes expired more than 24 h ago,
+ * sessions expired more than 7 days ago, password attempts older than 1 day, e-mail sending records older
+ * than 90 days; notice to accounts with no sign-in for
+ * {@link #INACTIVITY} and deletion of those notified {@link #DEADLINE_AFTER_NOTICE} ago that did not sign in after
+ * the notice.
  */
 @Component
 public class CleanUpAccountsUsecase implements Usecase<Void, CleanUpAccountsUsecase.Summary> {
@@ -63,7 +64,7 @@ public class CleanUpAccountsUsecase implements Usecase<Void, CleanUpAccountsUsec
         int notified = 0;
         for (User u : users.unnotifiedAndInactiveSince(now.minus(INACTIVITY))) {
             var m = AccountMessages.inactivityNotice(parameters.siteUrl());
-            // Só marca o aviso se o e-mail saiu: sem aviso, a conta não é excluída.
+            // Only marks the notice if the e-mail went out: without a notice, the account is not deleted.
             if (mail.warning("AVISO_INATIVIDADE", u.id(), u.email(), m)) {
                 users.markInactivityNotice(u.id());
                 notified++;

@@ -15,13 +15,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Fila de cargas do painel de administração. O admin enfileira várias (cadastros, anos, despesas, resumos) e elas
- * rodam <b>uma de cada vez</b>, em segundo plano, numa thread única — respeitando a trava do
- * {@link SynchronizationService}. Cada tarefa acompanha as suas <b>etapas ao vivo</b> (cada recurso da Câmara),
- * reportadas pelo pipeline de carga.
+ * Data load queue of the admin panel. The admin enqueues several (reference data, years, expenses, summaries) and they
+ * run <b>one at a time</b>, in the background, on a single thread — respecting the lock of
+ * {@link SynchronizationService}. Each task tracks its <b>live steps</b> (each Chamber resource),
+ * reported by the data load pipeline.
  *
- * State só em memória: enfileirar, executando e um histórico curto. Some num reinício (o histórico definitivo
- * fica em controle.carga).
+ * State in memory only: queued, running and a short history. It is lost on a restart (the definitive history
+ * lives in {@code controle.carga}).
  */
 @Service
 public class DataLoadQueue {
@@ -42,7 +42,7 @@ public class DataLoadQueue {
     private final AtomicLong sequence = new AtomicLong();
     private final AtomicBoolean draining = new AtomicBoolean(false);
 
-    /** Fila, tarefa em execução e histórico. Access sob o lock desta instância (os métodos públicos são synchronized). */
+    /** Queue, running task and history. Accessed under this instance's lock (the public methods are synchronized). */
     private final Deque<Task> pendingCount = new ArrayDeque<>();
     private final Deque<Task> history = new ArrayDeque<>();
     private volatile Task running;
@@ -51,18 +51,18 @@ public class DataLoadQueue {
         this.synchronization = synchronization;
     }
 
-    /** Task da fila. Mutável durante a execução (situação, etapas, tempos); lida como foto por {@link #photo()}. */
+    /** Queue task. Mutable during execution (situation, steps, times); read as a snapshot by {@link #photo()}. */
     public static final class Task {
         private final long id;
         private final Kind kind;
-        private final int value;      // legislatura (CADASTROS) ou ano (demais)
+        private final int value;      // legislative term (CADASTROS) or year (the others)
         private final boolean force;
         private final Instant queuedAt;
         private volatile Situation situation = Situation.PENDENTE;
         private volatile Instant startedAt;
         private volatile Instant completedAt;
         private volatile String error;
-        private final List<DataLoadResultDTO> steps = new ArrayList<>(); // guardado sob o lock da fila
+        private final List<DataLoadResultDTO> steps = new ArrayList<>(); // guarded by the queue's lock
 
         Task(long id, Kind kind, int value, boolean force) {
             this.id = id;
@@ -82,14 +82,14 @@ public class DataLoadQueue {
         public Instant completedAt() { return completedAt; }
         public String error() { return error; }
         public String description() { return descriptionOf(kind, value, force); }
-        /** Etapas concluídas até agora (foto imutável). */
+        /** Steps completed so far (immutable snapshot). */
         public List<DataLoadResultDTO> steps() { return List.copyOf(steps); }
     }
 
-    /** Foto da fila para a resposta. */
+    /** Snapshot of the queue for the response. */
     public record State(Task running, List<Task> pendingCount, List<Task> completedCount) {}
 
-    /** Enfileira uma carga e começa a drenar a fila se estiver parada. */
+    /** Enqueues a data load and starts draining the queue if it is idle. */
     public synchronized State enqueue(Kind kind, int value, boolean force) {
         if (value <= 0) throw new IllegalArgumentException("valor inválido: " + value);
         pendingCount.addLast(new Task(sequence.incrementAndGet(), kind, value, force));
@@ -97,7 +97,7 @@ public class DataLoadQueue {
         return photo();
     }
 
-    /** Cancela uma tarefa ainda pendente (não a que está executando). */
+    /** Cancels a task that is still pending (not the one running). */
     public synchronized State cancel(long id) {
         pendingCount.removeIf(t -> {
             if (t.id == id) { t.situation = Situation.CANCELADA; t.completedAt = Instant.now(); return true; }
@@ -106,7 +106,7 @@ public class DataLoadQueue {
         return photo();
     }
 
-    /** Limpa o histórico das tarefas já terminadas (não afeta a fila nem a execução). */
+    /** Clears the history of finished tasks (does not affect the queue or the running task). */
     public synchronized State clearHistory() {
         history.clear();
         return photo();
@@ -116,12 +116,12 @@ public class DataLoadQueue {
         return photo();
     }
 
-    /** Há algo rodando ou esperando? */
+    /** Is anything running or waiting? */
     public synchronized boolean active() {
         return running != null || !pendingCount.isEmpty();
     }
 
-    // --- Execução ---
+    // --- Execution ---
 
     private void drain() {
         try {
@@ -131,7 +131,7 @@ public class DataLoadQueue {
             }
         } finally {
             draining.set(false);
-            // Uma tarefa enfileirada entre o proxima()==null e o drenando=false não ficaria parada.
+            // So that a task enqueued between nextTask()==null and draining=false is not left stranded.
             synchronized (this) {
                 if (!pendingCount.isEmpty() && draining.compareAndSet(false, true)) executor.submit(this::drain);
             }
@@ -150,7 +150,8 @@ public class DataLoadQueue {
 
     private void executeTask(Task t) {
         try {
-            // O progresso é chamado na thread da carga; guarda a etapa sob o lock da fila para a foto ficar consistente.
+            // Progress is called on the data load thread; stores the step under the queue's lock so the snapshot
+            // stays consistent.
             java.util.function.Consumer<DataLoadResultDTO> progress = r -> {
                 synchronized (this) { t.steps.add(r); }
             };

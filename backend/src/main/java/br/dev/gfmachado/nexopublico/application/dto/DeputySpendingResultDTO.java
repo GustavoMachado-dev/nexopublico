@@ -8,17 +8,17 @@ import br.dev.gfmachado.nexopublico.core.model.Page;
 import java.util.List;
 
 /**
- * Saída de FindDeputySpendingUsecase. Valores em centavos.
+ * Output of FindDeputySpendingUsecase. Amounts in cents.
  *
- * @param netTotal       Total no período (todas as categorias), mesmo com
- *                           filtro de categoria.
- * @param annualChamberMedian Mediana do gasto anual dos deputados; null quando
- *                           há filtro de mês
- *                           (não é comparável) ou ainda não calculada.
+ * @param netTotal            Total for the period (all categories), even with a category filter.
+ * 
+ * @param annualChamberMedian Median annual spending of the deputies; null when
+ *                            there is a month filter
+ *                            (not comparable) or not yet calculated.
  *
- * @param byMonth             Gasto de cada mês do ano (12 valores), sem o filtro
- *                           de mês: o gráfico mostra o ano
- *                           inteiro e destaca o mês escolhido.
+ * @param byMonth             Spending for each month of the year (12 values), without
+ *                            the month filter: the chart shows the whole
+ *                            year and highlights the chosen month.
  */
 public record DeputySpendingResultDTO(
                 DeputySummary deputy,

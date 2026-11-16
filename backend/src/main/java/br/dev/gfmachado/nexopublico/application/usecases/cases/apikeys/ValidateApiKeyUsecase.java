@@ -13,9 +13,9 @@ import java.util.HexFormat;
 import java.util.Optional;
 
 /**
- * Id da chave de API ativa enviada em X-Nexo-Chave, ou vazio. Cache de 1 minuto (hash → id), para não consultar o
- * banco a cada requisição (spec C3); o último uso é gravado quando a chave é lida do banco, isto é, no máximo
- * uma vez por minuto. Revogar limpa o cache (ver ApiKeysService).
+ * Id of the active API key sent in {@code X-Nexo-Chave}, or empty. 1-minute cache (hash → id), so as not to query the
+ * database on every request (spec C3); the last use is recorded when the key is read from the database, that is, at
+ * most once a minute. Revoking clears the cache (see ApiKeysService).
  */
 @Component
 public class ValidateApiKeyUsecase implements Usecase<String, Optional<Long>> {

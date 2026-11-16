@@ -16,11 +16,11 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Recalcula os resumos de atividade de um ano (os de gastos são recalculados pela carga de despesas):
- *   1. lê os votos nominais e as orientações do Plenário
- *   2. calcula fidelidade, alinhamento e placar por partido em memória (VotingBehaviorCalculation)
- *   3. grava os resultados
- *   4. recalcula presença em votações e reuniões e produção legislativa (SQL)
+ * Recalculates a year's activity summaries (the spending ones are recalculated by the expense data load):
+ *   1. reads the roll-call votes and the Plenary guidance
+ *   2. calculates loyalty, alignment and per-party tally in memory (VotingBehaviorCalculation)
+ *   3. writes the results
+ *   4. recalculates attendance at voting events and meetings and legislative output (SQL)
  */
 @Component
 public class RecalculateYearSummariesUsecase implements Usecase<Integer, DataLoadResultDTO> {
@@ -44,7 +44,7 @@ public class RecalculateYearSummariesUsecase implements Usecase<Integer, DataLoa
         summaries.recalculateAttendanceAndOutput(year);
 
         int withoutCaucus = behavior.plenaryVotes() - behavior.votesWithCaucus();
-        log.info("Resumos de {}: {} votos nominais; no Plenário, {} de {} com a bancada do partido identificada",
+        log.info("Summaries of {}: {} roll-call votes; in the Plenary, {} of {} with the party's caucus identified",
                 year, votes.size(), behavior.votesWithCaucus(), behavior.plenaryVotes());
         return DataLoadResultDTO.completed(0, "resumos", year, votes.size(), behavior.deputies().size(),
                 withoutCaucus, Duration.between(start, Instant.now()));

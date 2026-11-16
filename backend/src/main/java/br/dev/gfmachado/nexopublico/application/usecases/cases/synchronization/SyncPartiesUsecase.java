@@ -17,8 +17,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Parties das legislaturas informadas. Sem o filtro de legislatura a API devolve só os partidos com
- * deputados em exercício hoje, o que não basta para resolver siglas de anos anteriores.
+ * Parties of the given legislative terms. Without the legislative term filter, the API returns only the parties
+ * with deputies currently in office, which is not enough to resolve acronyms from previous years.
  */
 @Component
 public class SyncPartiesUsecase implements Usecase<List<Integer>, DataLoadResultDTO> {

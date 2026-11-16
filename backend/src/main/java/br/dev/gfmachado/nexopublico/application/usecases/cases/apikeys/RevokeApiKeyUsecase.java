@@ -5,7 +5,7 @@ import br.dev.gfmachado.nexopublico.core.exception.ResourceNotFoundException;
 import br.dev.gfmachado.nexopublico.core.port.account.ApiKeyPort;
 import org.springframework.stereotype.Component;
 
-/** Revoga uma chave da própria conta; 404 se não existe, já foi revogada ou é de outra conta. */
+/** Revokes a key of the user's own account; 404 if missing, already revoked or owned by another account. */
 @Component
 public class RevokeApiKeyUsecase implements Usecase<RevokeApiKeyUsecase.Input, Void> {
 

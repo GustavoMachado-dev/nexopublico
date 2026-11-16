@@ -9,7 +9,7 @@ import br.dev.gfmachado.nexopublico.core.port.account.CodePort;
 import br.dev.gfmachado.nexopublico.core.port.account.UserPort;
 import org.springframework.stereotype.Component;
 
-/** Confirma a troca com o código enviado ao novo e-mail e avisa o endereço antigo. */
+/** Confirms the change with the code sent to the new e-mail and notifies the old address. */
 @Component
 public class ConfirmEmailChangeUsecase implements Usecase<ConfirmEmailChangeUsecase.Input, Void> {
 

@@ -6,7 +6,7 @@ import br.dev.gfmachado.nexopublico.core.port.account.PasswordHashPort;
 import br.dev.gfmachado.nexopublico.core.port.account.UserPort;
 import org.springframework.stereotype.Component;
 
-/** Confirmação da senha atual antes de operações sensíveis (troca de e-mail, exclusão); 401 se errada. */
+/** Confirmation of the current password before sensitive operations (e-mail change, deletion); 401 if wrong. */
 @Component
 public class CurrentPasswordCheck {
 

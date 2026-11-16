@@ -8,8 +8,8 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Search única do cabeçalho: deputados, proposições (por texto ou pela identificação, ex.: "PL 1234/2024"),
- * partidos, órgãos, frentes e fornecedores. Textos com menos de 2 caracteres não buscam nada.
+ * Single header search: deputies, legislative proposals (by text or by identification, e.g. "PL 1234/2024"),
+ * parties, legislative bodies, fronts and suppliers. Texts shorter than 2 characters search for nothing.
  */
 @Component
 public class GlobalSearchUsecase implements Usecase<GlobalSearchUsecase.Input, ReferenceQueries.GlobalSearch> {

@@ -15,15 +15,15 @@ import java.util.Map;
 import java.util.stream.IntStream;
 
 /**
- * Mapa de proximidade de voto: cada deputado vira um ponto num plano, e quem vota parecido fica perto.
+ * Voting proximity map: each deputy becomes a point on a plane, and those who vote alike end up close together.
  *
- * Pipeline: matriz de concordância (bitsets) → distâncias (1 − concordância) → escalonamento
- * multidimensional clássico em 2 dimensões. Entram só deputados com votos suficientes para a posição
- * ser confiável: pelo menos 10% das votações (mínimo 20).
+ * Pipeline: agreement matrix (bitsets) → distances (1 − agreement) → classical multidimensional
+ * scaling in 2 dimensions. Only deputies with enough votes for the position to be reliable are
+ * included: at least 10% of the voting events (minimum 20).
  *
- * Sobre as mesmas distâncias (não sobre o plano), agrupa os deputados por k-medoides para k de 2 a
- * {@link #MAX_K_TESTED} e mede a silhueta de cada k. Só os agrupamentos até {@link #MAX_K_MAP} vão
- * para o mapa: acima disso as cores dos grupos deixam de ser distinguíveis no gráfico de dispersão.
+ * Over the same distances (not over the plane), groups the deputies by k-medoids for k from 2 to
+ * {@link #MAX_K_TESTED} and measures the silhouette of each k. Only the groupings up to {@link #MAX_K_MAP} go
+ * to the map: beyond that, the group colors are no longer distinguishable in the scatter plot.
  */
 @Component
 public class GenerateProximityMapUsecase implements Usecase<Integer, AnalysisQueries.ProximityMap> {
@@ -43,12 +43,15 @@ public class GenerateProximityMapUsecase implements Usecase<Integer, AnalysisQue
         return calculate(term, load(term));
     }
 
-    /** Leitura do banco (matriz de votos + deputados), separada do cálculo para não segurar conexão durante a CPU. */
+    /**
+     * Database read (vote matrix + deputies), separate from the calculation so as not to hold a connection during
+     * CPU work.
+     */
     public TermVoteMatrix.AnalysisBase load(int term) {
         return matrices.load(term);
     }
 
-    /** Cálculo puro de CPU (MDS, k-medoides, silhueta) sobre os dados já lidos; não toca no banco. */
+    /** Pure CPU calculation (MDS, k-medoids, silhouette) over the data already read; does not touch the database. */
     public AnalysisQueries.ProximityMap calculate(int term, TermVoteMatrix.AnalysisBase data) {
         AgreementMatrix matrix = data.matrix();
         int minVotes = Math.max(20, matrix.votingEvents() / 10);
@@ -128,7 +131,9 @@ public class GenerateProximityMapUsecase implements Usecase<Integer, AnalysisQue
                 .toList();
     }
 
-    /** Média da concordância entre pares distintos (um de cada grupo), ignorando pares com poucas votações em comum. */
+    /**
+     * Mean agreement between distinct pairs (one from each group), ignoring pairs with few voting events in common.
+     */
     private static double averageAgreement(AgreementMatrix matrix, List<Integer> groupA, List<Integer> groupB) {
         double sum = 0;
         int pairs = 0;

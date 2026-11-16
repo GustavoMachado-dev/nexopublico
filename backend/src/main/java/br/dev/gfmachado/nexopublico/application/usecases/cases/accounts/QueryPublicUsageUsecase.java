@@ -12,22 +12,22 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Público cadastrado, por UF, faixa etária e perfil de uso, só em grupos de pelo menos {@value #MINIMO} contas
- * (PublishedGroups). Conta só contas com perfil completo.
+ * Registered audience, by state (UF), age bracket and usage profile, only in groups of at least {@value #MIN}
+ * accounts (PublishedGroups). Counts only accounts with a complete profile.
  *
- * Métricas de uso: o mesmo recorte entre as contas que usam cada funcionalidade (AccountFeatureUsage), com o mesmo limiar.
- * Uma funcionalidade com menos de {@value #MINIMO} contas não publica nem o total.
+ * Usage metrics: the same breakdown among the accounts that use each feature (AccountFeatureUsage), with the same
+ * threshold. A feature with fewer than {@value #MIN} accounts does not publish even the total.
  */
 @Component
 public class QueryPublicUsageUsecase implements Usecase<LocalDate, QueryPublicUsageUsecase.PublicStats> {
 
     public static final int MIN = 5;
 
-    /** @param total Null quando há menos de {@value #MINIMO} contas: nada é publicado. */
+    /** @param total Null when there are fewer than {@value #MIN} accounts: nothing is published. */
     public record PublicStats(Long total, List<PublishedGroups.Group> byState, List<PublishedGroups.Group> byBin,
                           List<PublishedGroups.Group> byProfile, List<Usage> usage) {}
 
-    /** @param accounts Null com menos de {@value #MINIMO} contas usando a funcionalidade. */
+    /** @param accounts Null with fewer than {@value #MIN} accounts using the feature. */
     public record Usage(AccountFeatureUsage action, Long accounts, List<PublishedGroups.Group> byState, List<PublishedGroups.Group> byBin,
                       List<PublishedGroups.Group> byProfile) {}
 

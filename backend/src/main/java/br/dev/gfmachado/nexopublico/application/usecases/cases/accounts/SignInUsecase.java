@@ -15,10 +15,10 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 
 /**
- * SignIn com e-mail e senha, sem código (decisão D-4). Proteções no lugar do segundo fator: até
- * {@value #POR_CONTA} senhas erradas por conta e {@value #POR_IP} por IP em {@link #WINDOW} (429 acima disso),
- * mesma mensagem para conta inexistente e senha errada, e o mesmo custo de hash nos dois casos (o tempo de
- * resposta não revela se o e-mail tem conta).
+ * Sign-in with e-mail and password, without a code (decision D-4). Protections in place of a second factor: up to
+ * {@value #PER_ACCOUNT} wrong passwords per account and {@value #PER_IP} per IP in {@link #WINDOW} (429 above that),
+ * the same message for a nonexistent account and a wrong password, and the same hash cost in both cases (the
+ * response time does not reveal whether the e-mail has an account).
  */
 @Component
 public class SignInUsecase implements Usecase<SignInUsecase.Input, AccountSessions.OpenSession> {
@@ -63,7 +63,7 @@ public class SignInUsecase implements Usecase<SignInUsecase.Input, AccountSessio
         return sessions.open(account.get().user(), p.userAgent());
     }
 
-    /** Mesmo custo de uma conferência real, para conta inexistente; o resultado é sempre falso. */
+    /** Same cost as a real check, for a nonexistent account; the result is always false. */
     private boolean dummyMatches(String password) {
         if (dummyHash == null) dummyHash = hash.generate("senha-ficticia-para-igualar-o-tempo");
         hash.matches(password, dummyHash);

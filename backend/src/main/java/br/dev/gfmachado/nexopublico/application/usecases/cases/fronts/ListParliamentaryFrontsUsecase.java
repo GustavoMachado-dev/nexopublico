@@ -6,7 +6,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.ParliamentaryFrontQueries;
 import br.dev.gfmachado.nexopublico.core.port.query.ParliamentaryFrontQueryPort;
 import org.springframework.stereotype.Component;
 
-/** ParliamentaryFronts parlamentares da legislatura. */
+/** Parliamentary fronts of the legislative term. */
 @Component
 public class ListParliamentaryFrontsUsecase implements Usecase<ParliamentaryFrontQueries.Filter, Page<ParliamentaryFrontQueries.Listing>> {
 

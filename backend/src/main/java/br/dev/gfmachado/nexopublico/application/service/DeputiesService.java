@@ -80,7 +80,7 @@ public class DeputiesService {
         return activity.execute(new FindDeputyActivityUsecase.Input(id, term));
     }
 
-    /** Muda só nas cargas (SynchronizationService limpa os caches ao final de cada uma). */
+    /** Changes only with data loads (SynchronizationService clears the caches at the end of each one). */
     @Cacheable(value = "distribuicao-deputados", sync = true)
     public DeputyQueries.Distribution distribution(int term) {
         return distribution.execute(term);

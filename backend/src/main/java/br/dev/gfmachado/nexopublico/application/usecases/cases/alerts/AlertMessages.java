@@ -9,7 +9,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-/** E-mail de alertas (texto simples e HTML, EmailTemplate): fatos com data e link, uma seção por item seguido, sem avaliação. */
+/**
+ * Alert e-mail (plain text and HTML, EmailTemplate): dated facts with a link, one section per followed item, with no
+ * assessment.
+ */
 final class AlertMessages {
 
     record Section(Follow followEntry, List<NewsPort.NewsItem> news) {}
@@ -22,7 +25,7 @@ final class AlertMessages {
         return "NexoPúblico: " + total + (total == 1 ? " novidade" : " novidades") + " no que você segue (" + DATE.format(today) + ")";
     }
 
-    /** Uma seção por item seguido, com as novidades datadas e o link de cada uma; rodapé com gestão e descadastro. */
+    /** One section per followed item, with dated updates and a link to each; footer with settings and unsubscribe. */
     static Message message(int total, LocalDate today, List<Section> sections, String siteUrl, String unsubscription) {
         List<Message.ParliamentaryBloc> blocks = new ArrayList<>();
         blocks.add(new Message.Paragraph("Novidades nos itens que você segue no NexoPúblico."));

@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** Parties da legislatura com bancada, coesão, alinhamento com o governo e gastos. */
+/** Parties of the legislative term with caucus size, cohesion, government alignment and spending. */
 @Component
 public class ListPartiesUsecase implements Usecase<Integer, List<PartyQueries.Listing>> {
 

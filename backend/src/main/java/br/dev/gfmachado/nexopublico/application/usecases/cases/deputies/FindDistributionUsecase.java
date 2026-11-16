@@ -6,8 +6,8 @@ import br.dev.gfmachado.nexopublico.core.port.query.DeputyQueryPort;
 import org.springframework.stereotype.Component;
 
 /**
- * Valores de cada métrica entre os deputados da legislatura, para comparar um deputado com todos (régua dos cartões
- * de métrica). É a mesma base das medianas da Câmara.
+ * Values of each metric among the deputies of the legislative term, to compare one deputy with all of them (the scale
+ * of the metric cards). It is the same basis as the Chamber medians.
  */
 @Component
 public class FindDistributionUsecase implements Usecase<Integer, DeputyQueries.Distribution> {

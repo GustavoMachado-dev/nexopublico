@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** O que a conta segue e a frequência dos alertas. */
+/** What the account follows and the alert frequency. */
 @Component
 public class ListFollowsUsecase implements Usecase<Long, ListFollowsUsecase.Following> {
 

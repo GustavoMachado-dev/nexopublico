@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
-/** Alertas por e-mail (docs/spec-contas-ia-infra.md, C2). */
+/** E-mail alerts (docs/spec-contas-ia-infra.md, C2). */
 @Service
 @Transactional(timeout = 10)
 public class AlertsService {
@@ -45,7 +45,7 @@ public class AlertsService {
 
     public void unsubscribe(UnsubscribeUsecase.Input p) { unsubscribe.execute(p); }
 
-    /** Sem transação: cada envio é definitivo, e as marcas de cada conta são gravadas logo depois dele. */
+    /** No transaction: each send is final, and each account's markers are written right after it. */
     @Transactional(propagation = Propagation.NEVER)
     public SendAlertsUsecase.Summary send(LocalDate today) { return send.execute(today); }
 }

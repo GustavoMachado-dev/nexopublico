@@ -12,13 +12,13 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 /**
- * Situação da fonte para o aviso do site: se a Câmara responde, até quando vão os dados exibidos e quais
- * arquivos tiveram a carga recusada ou mudaram de cabeçalho.
+ * Source status for the site notice: whether the Chamber responds, how recent the displayed data is and which
+ * files had their data load rejected or changed header.
  */
 @Component
 public class FindSourceStatusUsecase implements Usecase<Void, ReferenceQueries.SourceStatus> {
 
-    /** Janela da avaliação: uma hora de verificações a cada 5 minutos. */
+    /** Assessment window: one hour of checks every 5 minutes. */
     static final int WINDOW = 12;
 
     private final SourceCheckPort verifications;
@@ -41,7 +41,7 @@ public class FindSourceStatusUsecase implements Usecase<Void, ReferenceQueries.S
     private ReferenceQueries.TargetState state(SourceCheck.Target target, OffsetDateTime now) {
         List<SourceCheck> recent = verifications.recent(target, WINDOW);
         SourceStatus.Result r = SourceStatus.evaluate(recent, now);
-        // A última resposta boa pode ser mais antiga que a janela (ex.: fora do ar há horas).
+        // The last good response may be older than the window (e.g. down for hours).
         SourceCheck ok = r.lastOk() != null ? r.lastOk() : verifications.lastOk(target).orElse(null);
         SourceCheck last = r.last();
         return new ReferenceQueries.TargetState(r.state().name(), r.since(),

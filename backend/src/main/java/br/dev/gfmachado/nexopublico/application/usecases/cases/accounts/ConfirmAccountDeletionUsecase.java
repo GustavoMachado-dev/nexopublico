@@ -6,8 +6,8 @@ import br.dev.gfmachado.nexopublico.core.port.account.UserPort;
 import org.springframework.stereotype.Component;
 
 /**
- * Exclui a conta com o código: apaga o usuário e, em cascata, sessões, códigos e tentativas. Os registros de envio
- * de e-mail ficam sem o vínculo com o usuário (ON DELETE SET NULL) e saem na limpeza de 90 dias.
+ * Deletes the account with the code: removes the user and, in cascade, sessions, codes and attempts. The e-mail
+ * sending records lose their link to the user (ON DELETE SET NULL) and are removed by the 90-day cleanup.
  */
 @Component
 public class ConfirmAccountDeletionUsecase implements Usecase<ConfirmAccountDeletionUsecase.Input, Void> {

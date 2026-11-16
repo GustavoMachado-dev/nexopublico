@@ -6,7 +6,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.PartyQueries;
 import br.dev.gfmachado.nexopublico.core.port.query.PartyQueryPort;
 import org.springframework.stereotype.Component;
 
-/** Detail do partido na legislatura: métricas, membros, entradas e saídas, bancada mês a mês. */
+/** Party detail in the legislative term: metrics, members, arrivals and departures, caucus size month by month. */
 @Component
 public class FindPartyUsecase implements Usecase<FindPartyUsecase.Input, PartyQueries.Detail> {
 

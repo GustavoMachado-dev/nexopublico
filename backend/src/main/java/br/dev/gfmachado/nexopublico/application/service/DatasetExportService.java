@@ -14,8 +14,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Base para download: geração dos arquivos (chamada por SynchronizationService ao fim das cargas, dentro da trava
- * delas), catálogo e abertura para download.
+ * Downloadable database: file generation (called by SynchronizationService at the end of the data loads, inside
+ * their lock), catalog and opening for download.
  */
 @Service
 public class DatasetExportService {
@@ -33,12 +33,12 @@ public class DatasetExportService {
         this.repair = repair;
     }
 
-    /** Gera de novo os arquivos registrados que faltam no disco. Chamado por SynchronizationService, na trava das cargas. */
+    /** Regenerates registered files missing from disk. Called by SynchronizationService, under the data load lock. */
     public List<DatasetExport> repair() {
         return repair.execute(null);
     }
 
-    /** Sem transação própria: cada conjunto lê numa transação somente leitura e registra noutra (ver adapters). */
+    /** No own transaction: each dataset reads in a read-only transaction and records in another (see adapters). */
     public List<DatasetExport> generate(int year, Set<ExportDataset> datasets) {
         return generate.execute(new GenerateDatasetExportsUsecase.Input(year, datasets));
     }

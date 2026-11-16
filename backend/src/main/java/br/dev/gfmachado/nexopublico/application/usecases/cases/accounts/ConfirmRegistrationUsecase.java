@@ -15,8 +15,8 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
 /**
- * Segundo passo do cadastro: confere o código do cadastro pendente, cria a conta e abre a sessão. Código errado,
- * expirado ou com {@value AccountCodes#TENTATIVAS} tentativas: 400, sempre com a mesma mensagem.
+ * Second registration step: checks the pending registration's code, creates the account and opens the session. Wrong
+ * code, expired or with {@value AccountCodes#ATTEMPTS} attempts: 400, always with the same message.
  */
 @Component
 public class ConfirmRegistrationUsecase implements Usecase<ConfirmRegistrationUsecase.Input, AccountSessions.OpenSession> {

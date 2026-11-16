@@ -7,8 +7,8 @@ import br.dev.gfmachado.nexopublico.core.rule.GeneratedApiKey;
 import org.springframework.stereotype.Component;
 
 /**
- * Cria uma chave de API pessoal (spec C3). A chave só é devolvida aqui: o banco guarda o hash. Até 3 ativas por
- * conta.
+ * Creates a personal API key (spec C3). The key is only returned here: the database stores the hash. Up to 3 active
+ * per account.
  */
 @Component
 public class CreateApiKeyUsecase implements Usecase<CreateApiKeyUsecase.Input, CreateApiKeyUsecase.Created> {
@@ -17,7 +17,7 @@ public class CreateApiKeyUsecase implements Usecase<CreateApiKeyUsecase.Input, C
 
     public record Input(long userId, String name) {}
 
-    /** @param key A chave inteira, mostrada uma única vez. */
+    /** @param key The full key, shown only once. */
     public record Created(long id, String key, String prefix) {}
 
     private final ApiKeyPort keys;

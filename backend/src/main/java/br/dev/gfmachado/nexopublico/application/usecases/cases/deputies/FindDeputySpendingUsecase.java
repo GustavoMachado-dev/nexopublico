@@ -21,8 +21,8 @@ import java.util.Map;
 import java.util.OptionalLong;
 
 /**
- * Spending da cota de um deputado num ano (e mês): totais por categoria, lançamentos paginados com a
- * avaliação "acima do padrão" e a mediana anual da Câmara para comparação.
+ * A deputy's allowance (CEAP) spending in a year (and month): totals per category, paginated entries with the
+ * "above the baseline" assessment and the Chamber's annual median for comparison.
  */
 @Component
 public class FindDeputySpendingUsecase implements Usecase<DeputySpendingFilterDTO, DeputySpendingResultDTO> {
@@ -39,23 +39,23 @@ public class FindDeputySpendingUsecase implements Usecase<DeputySpendingFilterDT
 
     @Override
     public DeputySpendingResultDTO execute(DeputySpendingFilterDTO filter) {
-        // 1. o deputado existe?
+        // 1. does the deputy exist?
         DeputySummary deputy = deputies.findByChamberId(filter.chamberId())
                 .orElseThrow(() -> new ResourceNotFoundException("deputado", filter.chamberId()));
 
-        // 2. totais por categoria (de leitura.gasto_mensal, já agregado)
+        // 2. totals per category (from leitura.gasto_mensal, already aggregated)
         List<CategorySpending> byCategory = expenses.totalsByCategory(deputy.id(), filter.year(), filter.month());
         long total = byCategory.stream().mapToLong(CategorySpending::netTotal).sum();
         int entries = byCategory.stream().mapToInt(CategorySpending::entries).sum();
 
-        // 3. lançamentos filtrados e paginados
+        // 3. filtered and paginated entries
         Page<Expense> page = expenses.list(filter.toCriterion(deputy.id()));
 
-        // 4. avaliação de cada lançamento contra a estatística da sua categoria (regra pura do core)
+        // 4. assessment of each entry against its category's statistics (pure core rule)
         Map<Integer, CategoryStatistics> statistics = summaries.statistics(filter.year());
         List<AssessedExpense> evaluated = SpendingAssessment.evaluate(page.items(), statistics);
 
-        // 5. mediana da Câmara, só comparável com o ano inteiro
+        // 5. Chamber median, only comparable with the whole year
         Long median = null;
         if (filter.month() == null) {
             OptionalLong m = summaries.annualSpendingMedian(filter.year());

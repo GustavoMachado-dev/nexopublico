@@ -6,12 +6,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Detail da votação com o que é calculado sobre ela.
+ * Voting event detail with what is calculated from it.
  *
- * @param cohesion      :: Índice de Rice de cada partido (sigla → 0 a 1); só
- *                    partidos com votos Sim ou Não.
- * @param dissenters :: Votos diferentes da orientação Sim/Não recebida pelo
- *                    próprio partido.
+ * @param cohesion   :: Rice index of each party (acronym → 0 to 1); only parties with {@code Sim} or {@code Não} votes.
+ * @param dissenters :: Votes that differ from the {@code Sim}/{@code Não} guidance given to the deputy's own party.
  */
 public record AnalyzedVotingEventDTO(VotingEventQueries.Detail detail, Map<String, Double> cohesion,
         List<VotingEventQueries.IndividualVote> dissenters) {

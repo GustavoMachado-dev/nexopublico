@@ -5,7 +5,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.ReferenceQueries;
 import br.dev.gfmachado.nexopublico.core.port.query.ReferencesQueryPort;
 import org.springframework.stereotype.Component;
 
-/** Valores válidos para os filtros da aplicação. */
+/** Valid values for the application's filters. */
 @Component
 public class FindReferencesUsecase implements Usecase<Integer, ReferenceQueries.References> {
 

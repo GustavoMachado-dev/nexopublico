@@ -8,15 +8,15 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 
 /**
- * Conta uma requisição de arquivo informada pelo servidor do site (imagem de prévia, sitemap, feed). Kind ou
- * detalhe fora dos conjuntos aceitos (ver FileAccess) é ignorado.
+ * Counts a file request reported by the site's server (preview image, sitemap, feed). A kind or
+ * detail outside the accepted sets (see FileAccess) is ignored.
  *
- * @return true se contou.
+ * @return true if it was counted.
  */
 @Component
 public class RecordFileAccessUsecase implements Usecase<RecordFileAccessUsecase.Input, Boolean> {
 
-    /** @param userAgent Usado só para deduzir a plataforma; não é gravado. */
+    /** @param userAgent Used only to infer the platform; it is not stored. */
     public record Input(LocalDate day, String kind, String detail, String userAgent) {}
 
     private final FileAccessPort accesses;

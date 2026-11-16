@@ -12,10 +12,10 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 /**
- * Limites contra abuso dos envios de código (docs/spec-contas-ia-infra.md, 2.5), em memória como os demais
- * contadores por IP: por e-mail, 5 por hora com intervalo mínimo entre dois (60 s por padrão); por IP, 20 por hora; cadastros por
- * IP, 5 por dia. Impedem usar o site para encher a caixa de terceiros. As tentativas de senha ficam no banco
- * (PasswordAttemptPort), porque precisam sobreviver a reinícios.
+ * Limits against abuse of code sending (docs/spec-contas-ia-infra.md, 2.5), in memory like the other per-IP
+ * counters: per e-mail, 5 per hour with a minimum interval between two (60 s by default); per IP, 20 per hour;
+ * registrations per IP, 5 per day. They prevent using the site to flood third parties' inboxes. Password attempts
+ * are kept in the database (PasswordAttemptPort), because they must survive restarts.
  */
 @Component
 public class AccountLimits {
@@ -37,7 +37,7 @@ public class AccountLimits {
         return Caffeine.newBuilder().expireAfterAccess(d).maximumSize(100_000).build();
     }
 
-    /** Confere e conta um envio de código para o e-mail (chave) a partir do IP (chave); 429 se passar do limite. */
+    /** Checks and counts a code sending to the e-mail (key) from the IP (key); 429 if over the limit. */
     public void codeSending(String emailKey, String ipKey) {
         Instant now = Instant.now();
         Deque<Instant> forEmail = byEmail.get(emailKey, k -> new ArrayDeque<>());
@@ -56,7 +56,7 @@ public class AccountLimits {
         }
     }
 
-    /** Confere e conta um cadastro a partir do IP; 429 acima de {@value #CADASTROS_POR_IP_DIA} por dia. */
+    /** Checks and counts a registration from the IP; 429 above {@value #REGISTRATIONS_PER_IP_DAY} per day. */
     public void registration(String ipKey) {
         if (ipKey == null) return;
         Instant now = Instant.now();

@@ -8,9 +8,9 @@ import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Downloads da base por cliente (IP, ou prefixo /64 no IPv6) numa janela de uma hora. O limite geral da API
- * conta requisições, não bytes: sem esta cota, um IP dentro dele transferiria gigabytes por minuto. Só em
- * memória, como os demais contadores por IP. A janela começa no primeiro download do cliente.
+ * Database downloads per client (IP, or /64 prefix for IPv6) in a one-hour window. The general API limit
+ * counts requests, not bytes: without this quota, an IP within it could transfer gigabytes per minute. In
+ * memory only, like the other per-IP counters. The window starts at the client's first download.
  */
 @Component
 public class DownloadsPerClient {
@@ -22,7 +22,7 @@ public class DownloadsPerClient {
             .maximumSize(100_000)
             .build();
 
-    /** Conta um download; false se o cliente já chegou ao máximo da hora. Cliente desconhecido não é limitado. */
+    /** Counts a download; false if the client already reached the hourly maximum. An unknown client is not limited. */
     public boolean count(String client) {
         if (client == null) return true;
         return counts.get(client, k -> new AtomicInteger()).incrementAndGet() <= MAX_PER_HOUR;

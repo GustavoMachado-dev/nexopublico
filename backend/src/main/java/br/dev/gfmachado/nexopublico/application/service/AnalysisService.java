@@ -15,9 +15,9 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * Análises numéricas: caras de calcular e estáveis entre cargas, por isso em cache. Cada cálculo novo passa por
- * {@link HeavyQueries}, que limita quantos rodam ao mesmo tempo e abre a transação (30 s). Uma resposta em
- * cache não abre transação. sync = true: pedidos iguais simultâneos esperam um único cálculo.
+ * Numerical analyses: expensive to calculate and stable between data loads, hence cached. Each new calculation goes
+ * through {@link HeavyQueries}, which limits how many run at the same time and opens the transaction (30 s). A cached
+ * response does not open a transaction. sync = true: identical concurrent requests wait for a single calculation.
  */
 @Service
 public class AnalysisService {
@@ -40,7 +40,7 @@ public class AnalysisService {
         this.unusual = unusual;
     }
 
-    /** Em cache no próprio caso de uso; a leitura do banco passa por {@link ValuesByCategory}. */
+    /** Cached in the use case itself; the database read goes through {@link ValuesByCategory}. */
     public AnalysisQueries.OutlierLab outliers(int year, Integer category, OutlierDetection.Criterion criterion) {
         return outliers.execute(new AnalyzeOutliersUsecase.Input(year, category, criterion));
     }
@@ -52,13 +52,14 @@ public class AnalysisService {
 
     @Cacheable(value = "mapa-proximidade", sync = true)
     public AnalysisQueries.ProximityMap proximityMap(int term) {
-        // B2: só a leitura da matriz roda na transação (libera a conexão); o cálculo pesado (MDS, k-medoides) vem fora.
+        // B2: only the matrix read runs in the transaction (frees the connection); the heavy calculation (MDS,
+        // k-medoids) comes outside it.
         return heavy.execute(() -> map.load(term), data -> map.calculate(term, data));
     }
 
     @Cacheable(value = "sobreposicao-frentes", sync = true)
     public List<AnalysisQueries.Overlap> frontOverlap(int term, int minMembers, int limit) {
-        // B2: lê as frentes na transação; os ~51 mil pares (Jaccard) são calculados fora dela.
+        // B2: reads the fronts in the transaction; the ~51 thousand pairs (Jaccard) are calculated outside it.
         var input = new CalculateFrontOverlapUsecase.Input(term, minMembers, limit);
         return heavy.execute(() -> overlap.read(term), fronts -> overlap.calculate(input, fronts));
     }

@@ -16,21 +16,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Monta e envia os alertas depois da carga diária (docs/spec-contas-ia-infra.md, 4.2 e 4.3).
+ * Builds and sends the alerts after the daily data load (docs/spec-contas-ia-infra.md, 4.2 and 4.3).
  *
- * No máximo um e-mail por conta por dia: diária, se ainda não verificada hoje; semanal, às segundas-feiras ou
- * quando a última verificação tem mais de 7 dias. Sem novidade, nada é enviado e a verificação é registrada.
- * As marcas só avançam depois do envio confirmado: uma falha não perde novidades. Quando o teto diário de
- * e-mails se esgota, o restante fica para o dia seguinte.
+ * At most one e-mail per account per day: daily, if not yet checked today; weekly, on Mondays or
+ * when the last check is more than 7 days old. With no updates, nothing is sent and the check is recorded.
+ * The markers only advance after a confirmed send: a failure does not lose updates. When the daily e-mail
+ * cap runs out, the rest is left for the next day.
  *
- * Sem transação própria: cada conta é independente, e o que foi enviado não pode ser desfeito.
+ * No transaction of its own: each account is independent, and what was sent cannot be undone.
  */
 @Component
 public class SendAlertsUsecase implements Usecase<LocalDate, SendAlertsUsecase.Summary> {
 
-    /** Novidades por item seguido num e-mail; o restante vai no próximo. */
+    /** Updates per followed item in one e-mail; the rest goes in the next one. */
     static final int PER_ITEM = 20;
-    /** Fatos anteriores a esta folga antes de seguir não são novidade (cargas de anos antigos criam linhas novas). */
+    /** Facts older than this margin before following are not updates (loads of old years create new rows). */
     static final int SLACK_DAYS = 7;
     private static final ZoneId BRASILIA = ZoneId.of("America/Sao_Paulo");
 
@@ -77,7 +77,7 @@ public class SendAlertsUsecase implements Usecase<LocalDate, SendAlertsUsecase.S
                 follows.markVerification(d.userId());
                 sent++;
             } else {
-                // Teto do dia ou falha do serviço de e-mail: as próximas contas teriam o mesmo destino.
+                // Daily cap or e-mail service failure: the next accounts would meet the same fate.
                 unsent++;
                 break;
             }

@@ -13,16 +13,16 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * Limite de consultas pesadas (análises) rodando ao mesmo tempo. Sem ele, poucas requisições com parâmetros
- * diferentes, sem acerto de cache, ocupariam todas as conexões do pool por até 30 s, e o resto do site ficaria
- * sem banco.
+ * Limit on heavy queries (analyses) running at the same time. Without it, a few requests with different
+ * parameters, missing the cache, would take all the pool's connections for up to 30 s, and the rest of the site
+ * would have no database.
  *
- * A vaga é obtida antes de a transação abrir: quem espera não segura conexão. Sem vaga dentro de
- * {@code waitTime}, a resposta é 503 (ServiceBusyException). Quem chama fica em cache (@Cacheable), então só
- * os cálculos novos passam por aqui; as respostas já calculadas não esperam vaga nem usam o banco.
+ * The slot is acquired before the transaction opens: whoever waits does not hold a connection. With no slot within
+ * {@code waitTime}, the response is 503 (ServiceBusyException). Callers are cached (@Cacheable), so only
+ * new calculations go through here; already calculated responses neither wait for a slot nor use the database.
  *
- * Reentrante: uma consulta pesada que chama outra (lançamentos incomuns → laboratório → valores do ano) usa a
- * vaga que já tem. Pedir uma segunda vaga travaria quando todas estivessem com consultas desse tipo.
+ * Reentrant: a heavy query that calls another (unusual entries → lab → year values) uses the
+ * slot it already has. Asking for a second slot would deadlock when all slots were held by queries of this kind.
  */
 @Component
 public class HeavyQueries {
@@ -60,10 +60,11 @@ public class HeavyQueries {
     }
 
     /**
-     * Para análises com cálculo de CPU pesado: só a {@code reading} do banco roda na transação (a conexão volta ao
-     * pool assim que ela termina); o {@code calculation} roda depois, fora da transação, ainda sob a vaga — assim uma
-     * análise não segura uma conexão ociosa durante o processamento. Reentrante como {@link #execute(Supplier)}:
-     * chamada de dentro de outra consulta pesada reaproveita a vaga e a transação já abertas.
+     * For analyses with heavy CPU calculation: only the database {@code reading} runs in the transaction (the
+     * connection returns to the pool as soon as it ends); the {@code calculation} runs afterwards, outside the
+     * transaction, still holding the slot — so an analysis does not hold an idle connection during processing.
+     * Reentrant like {@link #execute(Supplier)}: when called from within another heavy query it reuses the slot and
+     * the transaction already open.
      */
     public <D, R> R execute(Supplier<D> reading, Function<D, R> calculation) {
         if (withSlot.get()) return calculation.apply(reading.get());
@@ -83,7 +84,7 @@ public class HeavyQueries {
         }
     }
 
-    /** Vagas livres agora (para testes e diagnóstico). */
+    /** Free slots right now (for tests and diagnostics). */
     int free() {
         return slots.availablePermits();
     }

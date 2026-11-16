@@ -3,38 +3,38 @@ package br.dev.gfmachado.nexopublico.application.usecases.cases.mail;
 import java.util.List;
 
 /**
- * Conteúdo de um e-mail em blocos. O mesmo conteúdo vira texto simples ({@link #text()}) e HTML com a identidade
- * visual do site ({@link EmailTemplate#html}); os dois vão juntos (multipart/alternative), e o cliente de e-mail mostra
- * o que souber exibir.
+ * Content of an e-mail in blocks. The same content becomes plain text ({@link #text()}) and HTML with the site's
+ * visual identity ({@link EmailTemplate#html}); both go together (multipart/alternative), and the e-mail client shows
+ * whichever it can display.
  *
- * @param subject Assunto.
- * @param blocks  Corpo, na ordem.
- * @param footer  Rodapé, em letra menor.
+ * @param subject Subject.
+ * @param blocks  Body, in order.
+ * @param footer  Footer, in smaller type.
  */
 public record Message(String subject, List<ParliamentaryBloc> blocks, List<ParliamentaryBloc> footer) {
 
-    /** Partes do corpo e do rodapé. */
+    /** Parts of the body and of the footer. */
     public sealed interface ParliamentaryBloc {}
 
-    /** Parágrafo. */
+    /** Paragraph. */
     public record Paragraph(String text) implements ParliamentaryBloc {}
 
-    /** Código de confirmação, em destaque. */
+    /** Confirmation code, highlighted. */
     public record Code(String code) implements ParliamentaryBloc {}
 
-    /** Botão (no texto simples, o rótulo seguido do endereço). */
+    /** Button (in plain text, the label followed by the address). */
     public record Button(String label, String url) implements ParliamentaryBloc {}
 
-    /** Título de seção. */
+    /** Section title. */
     public record Title(String text) implements ParliamentaryBloc {}
 
-    /** Item datado com link (novidades dos alertas). */
+    /** Dated item with a link (alert updates). */
     public record Item(String date, String text, String url) implements ParliamentaryBloc {}
 
-    /** Link em linha: rótulo e endereço. */
+    /** Inline link: label and address. */
     public record Link(String label, String url) implements ParliamentaryBloc {}
 
-    /** Texto simples: blocos separados por linha em branco, rodapé depois de um travessão. */
+    /** Plain text: blocks separated by a blank line, footer after a dash. */
     public String text() {
         StringBuilder t = new StringBuilder();
         for (ParliamentaryBloc b : blocks) {
@@ -48,7 +48,7 @@ public record Message(String subject, List<ParliamentaryBloc> blocks, List<Parli
         return t.toString();
     }
 
-    /** Um bloco em texto simples. */
+    /** One block in plain text. */
     public static String textOf(ParliamentaryBloc b) {
         return switch (b) {
             case Paragraph p -> p.text();

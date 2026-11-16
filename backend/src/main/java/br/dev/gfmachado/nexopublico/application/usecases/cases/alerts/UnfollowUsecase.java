@@ -4,7 +4,7 @@ import br.dev.gfmachado.nexopublico.application.usecases.contracts.Usecase;
 import br.dev.gfmachado.nexopublico.core.port.account.FollowPort;
 import org.springframework.stereotype.Component;
 
-/** Deixa de seguir um item; deixar de seguir o que não se segue não é erro. */
+/** Stops following an item; unfollowing something not followed is not an error. */
 @Component
 public class UnfollowUsecase implements Usecase<UnfollowUsecase.Input, Void> {
 

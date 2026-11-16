@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** Todos os dados pessoais da conta (LGPD, portabilidade): o cadastro e as sessões abertas. */
+/** All the account's personal data (LGPD, portability): the registration and the open sessions. */
 @Component
 public class ExportAccountDataUsecase implements Usecase<Long, ExportAccountDataUsecase.Data> {
 

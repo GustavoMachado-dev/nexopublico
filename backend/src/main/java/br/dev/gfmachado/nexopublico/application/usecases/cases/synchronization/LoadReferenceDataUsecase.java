@@ -9,9 +9,9 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Cadastros de uma legislatura, em ordem de dependência: legislaturas e partidos (API), deputados e seu
- * histórico, órgãos e composição, frentes e membros (arquivos). Para na primeira falha, porque as etapas
- * seguintes dependem das anteriores.
+ * Reference data of a legislative term, in dependency order: legislative terms and parties (API), deputies and
+ * their history, legislative bodies and composition, fronts and members (files). Stops at the first failure,
+ * because the following steps depend on the previous ones.
  */
 @Component
 public class LoadReferenceDataUsecase implements Usecase<LoadReferenceDataUsecase.Input, List<DataLoadResultDTO>> {
@@ -34,7 +34,7 @@ public class LoadReferenceDataUsecase implements Usecase<LoadReferenceDataUsecas
         return execute(input, r -> {});
     }
 
-    /** @param onStepCompleted chamado a cada etapa concluída, para o acompanhamento ao vivo (ver {@link DataLoadSteps}). */
+    /** @param onStepCompleted called at each completed step, for live tracking (see {@link DataLoadSteps}). */
     public List<DataLoadResultDTO> execute(Input input, Consumer<DataLoadResultDTO> onStepCompleted) {
         int l = input.term();
         List<Supplier<DataLoadResultDTO>> steps = List.of(

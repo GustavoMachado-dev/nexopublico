@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Lançamentos acima do limite da própria categoria, no critério escolhido, com paginação. */
+/** Entries above their own category's threshold, under the chosen criterion, with pagination. */
 @Component
 public class ListUnusualEntriesUsecase
         implements Usecase<ListUnusualEntriesUsecase.Input, Page<SpendingQueries.UnusualEntry>> {
@@ -29,7 +29,7 @@ public class ListUnusualEntriesUsecase
 
     @Override
     public Page<SpendingQueries.UnusualEntry> execute(Input input) {
-        // Os limites saem do laboratório do ano inteiro (em cache), não dependem da categoria filtrada.
+        // The thresholds come from the whole-year lab (cached); they do not depend on the filtered category.
         AnalysisQueries.OutlierLab lab = laboratory.execute(
                 new AnalyzeOutliersUsecase.Input(input.year(), null, input.criterion()));
         Map<Integer, long[]> limits = new HashMap<>();

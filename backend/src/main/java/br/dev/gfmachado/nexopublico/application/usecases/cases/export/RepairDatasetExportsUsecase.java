@@ -14,10 +14,10 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 /**
- * Gera de novo os arquivos registrados como atuais que não estão no disco (volume perdido, limpo ou trocado). Sem
- * isto, o registro continuaria apontando para um arquivo inexistente até a próxima carga que mudasse aquele ano.
+ * Regenerates the files registered as current that are not on disk (lost, wiped or replaced volume). Without
+ * this, the record would keep pointing to a nonexistent file until the next data load that changed that year.
  *
- * @return os arquivos gerados de novo.
+ * @return the regenerated files.
  */
 @Component
 public class RepairDatasetExportsUsecase implements Usecase<Void, List<DatasetExport>> {

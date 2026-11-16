@@ -6,7 +6,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.DeputyQueries;
 import br.dev.gfmachado.nexopublico.core.port.query.DeputyQueryPort;
 import org.springframework.stereotype.Component;
 
-/** Votos do deputado, com as orientações do partido e do Governo ao lado. */
+/** The deputy's votes, alongside the party's and the Government's guidance. */
 @Component
 public class ListDeputyVotesUsecase implements Usecase<DeputyQueries.VoteFilter, Page<DeputyQueries.Vote>> {
 

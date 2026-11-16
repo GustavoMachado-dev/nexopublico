@@ -6,7 +6,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.ParliamentaryFrontQueries;
 import br.dev.gfmachado.nexopublico.core.port.query.ParliamentaryFrontQueryPort;
 import org.springframework.stereotype.Component;
 
-/** Detail da frente parlamentar com membros e composição por partido. */
+/** Parliamentary front detail with members and composition by party. */
 @Component
 public class FindParliamentaryFrontUsecase implements Usecase<FindParliamentaryFrontUsecase.Input, ParliamentaryFrontQueries.Detail> {
 

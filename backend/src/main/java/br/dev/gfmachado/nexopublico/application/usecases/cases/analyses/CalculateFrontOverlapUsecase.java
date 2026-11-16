@@ -12,14 +12,14 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Pares de frentes com mais membros em comum (índice de Jaccard), o que revela bancadas temáticas.
- * Compara todos os pares em memória (~320 frentes → ~51 mil pares), com interseção de arrays ordenados.
+ * Pairs of fronts with the most members in common (Jaccard index), which reveals thematic caucuses.
+ * Compares all pairs in memory (~320 fronts → ~51 thousand pairs), with intersection of sorted arrays.
  */
 @Component
 public class CalculateFrontOverlapUsecase
         implements Usecase<CalculateFrontOverlapUsecase.Input, List<AnalysisQueries.Overlap>> {
 
-    /** @param minMembers ParliamentaryFronts menores que isso ficam de fora (sobreposições pequenas são ruído). */
+    /** @param minMembers Fronts smaller than this are left out (small overlaps are noise). */
     public record Input(int term, int minMembers, int limit) {}
 
     private final AnalysisQueryPort port;
@@ -33,12 +33,12 @@ public class CalculateFrontOverlapUsecase
         return calculate(input, read(input.term()));
     }
 
-    /** Leitura do banco (membros de cada frente), separada do cálculo para não segurar conexão durante a CPU. */
+    /** Database read (members of each front), kept apart from the calculation so no connection is held during CPU. */
     public List<AnalysisQueries.FrontMembers> read(int term) {
         return port.frontMembers(term);
     }
 
-    /** Cálculo puro de CPU (todos os pares, índice de Jaccard) sobre os dados já lidos; não toca no banco. */
+    /** Pure CPU calculation (all pairs, Jaccard index) over the data already read; does not touch the database. */
     public List<AnalysisQueries.Overlap> calculate(Input input, List<AnalysisQueries.FrontMembers> everyOne) {
         List<AnalysisQueries.FrontMembers> fronts = everyOne.stream()
                 .filter(f -> f.deputies().length >= input.minMembers())

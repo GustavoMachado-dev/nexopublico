@@ -5,7 +5,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.SpendingQueries;
 import br.dev.gfmachado.nexopublico.core.port.query.SpendingQueryPort;
 import org.springframework.stereotype.Component;
 
-/** Overview dos gastos da cota: totais, série mensal, categorias, maiores deputados e partidos. */
+/** Allowance (CEAP) spending overview: totals, monthly series, categories, top deputies and parties. */
 @Component
 public class FindSpendingOverviewUsecase implements Usecase<SpendingQueries.Filter, SpendingQueries.Overview> {
 

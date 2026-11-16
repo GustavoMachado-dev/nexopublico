@@ -30,17 +30,17 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 /**
- * Carrega um ano de despesas a partir do arquivo anual da cota parlamentar.
+ * Loads one year of expenses from the annual parliamentary expense allowance (CEAP) file.
  *
  * Pipeline:
- *   1. baixa o arquivo e calcula o SHA-256; se for igual ao da última carga concluída, para aqui
- *   2. abre a carga em controle.carga
- *   3. lê o CSV em fluxo, converte cada linha (ignora lançamentos de lideranças) e substitui o ano no banco
- *   4. calcula a estatística de cada categoria (mediana, MAD, p90) em memória
- *   5. recalcula os resumos do ano no esquema leitura
- *   6. conclui a carga (ou registra a falha)
+ *   1. downloads the file and calculates the SHA-256; if it matches the last completed load's, stops here
+ *   2. opens the data load in {@code controle.carga}
+ *   3. streams the CSV, converts each line (ignores leadership entries) and replaces the year in the database
+ *   4. calculates each category's statistics (median, MAD, p90) in memory
+ *   5. recalculates the year's summaries in the {@code leitura} schema
+ *   6. completes the data load (or records the failure)
  *
- * Cada etapa de gravação é atômica; a carga só fica CONCLUIDA depois de todas.
+ * Each write step is atomic; the data load only becomes CONCLUIDA after all of them.
  */
 @Component
 public class LoadYearExpensesUsecase implements Usecase<Integer, DataLoadResultDTO> {
@@ -71,22 +71,22 @@ public class LoadYearExpensesUsecase implements Usecase<Integer, DataLoadResultD
         try {
             downloaded = file.download(year);
         } catch (ChamberFilesClient.FileUnavailableException e) {
-            log.warn("Despesas de {}: arquivo indisponível ({})", year, e.getMessage());
+            log.warn("Expenses of {}: file unavailable ({})", year, e.getMessage());
             return DataLoadResultDTO.unavailable(RESOURCE, year, Duration.between(start, Instant.now()));
         }
         Optional<DataLoadPort.LatestDataLoad> previous = loads.lastCompleted(RESOURCE, downloaded.url());
         if (previous.isPresent() && Arrays.equals(previous.get().hash(), downloaded.sha256())) {
-            log.info("Despesas de {}: arquivo idêntico à última carga, nada a fazer", year);
+            log.info("Expenses of {}: file identical to the last data load, nothing to do", year);
             return DataLoadResultDTO.unchanged(RESOURCE, year, Duration.between(start, Instant.now()));
         }
 
-        // 2. abre a carga
+        // 2. opens the data load
         int loadId = loads.start(new NewDataLoad(
                 NewDataLoad.LoadSource.ARQUIVO_ANUAL, RESOURCE, downloaded.url(), AllowanceRawMapper.VERSION,
                 referenceStart, LocalDate.of(year, 12, 31), downloaded.sha256(), downloaded.path().toString()));
 
         try {
-            // 3. leitura em fluxo + conversão + substituição do ano
+            // 3. streaming read + conversion + replacement of the year
             AtomicInteger readRows = new AtomicInteger();
             AtomicInteger ignoredItems = new AtomicInteger();
             int writtenRows;
@@ -98,29 +98,29 @@ public class LoadYearExpensesUsecase implements Usecase<Integer, DataLoadResultD
                             if (o.isEmpty()) ignoredItems.incrementAndGet();
                             return o.stream();
                         });
-                // Antes do commit: se o conversor descartou lançamentos demais, o ano continua como estava.
+                // Before the commit: if the converter discarded too many entries, the year stays as it was.
                 Optional<DataLoadValidation.Previous> base = previous.flatMap(a -> a.forValidation(AllowanceRawMapper.VERSION));
                 writtenRows = expenses.replaceYear(year, entries, loadId,
                         n -> DataLoadValidation.checkSanity(readRows.get(), n, base));
             }
 
-            // 4. estatística por categoria, em memória
+            // 4. statistics per category, in memory
             List<CategoryStatistics> statistics = expenses.valuesByCategory(year).entrySet().stream()
                     .map(e -> SpendingAssessment.calculate(e.getKey(), e.getValue()))
                     .toList();
 
-            // 5. resumos
+            // 5. summaries
             summaries.recalculateYear(year, statistics);
 
-            // 6. conclui
+            // 6. completes
             loads.complete(loadId, readRows.get(), writtenRows);
             Duration duration = Duration.between(start, Instant.now());
-            log.info("Despesas de {}: {} lidas, {} gravadas, {} ignoradas em {}", year, readRows.get(), writtenRows,
+            log.info("Expenses of {}: {} read, {} written, {} ignored in {}", year, readRows.get(), writtenRows,
                     ignoredItems.get(), duration);
             return DataLoadResultDTO.completed(loadId, RESOURCE, year, readRows.get(), writtenRows, ignoredItems.get(), duration);
         } catch (DataLoadRejectedException e) {
             loads.reject(loadId, e.reason(), e.getMessage());
-            log.warn("Despesas de {}: carga recusada ({}): {}", year, e.reason(), e.getMessage());
+            log.warn("Expenses of {}: data load rejected ({}): {}", year, e.reason(), e.getMessage());
             return DataLoadResultDTO.rejected(loadId, RESOURCE, year, Duration.between(start, Instant.now()), e);
         } catch (RuntimeException e) {
             loads.markFailed(loadId, e.toString());

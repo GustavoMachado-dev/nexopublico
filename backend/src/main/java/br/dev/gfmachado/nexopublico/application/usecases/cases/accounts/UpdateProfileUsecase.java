@@ -13,13 +13,13 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 
 /**
- * Troca o perfil da conta (nome, nascimento, UF, perfil de uso), com as mesmas regras do cadastro. Uma conta sem o
- * aceite da versão vigente dos termos só salva o perfil junto com o aceite.
+ * Changes the account profile (name, birth date, state, usage profile), with the same rules as registration. An
+ * account that has not accepted the current version of the terms only saves the profile together with the acceptance.
  */
 @Component
 public class UpdateProfileUsecase implements Usecase<UpdateProfileUsecase.Input, Void> {
 
-    /** @param today Data de hoje em Brasília, para a idade. */
+    /** @param today Today's date in Brasília, for the age. */
     public record Input(long userId, String name, LocalDate birth, String stateCode, String profile, boolean acceptance, LocalDate today) {}
 
     private final UserPort users;

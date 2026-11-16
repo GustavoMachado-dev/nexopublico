@@ -9,9 +9,9 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 
 /**
- * Origin das visitas e acessos a arquivos nos últimos {@value #DIAS} dias, incluindo hoje. Uma origem com
- * menos de {@value #MINIMO_POR_ORIGEM} visitas no período não é publicada pelo nome (vai para "outras"): evita
- * expor domínios internos ou de baixa circulação, como a intranet de uma empresa.
+ * Origin of visits and file accesses in the last {@value #DAYS} days, including today. An origin with
+ * fewer than {@value #MIN_PER_ORIGIN} visits in the period is not published by name (it goes to "outras"): this
+ * avoids exposing internal or low-traffic domains, such as a company's intranet.
  */
 @Component
 public class QueryOriginsUsecase implements Usecase<LocalDate, OriginsAndAccesses> {

@@ -14,10 +14,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Detail de uma votação:
- *   1. placar, orientações, placar por partido e votos individuais (banco)
- *   2. coesão de cada partido (índice de Rice)
- *   3. dissidentes: quem votou diferente da orientação Sim/Não do próprio partido
+ * Detail of a voting event:
+ *   1. tally, guidance, per-party tally and individual votes (database)
+ *   2. cohesion of each party (Rice index)
+ *   3. dissenters: those who voted differently from their own party's Sim/Não guidance
  */
 @Component
 public class FindVotingEventUsecase implements Usecase<String, AnalyzedVotingEventDTO> {
