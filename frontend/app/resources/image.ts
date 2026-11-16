@@ -20,7 +20,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   if (!item) return new Response("Imagem não encontrada.", { status: 404, headers: { "Cache-Control": "no-store" } });
 
   const version = await dataVersion();
-  const key = [params.tipo, id, ...Object.entries(item.parametros).map(([k, v]) => `${k}=${v}`), version ?? ""].join("|");
+  const key = [params.tipo, id, ...Object.entries(item.parameters).map(([k, v]) => `${k}=${v}`), version ?? ""].join("|");
   const etag = `W/"${Buffer.from(key).toString("base64url")}"`;
   recordAccess(request, "imagem");
   if (request.headers.get("If-None-Match") === etag) return new Response(null, { status: 304, headers: { ETag: etag } });
@@ -28,7 +28,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const domain = config.siteUrl ? new URL(config.siteUrl).host : "NexoPúblico";
   const footer = `Dados: Câmara dos Deputados${version ? ` · carga de ${abntDate(version)}` : ""} · ${domain}`;
   try {
-    const png = await pngImage(key, item.previa, footer);
+    const png = await pngImage(key, item.preview, footer);
     return new Response(png, {
       headers: {
         "Content-Type": "image/png",

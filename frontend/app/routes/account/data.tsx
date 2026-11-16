@@ -29,20 +29,20 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionReply
     case "trocar-email": {
       const newEmail = field(f, "novoEmail");
       const r = await callAccount("/email/trocar", { sessao: token, senha: field(f, "senha"), novoEmail: newEmail, ip });
-      return r.ok ? { secao: "email", etapa: "codigo", novoEmail: newEmail } : { secao: "email", etapa: "inicio", novoEmail: newEmail, erro: problemMessage(r.problema) };
+      return r.ok ? { secao: "email", etapa: "codigo", novoEmail: newEmail } : { secao: "email", etapa: "inicio", novoEmail: newEmail, erro: problemMessage(r.problem) };
     }
     case "confirmar-email": {
       const newEmail = field(f, "novoEmail");
       const r = await callAccount("/email/trocar/confirmar", { sessao: token, codigo: code });
-      return r.ok ? { secao: "email", etapa: "feito", novoEmail: newEmail } : { secao: "email", etapa: "codigo", novoEmail: newEmail, erro: problemMessage(r.problema) };
+      return r.ok ? { secao: "email", etapa: "feito", novoEmail: newEmail } : { secao: "email", etapa: "codigo", novoEmail: newEmail, erro: problemMessage(r.problem) };
     }
     case "excluir": {
       const r = await callAccount("/excluir", { sessao: token, senha: field(f, "senha"), ip });
-      return r.ok ? { secao: "exclusao", etapa: "codigo" } : { secao: "exclusao", etapa: "inicio", erro: problemMessage(r.problema) };
+      return r.ok ? { secao: "exclusao", etapa: "codigo" } : { secao: "exclusao", etapa: "inicio", erro: problemMessage(r.problem) };
     }
     case "confirmar-exclusao": {
       const r = await callAccount("/excluir/confirmar", { sessao: token, codigo: code });
-      if (!r.ok) return { secao: "exclusao", etapa: "codigo", erro: problemMessage(r.problema) };
+      if (!r.ok) return { secao: "exclusao", etapa: "codigo", erro: problemMessage(r.problem) };
       return redirect("/entrar?aviso=conta-excluida", { headers: { "Set-Cookie": clearedSessionCookie() } });
     }
     default:

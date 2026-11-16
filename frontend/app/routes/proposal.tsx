@@ -28,15 +28,15 @@ const INITIAL_PROCEEDINGS = 12;
 
 export default function LegislativeProposalPage({ loaderData }: Route.ComponentProps) {
   const { resultado: result, seguindo: following, tentativa: attempt } = loaderData;
-  if (result.carregando) {
+  if (result.loading) {
     return (
       <>
         <PageMeta titulo="Buscando na Câmara" index={false} />
-        <AwaitingChamber key={attempt} seconds={result.tentarEmSegundos} message={result.mensagem} />
+        <AwaitingChamber key={attempt} seconds={result.retryInSeconds} message={result.message} />
       </>
     );
   }
-  return <Detail p={result.dados} following={following} />;
+  return <Detail p={result.data} following={following} />;
 }
 
 function Detail({ p, following: following }: { p: LegislativeProposalDetail; following: boolean | null }) {

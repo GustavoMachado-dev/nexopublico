@@ -40,7 +40,7 @@ export async function votingFeed(site: string): Promise<AtomEntry[]> {
 }
 
 /** A deputy's votes and authored proposals, together; null if the deputy does not exist. */
-export async function deputyFeed(site: string, id: string): Promise<{ nome: string; entradas: AtomEntry[] } | null> {
+export async function deputyFeed(site: string, id: string): Promise<{ name: string; entries: AtomEntry[] } | null> {
   if (!/^[1-9]\d{0,9}$/.test(id)) return null;
   try {
     const [profile, votes, authorships] = await Promise.all([
@@ -70,21 +70,21 @@ export async function deputyFeed(site: string, id: string): Promise<{ nome: stri
         content: `${a.ementa ?? a.titulo}${a.situacao ? ` Situação: ${a.situacao}.` : ""}`,
       }));
     const arrivals = [...fromVotes, ...fromAuthorships].sort((x, y) => y.updated.localeCompare(x.updated)).slice(0, ITEMS);
-    return { nome: profile.nome, entradas: arrivals };
+    return { name: profile.nome, entries: arrivals };
   } catch {
     return null;
   }
 }
 
 /** Proposals presented with a topic; null if the topic does not exist. */
-export async function themeFeed(site: string, theme: string): Promise<{ nome: string; entradas: AtomEntry[] } | null> {
+export async function themeFeed(site: string, theme: string): Promise<{ name: string; entries: AtomEntry[] } | null> {
   const { temas: themes } = await references();
   const t = themes.find((x) => x.id === theme);
   if (!t) return null;
   const page = await getWithCache<Page<LegislativeProposal>>("/api/proposicoes", TTL, { tema: theme, ordenarPor: "apresentacao", itens: ITEMS });
   return {
-    nome: t.nome,
-    entradas: page.itens
+    name: t.nome,
+    entries: page.itens
       .filter((p) => p.apresentacao)
       .map((p) => ({
         id: `proposicao/${p.id}`,

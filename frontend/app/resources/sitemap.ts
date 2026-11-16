@@ -39,7 +39,7 @@ const HEADERS = { "Content-Type": "application/xml; charset=utf-8", "Cache-Contr
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const site = config.siteUrl;
-  if (!site || !config.interno) return notFound();
+  if (!site || !config.internal) return notFound();
   let summary: Summary;
   try {
     summary = await getInternal<Summary>("/interno/indice");

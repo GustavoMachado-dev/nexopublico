@@ -25,11 +25,11 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionReply
     const newPasswordValue = field(f, "senha");
     if (newPasswordValue !== field(f, "senha2")) return { etapa: "codigo", email, erro: "As duas senhas não são iguais." };
     const r = await callAccount("/senha/recuperar/confirmar", { email, codigo: field(f, "codigo").trim(), novaSenha: newPasswordValue });
-    if (!r.ok) return { etapa: "codigo", email, erro: problemMessage(r.problema) };
+    if (!r.ok) return { etapa: "codigo", email, erro: problemMessage(r.problem) };
     return redirect("/entrar?aviso=senha-trocada", { headers: { "Set-Cookie": clearedSessionCookie() } });
   }
   const r = await callAccount("/senha/recuperar", { email, ip: requestOrigin(request).ip });
-  if (!r.ok) return { etapa: "email", email, erro: problemMessage(r.problema) };
+  if (!r.ok) return { etapa: "email", email, erro: problemMessage(r.problem) };
   return { etapa: "codigo", email };
 }
 

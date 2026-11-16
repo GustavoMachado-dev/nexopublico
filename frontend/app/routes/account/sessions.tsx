@@ -12,7 +12,7 @@ import type { ListedSession } from "~/types/account";
 export async function loader({ request }: Route.LoaderArgs) {
   const { token } = await requireUser(request);
   const r = await callAccount<ListedSession[]>("/sessoes", { sessao: token });
-  return { sessoes: r.ok ? r.dados : null };
+  return { sessoes: r.ok ? r.data : null };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -20,7 +20,7 @@ export async function action({ request }: Route.ActionArgs) {
   const { token } = await requireUser(request);
   const f = await readForm(request);
   const r = await callAccount("/sessoes/encerrar", { sessao: token, id: field(f, "id") });
-  return r.ok ? { aviso: "Dispositivo desconectado." } : { erro: problemMessage(r.problema) };
+  return r.ok ? { aviso: "Dispositivo desconectado." } : { erro: problemMessage(r.problem) };
 }
 
 export default function Sessions({ loaderData, actionData }: Route.ComponentProps) {

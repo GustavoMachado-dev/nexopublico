@@ -5,7 +5,7 @@ import { config } from "./config.server";
 
 /*
  * Isolated admin panel (/painel). Completely separate from user accounts: its own route, cookie and session.
- * Only the site's server knows the backend's /admin credential (config.painel.admin) — the browser never sees it,
+ * Only the site's server knows the backend's /admin credential (config.panel.admin) — the browser never sees it,
  * and the backend does not expose /admin through the public proxy. Pages are served with noindex and no cache.
  *
  * The panel session is a signed cookie (HMAC-SHA256) keyed with the panel password itself: changing the password
@@ -17,7 +17,7 @@ const VALIDITY_MS = 8 * 3600 * 1000; // 8 hours
 
 /** 404 when the panel is disabled (no NEXO_PAINEL_SENHA/NEXO_ADMIN_SENHA). */
 export function requirePanelEnabled(): void {
-  if (!config.painel) throw data({ title: "Página não encontrada" }, { status: 404 });
+  if (!config.panel) throw data({ title: "Página não encontrada" }, { status: 404 });
 }
 
 function sign(expiresAt: number, secret: string): string {
@@ -25,20 +25,20 @@ function sign(expiresAt: number, secret: string): string {
 }
 
 export function createPanelToken(): string {
-  const panel = config.painel;
+  const panel = config.panel;
   if (!panel) throw data({ title: "Página não encontrada" }, { status: 404 });
   const expiresAt = Date.now() + VALIDITY_MS;
-  return `${expiresAt}.${sign(expiresAt, panel.senha)}`;
+  return `${expiresAt}.${sign(expiresAt, panel.password)}`;
 }
 
 function validToken(token: string): boolean {
-  if (!config.painel) return false;
+  if (!config.panel) return false;
   const point = token.indexOf(".");
   if (point < 0) return false;
   const expiresAt = Number(token.slice(0, point));
   const signature = token.slice(point + 1);
   if (!Number.isFinite(expiresAt) || expiresAt < Date.now()) return false;
-  const expected = Buffer.from(sign(expiresAt, config.painel.senha));
+  const expected = Buffer.from(sign(expiresAt, config.panel.password));
   const received = Buffer.from(signature);
   return expected.length === received.length && timingSafeEqual(expected, received);
 }
@@ -74,9 +74,9 @@ export function requirePanel(request: Request): void {
 
 /** Compares the typed password with the panel's, in constant time. */
 export function panelPasswordCorrect(password: string): boolean {
-  if (!config.painel) return false;
+  if (!config.panel) return false;
   const a = Buffer.from(password);
-  const b = Buffer.from(config.painel.senha);
+  const b = Buffer.from(config.panel.password);
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
@@ -149,11 +149,11 @@ export async function enqueueLoad(
   kind: LoadKind,
   value: number,
   force: boolean,
-): Promise<{ aceito: boolean; invalido: boolean }> {
+): Promise<{ accepted: boolean; invalid: boolean }> {
   const reply = await sendAdmin("POST", "/admin/cargas/fila", { tipo: kind, valor: value, forcar: force });
-  if (reply.status === 400) return { aceito: false, invalido: true };
+  if (reply.status === 400) return { accepted: false, invalid: true };
   if (reply.status !== 202) throw new Error(`Backend respondeu ${reply.status} ao enfileirar a carga`);
-  return { aceito: true, invalido: false };
+  return { accepted: true, invalid: false };
 }
 
 /** Cancels a still-pending task in the queue. */

@@ -21,7 +21,7 @@ const PER_MINUTE = Number(process.env.NEXO_LIMITE_PAGINAS_POR_MINUTO ?? 60);
 const BURST = Number(process.env.NEXO_LIMITE_PAGINAS_RAJADA ?? 30);
 const CLEAN_ABOVE = 10_000;
 
-type Bucket = { fichas: number; atualizadoEm: number };
+type Bucket = { tokens: number; updatedAt: number };
 const buckets = new Map<string, Bucket>();
 let lastCleanup = 0;
 
@@ -68,20 +68,20 @@ function consume(request: Request): number {
   const now = Date.now();
   clearIfNeeded(now);
   const key = ipKey(ip);
-  const bucket = buckets.get(key) ?? { fichas: BURST, atualizadoEm: now };
+  const bucket = buckets.get(key) ?? { tokens: BURST, updatedAt: now };
   rebuild(bucket, now);
   buckets.set(key, bucket);
-  if (bucket.fichas >= 1) {
-    bucket.fichas -= 1;
+  if (bucket.tokens >= 1) {
+    bucket.tokens -= 1;
     return 0;
   }
-  return Math.max(1, Math.ceil((1 - bucket.fichas) / (PER_MINUTE / 60)));
+  return Math.max(1, Math.ceil((1 - bucket.tokens) / (PER_MINUTE / 60)));
 }
 
 function rebuild(bucket: Bucket, now: number) {
-  const seconds = (now - bucket.atualizadoEm) / 1000;
-  bucket.fichas = Math.min(BURST, bucket.fichas + (seconds * PER_MINUTE) / 60);
-  bucket.atualizadoEm = now;
+  const seconds = (now - bucket.updatedAt) / 1000;
+  bucket.tokens = Math.min(BURST, bucket.tokens + (seconds * PER_MINUTE) / 60);
+  bucket.updatedAt = now;
 }
 
 /** Above CLEAN_ABOVE visitors, removes the full buckets; at most once per second. */
@@ -90,7 +90,7 @@ function clearIfNeeded(now: number) {
   lastCleanup = now;
   for (const [key, bucket] of buckets) {
     rebuild(bucket, now);
-    if (bucket.fichas >= BURST) buckets.delete(key);
+    if (bucket.tokens >= BURST) buckets.delete(key);
   }
 }
 
@@ -108,12 +108,12 @@ const MAX_BROWSERS = 20;
 const HOUR_MS = 3_600_000;
 
 type Hour = {
-  inicio: number;
-  paginas: number;
-  recusadas: number;
-  enderecos: Set<string>;
+  start: number;
+  pages: number;
+  rejected: number;
+  addresses: Set<string>;
   /** Rejected address -> User-Agents it used in the hour (up to MAX_BROWSERS). */
-  navegadores: Map<string, Set<string>>;
+  browsers: Map<string, Set<string>>;
 };
 let hour: Hour | null = null;
 
@@ -121,19 +121,19 @@ function recordInHour(request: Request, rejected: boolean) {
   const ip = visitorIp(request);
   if (!ip) return;
   const start = Math.floor(Date.now() / HOUR_MS) * HOUR_MS;
-  if (hour?.inicio !== start) {
+  if (hour?.start !== start) {
     if (hour) writeSummary(hour);
-    hour = { inicio: start, paginas: 0, recusadas: 0, enderecos: new Set(), navegadores: new Map() };
+    hour = { start: start, pages: 0, rejected: 0, addresses: new Set(), browsers: new Map() };
   }
   const key = ipKey(ip);
-  hour.paginas += 1;
-  if (hour.enderecos.size < MAX_KEYS_PER_HOUR) hour.enderecos.add(key);
-  if (rejected) hour.recusadas += 1;
+  hour.pages += 1;
+  if (hour.addresses.size < MAX_KEYS_PER_HOUR) hour.addresses.add(key);
+  if (rejected) hour.rejected += 1;
   // An address's browsers are counted on all of its pages, starting from the first rejection.
-  let browsers = hour.navegadores.get(key);
-  if (!browsers && rejected && hour.navegadores.size < MAX_KEYS_PER_HOUR) {
+  let browsers = hour.browsers.get(key);
+  if (!browsers && rejected && hour.browsers.size < MAX_KEYS_PER_HOUR) {
     browsers = new Set();
-    hour.navegadores.set(key, browsers);
+    hour.browsers.set(key, browsers);
   }
   if (browsers && browsers.size < MAX_BROWSERS) {
     browsers.add((request.headers.get("User-Agent") ?? "").slice(0, 512));
@@ -141,12 +141,12 @@ function recordInHour(request: Request, rejected: boolean) {
 }
 
 function writeSummary(h: Hour) {
-  const byBrowsers = [...h.navegadores.values()].map((s) => s.size);
+  const byBrowsers = [...h.browsers.values()].map((s) => s.size);
   const withMany = byBrowsers.filter((n) => n >= 2).length;
-  const addresses = `${h.enderecos.size}${h.enderecos.size >= MAX_KEYS_PER_HOUR ? "+" : ""}`;
+  const addresses = `${h.addresses.size}${h.addresses.size >= MAX_KEYS_PER_HOUR ? "+" : ""}`;
   console.info(
-    `[limite] hora=${new Date(h.inicio).toISOString()} paginas=${h.paginas} enderecos=${addresses} ` +
-      `recusadas=${h.recusadas} enderecos_recusados=${h.navegadores.size} recusados_com_2_ou_mais_user_agents=${withMany}`,
+    `[limite] hora=${new Date(h.start).toISOString()} paginas=${h.pages} enderecos=${addresses} ` +
+      `recusadas=${h.rejected} enderecos_recusados=${h.browsers.size} recusados_com_2_ou_mais_user_agents=${withMany}`,
   );
 }
 

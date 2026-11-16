@@ -31,7 +31,7 @@ export async function loader(_args: Route.LoaderArgs) {
     dataStatus(),
     sourceStatus(),
     visits(),
-    config.contas ? publicStats() : Promise.reject(),
+    config.accounts ? publicStats() : Promise.reject(),
   ]);
   return {
     publico: registered.status === "fulfilled" ? registered.value : null,

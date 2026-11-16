@@ -19,12 +19,12 @@ const MAX_CACHE = 300;
 const CONCURRENT = 2;
 const WAIT_MS = 2000;
 
-const COLOR = { texto: "#0f172a", suave: "#475569", fraco: "#64748b", destaque: "#1d4ed8", linha: "#dbeafe" };
+const COLOR = { text: "#0f172a", soft: "#475569", faint: "#64748b", accent: "#1d4ed8", line: "#dbeafe" };
 
 export class ServerBusy extends Error {}
 
 const ensure = createRequire(import.meta.url);
-let preparation: Promise<{ nome: string; data: ArrayBuffer; weight: 400 | 700; style: "normal" }[]> | null = null;
+let preparation: Promise<{ name: string; data: ArrayBuffer; weight: 400 | 700; style: "normal" }[]> | null = null;
 
 /** Reads the fonts and initializes the resvg WASM once per process. */
 function prepare() {
@@ -37,8 +37,8 @@ function prepare() {
     await initWasm(wasm);
     const buffer = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
     return [
-      { nome: "IBM Plex Sans", data: buffer(regular), weight: 400 as const, style: "normal" as const },
-      { nome: "IBM Plex Sans", data: buffer(bold), weight: 700 as const, style: "normal" as const },
+      { name: "IBM Plex Sans", data: buffer(regular), weight: 400 as const, style: "normal" as const },
+      { name: "IBM Plex Sans", data: buffer(bold), weight: 700 as const, style: "normal" as const },
     ];
   })();
   preparation.catch(() => (preparation = null));
@@ -86,10 +86,10 @@ export async function pngImage(key: string, preview: Preview, footer: string): P
   const release = await slot();
   try {
     const sources = await prepare();
-    const svg = await satori(<Model previa={preview} rodape={footer} />, {
+    const svg = await satori(<Model preview={preview} footer={footer} />, {
       width: WIDTH,
       height: HEIGHT,
-      fonts: sources.map((f) => ({ name: f.nome, data: f.data, weight: f.weight, style: f.style })),
+      fonts: sources.map((f) => ({ name: f.name, data: f.data, weight: f.weight, style: f.style })),
     });
     const png = new Uint8Array(new Resvg(svg, { fitTo: { mode: "width", value: WIDTH } }).render().asPng());
     cache.set(key, png);
@@ -103,7 +103,7 @@ export async function pngImage(key: string, preview: Preview, footer: string): P
 // ---------------------------------------------------------------- template
 
 /** Common frame: brand and overline, title, optional text, up to three numbers and the footer with the source. */
-function Model({ previa: preview, rodape: footer }: { previa: Preview; rodape: string }) {
+function Model({ preview: preview, footer: footer }: { preview: Preview; footer: string }) {
   const lengthy = preview.title.length > 55;
   return (
     <div
@@ -115,21 +115,21 @@ function Model({ previa: preview, rodape: footer }: { previa: Preview; rodape: s
         justifyContent: "space-between",
         padding: "52px 64px 44px",
         fontFamily: "IBM Plex Sans",
-        color: COLOR.texto,
+        color: COLOR.text,
         backgroundColor: "#ffffff",
         backgroundImage: "linear-gradient(135deg, #dbeafe 0%, #eff6ff 35%, #ffffff 75%)",
       }}
     >
       <div style={{ display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", alignItems: "baseline", fontSize: 26 }}>
-          <span style={{ color: COLOR.destaque, fontWeight: 700 }}>NexoPúblico</span>
-          <span style={{ color: COLOR.suave, marginLeft: 18 }}>{preview.overline}</span>
+          <span style={{ color: COLOR.accent, fontWeight: 700 }}>NexoPúblico</span>
+          <span style={{ color: COLOR.soft, marginLeft: 18 }}>{preview.overline}</span>
         </div>
         <div style={{ display: "flex", marginTop: 26, fontSize: lengthy ? 48 : 62, fontWeight: 700, lineHeight: 1.12 }}>
           {preview.title}
         </div>
         {preview.text && (
-          <div style={{ display: "flex", marginTop: 18, fontSize: preview.rows.length ? 24 : 30, color: COLOR.suave, lineHeight: 1.35 }}>
+          <div style={{ display: "flex", marginTop: 18, fontSize: preview.rows.length ? 24 : 30, color: COLOR.soft, lineHeight: 1.35 }}>
             {preview.text}
           </div>
         )}
@@ -139,15 +139,15 @@ function Model({ previa: preview, rodape: footer }: { previa: Preview; rodape: s
         <div style={{ display: "flex", gap: 56 }}>
           {preview.rows.slice(0, 3).map((l) => (
             <div key={l.label} style={{ display: "flex", flexDirection: "column", maxWidth: 520 }}>
-              <span style={{ fontSize: 21, color: COLOR.suave }}>{l.label}</span>
+              <span style={{ fontSize: 21, color: COLOR.soft }}>{l.label}</span>
               <span style={{ fontSize: l.value.length > 26 ? 28 : 40, fontWeight: 700, marginTop: 4, lineHeight: 1.2 }}>{l.value}</span>
-              {l.reference && <span style={{ fontSize: 20, color: COLOR.fraco, marginTop: 4 }}>{l.reference}</span>}
+              {l.reference && <span style={{ fontSize: 20, color: COLOR.faint, marginTop: 4 }}>{l.reference}</span>}
             </div>
           ))}
         </div>
       )}
 
-      <div style={{ display: "flex", fontSize: 19, color: COLOR.fraco, borderTop: `2px solid ${COLOR.linha}`, paddingTop: 14 }}>
+      <div style={{ display: "flex", fontSize: 19, color: COLOR.faint, borderTop: `2px solid ${COLOR.line}`, paddingTop: 14 }}>
         {footer}
       </div>
     </div>

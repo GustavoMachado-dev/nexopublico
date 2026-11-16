@@ -29,10 +29,10 @@ export async function loader({ request }: Route.LoaderArgs) {
     const m = /^\/feeds\/(deputados|temas)\/([^/]{1,20})\.xml$/.exec(path);
     if (m?.[1] === "deputados") {
       const d = await deputyFeed(site, m[2]);
-      if (d) feed = { id: `feed/deputado/${m[2]}`, title: `${d.nome}: votos e proposições — NexoPúblico`, page: `${site}/deputados/${m[2]}`, entries: d.entradas, detail: "deputado" };
+      if (d) feed = { id: `feed/deputado/${m[2]}`, title: `${d.name}: votos e proposições — NexoPúblico`, page: `${site}/deputados/${m[2]}`, entries: d.entries, detail: "deputado" };
     } else if (m?.[1] === "temas") {
       const t = await themeFeed(site, m[2]);
-      if (t) feed = { id: `feed/tema/${m[2]}`, title: `Proposições sobre ${t.nome} — NexoPúblico`, page: `${site}/proposicoes?tema=${m[2]}`, entries: t.entradas, detail: "tema" };
+      if (t) feed = { id: `feed/tema/${m[2]}`, title: `Proposições sobre ${t.name} — NexoPúblico`, page: `${site}/proposicoes?tema=${m[2]}`, entries: t.entries, detail: "tema" };
     }
   }
   if (!feed) return notFound();
