@@ -2,36 +2,36 @@ package br.dev.gfmachado.nexopublico.core.port;
 
 import java.util.List;
 
-/** Fila de itens a buscar na API da Câmara porque alguém pediu (controle.fila_sob_demanda). */
+/** Queue of items to fetch from the Chamber API because someone asked ({@code controle.fila_sob_demanda}). */
 public interface OnDemandQueuePort {
 
     enum QueueRequest {
         ENFILEIRADO,
         JA_NA_FILA,
-        /** Falhou nas últimas 24 h (ex.: não existe na Câmara); não é enfileirado de novo. */
+        /** Failed in the last 24 h (e.g. it does not exist at the Chamber); it is not enqueued again. */
         FALHOU_RECENTEMENTE,
-        /** Já há {@code maxPending} pedidos esperando; não é enfileirado. */
+        /** There are already {@code maxPending} requests waiting; it is not enqueued. */
         FILA_CHEIA,
-        /** Seria enfileirado, mas {@code canEnqueue} era falso (quem pediu esgotou a própria cota). */
+        /** Would be enqueued, but {@code canEnqueue} was false (the requester used up their own quota). */
         SEM_COTA
     }
 
     record Input(long id, String resource, String externalId, int attempts) {}
 
     /**
-     * Enfileira o pedido, se não estiver na fila e houver menos de {@code maxPending} esperando.
-     * Com {@code canEnqueue} falso, um pedido que já está na fila ou falhou há pouco tem a mesma resposta,
-     * e um pedido novo recebe SEM_COTA sem ser inserido.
+     * Enqueues the request if it is not already queued and fewer than {@code maxPending} are waiting.
+     * With {@code canEnqueue} false, a request that is already queued or failed recently gets the same answer,
+     * and a new request gets {@code SEM_COTA} without being inserted.
      */
     QueueRequest ask(String resource, String externalId, int maxPending, boolean canEnqueue);
 
-    /** Reserva até {@code limite} pedidos pendentes (marcando-os como PROCESSANDO), sem disputar com outra instância. */
+    /** Claims up to {@code limit} pending requests (marked {@code PROCESSANDO}) without racing other instances. */
     List<Input> reserve(int limit);
 
     void complete(long requestId, int loadId);
 
     void markFailed(long requestId, String error);
 
-    /** Apaga os pedidos concluídos ou que falharam há mais de {@code dias}; devolve quantos. */
+    /** Deletes requests completed or failed more than {@code days} ago; returns how many. */
     int deleteResolved(int days);
 }

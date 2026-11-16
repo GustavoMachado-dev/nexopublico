@@ -3,7 +3,7 @@ package br.dev.gfmachado.nexopublico.core.model;
 import java.util.Arrays;
 import java.util.Optional;
 
-/** Tipos de página de detalhe listados no índice do site (sitemap). O caminho é o da URL das páginas. */
+/** Kinds of detail page listed in the site index (sitemap). The path is the one in the pages' URL. */
 public enum IndexKind {
     DEPUTADOS("deputados"),
     PROPOSICOES("proposicoes"),

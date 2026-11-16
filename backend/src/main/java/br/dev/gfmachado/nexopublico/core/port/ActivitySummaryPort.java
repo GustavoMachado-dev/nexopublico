@@ -6,24 +6,25 @@ import br.dev.gfmachado.nexopublico.core.model.RollCallVote;
 
 import java.util.List;
 
-/** Resumos de atividade parlamentar (esquema leitura), além dos gastos. */
+/** Parliamentary activity summaries ({@code leitura} schema), beyond spending. */
 public interface ActivitySummaryPort {
 
-    /** Votos de todas as votações nominais do ano, marcando as do Plenário. */
+    /** Votes from every roll-call voting event of the year, flagging the Plenary ones. */
     List<RollCallVote> rollCallVotes(int year);
 
-    /** Orientações das votações nominais do Plenário no ano. */
+    /** Caucus voting guidance for the Plenary roll-call voting events of the year. */
     List<CaucusVotingGuidance> plenaryGuidances(int year);
 
     /**
-     * Grava, numa transação: fidelidade e alinhamento em resumo_deputado e o placar por partido em
-     * votacao_partido, para as votações do ano.
+     * Persists, in one transaction: party loyalty and government alignment in {@code resumo_deputado} and the
+     * per-party tally in {@code votacao_partido}, for the voting events of the year.
      */
     void persistBehavior(int year, VotingBehavior behavior);
 
     /**
-     * Recalcula em resumo_deputado, numa transação: presença em votações nominais do Plenário (só quando o
-     * deputado estava em exercício), presença em reuniões dos órgãos de que era membro e produção legislativa.
+     * Recalculates in {@code resumo_deputado}, in one transaction: attendance at Plenary roll-call voting events
+     * (only while the deputy was in office), attendance at meetings of the legislative bodies the deputy was a
+     * member of, and legislative output.
      */
     void recalculateAttendanceAndOutput(int year);
 }

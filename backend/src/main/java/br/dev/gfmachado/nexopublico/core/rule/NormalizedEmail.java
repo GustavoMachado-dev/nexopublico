@@ -5,11 +5,11 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
- * Normalização de e-mail para o cadastro: sem espaços nas pontas e com o domínio em minúsculas. A parte local é
- * mantida como digitada (alguns provedores diferenciam maiúsculas); a unicidade compara {@link #key} (tudo em
- * minúsculas), igual ao índice único de conta.usuario.
+ * Email normalization for registration: no leading/trailing whitespace and the domain in lowercase. The local part
+ * is kept as typed (some providers are case-sensitive); uniqueness compares {@link #key} (all lowercase), matching
+ * the unique index of {@code conta.usuario}.
  *
- * A validação é de formato, não de existência: só o código enviado prova que o endereço é de quem o digitou.
+ * Validation checks format, not existence: only the code sent proves the address belongs to whoever typed it.
  */
 public final class NormalizedEmail {
 
@@ -33,7 +33,7 @@ public final class NormalizedEmail {
         return DOMAIN.matcher(domain).matches() ? Optional.of(local + "@" + domain) : Optional.empty();
     }
 
-    /** Chave de unicidade: o e-mail inteiro em minúsculas. */
+    /** Uniqueness key: the whole email in lowercase. */
     public static String key(String normalized) {
         return normalized.toLowerCase(Locale.ROOT);
     }

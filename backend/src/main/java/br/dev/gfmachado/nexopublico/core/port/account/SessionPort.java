@@ -6,7 +6,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
-/** Sessões abertas (conta.sessao), pelo SHA-256 do token. */
+/** Open sessions ({@code conta.sessao}), keyed by the token's SHA-256. */
 public interface SessionPort {
 
     void create(byte[] tokenHash, long userId, OffsetDateTime expiresAt, String description);
@@ -17,7 +17,7 @@ public interface SessionPort {
 
     void close(byte[] tokenHash);
 
-    /** Encerra uma sessão do usuário pelo início do hash (o que a lista de sessões mostra); false se não achou. */
+    /** Closes one of the user's sessions by the start of its hash (what the session list shows); false if not found. */
     boolean closeByPrefix(long userId, String hexPrefix);
 
     void closeAll(long userId);

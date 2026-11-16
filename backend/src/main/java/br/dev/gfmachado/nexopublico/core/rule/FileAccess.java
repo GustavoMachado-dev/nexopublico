@@ -4,14 +4,14 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Acessos a arquivos do site que não são páginas: imagens de prévia, sitemaps, feeds e downloads da base. O
- * detalhe de cada tipo vem de um conjunto finito, para que valores enviados pelo cliente não criem linhas
- * novas na contagem.
+ * Accesses to site files that are not pages: preview images, sitemaps, feeds and dataset downloads. The detail
+ * of each kind comes from a finite set, so that values sent by the client do not create new rows in the
+ * count.
  *
  * <ul>
- *   <li>imagem e sitemap: a plataforma, deduzida do User-Agent (PreviewPlatform);</li>
- *   <li>feed: qual feed ({@link #FEEDS});</li>
- *   <li>download: o conjunto da base, validado por quem registra.</li>
+ *   <li>{@code imagem} and {@code sitemap}: the platform, inferred from the User-Agent (PreviewPlatform);</li>
+ *   <li>{@code feed}: which feed ({@link #FEEDS});</li>
+ *   <li>{@code download}: the dataset, validated by the caller that records it.</li>
  * </ul>
  */
 public final class FileAccess {
@@ -21,7 +21,7 @@ public final class FileAccess {
 
     private FileAccess() {}
 
-    /** Detail de um acesso informado pelo servidor do site; vazio se o tipo ou o detalhe não for aceito. */
+    /** Detail of an access reported by the site server; empty if the kind or the detail is not accepted. */
     public static Optional<String> detail(String kind, String detail, String userAgent) {
         if (kind == null) return Optional.empty();
         return switch (kind) {

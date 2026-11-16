@@ -5,33 +5,33 @@ import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 
 /**
- * Períodos usados quando a consulta não informa um. A referência é o dado mais recente da base, nunca uma data
- * sem dados: se a última carga terminou antes de hoje (Câmara em recesso, carga atrasada, base local antiga),
- * a página mostra o último período com dados em vez de uma lista vazia.
+ * Periods used when the query does not specify one. The reference is the most recent data in the database, never
+ * a date without data: if the last data load ended before today (Chamber in recess, delayed load, stale local
+ * database), the page shows the last period with data instead of an empty list.
  */
 public final class DefaultPeriod {
 
-    /** Janela das listagens de votações sem período; com busca por texto ou proposição, {@link #SEARCH_DAYS}. */
+    /** Window for voting event listings without a period; with a text or proposal search, {@link #SEARCH_DAYS}. */
     public static final int VOTING_DAYS = 90;
-    /** Uma busca sem período cobre o maior intervalo aceito (1 ano). */
+    /** A search without a period covers the largest accepted range (1 year). */
     public static final int SEARCH_DAYS = 364;
     public static final int AGENDA_DAYS = 7;
 
     private DefaultPeriod() {}
 
-    /** Ano padrão: o mais recente com dados, sem passar do ano corrente; sem dados, o ano corrente. */
+    /** Default year: the most recent one with data, not past the current year; with no data, the current year. */
     public static int year(Integer latest, LocalDate today) {
         return latest == null ? today.getYear() : Math.min(latest, today.getYear());
     }
 
-    /** Fim padrão de um período: a data mais recente com dados, sem passar de hoje. */
+    /** Default end of a period: the most recent date with data, not past today. */
     public static LocalDate end(LocalDate latest, LocalDate today) {
         return latest == null || latest.isAfter(today) ? today : latest;
     }
 
     /**
-     * Início padrão da agenda: hoje, se há eventos de hoje em diante; senão, a segunda-feira da semana do último
-     * evento da base.
+     * Default agenda start: today, if there are events from today onwards; otherwise, the Monday of the week of the
+     * last event in the database.
      */
     public static LocalDate agendaStart(LocalDate lastEvent, LocalDate today) {
         if (lastEvent == null || !lastEvent.isBefore(today)) return today;

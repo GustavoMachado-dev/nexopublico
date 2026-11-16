@@ -6,15 +6,15 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Modelos de consulta de votações. O id da votação é o da Câmara (texto, ex.: "2313792-92"). */
+/** Voting event query models. The voting event id is the Chamber's (text, e.g. "2313792-92"). */
 public final class VotingEventQueries {
 
     private VotingEventQueries() {}
 
     /**
-     * @param body      Sigla do órgão (ex.: "PLEN").
-     * @param narrow  Só nominais decididas por até 10% dos votos Sim + Não.
-     * @param proposal Id da proposição (objeto ou afetada).
+     * @param body      Acronym of the legislative body (e.g. "PLEN").
+     * @param narrow  Only roll-call voting events decided by up to 10% of the Sim + Não votes.
+     * @param proposal Id of the legislative proposal (subject or affected).
      */
     public record Filter(LocalDate start, LocalDate end, String body, VotingOutcome result, Boolean nominal,
                          boolean narrow, Integer proposal, String search, int page, int size) {

@@ -6,15 +6,15 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
-/** Histórico das verificações da Câmara (controle.verificacao_fonte). */
+/** History of checks against the Chamber ({@code controle.verificacao_fonte}). */
 public interface SourceCheckPort {
 
     void register(SourceCheck verification);
 
-    /** As mais recentes do alvo, da mais nova para a mais antiga. */
+    /** The most recent checks of the target, newest first. */
     List<SourceCheck> recent(SourceCheck.Target target, int limit);
 
-    /** A última verificação bem-sucedida do alvo, mesmo fora da janela de {@link #recent}. */
+    /** The last successful check of the target, even outside the {@link #recent} window. */
     Optional<SourceCheck> lastOk(SourceCheck.Target target);
 
     void deleteBefore(OffsetDateTime limit);

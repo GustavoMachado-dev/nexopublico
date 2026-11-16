@@ -5,25 +5,25 @@ import br.dev.gfmachado.nexopublico.core.model.ExportDataset;
 import java.io.OutputStream;
 import java.nio.file.Path;
 
-/** Arquivos da base para download, fora do banco. A publicação é atômica: um arquivo pela metade nunca é servido. */
+/** Downloadable dataset files, outside the database. Publishing is atomic: a half-written file is never served. */
 public interface ExportStoragePort {
 
-    /** DataFile temporário para escrever; só fica visível depois de {@link #publish}. */
+    /** Temporary file to write to; it only becomes visible after {@link #publish}. */
     Writing created(ExportDataset dataset, int year);
 
-    /** Torna o arquivo escrito visível com um nome que inclui o início do hash; devolve o nome. */
+    /** Makes the written file visible under a name that includes the start of the hash; returns the name. */
     String publish(Writing writing, String sha256);
 
-    /** Descarta o temporário (falha na escrita). */
+    /** Discards the temporary file (write failure). */
     void discard(Writing writing);
 
-    /** Caminho de um arquivo publicado. */
+    /** Path of a published file. */
     Path path(String file);
 
-    /** Se o arquivo publicado está no disco (o registro pode sobreviver a um volume perdido ou limpo). */
+    /** Whether the published file is on disk (the record may outlive a lost or wiped volume). */
     boolean exists(String file);
 
-    /** Apaga as versões anteriores do conjunto e ano, mantendo {@code atual}. */
+    /** Deletes the previous versions of the dataset and year, keeping {@code current}. */
     void deletePrevious(ExportDataset dataset, int year, String current);
 
     interface Writing {

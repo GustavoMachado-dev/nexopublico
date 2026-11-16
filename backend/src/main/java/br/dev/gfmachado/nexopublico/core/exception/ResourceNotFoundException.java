@@ -1,6 +1,6 @@
 package br.dev.gfmachado.nexopublico.core.exception;
 
-/** O recurso pedido não existe no nosso banco. */
+/** The requested resource does not exist in our database. */
 public class ResourceNotFoundException extends RuntimeException {
 
     private final String resource;

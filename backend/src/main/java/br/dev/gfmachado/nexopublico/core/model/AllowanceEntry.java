@@ -3,11 +3,11 @@ package br.dev.gfmachado.nexopublico.core.model;
 import java.time.LocalDate;
 
 /**
- * Lançamento da cota parlamentar já normalizado para gravação: ids da Câmara, siglas a resolver,
- * valores em centavos, CNPJ/CPF só com dígitos.
+ * Allowance (CEAP) expense entry already normalized for persistence: Chamber ids, acronyms still to resolve,
+ * amounts in cents, CNPJ/CPF digits only.
  *
- * @param stateCode           Sigla da UF ou null.
- * @param partyAcronym Sigla do partido na data, resolvida para id na gravação; pode ser null.
+ * @param stateCode           State (UF) acronym, or null.
+ * @param partyAcronym Party acronym on the date, resolved to an id on persistence; may be null.
  */
 public record AllowanceEntry(
         int       deputyChamberId,

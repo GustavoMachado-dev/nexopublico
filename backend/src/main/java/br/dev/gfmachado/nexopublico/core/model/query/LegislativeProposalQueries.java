@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Modelos de consulta de proposições. */
+/** Legislative proposal query models. */
 public final class LegislativeProposalQueries {
 
     private LegislativeProposalQueries() {}
@@ -12,14 +12,14 @@ public final class LegislativeProposalQueries {
     public enum SortOrder { RELEVANCIA, APRESENTACAO, ULTIMA_TRAMITACAO }
 
     /**
-     * @param text         Search textual na ementa e nas palavras-chave (português, sem acento).
-     * @param kinds         Siglas de tipo (PL, PEC...).
-     * @param author         Id do deputado autor.
-     * @param authorParty  Sigla do partido de algum deputado autor na data da apresentação.
-     * @param theme          Código do tema na Câmara.
-     * @param situation      Código da situação na Câmara.
-     * @param body         Id do órgão onde está agora.
-     * @param stalledForDays  Sem tramitação há pelo menos N dias.
+     * @param text         Text search in the synopsis and keywords (Portuguese, accent-insensitive).
+     * @param kinds         Type acronyms (PL, PEC...).
+     * @param author         Id of the authoring deputy.
+     * @param authorParty  Party acronym of any authoring deputy on the submission date.
+     * @param theme          Chamber code of the topic.
+     * @param situation      Chamber code of the situation.
+     * @param body         Id of the legislative body where it currently is.
+     * @param stalledForDays  No processing step for at least N days.
      */
     public record Filter(String text, List<String> kinds, Integer year, Integer number, Integer author,
                          String authorParty, Integer theme, Integer situation, Integer body, Integer stalledForDays,
@@ -31,7 +31,7 @@ public final class LegislativeProposalQueries {
     public record Listing(int id, String title, String kind, String synopsis, LocalDateTime submission,
                            String situation, String currentBody, LocalDateTime lastProceeding, String firstAuthor) {}
 
-    /** @param deputyId Null quando o autor não é deputado (órgão, Senado, Executivo...). */
+    /** @param deputyId Null when the author is not a deputy (legislative body, Senate, Executive...). */
     public record Author(String name, Integer deputyId, String kind, boolean proponent) {}
 
     public record ProcessingStep(int sequence, LocalDateTime dateTime, String body, String kind, String situation,

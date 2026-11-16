@@ -12,13 +12,13 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * Fidelidade partidária, alinhamento com o governo e placar por partido, em uma passada sobre os votos.
+ * Party loyalty, government alignment and per-party vote tally, in a single pass over the votes.
  *
- *   fidelidade  = votos iguais à orientação do partido ÷ votos em que o partido orientou Sim ou Não
- *   alinhamento = votos iguais à orientação do Governo ÷ votos em que o Governo orientou Sim ou Não
+ *   loyalty   = votes matching the party's guidance ÷ votes where the party's guidance was Sim or Não
+ *   alignment = votes matching the Governo guidance ÷ votes where the Governo guidance was Sim or Não
  *
- * Só votações do Plenário entram em fidelidade e alinhamento (orientações só existem lá). "Artigo 17"
- * (Presidente da Câmara, que não vota) é ignorado. O placar por partido usa todas as votações nominais.
+ * Only Plenary voting events count toward loyalty and alignment (guidance only exists there). "Artigo 17"
+ * (the Speaker of the Chamber, who does not vote) is ignored. The per-party tally uses every roll-call voting event.
  */
 public final class VotingBehaviorCalculation {
 
@@ -31,8 +31,8 @@ public final class VotingBehaviorCalculation {
                 CaucusVotingGuidance::votingEventId,
                 Collectors.toMap(CaucusVotingGuidance::acronym, CaucusVotingGuidance::option, (a, b) -> a)));
 
-        Map<Integer, int[]> deputies = new HashMap<>();          // [orientPartido, fieis, orientGov, alinhados]
-        Map<Long, int[]> scores = new HashMap<>();              // chave (votação, partido) → [sim, não, abst, obstr]
+        Map<Integer, int[]> deputies = new HashMap<>();          // [partyGuided, loyal, governmentGuided, aligned]
+        Map<Long, int[]> scores = new HashMap<>();              // key (voting event, party) → [yes, no, abst, obstr]
         Map<Long, String> scoreGuidance = new HashMap<>();
         Map<String, Optional<String>> caucusCache = new HashMap<>();
         int plenaryVotes = 0;

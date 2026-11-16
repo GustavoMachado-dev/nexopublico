@@ -9,18 +9,18 @@ import java.util.Map;
 import java.util.TreeSet;
 
 /**
- * Concordância de voto entre todos os pares de deputados, com bitsets.
+ * Voting agreement between every pair of deputies, using bitsets.
  *
- * Cada deputado vira dois vetores de bits sobre as votações: "votou Sim" e "votou Não". Para um par:
- *   em comum    = popcount((simA | naoA) & (simB | naoB))
- *   concordaram = popcount(simA & simB) + popcount(naoA & naoB)
- * Uma legislatura (~600 deputados × ~1.800 votações) cabe em menos de 300 KB, e os ~180 mil pares
- * são comparados em milissegundos, sem consultar o banco.
+ * Each deputy becomes two bit vectors over the voting events: "voted Sim" and "voted Não". For a pair:
+ *   in common = popcount((yesA | noA) & (yesB | noB))
+ *   agreed    = popcount(yesA & yesB) + popcount(noA & noB)
+ * A legislative term (~600 deputies × ~1,800 voting events) fits in under 300 KB, and the ~180 thousand pairs
+ * are compared in milliseconds, without querying the database.
  */
 public final class AgreementMatrix {
 
-    private final int[] deputies;              // índice → id do deputado
-    private final Map<Integer, Integer> index; // id → índice
+    private final int[] deputies;              // index → deputy id
+    private final Map<Integer, Integer> index; // id → index
     private final long[][] yes;
     private final long[][] no;
     private final int votingEvents;
@@ -60,7 +60,7 @@ public final class AgreementMatrix {
     public int deputyInIndex(int i) { return deputies[i]; }
     public Integer indexOf(int deputyId) { return index.get(deputyId); }
 
-    /** Votações (Sim ou Não) do deputado no índice. */
+    /** Voting events (Sim or Não) of the deputy at the index. */
     public int votes(int i) {
         int n = 0;
         for (int w = 0; w < yes[i].length; w++) n += Long.bitCount(yes[i][w] | no[i][w]);
@@ -83,15 +83,15 @@ public final class AgreementMatrix {
         return n;
     }
 
-    /** Concordância de 0 a 1, ou NaN com menos de {@code minInCommon} votações em comum. */
+    /** Agreement from 0 to 1, or NaN with fewer than {@code minInCommon} voting events in common. */
     public double agreement(int a, int b, int minInCommon) {
         int common = inCommon(a, b);
         return common < minInCommon ? Double.NaN : (double) agreed(a, b) / common;
     }
 
     /**
-     * Matriz de distâncias (1 − concordância) entre os índices informados. Pares sem votações suficientes
-     * em comum recebem a distância média dos demais pares.
+     * Distance matrix (1 − agreement) between the given indexes. Pairs without enough voting events in
+     * common get the mean distance of the other pairs.
      */
     public double[][] distances(int[] indexes, int minInCommon) {
         int n = indexes.length;

@@ -8,18 +8,19 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Importação ELT de um arquivo em massa: o CSV é carregado como texto numa área temporária e a conversão
- * para as tabelas do domínio é feita em conjunto, pelo script do recurso. Tudo numa transação.
+ * ELT import of a bulk file: the CSV is loaded as text into a staging area and the conversion into the
+ * domain tables is done set-based, by the resource's script. All in one transaction.
  */
 public interface FileImportPort {
 
     /**
-     * @param resource    Nome do script de importação (ex.: "votacoes").
-     * @param csv        Conteúdo do CSV (UTF-8, separador ';', com cabeçalho). Não é fechado aqui.
-     * @param parameters Parâmetros do script além de "carga" (ex.: "ano", "legislatura").
-     * @param previous   Última carga concluída do mesmo arquivo, base da validação ({@link DataLoadValidation}).
-     * @throws br.dev.gfmachado.nexopublico.core.exception.DataLoadRejectedException se o arquivo não passar na
-     *         validação; nada do arquivo fica gravado.
+     * @param resource    Name of the import script (e.g. "votacoes").
+     * @param csv        CSV content (UTF-8, ';' separator, with header). It is not closed here.
+     * @param parameters Script parameters besides "carga" (e.g. "ano", "legislatura").
+     * @param previous   Last completed data load of the same file, the validation baseline
+     *                   ({@link DataLoadValidation}).
+     * @throws br.dev.gfmachado.nexopublico.core.exception.DataLoadRejectedException if the file fails
+     *         validation; nothing from the file is persisted.
      */
     ImportResult importFile(String resource, InputStream csv, Map<String, Object> parameters, int loadId,
                                  Optional<DataLoadValidation.Previous> previous);

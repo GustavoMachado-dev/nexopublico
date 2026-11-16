@@ -3,13 +3,13 @@ package br.dev.gfmachado.nexopublico.core.model;
 import java.time.OffsetDateTime;
 
 /**
- * Um item seguido por uma conta (conta.seguimento).
+ * An item followed by an account ({@code conta.seguimento}).
  *
- * @param target  Id da Câmara do deputado, da proposição ou do tema; vazio no Plenário.
- * @param name  Nome para exibir (deputado, "PL 1/2024", tema, "Votações do Plenário").
- * @param votingMark    Maior core.votacao.id já avisado.
- * @param proposalMark Maior core.proposicao.id já avisado.
- * @param proceedingMark Maior sequência de tramitação já avisada (proposição seguida).
+ * @param target  Chamber id of the deputy, legislative proposal or topic; empty for the Plenary.
+ * @param name  Display name (deputy, "PL 1/2024", topic, "Votações do Plenário").
+ * @param votingMark    Highest {@code core.votacao.id} already notified.
+ * @param proposalMark Highest {@code core.proposicao.id} already notified.
+ * @param proceedingMark Highest processing step sequence already notified (followed proposal).
  */
 public record Follow(long userId, FollowTargetType kind, String target, String name, OffsetDateTime createdOn,
                          int votingMark, int proposalMark, int proceedingMark) {}

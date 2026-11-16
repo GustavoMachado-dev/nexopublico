@@ -1,12 +1,12 @@
 package br.dev.gfmachado.nexopublico.core.model;
 
 /**
- * Filter de lançamentos de um deputado.
+ * Filter for a deputy's expense entries.
  *
- * @param deputyId    Id interno do deputado.
- * @param month           Opcional.
- * @param expenseKindId Opcional.
- * @param page        A partir de 1.
+ * @param deputyId    Internal id of the deputy.
+ * @param month           Optional.
+ * @param expenseKindId Optional.
+ * @param page        Starting at 1.
  */
 public record ExpenseCriteria(int deputyId, int year, Integer month, Integer expenseKindId, int page, int size) {
 

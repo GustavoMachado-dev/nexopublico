@@ -3,7 +3,7 @@ package br.dev.gfmachado.nexopublico.core.model.query;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Modelos de consulta de frentes parlamentares. */
+/** Parliamentary front query models. */
 public final class ParliamentaryFrontQueries {
 
     private ParliamentaryFrontQueries() {}

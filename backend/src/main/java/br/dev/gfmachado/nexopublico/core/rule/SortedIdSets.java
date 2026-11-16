@@ -1,11 +1,11 @@
 package br.dev.gfmachado.nexopublico.core.rule;
 
-/** Operações sobre conjuntos de ids representados como arrays ordenados. */
+/** Operations on sets of ids represented as sorted arrays. */
 public final class SortedIdSets {
 
     private SortedIdSets() {}
 
-    /** Tamanho da interseção de dois arrays ordenados, em O(n + m). */
+    /** Size of the intersection of two sorted arrays, in O(n + m). */
     public static int intersection(int[] a, int[] b) {
         int i = 0, j = 0, n = 0;
         while (i < a.length && j < b.length) {
@@ -22,7 +22,7 @@ public final class SortedIdSets {
         return n;
     }
 
-    /** Índice de Jaccard: |A ∩ B| ÷ |A ∪ B|, de 0 (nada em comum) a 1 (iguais). */
+    /** Jaccard index: |A ∩ B| ÷ |A ∪ B|, from 0 (nothing in common) to 1 (identical). */
     public static double jaccard(int[] a, int[] b) {
         int common = intersection(a, b);
         int union = a.length + b.length - common;

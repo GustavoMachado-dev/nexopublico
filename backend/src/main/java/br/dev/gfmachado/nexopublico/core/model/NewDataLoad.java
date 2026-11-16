@@ -3,12 +3,12 @@ package br.dev.gfmachado.nexopublico.core.model;
 import java.time.LocalDate;
 
 /**
- * Data de abertura de uma carga (linha de controle.carga).
+ * Data used to open a data load (a row of {@code controle.carga}).
  *
- * @param origin            URL do arquivo ou endpoint.
- * @param mappingVersion  Versão do conversor Raw → modelo usada.
- * @param contentHash      SHA-256 do arquivo; null para cargas pela API.
- * @param rawFile      Caminho do bruto guardado fora do banco; pode ser null.
+ * @param origin            URL of the file or endpoint.
+ * @param mappingVersion  Version of the Raw → model converter used.
+ * @param contentHash      SHA-256 of the file; null for loads through the API.
+ * @param rawFile      Path of the raw file stored outside the database; may be null.
  */
 public record NewDataLoad(
         LoadSource source,

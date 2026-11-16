@@ -2,10 +2,10 @@ package br.dev.gfmachado.nexopublico.core.port.account;
 
 import java.time.OffsetDateTime;
 
-/** Tentativas de entrada com senha errada (conta.tentativa_senha), por conta e por IP. */
+/** Sign-in attempts with a wrong password ({@code conta.tentativa_senha}), per account and per IP. */
 public interface PasswordAttemptPort {
 
-    /** @param userId null quando o e-mail não tem conta (conta só por IP). */
+    /** @param userId null when the email has no account (counted by IP only). */
     void register(Long userId, String ipKey);
 
     int ofUserSince(long userId, OffsetDateTime since);

@@ -7,30 +7,30 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Contagens de visitas (leitura.visitas_dia), hashes do dia corrente (controle.visita_hash) e origem das visitas
- * (leitura.origens_dia).
+ * Visit counts ({@code leitura.visitas_dia}), hashes of the current day ({@code controle.visita_hash}) and visit
+ * origins ({@code leitura.origens_dia}).
  */
 public interface VisitPort {
 
     /**
-     * Conta uma página vista no dia e, se o hash ainda não apareceu nesse dia e {@code acceptNewVisit}, uma
-     * visita.
+     * Counts a page view for the day and, if the hash has not appeared yet that day and {@code acceptNewVisit},
+     * a visit.
      *
-     * @return true se contou uma visita.
+     * @return true if it counted a visit.
      */
     boolean register(LocalDate day, byte[] hash, boolean acceptNewVisit);
 
     Visits counts(LocalDate today);
 
     /**
-     * Soma uma visita à origem no dia. Se o dia já tem {@code originsCap} origens distintas no tipo e esta não é
-     * uma delas, soma em '*' (outras).
+     * Adds one visit to the origin for the day. If the day already has {@code originsCap} distinct origins of that
+     * kind and this is not one of them, it is added to '*' (others).
      */
     void recordOrigin(LocalDate day, String kind, String origin, int originsCap);
 
-    /** Visits por tipo e origem no período; origens abaixo de {@code minimo} vêm somadas em '*'. */
+    /** Visits per kind and origin in the period; origins below {@code min} are summed into '*'. */
     List<OriginsAndAccesses.Origin> origins(LocalDate start, LocalDate end, int min);
 
-    /** Apaga os hashes de dias anteriores: sem o sal daquele dia, eles não servem para nada. */
+    /** Deletes hashes from previous days: without that day's salt, they are useless. */
     void deleteHashesBefore(LocalDate day);
 }

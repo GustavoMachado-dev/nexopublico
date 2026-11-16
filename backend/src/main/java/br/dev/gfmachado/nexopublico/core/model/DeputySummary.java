@@ -1,10 +1,10 @@
 package br.dev.gfmachado.nexopublico.core.model;
 
 /**
- * Identificação mínima de um deputado.
+ * Minimal identification of a deputy.
  *
- * @param id               Id interno.
- * @param chamberId         Id na API da Câmara (é o id exposto na API pública).
- * @param parliamentaryName  Nome parlamentar.
+ * @param id               Internal id.
+ * @param chamberId         Id in the Chamber API (the id exposed in the public API).
+ * @param parliamentaryName  Parliamentary name.
  */
 public record DeputySummary(int id, int chamberId, String parliamentaryName) {}

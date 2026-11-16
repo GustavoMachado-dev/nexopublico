@@ -1,6 +1,6 @@
 package br.dev.gfmachado.nexopublico.core.model;
 
-/** Como a pessoa se descreve ao usar o site (autodeclarado no cadastro). */
+/** How the person describes themselves when using the site (self-declared at registration). */
 public enum UsageProfile {
     ESTUDANTE, PESQUISADOR, PROFESSOR, JORNALISTA, SERVIDOR_PUBLICO, CIDADAO, OUTRO
 }

@@ -5,16 +5,16 @@ import br.dev.gfmachado.nexopublico.core.model.VerificationPurpose;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 
-/** Códigos de verificação de contas existentes (conta.codigo): recuperação, troca de e-mail, exclusão. */
+/** Verification codes for existing accounts ({@code conta.codigo}): password recovery, email change, deletion. */
 public interface CodePort {
 
     record Code(long id, long userId, VerificationPurpose purpose, byte[] codeHash, String datum, int attempts,
                   OffsetDateTime expiresAt) {}
 
-    /** Grava um código novo e invalida os anteriores da mesma finalidade. */
+    /** Persists a new code and invalidates the previous ones with the same purpose. */
     void create(long userId, VerificationPurpose purpose, byte[] codeHash, String datum, OffsetDateTime expiresAt);
 
-    /** O código vigente (não usado, não expirado em {@code now}). */
+    /** The code in effect (unused, not expired at {@code now}). */
     Optional<Code> inEffect(long userId, VerificationPurpose purpose, OffsetDateTime now);
 
     void countAttempt(long id);

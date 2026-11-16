@@ -1,17 +1,17 @@
 package br.dev.gfmachado.nexopublico.core.rule;
 
 /**
- * Índice de Rice: quanto uma bancada votou unida.
+ * Rice index: how united a caucus voted.
  *
  *   Rice = |Sim − Não| ÷ (Sim + Não)
  *
- * 1 = todos votaram igual; 0 = dividida ao meio. Abstenções e obstruções não entram.
+ * 1 = everyone voted the same; 0 = split down the middle. Abstentions and obstructions are excluded.
  */
 public final class VotingCohesion {
 
     private VotingCohesion() {}
 
-    /** Null quando ninguém votou Sim ou Não. */
+    /** Null when nobody voted Sim or Não. */
     public static Double rice(int yes, int no) {
         int total = yes + no;
         if (total == 0) return null;

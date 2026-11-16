@@ -5,12 +5,12 @@ import br.dev.gfmachado.nexopublico.core.model.Party;
 
 import java.util.List;
 
-/** Cadastros que outras cargas precisam antes: legislaturas e partidos. */
+/** Reference data that other data loads need first: legislative terms and parties. */
 public interface ReferenceDataPort {
 
-    /** Insere ou atualiza pelo número da legislatura. @return quantidade gravada. */
+    /** Inserts or updates by legislative term number. @return number of rows persisted. */
     int saveTerms(List<LegislativeTerm> terms);
 
-    /** Insere ou atualiza pelo idCamara. @return quantidade gravada. */
+    /** Inserts or updates by Chamber ID. @return number of rows persisted. */
     int saveParties(List<Party> parties, int loadId);
 }

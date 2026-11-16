@@ -11,29 +11,29 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Validação de um arquivo da Câmara antes de a carga valer.
+ * Validation of a Chamber file before the data load takes effect.
  *
- * Formato: todas as colunas que os scripts de carga usam precisam estar no cabeçalho. Colunas a mais não
- * impedem a carga, mas viram aviso (a Câmara pode estar mudando o arquivo).
+ * Format: every column the load scripts use must be in the header. Extra columns do not block the load, but
+ * produce a warning (the Chamber may be changing the file).
  *
- * Sanidade, comparando com a última carga concluída do mesmo arquivo e da mesma versão de scripts:
- *   - arquivo sem linhas;
- *   - menos da metade das linhas da carga anterior (arquivo truncado ou trocado);
- *   - aproveitamento (gravadas ÷ lidas) abaixo da metade do anterior: valores num formato que a conversão
- *     não reconhece são descartados em silêncio pelos filtros dos scripts, e a carga apagaria dados bons.
- * Abaixo de {@link #MIN_TO_COMPARE} linhas, a comparação não é confiável e só o arquivo vazio é recusado.
+ * Sanity, compared with the last completed data load of the same file and the same script version:
+ *   - file with no rows;
+ *   - fewer than half the rows of the previous load (truncated or replaced file);
+ *   - yield (written ÷ read) below half the previous one: values in a format the conversion does not
+ *     recognize are silently dropped by the scripts' filters, and the load would wipe good data.
+ * Below {@link #MIN_TO_COMPARE} rows, the comparison is unreliable and only an empty file is rejected.
  */
 public final class DataLoadValidation {
 
     static final double MAX_DROP = 0.5;
     static final int MIN_TO_COMPARE = 100;
 
-    /** Números da última carga concluída do mesmo arquivo. */
+    /** Counts from the last completed data load of the same file. */
     public record Previous(int rowsRead, int rowsWritten, boolean sameVersion, List<String> columns) {}
 
     private DataLoadValidation() {}
 
-    /** Recusa se faltar coluna exigida; devolve o aviso de colunas novas em relação à carga anterior, se houver. */
+    /** Rejects if a required column is missing; returns a warning about column changes since the last load, if any. */
     public static Optional<String> verifyFormat(Collection<String> required, List<String> received,
                                                     Optional<Previous> previous) {
         Set<String> missing = new TreeSet<>(required);

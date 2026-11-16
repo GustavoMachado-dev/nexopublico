@@ -12,9 +12,9 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Validação do perfil da conta. Nome completo: ao menos duas palavras, de {@value #NOME_MINIMO} a
- * {@value #NOME_MAXIMO} caracteres, só letras (com acentos), espaços, apóstrofo, hífen e ponto. Idade de
- * {@value #IDADE_MINIMA} a {@value #IDADE_MAXIMA} anos na data de hoje (Brasília). UF: uma das 27 siglas.
+ * Validation of the account profile. Full name: at least two words, from {@value #MIN_NAME} to
+ * {@value #MAX_NAME} characters, only letters (accented included), spaces, apostrophe, hyphen and period. Age from
+ * {@value #MIN_AGE} to {@value #MAX_AGE} years as of today (Brasília time). State: one of the 27 acronyms.
  */
 public final class ProfilePolicy {
 
@@ -29,7 +29,7 @@ public final class ProfilePolicy {
 
     private ProfilePolicy() {}
 
-    /** Profile normalizado (espaços do nome reduzidos, UF em maiúsculas), ou InvalidDataException no primeiro problema. */
+    /** Normalized profile (collapsed name spaces, uppercase state), or InvalidDataException on the first problem. */
     public static UserProfile validate(String name, LocalDate birth, String stateCode, String profile, LocalDate today) {
         String n = name == null ? "" : Normalizer.normalize(name, Normalizer.Form.NFC).strip().replaceAll("\\s+", " ");
         if (n.isEmpty()) throw new InvalidDataException("nome", "Informe o nome completo.");

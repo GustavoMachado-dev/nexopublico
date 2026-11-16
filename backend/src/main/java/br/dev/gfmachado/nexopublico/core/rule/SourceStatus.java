@@ -7,15 +7,15 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 /**
- * Situação de um alvo da Câmara a partir das verificações mais recentes (da mais nova para a mais antiga):
+ * Status of a Chamber target based on the most recent checks (newest first):
  *
- *   SEM_DADOS — nenhuma verificação, ou a última é antiga demais (a rotina parou);
- *   FORA      — as {@link #FAILURES_UNTIL_DOWN} últimas falharam;
- *   INSTAVEL  — a última falhou, ou houve falhas entre as recentes;
- *   LENTA     — respondeu, mas a última levou mais que {@link #SLOWNESS};
- *   ONLINE    — respondeu no formato esperado e a tempo.
+ *   SEM_DADOS — no checks, or the last one is too old (the job stopped);
+ *   FORA      — the last {@link #FAILURES_UNTIL_DOWN} checks failed;
+ *   INSTAVEL  — the last one failed, or there were failures among the recent ones;
+ *   LENTA     — it responded, but the last one took longer than {@link #SLOWNESS};
+ *   ONLINE    — it responded in the expected format and in time.
  *
- * {@code desde} é o início da sequência atual (ex.: desde quando está fora).
+ * {@code since} is the start of the current streak (e.g. since when it has been down).
  */
 public final class SourceStatus {
 
@@ -25,7 +25,7 @@ public final class SourceStatus {
 
     static final int FAILURES_UNTIL_DOWN = 3;
     static final Duration SLOWNESS = Duration.ofSeconds(3);
-    /** Sem verificação há mais que isso, a situação é desconhecida. */
+    /** With no check for longer than this, the status is unknown. */
     static final Duration VALIDITY = Duration.ofMinutes(30);
 
     private SourceStatus() {}
@@ -38,7 +38,7 @@ public final class SourceStatus {
             return new Result(State.SEM_DADOS, last.verifiedAt(), last, lastOk);
         }
 
-        // Início da sequência atual: a verificação mais antiga com o mesmo resultado (ok ou falha) da última.
+        // Start of the current streak: the oldest check with the same result (ok or failure) as the last one.
         OffsetDateTime since = last.verifiedAt();
         int equal = 0;
         for (SourceCheck v : recent) {

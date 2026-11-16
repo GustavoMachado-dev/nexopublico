@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Publicação de contagens de contas por grupo sem expor grupos pequenos: grupos com menos de {@code minimo} contas
- * são somados em {@value #OUTROS}. Com menos de {@code minimo} contas no total, nada é publicado.
+ * Publishing account counts per group without exposing small groups: groups with fewer than {@code min} accounts
+ * are summed into {@value #OTHERS}. With fewer than {@code min} accounts in total, nothing is published.
  */
 public final class PublishedGroups {
 
@@ -16,7 +16,7 @@ public final class PublishedGroups {
 
     private PublishedGroups() {}
 
-    /** Grupos publicáveis, na ordem da contagem, com {@value #OUTROS} no fim; vazio se o total for menor que o mínimo. */
+    /** Publishable groups, in count order, with {@value #OTHERS} last; empty if the total is below the minimum. */
     public static List<Group> publish(Map<String, Long> counted, int min) {
         long total = counted.values().stream().mapToLong(Long::longValue).sum();
         if (total < min) return List.of();

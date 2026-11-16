@@ -7,14 +7,14 @@ import java.util.HexFormat;
 import java.util.regex.Pattern;
 
 /**
- * Chave de um endereço IP para contagens por cliente (limite de requisições, visitas).
+ * Key of an IP address for per-client counts (rate limiting, visits).
  *
- * IPv4: o próprio endereço. IPv6: o prefixo /64. Um provedor costuma entregar a cada cliente um /64 inteiro
- * (2^64 endereços); contar por endereço daria a quem tem um /64 uma cota nova a cada endereço. O custo é que
- * clientes distintos dentro do mesmo /64 contam como um só.
+ * IPv4: the address itself. IPv6: the /64 prefix. A provider usually gives each customer a whole /64
+ * (2^64 addresses); counting per address would give whoever holds a /64 a fresh quota for each address. The cost
+ * is that distinct clients within the same /64 count as one.
  *
- * Valores que não são um literal IP (por exemplo, um nome de máquina num cabeçalho) voltam como vieram: nunca
- * há consulta de DNS.
+ * Values that are not an IP literal (for example, a host name in a header) are returned as they came: there is
+ * never a DNS lookup.
  */
 public final class IpAddress {
 
@@ -25,7 +25,7 @@ public final class IpAddress {
     public static String key(String ip) {
         if (ip == null || ip.indexOf(':') < 0 || !IPV6_LITERAL.matcher(ip).matches()) return ip;
         try {
-            // Literal (só dígitos hexadecimais, ':' e '.'): getByName não consulta DNS.
+            // Literal (only hex digits, ':' and '.'): getByName does not query DNS.
             InetAddress address = InetAddress.getByName(ip);
             if (!(address instanceof Inet6Address)) return address.getHostAddress(); // ::ffff:a.b.c.d → IPv4
             byte[] bytes = address.getAddress();

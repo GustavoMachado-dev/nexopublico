@@ -14,28 +14,28 @@ import java.util.stream.Stream;
 public interface ExpensePort {
 
     /**
-     * Lançamentos de um deputado, filtrados e paginados, mais recentes primeiro pela competência (mês da
-     * cota); a nota pode ter sido emitida em outro mês.
+     * A deputy's expense entries, filtered and paginated, most recent first by accrual period (allowance
+     * month); the invoice may have been issued in another month.
      */
     Page<Expense> list(ExpenseCriteria criterion);
 
-    /** Total por categoria de um deputado no ano (e mês, se informado). */
+    /** Total per category for a deputy in the year (and month, if given). */
     List<CategorySpending> totalsByCategory(int deputyId, int year, Integer month);
 
-    /** Gasto líquido (centavos) de cada mês do ano, de janeiro a dezembro (12 valores; 0 nos meses sem gasto). */
+    /** Net spending (cents) per month of the year, January to December (12 values; 0 in months with no spending). */
     List<Long> totalsByMonth(int deputyId, int year);
 
     /**
-     * Substitui todos os lançamentos do ano pelos informados, numa transação. Cria deputados,
-     * categorias e fornecedores que ainda não existem e resolve a sigla do partido.
-     * Os lançamentos são consumidos em fluxo, sem carregar o ano inteiro na memória.
+     * Replaces all expense entries of the year with the given ones, in one transaction. Creates deputies,
+     * categories and suppliers that do not exist yet and resolves the party acronym.
+     * Entries are consumed as a stream, without loading the whole year into memory.
      *
-     * @param beforeConfirming Recebe a quantidade gravada antes do commit; se lançar exceção, a transação é
-     *                         desfeita e o ano continua como estava.
-     * @return quantidade de lançamentos gravados.
+     * @param beforeConfirming Receives the persisted count before the commit; if it throws, the transaction is
+     *                         rolled back and the year stays as it was.
+     * @return number of expense entries persisted.
      */
     int replaceYear(int year, Stream<AllowanceEntry> entries, int loadId, IntConsumer beforeConfirming);
 
-    /** Valores líquidos do ano agrupados por categoria (id → valores em centavos). */
+    /** Net amounts of the year grouped by category (id → amounts in cents). */
     Map<Integer, long[]> valuesByCategory(int year);
 }

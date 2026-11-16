@@ -1,7 +1,7 @@
 package br.dev.gfmachado.nexopublico.core.model;
 
 /**
- * Lançamento com a avaliação em relação ao padrão da categoria.
- * "Acima do padrão" não indica irregularidade: só que o valor é atípico para a categoria no ano.
+ * Expense entry with its assessment against the category baseline.
+ * "Above normal" does not indicate irregularity: only that the amount is atypical for the category in the year.
  */
 public record AssessedExpense(Expense expense, boolean aboveNormal) {}

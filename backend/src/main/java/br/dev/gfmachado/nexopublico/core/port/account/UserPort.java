@@ -7,48 +7,48 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
-/** Contas de usuário (conta.usuario). */
+/** User accounts ({@code conta.usuario}). */
 public interface UserPort {
 
-    /** Usuário e o hash da senha, para conferir a entrada. */
+    /** User and password hash, to verify a sign-in. */
     record WithPassword(User user, String passwordHash) {}
 
     Optional<WithPassword> byEmail(String emailKey);
 
     Optional<WithPassword> byId(long id);
 
-    /** Cria a conta; vazio se o e-mail já tem conta (corrida entre dois cadastros). */
+    /** Creates the account; empty if the email already has an account (race between two registrations). */
     Optional<Long> create(String email, String passwordHash, UserProfile profile, String acceptanceVersion, OffsetDateTime acceptedAt);
 
     void updateProfile(long id, UserProfile profile);
 
-    /** Registra o aceite da versão {@code version} dos termos, agora. */
+    /** Records acceptance of version {@code version} of the terms, now. */
     void registerAcceptance(long id, String version);
 
     /**
-     * Contas com perfil, por grupo: {@code uf}, {@code faixa} (faixa etária em {@code hoje}: 18-24, 25-34, 35-44,
-     * 45-59, 60+) ou {@code perfil}.
+     * Accounts with a profile, per group: {@code uf}, {@code faixa} (age bracket at {@code today}: 18-24, 25-34,
+     * 35-44, 45-59, 60+) or {@code perfil}.
      */
     java.util.Map<String, Long> countBy(String grouping, java.time.LocalDate today);
 
-    /** Como {@link #countBy(String, java.time.LocalDate)}, só entre as contas que usam a funcionalidade. */
+    /** Like {@link #countBy(String, java.time.LocalDate)}, but only among accounts that use the feature. */
     java.util.Map<String, Long> countBy(String grouping, java.time.LocalDate today, br.dev.gfmachado.nexopublico.core.model.AccountFeatureUsage action);
 
     void recordSignIn(long id);
 
     void changePassword(long id, String passwordHash);
 
-    /** Troca o e-mail; false se o novo já tem conta. */
+    /** Changes the email; false if the new one already has an account. */
     boolean changeEmail(long id, String email);
 
-    /** Apaga a conta e, em cascata, sessões, códigos e tentativas. */
+    /** Deletes the account and, by cascade, its sessions, codes and attempts. */
     void remove(long id);
 
-    /** Contas sem entrada desde {@code limite} e ainda sem aviso de inatividade. */
+    /** Accounts with no sign-in since {@code limit} and not yet sent an inactivity notice. */
     List<User> unnotifiedAndInactiveSince(OffsetDateTime limit);
 
     void markInactivityNotice(long id);
 
-    /** Apaga as contas avisadas antes de {@code noticeBefore} que não entraram depois do aviso; devolve quantas. */
+    /** Deletes accounts notified before {@code noticeBefore} with no sign-in since the notice; returns how many. */
     int deleteInactiveNotifiedBefore(OffsetDateTime noticeBefore);
 }

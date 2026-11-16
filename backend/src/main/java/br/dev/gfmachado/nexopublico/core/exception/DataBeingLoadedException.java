@@ -1,6 +1,6 @@
 package br.dev.gfmachado.nexopublico.core.exception;
 
-/** O recurso não está no banco, mas a busca na Câmara foi solicitada; tente de novo em instantes. */
+/** The resource is not in the database, but fetching it from the Chamber was requested; retry shortly. */
 public class DataBeingLoadedException extends RuntimeException {
 
     private final String resource;

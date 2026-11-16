@@ -3,13 +3,13 @@ package br.dev.gfmachado.nexopublico.core.port.account;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Usage diário das chaves de API (conta.uso_chave_api): quantas requisições cada chave fez em cada dia. */
+/** Daily usage of API keys ({@code conta.uso_chave_api}): how many requests each key made on each day. */
 public interface ApiKeyUsagePort {
 
-    /** Soma, em lote, os incrementos acumulados em memória ao total de cada (chave, dia). */
+    /** Adds, in batch, the increments accumulated in memory to the total of each (key, day). */
     void accumulate(List<Increment> increments);
 
-    /** Usage por chave e dia das chaves de uma conta, de {@code desde} (inclusive) em diante. */
+    /** Usage per key and day for an account's keys, from {@code since} (inclusive) onwards. */
     List<KeyDay> usage(long userId, LocalDate since);
 
     record Increment(long keyId, LocalDate day, long requestCount) {}

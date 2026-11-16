@@ -8,7 +8,7 @@ import java.util.Optional;
 
 public interface SpendingQueryPort {
 
-    /** Overview a partir de leitura.gasto_mensal. @param rankingLimit Tamanho do ranking de deputados. */
+    /** Overview built from {@code leitura.gasto_mensal}. @param rankingLimit Size of the deputy ranking. */
     SpendingQueries.Overview overview(SpendingQueries.Filter filter, int rankingLimit);
 
     Page<SpendingQueries.Supplier> suppliers(SpendingQueries.SupplierFilter filter);
@@ -17,6 +17,6 @@ public interface SpendingQueryPort {
 
     Page<SpendingQueries.UnusualEntry> unusualEntries(SpendingQueries.UnusualEntriesFilter filter);
 
-    /** Categorias de despesa (id → nome). */
+    /** Expense categories (id → name). */
     Map<Integer, String> categories();
 }

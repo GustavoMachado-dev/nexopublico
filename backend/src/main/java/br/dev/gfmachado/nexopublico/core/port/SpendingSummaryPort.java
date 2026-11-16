@@ -6,18 +6,18 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.OptionalLong;
 
-/** Tabelas do esquema leitura ligadas a gastos. */
+/** Spending-related tables of the {@code leitura} schema. */
 public interface SpendingSummaryPort {
 
-    /** Estatística de cada categoria no ano (id da categoria → estatística). */
+    /** Statistics for each category in the year (category id → statistics). */
     Map<Integer, CategoryStatistics> statistics(int year);
 
-    /** Mediana do gasto anual dos deputados que tiveram lançamentos no ano, em centavos. */
+    /** Median annual spending of the deputies who had expense entries in the year, in cents. */
     OptionalLong annualSpendingMedian(int year);
 
     /**
-     * Recalcula, numa transação, os resumos de gastos do ano: estatísticas por categoria (as informadas),
-     * gasto mensal e as colunas de gasto de resumo_deputado.
+     * Recalculates, in one transaction, the spending summaries of the year: per-category statistics (the given
+     * ones), monthly spending and the spending columns of {@code resumo_deputado}.
      */
     void recalculateYear(int year, Collection<CategoryStatistics> statistics);
 }

@@ -1,8 +1,8 @@
 package br.dev.gfmachado.nexopublico.core.rule;
 
 /**
- * Formato das chaves de API pessoais: "nx_" + 32 bytes aleatórios em base64url. Guarda-se o SHA-256 da chave
- * inteira e os 11 primeiros caracteres como prefixo de identificação.
+ * Format of personal API keys: "nx_" + 32 random bytes in base64url. The SHA-256 of the whole key is stored,
+ * along with the first 11 characters as an identifying prefix.
  */
 public final class GeneratedApiKey {
 
@@ -18,7 +18,7 @@ public final class GeneratedApiKey {
         return new NewEntry(key, key.substring(0, PREFIX_LENGTH), VerificationCode.hashToken(key));
     }
 
-    /** Se o texto tem o formato de uma chave (antes de consultar o banco). */
+    /** Whether the text has the format of a key (before querying the database). */
     public static boolean validFormat(String key) {
         return key != null && key.matches("nx_[A-Za-z0-9_-]{43}");
     }

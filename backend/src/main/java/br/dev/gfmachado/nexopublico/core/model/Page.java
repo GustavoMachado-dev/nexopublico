@@ -4,12 +4,12 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * Uma página de resultados.
+ * A page of results.
  *
- * @param items   Itens desta página.
- * @param page  Número da página, a partir de 1.
- * @param size Itens por página pedidos.
- * @param total   Total de itens em todas as páginas.
+ * @param items   Items on this page.
+ * @param page  Page number, starting at 1.
+ * @param size Requested items per page.
+ * @param total   Total number of items across all pages.
  */
 public record Page<T>(List<T> items, int page, int size, long total) {
 

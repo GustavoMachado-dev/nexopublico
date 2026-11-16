@@ -1,6 +1,6 @@
 package br.dev.gfmachado.nexopublico.core.exception;
 
-/** O cliente passou de um limite próprio (ex.: pedidos à Câmara por hora); tente de novo depois de {@code seconds}. */
+/** The client exceeded one of its own limits (e.g. requests to the Chamber per hour); retry after {@code seconds}. */
 public class LimitExceededException extends RuntimeException {
 
     private final int seconds;
