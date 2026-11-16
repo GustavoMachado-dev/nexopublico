@@ -22,7 +22,7 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("busca",
 
 export default function SearchPage({ loaderData }: Route.ComponentProps) {
   const { q, busca: search } = loaderData;
-  const groups = search ? SEARCH_GROUPS.filter((g) => search[g.chave].length > 0) : [];
+  const groups = search ? SEARCH_GROUPS.filter((g) => search[g.key].length > 0) : [];
 
   return (
     <>
@@ -42,15 +42,15 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
 
       <div className="grid gap-6 md:grid-cols-2">
         {groups.map((g) => (
-          <section key={g.chave} className="cartao p-3 sm:p-6">
-            <h2 className="rotulo mb-3">{g.titulo}</h2>
+          <section key={g.key} className="cartao p-3 sm:p-6">
+            <h2 className="rotulo mb-3">{g.title}</h2>
             <ul className="space-y-2">
-              {search![g.chave].map((i) => (
+              {search![g.key].map((i) => (
                 <li key={i.id}>
                   <Link to={g.href(i)} className="link">
-                    {g.chave === "deputados" ? i.nome : (i.sigla ?? i.nome)}
+                    {g.key === "deputados" ? i.nome : (i.sigla ?? i.nome)}
                   </Link>
-                  {g.chave !== "deputados" && i.sigla && <p className="suave line-clamp-2 text-sm">{i.nome}</p>}
+                  {g.key !== "deputados" && i.sigla && <p className="suave line-clamp-2 text-sm">{i.nome}</p>}
                 </li>
               ))}
             </ul>

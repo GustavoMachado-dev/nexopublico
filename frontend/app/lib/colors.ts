@@ -4,16 +4,16 @@
  * with red-green color blindness: that is why the value is always written in the cell or the tooltip.
  */
 export const HEAT_BINS = [
-  { fundo: "#1a9850", texto: "#0f172a" },
-  { fundo: "#91cf60", texto: "#0f172a" },
-  { fundo: "#fee08b", texto: "#0f172a" },
-  { fundo: "#fc8d59", texto: "#0f172a" },
-  { fundo: "#d73027", texto: "#ffffff" },
+  { background: "#1a9850", text: "#0f172a" },
+  { background: "#91cf60", text: "#0f172a" },
+  { background: "#fee08b", text: "#0f172a" },
+  { background: "#fc8d59", text: "#0f172a" },
+  { background: "#d73027", text: "#ffffff" },
 ] as const;
 
-const GREEN = HEAT_BINS[0].fundo;
-const YELLOW = HEAT_BINS[2].fundo;
-const RED = HEAT_BINS[4].fundo;
+const GREEN = HEAT_BINS[0].background;
+const YELLOW = HEAT_BINS[2].background;
+const RED = HEAT_BINS[4].background;
 
 /** Color of t (0 to 1) on the green → yellow → red scale. */
 export function heatColor(t: number): string {

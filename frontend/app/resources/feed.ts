@@ -22,25 +22,25 @@ export async function loader({ request }: Route.LoaderArgs) {
   const path = new URL(request.url).pathname;
   const domain = new URL(site).host;
 
-  let feed: { id: string; titulo: string; pagina: string; entradas: AtomEntry[]; detalhe: string } | null = null;
+  let feed: { id: string; title: string; page: string; entries: AtomEntry[]; detail: string } | null = null;
   if (path === "/feeds/votacoes.xml") {
-    feed = { id: "feed/votacoes", titulo: "Votações do Plenário — NexoPúblico", pagina: `${site}/votacoes?orgao=PLEN`, entradas: await votingFeed(site), detalhe: "votacoes" };
+    feed = { id: "feed/votacoes", title: "Votações do Plenário — NexoPúblico", page: `${site}/votacoes?orgao=PLEN`, entries: await votingFeed(site), detail: "votacoes" };
   } else {
     const m = /^\/feeds\/(deputados|temas)\/([^/]{1,20})\.xml$/.exec(path);
     if (m?.[1] === "deputados") {
       const d = await deputyFeed(site, m[2]);
-      if (d) feed = { id: `feed/deputado/${m[2]}`, titulo: `${d.nome}: votos e proposições — NexoPúblico`, pagina: `${site}/deputados/${m[2]}`, entradas: d.entradas, detalhe: "deputado" };
+      if (d) feed = { id: `feed/deputado/${m[2]}`, title: `${d.nome}: votos e proposições — NexoPúblico`, page: `${site}/deputados/${m[2]}`, entries: d.entradas, detail: "deputado" };
     } else if (m?.[1] === "temas") {
       const t = await themeFeed(site, m[2]);
-      if (t) feed = { id: `feed/tema/${m[2]}`, titulo: `Proposições sobre ${t.nome} — NexoPúblico`, pagina: `${site}/proposicoes?tema=${m[2]}`, entradas: t.entradas, detalhe: "tema" };
+      if (t) feed = { id: `feed/tema/${m[2]}`, title: `Proposições sobre ${t.nome} — NexoPúblico`, page: `${site}/proposicoes?tema=${m[2]}`, entries: t.entradas, detail: "tema" };
     }
   }
   if (!feed) return notFound();
 
-  const xml = generateAtom({ ...feed, subtitulo: SUBTITLE, self: site + path }, domain);
+  const xml = generateAtom({ ...feed, subtitle: SUBTITLE, self: site + path }, domain);
   // Changes whenever any entry changes (ids and dates).
-  const etag = `W/"${createHash("sha256").update(feed.entradas.map((e) => `${e.id}@${e.atualizado}`).join("|")).digest("base64url").slice(0, 22)}"`;
-  recordAccess(request, "feed", feed.detalhe);
+  const etag = `W/"${createHash("sha256").update(feed.entries.map((e) => `${e.id}@${e.updated}`).join("|")).digest("base64url").slice(0, 22)}"`;
+  recordAccess(request, "feed", feed.detail);
   const headings = { "Content-Type": "application/atom+xml; charset=utf-8", "Cache-Control": "public, max-age=900", ETag: etag };
   if (request.headers.get("If-None-Match") === etag) return new Response(null, { status: 304, headers: headings });
   return new Response(xml, { headers: headings });

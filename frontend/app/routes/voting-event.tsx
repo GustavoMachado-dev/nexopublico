@@ -42,11 +42,11 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
     <>
       <PageMeta titulo={`${title} — votação de ${data(v.data)}`} descricao={previewDescription(preview)} image={previewImage("votacoes", v.id, preview)} />
       <PageTitle
-        overline={[v.orgao?.nome ?? "Votação", dateTime(v.registro ?? v.data), name.detalhe].filter(Boolean).join(" · ")}
+        overline={[v.orgao?.nome ?? "Votação", dateTime(v.registro ?? v.data), name.detail].filter(Boolean).join(" · ")}
         titulo={title}
         descricao={
           <div className="flex flex-col gap-3">
-            {synopsis && name.detalhe && <p className="line-clamp-3">{synopsis}</p>}
+            {synopsis && name.detail && <p className="line-clamp-3">{synopsis}</p>}
             <p className="flex flex-wrap items-center gap-2">
               <ResultBadge result={v.resultado} />
               <span>{v.descricao}</span>

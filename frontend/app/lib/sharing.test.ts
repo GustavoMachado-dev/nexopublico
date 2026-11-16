@@ -30,13 +30,13 @@ describe("previaDeputado", () => {
   const p = deputyPreview(PROFILE);
 
   it("traz período, unidade e a mediana como referência", () => {
-    expect(p.sobretitulo).toBe("Câmara dos Deputados · PL-SP · 57ª legislatura");
-    expect(p.linhas[0]).toEqual({
-      rotulo: "Gasto da cota na legislatura",
-      valor: "R$\u00a01.234.567,80",
-      referencia: "mediana da Câmara: R$\u00a01.100.000,00",
+    expect(p.overline).toBe("Câmara dos Deputados · PL-SP · 57ª legislatura");
+    expect(p.rows[0]).toEqual({
+      label: "Gasto da cota na legislatura",
+      value: "R$\u00a01.234.567,80",
+      reference: "mediana da Câmara: R$\u00a01.100.000,00",
     });
-    expect(p.linhas[1].valor).toBe("90,0% (450 de 500)");
+    expect(p.rows[1].value).toBe("90,0% (450 de 500)");
   });
 
   it("descrição até 160 caracteres e texto alternativo sem adjetivos avaliativos", () => {
@@ -58,15 +58,15 @@ describe("previaVotacao", () => {
       proposicao: { titulo: "REQ 5281/2025" },
     } as unknown as VotingEventDetail;
     const p = votingPreview(v);
-    expect(p.sobretitulo).toBe("Votação · PLEN · 23/12/2025");
-    expect(p.titulo).toBe("REQ 5281/2025");
-    expect(p.linhas.map((l) => l.valor)).toEqual(["aprovada", "Sim 300 · Não 100 · outros 5"]);
+    expect(p.overline).toBe("Votação · PLEN · 23/12/2025");
+    expect(p.title).toBe("REQ 5281/2025");
+    expect(p.rows.map((l) => l.value)).toEqual(["aprovada", "Sim 300 · Não 100 · outros 5"]);
   });
 });
 
 describe("previaSecao", () => {
   it("só seções conhecidas", () => {
-    expect(sectionPreview("gastos")?.titulo).toBe("Gastos da cota parlamentar");
+    expect(sectionPreview("gastos")?.title).toBe("Gastos da cota parlamentar");
     expect(sectionPreview("inexistente")).toBeNull();
   });
 });

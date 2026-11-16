@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { proposalSteps, cameFromSenate } from "./steps";
 
-const states = (e: ReturnType<typeof proposalSteps>) => e?.map((x) => `${x.nome}:${x.estado[0]}`).join(" ");
+const states = (e: ReturnType<typeof proposalSteps>) => e?.map((x) => `${x.name}:${x.state[0]}`).join(" ");
 
 describe("etapasDaProposicao", () => {
   it("projeto da Câmara nas comissões", () => {
@@ -11,8 +11,8 @@ describe("etapasDaProposicao", () => {
   });
 
   it("pronta para pauta: comissão ou Plenário, pelo órgão", () => {
-    expect(proposalSteps("PL", "Pronta para Pauta", "CFT", false)?.find((e) => e.estado === "atual")?.nome).toBe("Comissões");
-    expect(proposalSteps("PL", "Pronta para Pauta", "PLEN", false)?.find((e) => e.estado === "atual")?.nome).toBe("Plenário");
+    expect(proposalSteps("PL", "Pronta para Pauta", "CFT", false)?.find((e) => e.state === "atual")?.name).toBe("Comissões");
+    expect(proposalSteps("PL", "Pronta para Pauta", "PLEN", false)?.find((e) => e.state === "atual")?.name).toBe("Plenário");
   });
 
   it("projeto do Senado aguardando despacho na Câmara", () => {
@@ -23,8 +23,8 @@ describe("etapasDaProposicao", () => {
 
   it("PEC termina na promulgação; norma jurídica conclui tudo", () => {
     const e = proposalSteps("PEC", "Transformado em Norma Jurídica", null, false);
-    expect(e?.at(-1)).toEqual({ nome: "Promulgação", estado: "concluida" });
-    expect(e?.every((x) => x.estado === "concluida")).toBe(true);
+    expect(e?.at(-1)).toEqual({ name: "Promulgação", state: "concluida" });
+    expect(e?.every((x) => x.state === "concluida")).toBe(true);
   });
 
   it("sem etapa: arquivada, apensada, tipo fora do rito comum, volta ao Senado", () => {

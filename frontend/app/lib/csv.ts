@@ -2,11 +2,11 @@
  * CSV in the format that Portuguese-locale Excel opens directly: ";" separator, UTF-8 BOM and CRLF line breaks.
  */
 
-export type CsvColumn<T> = { titulo: string; valor: (item: T) => string | number | boolean | null | undefined };
+export type CsvColumn<T> = { title: string; value: (item: T) => string | number | boolean | null | undefined };
 
 export function generateCsv<T>(items: readonly T[], columns: readonly CsvColumn<T>[]): string {
-  const rows = [columns.map((c) => cell(c.titulo))];
-  for (const item of items) rows.push(columns.map((c) => cell(c.valor(item))));
+  const rows = [columns.map((c) => cell(c.title))];
+  for (const item of items) rows.push(columns.map((c) => cell(c.value(item))));
   return "\uFEFF" + rows.map((l) => l.join(";")).join("\r\n") + "\r\n";
 }
 

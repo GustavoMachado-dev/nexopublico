@@ -9,7 +9,7 @@ import { DEFINITIONS, GENERAL_CAVEATS, type Definition } from "~/lib/metrics";
 export const SYSTEM_VERSION = "2026-10-22";
 
 const DICTIONARY = (Object.values(DEFINITIONS) as Definition[])
-  .map((d) => `- ${d.titulo}: ${d.definicao} Fonte: ${d.fonte}${d.ressalvas?.length ? ` Ressalvas: ${d.ressalvas.join(" ")}` : ""}`)
+  .map((d) => `- ${d.title}: ${d.definition} Fonte: ${d.source}${d.caveats?.length ? ` Ressalvas: ${d.caveats.join(" ")}` : ""}`)
   .join("\n");
 
 export const REPORT_SYSTEM = `Você redige relatórios em português do Brasil a partir de dados abertos da Câmara dos Deputados organizados pelo NexoPúblico.

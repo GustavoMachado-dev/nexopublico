@@ -9,7 +9,7 @@ import { incompleteAccount } from "~/types/account";
 /** Account area: session required (without one, /entrar?volta=); an incomplete account goes to the profile first. */
 export async function loader({ request }: Route.LoaderArgs) {
   const { usuario: user } = await requireUser(request);
-  if (incompleteAccount(user) && pageAddress(request).caminho !== "/conta/perfil") throw redirect("/conta/perfil");
+  if (incompleteAccount(user) && pageAddress(request).path !== "/conta/perfil") throw redirect("/conta/perfil");
   return { usuario: user };
 }
 

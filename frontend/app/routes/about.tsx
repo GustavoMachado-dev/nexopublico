@@ -253,11 +253,11 @@ export default function About({ loaderData }: Route.ComponentProps) {
             <ul className="grid gap-3 md:grid-cols-2">
               {Object.entries(DEFINITIONS).map(([key, d]) => (
                 <li key={key} className="cartao flex flex-col p-4">
-                  <h4 className="font-semibold">{d.titulo}</h4>
-                  <p className="mt-1.5 text-sm leading-relaxed text-pretty">{d.definicao}</p>
-                  {"ressalvas" in d && d.ressalvas && (d.ressalvas as string[]).length > 0 && (
+                  <h4 className="font-semibold">{d.title}</h4>
+                  <p className="mt-1.5 text-sm leading-relaxed text-pretty">{d.definition}</p>
+                  {"caveats" in d && d.caveats && (d.caveats as string[]).length > 0 && (
                     <p className="suave mt-3 border-t border-slate-200 pt-3 text-xs leading-relaxed dark:border-slate-700">
-                      {(d.ressalvas as string[]).join(" ")}
+                      {(d.caveats as string[]).join(" ")}
                     </p>
                   )}
                 </li>

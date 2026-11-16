@@ -10,15 +10,15 @@ const LOADS: DataLoad[] = [
 ];
 
 const CITATION: Citation = {
-  titulo: "Fulano (PL-SP): gastos da cota parlamentar em 2025",
+  title: "Fulano (PL-SP): gastos da cota parlamentar em 2025",
   link: "https://nexopub.gfmachado.dev.br/deputados/220593?ano=2025&legislatura=57",
-  acessoEm: "2026-10-21",
-  cargas: selectLoads(LOADS, ["deputados", "despesas"], [2025]),
+  accessedAt: "2026-10-21",
+  loads: selectLoads(LOADS, ["deputados", "despesas"], [2025]),
 };
 
 describe("selecionarCargas", () => {
   it("filtra recursos e anos, mantém cadastros e ordena pela ordem dos recursos", () => {
-    expect(CITATION.cargas.map((c) => `${c.recurso}:${c.ano}`)).toEqual(["deputados:null", "despesas:2025"]);
+    expect(CITATION.loads.map((c) => `${c.recurso}:${c.ano}`)).toEqual(["deputados:null", "despesas:2025"]);
   });
 
   it("sem anos, inclui todos", () => {
@@ -44,7 +44,7 @@ describe("formatos", () => {
   });
 
   it("BibTeX com escape e hashes", () => {
-    const b = bibtex({ ...CITATION, titulo: "Gastos de 100% & mais_um {x}" });
+    const b = bibtex({ ...CITATION, title: "Gastos de 100% & mais_um {x}" });
     expect(b).toContain("@misc{nexopublico-deputados-220593-ano-2025-legislatura-57,");
     expect(b).toContain("title = {{Gastos de 100\\% \\& mais\\_um \\{x\\}}},");
     expect(b).toContain("editor = {Machado, Gustavo},");
@@ -60,7 +60,7 @@ describe("auxiliares", () => {
   });
 
   it("intervalo de cargas em dias diferentes", () => {
-    const c = { ...CITATION, cargas: selectLoads(LOADS, ["despesas"]) };
+    const c = { ...CITATION, loads: selectLoads(LOADS, ["despesas"]) };
     expect(abnt(c)).toContain("Dados da Câmara dos Deputados (Despesas da cota 2024–2025), cargas de 18 out. 2026 a 19 out. 2026.");
   });
 

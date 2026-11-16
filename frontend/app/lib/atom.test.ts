@@ -3,13 +3,13 @@ import { generateAtom, idTag, rfc3339Instant } from "./atom";
 
 const FEED = {
   id: "feed/votacoes",
-  titulo: "Votações do Plenário",
-  subtitulo: "Fonte: Câmara",
+  title: "Votações do Plenário",
+  subtitle: "Fonte: Câmara",
   self: "https://x.dev/feeds/votacoes.xml",
-  pagina: "https://x.dev/votacoes",
-  entradas: [
-    { id: "votacao/1", titulo: "PL 1/2025 & outros <b>", link: "https://x.dev/votacoes/1", atualizado: "2025-01-02", conteudo: "a" },
-    { id: "votacao/2", titulo: "PL 2/2025", link: "https://x.dev/votacoes/2", atualizado: "2025-03-04", conteudo: "b", categoria: "voto" },
+  page: "https://x.dev/votacoes",
+  entries: [
+    { id: "votacao/1", title: "PL 1/2025 & outros <b>", link: "https://x.dev/votacoes/1", updated: "2025-01-02", content: "a" },
+    { id: "votacao/2", title: "PL 2/2025", link: "https://x.dev/votacoes/2", updated: "2025-03-04", content: "b", category: "voto" },
   ],
 };
 

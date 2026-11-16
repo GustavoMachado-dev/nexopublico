@@ -13,7 +13,7 @@ export const handle = { moldura: false };
 
 export function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
-  if (pageAddress(request).caminho.replace(/\/$/, "") === "/incorporar") throw data({ title: "Página não encontrada" }, { status: 404 });
+  if (pageAddress(request).path.replace(/\/$/, "") === "/incorporar") throw data({ title: "Página não encontrada" }, { status: 404 });
   const theme = url.searchParams.get("tema");
   return { tema: theme === "claro" || theme === "escuro" ? theme : null };
 }

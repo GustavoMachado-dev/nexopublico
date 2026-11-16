@@ -110,11 +110,11 @@ export function GlobalSearch({ large: large = false, autoFocus = false }: { larg
         <div className="absolute inset-x-0 top-full z-40 mt-1 max-h-[70vh] overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
           <ul id={listId} role="listbox" aria-label="Sugestões">
             {results.map((r, i) => {
-              const header = r.grupo !== previousGroup;
-              previousGroup = r.grupo;
+              const header = r.group !== previousGroup;
+              previousGroup = r.group;
               return (
                 <li key={r.href} role="presentation">
-                  {header && <div className="rotulo px-3 pt-2 pb-1">{r.grupo}</div>}
+                  {header && <div className="rotulo px-3 pt-2 pb-1">{r.group}</div>}
                   <Link
                     id={optionId(i)}
                     role="option"
@@ -128,8 +128,8 @@ export function GlobalSearch({ large: large = false, autoFocus = false }: { larg
                     onMouseEnter={() => setActive(i)}
                     className={`block px-3 py-1.5 text-sm ${i === active ? "bg-destaque-50 dark:bg-destaque-950" : ""}`}
                   >
-                    <span className="font-medium">{r.titulo}</span>
-                    {r.detalhe && <span className="suave line-clamp-1 text-xs">{r.detalhe}</span>}
+                    <span className="font-medium">{r.title}</span>
+                    {r.detail && <span className="suave line-clamp-1 text-xs">{r.detail}</span>}
                   </Link>
                 </li>
               );

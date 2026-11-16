@@ -54,23 +54,23 @@ export function RouteError({ error }: { error: unknown }) {
   const e = describeError(error);
   const { pathname } = useLocation();
   const revalidation = useRevalidator();
-  const seconds = useCount(e.limite ? (e.tentarEmSegundos ?? 10) : 0);
+  const seconds = useCount(e.rateLimited ? (e.retryInSeconds ?? 10) : 0);
 
   return (
-    <div className="cartao mx-auto my-8 max-w-xl p-6 text-center" role={e.limite ? "status" : "alert"}>
-      {e.limite ? (
+    <div className="cartao mx-auto my-8 max-w-xl p-6 text-center" role={e.rateLimited ? "status" : "alert"}>
+      {e.rateLimited ? (
         <IconClock className="mx-auto mb-3 size-8 text-destaque-600" />
       ) : (
         <IconAlert className="mx-auto mb-3 size-8 text-amber-600" />
       )}
-      {!e.limite && <p className="rotulo">Erro {e.status}</p>}
-      <h1 className="mt-1 text-xl font-semibold">{e.titulo}</h1>
-      <p className="suave mt-2">{e.detalhe}</p>
-      {e.nota && <p className="suave mt-2 text-xs">{e.nota}</p>}
+      {!e.rateLimited && <p className="rotulo">Erro {e.status}</p>}
+      <h1 className="mt-1 text-xl font-semibold">{e.title}</h1>
+      <p className="suave mt-2">{e.detail}</p>
+      {e.note && <p className="suave mt-2 text-xs">{e.note}</p>}
 
-      {e.erros.length > 0 && (
+      {e.errors.length > 0 && (
         <ul className="mt-4 space-y-1 text-left text-sm">
-          {e.erros.map((x) => (
+          {e.errors.map((x) => (
             <li key={x.campo} className="rounded-lg bg-slate-100 px-3 py-2 dark:bg-slate-800">
               <span className="font-medium">{x.campo}</span>
               {x.valor && <span className="suave"> = “{x.valor}”</span>}: {x.mensagem}
@@ -85,7 +85,7 @@ export function RouteError({ error }: { error: unknown }) {
             Limpar filtros
           </Link>
         )}
-        {(e.limite || e.status >= 500) && (
+        {(e.rateLimited || e.status >= 500) && (
           <button
             type="button"
             className="botao-primario"

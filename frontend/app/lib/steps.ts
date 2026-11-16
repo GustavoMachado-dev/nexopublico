@@ -4,7 +4,7 @@
  * indicate a stage (archived, attached, withdrawn...) return null: the page shows only the status, with no timeline.
  */
 
-export type Step = { nome: string; estado: "concluida" | "atual" | "futura" };
+export type Step = { name: string; state: "concluida" | "atual" | "futura" };
 
 type Phase = "apresentacao" | "comissoes" | "plenario" | "posPlenario" | "senado" | "sancao" | "norma";
 
@@ -65,7 +65,7 @@ export function proposalSteps(kindAcronym: string, situation: string | null, bod
     ? { apresentacao: 1, comissoes: 2, plenario: 3, posPlenario: 4, senado: -1, sancao: 4, norma: 5 }
     : { apresentacao: 0, comissoes: 1, plenario: 2, posPlenario: 3, senado: 3, sancao: 4, norma: 5 };
   const current = index[f];
-  return names.map((name, i) => ({ nome: name, estado: i < current ? "concluida" : i === current ? "atual" : "futura" }));
+  return names.map((name, i) => ({ name, state: i < current ? "concluida" : i === current ? "atual" : "futura" }));
 }
 
 /** The first author is the Federal Senate (e.g. "Senado Federal - Rogério Carvalho"). */

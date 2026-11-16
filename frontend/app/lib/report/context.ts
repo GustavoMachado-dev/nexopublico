@@ -57,25 +57,25 @@ export function aiPackage(system: string, slices: readonly DataSlice[], input: s
 }
 
 /** `provedor` missing: Claude (reports predating the other providers). `esforco` exists only for Claude. */
-export type Identification = { modelo: string; esforco: Effort | null; data: string; provedor?: ProviderId };
+export type Identification = { model: string; effort: Effort | null; data: string; provider?: ProviderId };
 
 /** Mandatory header of every report that is displayed, copied, downloaded or saved. */
 export function header(i: Identification): string {
   return (
-    `> Texto gerado por modelo de linguagem (\`${i.modelo}\`${i.provedor && i.provedor !== "anthropic" ? `, via ${provider(i.provedor).empresa}` : ""}` +
-    `${i.esforco ? `, esforço \`${i.esforco}\`` : ""}) em ${brDate(i.data)}, a pedido do usuário, ` +
+    `> Texto gerado por modelo de linguagem (\`${i.model}\`${i.provider && i.provider !== "anthropic" ? `, via ${provider(i.provider).company}` : ""}` +
+    `${i.effort ? `, esforço \`${i.effort}\`` : ""}) em ${brDate(i.data)}, a pedido do usuário, ` +
     "a partir dos dados listados no fim. Não foi revisado pelo NexoPúblico e pode conter erros; confira os números nas fontes."
   );
 }
 
 export type Appendix = {
-  pedido: string;
-  versaoSistema: string;
-  recortes: readonly Pick<DataSlice, "fonte" | "carga" | "arquivos">[];
-  uso?: TokenUsage | null;
-  modeloId: string;
+  request: string;
+  systemVersion: string;
+  slices: readonly Pick<DataSlice, "fonte" | "carga" | "arquivos">[];
+  usage?: TokenUsage | null;
+  modelId: string;
   site: string;
-  provedor?: ProviderId;
+  provider?: ProviderId;
 };
 
 /** Appendix: the request, the system prompt version, the data sent and the token usage. */
@@ -85,19 +85,19 @@ export function appendix(a: Appendix): string {
     "",
     "## Sobre este relatório",
     "",
-    `**Pedido:** ${a.pedido.replace(/\s+/g, " ").trim()}`,
+    `**Pedido:** ${a.request.replace(/\s+/g, " ").trim()}`,
     "",
-    `**Instruções do NexoPúblico ao modelo:** versão ${a.versaoSistema}.`,
+    `**Instruções do NexoPúblico ao modelo:** versão ${a.systemVersion}.`,
     "",
     "**Dados enviados:**",
     "",
-    ...a.recortes.map((r) => {
+    ...a.slices.map((r) => {
       const hashes = r.arquivos.filter((x) => x.sha256).map((x) => `${x.recurso}${x.ano ? ` ${x.ano}` : ""}: \`${x.sha256}\``);
       return `- ${a.site}${r.fonte}${r.carga ? ` (carga de ${brDate(r.carga)})` : ""}${hashes.length ? `; SHA-256 ${hashes.join("; ")}` : ""}`;
     }),
   ];
-  if (a.uso && (a.uso.input_tokens || a.uso.output_tokens)) {
-    const u = a.uso;
+  if (a.usage && (a.usage.input_tokens || a.usage.output_tokens)) {
+    const u = a.usage;
     rows.push(
       "",
       `**Uso:** ${u.input_tokens.toLocaleString("pt-BR")} tokens de entrada, ${(u.cache_read_input_tokens ?? 0).toLocaleString("pt-BR")} lidos do cache, ` +
@@ -110,10 +110,10 @@ export function appendix(a: Appendix): string {
 
 /** Cost from the price table, when the model is a Claude model with a known price; otherwise, who charges. */
 function costText(a: Appendix): string {
-  const pv = provider(a.provedor ?? "anthropic");
-  const m = pv.id === "anthropic" ? MODELS.find((x) => x.id === a.modeloId) : undefined;
-  return m && a.uso
-    ? `custo aproximado de ${dollars(cost(m, a.uso))}, cobrado pel${pv.artigo} ${pv.empresa} na conta do usuário.`
+  const pv = provider(a.provider ?? "anthropic");
+  const m = pv.id === "anthropic" ? MODELS.find((x) => x.id === a.modelId) : undefined;
+  return m && a.usage
+    ? `custo aproximado de ${dollars(cost(m, a.usage))}, cobrado pel${pv.article} ${pv.company} na conta do usuário.`
     : `custo conforme a tabela de preços ${fromProvider(pv)}, cobrado na conta do usuário.`;
 }
 

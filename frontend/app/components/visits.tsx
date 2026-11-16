@@ -256,7 +256,7 @@ function publicTable(title: string, groups: PublicGroup[], total: number, name: 
 function PublicTables({ groups: groups, total }: { groups: Pick<PublicStats, "porUf" | "porFaixa" | "porPerfil">; total: number }) {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      {publicTable("Por UF de residência", groups.porUf, total, (g) => STATES.find((u) => u.sigla === g)?.nome ?? g)}
+      {publicTable("Por UF de residência", groups.porUf, total, (g) => STATES.find((u) => u.acronym === g)?.name ?? g)}
       {publicTable("Por faixa etária", groups.porFaixa, total, (g) => BINS[g] ?? g)}
       {publicTable("Por perfil de uso", groups.porPerfil, total, profileTitle)}
     </div>

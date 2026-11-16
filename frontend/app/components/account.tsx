@@ -223,7 +223,7 @@ export function ProfileFields({ values: values, errors: errors = {} }: { values?
             all="Selecione"
             required
             value={values?.uf ?? ""}
-            options={STATES.map((u) => ({ valor: u.sigla, texto: u.nome, detalhe: u.sigla }))}
+            options={STATES.map((u) => ({ valor: u.acronym, texto: u.name, detalhe: u.acronym }))}
           />
           {errors.uf && <p className="text-xs font-medium text-red-700 dark:text-red-300">{errors.uf}</p>}
         </div>
@@ -238,11 +238,11 @@ export function ProfileFields({ values: values, errors: errors = {} }: { values?
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {PROFILES.map((p) => (
             <label
-              key={p.valor}
+              key={p.value}
               className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm hover:border-destaque-400 has-checked:border-destaque-600 has-checked:bg-destaque-50 dark:border-slate-700 dark:bg-slate-900 dark:has-checked:border-destaque-400 dark:has-checked:bg-destaque-950/60"
             >
-              <input type="radio" name="perfil" value={p.valor} required defaultChecked={values?.perfil === p.valor} className="accent-destaque-700" />
-              <span className="font-medium">{p.titulo}</span>
+              <input type="radio" name="perfil" value={p.value} required defaultChecked={values?.perfil === p.value} className="accent-destaque-700" />
+              <span className="font-medium">{p.title}</span>
             </label>
           ))}
         </div>
@@ -383,7 +383,7 @@ export function TextSizeChoice() {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(TEXT_SIZE_KEY);
-      if (TEXT_SIZES.some((t) => t.valor === saved)) setCurrent(saved as TextSize);
+      if (TEXT_SIZES.some((t) => t.value === saved)) setCurrent(saved as TextSize);
     } catch {
       // No localStorage (private mode): the default stays.
     }
@@ -403,19 +403,19 @@ export function TextSizeChoice() {
       <legend className="rotulo mb-2">Tamanho do texto</legend>
       <div className="trilho-segmentos max-w-xl">
         {TEXT_SIZES.map((t) => (
-          <label key={t.valor} className="segmento">
+          <label key={t.value} className="segmento">
             <input
               type="radio"
               name="tamanho-texto"
-              value={t.valor}
-              checked={current === t.valor}
-              onChange={() => choose(t.valor)}
+              value={t.value}
+              checked={current === t.value}
+              onChange={() => choose(t.value)}
               className="sr-only"
             />
-            <span style={{ fontSize: `${t.escala * 0.875}rem` }} aria-hidden="true" className="font-semibold">
+            <span style={{ fontSize: `${t.scale * 0.875}rem` }} aria-hidden="true" className="font-semibold">
               A
             </span>
-            {t.rotulo}
+            {t.label}
           </label>
         ))}
       </div>

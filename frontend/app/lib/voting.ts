@@ -26,14 +26,14 @@ const PROPOSAL_ACRONYM = /\s-\s((?:PL|PLP|PEC|MPV|PDL|PLN|PRC|PLV)\s\d+\/\d{4})\
  * @param obj   What was voted on (amendment highlight, motion, the bill itself).
  * @param affected Affected proposals, when the response includes them.
  */
-export function votingTitle(obj: LegislativeProposalRef | null, affected: readonly LegislativeProposalRef[] = []): { principal: string | null; detalhe: string | null } {
-  if (!obj) return { principal: affected[0]?.titulo ?? null, detalhe: null };
+export function votingTitle(obj: LegislativeProposalRef | null, affected: readonly LegislativeProposalRef[] = []): { principal: string | null; detail: string | null } {
+  if (!obj) return { principal: affected[0]?.titulo ?? null, detail: null };
   const kind = obj.ementa?.split(" - ")[0]?.trim() || null;
   const other = affected.find((a) => a.id !== obj.id);
-  if (other) return { principal: other.titulo, detalhe: kind ? `${kind} (${obj.titulo})` : obj.titulo };
+  if (other) return { principal: other.titulo, detail: kind ? `${kind} (${obj.titulo})` : obj.titulo };
   const acronym = obj.ementa?.match(PROPOSAL_ACRONYM)?.[1];
-  if (acronym && acronym !== obj.titulo) return { principal: acronym, detalhe: kind ? `${kind} (${obj.titulo})` : obj.titulo };
-  return { principal: obj.titulo, detalhe: null };
+  if (acronym && acronym !== obj.titulo) return { principal: acronym, detail: kind ? `${kind} (${obj.titulo})` : obj.titulo };
+  return { principal: obj.titulo, detail: null };
 }
 
 /** Short form of the proposal's status: the part before " - " ("Aguardando Designação"). */

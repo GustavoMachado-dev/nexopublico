@@ -13,15 +13,15 @@ import type { VotingEventDetail } from "~/types/voting";
  * Pure functions: the image is assembled in lib/image.server.tsx.
  */
 
-export type PreviewLine = { rotulo: string; valor: string; referencia?: string };
+export type PreviewLine = { label: string; value: string; reference?: string };
 
 export type Preview = {
   /** Line above the title: page kind and period. */
-  sobretitulo: string;
-  titulo: string;
+  overline: string;
+  title: string;
   /** Optional paragraph (summary/ementa, section description). */
-  texto?: string;
-  linhas: PreviewLine[];
+  text?: string;
+  rows: PreviewLine[];
 };
 
 /** Truncates at the limit, on a word boundary, with an ellipsis. */
@@ -35,14 +35,14 @@ export function truncate(text: string, max: number): string {
 
 /** Image alt text: the same information as sentences. */
 export function altText(p: Preview): string {
-  const rows = p.linhas.map((l) => `${l.rotulo}: ${l.valor}${l.referencia ? ` (${l.referencia})` : ""}`);
-  return [p.sobretitulo, p.titulo, p.texto, ...rows].filter(Boolean).join(". ") + ".";
+  const rows = p.rows.map((l) => `${l.label}: ${l.value}${l.reference ? ` (${l.reference})` : ""}`);
+  return [p.overline, p.title, p.text, ...rows].filter(Boolean).join(". ") + ".";
 }
 
 /** Short description (meta description, og:description), up to 160 characters. */
 export function previewDescription(p: Preview): string {
-  const rows = p.linhas.map((l) => `${l.rotulo}: ${l.valor}${l.referencia ? ` (${l.referencia})` : ""}`);
-  return truncate([p.texto, ...rows].filter(Boolean).join("; ") || p.sobretitulo, 160);
+  const rows = p.rows.map((l) => `${l.label}: ${l.value}${l.reference ? ` (${l.reference})` : ""}`);
+  return truncate([p.text, ...rows].filter(Boolean).join("; ") || p.overline, 160);
 }
 
 const term = (n: number) => `${n}ª legislatura`;
@@ -52,77 +52,77 @@ export function deputyPreview(p: Profile): Preview {
   const median = p.comparacao.camara;
   const partyState = [p.mandatoAtual?.partido, p.mandatoAtual?.uf].filter(Boolean).join("-");
   const rows: PreviewLine[] = [
-    { rotulo: "Gasto da cota na legislatura", valor: currency(m.gasto), referencia: `mediana da Câmara: ${currency(median.gasto)}` },
+    { label: "Gasto da cota na legislatura", value: currency(m.gasto), reference: `mediana da Câmara: ${currency(median.gasto)}` },
   ];
   if (m.presencaVotacoes.percentual != null) {
     rows.push({
-      rotulo: "Presença em votações nominais do Plenário",
-      valor: `${percentage(m.presencaVotacoes.percentual)} (${number(m.presencaVotacoes.parte)} de ${number(m.presencaVotacoes.total)})`,
-      referencia: `mediana: ${percentage(median.presencaVotacoes)}`,
+      label: "Presença em votações nominais do Plenário",
+      value: `${percentage(m.presencaVotacoes.percentual)} (${number(m.presencaVotacoes.parte)} de ${number(m.presencaVotacoes.total)})`,
+      reference: `mediana: ${percentage(median.presencaVotacoes)}`,
     });
   }
   return {
-    sobretitulo: ["Câmara dos Deputados", partyState, term(p.legislatura)].filter(Boolean).join(" · "),
-    titulo: p.nome,
-    linhas: rows,
+    overline: ["Câmara dos Deputados", partyState, term(p.legislatura)].filter(Boolean).join(" · "),
+    title: p.nome,
+    rows: rows,
   };
 }
 
 export function votingPreview(v: VotingEventDetail): Preview {
   const result = v.aprovada == null ? "sem resultado registrado" : v.aprovada ? "aprovada" : "rejeitada";
-  const rows: PreviewLine[] = [{ rotulo: v.nominal ? "Resultado registrado" : "Resultado registrado (votação simbólica)", valor: result }];
+  const rows: PreviewLine[] = [{ label: v.nominal ? "Resultado registrado" : "Resultado registrado (votação simbólica)", value: result }];
   // A non-roll-call (symbolic) vote has no individual votes: the zeroed tally is not a result, so it is not shown.
   if (v.placar && v.nominal) {
     rows.push({
-      rotulo: "Placar",
-      valor: `Sim ${number(v.placar.sim)} · Não ${number(v.placar.nao)} · outros ${number(v.placar.outros)}`,
+      label: "Placar",
+      value: `Sim ${number(v.placar.sim)} · Não ${number(v.placar.nao)} · outros ${number(v.placar.outros)}`,
     });
   }
   return {
-    sobretitulo: ["Votação", v.orgao?.sigla, data(v.data)].filter(Boolean).join(" · "),
-    titulo: truncate(v.proposicao?.titulo ?? v.descricao, 90),
-    texto: truncate(v.descricao, 200),
-    linhas: rows,
+    overline: ["Votação", v.orgao?.sigla, data(v.data)].filter(Boolean).join(" · "),
+    title: truncate(v.proposicao?.titulo ?? v.descricao, 90),
+    text: truncate(v.descricao, 200),
+    rows: rows,
   };
 }
 
 export function proposalPreview(p: LegislativeProposalDetail): Preview {
   const rows: PreviewLine[] = [];
-  if (p.situacao) rows.push({ rotulo: "Situação", valor: truncate(p.situacao, 60) });
+  if (p.situacao) rows.push({ label: "Situação", value: truncate(p.situacao, 60) });
   return {
-    sobretitulo: ["Proposição", p.tipo ?? p.siglaTipo, p.apresentacao ? `apresentada em ${data(p.apresentacao)}` : null]
+    overline: ["Proposição", p.tipo ?? p.siglaTipo, p.apresentacao ? `apresentada em ${data(p.apresentacao)}` : null]
       .filter(Boolean)
       .join(" · "),
-    titulo: p.titulo,
-    texto: p.ementa ? truncate(p.ementa, 220) : undefined,
-    linhas: rows,
+    title: p.titulo,
+    text: p.ementa ? truncate(p.ementa, 220) : undefined,
+    rows: rows,
   };
 }
 
 export function partyPreview(d: PartyDetail): Preview {
   return {
-    sobretitulo: `Partido · ${term(d.legislatura)}`,
-    titulo: `${d.partido.sigla} — ${d.partido.nome}`,
-    linhas: [
-      { rotulo: "Bancada atual", valor: `${number(d.partido.bancada)} deputados` },
-      { rotulo: "Deputados que passaram pelo partido na legislatura", valor: number(d.membros.length) },
+    overline: `Partido · ${term(d.legislatura)}`,
+    title: `${d.partido.sigla} — ${d.partido.nome}`,
+    rows: [
+      { label: "Bancada atual", value: `${number(d.partido.bancada)} deputados` },
+      { label: "Deputados que passaram pelo partido na legislatura", value: number(d.membros.length) },
     ],
   };
 }
 
 export function frontPreview(f: ParliamentaryFrontDetail): Preview {
-  const rows: PreviewLine[] = [{ rotulo: "Membros", valor: number(f.membros.length) }];
-  if (f.coordenador?.nome) rows.push({ rotulo: "Coordenação", valor: f.coordenador.nome });
-  return { sobretitulo: `Frente parlamentar · ${term(f.legislatura)}`, titulo: truncate(f.titulo, 110), linhas: rows };
+  const rows: PreviewLine[] = [{ label: "Membros", value: number(f.membros.length) }];
+  if (f.coordenador?.nome) rows.push({ label: "Coordenação", value: f.coordenador.nome });
+  return { overline: `Frente parlamentar · ${term(f.legislatura)}`, title: truncate(f.titulo, 110), rows: rows };
 }
 
 export function bodyPreview(o: LegislativeBodyDetail): Preview {
   return {
-    sobretitulo: [o.tipo ?? "Órgão", String(o.ano)].join(" · "),
-    titulo: truncate(`${o.sigla} — ${o.apelido ?? o.nome}`, 110),
-    linhas: [
-      { rotulo: "Membros", valor: number(o.membros.length) },
-      { rotulo: `Reuniões realizadas em ${o.ano}`, valor: number(o.reunioesRealizadas) },
+    overline: [o.tipo ?? "Órgão", String(o.ano)].join(" · "),
+    title: truncate(`${o.sigla} — ${o.apelido ?? o.nome}`, 110),
+    rows: [
+      { label: "Membros", value: number(o.membros.length) },
+      { label: `Reuniões realizadas em ${o.ano}`, value: number(o.reunioesRealizadas) },
     ],
   };
 }
@@ -131,42 +131,42 @@ export function bodyPreview(o: LegislativeBodyDetail): Preview {
 export function supplierPreview(f: SupplierDetail): Preview {
   const deputies = f.porDeputado.length >= 100 ? "100 ou mais" : number(f.porDeputado.length);
   return {
-    sobretitulo: `Fornecedor da cota parlamentar · ${f.ano}`,
-    titulo: truncate(f.nome, 110),
-    linhas: [
-      { rotulo: `Recebido em ${f.ano}`, valor: currency(f.total), referencia: `${number(f.lancamentos)} lançamentos` },
-      { rotulo: "Deputados que pagaram", valor: deputies },
+    overline: `Fornecedor da cota parlamentar · ${f.ano}`,
+    title: truncate(f.nome, 110),
+    rows: [
+      { label: `Recebido em ${f.ano}`, value: currency(f.total), reference: `${number(f.lancamentos)} lançamentos` },
+      { label: "Deputados que pagaram", value: deputies },
     ],
   };
 }
 
 /** Pages without their own image (lists, analyses, About): one image per section, with a fixed sentence. */
-export const SECTIONS: Record<string, { titulo: string; texto: string }> = {
+export const SECTIONS: Record<string, { title: string; text: string }> = {
   inicio: {
-    titulo: "Dados abertos da Câmara dos Deputados",
-    texto: "Despesas da cota parlamentar, votações, proposições e tramitações, com a regra de cálculo e a fonte de cada métrica.",
+    title: "Dados abertos da Câmara dos Deputados",
+    text: "Despesas da cota parlamentar, votações, proposições e tramitações, com a regra de cálculo e a fonte de cada métrica.",
   },
-  deputados: { titulo: "Deputados", texto: "Gastos da cota, votos, proposições e atuação de cada deputado, com a mediana da Câmara como referência." },
-  gastos: { titulo: "Gastos da cota parlamentar", texto: "Despesas da cota por mês, categoria, partido e UF, com os fornecedores que mais receberam." },
-  fornecedores: { titulo: "Fornecedores da cota", texto: "Quem recebeu pagamentos da cota parlamentar, por ano e categoria." },
-  votacoes: { titulo: "Votações", texto: "Votações da Câmara com placar, orientações de bancada e votos individuais." },
-  proposicoes: { titulo: "Proposições", texto: "Projetos e demais proposições, com autores, temas, situação e tramitação." },
-  partidos: { titulo: "Partidos", texto: "Bancadas, coesão nas votações, alinhamento com o governo e gastos por partido." },
-  orgaos: { titulo: "Comissões e órgãos", texto: "Comissões e demais órgãos da Câmara, com membros e reuniões." },
-  agenda: { titulo: "Agenda da Câmara", texto: "Reuniões, sessões e audiências por semana." },
+  deputados: { title: "Deputados", text: "Gastos da cota, votos, proposições e atuação de cada deputado, com a mediana da Câmara como referência." },
+  gastos: { title: "Gastos da cota parlamentar", text: "Despesas da cota por mês, categoria, partido e UF, com os fornecedores que mais receberam." },
+  fornecedores: { title: "Fornecedores da cota", text: "Quem recebeu pagamentos da cota parlamentar, por ano e categoria." },
+  votacoes: { title: "Votações", text: "Votações da Câmara com placar, orientações de bancada e votos individuais." },
+  proposicoes: { title: "Proposições", text: "Projetos e demais proposições, com autores, temas, situação e tramitação." },
+  partidos: { title: "Partidos", text: "Bancadas, coesão nas votações, alinhamento com o governo e gastos por partido." },
+  orgaos: { title: "Comissões e órgãos", text: "Comissões e demais órgãos da Câmara, com membros e reuniões." },
+  agenda: { title: "Agenda da Câmara", text: "Reuniões, sessões e audiências por semana." },
   frentes: {
-    titulo: "Frentes parlamentares",
-    texto: "Frentes da legislatura, com coordenação e membros, e a sobreposição entre elas (deputados em comum).",
+    title: "Frentes parlamentares",
+    text: "Frentes da legislatura, com coordenação e membros, e a sobreposição entre elas (deputados em comum).",
   },
-  analises: { titulo: "Análises", texto: "Proximidade de voto, gargalos da tramitação e valores incomuns na cota." },
+  analises: { title: "Análises", text: "Proximidade de voto, gargalos da tramitação e valores incomuns na cota." },
   dados: {
-    titulo: "Base para download",
-    texto: "Conjuntos completos em CSV, um arquivo por ano, com dicionário de dados e o hash de verificação de cada arquivo.",
+    title: "Base para download",
+    text: "Conjuntos completos em CSV, um arquivo por ano, com dicionário de dados e o hash de verificação de cada arquivo.",
   },
-  sobre: { titulo: "Sobre o projeto", texto: "Origem dos dados, regras de cálculo, limitações conhecidas e arquitetura do NexoPúblico." },
+  sobre: { title: "Sobre o projeto", text: "Origem dos dados, regras de cálculo, limitações conhecidas e arquitetura do NexoPúblico." },
 };
 
 export function sectionPreview(section: string): Preview | null {
   const s = SECTIONS[section];
-  return s ? { sobretitulo: "NexoPúblico", titulo: s.titulo, texto: s.texto, linhas: [] } : null;
+  return s ? { overline: "NexoPúblico", title: s.title, text: s.text, rows: [] } : null;
 }

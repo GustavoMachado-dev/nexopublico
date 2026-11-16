@@ -6,20 +6,20 @@ const plp = { id: 2520670, titulo: "PLP 128/2025", ementa: "Altera a Lei Complem
 
 describe("tituloVotacao", () => {
   it("destaque com proposição afetada: o projeto em primeiro lugar", () => {
-    expect(votingTitle(dtq, [plp])).toEqual({ principal: "PLP 128/2025", detalhe: "Destaque de Emenda (DTQ 11/0)" });
+    expect(votingTitle(dtq, [plp])).toEqual({ principal: "PLP 128/2025", detail: "Destaque de Emenda (DTQ 11/0)" });
   });
 
   it("sem as afetadas, o projeto sai da ementa do destaque", () => {
-    expect(votingTitle(dtq)).toEqual({ principal: "PLP 128/2025", detalhe: "Destaque de Emenda (DTQ 11/0)" });
+    expect(votingTitle(dtq)).toEqual({ principal: "PLP 128/2025", detail: "Destaque de Emenda (DTQ 11/0)" });
   });
 
   it("votação do próprio projeto", () => {
-    expect(votingTitle(plp, [plp])).toEqual({ principal: "PLP 128/2025", detalhe: null });
+    expect(votingTitle(plp, [plp])).toEqual({ principal: "PLP 128/2025", detail: null });
   });
 
   it("sem objeto", () => {
-    expect(votingTitle(null)).toEqual({ principal: null, detalhe: null });
-    expect(votingTitle(null, [plp])).toEqual({ principal: "PLP 128/2025", detalhe: null });
+    expect(votingTitle(null)).toEqual({ principal: null, detail: null });
+    expect(votingTitle(null, [plp])).toEqual({ principal: "PLP 128/2025", detail: null });
   });
 });
 

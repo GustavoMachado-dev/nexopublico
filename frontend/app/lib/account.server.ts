@@ -113,7 +113,7 @@ export async function requireUser(request: Request): Promise<{ usuario: AccountU
   const user = await requestUser(request);
   const token = sessionToken(request);
   if (!user || !token) {
-    const { caminho: path, busca: search } = pageAddress(request);
+    const { path: path, search: search } = pageAddress(request);
     throw redirect(`/entrar?volta=${encodeURIComponent(path + search)}`);
   }
   return { usuario: user, token };
