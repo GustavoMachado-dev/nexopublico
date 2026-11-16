@@ -1,42 +1,42 @@
 import { useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/dados";
 import type { loader as rootLoader } from "~/root";
-import { ComoCitar } from "~/components/citacao";
-import { MetaPagina } from "~/components/compartilhamento";
-import { ConjuntoBase, DadosEstruturados, IndiceConjuntos, ResumoBase } from "~/components/dados";
-import { TituloPagina } from "~/components/ui";
-import { FONTES } from "~/lib/citacao";
-import { catalogoDados } from "~/server/dados.server";
+import { HowToCite } from "~/components/citacao";
+import { PageMeta } from "~/components/compartilhamento";
+import { BaseDataset, StructuredData, DatasetIndex, BaseSummary } from "~/components/dados";
+import { PageTitle } from "~/components/ui";
+import { SOURCES } from "~/lib/citacao";
+import { dataCatalog } from "~/server/dados.server";
 
 export async function loader() {
-  return { catalogo: await catalogoDados() };
+  return { catalogo: await dataCatalog() };
 }
 
 export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";
 
-const TODAS_AS_FONTES = Object.values(FONTES).flat();
+const ALL_SOURCES = Object.values(SOURCES).flat();
 
-export default function Dados({ loaderData }: Route.ComponentProps) {
-  const { catalogo } = loaderData;
-  const raiz = useRouteLoaderData<typeof rootLoader>("root");
-  const apiPublica = raiz?.apiPublica ?? "";
+export default function Data({ loaderData }: Route.ComponentProps) {
+  const { catalogo: catalog } = loaderData;
+  const root = useRouteLoaderData<typeof rootLoader>("root");
+  const publicApi = root?.apiPublica ?? "";
 
   return (
     <>
-      <MetaPagina
+      <PageMeta
         titulo="Base para download"
         descricao="Conjuntos completos em CSV, um arquivo por ano, com dicionário de dados, hash SHA-256 e as cargas da Câmara de origem. Licença CC BY 4.0."
       />
-      {raiz?.siteUrl && <DadosEstruturados catalogo={catalogo} siteUrl={raiz.siteUrl} apiPublica={apiPublica} />}
-      <TituloPagina
+      {root?.siteUrl && <StructuredData catalogo={catalog} siteUrl={root.siteUrl} apiPublica={publicApi} />}
+      <PageTitle
         sobretitulo="Dados abertos"
         titulo="Base para download"
         descricao="Os dados do site em arquivos completos, um por conjunto e ano, com dicionário de dados e os arquivos da Câmara de origem."
       />
 
       <div className="space-y-6">
-        <ResumoBase catalogo={catalogo} />
-        <IndiceConjuntos conjuntos={catalogo.conjuntos} />
+        <BaseSummary catalogo={catalog} />
+        <DatasetIndex conjuntos={catalog.conjuntos} />
 
         <section className="grid gap-6 lg:grid-cols-3" aria-label="Como usar">
           <div className="cartao p-6">
@@ -61,7 +61,7 @@ export default function Dados({ loaderData }: Route.ComponentProps) {
             </pre>
             <p className="suave mt-3 text-sm">
               Catálogo legível por máquina:{" "}
-              <a href={`${apiPublica}/api/dados`} className="link">
+              <a href={`${publicApi}/api/dados`} className="link">
                 /api/dados
               </a>
             </p>
@@ -69,14 +69,14 @@ export default function Dados({ loaderData }: Route.ComponentProps) {
           <div className="cartao p-6">
             <h2 className="font-semibold">Licença e fonte</h2>
             <p className="mt-3 text-sm leading-relaxed">
-              <a href={catalogo.licenca.url} className="chip mr-1 font-semibold" rel="noreferrer">
+              <a href={catalog.licenca.url} className="chip mr-1 font-semibold" rel="noreferrer">
                 CC BY 4.0
               </a>{" "}
               Reuso livre, com atribuição ao NexoPúblico e à Câmara dos Deputados como fonte.
             </p>
             <p className="mt-3 text-sm leading-relaxed">
               Dados de origem:{" "}
-              <a href={catalogo.fonte} className="link" rel="noreferrer">
+              <a href={catalog.fonte} className="link" rel="noreferrer">
                 Dados Abertos da Câmara dos Deputados
               </a>
               . Métricas calculadas conforme a{" "}
@@ -88,12 +88,12 @@ export default function Dados({ loaderData }: Route.ComponentProps) {
           </div>
         </section>
 
-        {catalogo.conjuntos.map((c) => (
-          <ConjuntoBase key={c.conjunto} conjunto={c} apiPublica={apiPublica} />
+        {catalog.conjuntos.map((c) => (
+          <BaseDataset key={c.conjunto} conjunto={c} apiPublica={publicApi} />
         ))}
       </div>
 
-      <ComoCitar titulo="Base para download do NexoPúblico" recursos={TODAS_AS_FONTES} />
+      <HowToCite titulo="Base para download do NexoPúblico" recursos={ALL_SOURCES} />
     </>
   );
 }

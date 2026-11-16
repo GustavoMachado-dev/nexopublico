@@ -1,100 +1,100 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/proximidade";
-import { GRUPOS, LegendaGrupos, leituraSilhueta, MapaDispersao, MarcaGrupo, TabelaGrupos, TabelaPartidos } from "~/components/analises";
-import { Selecao } from "~/components/controles";
-import { Vazio } from "~/components/estados";
-import { Alternancia, FiltroRapido } from "~/components/filtros";
-import { BarrasHorizontais } from "~/components/graficos";
-import { ComoCalculamos, NumeroResumo, Secao } from "~/components/ui";
-import { buscarMapaProximidade } from "~/server/analises.server";
-import { referencias } from "~/server/referencias.server";
-import { comCache } from "~/lib/cache-cliente";
-import { decimal, fracao, indice, nomeDeputado, numero } from "~/lib/formato";
-import { MetaPagina } from "~/components/compartilhamento";
-import { ComoCitar } from "~/components/citacao";
-import { anosDaLegislatura, FONTES } from "~/lib/citacao";
-import { useReferencias } from "~/lib/use-referencias";
-import type { MapaProximidade } from "~/types/analises";
+import { GROUPS, GroupLegend, silhouetteReading, ScatterMap, GroupMark, GroupsTable, PartiesTable } from "~/components/analises";
+import { Selection } from "~/components/controles";
+import { Empty } from "~/components/estados";
+import { Alternation, QuickFilter } from "~/components/filtros";
+import { HorizontalBars } from "~/components/graficos";
+import { HowWeCalculate, SummaryNumber, Section } from "~/components/ui";
+import { fetchProximityMap } from "~/server/analises.server";
+import { references } from "~/server/referencias.server";
+import { withCache } from "~/lib/cache-cliente";
+import { decimal, fraction, index, deputyName, number } from "~/lib/formato";
+import { PageMeta } from "~/components/compartilhamento";
+import { HowToCite } from "~/components/citacao";
+import { termYears, SOURCES } from "~/lib/citacao";
+import { useReferences } from "~/lib/use-referencias";
+import type { ProximityMap } from "~/types/analises";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const legislatura = new URL(request.url).searchParams.get("legislatura");
-  const [mapa, refs] = await Promise.all([buscarMapaProximidade(request, legislatura), referencias()]);
-  return { mapa, legislaturas: refs.legislaturas.map((l) => l.id) };
+  const term = new URL(request.url).searchParams.get("legislatura");
+  const [map, refs] = await Promise.all([fetchProximityMap(request, term), references()]);
+  return { mapa: map, legislaturas: refs.legislaturas.map((l) => l.id) };
 }
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("analises/proximidade", args);
+export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("analises/proximidade", args);
 
-export default function Proximidade({ loaderData }: Route.ComponentProps) {
-  const { mapa, legislaturas } = loaderData;
-  const referencias = useReferencias();
-  const [busca] = useSearchParams();
-  const [partido, setPartido] = useState("");
-  const [nome, setNome] = useState("");
-  const [siglas, setSiglas] = useState(true);
+export default function Proximity({ loaderData }: Route.ComponentProps) {
+  const { mapa: map, legislaturas: terms } = loaderData;
+  const references = useReferences();
+  const [search] = useSearchParams();
+  const [party, setParty] = useState("");
+  const [name, setName] = useState("");
+  const [acronyms, setAcronyms] = useState(true);
   // Grupos escondidos pela legenda; valem só para o número de grupos em que foram escolhidos.
-  const [escondidos, setEscondidos] = useState<{ k: number; grupos: ReadonlySet<number> }>({ k: 0, grupos: new Set() });
+  const [hidden, setHidden] = useState<{ k: number; grupos: ReadonlySet<number> }>({ k: 0, grupos: new Set() });
 
-  const termo = nome.trim().toLocaleLowerCase("pt-BR");
-  const filtrando = partido !== "" || termo.length >= 2;
+  const searchTerm = name.trim().toLocaleLowerCase("pt-BR");
+  const filtering = party !== "" || searchTerm.length >= 2;
   // Hooks antes de qualquer return antecipado (regras dos hooks). Memoizado: mantém a identidade estável entre os
   // re-renders de hover do mapa (não recria o filtro) e só recalcula quando partido/termo mudam.
-  const destacado = useMemo(
+  const highlighted = useMemo(
     () =>
-      filtrando
-        ? (p: MapaProximidade["pontos"][number]) =>
-            (partido ? p.deputado.partido === partido : true) &&
-            (termo.length >= 2 ? nomeDeputado(p.deputado).toLocaleLowerCase("pt-BR").includes(termo) : true)
+      filtering
+        ? (p: ProximityMap["pontos"][number]) =>
+            (party ? p.deputado.partido === party : true) &&
+            (searchTerm.length >= 2 ? deputyName(p.deputado).toLocaleLowerCase("pt-BR").includes(searchTerm) : true)
         : null,
-    [filtrando, partido, termo],
+    [filtering, party, searchTerm],
   );
-  const partidos = useMemo(
-    () => [...new Set(mapa.pontos.map((p) => p.deputado.partido).filter((p): p is string => !!p))].sort((a, b) => a.localeCompare(b)),
-    [mapa.pontos],
+  const parties = useMemo(
+    () => [...new Set(map.pontos.map((p) => p.deputado.partido).filter((p): p is string => !!p))].sort((a, b) => a.localeCompare(b)),
+    [map.pontos],
   );
 
-  if (mapa.pontos.length === 0)
+  if (map.pontos.length === 0)
     return (
       <>
-        <MetaPagina titulo="Mapa de proximidade de voto" />
-        <Vazio titulo="Sem votações suficientes nesta legislatura" sugestao={null} />
+        <PageMeta titulo="Mapa de proximidade de voto" />
+        <Empty titulo="Sem votações suficientes nesta legislatura" sugestao={null} />
       </>
     );
 
   // ?grupos=0 desliga as cores; sem o parâmetro, vale o número de grupos com maior silhueta.
-  const pedido = busca.get("grupos");
-  const k = pedido === "0" ? 0 : Number(pedido) || mapa.kSugerido;
-  const posicao = mapa.agrupamentos.findIndex((a) => a.k === k);
-  const agrupamento = posicao >= 0 ? posicao : null;
-  const atual = agrupamento == null ? null : mapa.agrupamentos[agrupamento];
-  const ocultos = escondidos.k === k ? escondidos.grupos : new Set<number>();
-  const alternar = (g: number) => {
-    const novos = new Set(ocultos);
-    if (!novos.delete(g)) novos.add(g);
-    setEscondidos({ k, grupos: novos });
+  const input = search.get("grupos");
+  const k = input === "0" ? 0 : Number(input) || map.kSugerido;
+  const position = map.agrupamentos.findIndex((a) => a.k === k);
+  const grouping = position >= 0 ? position : null;
+  const current = grouping == null ? null : map.agrupamentos[grouping];
+  const hiddenItems = hidden.k === k ? hidden.grupos : new Set<number>();
+  const toggle = (g: number) => {
+    const newItems = new Set(hiddenItems);
+    if (!newItems.delete(g)) newItems.add(g);
+    setHidden({ k, grupos: newItems });
   };
-  const periodo = `${mapa.legislatura}ª legislatura`;
+  const period = `${map.legislatura}ª legislatura`;
 
   return (
     <div className="space-y-6">
-      <MetaPagina titulo="Mapa de proximidade de voto" />
-      <Secao
+      <PageMeta titulo="Mapa de proximidade de voto" />
+      <Section
         titulo="Mapa de proximidade de voto"
         descricao={
           <span className="inline-flex flex-wrap items-center gap-1">
             Quais deputados votam de forma parecida nas votações nominais do Plenário. Cada ponto é um deputado, e a distância entre
             dois pontos aproxima o quanto eles discordam.
-            <ComoCalculamos metrica="mapaProximidade" periodo={periodo} />
+            <HowWeCalculate metrica="mapaProximidade" periodo={period} />
           </span>
         }
         acoes={
-          legislaturas.length > 1 && (
-            <FiltroRapido
+          terms.length > 1 && (
+            <QuickFilter
               nome="legislatura"
               rotulo="Legislatura"
               rotuloVisivel={false}
-              valor={String(mapa.legislatura)}
-              opcoes={legislaturas.map((l) => ({ valor: String(l), texto: `${l}ª legislatura` }))}
+              valor={String(map.legislatura)}
+              opcoes={terms.map((l) => ({ valor: String(l), texto: `${l}ª legislatura` }))}
             />
           )
         }
@@ -102,65 +102,65 @@ export default function Proximidade({ loaderData }: Route.ComponentProps) {
         <div className="mb-3 flex flex-wrap items-end gap-x-4 gap-y-3">
           <div className="flex flex-col gap-1 text-sm">
             <span className="font-medium text-slate-700 dark:text-slate-300">Grupos de voto</span>
-            <Alternancia
+            <Alternation
               rotulo="Grupos de voto"
               opcoes={[
                 { chave: "0", texto: "Sem grupos", mudancas: { grupos: 0 }, ativa: k === 0 },
-                ...mapa.agrupamentos.map((a) => ({
+                ...map.agrupamentos.map((a) => ({
                   chave: String(a.k),
-                  texto: `${a.k}${a.k === mapa.kSugerido ? " (sugerido)" : ""}`,
-                  mudancas: { grupos: a.k === mapa.kSugerido ? null : a.k },
+                  texto: `${a.k}${a.k === map.kSugerido ? " (sugerido)" : ""}`,
+                  mudancas: { grupos: a.k === map.kSugerido ? null : a.k },
                   ativa: a.k === k,
-                  titulo: `Silhueta ${indice(a.silhueta)}`,
+                  titulo: `Silhueta ${index(a.silhueta)}`,
                 })),
               ]}
             />
           </div>
-          <Selecao
+          <Selection
             rotulo="Destacar partido"
             disposicao="coluna"
             todos="Nenhum"
-            valor={partido}
-            aoMudar={setPartido}
-            opcoes={partidos.map((p) => ({ valor: p, texto: p }))}
+            valor={party}
+            aoMudar={setParty}
+            opcoes={parties.map((p) => ({ valor: p, texto: p }))}
           />
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium text-slate-700 dark:text-slate-300">Destacar deputado</span>
             <input
               type="search"
-              value={nome}
-              onChange={(e) => setNome(e.target.value)}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               placeholder="Nome"
               className="campo w-44 py-1.5"
             />
           </label>
           <label className="flex items-center gap-2 pb-1.5 text-sm">
-            <input type="checkbox" className="chave" checked={siglas} onChange={(e) => setSiglas(e.target.checked)} />
+            <input type="checkbox" className="chave" checked={acronyms} onChange={(e) => setAcronyms(e.target.checked)} />
             Siglas dos partidos
           </label>
         </div>
 
-        {atual && (
+        {current && (
           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <LegendaGrupos agrupamento={atual} ocultos={ocultos} alternar={alternar} />
+            <GroupLegend agrupamento={current} ocultos={hiddenItems} alternar={toggle} />
             <span className="suave text-xs">
               Clique num grupo para escondê-lo. Os grupos saem só dos votos; as cores não representam partidos.
             </span>
           </div>
         )}
 
-        <MapaDispersao mapa={mapa} agrupamento={agrupamento} ocultos={ocultos} destacado={destacado} siglas={siglas} />
+        <ScatterMap mapa={map} agrupamento={grouping} ocultos={hiddenItems} destacado={highlighted} siglas={acronyms} />
 
         <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <NumeroResumo rotulo="Deputados no mapa" valor={numero(mapa.deputados)} />
-          <NumeroResumo rotulo="Votações nominais do Plenário" valor={numero(mapa.votacoes)} />
-          <NumeroResumo
+          <SummaryNumber rotulo="Deputados no mapa" valor={number(map.deputados)} />
+          <SummaryNumber rotulo="Votações nominais do Plenário" valor={number(map.votacoes)} />
+          <SummaryNumber
             rotulo="Variação mostrada no plano"
-            valor={fracao(mapa.varianciaExplicada)}
-            detalhe={`eixo 1: ${fracao(mapa.varianciaX)} · eixo 2: ${fracao(mapa.varianciaY)}`}
+            valor={fraction(map.varianciaExplicada)}
+            detalhe={`eixo 1: ${fraction(map.varianciaX)} · eixo 2: ${fraction(map.varianciaY)}`}
           />
-          {atual && (
-            <NumeroResumo rotulo={`Silhueta com ${atual.k} grupos`} valor={indice(atual.silhueta)} detalhe={leituraSilhueta(atual.silhueta)} />
+          {current && (
+            <SummaryNumber rotulo={`Silhueta com ${current.k} grupos`} valor={index(current.silhueta)} detalhe={silhouetteReading(current.silhueta)} />
           )}
         </dl>
 
@@ -173,8 +173,8 @@ export default function Proximidade({ loaderData }: Route.ComponentProps) {
                 equivale a cerca de 10 pontos percentuais de discordância.
               </li>
               <li>
-                O eixo 1 é a direção que mais separa os deputados e mostra {fracao(mapa.varianciaX)} da variação. O eixo 2 é a
-                segunda, com {fracao(mapa.varianciaY)}. Os eixos não têm nome nem sentido político pré-definido, e o sinal deles é
+                O eixo 1 é a direção que mais separa os deputados e mostra {fraction(map.varianciaX)} da variação. O eixo 2 é a
+                segunda, com {fraction(map.varianciaY)}. Os eixos não têm nome nem sentido político pré-definido, e o sinal deles é
                 arbitrário.
               </li>
               <li>As siglas marcam a posição média dos deputados de cada partido com pelo menos 6 deputados no mapa.</li>
@@ -185,7 +185,7 @@ export default function Proximidade({ loaderData }: Route.ComponentProps) {
             <h3 className="font-semibold">Limitações</h3>
             <ul className="suave mt-1 list-disc space-y-1 pl-5">
               <li>
-                O plano mostra {fracao(mapa.varianciaExplicada)} da variação. Os outros {fracao(1 - mapa.varianciaExplicada)} não
+                O plano mostra {fraction(map.varianciaExplicada)} da variação. Os outros {fraction(1 - map.varianciaExplicada)} não
                 aparecem: deputados próximos no plano podem divergir em votações que ele não representa.
               </li>
               <li>
@@ -197,46 +197,46 @@ export default function Proximidade({ loaderData }: Route.ComponentProps) {
             </ul>
           </div>
         </div>
-      </Secao>
+      </Section>
 
-      <Secao
+      <Section
         titulo="Análise numérica"
         descricao="Os números por trás do mapa, calculados sobre a concordância nas votações e não sobre as posições no plano."
       >
         <div className="space-y-9">
           <div>
             <h3 className="flex flex-wrap items-center gap-1 font-semibold">
-              Quantos grupos? <ComoCalculamos metrica="silhueta" periodo={periodo} />
+              Quantos grupos? <HowWeCalculate metrica="silhueta" periodo={period} />
             </h3>
             <p className="suave mt-0.5 mb-3 text-sm">
               Silhueta média para cada número de grupos testado: quanto maior, mais separados os grupos. O mapa mostra só 2 ou 3 grupos
-              e sugere o de maior silhueta ({mapa.kSugerido}).
+              e sugere o de maior silhueta ({map.kSugerido}).
             </p>
-            <BarrasHorizontais
+            <HorizontalBars
               rotuloLargo
-              barras={mapa.silhuetas.map((s) => ({
+              barras={map.silhuetas.map((s) => ({
                 chave: s.k,
                 rotulo: `${s.k} grupos`,
-                detalhe: [leituraSilhueta(s.valor), s.k === mapa.kSugerido ? "sugerido" : s.k > GRUPOS.length ? "fora do mapa" : null]
+                detalhe: [silhouetteReading(s.valor), s.k === map.kSugerido ? "sugerido" : s.k > GROUPS.length ? "fora do mapa" : null]
                   .filter(Boolean)
                   .join(" · "),
                 valor: Math.max(0, s.valor),
-                texto: indice(s.valor),
+                texto: index(s.valor),
               }))}
             />
           </div>
 
-          {atual && agrupamento != null ? (
+          {current && grouping != null ? (
             <div>
               <h3 className="flex flex-wrap items-center gap-1 font-semibold">
-                Os {atual.k} grupos <ComoCalculamos metrica="agrupamento" periodo={periodo} />
-                <ComoCalculamos metrica="concordanciaInterna" periodo={periodo} />
+                Os {current.k} grupos <HowWeCalculate metrica="agrupamento" periodo={period} />
+                <HowWeCalculate metrica="concordanciaInterna" periodo={period} />
               </h3>
               <p className="suave mt-0.5 mb-3 text-sm">
                 Concordância média entre pares de deputados: dentro do grupo (interna) e com cada um dos outros grupos. O deputado
                 central é o que tem a menor distância média até os demais membros do grupo.
               </p>
-              <TabelaGrupos mapa={mapa} agrupamento={agrupamento} />
+              <GroupsTable mapa={map} agrupamento={grouping} />
             </div>
           ) : (
             <p className="suave text-sm">
@@ -246,39 +246,39 @@ export default function Proximidade({ loaderData }: Route.ComponentProps) {
 
           <div>
             <h3 className="flex flex-wrap items-center gap-1 font-semibold">
-              Partidos <ComoCalculamos metrica="concordanciaInterna" periodo={periodo} />
+              Partidos <HowWeCalculate metrica="concordanciaInterna" periodo={period} />
             </h3>
             <p className="suave mt-0.5 mb-3 text-sm">
               Partidos com pelo menos 2 deputados no mapa, do maior para o menor. A média em cada eixo é a posição da sigla no mapa
-              {atual && <>; a última coluna mostra como os deputados do partido se dividem entre os grupos</>}.
+              {current && <>; a última coluna mostra como os deputados do partido se dividem entre os grupos</>}.
             </p>
-            <TabelaPartidos mapa={mapa} agrupamento={agrupamento} />
+            <PartiesTable mapa={map} agrupamento={grouping} />
           </div>
         </div>
-      </Secao>
+      </Section>
 
-      <Secao titulo="Os mesmos dados em lista" descricao="Deputados por partido, com a posição no mapa e o grupo.">
+      <Section titulo="Os mesmos dados em lista" descricao="Deputados por partido, com a posição no mapa e o grupo.">
         <details>
-          <summary className="link cursor-pointer text-sm">Mostrar a lista ({numero(mapa.pontos.length)} deputados)</summary>
+          <summary className="link cursor-pointer text-sm">Mostrar a lista ({number(map.pontos.length)} deputados)</summary>
           <div className="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-            {[...partidos, null].map((sigla) => {
-              const membros = mapa.pontos.filter((p) => p.deputado.partido === sigla);
-              if (membros.length === 0) return null;
+            {[...parties, null].map((acronym) => {
+              const members = map.pontos.filter((p) => p.deputado.partido === acronym);
+              if (members.length === 0) return null;
               return (
-                <div key={sigla ?? "-"}>
-                  <div className="rotulo mb-1">{sigla ?? "Partido não informado"}</div>
+                <div key={acronym ?? "-"}>
+                  <div className="rotulo mb-1">{acronym ?? "Partido não informado"}</div>
                   <ul className="space-y-0.5">
-                    {membros.map((p) => (
+                    {members.map((p) => (
                       <li key={p.deputado.id}>
                         <Link to={`/deputados/${p.deputado.id}`} className="link">
-                          {nomeDeputado(p.deputado)}
+                          {deputyName(p.deputado)}
                         </Link>{" "}
                         <span className="suave text-xs tabular-nums">
                           ({decimal(p.x, 2)}; {decimal(p.y, 2)})
                         </span>
-                        {agrupamento != null && (
+                        {grouping != null && (
                           <span className="suave ml-1 text-xs">
-                            <MarcaGrupo grupo={p.grupos[agrupamento]} />
+                            <GroupMark grupo={p.grupos[grouping]} />
                           </span>
                         )}
                       </li>
@@ -289,8 +289,8 @@ export default function Proximidade({ loaderData }: Route.ComponentProps) {
             })}
           </div>
         </details>
-      </Secao>
-      <ComoCitar titulo={`Mapa de proximidade de voto na ${mapa.legislatura}ª legislatura`} recursos={[...FONTES.votacoes, ...FONTES.deputados]} anos={anosDaLegislatura(referencias.legislaturas, mapa.legislatura)} efetivos={{ legislatura: mapa.legislatura }} />
+      </Section>
+      <HowToCite titulo={`Mapa de proximidade de voto na ${map.legislatura}ª legislatura`} recursos={[...SOURCES.votacoes, ...SOURCES.deputados]} anos={termYears(references.legislaturas, map.legislatura)} efetivos={{ legislatura: map.legislatura }} />
     </div>
   );
 }

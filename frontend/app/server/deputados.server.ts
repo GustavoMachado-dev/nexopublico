@@ -1,70 +1,70 @@
 /** Usecases do domínio deputados: tudo sob /api/deputados, incluindo os sub-recursos de um deputado. */
-import { obter, obterComCache, type Parametros } from "~/lib/api.server";
+import { get, getWithCache, type Parameters } from "~/lib/api.server";
 import type {
-  Atuacao,
-  ComparacaoDeputados,
-  DeputadoListagem,
-  Distribuicao,
-  GastosDeputado,
-  Mandato,
-  Perfil,
-  Semelhante,
-  VotoDeputado,
-  Autoria,
+  Activity,
+  DeputyComparison,
+  DeputyListing,
+  Distribution,
+  DeputySpendingView,
+  Mandate,
+  Profile,
+  SimilarDeputy,
+  DeputyVote,
+  Authorship,
 } from "~/types/deputados";
-import type { Pagina } from "~/types/comum";
+import type { Page } from "~/types/comum";
 
-export function listarDeputados(request: Request, parametros: Parametros) {
-  return obter<Pagina<DeputadoListagem>>(request, "/api/deputados", parametros);
+export function listDeputies(request: Request, parameters: Parameters) {
+  return get<Page<DeputyListing>>(request, "/api/deputados", parameters);
 }
 
-export function buscarDeputado(request: Request, id: number, legislatura?: number | null) {
-  return obter<Perfil>(request, `/api/deputados/${id}`, { legislatura });
+export function fetchDeputy(request: Request, id: number, term?: number | null) {
+  return get<Profile>(request, `/api/deputados/${id}`, { legislatura: term });
 }
 
 /** Muda só nas cargas: compartilhada entre visitantes por alguns minutos. */
-export function buscarDistribuicao(legislatura: number) {
-  return obterComCache<Distribuicao>("/api/deputados/distribuicao", 600, { legislatura });
+export function fetchDistribution(term: number) {
+  return getWithCache<Distribution>("/api/deputados/distribuicao", 600, { legislatura: term });
 }
 
 /** Não é aguardada por quem chama: a matriz de votos pode demorar na primeira vez, o resultado é streamed. */
-export function buscarSemelhantes(request: Request, id: number, legislatura: number | null, limite: number) {
-  return obter<Semelhante[]>(request, `/api/deputados/${id}/semelhantes`, { legislatura, limite });
+export function fetchSimilar(request: Request, id: number, term: number | null, limit: number) {
+  return get<SimilarDeputy[]>(request, `/api/deputados/${id}/semelhantes`, { legislatura: term, limite: limit });
 }
 
 /** Perfis, concordância de voto e, com `ano`, os gastos por categoria de cada deputado, numa chamada só. */
-export function compararDeputados(request: Request, ids: number[], legislatura: string | null, ano: number) {
-  return obter<ComparacaoDeputados>(request, "/api/deputados/comparar", { ids, legislatura, ano });
+export function compareDeputies(request: Request, ids: number[], term: string | null, year: number) {
+  return get<DeputyComparison>(request, "/api/deputados/comparar", { ids, legislatura: term, ano: year });
 }
 
-export function buscarGastosDeputado(
+export function fetchDeputySpending(
   request: Request,
   id: number,
-  parametros: { ano?: number | string | null; mes?: string | null; categoria?: string | null; pagina?: string | null; itens: number },
+  parameters: { ano?: number | string | null; mes?: string | null; categoria?: string | null; pagina?: string | null; itens: number },
 ) {
-  return obter<GastosDeputado>(request, `/api/deputados/${id}/gastos`, parametros);
+  return get<DeputySpendingView>(request, `/api/deputados/${id}/gastos`, parameters);
 }
 
-export function listarVotosDeputado(
+export function listDeputyVotes(
   request: Request,
   id: number,
-  parametros: { ano?: string | null; divergencias?: string | null; pagina?: string | null; itens: number },
+  parameters: { ano?: string | null; divergencias?: string | null; pagina?: string | null; itens: number },
 ) {
-  return obter<Pagina<VotoDeputado>>(request, `/api/deputados/${id}/votacoes`, parametros);
+  return get<Page<DeputyVote>>(request, `/api/deputados/${id}/votacoes`, parameters);
 }
 
-export function listarProposicoesDeputado(
+export function listDeputyProposals(
   request: Request,
   id: number,
-  parametros: { tipo?: string | null; proponente?: string | null; pagina?: string | null; itens: number },
+  parameters: { tipo?: string | null; proponente?: string | null; pagina?: string | null; itens: number },
 ) {
-  return obter<Pagina<Autoria>>(request, `/api/deputados/${id}/proposicoes`, parametros);
+  return get<Page<Authorship>>(request, `/api/deputados/${id}/proposicoes`, parameters);
 }
 
-export function buscarAtuacaoDeputado(request: Request, id: number, legislatura?: number | null) {
-  return obter<Atuacao>(request, `/api/deputados/${id}/atuacao`, { legislatura });
+export function fetchDeputyActivity(request: Request, id: number, term?: number | null) {
+  return get<Activity>(request, `/api/deputados/${id}/atuacao`, { legislatura: term });
 }
 
-export function buscarTrajetoriaDeputado(request: Request, id: number) {
-  return obter<Mandato[]>(request, `/api/deputados/${id}/trajetoria`);
+export function fetchDeputyTrajectory(request: Request, id: number) {
+  return get<Mandate[]>(request, `/api/deputados/${id}/trajetoria`);
 }

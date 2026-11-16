@@ -1,21 +1,21 @@
 /** Tipos do domínio votações: lista, detalhe, placar por partido, votos individuais. */
-import type { DeputadoRef, OrgaoRef, ProposicaoRef, ResultadoVotacao } from "./comum";
+import type { DeputyRef, LegislativeBodyRef, LegislativeProposalRef, VotingOutcome } from "./comum";
 
-export type Placar = { sim: number | null; nao: number | null; outros: number | null };
+export type VoteTally = { sim: number | null; nao: number | null; outros: number | null };
 
-export type Votacao = {
+export type VotingEvent = {
   id: string;
   data: string;
   orgao: string;
   descricao: string;
-  proposicao: ProposicaoRef | null;
+  proposicao: LegislativeProposalRef | null;
   aprovada: boolean | null;
-  resultado: ResultadoVotacao | null;
-  placar: Placar | null;
+  resultado: VotingOutcome | null;
+  placar: VoteTally | null;
   nominal: boolean;
 };
 
-export type PartidoNaVotacao = {
+export type PartyInVotingEvent = {
   partido: string;
   sim: number;
   nao: number;
@@ -25,23 +25,23 @@ export type PartidoNaVotacao = {
   coesao: number | null;
 };
 
-export type VotoIndividual = { deputado: DeputadoRef; voto: string };
+export type IndividualVote = { deputado: DeputyRef; voto: string };
 
-export type VotacaoDetalhe = {
+export type VotingEventDetail = {
   id: string;
   data: string;
   registro: string | null;
-  orgao: OrgaoRef | null;
+  orgao: LegislativeBodyRef | null;
   eventoId: number | null;
   descricao: string;
   aprovada: boolean | null;
-  resultado: ResultadoVotacao | null;
-  placar: Placar | null;
+  resultado: VotingOutcome | null;
+  placar: VoteTally | null;
   nominal: boolean;
-  proposicao: ProposicaoRef | null;
-  proposicoesAfetadas: ProposicaoRef[];
+  proposicao: LegislativeProposalRef | null;
+  proposicoesAfetadas: LegislativeProposalRef[];
   orientacoes: { bancada: string; orientacao: string }[];
-  partidos: PartidoNaVotacao[];
-  votos: VotoIndividual[];
-  dissidentes: VotoIndividual[];
+  partidos: PartyInVotingEvent[];
+  votos: IndividualVote[];
+  dissidentes: IndividualVote[];
 };

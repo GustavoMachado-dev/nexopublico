@@ -1,72 +1,72 @@
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/outliers";
-import { Vazio } from "~/components/estados";
-import { Alternancia, BarraFiltros, CampoSegmentado, CampoSelecao, type DefinicaoFiltro, opcoesAnos } from "~/components/filtros";
+import { Empty } from "~/components/estados";
+import { Alternation, FilterBar, SegmentedField, SelectField, type FilterDefinition, yearOptions } from "~/components/filtros";
 import {
-  criterioDaUrl,
-  DistribuicaoCategorias,
-  ehRegraDoSite,
-  ExplicacaoCriterio,
-  HistogramaCategoria,
-  METODOS,
-  nomeCategoria,
-  textoParametro,
+  criterionFromUrl,
+  CategoryDistribution,
+  isSiteRule,
+  CriterionExplanation,
+  CategoryHistogram,
+  METHODS,
+  categoryName,
+  parameterText,
 } from "~/components/outliers";
-import { SecaoListagem, type Coluna } from "~/components/tabela";
-import { ComoCalculamos, NumeroResumo, Ressalva, Secao } from "~/components/ui";
-import { buscarOutliers, listarLancamentosIncomuns } from "~/server/analises.server";
-import { anoMaisRecente, anosDisponiveis } from "~/server/referencias.server";
-import { comCache } from "~/lib/cache-cliente";
-import { data, decimal, fracao, moeda, moedaCompacta, nomeDeputado, numero, partidoUf } from "~/lib/formato";
-import { inteiro, linkExterno } from "~/lib/url";
-import type { LancamentoIncomum, MetodoOutlier } from "~/types/analises";
-import { MetaPagina } from "~/components/compartilhamento";
-import { ComoCitar } from "~/components/citacao";
-import { FONTES } from "~/lib/citacao";
+import { ListingSection, type Column } from "~/components/tabela";
+import { HowWeCalculate, SummaryNumber, Caveat, Section } from "~/components/ui";
+import { fetchOutliers, listUnusualEntries } from "~/server/analises.server";
+import { latestYear, availableYears } from "~/server/referencias.server";
+import { withCache } from "~/lib/cache-cliente";
+import { data, decimal, fraction, currency, compactCurrency, deputyName, number, partyState } from "~/lib/formato";
+import { integer, externalLink } from "~/lib/url";
+import type { UnusualEntry, OutlierMethod } from "~/types/analises";
+import { PageMeta } from "~/components/compartilhamento";
+import { HowToCite } from "~/components/citacao";
+import { SOURCES } from "~/lib/citacao";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const busca = new URL(request.url).searchParams;
-  const ano = inteiro(busca.get("ano")) ?? (await anoMaisRecente("despesas"));
-  const criterio = criterioDaUrl(busca);
-  const categoria = inteiro(busca.get("categoria")) ?? null;
-  const parametros = { ano, categoria, ...criterio };
-  const [lab, lancamentos, anos] = await Promise.all([
-    buscarOutliers(request, parametros),
-    listarLancamentosIncomuns(request, {
-      ...parametros,
-      ordem: busca.get("ordem"),
-      pagina: busca.get("pagina"),
-      itens: busca.get("itens"),
+  const search = new URL(request.url).searchParams;
+  const year = integer(search.get("ano")) ?? (await latestYear("despesas"));
+  const criterion = criterionFromUrl(search);
+  const category = integer(search.get("categoria")) ?? null;
+  const parameters = { ano: year, categoria: category, ...criterion };
+  const [lab, entries, years] = await Promise.all([
+    fetchOutliers(request, parameters),
+    listUnusualEntries(request, {
+      ...parameters,
+      ordem: search.get("ordem"),
+      pagina: search.get("pagina"),
+      itens: search.get("itens"),
     }),
-    anosDisponiveis("despesas"),
+    availableYears("despesas"),
   ]);
-  return { lab, lancamentos, anos, criterio };
+  return { lab, lancamentos: entries, anos: years, criterio: criterion };
 }
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("analises/outliers", args);
+export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("analises/outliers", args);
 
-const ORDENS = [
+const ORDERS = [
   { valor: "razao", texto: "Mais acima do limite" },
   { valor: "valor", texto: "Maior valor" },
   { valor: "data", texto: "Mais recentes" },
 ];
 
 export default function Outliers({ loaderData }: Route.ComponentProps) {
-  const { lab, lancamentos, anos, criterio } = loaderData;
-  const [busca] = useSearchParams();
-  const categoria = lab.categorias.find((c) => c.id === lab.categoria) ?? null;
-  const naoAvaliadas = lab.categorias.filter((c) => c.limite == null);
-  const nomes = new Map(lab.categorias.map((c) => [String(c.id), nomeCategoria(c.nome)]));
-  const metodo = METODOS[criterio.metodo];
-  const filtros: DefinicaoFiltro[] = [
-    { param: "categoria", rotulo: "Categoria", texto: (v) => nomes.get(v) ?? v },
-    { param: "metodo", rotulo: "Método", texto: (v) => METODOS[v.toUpperCase() as MetodoOutlier]?.curto ?? v },
+  const { lab, lancamentos: entries, anos: years, criterio: criterion } = loaderData;
+  const [search] = useSearchParams();
+  const category = lab.categorias.find((c) => c.id === lab.categoria) ?? null;
+  const notEvaluated = lab.categorias.filter((c) => c.limite == null);
+  const names = new Map(lab.categorias.map((c) => [String(c.id), categoryName(c.nome)]));
+  const method = METHODS[criterion.metodo];
+  const filters: FilterDefinition[] = [
+    { param: "categoria", rotulo: "Categoria", texto: (v) => names.get(v) ?? v },
+    { param: "metodo", rotulo: "Método", texto: (v) => METHODS[v.toUpperCase() as OutlierMethod]?.curto ?? v },
     { param: "parametro", rotulo: "Parâmetro" },
     { param: "escala", rotulo: "Escala", texto: (v) => (v.toUpperCase() === "LOG" ? "Logarítmica" : "Valor") },
   ];
-  const ordem = ORDENS.find((o) => o.valor === busca.get("ordem"))?.valor ?? "razao";
+  const order = ORDERS.find((o) => o.valor === search.get("ordem"))?.valor ?? "razao";
 
-  const colunas: Coluna<LancamentoIncomum>[] = [
+  const columns: Column<UnusualEntry>[] = [
     { titulo: "Data", celula: (l) => data(l.data), csv: (l) => l.data },
     {
       titulo: "Deputado",
@@ -74,14 +74,14 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
       celula: (l) => (
         <span>
           <Link to={`/deputados/${l.deputado.id}?ano=${lab.ano}`} className="link">
-            {nomeDeputado(l.deputado)}
+            {deputyName(l.deputado)}
           </Link>{" "}
-          <span className="suave text-xs">{partidoUf(l.deputado)}</span>
+          <span className="suave text-xs">{partyState(l.deputado)}</span>
         </span>
       ),
-      csv: (l) => nomeDeputado(l.deputado),
+      csv: (l) => deputyName(l.deputado),
     },
-    { titulo: "Categoria", celula: (l) => nomeCategoria(l.categoria), csv: (l) => l.categoria, classe: "max-w-56" },
+    { titulo: "Categoria", celula: (l) => categoryName(l.categoria), csv: (l) => l.categoria, classe: "max-w-56" },
     {
       titulo: "Fornecedor",
       celula: (l) =>
@@ -95,8 +95,8 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
       csv: (l) => l.fornecedor,
       classe: "max-w-56",
     },
-    { titulo: "Valor", alinhar: "direita", celula: (l) => <span className="font-medium">{moeda(l.valor)}</span>, csv: (l) => l.valor },
-    { titulo: "Limite da categoria", alinhar: "direita", celula: (l) => moeda(l.limite), csv: (l) => l.limite },
+    { titulo: "Valor", alinhar: "direita", celula: (l) => <span className="font-medium">{currency(l.valor)}</span>, csv: (l) => l.valor },
+    { titulo: "Limite da categoria", alinhar: "direita", celula: (l) => currency(l.limite), csv: (l) => l.limite },
     {
       titulo: "Vezes o limite",
       alinhar: "direita",
@@ -113,8 +113,8 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
     {
       titulo: "Documento",
       celula: (l) =>
-        linkExterno(l.urlDocumento) ? (
-          <a href={linkExterno(l.urlDocumento)} target="_blank" rel="noreferrer" className="link">
+        externalLink(l.urlDocumento) ? (
+          <a href={externalLink(l.urlDocumento)} target="_blank" rel="noreferrer" className="link">
             {l.numDocumento || "Abrir"}
           </a>
         ) : (
@@ -126,145 +126,145 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="space-y-6">
-      <MetaPagina titulo="Laboratório de valores incomuns" />
-      <Secao
+      <PageMeta titulo="Laboratório de valores incomuns" />
+      <Section
         titulo="Laboratório de valores incomuns na cota"
         descricao={
           <span className="inline-flex flex-wrap items-center gap-1">
             Quais lançamentos fogem do padrão da própria categoria de despesa, e quanto a resposta depende do método escolhido.
-            <ComoCalculamos metrica="laboratorioOutliers" periodo={String(lab.ano)} />
+            <HowWeCalculate metrica="laboratorioOutliers" periodo={String(lab.ano)} />
           </span>
         }
       >
-        <BarraFiltros filtros={filtros} manter={["ordem"]}>
-          <CampoSelecao nome="ano" rotulo="Ano" valor={String(lab.ano)} todos={null} opcoes={opcoesAnos(anos)} colunas={4} />
-          <CampoSelecao
+        <FilterBar filtros={filters} manter={["ordem"]}>
+          <SelectField nome="ano" rotulo="Ano" valor={String(lab.ano)} todos={null} opcoes={yearOptions(years)} colunas={4} />
+          <SelectField
             nome="categoria"
             rotulo="Categoria"
             todos="Todas"
-            opcoes={lab.categorias.map((c) => ({ valor: String(c.id), texto: nomeCategoria(c.nome) }))}
+            opcoes={lab.categorias.map((c) => ({ valor: String(c.id), texto: categoryName(c.nome) }))}
           />
-          <CampoSegmentado
+          <SegmentedField
             nome="metodo"
             rotulo="Método"
-            valor={criterio.metodo}
+            valor={criterion.metodo}
             todos={null}
-            opcoes={(Object.keys(METODOS) as MetodoOutlier[]).map((m) => ({ valor: m, texto: METODOS[m].curto }))}
+            opcoes={(Object.keys(METHODS) as OutlierMethod[]).map((m) => ({ valor: m, texto: METHODS[m].curto }))}
           />
-          <CampoSelecao
+          <SelectField
             nome="parametro"
-            rotulo={metodo.rotuloParametro[0].toUpperCase() + metodo.rotuloParametro.slice(1)}
-            valor={String(criterio.parametro)}
+            rotulo={method.rotuloParametro[0].toUpperCase() + method.rotuloParametro.slice(1)}
+            valor={String(criterion.parametro)}
             todos={null}
-            opcoes={metodo.parametros.map((p) => ({
+            opcoes={method.parametros.map((p) => ({
               valor: String(p),
-              texto: `${textoParametro(criterio.metodo, p)}${p === metodo.padrao ? " (padrão)" : ""}`,
+              texto: `${parameterText(criterion.metodo, p)}${p === method.padrao ? " (padrão)" : ""}`,
             }))}
           />
-          <CampoSegmentado
+          <SegmentedField
             nome="escala"
             rotulo="Escala"
-            valor={criterio.escala}
+            valor={criterion.escala}
             todos={null}
             opcoes={[
               { valor: "VALOR", texto: "Valor" },
               { valor: "LOG", texto: "Logarítmica" },
             ]}
           />
-        </BarraFiltros>
+        </FilterBar>
 
         <div className="grid gap-6 lg:grid-cols-2">
           <div>
             <h3 className="mb-1 text-sm font-semibold">
-              Critério: {metodo.nome}, {metodo.rotuloParametro} {textoParametro(criterio.metodo, criterio.parametro)}
-              {criterio.metodo !== "PERCENTIL" && `, escala ${criterio.escala === "LOG" ? "logarítmica" : "de valor"}`}
+              Critério: {method.nome}, {method.rotuloParametro} {parameterText(criterion.metodo, criterion.parametro)}
+              {criterion.metodo !== "PERCENTIL" && `, escala ${criterion.escala === "LOG" ? "logarítmica" : "de valor"}`}
             </h3>
-            <ExplicacaoCriterio criterio={criterio} />
-            {ehRegraDoSite(criterio) && (
+            <CriterionExplanation criterio={criterion} />
+            {isSiteRule(criterion) && (
               <p className="mt-2 text-sm">É o mesmo critério do selo “acima do padrão” mostrado nos gastos dos deputados.</p>
             )}
           </div>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-            <NumeroResumo
+            <SummaryNumber
               rotulo="Lançamentos avaliados"
-              valor={numero(lab.avaliados)}
-              detalhe={lab.avaliados < lab.lancamentos ? `de ${numero(lab.lancamentos)} no ano` : `em ${lab.ano}`}
+              valor={number(lab.avaliados)}
+              detalhe={lab.avaliados < lab.lancamentos ? `de ${number(lab.lancamentos)} no ano` : `em ${lab.ano}`}
             />
-            <NumeroResumo
+            <SummaryNumber
               rotulo="Incomuns"
-              valor={numero(lab.acima)}
-              detalhe={`${fracao(lab.avaliados ? lab.acima / lab.avaliados : null)} dos avaliados`}
+              valor={number(lab.acima)}
+              detalhe={`${fraction(lab.avaliados ? lab.acima / lab.avaliados : null)} dos avaliados`}
             />
-            <NumeroResumo rotulo="Valor somado dos incomuns" valor={moedaCompacta(lab.valorAcima)} detalhe={moeda(lab.valorAcima)} />
-            <NumeroResumo
+            <SummaryNumber rotulo="Valor somado dos incomuns" valor={compactCurrency(lab.valorAcima)} detalhe={currency(lab.valorAcima)} />
+            <SummaryNumber
               rotulo="Categorias não avaliadas"
-              valor={numero(naoAvaliadas.length)}
-              detalhe={naoAvaliadas.length ? "menos de 30 lançamentos" : "todas têm amostra suficiente"}
+              valor={number(notEvaluated.length)}
+              detalhe={notEvaluated.length ? "menos de 30 lançamentos" : "todas têm amostra suficiente"}
             />
           </dl>
         </div>
-        <Ressalva className="mt-4">
+        <Caveat className="mt-4">
           Valor incomum não indica irregularidade: é só um valor raro para a categoria. Confira o documento fiscal antes de qualquer
           conclusão.
-        </Ressalva>
-      </Secao>
+        </Caveat>
+      </Section>
 
       {lab.categorias.length === 0 ? (
-        <Vazio titulo={`Sem lançamentos da cota em ${lab.ano}`} sugestao="Escolha outro ano." />
+        <Empty titulo={`Sem lançamentos da cota em ${lab.ano}`} sugestao="Escolha outro ano." />
       ) : (
         <>
-          <Secao titulo="Distribuição por categoria" descricao="Do maior para o menor número de lançamentos incomuns.">
-            <DistribuicaoCategorias lab={lab} />
-          </Secao>
+          <Section titulo="Distribuição por categoria" descricao="Do maior para o menor número de lançamentos incomuns.">
+            <CategoryDistribution lab={lab} />
+          </Section>
 
-          {categoria && (
-            <Secao
-              titulo={`Histograma: ${nomeCategoria(categoria.nome)}`}
+          {category && (
+            <Section
+              titulo={`Histograma: ${categoryName(category.nome)}`}
               descricao={
-                categoria.limite == null
+                category.limite == null
                   ? "Categoria não avaliada: menos de 30 lançamentos no ano."
-                  : `${numero(categoria.acima)} de ${numero(categoria.lancamentos)} lançamentos acima de ${moeda(categoria.limite)}.`
+                  : `${number(category.acima)} de ${number(category.lancamentos)} lançamentos acima de ${currency(category.limite)}.`
               }
             >
               <dl className="mb-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-5">
-                <NumeroResumo rotulo="Mediana" valor={moeda(categoria.mediana)} />
-                <NumeroResumo rotulo="Metade central" valor={`${moedaCompacta(categoria.q1)} a ${moedaCompacta(categoria.q3)}`} />
-                <NumeroResumo rotulo="MAD (em reais)" valor={moeda(categoria.mad)} />
-                <NumeroResumo rotulo="Maior lançamento" valor={moeda(categoria.maximo)} />
-                <NumeroResumo
+                <SummaryNumber rotulo="Mediana" valor={currency(category.mediana)} />
+                <SummaryNumber rotulo="Metade central" valor={`${compactCurrency(category.q1)} a ${compactCurrency(category.q3)}`} />
+                <SummaryNumber rotulo="MAD (em reais)" valor={currency(category.mad)} />
+                <SummaryNumber rotulo="Maior lançamento" valor={currency(category.maximo)} />
+                <SummaryNumber
                   rotulo="Limite"
-                  valor={categoria.limite == null ? "—" : moeda(categoria.limite)}
-                  detalhe={categoria.observacao === "MAD_ZERO_USOU_P90" ? "MAD zero: usado o percentil 90" : undefined}
+                  valor={category.limite == null ? "—" : currency(category.limite)}
+                  detalhe={category.observacao === "MAD_ZERO_USOU_P90" ? "MAD zero: usado o percentil 90" : undefined}
                 />
               </dl>
-              {lab.histograma.length > 0 && <HistogramaCategoria categoria={categoria} faixas={lab.histograma} />}
-            </Secao>
+              {lab.histograma.length > 0 && <CategoryHistogram categoria={category} faixas={lab.histograma} />}
+            </Section>
           )}
 
-          <SecaoListagem
-            titulo={categoria ? `Lançamentos incomuns: ${nomeCategoria(categoria.nome)}` : "Lançamentos incomuns"}
+          <ListingSection
+            titulo={category ? `Lançamentos incomuns: ${categoryName(category.nome)}` : "Lançamentos incomuns"}
             descricao="Cada lançamento comparado com o limite e a mediana da própria categoria."
-            pagina={lancamentos}
-            colunas={colunas}
+            pagina={entries}
+            colunas={columns}
             chave={(l, i) => `${l.deputado.id}-${l.numDocumento}-${l.data}-${i}`}
             legenda="Lançamentos incomuns"
             contagem={["lançamento", "lançamentos"]}
             csv={`incomuns-${lab.ano}`}
             acoes={
-              <Alternancia
+              <Alternation
                 rotulo="Ordenar"
-                opcoes={ORDENS.map((o) => ({
+                opcoes={ORDERS.map((o) => ({
                   chave: o.valor,
                   texto: o.texto,
                   mudancas: { ordem: o.valor === "razao" ? null : o.valor, pagina: null },
-                  ativa: o.valor === ordem,
+                  ativa: o.valor === order,
                 }))}
               />
             }
             vazio={{ titulo: "Nenhum lançamento acima do limite", sugestao: "Experimente outro método ou um parâmetro menor." }}
           />
 
-          <Secao titulo="Limitações">
+          <Section titulo="Limitações">
             <ul className="suave list-disc space-y-1 pl-5 text-sm">
               <li>
                 O grupo de comparação é a categoria no ano inteiro. Uma despesa legítima e rara (um evento, uma compra anual) aparece como
@@ -279,10 +279,10 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
                 A Câmara publica lançamentos com atraso: o ano corrente está incompleto, e os limites dele mudam a cada carga.
               </li>
             </ul>
-          </Secao>
+          </Section>
         </>
       )}
-      <ComoCitar titulo={`Valores incomuns na cota parlamentar em ${lab.ano}`} recursos={[...FONTES.deputados, ...FONTES.despesas]} anos={[lab.ano]} efetivos={{ ano: lab.ano }} />
+      <HowToCite titulo={`Valores incomuns na cota parlamentar em ${lab.ano}`} recursos={[...SOURCES.deputados, ...SOURCES.despesas]} anos={[lab.ano]} efetivos={{ ano: lab.ano }} />
     </div>
   );
 }

@@ -1,84 +1,84 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Form, Link, useFetcher, useNavigate } from "react-router";
-import { resultadosDaBusca } from "~/lib/busca";
+import { searchResults } from "~/lib/busca";
 import type { loader as buscaLoader } from "~/routes/busca";
-import { IconeBusca } from "./icones";
+import { IconSearch } from "./icones";
 
 /**
  * Busca global (combobox): sugere deputados, proposições, partidos, órgãos, frentes e fornecedores
  * enquanto se digita; Enter sem sugestão escolhida abre a página de resultados.
  */
-export function BuscaGlobal({ grande = false, autoFocus = false }: { grande?: boolean; autoFocus?: boolean }) {
+export function GlobalSearch({ grande: large = false, autoFocus = false }: { grande?: boolean; autoFocus?: boolean }) {
   const fetcher = useFetcher<typeof buscaLoader>();
   const navigate = useNavigate();
   const id = useId();
-  const caixa = useRef<HTMLDivElement>(null);
-  const [texto, setTexto] = useState("");
-  const [aberto, setAberto] = useState(false);
-  const [ativo, setAtivo] = useState(-1);
+  const box = useRef<HTMLDivElement>(null);
+  const [text, setText] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
+  const [active, setActive] = useState(-1);
 
-  const consulta = texto.trim();
+  const query = text.trim();
   useEffect(() => {
-    if (consulta.length < 2) return;
-    const espera = setTimeout(() => fetcher.load(`/busca?q=${encodeURIComponent(consulta)}&limite=4`), 250);
-    return () => clearTimeout(espera);
+    if (query.length < 2) return;
+    const waitTime = setTimeout(() => fetcher.load(`/busca?q=${encodeURIComponent(query)}&limite=4`), 250);
+    return () => clearTimeout(waitTime);
     // Só a consulta dispara a busca (fetcher.load muda de identidade a cada render).
-  }, [consulta]);
+  }, [query]);
 
-  const busca = fetcher.data?.busca;
-  const resultados = consulta.length >= 2 && busca?.texto === consulta ? resultadosDaBusca(busca) : [];
-  const mostrar = aberto && consulta.length >= 2;
+  const search = fetcher.data?.busca;
+  const results = query.length >= 2 && search?.texto === query ? searchResults(search) : [];
+  const show = isOpen && query.length >= 2;
 
-  function fechar() {
-    setAberto(false);
-    setAtivo(-1);
+  function close() {
+    setIsOpen(false);
+    setActive(-1);
   }
 
-  function ir(href: string) {
-    fechar();
-    setTexto("");
+  function go(href: string) {
+    close();
+    setText("");
     navigate(href);
   }
 
-  function teclado(e: React.KeyboardEvent<HTMLInputElement>) {
+  function keyboard(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      setAberto(true);
-      if (resultados.length === 0) return;
+      setIsOpen(true);
+      if (results.length === 0) return;
       // Circula entre -1 (o campo) e as sugestões.
-      const passo = e.key === "ArrowDown" ? 1 : -1;
-      setAtivo((a) => {
-        const proximo = a + passo;
-        if (proximo < -1) return resultados.length - 1;
-        return proximo >= resultados.length ? -1 : proximo;
+      const stride = e.key === "ArrowDown" ? 1 : -1;
+      setActive((a) => {
+        const nextItem = a + stride;
+        if (nextItem < -1) return results.length - 1;
+        return nextItem >= results.length ? -1 : nextItem;
       });
-    } else if (e.key === "Enter" && ativo >= 0 && ativo < resultados.length) {
+    } else if (e.key === "Enter" && active >= 0 && active < results.length) {
       e.preventDefault();
-      ir(resultados[ativo].href);
+      go(results[active].href);
     } else if (e.key === "Escape") {
-      fechar();
+      close();
     }
   }
 
-  const idLista = `${id}-lista`;
-  const idOpcao = (i: number) => `${id}-opcao-${i}`;
-  let grupoAnterior = "";
+  const listId = `${id}-lista`;
+  const optionId = (i: number) => `${id}-opcao-${i}`;
+  let previousGroup = "";
 
   return (
     <div
-      ref={caixa}
+      ref={box}
       className="relative w-full"
       onBlur={(e) => {
-        if (!caixa.current?.contains(e.relatedTarget as Node)) fechar();
+        if (!box.current?.contains(e.relatedTarget as Node)) close();
       }}
     >
-      <Form action="/busca" method="get" role="search" onSubmit={fechar}>
+      <Form action="/busca" method="get" role="search" onSubmit={close}>
         <label htmlFor={`${id}-campo`} className="sr-only">
           Buscar deputado, proposição ou partido
         </label>
         <div className="relative">
-          <IconeBusca
-            className={`pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400 ${grande ? "size-5" : "size-4"}`}
+          <IconSearch
+            className={`pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400 ${large ? "size-5" : "size-4"}`}
           />
           <input
             id={`${id}-campo`}
@@ -87,46 +87,46 @@ export function BuscaGlobal({ grande = false, autoFocus = false }: { grande?: bo
             autoComplete="off"
             autoFocus={autoFocus}
             role="combobox"
-            aria-expanded={mostrar}
-            aria-controls={idLista}
+            aria-expanded={show}
+            aria-controls={listId}
             aria-autocomplete="list"
-            aria-activedescendant={ativo >= 0 && ativo < resultados.length ? idOpcao(ativo) : undefined}
-            placeholder={grande ? "Busque um deputado, projeto ou partido" : "Buscar…"}
-            value={texto}
+            aria-activedescendant={active >= 0 && active < results.length ? optionId(active) : undefined}
+            placeholder={large ? "Busque um deputado, projeto ou partido" : "Buscar…"}
+            value={text}
             maxLength={100}
             onChange={(e) => {
-              setTexto(e.target.value);
-              setAberto(true);
-              setAtivo(-1);
+              setText(e.target.value);
+              setIsOpen(true);
+              setActive(-1);
             }}
-            onFocus={() => setAberto(true)}
-            onKeyDown={teclado}
-            className={`campo w-full ${grande ? "py-3.5 pl-11 text-base" : "py-1.5 pl-9"}`}
+            onFocus={() => setIsOpen(true)}
+            onKeyDown={keyboard}
+            className={`campo w-full ${large ? "py-3.5 pl-11 text-base" : "py-1.5 pl-9"}`}
           />
         </div>
       </Form>
 
-      {mostrar && (
+      {show && (
         <div className="absolute inset-x-0 top-full z-40 mt-1 max-h-[70vh] overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
-          <ul id={idLista} role="listbox" aria-label="Sugestões">
-            {resultados.map((r, i) => {
-              const cabecalho = r.grupo !== grupoAnterior;
-              grupoAnterior = r.grupo;
+          <ul id={listId} role="listbox" aria-label="Sugestões">
+            {results.map((r, i) => {
+              const header = r.grupo !== previousGroup;
+              previousGroup = r.grupo;
               return (
                 <li key={r.href} role="presentation">
-                  {cabecalho && <div className="rotulo px-3 pt-2 pb-1">{r.grupo}</div>}
+                  {header && <div className="rotulo px-3 pt-2 pb-1">{r.grupo}</div>}
                   <Link
-                    id={idOpcao(i)}
+                    id={optionId(i)}
                     role="option"
-                    aria-selected={i === ativo}
+                    aria-selected={i === active}
                     to={r.href}
                     tabIndex={-1}
                     onClick={(e) => {
                       e.preventDefault();
-                      ir(r.href);
+                      go(r.href);
                     }}
-                    onMouseEnter={() => setAtivo(i)}
-                    className={`block px-3 py-1.5 text-sm ${i === ativo ? "bg-destaque-50 dark:bg-destaque-950" : ""}`}
+                    onMouseEnter={() => setActive(i)}
+                    className={`block px-3 py-1.5 text-sm ${i === active ? "bg-destaque-50 dark:bg-destaque-950" : ""}`}
                   >
                     <span className="font-medium">{r.titulo}</span>
                     {r.detalhe && <span className="suave line-clamp-1 text-xs">{r.detalhe}</span>}
@@ -135,17 +135,17 @@ export function BuscaGlobal({ grande = false, autoFocus = false }: { grande?: bo
               );
             })}
           </ul>
-          {resultados.length === 0 && (
+          {results.length === 0 && (
             <p className="suave px-3 py-2 text-sm" role="status">
-              {fetcher.state !== "idle" || busca?.texto !== consulta ? "Buscando…" : "Nada encontrado."}
+              {fetcher.state !== "idle" || search?.texto !== query ? "Buscando…" : "Nada encontrado."}
             </p>
           )}
           <Link
-            to={`/busca?q=${encodeURIComponent(consulta)}`}
-            onClick={fechar}
+            to={`/busca?q=${encodeURIComponent(query)}`}
+            onClick={close}
             className="link block border-t border-slate-200 px-3 py-2 text-sm dark:border-slate-700"
           >
-            Ver todos os resultados para “{consulta}”
+            Ver todos os resultados para “{query}”
           </Link>
         </div>
       )}

@@ -1,66 +1,66 @@
 import { Link } from "react-router";
 import type { Route } from "./+types/orgao";
-import { LinkDeputado } from "~/components/deputado";
-import { Tabela, type Coluna } from "~/components/tabela";
-import { CartaoMetrica, ComoCalculamos, Secao, Selo, TituloPagina } from "~/components/ui";
-import { FiltroRapido, opcoesAnos } from "~/components/filtros";
-import { buscarOrgao } from "~/server/orgaos.server";
-import { comCache } from "~/lib/cache-cliente";
-import { data, numero, percentual } from "~/lib/formato";
-import type { OrgaoDetalhe } from "~/types/orgaos";
-import { idDaRota } from "~/lib/url";
-import { imagemPrevia, MetaPagina } from "~/components/compartilhamento";
-import { descricaoPrevia, previaOrgao } from "~/lib/compartilhamento";
-import { ComoCitar } from "~/components/citacao";
-import { FONTES } from "~/lib/citacao";
-import { anosDisponiveis } from "~/server/referencias.server";
+import { DeputyLink } from "~/components/deputado";
+import { Table, type Column } from "~/components/tabela";
+import { MetricCard, HowWeCalculate, Section, Badge, PageTitle } from "~/components/ui";
+import { QuickFilter, yearOptions } from "~/components/filtros";
+import { fetchBody } from "~/server/orgaos.server";
+import { withCache } from "~/lib/cache-cliente";
+import { data, number, percentage } from "~/lib/formato";
+import type { LegislativeBodyDetail } from "~/types/orgaos";
+import { routeId } from "~/lib/url";
+import { previewImage, PageMeta } from "~/components/compartilhamento";
+import { previewDescription, bodyPreview } from "~/lib/compartilhamento";
+import { HowToCite } from "~/components/citacao";
+import { SOURCES } from "~/lib/citacao";
+import { availableYears } from "~/server/referencias.server";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const id = idDaRota(params.id);
-  const ano = new URL(request.url).searchParams.get("ano");
-  const [orgao, anos] = await Promise.all([buscarOrgao(request, id, ano), anosDisponiveis("eventos")]);
-  return { orgao, anos };
+  const id = routeId(params.id);
+  const year = new URL(request.url).searchParams.get("ano");
+  const [body, years] = await Promise.all([fetchBody(request, id, year), availableYears("eventos")]);
+  return { orgao: body, anos: years };
 }
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("orgao", args);
+export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("orgao", args);
 
-type Membro = OrgaoDetalhe["membros"][number];
+type Member = LegislativeBodyDetail["membros"][number];
 
-const PESO = (cargo: string | null) =>
-  !cargo ? 9 : /^presidente/i.test(cargo) ? 0 : /vice/i.test(cargo) ? 1 : /titular/i.test(cargo) ? 3 : /suplente/i.test(cargo) ? 4 : 2;
+const WEIGHT = (role: string | null) =>
+  !role ? 9 : /^presidente/i.test(role) ? 0 : /vice/i.test(role) ? 1 : /titular/i.test(role) ? 3 : /suplente/i.test(role) ? 4 : 2;
 
-const colunas: Coluna<Membro>[] = [
-  { titulo: "Deputado", principal: true, celula: (m) => <LinkDeputado deputado={m.deputado} /> },
+const columns: Column<Member>[] = [
+  { titulo: "Deputado", principal: true, celula: (m) => <DeputyLink deputado={m.deputado} /> },
   {
     titulo: "Cargo",
-    celula: (m) => (m.cargo ? <Selo tom={PESO(m.cargo) <= 2 ? "destaque" : "neutro"}>{m.cargo}</Selo> : "—"),
+    celula: (m) => (m.cargo ? <Badge tom={WEIGHT(m.cargo) <= 2 ? "destaque" : "neutro"}>{m.cargo}</Badge> : "—"),
   },
   { titulo: "Desde", celula: (m) => <span className="tabular-nums">{data(m.desde)}</span> },
 ];
 
-export default function OrgaoPagina({ loaderData }: Route.ComponentProps) {
-  const { orgao: o, anos } = loaderData;
-  const previa = previaOrgao(o);
-  const membros = [...o.membros].sort((a, b) => PESO(a.cargo) - PESO(b.cargo) || (a.deputado.nome ?? "").localeCompare(b.deputado.nome ?? ""));
+export default function LegislativeBodyPage({ loaderData }: Route.ComponentProps) {
+  const { orgao: o, anos: years } = loaderData;
+  const preview = bodyPreview(o);
+  const members = [...o.membros].sort((a, b) => WEIGHT(a.cargo) - WEIGHT(b.cargo) || (a.deputado.nome ?? "").localeCompare(b.deputado.nome ?? ""));
 
   return (
     <>
-      <MetaPagina
+      <PageMeta
         titulo={`${o.sigla} — ${o.apelido ?? o.nome}`}
-        descricao={descricaoPrevia(previa)}
-        imagem={imagemPrevia("orgaos", o.id, previa, { ano: o.ano })}
+        descricao={previewDescription(preview)}
+        imagem={previewImage("orgaos", o.id, preview, { ano: o.ano })}
       />
-      <TituloPagina
+      <PageTitle
         sobretitulo={[o.tipo, o.situacao].filter(Boolean).join(" · ")}
         titulo={o.sigla}
         descricao={o.nome}
         voltar={{ href: "/orgaos", texto: "Comissões e órgãos" }}
         acoes={
-          <FiltroRapido
+          <QuickFilter
             nome="ano"
             rotulo="Ano"
             valor={String(o.ano)}
-            opcoes={opcoesAnos(anos)}
+            opcoes={yearOptions(years)}
             colunas={4}
           />
         }
@@ -68,28 +68,28 @@ export default function OrgaoPagina({ loaderData }: Route.ComponentProps) {
 
       <div className="space-y-6">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <CartaoMetrica rotulo="Membros atuais" valor={numero(o.membros.length)} detalhe={o.sala ?? undefined} />
-          <CartaoMetrica
+          <MetricCard rotulo="Membros atuais" valor={number(o.membros.length)} detalhe={o.sala ?? undefined} />
+          <MetricCard
             rotulo={`Reuniões em ${o.ano}`}
-            valor={numero(o.reunioesRealizadas)}
-            detalhe={`realizadas · ${numero(o.reunioesCanceladas)} canceladas`}
+            valor={number(o.reunioesRealizadas)}
+            detalhe={`realizadas · ${number(o.reunioesCanceladas)} canceladas`}
           />
-          <CartaoMetrica rotulo="Presença média" valor={percentual(o.presencaMedia)} detalhe={`nas reuniões de ${o.ano}`} metrica="presencaReunioes" />
-          <CartaoMetrica rotulo="Proposições aguardando" valor={numero(o.proposicoesAguardando)} detalhe="com a última movimentação para este órgão" />
+          <MetricCard rotulo="Presença média" valor={percentage(o.presencaMedia)} detalhe={`nas reuniões de ${o.ano}`} metrica="presencaReunioes" />
+          <MetricCard rotulo="Proposições aguardando" valor={number(o.proposicoesAguardando)} detalhe="com a última movimentação para este órgão" />
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <Secao titulo="Membros" descricao="Presidência primeiro; depois titulares e suplentes.">
+          <Section titulo="Membros" descricao="Presidência primeiro; depois titulares e suplentes.">
             <div className="max-h-[36rem] overflow-y-auto">
-              <Tabela itens={membros} colunas={colunas} chave={(m, i) => `${m.deputado.id}-${i}`} legenda="Membros" />
+              <Table itens={members} colunas={columns} chave={(m, i) => `${m.deputado.id}-${i}`} legenda="Membros" />
             </div>
-          </Secao>
+          </Section>
 
-          <Secao
+          <Section
             titulo="Paradas há mais tempo"
             descricao={
               <span className="inline-flex items-center gap-1">
-                Proposições cuja última movimentação foi para este órgão. <ComoCalculamos metrica="tramitacao" />
+                Proposições cuja última movimentação foi para este órgão. <HowWeCalculate metrica="tramitacao" />
               </span>
             }
           >
@@ -106,7 +106,7 @@ export default function OrgaoPagina({ loaderData }: Route.ComponentProps) {
                       {p.proposicao.ementa && <p className="suave line-clamp-2 text-xs">{p.proposicao.ementa}</p>}
                     </div>
                     <div className="shrink-0 text-right">
-                      <div className="font-semibold tabular-nums">{numero(p.dias)} dias</div>
+                      <div className="font-semibold tabular-nums">{number(p.dias)} dias</div>
                       <div className="suave text-xs tabular-nums">desde {data(p.desde)}</div>
                     </div>
                   </li>
@@ -116,10 +116,10 @@ export default function OrgaoPagina({ loaderData }: Route.ComponentProps) {
             <Link to={`/proposicoes?orgao=${o.id}&ordenarPor=ultimaTramitacao`} className="link mt-3 inline-block text-sm">
               Ver todas as proposições neste órgão
             </Link>
-          </Secao>
+          </Section>
         </div>
       </div>
-      <ComoCitar titulo={`${o.sigla} — ${o.apelido ?? o.nome} em ${o.ano}`} recursos={[...FONTES.orgaos, ...FONTES.eventos]} anos={[o.ano]} efetivos={{ ano: o.ano }} />
+      <HowToCite titulo={`${o.sigla} — ${o.apelido ?? o.nome} em ${o.ano}`} recursos={[...SOURCES.orgaos, ...SOURCES.eventos]} anos={[o.ano]} efetivos={{ ano: o.ano }} />
     </>
   );
 }

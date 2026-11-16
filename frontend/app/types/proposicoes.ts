@@ -1,7 +1,7 @@
 /** Tipos do domínio proposições: listagem, tramitação, detalhe. */
-import type { DeputadoRef, OrgaoRef, ProposicaoRef, VotacaoRef } from "./comum";
+import type { DeputyRef, LegislativeBodyRef, LegislativeProposalRef, VotingEventRef } from "./comum";
 
-export type Proposicao = {
+export type LegislativeProposal = {
   id: number;
   titulo: string;
   tipo: string | null;
@@ -14,7 +14,7 @@ export type Proposicao = {
   primeiroAutor: string | null;
 };
 
-export type Tramitacao = {
+export type ProcessingStep = {
   sequencia: number;
   dataHora: string | null;
   orgao: string | null;
@@ -23,7 +23,7 @@ export type Tramitacao = {
   despacho: string | null;
 };
 
-export type ProposicaoDetalhe = {
+export type LegislativeProposalDetail = {
   id: number;
   titulo: string;
   siglaTipo: string;
@@ -34,17 +34,17 @@ export type ProposicaoDetalhe = {
   palavrasChave: string[];
   apresentacao: string | null;
   situacao: string | null;
-  orgaoAtual: OrgaoRef | null;
-  relator: DeputadoRef | null;
+  orgaoAtual: LegislativeBodyRef | null;
+  relator: DeputyRef | null;
   regime: string | null;
   despacho: string | null;
   ultimaTramitacao: string | null;
   diasSemMovimentacao: number | null;
   urlInteiroTeor: string | null;
-  principal: ProposicaoRef | null;
+  principal: LegislativeProposalRef | null;
   apensadas: number;
   autores: { nome: string; deputadoId: number | null; tipo: string | null; proponente: boolean }[];
   temas: string[];
-  tramitacoes: Tramitacao[];
-  votacoes: VotacaoRef[];
+  tramitacoes: ProcessingStep[];
+  votacoes: VotingEventRef[];
 };

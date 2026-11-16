@@ -4,4 +4,4 @@
  * Rotas com regra própria de recarga (layouts, páginas estáticas) reexportam só o ErrorBoundary.
  */
 export { ErrorBoundary } from "~/components/estados";
-export { seUrlMudou as shouldRevalidate } from "~/lib/revalidacao";
+export { ifUrlChanged as shouldRevalidate } from "~/lib/revalidacao";

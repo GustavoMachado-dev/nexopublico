@@ -1,33 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { cortar, descricaoPrevia, previaDeputado, previaSecao, previaVotacao, textoAlternativo } from "./compartilhamento";
-import type { Perfil } from "~/types/deputados";
-import type { VotacaoDetalhe } from "~/types/votacoes";
+import { truncate, previewDescription, deputyPreview, sectionPreview, votingPreview, altText } from "./compartilhamento";
+import type { Profile } from "~/types/deputados";
+import type { VotingEventDetail } from "~/types/votacoes";
 
-const indicador = (parte: number, total: number) => ({ parte, total, percentual: (parte / total) * 100 });
+const indicator = (part: number, total: number) => ({ parte: part, total, percentual: (part / total) * 100 });
 
-const PERFIL = {
+const PROFILE = {
   id: 1,
   nome: "Fulano de Tal",
   legislatura: 57,
   mandatoAtual: { partido: "PL", uf: "SP" },
-  metricas: { gasto: 1234567.8, presencaVotacoes: indicador(450, 500) },
+  metricas: { gasto: 1234567.8, presencaVotacoes: indicator(450, 500) },
   comparacao: { camara: { gasto: 1100000, presencaVotacoes: 92.5 }, partido: null },
-} as unknown as Perfil;
+} as unknown as Profile;
 
 // Palavras que avaliam pessoas ou condutas não podem aparecer nas prévias.
-const AVALIATIVAS = /suspeit|irregular|escândalo|abus|excess|gastão|ruim|bom|melhor|pior/i;
+const EVALUATIVE = /suspeit|irregular|escândalo|abus|excess|gastão|ruim|bom|melhor|pior/i;
 
 describe("cortar", () => {
   it("corta em fronteira de palavra e acrescenta reticências", () => {
-    expect(cortar("Institui o Mapa de Vulnerabilidade Educacional como instrumento", 40)).toBe("Institui o Mapa de Vulnerabilidade…");
+    expect(truncate("Institui o Mapa de Vulnerabilidade Educacional como instrumento", 40)).toBe("Institui o Mapa de Vulnerabilidade…");
   });
   it("mantém texto curto e normaliza espaços", () => {
-    expect(cortar("  a   b ", 10)).toBe("a b");
+    expect(truncate("  a   b ", 10)).toBe("a b");
   });
 });
 
 describe("previaDeputado", () => {
-  const p = previaDeputado(PERFIL);
+  const p = deputyPreview(PROFILE);
 
   it("traz período, unidade e a mediana como referência", () => {
     expect(p.sobretitulo).toBe("Câmara dos Deputados · PL-SP · 57ª legislatura");
@@ -40,9 +40,9 @@ describe("previaDeputado", () => {
   });
 
   it("descrição até 160 caracteres e texto alternativo sem adjetivos avaliativos", () => {
-    expect(descricaoPrevia(p).length).toBeLessThanOrEqual(160);
-    expect(textoAlternativo(p)).not.toMatch(AVALIATIVAS);
-    expect(textoAlternativo(p)).toContain("Fulano de Tal");
+    expect(previewDescription(p).length).toBeLessThanOrEqual(160);
+    expect(altText(p)).not.toMatch(EVALUATIVE);
+    expect(altText(p)).toContain("Fulano de Tal");
   });
 });
 
@@ -56,8 +56,8 @@ describe("previaVotacao", () => {
       nominal: true,
       placar: { sim: 300, nao: 100, outros: 5 },
       proposicao: { titulo: "REQ 5281/2025" },
-    } as unknown as VotacaoDetalhe;
-    const p = previaVotacao(v);
+    } as unknown as VotingEventDetail;
+    const p = votingPreview(v);
     expect(p.sobretitulo).toBe("Votação · PLEN · 23/12/2025");
     expect(p.titulo).toBe("REQ 5281/2025");
     expect(p.linhas.map((l) => l.valor)).toEqual(["aprovada", "Sim 300 · Não 100 · outros 5"]);
@@ -66,7 +66,7 @@ describe("previaVotacao", () => {
 
 describe("previaSecao", () => {
   it("só seções conhecidas", () => {
-    expect(previaSecao("gastos")?.titulo).toBe("Gastos da cota parlamentar");
-    expect(previaSecao("inexistente")).toBeNull();
+    expect(sectionPreview("gastos")?.titulo).toBe("Gastos da cota parlamentar");
+    expect(sectionPreview("inexistente")).toBeNull();
   });
 });

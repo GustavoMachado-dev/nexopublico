@@ -1,107 +1,107 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/sobreposicao";
-import { Vazio } from "~/components/estados";
-import { Alternancia, FiltroRapido } from "~/components/filtros";
-import { BarrasHorizontais, EscalaSequencial } from "~/components/graficos";
-import { corCalor, textoCalor } from "~/lib/cores";
-import { ComoCalculamos, NumeroResumo, Secao } from "~/components/ui";
-import { buscarSobreposicaoFrentes } from "~/server/analises.server";
-import { referencias } from "~/server/referencias.server";
-import { comCache } from "~/lib/cache-cliente";
-import { fracao, indice, numero, tituloFrente } from "~/lib/formato";
-import type { Sobreposicao } from "~/types/analises";
-import type { FrenteRef } from "~/types/comum";
-import { MetaPagina } from "~/components/compartilhamento";
-import { ComoCitar } from "~/components/citacao";
-import { FONTES } from "~/lib/citacao";
+import { Empty } from "~/components/estados";
+import { Alternation, QuickFilter } from "~/components/filtros";
+import { HorizontalBars, SequentialScale } from "~/components/graficos";
+import { heatColor, heatText } from "~/lib/cores";
+import { HowWeCalculate, SummaryNumber, Section } from "~/components/ui";
+import { fetchFrontOverlap } from "~/server/analises.server";
+import { references } from "~/server/referencias.server";
+import { withCache } from "~/lib/cache-cliente";
+import { fraction, index, number, frontTitle } from "~/lib/formato";
+import type { Overlap } from "~/types/analises";
+import type { ParliamentaryFrontRef } from "~/types/comum";
+import { PageMeta } from "~/components/compartilhamento";
+import { HowToCite } from "~/components/citacao";
+import { SOURCES } from "~/lib/citacao";
 
 /** Pares pedidos à API: os mais sobrepostos, base da matriz, das barras e da busca. */
-const PARES = 150;
-const TAMANHOS_MATRIZ = [10, 15, 20] as const;
-const BARRAS = 25;
+const PAIRS = 150;
+const MATRIX_SIZES = [10, 15, 20] as const;
+const BARS = 25;
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const legislatura = new URL(request.url).searchParams.get("legislatura");
-  const [pares, refs] = await Promise.all([buscarSobreposicaoFrentes(request, legislatura, PARES), referencias()]);
+  const term = new URL(request.url).searchParams.get("legislatura");
+  const [pairs, refs] = await Promise.all([fetchFrontOverlap(request, term, PAIRS), references()]);
   return {
-    pares,
-    legislatura: legislatura ? Number(legislatura) : refs.legislaturaAtual,
+    pares: pairs,
+    legislatura: term ? Number(term) : refs.legislaturaAtual,
     legislaturas: refs.legislaturas.map((l) => l.id),
   };
 }
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("frentes/sobreposicao", args);
+export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("frentes/sobreposicao", args);
 
 /** Parte dos membros da frente menor que também está na maior (1 = a menor está contida na maior). */
-const contencao = (p: Sobreposicao) => p.membrosEmComum / Math.min(p.membrosA, p.membrosB);
+const containment = (p: Overlap) => p.membrosEmComum / Math.min(p.membrosA, p.membrosB);
 
-export default function SobreposicaoFrentes({ loaderData }: Route.ComponentProps) {
-  const { pares, legislatura, legislaturas } = loaderData;
-  const [busca] = useSearchParams();
-  const [termo, setTermo] = useState("");
-  const tamanho = TAMANHOS_MATRIZ.find((t) => String(t) === busca.get("matriz")) ?? TAMANHOS_MATRIZ[0];
-  const porContencao = busca.get("ordem") === "contencao";
-  const periodo = `${legislatura}ª legislatura`;
+export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
+  const { pares: pairs, legislatura: term, legislaturas: terms } = loaderData;
+  const [search] = useSearchParams();
+  const [searchTerm, setSearchTerm] = useState("");
+  const size = MATRIX_SIZES.find((t) => String(t) === search.get("matriz")) ?? MATRIX_SIZES[0];
+  const byContainment = search.get("ordem") === "contencao";
+  const period = `${term}ª legislatura`;
 
-  const seletorLegislatura = legislaturas.length > 1 && (
-    <FiltroRapido
+  const termPicker = terms.length > 1 && (
+    <QuickFilter
       nome="legislatura"
       rotulo="Legislatura"
       rotuloVisivel={false}
-      valor={String(legislatura)}
-      opcoes={legislaturas.map((l) => ({ valor: String(l), texto: `${l}ª legislatura` }))}
+      valor={String(term)}
+      opcoes={terms.map((l) => ({ valor: String(l), texto: `${l}ª legislatura` }))}
     />
   );
 
-  if (pares.length === 0)
+  if (pairs.length === 0)
     return (
       <>
-        <MetaPagina titulo="Sobreposição de frentes" />
-        <Secao titulo="Sobreposição de frentes" acoes={seletorLegislatura}>
-          <Vazio titulo="Sem frentes suficientes para comparar nesta legislatura" sugestao={null} />
-        </Secao>
+        <PageMeta titulo="Sobreposição de frentes" />
+        <Section titulo="Sobreposição de frentes" acoes={termPicker}>
+          <Empty titulo="Sem frentes suficientes para comparar nesta legislatura" sugestao={null} />
+        </Section>
       </>
     );
 
-  const normalizar = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
-  const filtro = normalizar(termo.trim());
-  const casa = (f: FrenteRef) => filtro.length < 2 || normalizar(f.titulo).includes(filtro);
-  const filtrados = pares.filter((p) => casa(p.frenteA) || casa(p.frenteB));
+  const normalize = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
+  const filter = normalize(searchTerm.trim());
+  const house = (f: ParliamentaryFrontRef) => filter.length < 2 || normalize(f.titulo).includes(filter);
+  const filteredItems = pairs.filter((p) => house(p.frenteA) || house(p.frenteB));
 
-  const frequencia = new Map<number, { frente: FrenteRef; vezes: number }>();
-  for (const p of filtrados) {
+  const frequency = new Map<number, { frente: ParliamentaryFrontRef; vezes: number }>();
+  for (const p of filteredItems) {
     for (const f of [p.frenteA, p.frenteB]) {
-      const atual = frequencia.get(f.id) ?? { frente: f, vezes: 0 };
-      atual.vezes += 1;
-      frequencia.set(f.id, atual);
+      const current = frequency.get(f.id) ?? { frente: f, vezes: 0 };
+      current.vezes += 1;
+      frequency.set(f.id, current);
     }
   }
-  const frentes = [...frequencia.values()]
+  const fronts = [...frequency.values()]
     .sort((a, b) => b.vezes - a.vezes)
-    .slice(0, tamanho)
+    .slice(0, size)
     .map((x) => x.frente);
-  const indicePar = new Map(pares.map((p) => [chave(p.frenteA.id, p.frenteB.id), p]));
-  const minimo = Math.min(...pares.map((p) => p.jaccard));
+  const pairIndex = new Map(pairs.map((p) => [key(p.frenteA.id, p.frenteB.id), p]));
+  const min = Math.min(...pairs.map((p) => p.jaccard));
   // A escala de calor vai do menor ao maior índice mostrado: de 0 a 1, os pares (todos acima do mínimo) ficariam na
   // mesma cor.
-  const maximo = Math.max(...pares.map((p) => p.jaccard));
-  const calor = (v: number) => (maximo > minimo ? (v - minimo) / (maximo - minimo) : 0.5);
-  const ordenados = [...filtrados].sort((a, b) => (porContencao ? contencao(b) - contencao(a) : b.jaccard - a.jaccard));
-  const contidas = pares.filter((p) => contencao(p) >= 0.9).length;
+  const max = Math.max(...pairs.map((p) => p.jaccard));
+  const heat = (v: number) => (max > min ? (v - min) / (max - min) : 0.5);
+  const sorted = [...filteredItems].sort((a, b) => (byContainment ? containment(b) - containment(a) : b.jaccard - a.jaccard));
+  const contained = pairs.filter((p) => containment(p) >= 0.9).length;
 
   return (
     <div className="space-y-6">
-      <MetaPagina titulo="Sobreposição de frentes" />
-      <Secao
+      <PageMeta titulo="Sobreposição de frentes" />
+      <Section
         titulo="Sobreposição de frentes"
         descricao={
           <span className="inline-flex flex-wrap items-center gap-1">
             Quais frentes parlamentares reúnem praticamente os mesmos deputados.
-            <ComoCalculamos metrica="sobreposicaoFrentes" periodo={periodo} />
+            <HowWeCalculate metrica="sobreposicaoFrentes" periodo={period} />
           </span>
         }
-        acoes={seletorLegislatura}
+        acoes={termPicker}
       >
         <div className="grid gap-4 text-sm leading-relaxed md:grid-cols-2">
           <div>
@@ -130,73 +130,73 @@ export default function SobreposicaoFrentes({ loaderData }: Route.ComponentProps
           </div>
         </div>
         <dl className="mt-4 grid gap-x-6 gap-y-3 border-t border-slate-200 pt-4 text-sm sm:grid-cols-3 dark:border-slate-700">
-          <NumeroResumo rotulo="Pares analisados" valor={numero(pares.length)} detalhe="os mais sobrepostos, entre frentes com 20 membros ou mais" />
-          <NumeroResumo rotulo="Maior índice de Jaccard" valor={indice(maximo)} detalhe={tituloPar(pares[0])} />
-          <NumeroResumo
+          <SummaryNumber rotulo="Pares analisados" valor={number(pairs.length)} detalhe="os mais sobrepostos, entre frentes com 20 membros ou mais" />
+          <SummaryNumber rotulo="Maior índice de Jaccard" valor={index(max)} detalhe={pairTitle(pairs[0])} />
+          <SummaryNumber
             rotulo="Pares com a menor quase contida na maior"
-            valor={numero(contidas)}
+            valor={number(contained)}
             detalhe="90% ou mais dos membros da menor também estão na maior"
           />
         </dl>
-      </Secao>
+      </Section>
 
       <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium text-slate-700 dark:text-slate-300">Filtrar por frente</span>
           <input
             type="search"
-            value={termo}
-            onChange={(e) => setTermo(e.target.value)}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Ex.: agropecuária, saúde"
             className="campo w-64 py-1.5"
           />
         </label>
         <div className="flex flex-col gap-1 text-sm">
           <span className="font-medium text-slate-700 dark:text-slate-300">Frentes no mapa de calor</span>
-          <Alternancia
+          <Alternation
             rotulo="Frentes no mapa de calor"
-            opcoes={TAMANHOS_MATRIZ.map((t) => ({
+            opcoes={MATRIX_SIZES.map((t) => ({
               chave: String(t),
               texto: String(t),
-              mudancas: { matriz: t === TAMANHOS_MATRIZ[0] ? null : t },
-              ativa: t === tamanho,
+              mudancas: { matriz: t === MATRIX_SIZES[0] ? null : t },
+              ativa: t === size,
             }))}
           />
         </div>
         <div className="flex flex-col gap-1 text-sm">
           <span className="font-medium text-slate-700 dark:text-slate-300">Ordenar pares por</span>
-          <Alternancia
+          <Alternation
             rotulo="Ordenar pares por"
             opcoes={[
-              { chave: "jaccard", texto: "Índice de Jaccard", mudancas: { ordem: null }, ativa: !porContencao },
-              { chave: "contencao", texto: "Da menor na maior", mudancas: { ordem: "contencao" }, ativa: porContencao },
+              { chave: "jaccard", texto: "Índice de Jaccard", mudancas: { ordem: null }, ativa: !byContainment },
+              { chave: "contencao", texto: "Da menor na maior", mudancas: { ordem: "contencao" }, ativa: byContainment },
             ]}
           />
         </div>
-        {filtro.length >= 2 && (
+        {filter.length >= 2 && (
           <p className="suave pb-1.5 text-sm">
-            {numero(filtrados.length)} de {numero(pares.length)} pares envolvem frentes com “{termo.trim()}” no nome.
+            {number(filteredItems.length)} de {number(pairs.length)} pares envolvem frentes com “{searchTerm.trim()}” no nome.
           </p>
         )}
       </div>
 
-      {filtrados.length === 0 ? (
-        <Vazio titulo="Nenhum par com essa frente entre os mais sobrepostos" sugestao="Tente outro termo." />
+      {filteredItems.length === 0 ? (
+        <Empty titulo="Nenhum par com essa frente entre os mais sobrepostos" sugestao="Tente outro termo." />
       ) : (
         <>
-          <Secao
+          <Section
             titulo="Mapa de calor"
-            descricao={`As ${numero(frentes.length)} frentes que mais aparecem entre os pares${filtro.length >= 2 ? " filtrados" : ""}. Cada célula é o índice de Jaccard do par, do verde (menor índice mostrado) ao vermelho (maior): quanto mais quente, mais membros em comum.`}
+            descricao={`As ${number(fronts.length)} frentes que mais aparecem entre os pares${filter.length >= 2 ? " filtrados" : ""}. Cada célula é o índice de Jaccard do par, do verde (menor índice mostrado) ao vermelho (maior): quanto mais quente, mais membros em comum.`}
           >
             <div className="mb-3">
-              <EscalaSequencial rotulo="Índice de Jaccard" min={minimo} max={maximo} cor={(v) => corCalor(calor(v))} formatar={indice} />
+              <SequentialScale rotulo="Índice de Jaccard" min={min} max={max} cor={(v) => heatColor(heat(v))} formatar={index} />
             </div>
             <div className="overflow-x-auto">
               <table className="border-separate border-spacing-0.5 text-xs">
                 <thead>
                   <tr>
                     <th />
-                    {frentes.map((f, i) => (
+                    {fronts.map((f, i) => (
                       <th key={f.id} scope="col" className="w-12 text-center font-semibold" title={f.titulo}>
                         <Link to={`/frentes/${f.id}`} className="block rounded hover:underline" aria-label={f.titulo}>
                           {i + 1}
@@ -206,28 +206,28 @@ export default function SobreposicaoFrentes({ loaderData }: Route.ComponentProps
                   </tr>
                 </thead>
                 <tbody>
-                  {frentes.map((linha, i) => (
-                    <tr key={linha.id}>
+                  {fronts.map((line, i) => (
+                    <tr key={line.id}>
                       <th scope="row" className="max-w-72 pr-2 text-left font-normal">
-                        <Link to={`/frentes/${linha.id}`} className="line-clamp-1 hover:underline" title={linha.titulo}>
-                          <span className="font-semibold">{i + 1}.</span> {tituloFrente(linha.titulo)}
+                        <Link to={`/frentes/${line.id}`} className="line-clamp-1 hover:underline" title={line.titulo}>
+                          <span className="font-semibold">{i + 1}.</span> {frontTitle(line.titulo)}
                         </Link>
                       </th>
-                      {frentes.map((coluna) => {
-                        if (coluna.id === linha.id) return <td key={coluna.id} className="h-10 w-12 rounded bg-slate-100 dark:bg-slate-800" />;
-                        const par = indicePar.get(chave(linha.id, coluna.id));
+                      {fronts.map((column) => {
+                        if (column.id === line.id) return <td key={column.id} className="h-10 w-12 rounded bg-slate-100 dark:bg-slate-800" />;
+                        const pair = pairIndex.get(key(line.id, column.id));
                         return (
                           <td
-                            key={coluna.id}
+                            key={column.id}
                             className="h-10 w-12 rounded text-center tabular-nums"
-                            style={par ? { backgroundColor: corCalor(calor(par.jaccard)), color: textoCalor(calor(par.jaccard)) } : undefined}
+                            style={pair ? { backgroundColor: heatColor(heat(pair.jaccard)), color: heatText(heat(pair.jaccard)) } : undefined}
                             title={
-                              par
-                                ? `${linha.titulo} × ${coluna.titulo}: Jaccard ${indice(par.jaccard)}, ${numero(par.membrosEmComum)} em comum, ${fracao(contencao(par), 0)} da menor na maior`
-                                : `Abaixo de ${indice(minimo)}`
+                              pair
+                                ? `${line.titulo} × ${column.titulo}: Jaccard ${index(pair.jaccard)}, ${number(pair.membrosEmComum)} em comum, ${fraction(containment(pair), 0)} da menor na maior`
+                                : `Abaixo de ${index(min)}`
                             }
                           >
-                            {par ? indice(par.jaccard) : <span className="suave">·</span>}
+                            {pair ? index(pair.jaccard) : <span className="suave">·</span>}
                           </td>
                         );
                       })}
@@ -237,48 +237,48 @@ export default function SobreposicaoFrentes({ loaderData }: Route.ComponentProps
               </table>
             </div>
             <p className="suave mt-3 text-xs">
-              Células com “·”: índice abaixo de {indice(minimo)}, fora dos {numero(pares.length)} pares mais sobrepostos. Passe o mouse
+              Células com “·”: índice abaixo de {index(min)}, fora dos {number(pairs.length)} pares mais sobrepostos. Passe o mouse
               sobre uma célula para ver os membros em comum.
             </p>
-          </Secao>
+          </Section>
 
-          <Secao
-            titulo={porContencao ? "Pares em que a menor frente está mais contida na maior" : "Pares com mais membros em comum"}
-            descricao={`Os ${numero(Math.min(BARRAS, ordenados.length))} primeiros. Entre parênteses, o número de membros de cada frente.`}
+          <Section
+            titulo={byContainment ? "Pares em que a menor frente está mais contida na maior" : "Pares com mais membros em comum"}
+            descricao={`Os ${number(Math.min(BARS, sorted.length))} primeiros. Entre parênteses, o número de membros de cada frente.`}
           >
-            <BarrasHorizontais
+            <HorizontalBars
               rotuloLargo
-              barras={ordenados.slice(0, BARRAS).map((p) => ({
-                chave: chave(p.frenteA.id, p.frenteB.id),
+              barras={sorted.slice(0, BARS).map((p) => ({
+                chave: key(p.frenteA.id, p.frenteB.id),
                 rotulo: (
                   <span className="whitespace-normal">
                     <Link to={`/frentes/${p.frenteA.id}`} className="hover:underline">
-                      {tituloFrente(p.frenteA.titulo)}
+                      {frontTitle(p.frenteA.titulo)}
                     </Link>{" "}
-                    <span className="suave text-xs tabular-nums">({numero(p.membrosA)})</span> <span className="suave">×</span>{" "}
+                    <span className="suave text-xs tabular-nums">({number(p.membrosA)})</span> <span className="suave">×</span>{" "}
                     <Link to={`/frentes/${p.frenteB.id}`} className="hover:underline">
-                      {tituloFrente(p.frenteB.titulo)}
+                      {frontTitle(p.frenteB.titulo)}
                     </Link>{" "}
-                    <span className="suave text-xs tabular-nums">({numero(p.membrosB)})</span>
+                    <span className="suave text-xs tabular-nums">({number(p.membrosB)})</span>
                   </span>
                 ),
-                detalhe: porContencao
-                  ? `${numero(p.membrosEmComum)} em comum · Jaccard ${indice(p.jaccard)}`
-                  : `${numero(p.membrosEmComum)} em comum · ${fracao(contencao(p), 0)} da menor na maior`,
-                valor: porContencao ? contencao(p) : p.jaccard,
-                texto: porContencao ? fracao(contencao(p), 0) : `Jaccard ${indice(p.jaccard)}`,
+                detalhe: byContainment
+                  ? `${number(p.membrosEmComum)} em comum · Jaccard ${index(p.jaccard)}`
+                  : `${number(p.membrosEmComum)} em comum · ${fraction(containment(p), 0)} da menor na maior`,
+                valor: byContainment ? containment(p) : p.jaccard,
+                texto: byContainment ? fraction(containment(p), 0) : `Jaccard ${index(p.jaccard)}`,
               }))}
             />
-          </Secao>
+          </Section>
         </>
       )}
-      <ComoCitar titulo={`Sobreposição de frentes na ${legislatura}ª legislatura`} recursos={FONTES.frentes} efetivos={{ legislatura }} />
+      <HowToCite titulo={`Sobreposição de frentes na ${term}ª legislatura`} recursos={SOURCES.frentes} efetivos={{ legislatura: term }} />
     </div>
   );
 }
 
-const chave = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
+const key = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
 
-const tituloPar = (p: Sobreposicao) => `${tituloFrente(p.frenteA.titulo)} × ${tituloFrente(p.frenteB.titulo)}`;
+const pairTitle = (p: Overlap) => `${frontTitle(p.frenteA.titulo)} × ${frontTitle(p.frenteB.titulo)}`;
 
 export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";

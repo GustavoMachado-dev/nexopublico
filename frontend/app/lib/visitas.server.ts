@@ -1,4 +1,4 @@
-import { ipDoVisitante, postarInterno } from "./api.server";
+import { visitorIp, postInternal } from "./api.server";
 import { config } from "./config.server";
 
 /*
@@ -12,36 +12,36 @@ import { config } from "./config.server";
  * as rotas de recurso de app/arquivos/ (robots, sitemap, imagens, feeds), que o middleware raiz também vê.
  */
 
-export async function contarVisita(request: Request, proxima: () => Promise<Response>): Promise<Response> {
-  const resposta = await proxima();
-  if (config.interno && deveContar(request, resposta)) {
+export async function countVisit(request: Request, nextOne: () => Promise<Response>): Promise<Response> {
+  const reply = await nextOne();
+  if (config.interno && shouldCount(request, reply)) {
     // Sem esperar: a página não depende do registro, e uma falha aqui não pode afetá-la.
-    void postarInterno("/interno/visitas", {
-      ip: ipDoVisitante(request),
+    void postInternal("/interno/visitas", {
+      ip: visitorIp(request),
       userAgent: (request.headers.get("User-Agent") ?? "").slice(0, 512),
-      referer: refererExterno(request),
+      referer: externalReferer(request),
       tipo: new URL(request.url).pathname.startsWith("/incorporar/") ? "incorporado" : "pagina",
     }).catch(() => {});
   }
-  return resposta;
+  return reply;
 }
 
 /** O Referer, se aponta para outro site; a navegação dentro do site não é origem. */
-function refererExterno(request: Request): string | undefined {
+function externalReferer(request: Request): string | undefined {
   const referer = request.headers.get("Referer");
   if (!referer) return undefined;
   try {
-    const proprio = new URL(config.siteUrl ?? request.url).host;
-    return new URL(referer).host === proprio ? undefined : referer.slice(0, 2048);
+    const own = new URL(config.siteUrl ?? request.url).host;
+    return new URL(referer).host === own ? undefined : referer.slice(0, 2048);
   } catch {
     return undefined;
   }
 }
 
-function deveContar(request: Request, resposta: Response) {
-  if (request.method !== "GET" || resposta.status !== 200) return false;
-  const documento = (resposta.headers.get("Content-Type") ?? "").startsWith("text/html");
-  if (!documento && !new URL(request.url).pathname.endsWith(".data")) return false;
-  const proposito = `${request.headers.get("Purpose") ?? ""} ${request.headers.get("Sec-Purpose") ?? ""}`;
-  return !/prefetch|prerender/i.test(proposito);
+function shouldCount(request: Request, reply: Response) {
+  if (request.method !== "GET" || reply.status !== 200) return false;
+  const doc = (reply.headers.get("Content-Type") ?? "").startsWith("text/html");
+  if (!doc && !new URL(request.url).pathname.endsWith(".data")) return false;
+  const purpose = `${request.headers.get("Purpose") ?? ""} ${request.headers.get("Sec-Purpose") ?? ""}`;
+  return !/prefetch|prerender/i.test(purpose);
 }

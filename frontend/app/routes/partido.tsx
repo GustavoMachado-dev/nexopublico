@@ -1,133 +1,133 @@
 import { useState } from "react";
 import type { Route } from "./+types/partido";
-import { LinkDeputado } from "~/components/deputado";
-import { LinhaSerie } from "~/components/graficos";
-import { CartaoMetrica, Secao, Selo, TituloPagina, ValorIndicador, baseIndicador } from "~/components/ui";
-import { buscarPartido } from "~/server/partidos.server";
-import { comCache } from "~/lib/cache-cliente";
-import { data, indice, mesAno, moedaCompacta, numero } from "~/lib/formato";
-import type { Migracao } from "~/types/partidos";
-import { idDaRota } from "~/lib/url";
-import { imagemPrevia, MetaPagina } from "~/components/compartilhamento";
-import { descricaoPrevia, previaPartido } from "~/lib/compartilhamento";
-import { ComoCitar } from "~/components/citacao";
-import { LinkRelatorio } from "~/components/relatorio";
-import { anosDaLegislatura, FONTES } from "~/lib/citacao";
-import { useReferencias } from "~/lib/use-referencias";
+import { DeputyLink } from "~/components/deputado";
+import { SeriesLine } from "~/components/graficos";
+import { MetricCard, Section, Badge, PageTitle, IndicatorValue, indicatorBase } from "~/components/ui";
+import { fetchParty } from "~/server/partidos.server";
+import { withCache } from "~/lib/cache-cliente";
+import { data, index, monthYear, compactCurrency, number } from "~/lib/formato";
+import type { Migration } from "~/types/partidos";
+import { routeId } from "~/lib/url";
+import { previewImage, PageMeta } from "~/components/compartilhamento";
+import { previewDescription, partyPreview } from "~/lib/compartilhamento";
+import { HowToCite } from "~/components/citacao";
+import { ReportLink } from "~/components/relatorio";
+import { termYears, SOURCES } from "~/lib/citacao";
+import { useReferences } from "~/lib/use-referencias";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const id = idDaRota(params.id);
-  const legislatura = new URL(request.url).searchParams.get("legislatura");
-  return { detalhe: await buscarPartido(request, id, legislatura) };
+  const id = routeId(params.id);
+  const term = new URL(request.url).searchParams.get("legislatura");
+  return { detalhe: await fetchParty(request, id, term) };
 }
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("partido", args);
+export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("partido", args);
 
-export default function PartidoPagina({ loaderData }: Route.ComponentProps) {
+export default function PartyPage({ loaderData }: Route.ComponentProps) {
   const { detalhe: d } = loaderData;
-  const { legislaturas } = useReferencias();
+  const { legislaturas: terms } = useReferences();
   const p = d.partido;
-  const [mostrarTodos, setMostrarTodos] = useState(false);
-  const emExercicio = d.membros.filter((m) => m.situacao === "Exercício");
-  const outros = d.membros.filter((m) => m.situacao !== "Exercício");
-  const periodo = `${d.legislatura}ª legislatura`;
-  const previa = previaPartido(d);
+  const [showAll, setShowAll] = useState(false);
+  const inOffice = d.membros.filter((m) => m.situacao === "Exercício");
+  const others = d.membros.filter((m) => m.situacao !== "Exercício");
+  const period = `${d.legislatura}ª legislatura`;
+  const preview = partyPreview(d);
 
   return (
     <>
-      <MetaPagina
+      <PageMeta
         titulo={`${p.sigla} — ${p.nome}`}
-        descricao={descricaoPrevia(previa)}
-        imagem={imagemPrevia("partidos", p.id, previa, { legislatura: d.legislatura })}
+        descricao={previewDescription(preview)}
+        imagem={previewImage("partidos", p.id, preview, { legislatura: d.legislatura })}
       />
-      <TituloPagina
-        sobretitulo={`Partido${d.numeroEleitoral ? ` · número ${d.numeroEleitoral}` : ""} · ${periodo}`}
+      <PageTitle
+        sobretitulo={`Partido${d.numeroEleitoral ? ` · número ${d.numeroEleitoral}` : ""} · ${period}`}
         titulo={`${p.sigla} — ${p.nome}`}
         voltar={{ href: "/partidos", texto: "Partidos" }}
-        acoes={<LinkRelatorio recortes={[`partido:${p.id}`]} />}
+        acoes={<ReportLink recortes={[`partido:${p.id}`]} />}
       />
 
       <div className="space-y-6">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <CartaoMetrica rotulo="Bancada" valor={numero(p.bancada)} detalhe="deputados em exercício" />
-          <CartaoMetrica rotulo="Coesão média" valor={indice(p.coesaoMedia)} detalhe="0 = dividida, 1 = unânime" metrica="coesao" periodo={periodo} />
-          <CartaoMetrica
+          <MetricCard rotulo="Bancada" valor={number(p.bancada)} detalhe="deputados em exercício" />
+          <MetricCard rotulo="Coesão média" valor={index(p.coesaoMedia)} detalhe="0 = dividida, 1 = unânime" metrica="coesao" periodo={period} />
+          <MetricCard
             rotulo="Alinhamento com o governo"
-            valor={<ValorIndicador indicador={p.alinhamentoGoverno} />}
-            detalhe={baseIndicador(p.alinhamentoGoverno) && `${baseIndicador(p.alinhamentoGoverno)} orientações`}
+            valor={<IndicatorValue indicador={p.alinhamentoGoverno} />}
+            detalhe={indicatorBase(p.alinhamentoGoverno) && `${indicatorBase(p.alinhamentoGoverno)} orientações`}
             metrica="alinhamentoGoverno"
-            periodo={periodo}
+            periodo={period}
           />
-          <CartaoMetrica
+          <MetricCard
             rotulo="Gasto médio por deputado"
-            valor={moedaCompacta(p.gastoMedioPorDeputado)}
-            detalhe={`total do partido: ${moedaCompacta(p.gastoTotal)}`}
+            valor={compactCurrency(p.gastoMedioPorDeputado)}
+            detalhe={`total do partido: ${compactCurrency(p.gastoTotal)}`}
             metrica="gasto"
-            periodo={periodo}
+            periodo={period}
           />
         </div>
 
         {d.bancadaNoTempo.length > 1 && (
-          <Secao titulo="Bancada ao longo do tempo" descricao="Deputados em exercício no primeiro dia de cada mês.">
-            <LinhaSerie
+          <Section titulo="Bancada ao longo do tempo" descricao="Deputados em exercício no primeiro dia de cada mês.">
+            <SeriesLine
               pontos={d.bancadaNoTempo.map((b) => ({ x: b.mes, y: b.deputados }))}
-              formatar={(v) => numero(Math.round(v))}
-              rotuloX={mesAno}
+              formatar={(v) => number(Math.round(v))}
+              rotuloX={monthYear}
             />
-          </Secao>
+          </Section>
         )}
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <ListaMigracoes titulo="Entradas" descricao="Deputados que vieram de outro partido." itens={d.entradas} prefixo="veio do" />
-          <ListaMigracoes titulo="Saídas" descricao="Deputados que foram para outro partido." itens={d.saidas} prefixo="foi para o" />
+          <MigrationList titulo="Entradas" descricao="Deputados que vieram de outro partido." itens={d.entradas} prefixo="veio do" />
+          <MigrationList titulo="Saídas" descricao="Deputados que foram para outro partido." itens={d.saidas} prefixo="foi para o" />
         </div>
 
-        <Secao titulo={`Membros (${numero(d.membros.length)})`} descricao="Deputados com mandato pelo partido na legislatura.">
+        <Section titulo={`Membros (${number(d.membros.length)})`} descricao="Deputados com mandato pelo partido na legislatura.">
           <ul className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
-            {emExercicio.map((m) => (
+            {inOffice.map((m) => (
               <li key={m.deputado.id}>
-                <LinkDeputado deputado={m.deputado} mostrarPartido={false} />
+                <DeputyLink deputado={m.deputado} mostrarPartido={false} />
                 <span className="suave ml-1 text-xs">{m.deputado.uf}</span>
               </li>
             ))}
           </ul>
-          {outros.length > 0 && (
+          {others.length > 0 && (
             <div className="mt-4 border-t border-slate-200 pt-3 dark:border-slate-700">
-              <button type="button" className="link text-sm" aria-expanded={mostrarTodos} onClick={() => setMostrarTodos((m) => !m)}>
-                {mostrarTodos ? "Esconder" : "Mostrar"} {numero(outros.length)} fora de exercício (licenciados, suplentes que saíram, ex-membros)
+              <button type="button" className="link text-sm" aria-expanded={showAll} onClick={() => setShowAll((m) => !m)}>
+                {showAll ? "Esconder" : "Mostrar"} {number(others.length)} fora de exercício (licenciados, suplentes que saíram, ex-membros)
               </button>
-              {mostrarTodos && (
+              {showAll && (
                 <ul className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                  {outros.map((m) => (
+                  {others.map((m) => (
                     <li key={m.deputado.id} className="flex items-center gap-2">
-                      <LinkDeputado deputado={m.deputado} mostrarPartido={false} />
-                      {m.situacao && <Selo>{m.situacao}</Selo>}
+                      <DeputyLink deputado={m.deputado} mostrarPartido={false} />
+                      {m.situacao && <Badge>{m.situacao}</Badge>}
                     </li>
                   ))}
                 </ul>
               )}
             </div>
           )}
-        </Secao>
+        </Section>
       </div>
-      <ComoCitar titulo={`${p.sigla} — ${p.nome} na ${periodo}`} recursos={[...FONTES.partidos, ...FONTES.deputados, ...FONTES.votacoes]} anos={anosDaLegislatura(legislaturas, d.legislatura)} efetivos={{ legislatura: d.legislatura }} />
+      <HowToCite titulo={`${p.sigla} — ${p.nome} na ${period}`} recursos={[...SOURCES.partidos, ...SOURCES.deputados, ...SOURCES.votacoes]} anos={termYears(terms, d.legislatura)} efetivos={{ legislatura: d.legislatura }} />
     </>
   );
 }
 
-function ListaMigracoes({ titulo, descricao, itens, prefixo }: { titulo: string; descricao: string; itens: Migracao[]; prefixo: string }) {
+function MigrationList({ titulo: title, descricao: description, itens: items, prefixo: prefix }: { titulo: string; descricao: string; itens: Migration[]; prefixo: string }) {
   return (
-    <Secao titulo={`${titulo} (${numero(itens.length)})`} descricao={descricao}>
-      {itens.length === 0 ? (
+    <Section titulo={`${title} (${number(items.length)})`} descricao={description}>
+      {items.length === 0 ? (
         <p className="suave text-sm">Nenhuma nesta legislatura.</p>
       ) : (
         <ul className="space-y-1.5 text-sm">
-          {itens.map((m, i) => (
+          {items.map((m, i) => (
             <li key={`${m.deputado.id}-${i}`} className="flex flex-wrap items-center justify-between gap-2">
               <span>
-                <LinkDeputado deputado={m.deputado} mostrarPartido={false} />
+                <DeputyLink deputado={m.deputado} mostrarPartido={false} />
                 <span className="suave ml-1 text-xs">
-                  {prefixo} {m.outroPartido ?? "sem partido"}
+                  {prefix} {m.outroPartido ?? "sem partido"}
                 </span>
               </span>
               <span className="suave text-xs tabular-nums">{data(m.data)}</span>
@@ -135,7 +135,7 @@ function ListaMigracoes({ titulo, descricao, itens, prefixo }: { titulo: string;
           ))}
         </ul>
       )}
-    </Secao>
+    </Section>
   );
 }
 

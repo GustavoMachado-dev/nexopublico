@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import { Link, useLocation } from "react-router";
-import { DEFINICOES, type ChaveMetrica, type Definicao } from "~/lib/metricas";
-import { numero, percentual } from "~/lib/formato";
-import type { Indicador, ResultadoVotacao } from "~/types/comum";
-import { ROTULO_RESULTADO } from "~/lib/votacao";
-import { IconeAlerta, IconeChevron, IconeCopiar, IconeFechar, IconeInfo, IconeMais, IconeSeta } from "./icones";
-import { secaoDoCaminho } from "./layout";
+import { DEFINITIONS, type MetricKey, type Definition } from "~/lib/metricas";
+import { number, percentage } from "~/lib/formato";
+import type { Indicator, VotingOutcome } from "~/types/comum";
+import { RESULT_LABEL } from "~/lib/votacao";
+import { IconAlert, IconChevron, IconCopy, IconClose, IconInfo, IconPlus, IconArrow } from "./icones";
+import { sectionFromPath } from "./layout";
 
 // ---------------------------------------------------------------- estrutura da página
 
@@ -14,19 +14,19 @@ import { secaoDoCaminho } from "./layout";
  * própria página, cujo nome já está no título logo abaixo); à direita, as ações da página numa linha só (a principal
  * primeiro). Sem caminho de volta e sem ações, a barra não aparece.
  */
-export function BarraPagina({ voltar, acoes }: { voltar?: { href: string; texto: string } | null; acoes?: ReactNode }) {
-  if (!voltar && !acoes) return null;
+export function PageBar({ voltar: goBack, acoes: actions }: { voltar?: { href: string; texto: string } | null; acoes?: ReactNode }) {
+  if (!goBack && !actions) return null;
   return (
     <div className="barra-pagina">
       <div className="min-w-0 flex-1">
-        {voltar && (
-          <Link to={voltar.href} className="suave inline-flex items-center gap-1 text-sm whitespace-nowrap hover:underline">
-            <IconeChevron lado="esquerda" className="size-4" />
-            {voltar.texto}
+        {goBack && (
+          <Link to={goBack.href} className="suave inline-flex items-center gap-1 text-sm whitespace-nowrap hover:underline">
+            <IconChevron lado="esquerda" className="size-4" />
+            {goBack.texto}
           </Link>
         )}
       </div>
-      {acoes && <div className="flex flex-wrap items-center gap-3">{acoes}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
     </div>
   );
 }
@@ -35,12 +35,12 @@ export function BarraPagina({ voltar, acoes }: { voltar?: { href: string; texto:
  * Cabeçalho das páginas: a barra da página (caminho de volta e ações) e, abaixo, o título. O caminho de volta é
  * `voltar` ou, numa página dentro de uma seção do menu, a seção (em /deputados/123, "Deputados").
  */
-export function TituloPagina({
-  titulo,
-  descricao,
-  sobretitulo,
-  acoes,
-  voltar,
+export function PageTitle({
+  titulo: title,
+  descricao: description,
+  sobretitulo: overline,
+  acoes: actions,
+  voltar: goBack,
 }: {
   titulo: ReactNode;
   descricao?: ReactNode;
@@ -49,24 +49,24 @@ export function TituloPagina({
   voltar?: { href: string; texto: string };
 }) {
   const { pathname } = useLocation();
-  const secao = secaoDoCaminho(pathname);
-  const pai = voltar ?? (secao && secao.href !== pathname ? { href: secao.href, texto: secao.titulo } : null);
+  const section = sectionFromPath(pathname);
+  const parent = goBack ?? (section && section.href !== pathname ? { href: section.href, texto: section.titulo } : null);
   return (
     <>
-      <BarraPagina voltar={pai} acoes={acoes} />
+      <PageBar voltar={parent} acoes={actions} />
       <div className="mb-6 min-w-0">
-        {sobretitulo && <div className="rotulo mb-1">{sobretitulo}</div>}
-        <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">{titulo}</h1>
-        {descricao && <div className="suave mt-3 max-w-3xl text-pretty">{descricao}</div>}
+        {overline && <div className="rotulo mb-1">{overline}</div>}
+        <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">{title}</h1>
+        {description && <div className="suave mt-3 max-w-3xl text-pretty">{description}</div>}
       </div>
     </>
   );
 }
 
-export function Secao({
-  titulo,
-  descricao,
-  acoes,
+export function Section({
+  titulo: title,
+  descricao: description,
+  acoes: actions,
   children,
   className = "",
   id,
@@ -80,13 +80,13 @@ export function Secao({
 }) {
   return (
     <section id={id} className={`cartao p-3 sm:p-6 ${className}`}>
-      {(titulo || acoes) && (
+      {(title || actions) && (
         <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
           <div>
-            {titulo && <h2 className="text-base font-semibold">{titulo}</h2>}
-            {descricao && <div className="suave mt-0.5 text-sm">{descricao}</div>}
+            {title && <h2 className="text-base font-semibold">{title}</h2>}
+            {description && <div className="suave mt-0.5 text-sm">{description}</div>}
           </div>
-          {acoes && <div className="flex flex-wrap items-center gap-2">{acoes}</div>}
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
       )}
       {children}
@@ -97,19 +97,19 @@ export function Secao({
 // ---------------------------------------------------------------- métricas
 
 /** Número de resumo dentro de um <dl>: rótulo, valor em destaque e detalhe opcional. */
-export function NumeroResumo({ rotulo, valor, detalhe }: { rotulo: ReactNode; valor: string; detalhe?: ReactNode }) {
+export function SummaryNumber({ rotulo: label, valor: value, detalhe: detail }: { rotulo: ReactNode; valor: string; detalhe?: ReactNode }) {
   return (
     <div>
-      <dt className="suave">{rotulo}</dt>
-      <dd className="text-lg font-semibold tabular-nums">{valor}</dd>
-      {detalhe && <dd className="suave text-xs">{detalhe}</dd>}
+      <dt className="suave">{label}</dt>
+      <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+      {detail && <dd className="suave text-xs">{detail}</dd>}
     </div>
   );
 }
 
 /** Botão "como é calculado" que abre um painel com a definição, a fonte e as ressalvas. */
-export function ComoCalculamos({ metrica, periodo }: { metrica: ChaveMetrica | Definicao; periodo?: string }) {
-  const def: Definicao = typeof metrica === "string" ? DEFINICOES[metrica] : metrica;
+export function HowWeCalculate({ metrica: metric, periodo: period }: { metrica: MetricKey | Definition; periodo?: string }) {
+  const def: Definition = typeof metric === "string" ? DEFINITIONS[metric] : metric;
   const id = useId().replace(/:/g, "");
   return (
     <>
@@ -119,13 +119,13 @@ export function ComoCalculamos({ metrica, periodo }: { metrica: ChaveMetrica | D
         className="rounded-full p-0.5 text-slate-400 hover:text-destaque-600 dark:hover:text-destaque-300"
         title="Como é calculado"
       >
-        <IconeInfo className="size-4" />
+        <IconInfo className="size-4" />
         <span className="sr-only">Como é calculado: {def.titulo}</span>
       </button>
       <div id={`como-${id}`} popover="auto" role="dialog" aria-labelledby={`como-${id}-titulo`} className="ajuda w-[min(34rem,100vw)] sm:w-[min(34rem,calc(100vw-2rem))]">
         <header className="flex items-start gap-3 px-6 pt-6">
           <span className="grid size-9 shrink-0 place-items-center rounded-full bg-marca-100 text-marca-700 dark:bg-marca-900/60 dark:text-marca-300">
-            <IconeInfo className="size-4.5" />
+            <IconInfo className="size-4.5" />
           </span>
           <div className="min-w-0 flex-1">
             <div className="rotulo">Como é calculado</div>
@@ -139,7 +139,7 @@ export function ComoCalculamos({ metrica, periodo }: { metrica: ChaveMetrica | D
             popoverTargetAction="hide"
             className="-mt-1 -mr-2 rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
           >
-            <IconeFechar className="size-4" />
+            <IconClose className="size-4" />
             <span className="sr-only">Fechar</span>
           </button>
         </header>
@@ -148,10 +148,10 @@ export function ComoCalculamos({ metrica, periodo }: { metrica: ChaveMetrica | D
           <p className="text-[0.9375rem] leading-relaxed text-pretty">{def.definicao}</p>
 
           <dl className="grid gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 text-sm dark:border-slate-700 dark:bg-slate-700">
-            {periodo && (
+            {period && (
               <div className="grid gap-0.5 bg-slate-50 px-3 py-2 sm:grid-cols-[6rem_1fr] sm:gap-3 dark:bg-slate-900">
                 <dt className="suave font-medium">Período</dt>
-                <dd>{periodo}</dd>
+                <dd>{period}</dd>
               </div>
             )}
             <div className="grid gap-0.5 bg-slate-50 px-3 py-2 sm:grid-cols-[6rem_1fr] sm:gap-3 dark:bg-slate-900">
@@ -163,7 +163,7 @@ export function ComoCalculamos({ metrica, periodo }: { metrica: ChaveMetrica | D
           {def.ressalvas && def.ressalvas.length > 0 && (
             <section className="rounded-lg border-l-4 border-amber-400 bg-amber-50 py-2.5 pr-3 pl-3 text-sm text-amber-950 dark:border-amber-500 dark:bg-amber-950/40 dark:text-amber-100">
               <h4 className="flex items-center gap-1.5 font-semibold">
-                <IconeAlerta className="size-3.5" /> Ressalvas
+                <IconAlert className="size-3.5" /> Ressalvas
               </h4>
               <ul className="mt-1.5 list-disc space-y-1 pl-5 leading-snug marker:text-amber-500">
                 {def.ressalvas.map((r) => (
@@ -177,7 +177,7 @@ export function ComoCalculamos({ metrica, periodo }: { metrica: ChaveMetrica | D
         <footer className="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/80 px-6 py-3 text-sm dark:border-slate-700 dark:bg-slate-950/40">
           <span className="suave">Regras de todas as métricas</span>
           <Link to="/sobre#metodologia" className="link inline-flex items-center gap-1">
-            Metodologia <IconeSeta className="size-3.5" />
+            Metodologia <IconArrow className="size-3.5" />
           </Link>
         </footer>
       </div>
@@ -186,23 +186,23 @@ export function ComoCalculamos({ metrica, periodo }: { metrica: ChaveMetrica | D
 }
 
 /** Cartão com valor grande, rótulo, comparação e o "como é calculado". */
-export function CartaoMetrica({
-  rotulo,
-  valor,
-  detalhe,
-  comparacoes = [],
-  metrica,
-  periodo,
-  aviso,
+export function MetricCard({
+  rotulo: label,
+  valor: value,
+  detalhe: detail,
+  comparacoes: comparisons = [],
+  metrica: metric,
+  periodo: period,
+  aviso: warning,
   className = "",
-  tituloComparacoes,
-  grafico,
+  tituloComparacoes: comparisonsTitle,
+  grafico: chart,
 }: {
   rotulo: string;
   valor: ReactNode;
   detalhe?: ReactNode;
   comparacoes?: { rotulo: string; valor: ReactNode }[];
-  metrica?: ChaveMetrica;
+  metrica?: MetricKey;
   periodo?: string;
   aviso?: string;
   className?: string;
@@ -214,16 +214,16 @@ export function CartaoMetrica({
   return (
     <div className={`cartao flex flex-col p-3 sm:p-6 ${className}`}>
       <div className="flex items-start justify-between gap-2">
-        <span className="text-sm font-medium text-slate-600 dark:text-slate-300">{rotulo}</span>
-        {metrica && <ComoCalculamos metrica={metrica} periodo={periodo} />}
+        <span className="text-sm font-medium text-slate-600 dark:text-slate-300">{label}</span>
+        {metric && <HowWeCalculate metrica={metric} periodo={period} />}
       </div>
-      <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{valor}</div>
-      {detalhe && <div className="suave text-xs tabular-nums">{detalhe}</div>}
-      {grafico}
-      {comparacoes.length > 0 && (
+      <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
+      {detail && <div className="suave text-xs tabular-nums">{detail}</div>}
+      {chart}
+      {comparisons.length > 0 && (
         <dl className="mt-3 space-y-0.5 border-t border-slate-200 pt-3 text-xs dark:border-slate-700">
-          {tituloComparacoes && <div className="rotulo pb-1 text-[11px]">{tituloComparacoes}</div>}
-          {comparacoes.map((c) => (
+          {comparisonsTitle && <div className="rotulo pb-1 text-[11px]">{comparisonsTitle}</div>}
+          {comparisons.map((c) => (
             <div key={c.rotulo} className="flex justify-between gap-2">
               <dt className="suave">{c.rotulo}</dt>
               <dd className="font-medium tabular-nums">{c.valor}</dd>
@@ -231,7 +231,7 @@ export function CartaoMetrica({
           ))}
         </dl>
       )}
-      {aviso && <Ressalva className="mt-2">{aviso}</Ressalva>}
+      {warning && <Caveat className="mt-2">{warning}</Caveat>}
     </div>
   );
 }
@@ -240,31 +240,31 @@ export function CartaoMetrica({
  * "87,3%" com a base ("412 de 472") na dica. Com base pequena, o valor fica esmaecido e a base aparece ao lado num
  * selo neutro ("n = 1"): um percentual de poucas ocorrências muda muito com uma só.
  */
-export function ValorIndicador({ indicador, minimo = 20 }: { indicador: Indicador; minimo?: number }) {
-  if (indicador.percentual == null) return <span className="suave">sem dados</span>;
-  const pequena = indicador.total < minimo;
+export function IndicatorValue({ indicador: indicator, minimo: min = 20 }: { indicador: Indicator; minimo?: number }) {
+  if (indicator.percentual == null) return <span className="suave">sem dados</span>;
+  const small = indicator.total < min;
   return (
-    <span className="inline-flex flex-wrap items-baseline gap-x-2 whitespace-nowrap" title={`${numero(indicador.parte)} de ${numero(indicador.total)}`}>
-      <span className={pequena ? "text-slate-500 dark:text-slate-400" : undefined}>{percentual(indicador.percentual)}</span>
-      {pequena && (
+    <span className="inline-flex flex-wrap items-baseline gap-x-2 whitespace-nowrap" title={`${number(indicator.parte)} de ${number(indicator.total)}`}>
+      <span className={small ? "text-slate-500 dark:text-slate-400" : undefined}>{percentage(indicator.percentual)}</span>
+      {small && (
         <span className="rounded-md bg-slate-100 px-1.5 py-0.5 align-middle text-xs font-medium text-slate-600 tabular-nums dark:bg-slate-800 dark:text-slate-300">
-          <span aria-hidden="true">n = {numero(indicador.total)}</span>
-          <span className="sr-only">, calculado sobre só {numero(indicador.total)}</span>
+          <span aria-hidden="true">n = {number(indicator.total)}</span>
+          <span className="sr-only">, calculado sobre só {number(indicator.total)}</span>
         </span>
       )}
     </span>
   );
 }
 
-export function baseIndicador(indicador: Indicador) {
-  return indicador.percentual == null ? undefined : `${numero(indicador.parte)} de ${numero(indicador.total)}`;
+export function indicatorBase(indicator: Indicator) {
+  return indicator.percentual == null ? undefined : `${number(indicator.parte)} de ${number(indicator.total)}`;
 }
 
 /** Aviso discreto sobre uma limitação da métrica ou dos dados. */
-export function Ressalva({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function Caveat({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <p className={`flex items-start gap-1.5 text-xs text-amber-800 dark:text-amber-300 ${className}`}>
-      <IconeAlerta className="mt-px size-3.5" />
+      <IconAlert className="mt-px size-3.5" />
       <span>{children}</span>
     </p>
   );
@@ -272,44 +272,44 @@ export function Ressalva({ children, className = "" }: { children: ReactNode; cl
 
 // ---------------------------------------------------------------- pequenos elementos
 
-export function Selo({ children, tom = "neutro" }: { children: ReactNode; tom?: "neutro" | "destaque" | "aviso" }) {
-  const cores = {
+export function Badge({ children, tom: tone = "neutro" }: { children: ReactNode; tom?: "neutro" | "destaque" | "aviso" }) {
+  const colors = {
     neutro: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
     destaque: "bg-destaque-50 text-destaque-800 dark:bg-destaque-950 dark:text-destaque-200",
     aviso: "bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200",
   };
   return (
-    <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${cores[tom]}`}>
+    <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${colors[tone]}`}>
       {children}
     </span>
   );
 }
 
 /** Resultado de votação, sem vermelho/verde. Sem resultado conhecido, nenhum selo. */
-export function SeloResultado({ resultado }: { resultado: ResultadoVotacao | null }) {
-  if (resultado == null) return null;
-  return <Selo tom={resultado === "APROVADA" ? "destaque" : "neutro"}>{ROTULO_RESULTADO[resultado]}</Selo>;
+export function ResultBadge({ resultado: result }: { resultado: VotingOutcome | null }) {
+  if (result == null) return null;
+  return <Badge tom={result === "APROVADA" ? "destaque" : "neutro"}>{RESULT_LABEL[result]}</Badge>;
 }
 
 /** Copia um texto; sem acesso à área de transferência, mostra o texto para copiar à mão. */
-export async function copiarTexto(valor: string): Promise<boolean> {
+export async function copyText(value: string): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(valor);
+    await navigator.clipboard.writeText(value);
     return true;
   } catch {
-    window.prompt("Copie:", valor);
+    window.prompt("Copie:", value);
     return false;
   }
 }
 
 /** Copia o endereço da página. */
-export const copiarEndereco = () => copiarTexto(window.location.href);
+export const copyAddress = () => copyText(window.location.href);
 
 /** Botão de copiar. Sem `valor`, copia o endereço da página. */
-export function CopiarTexto({
-  valor,
-  texto = "Copiar link desta pesquisa",
-  copiado: textoCopiado = "Link copiado",
+export function CopyText({
+  valor: value,
+  texto: text = "Copiar link desta pesquisa",
+  copiado: copiedText = "Link copiado",
   className = "botao",
 }: {
   valor?: string;
@@ -317,51 +317,51 @@ export function CopiarTexto({
   copiado?: string;
   className?: string;
 }) {
-  const [copiado, setCopiado] = useState(false);
+  const [copied, setCopied] = useState(false);
   return (
     <button
       type="button"
       className={className}
       onClick={async () => {
-        if (await (valor == null ? copiarEndereco() : copiarTexto(valor))) {
-          setCopiado(true);
-          setTimeout(() => setCopiado(false), 2000);
+        if (await (value == null ? copyAddress() : copyText(value))) {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
         }
       }}
     >
-      <IconeCopiar />
-      <span aria-live="polite">{copiado ? textoCopiado : texto}</span>
+      <IconCopy />
+      <span aria-live="polite">{copied ? copiedText : text}</span>
     </button>
   );
 }
 
-export const CopiarLink = ({ texto }: { texto?: string }) => <CopiarTexto texto={texto} />;
+export const CopyLink = ({ texto: text }: { texto?: string }) => <CopyText texto={text} />;
 
 /**
  * Menu "⋯" com as ações secundárias de uma página. Um <details>: abre sem JavaScript; com ele, fecha ao clicar fora,
  * com Esc e depois de escolher um item.
  */
-export function MenuAcoes({ children, rotulo = "Mais ações" }: { children: ReactNode; rotulo?: string }) {
+export function ActionsMenu({ children, rotulo: label = "Mais ações" }: { children: ReactNode; rotulo?: string }) {
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    const fechar = (e: Event) => {
+    const close = (e: Event) => {
       const m = menu.current;
       if (!m?.open) return;
-      const alvo = e.target as Element;
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !m.contains(alvo) || alvo.closest("a, button")) m.open = false;
+      const target = e.target as Element;
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !m.contains(target) || target.closest("a, button")) m.open = false;
     };
-    document.addEventListener("click", fechar);
-    document.addEventListener("keydown", fechar);
+    document.addEventListener("click", close);
+    document.addEventListener("keydown", close);
     return () => {
-      document.removeEventListener("click", fechar);
-      document.removeEventListener("keydown", fechar);
+      document.removeEventListener("click", close);
+      document.removeEventListener("keydown", close);
     };
   }, []);
   return (
     <details ref={menu} className="relative">
-      <summary className="botao list-none px-2 [&::-webkit-details-marker]:hidden" title={rotulo}>
-        <IconeMais />
-        <span className="sr-only">{rotulo}</span>
+      <summary className="botao list-none px-2 [&::-webkit-details-marker]:hidden" title={label}>
+        <IconPlus />
+        <span className="sr-only">{label}</span>
       </summary>
       <div className="absolute top-full right-0 z-30 mt-1 flex w-64 flex-col gap-0.5 rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
         {children}
@@ -372,8 +372,8 @@ export function MenuAcoes({ children, rotulo = "Mais ações" }: { children: Rea
 
 /** Abas como links (cada aba é uma URL própria, então funcionam sem JavaScript e podem ser compartilhadas). */
 /** Abas de navegação entre páginas irmãs. vertical: lista em coluna (menu lateral), em vez da linha com sublinhado. */
-export function Abas({
-  abas,
+export function Tabs({
+  abas: tabs,
   vertical = false,
 }: {
   vertical?: boolean;
@@ -383,7 +383,7 @@ export function Abas({
     return (
       <nav aria-label="Abas">
         <ul className="cartao flex flex-col gap-0.5 p-1.5">
-          {abas.map((a) => (
+          {tabs.map((a) => (
             <li key={a.href}>
               <Link
                 to={a.href}
@@ -407,7 +407,7 @@ export function Abas({
   return (
     <nav aria-label="Abas" className="-mx-3 overflow-x-auto px-3 sm:mx-0 sm:px-0">
       <ul className="flex gap-1 border-b border-slate-200 dark:border-slate-700">
-        {abas.map((a) => (
+        {tabs.map((a) => (
           <li key={a.href}>
             <Link
               to={a.href}
@@ -429,7 +429,7 @@ export function Abas({
   );
 }
 
-export function Esqueleto({ className = "" }: { className?: string }) {
+export function Skeleton({ className = "" }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
@@ -440,16 +440,16 @@ export function Esqueleto({ className = "" }: { className?: string }) {
 }
 
 /** Texto longo que começa recolhido. */
-export function TextoRecolhivel({ texto, linhas = 3 }: { texto: string; linhas?: 2 | 3 | 4 }) {
-  const [aberto, setAberto] = useState(false);
-  const clamp = { 2: "line-clamp-2", 3: "line-clamp-3", 4: "line-clamp-4" }[linhas];
-  const longo = texto.length > 220;
+export function CollapsibleText({ texto: text, linhas: rows = 3 }: { texto: string; linhas?: 2 | 3 | 4 }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const clamp = { 2: "line-clamp-2", 3: "line-clamp-3", 4: "line-clamp-4" }[rows];
+  const lengthy = text.length > 220;
   return (
     <div>
-      <p className={`text-sm whitespace-pre-line ${!aberto && longo ? clamp : ""}`}>{texto}</p>
-      {longo && (
-        <button type="button" className="link mt-1 text-sm" onClick={() => setAberto((a) => !a)}>
-          {aberto ? "Mostrar menos" : "Mostrar tudo"}
+      <p className={`text-sm whitespace-pre-line ${!isOpen && lengthy ? clamp : ""}`}>{text}</p>
+      {lengthy && (
+        <button type="button" className="link mt-1 text-sm" onClick={() => setIsOpen((a) => !a)}>
+          {isOpen ? "Mostrar menos" : "Mostrar tudo"}
         </button>
       )}
     </div>

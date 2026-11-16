@@ -1,9 +1,9 @@
 /** Tipos do domínio frentes: listagem e detalhe (membros, composição por partido). */
-import type { DeputadoRef } from "./comum";
+import type { DeputyRef } from "./comum";
 
-export type Frente = { id: number; titulo: string; legislatura: number; coordenador: string | null; membros: number };
+export type ParliamentaryFront = { id: number; titulo: string; legislatura: number; coordenador: string | null; membros: number };
 
-export type FrenteDetalhe = {
+export type ParliamentaryFrontDetail = {
   id: number;
   titulo: string;
   legislatura: number;
@@ -11,7 +11,7 @@ export type FrenteDetalhe = {
   telefone: string | null;
   situacao: string | null;
   urlDocumento: string | null;
-  coordenador: DeputadoRef | null;
-  membros: { deputado: DeputadoRef; cargo: string | null }[];
+  coordenador: DeputyRef | null;
+  membros: { deputado: DeputyRef; cargo: string | null }[];
   porPartido: { partido: string; membros: number }[];
 };

@@ -1,7 +1,7 @@
 /** Tipos do domínio análises: mapa de proximidade de voto, sobreposição de frentes, gargalos de tramitação. */
-import type { DeputadoRef, FrenteRef, OrgaoRef } from "./comum";
+import type { DeputyRef, ParliamentaryFrontRef, LegislativeBodyRef } from "./comum";
 
-export type MapaProximidade = {
+export type ProximityMap = {
   legislatura: number;
   votacoes: number;
   deputados: number;
@@ -10,30 +10,30 @@ export type MapaProximidade = {
   varianciaX: number;
   varianciaY: number;
   /** `grupos[i]` é o grupo do deputado em `agrupamentos[i]`. */
-  pontos: { deputado: DeputadoRef; x: number; y: number; votacoes: number; grupos: number[] }[];
-  agrupamentos: Agrupamento[];
+  pontos: { deputado: DeputyRef; x: number; y: number; votacoes: number; grupos: number[] }[];
+  agrupamentos: Clustering[];
   /** Silhueta média de cada número de grupos testado (inclusive os que não vão para o mapa). */
   silhuetas: { k: number; valor: number }[];
   kSugerido: number;
   partidos: { partido: string; deputados: number; concordanciaInterna: number | null }[];
 };
 
-export type Agrupamento = { k: number; silhueta: number; grupos: GrupoVoto[] };
+export type Clustering = { k: number; silhueta: number; grupos: VoteGroup[] };
 
 /** `concordancia[j]`: concordância média com os membros do grupo j; na própria posição, a interna. */
-export type GrupoVoto = { indice: number; deputados: number; medoide: DeputadoRef; concordancia: (number | null)[] };
+export type VoteGroup = { indice: number; deputados: number; medoide: DeputyRef; concordancia: (number | null)[] };
 
-export type Sobreposicao = {
-  frenteA: FrenteRef;
-  frenteB: FrenteRef;
+export type Overlap = {
+  frenteA: ParliamentaryFrontRef;
+  frenteB: ParliamentaryFrontRef;
   jaccard: number;
   membrosEmComum: number;
   membrosA: number;
   membrosB: number;
 };
 
-export type Gargalo = {
-  orgao: OrgaoRef;
+export type Bottleneck = {
+  orgao: LegislativeBodyRef;
   passagens: number;
   medianaDias: number;
   p90Dias: number;
@@ -41,24 +41,24 @@ export type Gargalo = {
 };
 
 /** Laboratório de outliers da cota: cada categoria de despesa é o grupo de comparação dos próprios lançamentos. */
-export type LaboratorioOutliers = {
+export type OutlierLab = {
   ano: number;
-  criterio: { metodo: MetodoOutlier; parametro: number; escala: EscalaOutlier };
+  criterio: { metodo: OutlierMethod; parametro: number; escala: OutlierScale };
   categoria: number | null;
   lancamentos: number;
   avaliados: number;
   acima: number;
   valorAcima: number;
-  categorias: CategoriaOutliers[];
+  categorias: CategoryOutliers[];
   /** Faixas em escala logarítmica da categoria escolhida; vazio sem categoria. */
   histograma: { inicio: number; fim: number; total: number; acima: number }[];
 };
 
-export type MetodoOutlier = "MAD" | "IQR" | "PERCENTIL";
-export type EscalaOutlier = "VALOR" | "LOG";
+export type OutlierMethod = "MAD" | "IQR" | "PERCENTIL";
+export type OutlierScale = "VALOR" | "LOG";
 
 /** Valores em reais. `limite` é null quando a categoria não foi avaliada (menos de 30 lançamentos). */
-export type CategoriaOutliers = {
+export type CategoryOutliers = {
   id: number;
   nome: string;
   lancamentos: number;
@@ -74,8 +74,8 @@ export type CategoriaOutliers = {
   observacao: "AMOSTRA_PEQUENA" | "MAD_ZERO_USOU_P90" | null;
 };
 
-export type LancamentoIncomum = {
-  deputado: DeputadoRef;
+export type UnusualEntry = {
+  deputado: DeputyRef;
   categoriaId: number;
   categoria: string;
   fornecedorId: number | null;

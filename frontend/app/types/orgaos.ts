@@ -1,7 +1,7 @@
 /** Tipos do domínio órgãos: listagem, detalhe (reuniões, proposições paradas) e agenda (eventos). */
-import type { DeputadoRef, ProposicaoRef } from "./comum";
+import type { DeputyRef, LegislativeProposalRef } from "./comum";
 
-export type Orgao = {
+export type LegislativeBody = {
   id: number;
   sigla: string;
   nome: string;
@@ -10,7 +10,7 @@ export type Orgao = {
   membrosAtuais: number;
 };
 
-export type OrgaoDetalhe = {
+export type LegislativeBodyDetail = {
   id: number;
   sigla: string;
   nome: string;
@@ -20,15 +20,15 @@ export type OrgaoDetalhe = {
   casa: string | null;
   sala: string | null;
   ano: number;
-  membros: { deputado: DeputadoRef; cargo: string | null; desde: string | null }[];
+  membros: { deputado: DeputyRef; cargo: string | null; desde: string | null }[];
   reunioesRealizadas: number;
   reunioesCanceladas: number;
   presencaMedia: number | null;
   proposicoesAguardando: number;
-  maisTempoParadas: { proposicao: ProposicaoRef; desde: string | null; dias: number }[];
+  maisTempoParadas: { proposicao: LegislativeProposalRef; desde: string | null; dias: number }[];
 };
 
-export type Evento = {
+export type LegislativeEvent = {
   id: number;
   inicio: string | null;
   fim: string | null;

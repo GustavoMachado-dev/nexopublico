@@ -4,36 +4,36 @@
  * do cache vem da URL; inválido vira 404.
  */
 import { data } from "react-router";
-import { obterComCache } from "~/lib/api.server";
-import type { GastosDeputado } from "~/types/deputados";
-import type { PanoramaGastos } from "~/types/gastos";
-import type { VotacaoDetalhe } from "~/types/votacoes";
-import { anoMaisRecente, anoValido } from "./referencias.server";
+import { getWithCache } from "~/lib/api.server";
+import type { DeputySpendingView } from "~/types/deputados";
+import type { SpendingOverview } from "~/types/gastos";
+import type { VotingEventDetail } from "~/types/votacoes";
+import { latestYear, validYear } from "./referencias.server";
 
 const TTL = 600;
 
-function naoEncontrado(): never {
+function notFound(): never {
   throw data({ title: "Gráfico não encontrado" }, { status: 404 });
 }
 
-async function anoDaUrl(valor: string | null): Promise<number> {
-  const ano = await anoValido(valor, "despesas");
-  if (ano === false) naoEncontrado();
-  return ano ?? (await anoMaisRecente("despesas"));
+async function yearFromUrl(value: string | null): Promise<number> {
+  const year = await validYear(value, "despesas");
+  if (year === false) notFound();
+  return year ?? (await latestYear("despesas"));
 }
 
-export async function panoramaIncorporado(busca: URLSearchParams) {
-  const ano = await anoDaUrl(busca.get("ano"));
-  return obterComCache<PanoramaGastos>("/api/gastos", TTL, { ano });
+export async function embeddedOverview(search: URLSearchParams) {
+  const year = await yearFromUrl(search.get("ano"));
+  return getWithCache<SpendingOverview>("/api/gastos", TTL, { ano: year });
 }
 
-export async function gastosDeputadoIncorporado(id: string | undefined, busca: URLSearchParams) {
-  if (!id || !/^[1-9]\d{0,9}$/.test(id)) naoEncontrado();
-  const ano = await anoDaUrl(busca.get("ano"));
-  return obterComCache<GastosDeputado>(`/api/deputados/${id}/gastos`, TTL, { ano, itens: 1 }).catch(naoEncontrado);
+export async function embeddedDeputySpending(id: string | undefined, search: URLSearchParams) {
+  if (!id || !/^[1-9]\d{0,9}$/.test(id)) notFound();
+  const year = await yearFromUrl(search.get("ano"));
+  return getWithCache<DeputySpendingView>(`/api/deputados/${id}/gastos`, TTL, { ano: year, itens: 1 }).catch(notFound);
 }
 
-export async function votacaoIncorporada(id: string | undefined) {
-  if (!id || !/^\d{1,12}-\d{1,4}$/.test(id)) naoEncontrado();
-  return obterComCache<VotacaoDetalhe>(`/api/votacoes/${id}`, TTL).catch(naoEncontrado);
+export async function embeddedVotingEvent(id: string | undefined) {
+  if (!id || !/^\d{1,12}-\d{1,4}$/.test(id)) notFound();
+  return getWithCache<VotingEventDetail>(`/api/votacoes/${id}`, TTL).catch(notFound);
 }

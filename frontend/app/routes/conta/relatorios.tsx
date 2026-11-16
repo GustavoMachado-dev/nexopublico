@@ -1,36 +1,36 @@
 import { Form, Link } from "react-router";
 import type { Route } from "./+types/relatorios";
-import { BotaoEnviar, MensagemConta } from "~/components/conta";
-import { MetaPagina } from "~/components/compartilhamento";
-import { Secao } from "~/components/ui";
-import { campo, chamarConta, exigirMesmaOrigem, exigirUsuario, lerFormulario, mensagemDoProblema } from "~/lib/conta.server";
-import { instante } from "~/lib/formato";
-import type { RelatorioResumo } from "~/types/conta";
+import { SubmitButton, AccountMessage } from "~/components/conta";
+import { PageMeta } from "~/components/compartilhamento";
+import { Section } from "~/components/ui";
+import { field, callAccount, requireSameOrigin, requireUser, readForm, problemMessage } from "~/lib/conta.server";
+import { instant } from "~/lib/formato";
+import type { ReportSummary } from "~/types/conta";
 
 /* Relatórios com IA salvos na conta: lista e exclusão. */
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const { token } = await exigirUsuario(request);
-  const r = await chamarConta<RelatorioResumo[]>("/relatorios", { sessao: token });
+  const { token } = await requireUser(request);
+  const r = await callAccount<ReportSummary[]>("/relatorios", { sessao: token });
   return { relatorios: r.ok ? r.dados : null };
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  exigirMesmaOrigem(request);
-  const { token } = await exigirUsuario(request);
-  const f = await lerFormulario(request);
-  const r = await chamarConta("/relatorios/excluir", { sessao: token, id: Number(campo(f, "id")) });
-  return r.ok ? { aviso: "Relatório excluído." } : { erro: mensagemDoProblema(r.problema) };
+  requireSameOrigin(request);
+  const { token } = await requireUser(request);
+  const f = await readForm(request);
+  const r = await callAccount("/relatorios/excluir", { sessao: token, id: Number(field(f, "id")) });
+  return r.ok ? { aviso: "Relatório excluído." } : { erro: problemMessage(r.problema) };
 }
 
-export default function RelatoriosSalvos({ loaderData, actionData }: Route.ComponentProps) {
-  const { relatorios } = loaderData;
+export default function SavedReports({ loaderData, actionData }: Route.ComponentProps) {
+  const { relatorios: reports } = loaderData;
   return (
     <>
-      <MetaPagina titulo="Relatórios salvos" indexar={false} />
-      {actionData?.aviso && <MensagemConta tom="aviso">{actionData.aviso}</MensagemConta>}
-      {actionData?.erro && <MensagemConta tom="erro">{actionData.erro}</MensagemConta>}
-      <Secao
+      <PageMeta titulo="Relatórios salvos" indexar={false} />
+      {actionData?.aviso && <AccountMessage tom="aviso">{actionData.aviso}</AccountMessage>}
+      {actionData?.erro && <AccountMessage tom="erro">{actionData.erro}</AccountMessage>}
+      <Section
         titulo="Relatórios salvos"
         acoes={
           <Link to="/relatorios" reloadDocument className="botao-primario">
@@ -38,31 +38,31 @@ export default function RelatoriosSalvos({ loaderData, actionData }: Route.Compo
           </Link>
         }
       >
-        {relatorios == null ? (
-          <MensagemConta tom="erro">Não foi possível carregar os relatórios agora. Tente de novo em instantes.</MensagemConta>
-        ) : relatorios.length === 0 ? (
+        {reports == null ? (
+          <AccountMessage tom="erro">Não foi possível carregar os relatórios agora. Tente de novo em instantes.</AccountMessage>
+        ) : reports.length === 0 ? (
           <p className="suave text-sm">Nenhum relatório salvo.</p>
         ) : (
           <ul className="divide-y divide-slate-200 dark:divide-slate-700">
-            {relatorios.map((r) => (
+            {reports.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0 text-sm">
                   <Link to={`/conta/relatorios/${r.id}`} className="link line-clamp-2 font-medium">
                     {r.titulo}
                   </Link>
                   <div className="suave mt-0.5 text-xs tabular-nums">
-                    {instante(r.criadoEm)} · {r.modelo}
+                    {instant(r.criadoEm)} · {r.modelo}
                   </div>
                 </div>
                 <Form method="post">
                   <input type="hidden" name="id" value={r.id} />
-                  <BotaoEnviar perigo>Excluir</BotaoEnviar>
+                  <SubmitButton perigo>Excluir</SubmitButton>
                 </Form>
               </li>
             ))}
           </ul>
         )}
-      </Secao>
+      </Section>
     </>
   );
 }

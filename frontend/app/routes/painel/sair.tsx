@@ -1,11 +1,11 @@
 import { redirect } from "react-router";
 import type { Route } from "./+types/sair";
-import { cookiePainelApagado, exigirMesmaOrigemPainel, exigirPainelHabilitado } from "~/lib/painel.server";
+import { clearedPanelCookie, requirePanelSameOrigin, requirePanelEnabled } from "~/lib/painel.server";
 
 export async function action({ request }: Route.ActionArgs) {
-  exigirPainelHabilitado();
-  exigirMesmaOrigemPainel(request);
-  return redirect("/painel/entrar", { headers: { "Set-Cookie": cookiePainelApagado() } });
+  requirePanelEnabled();
+  requirePanelSameOrigin(request);
+  return redirect("/painel/entrar", { headers: { "Set-Cookie": clearedPanelCookie() } });
 }
 
 /** Sem GET: só o POST do botão Sair encerra a sessão. */

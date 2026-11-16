@@ -1,69 +1,69 @@
 import { Link } from "react-router";
 import type { Route } from "./+types/agenda";
-import { Vazio } from "~/components/estados";
-import { BarraFiltros, CampoSelecao, type DefinicaoFiltro } from "~/components/filtros";
-import { IconeDocumento, IconeExterno } from "~/components/icones";
-import { Paginacao } from "~/components/tabela";
-import { Ressalva, Secao, Selo, TextoRecolhivel, TituloPagina } from "~/components/ui";
-import { listarEventos } from "~/server/orgaos.server";
-import { comCache } from "~/lib/cache-cliente";
-import { diaDaSemana, hojeEmBrasilia, inicioDaSemana, somarDias, valida } from "~/lib/datas";
+import { Empty } from "~/components/estados";
+import { FilterBar, SelectField, type FilterDefinition } from "~/components/filtros";
+import { IconDocument, IconExternal } from "~/components/icones";
+import { Pagination } from "~/components/tabela";
+import { Caveat, Section, Badge, CollapsibleText, PageTitle } from "~/components/ui";
+import { listEvents } from "~/server/orgaos.server";
+import { withCache } from "~/lib/cache-cliente";
+import { dayOfWeek, todayInBrasilia, weekStart, addDays, valid } from "~/lib/datas";
 import { data } from "~/lib/formato";
-import type { Evento } from "~/types/orgaos";
-import { useLinkComParametros } from "~/lib/use-parametros";
-import { useReferencias } from "~/lib/use-referencias";
-import { linkExterno } from "~/lib/url";
-import { MetaPagina } from "~/components/compartilhamento";
-import { situacaoDados } from "~/server/referencias.server";
+import type { LegislativeEvent } from "~/types/orgaos";
+import { useLinkWithParameters } from "~/lib/use-parametros";
+import { useReferences } from "~/lib/use-referencias";
+import { externalLink } from "~/lib/url";
+import { PageMeta } from "~/components/compartilhamento";
+import { dataStatus } from "~/server/referencias.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const busca = new URL(request.url).searchParams;
-  const hoje = hojeEmBrasilia();
-  const pedida = busca.get("semana");
+  const search = new URL(request.url).searchParams;
+  const today = todayInBrasilia();
+  const requested = search.get("semana");
   // Sem semana escolhida: a corrente, ou, se a base não tem eventos de hoje em diante, a do último evento.
-  const ultimoEvento = (await situacaoDados().catch(() => null))?.datas.ultimoEvento ?? null;
-  const referencia = ultimoEvento && ultimoEvento < hoje ? ultimoEvento : hoje;
-  const inicio = inicioDaSemana(valida(pedida) ? pedida : referencia);
-  const fim = somarDias(inicio, 6);
-  const eventos = await listarEventos(request, {
-    dataInicio: inicio,
-    dataFim: fim,
-    orgao: busca.get("orgao"),
-    tipo: busca.get("tipo"),
-    pagina: busca.get("pagina"),
+  const lastEvent = (await dataStatus().catch(() => null))?.datas.ultimoEvento ?? null;
+  const reference = lastEvent && lastEvent < today ? lastEvent : today;
+  const start = weekStart(valid(requested) ? requested : reference);
+  const end = addDays(start, 6);
+  const events = await listEvents(request, {
+    dataInicio: start,
+    dataFim: end,
+    orgao: search.get("orgao"),
+    tipo: search.get("tipo"),
+    pagina: search.get("pagina"),
     itens: 50,
   });
-  return { eventos, inicio, fim, hoje, semanaDoUltimoEvento: !valida(pedida) && referencia !== hoje ? ultimoEvento : null };
+  return { eventos: events, inicio: start, fim: end, hoje: today, semanaDoUltimoEvento: !valid(requested) && reference !== today ? lastEvent : null };
 }
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => comCache("agenda", args);
+export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("agenda", args);
 
 export default function Agenda({ loaderData }: Route.ComponentProps) {
-  const { eventos, inicio, fim, hoje, semanaDoUltimoEvento } = loaderData;
-  const refs = useReferencias();
-  const linkCom = useLinkComParametros();
-  const semanaAtual = inicioDaSemana(hoje);
+  const { eventos: events, inicio: start, fim: end, hoje: today, semanaDoUltimoEvento: lastEventWeek } = loaderData;
+  const refs = useReferences();
+  const linkWith = useLinkWithParameters();
+  const currentWeek = weekStart(today);
 
-  const porDia = new Map<string, Evento[]>();
-  for (const e of eventos.itens) {
-    const dia = e.inicio?.slice(0, 10) ?? "sem data";
-    porDia.set(dia, [...(porDia.get(dia) ?? []), e]);
+  const byDay = new Map<string, LegislativeEvent[]>();
+  for (const e of events.itens) {
+    const day = e.inicio?.slice(0, 10) ?? "sem data";
+    byDay.set(day, [...(byDay.get(day) ?? []), e]);
   }
 
-  const opcoesOrgao = [
+  const bodyOptions = [
     { valor: "PLEN", texto: "PLEN — Plenário" },
     ...refs.comissoes.map((c) => ({ valor: c.sigla ?? c.id, texto: `${c.sigla} — ${c.nome}` })),
   ];
-  const opcoesTipo = refs.tiposEvento.map((t) => ({ valor: t.nome, texto: t.nome }));
-  const filtros: DefinicaoFiltro[] = [
+  const kindOptions = refs.tiposEvento.map((t) => ({ valor: t.nome, texto: t.nome }));
+  const filters: FilterDefinition[] = [
     { param: "orgao", rotulo: "Órgão" },
     { param: "tipo", rotulo: "Tipo" },
   ];
 
   return (
     <>
-      <MetaPagina titulo="Agenda da Câmara" />
-      <TituloPagina
+      <PageMeta titulo="Agenda da Câmara" />
+      <PageTitle
         titulo="Agenda"
         descricao="Sessões, reuniões de comissão e audiências públicas, semana a semana."
         acoes={
@@ -73,52 +73,52 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
         }
       />
 
-      {semanaDoUltimoEvento && (
-        <Ressalva className="mb-4">
-          A base não tem eventos de hoje em diante. Mostrando a semana do último evento carregado ({data(semanaDoUltimoEvento)}); use as
+      {lastEventWeek && (
+        <Caveat className="mb-4">
+          A base não tem eventos de hoje em diante. Mostrando a semana do último evento carregado ({data(lastEventWeek)}); use as
           setas para navegar.
-        </Ressalva>
+        </Caveat>
       )}
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Link to={linkCom({ semana: somarDias(inicio, -7) })} className="botao" preventScrollReset>
+        <Link to={linkWith({ semana: addDays(start, -7) })} className="botao" preventScrollReset>
           ← Semana anterior
         </Link>
         <span className="px-2 font-medium tabular-nums">
-          {data(inicio)} a {data(fim)}
+          {data(start)} a {data(end)}
         </span>
-        <Link to={linkCom({ semana: somarDias(inicio, 7) })} className="botao" preventScrollReset>
+        <Link to={linkWith({ semana: addDays(start, 7) })} className="botao" preventScrollReset>
           Próxima semana →
         </Link>
-        {inicio !== semanaAtual && (
-          <Link to={linkCom({ semana: null })} className="link text-sm" preventScrollReset>
+        {start !== currentWeek && (
+          <Link to={linkWith({ semana: null })} className="link text-sm" preventScrollReset>
             Voltar para esta semana
           </Link>
         )}
       </div>
 
-      <BarraFiltros filtros={filtros} manter={["semana"]}>
-        <CampoSelecao nome="orgao" rotulo="Órgão" opcoes={opcoesOrgao} className="sm:col-span-2" />
-        <CampoSelecao nome="tipo" rotulo="Tipo de evento" opcoes={opcoesTipo} className="sm:col-span-2" />
-      </BarraFiltros>
+      <FilterBar filtros={filters} manter={["semana"]}>
+        <SelectField nome="orgao" rotulo="Órgão" opcoes={bodyOptions} className="sm:col-span-2" />
+        <SelectField nome="tipo" rotulo="Tipo de evento" opcoes={kindOptions} className="sm:col-span-2" />
+      </FilterBar>
 
-      {eventos.itens.length === 0 ? (
-        <Secao>
-          <Vazio
+      {events.itens.length === 0 ? (
+        <Section>
+          <Empty
             titulo="Nenhum evento nesta semana"
             sugestao="A Câmara publica a agenda com poucos dias de antecedência, e o recesso não tem sessões. Veja a semana anterior."
           />
-        </Secao>
+        </Section>
       ) : (
         <div className="space-y-6">
-          {[...porDia.entries()].map(([dia, lista]) => (
-            <section key={dia} aria-labelledby={`dia-${dia}`}>
-              <h2 id={`dia-${dia}`} className="mb-2 flex items-baseline gap-2 font-semibold">
-                <span className="capitalize">{dia === "sem data" ? dia : diaDaSemana(dia)}</span>
-                <span className="suave text-sm font-normal tabular-nums">{dia !== "sem data" && data(dia)}</span>
-                {dia === hoje && <Selo tom="destaque">hoje</Selo>}
+          {[...byDay.entries()].map(([day, items]) => (
+            <section key={day} aria-labelledby={`dia-${day}`}>
+              <h2 id={`dia-${day}`} className="mb-2 flex items-baseline gap-2 font-semibold">
+                <span className="capitalize">{day === "sem data" ? day : dayOfWeek(day)}</span>
+                <span className="suave text-sm font-normal tabular-nums">{day !== "sem data" && data(day)}</span>
+                {day === today && <Badge tom="destaque">hoje</Badge>}
               </h2>
               <ul className="space-y-2">
-                {lista.map((e) => (
+                {items.map((e) => (
                   <li key={e.id} className="cartao grid gap-3 p-4 sm:grid-cols-[6rem_1fr]">
                     <div className="text-sm font-semibold tabular-nums">
                       {e.inicio?.slice(11, 16) ?? "—"}
@@ -128,22 +128,22 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
                       <div className="flex flex-wrap items-center gap-2 text-sm">
                         <span className="font-medium">{e.tipo ?? "Evento"}</span>
                         {e.orgaos.map((o) => (
-                          <Selo key={o} tom="destaque">
+                          <Badge key={o} tom="destaque">
                             {o}
-                          </Selo>
+                          </Badge>
                         ))}
-                        {e.situacao && <Selo tom={/cancelad/i.test(e.situacao) ? "aviso" : "neutro"}>{e.situacao}</Selo>}
+                        {e.situacao && <Badge tom={/cancelad/i.test(e.situacao) ? "aviso" : "neutro"}>{e.situacao}</Badge>}
                       </div>
                       {e.descricao && (
                         <div className="mt-1.5">
-                          <TextoRecolhivel texto={e.descricao.replace(/\r/g, "")} linhas={2} />
+                          <CollapsibleText texto={e.descricao.replace(/\r/g, "")} linhas={2} />
                         </div>
                       )}
                       <div className="suave mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
                         {e.local && <span>{e.local}</span>}
-                        {linkExterno(e.urlPauta) && (
-                          <a href={linkExterno(e.urlPauta)} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
-                            <IconeDocumento className="size-3.5" /> Pauta <IconeExterno className="size-3" />
+                        {externalLink(e.urlPauta) && (
+                          <a href={externalLink(e.urlPauta)} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
+                            <IconDocument className="size-3.5" /> Pauta <IconExternal className="size-3" />
                           </a>
                         )}
                       </div>
@@ -153,7 +153,7 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
               </ul>
             </section>
           ))}
-          <Paginacao pagina={eventos} />
+          <Pagination pagina={events} />
         </div>
       )}
     </>

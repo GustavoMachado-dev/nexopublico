@@ -1,45 +1,45 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useRevalidator, useSearchParams } from "react-router";
-import { descreverErro } from "~/lib/problema";
-import { IconeAlerta, IconeBusca, IconeLimparFiltros, IconeRelogio } from "./icones";
+import { describeError } from "~/lib/problema";
+import { IconAlert, IconSearch, IconClearFilters, IconClock } from "./icones";
 
 /** Parâmetros que não filtram (paginação, ordem, visão): ficam ao limpar os filtros. */
-const NAO_FILTRAM = ["pagina", "ordenarPor", "ordem", "visao"];
+const NON_FILTERING = ["pagina", "ordenarPor", "ordem", "visao"];
 
 /**
  * Nenhum resultado, com uma sugestão do que fazer. Com a sugestão padrão (resultado de filtros) e algum
  * filtro na URL, oferece "Limpar filtros".
  */
-export function Vazio({
-  titulo = "Nenhum resultado para estes filtros",
-  sugestao,
+export function Empty({
+  titulo: title = "Nenhum resultado para estes filtros",
+  sugestao: suggestion,
   children,
 }: {
   titulo?: string;
   sugestao?: ReactNode;
   children?: ReactNode;
 }) {
-  const [busca] = useSearchParams();
+  const [search] = useSearchParams();
   const { pathname } = useLocation();
-  const deFiltros = sugestao === undefined;
-  const mantidos = new URLSearchParams([...busca].filter(([k]) => NAO_FILTRAM.includes(k) && k !== "pagina"));
-  const temFiltros = [...busca.keys()].some((k) => !NAO_FILTRAM.includes(k));
+  const fromFilters = suggestion === undefined;
+  const kept = new URLSearchParams([...search].filter(([k]) => NON_FILTERING.includes(k) && k !== "pagina"));
+  const hasFilters = [...search.keys()].some((k) => !NON_FILTERING.includes(k));
 
   return (
     <div className="my-2 flex flex-col items-center rounded-xl border border-dashed border-slate-300 px-4 py-10 text-center dark:border-slate-700">
       <span className="mb-3 grid size-11 place-items-center rounded-full bg-destaque-50 text-destaque-700 dark:bg-destaque-950 dark:text-destaque-300">
-        {deFiltros ? <IconeLimparFiltros className="size-5" /> : <IconeBusca className="size-5" />}
+        {fromFilters ? <IconClearFilters className="size-5" /> : <IconSearch className="size-5" />}
       </span>
-      <p className="font-medium">{titulo}</p>
-      {(deFiltros || sugestao) && (
+      <p className="font-medium">{title}</p>
+      {(fromFilters || suggestion) && (
         <p className="suave mt-1 max-w-md text-sm">
-          {deFiltros ? "Tente remover algum filtro ou ampliar o período." : sugestao}
+          {fromFilters ? "Tente remover algum filtro ou ampliar o período." : suggestion}
         </p>
       )}
-      {(children || (deFiltros && temFiltros)) && (
+      {(children || (fromFilters && hasFilters)) && (
         <div className="mt-4">
           {children ?? (
-            <Link to={pathname + (mantidos.size ? `?${mantidos}` : "")} preventScrollReset className="botao">
+            <Link to={pathname + (kept.size ? `?${kept}` : "")} preventScrollReset className="botao">
               Limpar filtros
             </Link>
           )}
@@ -50,18 +50,18 @@ export function Vazio({
 }
 
 /** Conteúdo dos ErrorBoundary: erro da API, filtro inválido, limite de requisições ou página inexistente. */
-export function ErroRota({ error }: { error: unknown }) {
-  const e = descreverErro(error);
+export function RouteError({ error }: { error: unknown }) {
+  const e = describeError(error);
   const { pathname } = useLocation();
-  const revalidador = useRevalidator();
-  const segundos = useContagem(e.limite ? (e.tentarEmSegundos ?? 10) : 0);
+  const revalidation = useRevalidator();
+  const seconds = useCount(e.limite ? (e.tentarEmSegundos ?? 10) : 0);
 
   return (
     <div className="cartao mx-auto my-8 max-w-xl p-6 text-center" role={e.limite ? "status" : "alert"}>
       {e.limite ? (
-        <IconeRelogio className="mx-auto mb-3 size-8 text-destaque-600" />
+        <IconClock className="mx-auto mb-3 size-8 text-destaque-600" />
       ) : (
-        <IconeAlerta className="mx-auto mb-3 size-8 text-amber-600" />
+        <IconAlert className="mx-auto mb-3 size-8 text-amber-600" />
       )}
       {!e.limite && <p className="rotulo">Erro {e.status}</p>}
       <h1 className="mt-1 text-xl font-semibold">{e.titulo}</h1>
@@ -89,10 +89,10 @@ export function ErroRota({ error }: { error: unknown }) {
           <button
             type="button"
             className="botao-primario"
-            disabled={segundos > 0 || revalidador.state !== "idle"}
-            onClick={() => revalidador.revalidate()}
+            disabled={seconds > 0 || revalidation.state !== "idle"}
+            onClick={() => revalidation.revalidate()}
           >
-            {segundos > 0 ? `Tentar de novo em ${segundos} s` : "Tentar de novo"}
+            {seconds > 0 ? `Tentar de novo em ${seconds} s` : "Tentar de novo"}
           </button>
         )}
         <Link to="/" className="botao">
@@ -108,39 +108,39 @@ export function ErrorBoundary({ error }: { error: unknown }) {
   return (
     <>
       <meta name="robots" content="noindex" />
-      <ErroRota error={error} />
+      <RouteError error={error} />
     </>
   );
 }
 
 /** 202 da API: o item foi pedido à Câmara. Recarrega sozinho depois do Retry-After. */
-export function AguardandoCamara({ segundos, mensagem }: { segundos: number; mensagem: string }) {
-  const revalidador = useRevalidator();
-  const restante = useContagem(segundos);
+export function AwaitingChamber({ segundos: seconds, mensagem: message }: { segundos: number; mensagem: string }) {
+  const revalidation = useRevalidator();
+  const remaining = useCount(seconds);
   useEffect(() => {
-    if (restante === 0 && revalidador.state === "idle") revalidador.revalidate();
+    if (remaining === 0 && revalidation.state === "idle") revalidation.revalidate();
     // Só dispara quando a contagem chega a zero.
-  }, [restante]);
+  }, [remaining]);
 
   return (
     <div className="cartao mx-auto my-8 max-w-xl p-6 text-center" role="status">
-      <IconeRelogio className="mx-auto mb-3 size-8 text-destaque-600" />
+      <IconClock className="mx-auto mb-3 size-8 text-destaque-600" />
       <h1 className="text-xl font-semibold">Buscando na Câmara</h1>
-      <p className="suave mt-2">{mensagem}</p>
+      <p className="suave mt-2">{message}</p>
       <p className="mt-4 text-sm tabular-nums">
-        {revalidador.state !== "idle" ? "Verificando…" : `Nova tentativa em ${restante} s`}
+        {revalidation.state !== "idle" ? "Verificando…" : `Nova tentativa em ${remaining} s`}
       </p>
     </div>
   );
 }
 
-function useContagem(inicio: number) {
-  const [restante, setRestante] = useState(inicio);
+function useCount(start: number) {
+  const [remaining, setRemaining] = useState(start);
   useEffect(() => {
-    setRestante(inicio);
-    if (inicio <= 0) return;
-    const t = setInterval(() => setRestante((s) => (s <= 1 ? (clearInterval(t), 0) : s - 1)), 1000);
+    setRemaining(start);
+    if (start <= 0) return;
+    const t = setInterval(() => setRemaining((s) => (s <= 1 ? (clearInterval(t), 0) : s - 1)), 1000);
     return () => clearInterval(t);
-  }, [inicio]);
-  return restante;
+  }, [start]);
+  return remaining;
 }

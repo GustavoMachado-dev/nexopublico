@@ -1,121 +1,121 @@
 import { Form, redirect } from "react-router";
 import type { Route } from "./+types/dados";
-import { BotaoEnviar, CampoCodigo, CampoEmail, CampoSenha, MensagemConta } from "~/components/conta";
-import { MetaPagina } from "~/components/compartilhamento";
-import { IconeBaixar } from "~/components/icones";
-import { Secao } from "~/components/ui";
-import { campo, lerFormulario, chamarConta, cookieSessaoApagado, exigirMesmaOrigem, exigirUsuario, mensagemDoProblema, origemDoPedido } from "~/lib/conta.server";
+import { SubmitButton, CodeField, EmailField, PasswordField, AccountMessage } from "~/components/conta";
+import { PageMeta } from "~/components/compartilhamento";
+import { IconDownload } from "~/components/icones";
+import { Section } from "~/components/ui";
+import { field, readForm, callAccount, clearedSessionCookie, requireSameOrigin, requireUser, problemMessage, requestOrigin } from "~/lib/conta.server";
 
 /*
  * Troca de e-mail e exclusão da conta: as duas pedem a senha atual e depois o código de 6 dígitos (enviado ao
  * e-mail novo na troca; ao e-mail da conta na exclusão). Cada formulário diz a qual seção pertence (intencao).
  */
 
-type Resposta = { secao: "email" | "exclusao"; etapa: "inicio" | "codigo" | "feito"; erro?: string; novoEmail?: string };
+type ActionReply = { secao: "email" | "exclusao"; etapa: "inicio" | "codigo" | "feito"; erro?: string; novoEmail?: string };
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await exigirUsuario(request);
+  await requireUser(request);
   return null;
 }
 
-export async function action({ request }: Route.ActionArgs): Promise<Resposta | Response> {
-  exigirMesmaOrigem(request);
-  const { token } = await exigirUsuario(request);
-  const f = await lerFormulario(request);
-  const { ip } = origemDoPedido(request);
-  const codigo = campo(f, "codigo").trim();
-  switch (campo(f, "intencao")) {
+export async function action({ request }: Route.ActionArgs): Promise<ActionReply | Response> {
+  requireSameOrigin(request);
+  const { token } = await requireUser(request);
+  const f = await readForm(request);
+  const { ip } = requestOrigin(request);
+  const code = field(f, "codigo").trim();
+  switch (field(f, "intencao")) {
     case "trocar-email": {
-      const novoEmail = campo(f, "novoEmail");
-      const r = await chamarConta("/email/trocar", { sessao: token, senha: campo(f, "senha"), novoEmail, ip });
-      return r.ok ? { secao: "email", etapa: "codigo", novoEmail } : { secao: "email", etapa: "inicio", novoEmail, erro: mensagemDoProblema(r.problema) };
+      const newEmail = field(f, "novoEmail");
+      const r = await callAccount("/email/trocar", { sessao: token, senha: field(f, "senha"), novoEmail: newEmail, ip });
+      return r.ok ? { secao: "email", etapa: "codigo", novoEmail: newEmail } : { secao: "email", etapa: "inicio", novoEmail: newEmail, erro: problemMessage(r.problema) };
     }
     case "confirmar-email": {
-      const novoEmail = campo(f, "novoEmail");
-      const r = await chamarConta("/email/trocar/confirmar", { sessao: token, codigo });
-      return r.ok ? { secao: "email", etapa: "feito", novoEmail } : { secao: "email", etapa: "codigo", novoEmail, erro: mensagemDoProblema(r.problema) };
+      const newEmail = field(f, "novoEmail");
+      const r = await callAccount("/email/trocar/confirmar", { sessao: token, codigo: code });
+      return r.ok ? { secao: "email", etapa: "feito", novoEmail: newEmail } : { secao: "email", etapa: "codigo", novoEmail: newEmail, erro: problemMessage(r.problema) };
     }
     case "excluir": {
-      const r = await chamarConta("/excluir", { sessao: token, senha: campo(f, "senha"), ip });
-      return r.ok ? { secao: "exclusao", etapa: "codigo" } : { secao: "exclusao", etapa: "inicio", erro: mensagemDoProblema(r.problema) };
+      const r = await callAccount("/excluir", { sessao: token, senha: field(f, "senha"), ip });
+      return r.ok ? { secao: "exclusao", etapa: "codigo" } : { secao: "exclusao", etapa: "inicio", erro: problemMessage(r.problema) };
     }
     case "confirmar-exclusao": {
-      const r = await chamarConta("/excluir/confirmar", { sessao: token, codigo });
-      if (!r.ok) return { secao: "exclusao", etapa: "codigo", erro: mensagemDoProblema(r.problema) };
-      return redirect("/entrar?aviso=conta-excluida", { headers: { "Set-Cookie": cookieSessaoApagado() } });
+      const r = await callAccount("/excluir/confirmar", { sessao: token, codigo: code });
+      if (!r.ok) return { secao: "exclusao", etapa: "codigo", erro: problemMessage(r.problema) };
+      return redirect("/entrar?aviso=conta-excluida", { headers: { "Set-Cookie": clearedSessionCookie() } });
     }
     default:
       return { secao: "email", etapa: "inicio", erro: "Pedido não reconhecido." };
   }
 }
 
-export default function DadosConta({ actionData }: Route.ComponentProps) {
-  const r = actionData as Resposta | undefined;
+export default function AccountData({ actionData }: Route.ComponentProps) {
+  const r = actionData as ActionReply | undefined;
   const email = r?.secao === "email" ? r : undefined;
-  const exclusao = r?.secao === "exclusao" ? r : undefined;
+  const deletion = r?.secao === "exclusao" ? r : undefined;
   return (
     <>
-      <MetaPagina titulo="Dados e privacidade" indexar={false} />
+      <PageMeta titulo="Dados e privacidade" indexar={false} />
 
       <div className="grid items-start gap-6 xl:grid-cols-2">
-        <Secao titulo="Alterar e-mail">
+        <Section titulo="Alterar e-mail">
           {email?.etapa === "feito" ? (
-            <MensagemConta tom="aviso">E-mail alterado para {email.novoEmail}.</MensagemConta>
+            <AccountMessage tom="aviso">E-mail alterado para {email.novoEmail}.</AccountMessage>
           ) : email?.etapa === "codigo" ? (
             <Form method="post" className="flex max-w-md flex-col gap-4">
-              <MensagemConta tom="aviso">Código de verificação enviado para {email.novoEmail}.</MensagemConta>
-              {email.erro && <MensagemConta tom="erro">{email.erro}</MensagemConta>}
+              <AccountMessage tom="aviso">Código de verificação enviado para {email.novoEmail}.</AccountMessage>
+              {email.erro && <AccountMessage tom="erro">{email.erro}</AccountMessage>}
               <input type="hidden" name="intencao" value="confirmar-email" />
               <input type="hidden" name="novoEmail" value={email.novoEmail} />
-              <CampoCodigo />
+              <CodeField />
               <div>
-                <BotaoEnviar>Confirmar</BotaoEnviar>
+                <SubmitButton>Confirmar</SubmitButton>
               </div>
             </Form>
           ) : (
             <Form method="post" className="flex max-w-md flex-col gap-4">
-              {email?.erro && <MensagemConta tom="erro">{email.erro}</MensagemConta>}
+              {email?.erro && <AccountMessage tom="erro">{email.erro}</AccountMessage>}
               <input type="hidden" name="intencao" value="trocar-email" />
-              <CampoEmail nome="novoEmail" rotulo="Novo e-mail" valor={email?.novoEmail} />
-              <CampoSenha rotulo="Senha atual" />
+              <EmailField nome="novoEmail" rotulo="Novo e-mail" valor={email?.novoEmail} />
+              <PasswordField rotulo="Senha atual" />
               <div>
-                <BotaoEnviar>Enviar código</BotaoEnviar>
+                <SubmitButton>Enviar código</SubmitButton>
               </div>
             </Form>
           )}
-        </Secao>
+        </Section>
 
-        <Secao titulo="Exportar dados" descricao="Cópia dos dados da conta em formato JSON.">
+        <Section titulo="Exportar dados" descricao="Cópia dos dados da conta em formato JSON.">
           <a href="/conta/exportar" download className="botao">
-            <IconeBaixar /> Baixar JSON
+            <IconDownload /> Baixar JSON
           </a>
-        </Secao>
+        </Section>
 
-        <Secao
+        <Section
           titulo="Excluir conta"
           descricao="Exclui permanentemente a conta e os dados associados."
         >
-          {exclusao?.etapa === "codigo" ? (
+          {deletion?.etapa === "codigo" ? (
             <Form method="post" className="flex max-w-md flex-col gap-4">
-              <MensagemConta tom="aviso">Código de verificação enviado para o e-mail da conta.</MensagemConta>
-              {exclusao.erro && <MensagemConta tom="erro">{exclusao.erro}</MensagemConta>}
+              <AccountMessage tom="aviso">Código de verificação enviado para o e-mail da conta.</AccountMessage>
+              {deletion.erro && <AccountMessage tom="erro">{deletion.erro}</AccountMessage>}
               <input type="hidden" name="intencao" value="confirmar-exclusao" />
-              <CampoCodigo />
+              <CodeField />
               <div>
-                <BotaoEnviar perigo>Excluir conta</BotaoEnviar>
+                <SubmitButton perigo>Excluir conta</SubmitButton>
               </div>
             </Form>
           ) : (
             <Form method="post" className="flex max-w-md flex-col gap-4">
-              {exclusao?.erro && <MensagemConta tom="erro">{exclusao.erro}</MensagemConta>}
+              {deletion?.erro && <AccountMessage tom="erro">{deletion.erro}</AccountMessage>}
               <input type="hidden" name="intencao" value="excluir" />
-              <CampoSenha rotulo="Senha atual" />
+              <PasswordField rotulo="Senha atual" />
               <div>
-                <BotaoEnviar perigo>Continuar</BotaoEnviar>
+                <SubmitButton perigo>Continuar</SubmitButton>
               </div>
             </Form>
           )}
-        </Secao>
+        </Section>
       </div>
     </>
   );

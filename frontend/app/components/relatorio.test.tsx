@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
-import { TextoRelatorio } from "./relatorio";
+import { ReportText } from "./relatorio";
 
 const html = (md: string) => {
-  const router = createMemoryRouter([{ path: "/", element: <TextoRelatorio markdown={md} /> }]);
+  const router = createMemoryRouter([{ path: "/", element: <ReportText markdown={md} /> }]);
   return renderToStaticMarkup(<RouterProvider router={router} />);
 };
 

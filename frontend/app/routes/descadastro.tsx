@@ -1,8 +1,8 @@
 import { Form, Link } from "react-router";
 import type { Route } from "./+types/descadastro";
-import { BotaoEnviar, CartaoConta, MensagemConta } from "~/components/conta";
-import { MetaPagina } from "~/components/compartilhamento";
-import { chamarConta, exigirContas, lerFormulario, campo } from "~/lib/conta.server";
+import { SubmitButton, AccountCard, AccountMessage } from "~/components/conta";
+import { PageMeta } from "~/components/compartilhamento";
+import { callAccount, requireAccounts, readForm, field } from "~/lib/conta.server";
 
 /*
  * Descadastro dos e-mails de alertas pelo link do próprio e-mail (?u=conta&t=token), sem sessão.
@@ -13,13 +13,13 @@ import { chamarConta, exigirContas, lerFormulario, campo } from "~/lib/conta.ser
  * origem; o token, que só permite desligar os alertas daquela conta, é a autorização.
  */
 
-function link(url: URL | FormData, nome: string) {
-  const v = url instanceof URL ? url.searchParams.get(nome) : campo(url, nome);
+function link(url: URL | FormData, name: string) {
+  const v = url instanceof URL ? url.searchParams.get(name) : field(url, name);
   return v ?? "";
 }
 
 export function loader({ request }: Route.LoaderArgs) {
-  exigirContas();
+  requireAccounts();
   const url = new URL(request.url);
   const u = link(url, "u");
   const t = link(url, "t");
@@ -27,33 +27,33 @@ export function loader({ request }: Route.LoaderArgs) {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  exigirContas();
+  requireAccounts();
   const url = new URL(request.url);
-  const f = await lerFormulario(request);
+  const f = await readForm(request);
   const u = link(f, "u") || link(url, "u");
   const t = link(f, "t") || link(url, "t");
   if (!/^\d{1,18}$/.test(u)) return { ok: false };
-  const r = await chamarConta("/descadastro", { usuario: Number(u), token: t }).catch(() => null);
+  const r = await callAccount("/descadastro", { usuario: Number(u), token: t }).catch(() => null);
   return { ok: r?.ok === true };
 }
 
-export default function Descadastro({ loaderData, actionData }: Route.ComponentProps) {
+export default function Unsubscribe({ loaderData, actionData }: Route.ComponentProps) {
   const { u, t } = loaderData;
   return (
     <>
-      <MetaPagina titulo="Cancelar e-mails de novidades" indexar={false} />
-      <CartaoConta titulo="Cancelar e-mails de novidades">
+      <PageMeta titulo="Cancelar e-mails de novidades" indexar={false} />
+      <AccountCard titulo="Cancelar e-mails de novidades">
         {actionData?.ok ? (
-          <MensagemConta tom="aviso">Você não vai mais receber os e-mails de novidades. Os itens seguidos continuam na sua conta.</MensagemConta>
+          <AccountMessage tom="aviso">Você não vai mais receber os e-mails de novidades. Os itens seguidos continuam na sua conta.</AccountMessage>
         ) : actionData || !u || !t ? (
-          <MensagemConta tom="erro">Link inválido ou incompleto. Altere a preferência em Minha conta.</MensagemConta>
+          <AccountMessage tom="erro">Link inválido ou incompleto. Altere a preferência em Minha conta.</AccountMessage>
         ) : (
           <Form method="post" className="flex flex-col gap-4">
             <p className="text-sm">Deixar de receber os e-mails de novidades sobre os itens que você segue?</p>
             <input type="hidden" name="u" value={u} />
             <input type="hidden" name="t" value={t} />
             <div>
-              <BotaoEnviar>Cancelar e-mails</BotaoEnviar>
+              <SubmitButton>Cancelar e-mails</SubmitButton>
             </div>
           </Form>
         )}
@@ -62,7 +62,7 @@ export default function Descadastro({ loaderData, actionData }: Route.ComponentP
             Itens seguidos e frequência
           </Link>
         </p>
-      </CartaoConta>
+      </AccountCard>
     </>
   );
 }

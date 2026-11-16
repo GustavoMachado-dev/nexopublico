@@ -1,13 +1,13 @@
 /** Usecases do domínio votações. Votações de um deputado específico são usecase de deputados — ver
  * server/deputados.server.ts. */
-import { obter, type Parametros } from "~/lib/api.server";
-import type { VotacaoDetalhe, Votacao } from "~/types/votacoes";
-import type { Pagina } from "~/types/comum";
+import { get, type Parameters } from "~/lib/api.server";
+import type { VotingEventDetail, VotingEvent } from "~/types/votacoes";
+import type { Page } from "~/types/comum";
 
-export function listarVotacoes(request: Request, parametros: Parametros) {
-  return obter<Pagina<Votacao>>(request, "/api/votacoes", parametros);
+export function listVotingEvents(request: Request, parameters: Parameters) {
+  return get<Page<VotingEvent>>(request, "/api/votacoes", parameters);
 }
 
-export function buscarVotacao(request: Request, id: string) {
-  return obter<VotacaoDetalhe>(request, `/api/votacoes/${encodeURIComponent(id)}`);
+export function fetchVotingEvent(request: Request, id: string) {
+  return get<VotingEventDetail>(request, `/api/votacoes/${encodeURIComponent(id)}`);
 }

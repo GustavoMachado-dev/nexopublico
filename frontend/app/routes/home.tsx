@@ -1,62 +1,62 @@
 import { Suspense } from "react";
 import { Await, Form, Link } from "react-router";
 import type { Route } from "./+types/home";
-import { BuscaGlobal } from "~/components/busca-global";
-import { Selecao } from "~/components/controles";
-import { IconeSeta } from "~/components/icones";
-import { CartaoMetrica, Esqueleto, Selo, SeloResultado } from "~/components/ui";
-import { MiniPlacar } from "~/components/votacao";
-import { situacaoCurta, tituloVotacao } from "~/lib/votacao";
-import { listarDeputados } from "~/server/deputados.server";
-import { buscarPanoramaGastos } from "~/server/gastos.server";
-import { listarProposicoes } from "~/server/proposicoes.server";
-import { anoMaisRecente } from "~/server/referencias.server";
-import { listarVotacoes } from "~/server/votacoes.server";
-import { data, moedaCompacta, moedaInteira, numero } from "~/lib/formato";
-import { useReferencias } from "~/lib/use-referencias";
-import { MetaPagina } from "~/components/compartilhamento";
+import { GlobalSearch } from "~/components/busca-global";
+import { Selection } from "~/components/controles";
+import { IconArrow } from "~/components/icones";
+import { MetricCard, Skeleton, Badge, ResultBadge } from "~/components/ui";
+import { MiniScoreboard } from "~/components/votacao";
+import { shortStatus, votingTitle } from "~/lib/votacao";
+import { listDeputies } from "~/server/deputados.server";
+import { fetchSpendingOverview } from "~/server/gastos.server";
+import { listProposals } from "~/server/proposicoes.server";
+import { latestYear } from "~/server/referencias.server";
+import { listVotingEvents } from "~/server/votacoes.server";
+import { data, compactCurrency, wholeCurrency, number } from "~/lib/formato";
+import { useReferences } from "~/lib/use-referencias";
+import { PageMeta } from "~/components/compartilhamento";
 
 export async function loader({ request }: Route.LoaderArgs) {
   // O que não depende do ano sai antes de esperar por ele. As listas da parte de baixo chegam depois
   // (streaming), com esqueleto enquanto carregam.
-  const votacoesRecentes = listarVotacoes(request, { nominal: true, itens: 1 });
+  const recentVotingEvents = listVotingEvents(request, { nominal: true, itens: 1 });
   // Lista da home: só o Plenário (as comissões votam muitos requerimentos de procedimento).
-  const votacoesPlenario = listarVotacoes(request, { nominal: true, orgao: "PLEN", itens: 4 });
-  votacoesPlenario.catch(() => {});
-  const andaram = listarProposicoes(request, { ordenarPor: "ultimaTramitacao", itens: 5 });
-  const emExercicio = listarDeputados(request, { emExercicio: true, itens: 1 });
+  const plenaryVotingEvents = listVotingEvents(request, { nominal: true, orgao: "PLEN", itens: 4 });
+  plenaryVotingEvents.catch(() => {});
+  const moved = listProposals(request, { ordenarPor: "ultimaTramitacao", itens: 5 });
+  const inOffice = listDeputies(request, { emExercicio: true, itens: 1 });
   // Evita "unhandled rejection" enquanto ainda não foram aguardadas; o erro aparece no <Await> ou no await abaixo.
-  votacoesRecentes.catch(() => {});
-  andaram.catch(() => {});
-  emExercicio.catch(() => {});
+  recentVotingEvents.catch(() => {});
+  moved.catch(() => {});
+  inOffice.catch(() => {});
 
-  const [anoGastos, anoProposicoes] = await Promise.all([anoMaisRecente("despesas"), anoMaisRecente("proposicoes")]);
-  const [gastos, proposicoes, deputados] = await Promise.all([
-    buscarPanoramaGastos(request, { ano: anoGastos }),
-    listarProposicoes(request, { apresentacaoInicio: `${anoProposicoes}-01-01`, itens: 1 }),
-    emExercicio,
+  const [spendingYear, proposalsYear] = await Promise.all([latestYear("despesas"), latestYear("proposicoes")]);
+  const [spending, proposals, deputies] = await Promise.all([
+    fetchSpendingOverview(request, { ano: spendingYear }),
+    listProposals(request, { apresentacaoInicio: `${proposalsYear}-01-01`, itens: 1 }),
+    inOffice,
   ]);
 
   return {
-    anoGastos,
-    anoProposicoes,
-    gastos,
-    proposicoesNoAno: proposicoes.total,
-    emExercicio: deputados.total,
-    votacoesRecentes,
-    votacoesPlenario,
-    andaram,
+    anoGastos: spendingYear,
+    anoProposicoes: proposalsYear,
+    gastos: spending,
+    proposicoesNoAno: proposals.total,
+    emExercicio: deputies.total,
+    votacoesRecentes: recentVotingEvents,
+    votacoesPlenario: plenaryVotingEvents,
+    andaram: moved,
   };
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { gastos, anoGastos, anoProposicoes } = loaderData;
-  const { ufs } = useReferencias();
-  const ultimoMes = gastos.serieMensal.at(-1)?.mes;
+  const { gastos: spending, anoGastos: spendingYear, anoProposicoes: proposalsYear } = loaderData;
+  const { ufs: states } = useReferences();
+  const lastMonth = spending.serieMensal.at(-1)?.mes;
 
   return (
     <>
-      <MetaPagina
+      <PageMeta
         titulo="NexoPúblico — dados abertos da Câmara dos Deputados"
         semSufixo
         descricao="Despesas da cota parlamentar, votações, proposições e tramitações da Câmara dos Deputados, com a regra de cálculo e a fonte de cada métrica."
@@ -74,10 +74,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           públicos da Câmara. Cada métrica informa a regra de cálculo, as ressalvas e a fonte.
         </p>
         <div className="mx-auto mt-9 max-w-2xl text-left">
-          <BuscaGlobal grande />
+          <GlobalSearch grande />
         </div>
         <Form action="/deputados" method="get" className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
-          <Selecao
+          <Selection
             nome="uf"
             rotulo="Deputados por UF:"
             disposicao="linha"
@@ -85,8 +85,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             obrigatorio
             valor=""
             // Com JavaScript, escolher já leva à lista; o botão fica para quem navega sem.
-            aoMudar={(uf, form) => uf && form?.requestSubmit()}
-            opcoes={ufs.map((u) => ({ valor: u.id, texto: u.nome }))}
+            aoMudar={(stateCode, form) => stateCode && form?.requestSubmit()}
+            opcoes={states.map((u) => ({ valor: u.id, texto: u.nome }))}
           />
           <input type="hidden" name="emExercicio" value="true" />
           <button type="submit" className="botao-primario py-1.5">
@@ -100,32 +100,32 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           A Câmara em números
         </h2>
         <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
-          <CartaoMetrica
-            rotulo={`Gasto da cota em ${anoGastos}`}
-            valor={moedaCompacta(gastos.total)}
-            detalhe={`${moedaInteira(gastos.total)}${ultimoMes && ultimoMes < 12 ? ` · até ${String(ultimoMes).padStart(2, "0")}/${anoGastos}` : ""}`}
-            comparacoes={[{ rotulo: "Média por deputado", valor: moedaCompacta(gastos.mediaPorDeputado) }]}
+          <MetricCard
+            rotulo={`Gasto da cota em ${spendingYear}`}
+            valor={compactCurrency(spending.total)}
+            detalhe={`${wholeCurrency(spending.total)}${lastMonth && lastMonth < 12 ? ` · até ${String(lastMonth).padStart(2, "0")}/${spendingYear}` : ""}`}
+            comparacoes={[{ rotulo: "Média por deputado", valor: compactCurrency(spending.mediaPorDeputado) }]}
             metrica="gasto"
-            periodo={String(anoGastos)}
+            periodo={String(spendingYear)}
           />
-          <Suspense fallback={<CartaoCarregando rotulo="Votações nominais" />}>
-            <Await resolve={loaderData.votacoesRecentes} errorElement={<CartaoCarregando rotulo="Votações nominais" erro />}>
+          <Suspense fallback={<LoadingCard rotulo="Votações nominais" />}>
+            <Await resolve={loaderData.votacoesRecentes} errorElement={<LoadingCard rotulo="Votações nominais" erro />}>
               {(v) => (
-                <CartaoMetrica
+                <MetricCard
                   rotulo="Votações nominais"
-                  valor={numero(v.total)}
+                  valor={number(v.total)}
                   detalhe="nos últimos 90 dias, em todos os órgãos"
                 />
               )}
             </Await>
           </Suspense>
-          <CartaoMetrica
-            rotulo={`Proposições em ${anoProposicoes}`}
-            valor={numero(loaderData.proposicoesNoAno)}
+          <MetricCard
+            rotulo={`Proposições em ${proposalsYear}`}
+            valor={number(loaderData.proposicoesNoAno)}
             detalhe="PL, PLP, PEC, MPV e PDL apresentados"
             metrica="proposicoesApresentadas"
           />
-          <CartaoMetrica rotulo="Deputados em exercício" valor={numero(loaderData.emExercicio)} detalhe="de 513 cadeiras" />
+          <MetricCard rotulo="Deputados em exercício" valor={number(loaderData.emExercicio)} detalhe="de 513 cadeiras" />
         </div>
       </section>
 
@@ -137,7 +137,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               Todas
             </Link>
           </div>
-          <Suspense fallback={<ListaCarregando />}>
+          <Suspense fallback={<LoadingList />}>
             <Await resolve={loaderData.votacoesPlenario} errorElement={<p className="suave text-sm">Não foi possível carregar.</p>}>
               {(v) =>
                 v.itens.length === 0 ? (
@@ -145,19 +145,19 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 ) : (
                   <ul className="divide-y divide-slate-200 dark:divide-slate-700">
                     {v.itens.map((x) => {
-                      const nome = tituloVotacao(x.proposicao);
+                      const name = votingTitle(x.proposicao);
                       return (
                         <li key={x.id} className="flex flex-col gap-1.5 py-3">
                           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
                             <Link to={`/votacoes/${x.id}`} className="font-semibold hover:underline">
-                              {nome.principal ?? "Votação"}
+                              {name.principal ?? "Votação"}
                             </Link>
-                            {nome.detalhe && <span className="suave">{nome.detalhe}</span>}
+                            {name.detalhe && <span className="suave">{name.detalhe}</span>}
                             <span className="ml-auto">
-                              <SeloResultado resultado={x.resultado} />
+                              <ResultBadge resultado={x.resultado} />
                             </span>
                           </div>
-                          {x.placar && <MiniPlacar sim={x.placar.sim ?? 0} nao={x.placar.nao ?? 0} outros={x.placar.outros ?? 0} />}
+                          {x.placar && <MiniScoreboard sim={x.placar.sim ?? 0} nao={x.placar.nao ?? 0} outros={x.placar.outros ?? 0} />}
                           <span className="suave text-xs tabular-nums">{data(x.data)}</span>
                         </li>
                       );
@@ -176,7 +176,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               Todas
             </Link>
           </div>
-          <Suspense fallback={<ListaCarregando />}>
+          <Suspense fallback={<LoadingList />}>
             <Await resolve={loaderData.andaram} errorElement={<p className="suave text-sm">Não foi possível carregar.</p>}>
               {(p) => (
                 <ul className="divide-y divide-slate-200 dark:divide-slate-700">
@@ -186,8 +186,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                         <Link to={`/proposicoes/${x.id}`} className="font-semibold hover:underline">
                           {x.titulo}
                         </Link>
-                        {situacaoCurta(x.situacao) && <Selo tom="destaque">{situacaoCurta(x.situacao)}</Selo>}
-                        {x.orgaoAtual && <Selo>{x.orgaoAtual}</Selo>}
+                        {shortStatus(x.situacao) && <Badge tom="destaque">{shortStatus(x.situacao)}</Badge>}
+                        {x.orgaoAtual && <Badge>{x.orgaoAtual}</Badge>}
                         <span className="suave ml-auto text-xs tabular-nums">{data(x.ultimaTramitacao)}</span>
                       </div>
                       <p className="suave line-clamp-2 text-sm">{x.ementa}</p>
@@ -211,29 +211,29 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </span>
         </span>
         <span className="inline-flex shrink-0 items-center gap-1 font-medium text-destaque-700 group-hover:underline dark:text-destaque-300">
-          Metodologia e fontes <IconeSeta />
+          Metodologia e fontes <IconArrow />
         </span>
       </Link>
     </>
   );
 }
 
-function CartaoCarregando({ rotulo, erro = false }: { rotulo: string; erro?: boolean }) {
+function LoadingCard({ rotulo: label, erro: error = false }: { rotulo: string; erro?: boolean }) {
   return (
     <div className="cartao p-4">
-      <span className="text-sm font-medium text-slate-600 dark:text-slate-300">{rotulo}</span>
-      {erro ? <p className="suave mt-2 text-sm">Indisponível agora.</p> : <Esqueleto className="mt-2 h-8 w-24" />}
+      <span className="text-sm font-medium text-slate-600 dark:text-slate-300">{label}</span>
+      {error ? <p className="suave mt-2 text-sm">Indisponível agora.</p> : <Skeleton className="mt-2 h-8 w-24" />}
     </div>
   );
 }
 
-function ListaCarregando() {
+function LoadingList() {
   return (
     <div className="space-y-4 py-2" aria-label="Carregando">
       {[0, 1, 2].map((i) => (
         <div key={i}>
-          <Esqueleto className="mb-2 h-3 w-40" />
-          <Esqueleto className="h-4 w-full" />
+          <Skeleton className="mb-2 h-3 w-40" />
+          <Skeleton className="h-4 w-full" />
         </div>
       ))}
     </div>

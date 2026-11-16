@@ -1,71 +1,71 @@
 import { Form, redirect, useRouteLoaderData, useSearchParams } from "react-router";
 import type { Route } from "./+types/perfil";
 import type { loader as contaLoader } from "./layout";
-import { BotaoEnviar, CampoAceite, CamposPerfil, MensagemConta } from "~/components/conta";
-import { MetaPagina } from "~/components/compartilhamento";
-import { Secao } from "~/components/ui";
+import { SubmitButton, AcceptanceField, ProfileFields, AccountMessage } from "~/components/conta";
+import { PageMeta } from "~/components/compartilhamento";
+import { Section } from "~/components/ui";
 import {
-  campo,
-  chamarConta,
-  erroDoProblema,
-  exigirMesmaOrigem,
-  exigirUsuario,
-  lerFormulario,
-  perfilDoFormulario,
-  voltaSegura,
-  type ErroFormulario,
+  field,
+  callAccount,
+  problemError,
+  requireSameOrigin,
+  requireUser,
+  readForm,
+  formProfile,
+  safeReturnTo,
+  type FormError,
 } from "~/lib/conta.server";
-import { contaIncompleta, type PerfilConta } from "~/types/conta";
+import { incompleteAccount, type AccountProfile } from "~/types/conta";
 
 /*
  * Perfil da conta. Também é a etapa obrigatória de contas sem perfil ou sem o aceite dos termos vigentes: a área
  * da conta e a entrada levam para cá, e ao salvar a pessoa segue para onde ia (?volta=).
  */
 
-type Resposta = { aviso?: string; perfil?: Partial<PerfilConta> } & Partial<ErroFormulario>;
+type ActionReply = { aviso?: string; perfil?: Partial<AccountProfile> } & Partial<FormError>;
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await exigirUsuario(request);
+  await requireUser(request);
   return null;
 }
 
-export async function action({ request }: Route.ActionArgs): Promise<Resposta | Response> {
-  exigirMesmaOrigem(request);
-  const { usuario, token } = await exigirUsuario(request);
-  const f = await lerFormulario(request);
-  const perfil = perfilDoFormulario(f);
-  const r = await chamarConta("/perfil", { sessao: token, ...perfil, aceite: campo(f, "aceite") === "sim" });
-  if (!r.ok) return { ...erroDoProblema(r.problema), perfil: { ...perfil, nascimento: perfil.nascimento ?? undefined } };
-  if (contaIncompleta(usuario)) return redirect(voltaSegura(new URL(request.url).searchParams.get("volta")));
+export async function action({ request }: Route.ActionArgs): Promise<ActionReply | Response> {
+  requireSameOrigin(request);
+  const { usuario: user, token } = await requireUser(request);
+  const f = await readForm(request);
+  const profile = formProfile(f);
+  const r = await callAccount("/perfil", { sessao: token, ...profile, aceite: field(f, "aceite") === "sim" });
+  if (!r.ok) return { ...problemError(r.problema), perfil: { ...profile, nascimento: profile.nascimento ?? undefined } };
+  if (incompleteAccount(user)) return redirect(safeReturnTo(new URL(request.url).searchParams.get("volta")));
   return { aviso: "Perfil atualizado." };
 }
 
-export default function Perfil({ actionData }: Route.ComponentProps) {
-  const usuario = useRouteLoaderData<typeof contaLoader>("routes/conta/layout")?.usuario;
-  const [busca] = useSearchParams();
-  const r = actionData as Resposta | undefined;
-  const erros: Record<string, string> = r?.campo && r.erro ? { [r.campo]: r.erro } : {};
-  const incompleta = usuario ? contaIncompleta(usuario) : false;
+export default function Profile({ actionData }: Route.ComponentProps) {
+  const user = useRouteLoaderData<typeof contaLoader>("routes/conta/layout")?.usuario;
+  const [search] = useSearchParams();
+  const r = actionData as ActionReply | undefined;
+  const errors: Record<string, string> = r?.campo && r.erro ? { [r.campo]: r.erro } : {};
+  const incomplete = user ? incompleteAccount(user) : false;
   return (
     <>
-      <MetaPagina titulo="Perfil" indexar={false} />
-      {incompleta && !r && (
-        <MensagemConta tom="aviso">
-          {usuario?.perfil ? "Os Termos de uso e a Política de privacidade foram atualizados." : "Complete o perfil para continuar."}
-        </MensagemConta>
+      <PageMeta titulo="Perfil" indexar={false} />
+      {incomplete && !r && (
+        <AccountMessage tom="aviso">
+          {user?.perfil ? "Os Termos de uso e a Política de privacidade foram atualizados." : "Complete o perfil para continuar."}
+        </AccountMessage>
       )}
-      {r?.aviso && <MensagemConta tom="aviso">{r.aviso}</MensagemConta>}
-      {r?.erro && !r.campo && <MensagemConta tom="erro">{r.erro}</MensagemConta>}
-      <Secao titulo="Perfil">
+      {r?.aviso && <AccountMessage tom="aviso">{r.aviso}</AccountMessage>}
+      {r?.erro && !r.campo && <AccountMessage tom="erro">{r.erro}</AccountMessage>}
+      <Section titulo="Perfil">
         {/* key: depois de salvar, os campos voltam aos valores gravados. */}
-        <Form method="post" action={`/conta/perfil${busca.size ? `?${busca}` : ""}`} className="flex max-w-2xl flex-col gap-5" key={JSON.stringify(usuario?.perfil)}>
-          <CamposPerfil valores={r?.perfil ?? usuario?.perfil ?? undefined} erros={erros} />
-          {usuario?.aceitePendente && <CampoAceite erro={erros.aceite} />}
+        <Form method="post" action={`/conta/perfil${search.size ? `?${search}` : ""}`} className="flex max-w-2xl flex-col gap-5" key={JSON.stringify(user?.perfil)}>
+          <ProfileFields valores={r?.perfil ?? user?.perfil ?? undefined} erros={errors} />
+          {user?.aceitePendente && <AcceptanceField erro={errors.aceite} />}
           <div>
-            <BotaoEnviar>{incompleta ? "Continuar" : "Salvar"}</BotaoEnviar>
+            <SubmitButton>{incomplete ? "Continuar" : "Salvar"}</SubmitButton>
           </div>
         </Form>
-      </Secao>
+      </Section>
     </>
   );
 }
