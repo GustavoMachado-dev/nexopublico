@@ -29,13 +29,13 @@ export default function Sessions({ loaderData, actionData }: Route.ComponentProp
   const { sessoes: sessions } = loaderData;
   return (
     <>
-      <PageMeta titulo="Minha conta" index={false} />
+      <PageMeta title="Minha conta" index={false} />
       {search.get("aviso") === "bem-vindo" && !actionData && <AccountMessage tone="aviso">Conta criada.</AccountMessage>}
       {actionData?.aviso && <AccountMessage tone="aviso">{actionData.aviso}</AccountMessage>}
       {actionData?.erro && <AccountMessage tone="erro">{actionData.erro}</AccountMessage>}
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <Section titulo="Conta">
+        <Section title="Conta">
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div>
               <dt className="rotulo">E-mail</dt>
@@ -62,13 +62,13 @@ export default function Sessions({ loaderData, actionData }: Route.ComponentProp
           </dl>
         </Section>
 
-        <Section titulo="Acessibilidade">
+        <Section title="Acessibilidade">
           <TextSizeChoice />
         </Section>
       </div>
 
       <Section
-        titulo="Dispositivos conectados"
+        title="Dispositivos conectados"
         actions={
           <Form method="post" action="/sair">
             <input type="hidden" name="todas" value="sim" />

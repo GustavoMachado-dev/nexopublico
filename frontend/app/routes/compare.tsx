@@ -122,11 +122,11 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <PageMeta titulo="Comparar deputados" />
+      <PageMeta title="Comparar deputados" />
       <PageTitle
-        titulo="Comparar deputados"
-        descricao="Escolha de 2 a 4 deputados para ver métricas lado a lado, gastos por categoria e quanto votaram igual."
-        goBack={{ href: "/deputados", texto: "Deputados" }}
+        title="Comparar deputados"
+        description="Escolha de 2 a 4 deputados para ver métricas lado a lado, gastos por categoria e quanto votaram igual."
+        goBack={{ href: "/deputados", text: "Deputados" }}
         actions={ids.length >= 2 ? <CopyLink text="Copiar link da comparação" /> : undefined}
       />
 
@@ -141,7 +141,7 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
 
       {comparison && deputies.length >= 2 && (
         <div className="space-y-6">
-          <Section titulo="Métricas lado a lado" descricao={`${comparison.legislatura}ª legislatura.`}>
+          <Section title="Métricas lado a lado" description={`${comparison.legislatura}ª legislatura.`}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[36rem] text-sm">
                 <thead>
@@ -207,8 +207,8 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
           </Section>
 
           <Section
-            titulo="Quanto votaram igual"
-            descricao={
+            title="Quanto votaram igual"
+            description={
               <span className="inline-flex items-center gap-1">
                 Votações nominais do Plenário em que os dois votaram Sim ou Não. <HowWeCalculate metric="proximidade" />
               </span>
@@ -250,7 +250,7 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
       )}
       {comparison && (
         <HowToCite
-          titulo="Comparação de deputados"
+          title="Comparação de deputados"
           resources={[...SOURCES.deputados, ...SOURCES.despesas, ...SOURCES.votacoes]}
           years={comparison.ano != null ? [comparison.ano] : undefined}
           effective={{ legislatura: comparison.legislatura, ano: comparison.ano }}
@@ -277,8 +277,8 @@ function GroupedSpending({ deputies: deputies, spending: spending, year: year }:
 
   return (
     <Section
-      titulo={`Gastos por categoria em ${year}`}
-      descricao="As seis categorias com mais gasto somando os deputados comparados. Ao lado de cada valor, a parte que a categoria representa no gasto total do deputado."
+      title={`Gastos por categoria em ${year}`}
+      description="As seis categorias com mais gasto somando os deputados comparados. Ao lado de cada valor, a parte que a categoria representa no gasto total do deputado."
     >
       <div className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-xs">
         {deputies.map((d, i) => (

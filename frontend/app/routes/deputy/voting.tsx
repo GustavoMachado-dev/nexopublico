@@ -32,11 +32,11 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputado/votacoes", args);
 
 const columns: Column<DeputyVote>[] = [
-  { titulo: "Data", celula: (v) => <span className="tabular-nums">{data(v.data)}</span>, csv: (v) => v.data },
+  { title: "Data", cell: (v) => <span className="tabular-nums">{data(v.data)}</span>, csv: (v) => v.data },
   {
-    titulo: "Votação",
+    title: "Votação",
     principal: true,
-    celula: (v) => (
+    cell: (v) => (
       <div className="max-w-xl">
         <Link to={`/votacoes/${v.votacaoId}`} className="link">
           {v.proposicao?.titulo ?? `Votação ${v.votacaoId}`}
@@ -47,10 +47,10 @@ const columns: Column<DeputyVote>[] = [
     ),
     csv: (v) => v.proposicao?.titulo ?? v.votacaoId,
   },
-  { titulo: "Descrição", celula: () => null, somenteCsv: true, csv: (v) => v.descricao },
+  { title: "Descrição", cell: () => null, csvOnly: true, csv: (v) => v.descricao },
   {
-    titulo: "Voto",
-    celula: (v) => (
+    title: "Voto",
+    cell: (v) => (
       <div className="flex flex-col items-start gap-1">
         <VoteMark vote={v.voto} />
         {v.divergiuDoPartido && <Badge tone="aviso">divergiu do partido</Badge>}
@@ -58,38 +58,38 @@ const columns: Column<DeputyVote>[] = [
     ),
     csv: (v) => v.voto,
   },
-  { titulo: "Partido orientou", celula: (v) => <VoteMark vote={v.orientacaoPartido} />, csv: (v) => v.orientacaoPartido },
-  { titulo: "Governo orientou", celula: (v) => <VoteMark vote={v.orientacaoGoverno} />, csv: (v) => v.orientacaoGoverno },
-  { titulo: "Divergiu do partido", celula: () => null, somenteCsv: true, csv: (v) => (v.divergiuDoPartido ? "sim" : "não") },
-  { titulo: "Resultado", classe: "hidden lg:table-cell", celula: (v) => <ResultBadge result={v.resultado} />, csv: (v) => (v.resultado ? RESULT_LABEL[v.resultado].toLowerCase() : "") },
+  { title: "Partido orientou", cell: (v) => <VoteMark vote={v.orientacaoPartido} />, csv: (v) => v.orientacaoPartido },
+  { title: "Governo orientou", cell: (v) => <VoteMark vote={v.orientacaoGoverno} />, csv: (v) => v.orientacaoGoverno },
+  { title: "Divergiu do partido", cell: () => null, csvOnly: true, csv: (v) => (v.divergiuDoPartido ? "sim" : "não") },
+  { title: "Resultado", className: "hidden lg:table-cell", cell: (v) => <ResultBadge result={v.resultado} />, csv: (v) => (v.resultado ? RESULT_LABEL[v.resultado].toLowerCase() : "") },
 ];
 
 export default function DeputyVotes({ loaderData, params }: Route.ComponentProps) {
   const { votos: votes, anos: years } = loaderData;
   const filters: FilterDefinition[] = [
-    { param: "ano", rotulo: "Ano" },
-    { param: "divergencias", rotulo: "Votos", texto: () => "só onde divergiu do partido" },
+    { param: "ano", label: "Ano" },
+    { param: "divergencias", label: "Votos", text: () => "só onde divergiu do partido" },
   ];
 
   return (
     <>
       <ListingSection
-        titulo="Votos nas votações nominais"
-        descricao={
+        title="Votos nas votações nominais"
+        description={
           <span className="inline-flex flex-wrap items-center gap-1">
             O voto do deputado ao lado das orientações do partido e do Governo.
             <HowWeCalculate metric="fidelidadePartidaria" />
           </span>
         }
-        pagina={votes}
-        colunas={columns}
-        chave={(v) => v.votacaoId}
-        destacar={(v) => v.divergiuDoPartido}
-        legenda="Votos do deputado"
-        contagem={["voto", "votos"]}
+        page={votes}
+        columns={columns}
+        rowKey={(v) => v.votacaoId}
+        highlight={(v) => v.divergiuDoPartido}
+        caption="Votos do deputado"
+        count={["voto", "votos"]}
         csv={`votos-${params.id}`}
-        vazio={{ titulo: "Nenhum voto para estes filtros" }}
-        acima={
+        empty={{ title: "Nenhum voto para estes filtros" }}
+        above={
           <FilterBar filters={filters} keep={["legislatura"]}>
             <SelectField name="ano" label="Ano" all="Toda a legislatura" options={yearOptions(years)} />
             <CheckboxField name="divergencias" label="Só onde divergiu do partido" />

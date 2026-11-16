@@ -36,52 +36,52 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("fornece
 export default function Suppliers({ loaderData }: Route.ComponentProps) {
   const { pagina: page, ano: year, anos: years } = loaderData;
   const refs = useReferences();
-  const categoryOptions = refs.categoriasDespesa.map((c) => ({ valor: c.id, texto: category(c.nome) }));
+  const categoryOptions = refs.categoriasDespesa.map((c) => ({ value: c.id, text: category(c.nome) }));
   const filters: FilterDefinition[] = [
-    { param: "busca", rotulo: "Busca" },
-    { param: "categoria", rotulo: "Categoria", texto: (v) => labelOf(categoryOptions, v) },
+    { param: "busca", label: "Busca" },
+    { param: "categoria", label: "Categoria", text: (v) => labelOf(categoryOptions, v) },
   ];
 
   const columns: Column<Supplier>[] = [
     {
-      titulo: "Fornecedor",
+      title: "Fornecedor",
       principal: true,
-      celula: (f) => (
+      cell: (f) => (
         <Link to={`/fornecedores/${f.id}?ano=${year}`} className="link">
           {f.nome}
         </Link>
       ),
       csv: (f) => f.nome,
     },
-    { titulo: "CNPJ/CPF", celula: (f) => <span className="tabular-nums">{cnpjCpf(f.cnpjCpf)}</span>, csv: (f) => f.cnpjCpf },
-    { titulo: "Total recebido", alinhar: "direita", celula: (f) => currency(f.total), csv: (f) => f.total },
-    { titulo: "Lançamentos", alinhar: "direita", celula: (f) => number(f.lancamentos), csv: (f) => f.lancamentos },
-    { titulo: "Deputados", alinhar: "direita", celula: (f) => number(f.deputados), csv: (f) => f.deputados },
+    { title: "CNPJ/CPF", cell: (f) => <span className="tabular-nums">{cnpjCpf(f.cnpjCpf)}</span>, csv: (f) => f.cnpjCpf },
+    { title: "Total recebido", align: "direita", cell: (f) => currency(f.total), csv: (f) => f.total },
+    { title: "Lançamentos", align: "direita", cell: (f) => number(f.lancamentos), csv: (f) => f.lancamentos },
+    { title: "Deputados", align: "direita", cell: (f) => number(f.deputados), csv: (f) => f.deputados },
   ];
 
   return (
     <>
-      <PageMeta titulo={`Fornecedores da cota em ${year}`} />
+      <PageMeta title={`Fornecedores da cota em ${year}`} />
       <PageTitle
-        titulo="Fornecedores da cota parlamentar"
-        descricao="Empresas e pessoas que receberam pagamentos da cota, do maior para o menor valor no ano."
-        goBack={{ href: "/gastos", texto: "Gastos" }}
+        title="Fornecedores da cota parlamentar"
+        description="Empresas e pessoas que receberam pagamentos da cota, do maior para o menor valor no ano."
+        goBack={{ href: "/gastos", text: "Gastos" }}
       />
       <FilterBar filters={filters}>
         <TextField name="busca" label="Nome ou CNPJ/CPF" placeholder="Ex.: posto ou 02012862" className="sm:col-span-2" />
-        <SelectField name="ano" label="Ano" value={String(year)} all={null} options={yearOptions(years)} colunas={4} />
+        <SelectField name="ano" label="Ano" value={String(year)} all={null} options={yearOptions(years)} columns={4} />
         <SelectField name="categoria" label="Categoria" all="Todas" options={categoryOptions} className="sm:col-span-2" />
       </FilterBar>
 
       <ListingSection
-        pagina={page}
-        colunas={columns}
-        chave={(f) => f.id}
-        legenda="Fornecedores"
-        contagem={["fornecedor", "fornecedores"]}
+        page={page}
+        columns={columns}
+        rowKey={(f) => f.id}
+        caption="Fornecedores"
+        count={["fornecedor", "fornecedores"]}
         csv={`fornecedores-${year}`}
       />
-      <HowToCite titulo={`Fornecedores da cota em ${year}`} resources={SOURCES.despesas} years={[year]} effective={{ ano: year }} />
+      <HowToCite title={`Fornecedores da cota em ${year}`} resources={SOURCES.despesas} years={[year]} effective={{ ano: year }} />
     </>
   );
 }

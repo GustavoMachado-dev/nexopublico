@@ -52,7 +52,7 @@ export default function FollowingPage({ loaderData, actionData }: Route.Componen
   const { seguindo: following } = loaderData;
   return (
     <>
-      <PageMeta titulo="Seguindo" index={false} />
+      <PageMeta title="Seguindo" index={false} />
       {actionData?.aviso && <AccountMessage tone="aviso">{actionData.aviso}</AccountMessage>}
       {actionData?.erro && <AccountMessage tone="erro">{actionData.erro}</AccountMessage>}
 
@@ -60,7 +60,7 @@ export default function FollowingPage({ loaderData, actionData }: Route.Componen
         <AccountMessage tone="erro">Não foi possível carregar os itens seguidos agora. Tente de novo em instantes.</AccountMessage>
       ) : (
         <>
-          <Section titulo="E-mails de novidades">
+          <Section title="E-mails de novidades">
             <Form method="post" className="flex flex-col gap-4">
               <input type="hidden" name="intencao" value="frequencia" />
               <fieldset className="grid gap-2 sm:grid-cols-3">
@@ -81,7 +81,7 @@ export default function FollowingPage({ loaderData, actionData }: Route.Componen
             </Form>
           </Section>
 
-          <Section titulo="Itens seguidos">
+          <Section title="Itens seguidos">
             {following.itens.length === 0 ? (
               <p className="suave text-sm">
                 Nenhum item seguido. Use o botão Seguir nas páginas de{" "}

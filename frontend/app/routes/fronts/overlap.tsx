@@ -50,16 +50,16 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
       label="Legislatura"
       visibleLabel={false}
       value={String(term)}
-      options={terms.map((l) => ({ valor: String(l), texto: `${l}ª legislatura` }))}
+      options={terms.map((l) => ({ value: String(l), text: `${l}ª legislatura` }))}
     />
   );
 
   if (pairs.length === 0)
     return (
       <>
-        <PageMeta titulo="Sobreposição de frentes" />
-        <Section titulo="Sobreposição de frentes" actions={termPicker}>
-          <Empty titulo="Sem frentes suficientes para comparar nesta legislatura" sugestao={null} />
+        <PageMeta title="Sobreposição de frentes" />
+        <Section title="Sobreposição de frentes" actions={termPicker}>
+          <Empty title="Sem frentes suficientes para comparar nesta legislatura" suggestion={null} />
         </Section>
       </>
     );
@@ -92,10 +92,10 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="space-y-6">
-      <PageMeta titulo="Sobreposição de frentes" />
+      <PageMeta title="Sobreposição de frentes" />
       <Section
-        titulo="Sobreposição de frentes"
-        descricao={
+        title="Sobreposição de frentes"
+        description={
           <span className="inline-flex flex-wrap items-center gap-1">
             Quais frentes parlamentares reúnem praticamente os mesmos deputados.
             <HowWeCalculate metric="sobreposicaoFrentes" period={period} />
@@ -156,10 +156,10 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
           <Alternation
             label="Frentes no mapa de calor"
             options={MATRIX_SIZES.map((t) => ({
-              chave: String(t),
-              texto: String(t),
-              mudancas: { matriz: t === MATRIX_SIZES[0] ? null : t },
-              ativa: t === size,
+              paramKey: String(t),
+              text: String(t),
+              changes: { matriz: t === MATRIX_SIZES[0] ? null : t },
+              active: t === size,
             }))}
           />
         </div>
@@ -168,8 +168,8 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
           <Alternation
             label="Ordenar pares por"
             options={[
-              { chave: "jaccard", texto: "Índice de Jaccard", mudancas: { ordem: null }, ativa: !byContainment },
-              { chave: "contencao", texto: "Da menor na maior", mudancas: { ordem: "contencao" }, ativa: byContainment },
+              { paramKey: "jaccard", text: "Índice de Jaccard", changes: { ordem: null }, active: !byContainment },
+              { paramKey: "contencao", text: "Da menor na maior", changes: { ordem: "contencao" }, active: byContainment },
             ]}
           />
         </div>
@@ -181,12 +181,12 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
       </div>
 
       {filteredItems.length === 0 ? (
-        <Empty titulo="Nenhum par com essa frente entre os mais sobrepostos" sugestao="Tente outro termo." />
+        <Empty title="Nenhum par com essa frente entre os mais sobrepostos" suggestion="Tente outro termo." />
       ) : (
         <>
           <Section
-            titulo="Mapa de calor"
-            descricao={`As ${number(fronts.length)} frentes que mais aparecem entre os pares${filter.length >= 2 ? " filtrados" : ""}. Cada célula é o índice de Jaccard do par, do verde (menor índice mostrado) ao vermelho (maior): quanto mais quente, mais membros em comum.`}
+            title="Mapa de calor"
+            description={`As ${number(fronts.length)} frentes que mais aparecem entre os pares${filter.length >= 2 ? " filtrados" : ""}. Cada célula é o índice de Jaccard do par, do verde (menor índice mostrado) ao vermelho (maior): quanto mais quente, mais membros em comum.`}
           >
             <div className="mb-3">
               <SequentialScale label="Índice de Jaccard" min={min} max={max} color={(v) => heatColor(heat(v))} format={index} />
@@ -243,14 +243,14 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
           </Section>
 
           <Section
-            titulo={byContainment ? "Pares em que a menor frente está mais contida na maior" : "Pares com mais membros em comum"}
-            descricao={`Os ${number(Math.min(BARS, sorted.length))} primeiros. Entre parênteses, o número de membros de cada frente.`}
+            title={byContainment ? "Pares em que a menor frente está mais contida na maior" : "Pares com mais membros em comum"}
+            description={`Os ${number(Math.min(BARS, sorted.length))} primeiros. Entre parênteses, o número de membros de cada frente.`}
           >
             <HorizontalBars
               wideLabel
               bars={sorted.slice(0, BARS).map((p) => ({
-                chave: key(p.frenteA.id, p.frenteB.id),
-                rotulo: (
+                key: key(p.frenteA.id, p.frenteB.id),
+                label: (
                   <span className="whitespace-normal">
                     <Link to={`/frentes/${p.frenteA.id}`} className="hover:underline">
                       {frontTitle(p.frenteA.titulo)}
@@ -262,17 +262,17 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
                     <span className="suave text-xs tabular-nums">({number(p.membrosB)})</span>
                   </span>
                 ),
-                detalhe: byContainment
+                detail: byContainment
                   ? `${number(p.membrosEmComum)} em comum · Jaccard ${index(p.jaccard)}`
                   : `${number(p.membrosEmComum)} em comum · ${fraction(containment(p), 0)} da menor na maior`,
-                valor: byContainment ? containment(p) : p.jaccard,
-                texto: byContainment ? fraction(containment(p), 0) : `Jaccard ${index(p.jaccard)}`,
+                value: byContainment ? containment(p) : p.jaccard,
+                text: byContainment ? fraction(containment(p), 0) : `Jaccard ${index(p.jaccard)}`,
               }))}
             />
           </Section>
         </>
       )}
-      <HowToCite titulo={`Sobreposição de frentes na ${term}ª legislatura`} resources={SOURCES.frentes} effective={{ legislatura: term }} />
+      <HowToCite title={`Sobreposição de frentes na ${term}ª legislatura`} resources={SOURCES.frentes} effective={{ legislatura: term }} />
     </div>
   );
 }

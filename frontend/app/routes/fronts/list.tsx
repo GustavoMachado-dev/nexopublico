@@ -24,40 +24,40 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("frentes
 
 const columns: Column<ParliamentaryFront>[] = [
   {
-    titulo: "Frente",
+    title: "Frente",
     principal: true,
-    celula: (f) => (
+    cell: (f) => (
       <Link to={`/frentes/${f.id}`} className="link">
         {f.titulo}
       </Link>
     ),
     csv: (f) => f.titulo,
   },
-  { titulo: "Coordenação", celula: (f) => f.coordenador ?? "—", csv: (f) => f.coordenador },
-  { titulo: "Deputados", alinhar: "direita", celula: (f) => number(f.membros), csv: (f) => f.membros },
+  { title: "Coordenação", cell: (f) => f.coordenador ?? "—", csv: (f) => f.coordenador },
+  { title: "Deputados", align: "direita", cell: (f) => number(f.membros), csv: (f) => f.membros },
 ];
 
 export default function ParliamentaryFronts({ loaderData }: Route.ComponentProps) {
   const { pagina: page } = loaderData;
   const refs = useReferences();
   const filters: FilterDefinition[] = [
-    { param: "busca", rotulo: "Busca" },
-    { param: "legislatura", rotulo: "Legislatura", texto: (v) => `${v}ª` },
+    { param: "busca", label: "Busca" },
+    { param: "legislatura", label: "Legislatura", text: (v) => `${v}ª` },
   ];
 
   return (
     <>
-      <PageMeta titulo="Frentes parlamentares" />
+      <PageMeta title="Frentes parlamentares" />
       <FilterBar filters={filters}>
         <TextField name="busca" label="Título" placeholder="Ex.: saúde" className="sm:col-span-2" />
         <SelectField
           name="legislatura"
           label="Legislatura"
           all="Atual"
-          options={refs.legislaturas.map((l) => ({ valor: String(l.id), texto: `${l.id}ª` }))}
+          options={refs.legislaturas.map((l) => ({ value: String(l.id), text: `${l.id}ª` }))}
         />
       </FilterBar>
-      <ListingSection pagina={page} colunas={columns} chave={(f) => f.id} legenda="Frentes" contagem={["frente", "frentes"]} csv="frentes" />
+      <ListingSection page={page} columns={columns} rowKey={(f) => f.id} caption="Frentes" count={["frente", "frentes"]} csv="frentes" />
     </>
   );
 }

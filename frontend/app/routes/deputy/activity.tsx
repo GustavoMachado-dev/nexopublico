@@ -39,9 +39,9 @@ export default function DeputyActivity({ loaderData }: Route.ComponentProps) {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Section titulo="Comissões e órgãos" descricao="Cargo e período de cada participação.">
+        <Section title="Comissões e órgãos" description="Cargo e período de cada participação.">
           {a.orgaos.length === 0 ? (
-            <Empty titulo="Sem participação registrada" sugestao={null} />
+            <Empty title="Sem participação registrada" suggestion={null} />
           ) : (
             <>
               <BodyList itens={current} />
@@ -61,9 +61,9 @@ export default function DeputyActivity({ loaderData }: Route.ComponentProps) {
           )}
         </Section>
 
-        <Section titulo="Frentes parlamentares" descricao="Grupos temáticos de que o deputado é membro.">
+        <Section title="Frentes parlamentares" description="Grupos temáticos de que o deputado é membro.">
           {fronts.length === 0 ? (
-            <Empty titulo="Não participa de frentes nesta legislatura" sugestao={null} />
+            <Empty title="Não participa de frentes nesta legislatura" suggestion={null} />
           ) : (
             <ul className="max-h-[32rem] space-y-1.5 overflow-y-auto pr-1 text-sm">
               {fronts.map((f) => (

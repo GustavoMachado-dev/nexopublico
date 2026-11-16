@@ -32,10 +32,10 @@ const ORDERS: Record<string, (p: Party) => number | string> = {
 
 const columns: Column<Party>[] = [
   {
-    titulo: "Partido",
+    title: "Partido",
     principal: true,
-    ordenar: "sigla",
-    celula: (p) => (
+    sortKey: "sigla",
+    cell: (p) => (
       <div>
         <Link to={`/partidos/${p.id}`} className="link">
           {p.sigla}
@@ -45,28 +45,28 @@ const columns: Column<Party>[] = [
     ),
     csv: (p) => p.sigla,
   },
-  { titulo: "Nome", celula: () => null, somenteCsv: true, csv: (p) => p.nome },
-  { titulo: "Bancada", ordenar: "bancada", alinhar: "direita", celula: (p) => number(p.bancada), csv: (p) => p.bancada },
+  { title: "Nome", cell: () => null, csvOnly: true, csv: (p) => p.nome },
+  { title: "Bancada", sortKey: "bancada", align: "direita", cell: (p) => number(p.bancada), csv: (p) => p.bancada },
   {
-    titulo: "Coesão média",
-    ordenar: "coesao",
-    alinhar: "direita",
-    celula: (p) => <IndexBar value={p.coesaoMedia} text={index(p.coesaoMedia)} />,
+    title: "Coesão média",
+    sortKey: "coesao",
+    align: "direita",
+    cell: (p) => <IndexBar value={p.coesaoMedia} text={index(p.coesaoMedia)} />,
     csv: (p) => p.coesaoMedia,
   },
   {
-    titulo: "Alinhamento com o governo",
-    ordenar: "alinhamento",
-    alinhar: "direita",
-    celula: (p) => <IndicatorValue indicator={p.alinhamentoGoverno} />,
+    title: "Alinhamento com o governo",
+    sortKey: "alinhamento",
+    align: "direita",
+    cell: (p) => <IndicatorValue indicator={p.alinhamentoGoverno} />,
     csv: (p) => p.alinhamentoGoverno.percentual,
   },
   {
-    titulo: "Gasto médio por deputado",
-    ordenar: "gastoMedio",
-    alinhar: "direita",
-    classe: "hidden lg:table-cell",
-    celula: (p) => compactCurrency(p.gastoMedioPorDeputado),
+    title: "Gasto médio por deputado",
+    sortKey: "gastoMedio",
+    align: "direita",
+    className: "hidden lg:table-cell",
+    cell: (p) => compactCurrency(p.gastoMedioPorDeputado),
     csv: (p) => p.gastoMedioPorDeputado,
   },
 ];
@@ -88,36 +88,36 @@ export default function Parties({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <PageMeta titulo="Partidos" />
+      <PageMeta title="Partidos" />
       <PageTitle
-        titulo="Partidos"
-        descricao="Tamanho da bancada, quanto o partido vota unido, alinhamento com o governo e gasto médio da cota por deputado."
+        title="Partidos"
+        description="Tamanho da bancada, quanto o partido vota unido, alinhamento com o governo e gasto médio da cota por deputado."
         actions={
           <QuickFilter
             name="legislatura"
             label="Legislatura"
             value={String(term)}
-            options={terms.map((l) => ({ valor: String(l.id), texto: `${l.id}ª (${l.inicio.slice(0, 4)}–${l.fim?.slice(0, 4) ?? ""})` }))}
+            options={terms.map((l) => ({ value: String(l.id), text: `${l.id}ª (${l.inicio.slice(0, 4)}–${l.fim?.slice(0, 4) ?? ""})` }))}
           />
         }
       />
       <Section
-        titulo={`${number(parties.length)} partidos com deputados na ${term}ª legislatura`}
-        descricao={
+        title={`${number(parties.length)} partidos com deputados na ${term}ª legislatura`}
+        description={
           <span className="inline-flex flex-wrap items-center gap-1">
             Bancada: deputados no exercício do mandato (ao fim, nas legislaturas encerradas). Coesão <HowWeCalculate metric="coesao" /> Alinhamento: orientações do partido
             iguais às do Governo <HowWeCalculate metric="alinhamentoGoverno" />
           </span>
         }
-        actions={<ExportCsv itens={sorted} colunas={columns} file={`partidos-${term}`} />}
+        actions={<ExportCsv items={sorted} columns={columns} file={`partidos-${term}`} />}
       >
         {parties.length === 0 ? (
-          <Empty titulo="Sem partidos nesta legislatura" sugestao={null} />
+          <Empty title="Sem partidos nesta legislatura" suggestion={null} />
         ) : (
-          <Table itens={sorted} colunas={columns} chave={(p) => p.id} sorting={{ campo: field, ordem: order }} legenda="Partidos" />
+          <Table items={sorted} columns={columns} rowKey={(p) => p.id} sorting={{ field: field, order: order }} caption="Partidos" />
         )}
       </Section>
-      <HowToCite titulo={`Partidos na ${term}ª legislatura`} resources={[...SOURCES.partidos, ...SOURCES.deputados, ...SOURCES.votacoes, ...SOURCES.despesas]} years={termYears(terms, Number(term))} effective={{ legislatura: term }} />
+      <HowToCite title={`Partidos na ${term}ª legislatura`} resources={[...SOURCES.partidos, ...SOURCES.deputados, ...SOURCES.votacoes, ...SOURCES.despesas]} years={termYears(terms, Number(term))} effective={{ legislatura: term }} />
     </>
   );
 }

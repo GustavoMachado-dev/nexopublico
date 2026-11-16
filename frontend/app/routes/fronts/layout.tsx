@@ -7,13 +7,13 @@ export default function ParliamentaryFronts() {
   return (
     <>
       <PageTitle
-        titulo="Frentes parlamentares"
-        descricao="Grupos de deputados (e senadores) organizados em torno de um tema ou setor. Cada deputado pode participar de várias frentes."
+        title="Frentes parlamentares"
+        description="Grupos de deputados (e senadores) organizados em torno de um tema ou setor. Cada deputado pode participar de várias frentes."
       />
       <Tabs
         tabs={[
-          { href: "/frentes", titulo: "Lista de frentes", icone: IconList, ativa: pathname === "/frentes" },
-          { href: "/frentes/sobreposicao", titulo: "Sobreposição entre frentes", icone: IconLayers, ativa: pathname.startsWith("/frentes/sobreposicao") },
+          { href: "/frentes", title: "Lista de frentes", icon: IconList, active: pathname === "/frentes" },
+          { href: "/frentes/sobreposicao", title: "Sobreposição entre frentes", icon: IconLayers, active: pathname.startsWith("/frentes/sobreposicao") },
         ]}
       />
       <div className="pt-5">

@@ -48,11 +48,11 @@ function organize(mandates: readonly Mandate[]): { legislatura: number; periodos
 
 export default function Trajectory({ loaderData }: Route.ComponentProps) {
   const groups = organize(loaderData.mandatos);
-  if (groups.length === 0) return <Empty titulo="Sem mandatos registrados" sugestao={null} />;
+  if (groups.length === 0) return <Empty title="Sem mandatos registrados" suggestion={null} />;
 
   return (
     <>
-      <Section titulo="Trajetória na Câmara" descricao="Partido, UF e situação em cada legislatura, do mais recente ao mais antigo.">
+      <Section title="Trajetória na Câmara" description="Partido, UF e situação em cada legislatura, do mais recente ao mais antigo.">
         <ol className="relative ml-2 border-l border-slate-200 dark:border-slate-700">
           {groups.map((g) => (
             <li key={g.legislatura} className="mb-6 ml-5 last:mb-0">

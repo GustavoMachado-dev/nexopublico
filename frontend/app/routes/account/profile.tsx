@@ -49,7 +49,7 @@ export default function Profile({ actionData }: Route.ComponentProps) {
   const incomplete = user ? incompleteAccount(user) : false;
   return (
     <>
-      <PageMeta titulo="Perfil" index={false} />
+      <PageMeta title="Perfil" index={false} />
       {incomplete && !r && (
         <AccountMessage tone="aviso">
           {user?.perfil ? "Os Termos de uso e a Política de privacidade foram atualizados." : "Complete o perfil para continuar."}
@@ -57,7 +57,7 @@ export default function Profile({ actionData }: Route.ComponentProps) {
       )}
       {r?.aviso && <AccountMessage tone="aviso">{r.aviso}</AccountMessage>}
       {r?.error && !r.field && <AccountMessage tone="erro">{r.error}</AccountMessage>}
-      <Section titulo="Perfil">
+      <Section title="Perfil">
         {/* key: after saving, the fields reset to the stored values. */}
         <Form method="post" action={`/conta/perfil${search.size ? `?${search}` : ""}`} className="flex max-w-2xl flex-col gap-5" key={JSON.stringify(user?.perfil)}>
           <ProfileFields values={r?.perfil ?? user?.perfil ?? undefined} errors={errors} />

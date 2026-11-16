@@ -21,20 +21,20 @@ export const MAX_PASSWORD = 128;
  * left, the brand panel with what the account offers; on the right, the form. On mobile, the form comes first.
  */
 export function AccountCard({
-  titulo: title,
-  descricao: description,
+  title: title,
+  description: description,
   children,
   footer: footer,
   wide: wide = false,
   steps: steps,
   panel: panel = false,
 }: {
-  titulo: string;
-  descricao?: ReactNode;
+  title: string;
+  description?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
-  steps?: { titulos: string[]; atual: number };
+  steps?: { titles: string[]; current: number };
   panel?: boolean;
 }) {
   const formElement = (
@@ -131,7 +131,7 @@ function describedBy(id: string, help: ReactNode, error?: string | null) {
 }
 
 /** Steps of a flow (registration): numbers with the title, the current one highlighted. */
-function Steps({ titulos: titles, atual: current }: { titulos: string[]; atual: number }) {
+function Steps({ titles: titles, current: current }: { titles: string[]; current: number }) {
   return (
     <ol className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" aria-label="Etapas">
       {titles.map((t, i) => (
@@ -223,7 +223,7 @@ export function ProfileFields({ values: values, errors: errors = {} }: { values?
             all="Selecione"
             required
             value={values?.uf ?? ""}
-            options={STATES.map((u) => ({ valor: u.acronym, texto: u.name, detalhe: u.acronym }))}
+            options={STATES.map((u) => ({ value: u.acronym, text: u.name, detail: u.acronym }))}
           />
           {errors.uf && <p className="text-xs font-medium text-red-700 dark:text-red-300">{errors.uf}</p>}
         </div>
@@ -335,13 +335,13 @@ export function FollowButton({
   kind: kind,
   target: target = "",
   following: following,
-  descricao: description,
+  description: description,
   principal = false,
 }: {
   kind: FollowTargetType;
   target?: string | number;
   following?: boolean | null;
-  descricao: string;
+  description: string;
   principal?: boolean;
 }) {
   const root = useRouteLoaderData<typeof rootLoader>("root");

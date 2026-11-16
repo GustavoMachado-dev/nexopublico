@@ -19,7 +19,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 export default function PanelLayout({ loaderData }: Route.ComponentProps) {
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <PageMeta titulo="Painel de administração" index={false} />
+      <PageMeta title="Painel de administração" index={false} />
       <div className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-8 px-4 py-6 sm:px-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <Link to="/painel" className="flex items-center gap-2.5">

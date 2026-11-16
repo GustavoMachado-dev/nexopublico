@@ -14,11 +14,11 @@ import { HowToCite } from "~/components/citation";
 import { SOURCES } from "~/lib/citation";
 
 const KINDS = [
-  { valor: "PL", texto: "PL" },
-  { valor: "PLP", texto: "PLP" },
-  { valor: "PEC", texto: "PEC" },
-  { valor: "PDL", texto: "PDL" },
-  { valor: "MPV", texto: "MPV" },
+  { value: "PL", text: "PL" },
+  { value: "PLP", text: "PLP" },
+  { value: "PEC", text: "PEC" },
+  { value: "PDL", text: "PDL" },
+  { value: "MPV", text: "MPV" },
 ];
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -39,16 +39,16 @@ export default function Bottlenecks({ loaderData }: Route.ComponentProps) {
   const sorted = [...bottlenecks].sort((a, b) => b.medianaDias - a.medianaDias);
   const max = Math.max(...sorted.map((g) => g.p90Dias), 1);
   const filters: FilterDefinition[] = [
-    { param: "tipo", rotulo: "Tipo" },
-    { param: "minimoPassagens", rotulo: "Mínimo de passagens" },
+    { param: "tipo", label: "Tipo" },
+    { param: "minimoPassagens", label: "Mínimo de passagens" },
   ];
 
   return (
     <>
-      <PageMeta titulo="Gargalos da tramitação" />
+      <PageMeta title="Gargalos da tramitação" />
       <Section
-        titulo={`Onde as proposições ficam paradas (${year})`}
-        descricao={
+        title={`Onde as proposições ficam paradas (${year})`}
+        description={
           <span className="inline-flex flex-wrap items-center gap-1">
             Tempo que as proposições passaram em cada órgão antes de seguir adiante, do órgão com a maior mediana para o de menor.
             <HowWeCalculate metric="gargalos" period={String(year)} />
@@ -56,25 +56,25 @@ export default function Bottlenecks({ loaderData }: Route.ComponentProps) {
         }
       >
         <FilterBar filters={filters}>
-          <SelectField name="ano" label="Ano" value={String(year)} all={null} options={yearOptions(years)} colunas={4} />
+          <SelectField name="ano" label="Ano" value={String(year)} all={null} options={yearOptions(years)} columns={4} />
           <SelectField name="tipo" label="Tipo" all="Podem virar lei" options={KINDS} />
           <SelectField
             name="minimoPassagens"
             label="Mínimo de passagens"
             all="20 (padrão)"
-            options={[5, 10, 50, 100].map((n) => ({ valor: String(n), texto: String(n) }))}
+            options={[5, 10, 50, 100].map((n) => ({ value: String(n), text: String(n) }))}
           />
         </FilterBar>
 
         {sorted.length === 0 ? (
-          <Empty sugestao="Diminua o mínimo de passagens ou escolha outro ano." />
+          <Empty suggestion="Diminua o mínimo de passagens ou escolha outro ano." />
         ) : (
           <>
             <Legend
               className="mb-3"
-              itens={[
-                { cor: "bg-destaque-600 dark:bg-destaque-400", rotulo: "Mediana: metade das passagens durou até aqui" },
-                { cor: "bg-destaque-200 dark:bg-destaque-900", rotulo: "Percentil 90: 90% das passagens duraram até aqui" },
+              items={[
+                { color: "bg-destaque-600 dark:bg-destaque-400", label: "Mediana: metade das passagens durou até aqui" },
+                { color: "bg-destaque-200 dark:bg-destaque-900", label: "Percentil 90: 90% das passagens duraram até aqui" },
               ]}
             />
             <ol className="space-y-3">
@@ -108,7 +108,7 @@ export default function Bottlenecks({ loaderData }: Route.ComponentProps) {
           </>
         )}
       </Section>
-      <HowToCite titulo={`Gargalos da tramitação em ${year}`} resources={SOURCES.proposicoes} years={[year]} effective={{ ano: year }} />
+      <HowToCite title={`Gargalos da tramitação em ${year}`} resources={SOURCES.proposicoes} years={[year]} effective={{ ano: year }} />
     </>
   );
 }

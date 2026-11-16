@@ -24,14 +24,14 @@ export default function Data({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <PageMeta
-        titulo="Base para download"
-        descricao="Conjuntos completos em CSV, um arquivo por ano, com dicionário de dados, hash SHA-256 e as cargas da Câmara de origem. Licença CC BY 4.0."
+        title="Base para download"
+        description="Conjuntos completos em CSV, um arquivo por ano, com dicionário de dados, hash SHA-256 e as cargas da Câmara de origem. Licença CC BY 4.0."
       />
       {root?.siteUrl && <StructuredData catalog={catalog} siteUrl={root.siteUrl} publicApi={publicApi} />}
       <PageTitle
         overline="Dados abertos"
-        titulo="Base para download"
-        descricao="Os dados do site em arquivos completos, um por conjunto e ano, com dicionário de dados e os arquivos da Câmara de origem."
+        title="Base para download"
+        description="Os dados do site em arquivos completos, um por conjunto e ano, com dicionário de dados e os arquivos da Câmara de origem."
       />
 
       <div className="space-y-6">
@@ -93,7 +93,7 @@ export default function Data({ loaderData }: Route.ComponentProps) {
         ))}
       </div>
 
-      <HowToCite titulo="Base para download do NexoPúblico" resources={ALL_SOURCES} />
+      <HowToCite title="Base para download do NexoPúblico" resources={ALL_SOURCES} />
     </>
   );
 }

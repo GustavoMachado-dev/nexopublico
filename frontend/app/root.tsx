@@ -175,7 +175,7 @@ export default function App() {
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   return (
     <>
-      <PageMeta titulo="Erro" index={false} />
+      <PageMeta title="Erro" index={false} />
       <RouteError error={error} />
     </>
   );

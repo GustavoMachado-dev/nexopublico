@@ -24,9 +24,9 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("orgaos"
 
 const columns: Column<LegislativeBody>[] = [
   {
-    titulo: "Órgão",
+    title: "Órgão",
     principal: true,
-    celula: (o) => (
+    cell: (o) => (
       <div className="max-w-2xl">
         <Link to={`/orgaos/${o.id}`} className="link">
           {o.sigla}
@@ -35,31 +35,31 @@ const columns: Column<LegislativeBody>[] = [
       </div>
     ),
   },
-  { titulo: "Tipo", celula: (o) => o.tipo ?? "—" },
-  { titulo: "Situação", celula: (o) => o.situacao ?? "—", classe: "hidden lg:table-cell" },
-  { titulo: "Membros", alinhar: "direita", celula: (o) => number(o.membrosAtuais) },
+  { title: "Tipo", cell: (o) => o.tipo ?? "—" },
+  { title: "Situação", cell: (o) => o.situacao ?? "—", className: "hidden lg:table-cell" },
+  { title: "Membros", align: "direita", cell: (o) => number(o.membrosAtuais) },
 ];
 
 export default function LegislativeBodies({ loaderData }: Route.ComponentProps) {
   const { pagina: page } = loaderData;
   const filters: FilterDefinition[] = [
-    { param: "busca", rotulo: "Busca" },
-    { param: "ativos", rotulo: "Situação", texto: (v) => (v === "false" ? "incluindo encerrados" : "só em funcionamento") },
+    { param: "busca", label: "Busca" },
+    { param: "ativos", label: "Situação", text: (v) => (v === "false" ? "incluindo encerrados" : "só em funcionamento") },
   ];
 
   return (
     <>
-      <PageMeta titulo="Comissões e órgãos" />
+      <PageMeta title="Comissões e órgãos" />
       <PageTitle
-        titulo="Comissões e órgãos"
-        descricao="Comissões permanentes e especiais, CPIs, a Mesa e outros órgãos da Câmara. Por padrão, só os em funcionamento e com membros."
-        goBack={{ href: "/agenda", texto: "Agenda" }}
+        title="Comissões e órgãos"
+        description="Comissões permanentes e especiais, CPIs, a Mesa e outros órgãos da Câmara. Por padrão, só os em funcionamento e com membros."
+        goBack={{ href: "/agenda", text: "Agenda" }}
       />
       <FilterBar filters={filters}>
         <TextField name="busca" label="Sigla ou nome" placeholder="Ex.: CCJC ou saúde" className="sm:col-span-2" />
         <CheckboxField name="ativos" value="false" label="Incluir encerrados" />
       </FilterBar>
-      <ListingSection pagina={page} colunas={columns} chave={(o) => o.id} legenda="Órgãos" contagem={["órgão", "órgãos"]} />
+      <ListingSection page={page} columns={columns} rowKey={(o) => o.id} caption="Órgãos" count={["órgão", "órgãos"]} />
     </>
   );
 }

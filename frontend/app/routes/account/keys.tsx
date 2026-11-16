@@ -36,12 +36,12 @@ export default function Keys({ loaderData, actionData }: Route.ComponentProps) {
   const newOne = actionData && "nova" in actionData ? actionData.nova : undefined;
   return (
     <>
-      <PageMeta titulo="Chaves de API" index={false} />
+      <PageMeta title="Chaves de API" index={false} />
       {actionData && "aviso" in actionData && <AccountMessage tone="aviso">{actionData.aviso}</AccountMessage>}
       {actionData && "erro" in actionData && <AccountMessage tone="erro">{actionData.erro}</AccountMessage>}
 
       {newOne && (
-        <Section titulo="Chave criada">
+        <Section title="Chave criada">
           <AccountMessage tone="aviso">Copie a chave agora. Ela não será mostrada de novo.</AccountMessage>
           <input readOnly value={newOne} onFocus={(e) => e.currentTarget.select()} className="campo mt-3 w-full font-mono text-xs" aria-label="Chave de API" />
           <p className="suave mt-3 text-sm">
@@ -53,7 +53,7 @@ export default function Keys({ loaderData, actionData }: Route.ComponentProps) {
         </Section>
       )}
 
-      <Section titulo="Chaves de API" descricao="Com uma chave, as consultas à API contam num limite próprio, e não no limite do endereço IP.">
+      <Section title="Chaves de API" description="Com uma chave, as consultas à API contam num limite próprio, e não no limite do endereço IP.">
         {keys == null ? (
           <AccountMessage tone="erro">Não foi possível carregar as chaves agora. Tente de novo em instantes.</AccountMessage>
         ) : (

@@ -14,7 +14,7 @@ import { sectionFromPath } from "./layout";
  * itself, whose name is already in the title right below); on the right, the page's actions on a single line (the
  * main one first). With no way back and no actions, the bar is not shown.
  */
-export function PageBar({ goBack: goBack, actions: actions }: { goBack?: { href: string; texto: string } | null; actions?: ReactNode }) {
+export function PageBar({ goBack: goBack, actions: actions }: { goBack?: { href: string; text: string } | null; actions?: ReactNode }) {
   if (!goBack && !actions) return null;
   return (
     <div className="barra-pagina">
@@ -22,7 +22,7 @@ export function PageBar({ goBack: goBack, actions: actions }: { goBack?: { href:
         {goBack && (
           <Link to={goBack.href} className="suave inline-flex items-center gap-1 text-sm whitespace-nowrap hover:underline">
             <IconChevron side="esquerda" className="size-4" />
-            {goBack.texto}
+            {goBack.text}
           </Link>
         )}
       </div>
@@ -36,21 +36,21 @@ export function PageBar({ goBack: goBack, actions: actions }: { goBack?: { href:
  * page inside a menu section, that section (on /deputados/123, "Deputados").
  */
 export function PageTitle({
-  titulo: title,
-  descricao: description,
+  title: title,
+  description: description,
   overline: overline,
   actions: actions,
   goBack: goBack,
 }: {
-  titulo: ReactNode;
-  descricao?: ReactNode;
+  title: ReactNode;
+  description?: ReactNode;
   overline?: ReactNode;
   actions?: ReactNode;
-  goBack?: { href: string; texto: string };
+  goBack?: { href: string; text: string };
 }) {
   const { pathname } = useLocation();
   const section = sectionFromPath(pathname);
-  const parent = goBack ?? (section && section.href !== pathname ? { href: section.href, texto: section.titulo } : null);
+  const parent = goBack ?? (section && section.href !== pathname ? { href: section.href, text: section.title } : null);
   return (
     <>
       <PageBar goBack={parent} actions={actions} />
@@ -64,15 +64,15 @@ export function PageTitle({
 }
 
 export function Section({
-  titulo: title,
-  descricao: description,
+  title: title,
+  description: description,
   actions: actions,
   children,
   className = "",
   id,
 }: {
-  titulo?: ReactNode;
-  descricao?: ReactNode;
+  title?: ReactNode;
+  description?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -201,7 +201,7 @@ export function MetricCard({
   label: string;
   value: ReactNode;
   detail?: ReactNode;
-  comparisons?: { rotulo: string; valor: ReactNode }[];
+  comparisons?: { label: string; value: ReactNode }[];
   metric?: MetricKey;
   period?: string;
   warning?: string;
@@ -224,9 +224,9 @@ export function MetricCard({
         <dl className="mt-3 space-y-0.5 border-t border-slate-200 pt-3 text-xs dark:border-slate-700">
           {comparisonsTitle && <div className="rotulo pb-1 text-[11px]">{comparisonsTitle}</div>}
           {comparisons.map((c) => (
-            <div key={c.rotulo} className="flex justify-between gap-2">
-              <dt className="suave">{c.rotulo}</dt>
-              <dd className="font-medium tabular-nums">{c.valor}</dd>
+            <div key={c.label} className="flex justify-between gap-2">
+              <dt className="suave">{c.label}</dt>
+              <dd className="font-medium tabular-nums">{c.value}</dd>
             </div>
           ))}
         </dl>
@@ -377,7 +377,7 @@ export function Tabs({
   vertical = false,
 }: {
   vertical?: boolean;
-  tabs: { href: string; titulo: string; ativa: boolean; icone?: ComponentType<SVGProps<SVGSVGElement>> }[];
+  tabs: { href: string; title: string; active: boolean; icon?: ComponentType<SVGProps<SVGSVGElement>> }[];
 }) {
   if (vertical) {
     return (
@@ -388,15 +388,15 @@ export function Tabs({
               <Link
                 to={a.href}
                 preventScrollReset
-                aria-current={a.ativa ? "page" : undefined}
+                aria-current={a.active ? "page" : undefined}
                 className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium ${
-                  a.ativa
+                  a.active
                     ? "bg-marca-50 text-marca-800 shadow-[inset_3px_0_0_var(--color-marca-600)] dark:bg-marca-900/40 dark:text-marca-200 dark:shadow-[inset_3px_0_0_var(--color-marca-400)]"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                 }`}
               >
-                {a.icone && <a.icone className={a.ativa ? "" : "opacity-80"} />}
-                {a.titulo}
+                {a.icon && <a.icon className={a.active ? "" : "opacity-80"} />}
+                {a.title}
               </Link>
             </li>
           ))}
@@ -412,15 +412,15 @@ export function Tabs({
             <Link
               to={a.href}
               preventScrollReset
-              aria-current={a.ativa ? "page" : undefined}
+              aria-current={a.active ? "page" : undefined}
               className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap ${
-                a.ativa
+                a.active
                   ? "border-marca-600 text-marca-800 dark:border-marca-300 dark:text-marca-200"
                   : "border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
               }`}
             >
-              {a.icone && <a.icone className={a.ativa ? "" : "opacity-80"} />}
-              {a.titulo}
+              {a.icon && <a.icon className={a.active ? "" : "opacity-80"} />}
+              {a.title}
             </Link>
           </li>
         ))}

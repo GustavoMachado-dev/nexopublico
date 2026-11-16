@@ -7,7 +7,7 @@ import { MONTHS, FULL_MONTHS } from "~/lib/format";
  * as text (a visible label or screen-reader text), so it never relies on color or size alone.
  */
 
-export type Bar = { chave: string | number; rotulo: ReactNode; valor: number; texto: string; href?: string; detalhe?: ReactNode };
+export type Bar = { key: string | number; label: ReactNode; value: number; text: string; href?: string; detail?: ReactNode };
 
 /** Ranking as horizontal bars. */
 export function HorizontalBars({
@@ -19,30 +19,30 @@ export function HorizontalBars({
   color?: string;
   wideLabel?: boolean;
 }) {
-  const maxValue = Math.max(...bars.map((b) => b.valor), 0) || 1;
+  const maxValue = Math.max(...bars.map((b) => b.value), 0) || 1;
   return (
     <ol className="space-y-2">
       {bars.map((b) => {
-        const width = Math.max(0.5, (Math.max(b.valor, 0) / maxValue) * 100);
+        const width = Math.max(0.5, (Math.max(b.value, 0) / maxValue) * 100);
         const label = b.href ? (
           <Link to={b.href} className="hover:underline">
-            {b.rotulo}
+            {b.label}
           </Link>
         ) : (
-          b.rotulo
+          b.label
         );
         return (
-          <li key={b.chave} className={`grid items-center gap-x-3 gap-y-1 text-sm ${wideLabel ? "sm:grid-cols-[minmax(0,22rem)_1fr]" : "sm:grid-cols-[minmax(0,11rem)_1fr]"}`}>
+          <li key={b.key} className={`grid items-center gap-x-3 gap-y-1 text-sm ${wideLabel ? "sm:grid-cols-[minmax(0,22rem)_1fr]" : "sm:grid-cols-[minmax(0,11rem)_1fr]"}`}>
             {/* Labels wrap onto at most two lines, not cut off (allowance categories have long, similar names). */}
-            <div className="line-clamp-2 min-w-0 leading-snug" title={typeof b.rotulo === "string" ? b.rotulo : undefined}>
+            <div className="line-clamp-2 min-w-0 leading-snug" title={typeof b.label === "string" ? b.label : undefined}>
               {label}
-              {b.detalhe && <span className="suave ml-1 text-xs">{b.detalhe}</span>}
+              {b.detail && <span className="suave ml-1 text-xs">{b.detail}</span>}
             </div>
             <div className="flex items-center gap-2">
               <div className="h-4 flex-1 rounded-sm bg-slate-100 dark:bg-slate-800">
                 <div className={`h-full rounded-sm ${color}`} style={{ width: `${width}%` }} />
               </div>
-              <span className="w-28 shrink-0 text-right text-xs font-medium tabular-nums">{b.texto}</span>
+              <span className="w-28 shrink-0 text-right text-xs font-medium tabular-nums">{b.text}</span>
             </div>
           </li>
         );
@@ -172,31 +172,31 @@ export function SeriesLine({
   );
 }
 
-export type Slice = { chave: string; rotulo: string; valor: number; cor: string };
+export type Slice = { key: string; label: string; value: number; color: string };
 
 /** Stacked bar with a legend and values as text (e.g. a Sim/Não/Abstenção/Obstrução vote tally). */
 export function StackedBar({ slices: slices, format: format = String, height: height = "h-3" }: { slices: readonly Slice[]; format?: (v: number) => string; height?: string }) {
-  const total = slices.reduce((s, f) => s + f.valor, 0);
+  const total = slices.reduce((s, f) => s + f.value, 0);
   return (
     <div>
       {/* Segments separated by a 2px gap, so neighboring colors do not blend together. */}
       <div className={`flex w-full gap-0.5 overflow-hidden rounded-full ${total === 0 ? "bg-slate-100 dark:bg-slate-800" : ""} ${height}`} aria-hidden="true">
         {slices.map((f) =>
-          f.valor > 0 ? <div key={f.chave} className={`basis-0 ${f.cor}`} style={{ flexGrow: f.valor }} title={`${f.rotulo}: ${format(f.valor)}`} /> : null,
+          f.value > 0 ? <div key={f.key} className={`basis-0 ${f.color}`} style={{ flexGrow: f.value }} title={`${f.label}: ${format(f.value)}`} /> : null,
         )}
       </div>
-      <Legend itens={slices.map((f) => ({ cor: f.cor, rotulo: `${f.rotulo}: ${format(f.valor)}` }))} className="mt-2" />
+      <Legend items={slices.map((f) => ({ color: f.color, label: `${f.label}: ${format(f.value)}` }))} className="mt-2" />
     </div>
   );
 }
 
-export function Legend({ itens: items, className = "" }: { itens: readonly { cor: string; rotulo: ReactNode }[]; className?: string }) {
+export function Legend({ items: items, className = "" }: { items: readonly { color: string; label: ReactNode }[]; className?: string }) {
   return (
     <ul className={`flex flex-wrap gap-x-4 gap-y-1 text-xs ${className}`}>
       {items.map((i, n) => (
         <li key={n} className="flex items-center gap-1.5">
-          <span className={`inline-block size-2.5 rounded-sm ${i.cor}`} aria-hidden="true" />
-          {i.rotulo}
+          <span className={`inline-block size-2.5 rounded-sm ${i.color}`} aria-hidden="true" />
+          {i.label}
         </li>
       ))}
     </ul>

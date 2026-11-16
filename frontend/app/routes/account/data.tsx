@@ -56,10 +56,10 @@ export default function AccountData({ actionData }: Route.ComponentProps) {
   const deletion = r?.secao === "exclusao" ? r : undefined;
   return (
     <>
-      <PageMeta titulo="Dados e privacidade" index={false} />
+      <PageMeta title="Dados e privacidade" index={false} />
 
       <div className="grid items-start gap-6 xl:grid-cols-2">
-        <Section titulo="Alterar e-mail">
+        <Section title="Alterar e-mail">
           {email?.etapa === "feito" ? (
             <AccountMessage tone="aviso">E-mail alterado para {email.novoEmail}.</AccountMessage>
           ) : email?.etapa === "codigo" ? (
@@ -86,15 +86,15 @@ export default function AccountData({ actionData }: Route.ComponentProps) {
           )}
         </Section>
 
-        <Section titulo="Exportar dados" descricao="Cópia dos dados da conta em formato JSON.">
+        <Section title="Exportar dados" description="Cópia dos dados da conta em formato JSON.">
           <a href="/conta/exportar" download className="botao">
             <IconDownload /> Baixar JSON
           </a>
         </Section>
 
         <Section
-          titulo="Excluir conta"
-          descricao="Exclui permanentemente a conta e os dados associados."
+          title="Excluir conta"
+          description="Exclui permanentemente a conta e os dados associados."
         >
           {deletion?.etapa === "codigo" ? (
             <Form method="post" className="flex max-w-md flex-col gap-4">

@@ -16,8 +16,8 @@ import { useReferences } from "~/lib/use-references";
 import { FeedLink, PageMeta } from "~/components/sharing";
 
 const RESULT_OPTIONS = (Object.keys(RESULT_LABEL) as (keyof typeof RESULT_LABEL)[]).map((r) => ({
-  valor: RESULT_PARAMETER[r],
-  texto: RESULT_LABEL[r],
+  value: RESULT_PARAMETER[r],
+  text: RESULT_LABEL[r],
 }));
 
 const PARAMETERS = ["dataInicio", "dataFim", "orgao", "resultado", "nominal", "apertadas", "busca", "proposicao", "pagina"] as const;
@@ -36,12 +36,12 @@ export async function loader({ request }: Route.LoaderArgs) {
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("votacoes", args);
 
 const columns: Column<VotingEvent>[] = [
-  { titulo: "Data", celula: (v) => <span className="tabular-nums">{data(v.data)}</span>, csv: (v) => v.data },
-  { titulo: "Órgão", celula: (v) => v.orgao, csv: (v) => v.orgao },
+  { title: "Data", cell: (v) => <span className="tabular-nums">{data(v.data)}</span>, csv: (v) => v.data },
+  { title: "Órgão", cell: (v) => v.orgao, csv: (v) => v.orgao },
   {
-    titulo: "Votação",
+    title: "Votação",
     principal: true,
-    celula: (v) => (
+    cell: (v) => (
       <div className="max-w-2xl">
         <Link to={`/votacoes/${v.id}`} className="link">
           {v.proposicao?.titulo ?? `Votação ${v.id}`}
@@ -56,12 +56,12 @@ const columns: Column<VotingEvent>[] = [
     ),
     csv: (v) => v.proposicao?.titulo,
   },
-  { titulo: "Descrição", celula: () => null, somenteCsv: true, csv: (v) => v.descricao },
-  { titulo: "Resultado", celula: (v) => <ResultBadge result={v.resultado} />, csv: (v) => (v.resultado ? RESULT_LABEL[v.resultado].toLowerCase() : "") },
+  { title: "Descrição", cell: () => null, csvOnly: true, csv: (v) => v.descricao },
+  { title: "Resultado", cell: (v) => <ResultBadge result={v.resultado} />, csv: (v) => (v.resultado ? RESULT_LABEL[v.resultado].toLowerCase() : "") },
   {
-    titulo: "Placar",
-    alinhar: "direita",
-    celula: (v) =>
+    title: "Placar",
+    align: "direita",
+    cell: (v) =>
       v.nominal && v.placar ? (
         <span className="whitespace-nowrap">
           {v.placar.sim ?? 0} <span className="suave text-xs">sim</span> · {v.placar.nao ?? 0} <span className="suave text-xs">não</span>
@@ -78,29 +78,29 @@ export default function VotingEvents({ loaderData }: Route.ComponentProps) {
   const { comissoes: committees } = useReferences();
   const [search] = useSearchParams();
   const linkWith = useLinkWithParameters();
-  const bodyOptions = [{ valor: "PLEN", texto: "PLEN — Plenário" }, ...committees.map((c) => ({ valor: c.sigla ?? c.id, texto: `${c.sigla} — ${c.nome}` }))];
+  const bodyOptions = [{ value: "PLEN", text: "PLEN — Plenário" }, ...committees.map((c) => ({ value: c.sigla ?? c.id, text: `${c.sigla} — ${c.nome}` }))];
   const filters: FilterDefinition[] = [
-    { param: "busca", rotulo: "Texto" },
-    { param: "dataInicio", rotulo: "De", texto: data },
-    { param: "dataFim", rotulo: "Até", texto: data },
-    { param: "orgao", rotulo: "Órgão" },
-    { param: "resultado", rotulo: "Resultado", texto: (v) => labelOf(RESULT_OPTIONS, v) },
-    { param: "nominal", rotulo: "Tipo", texto: () => "só nominais" },
-    { param: "apertadas", rotulo: "Margem", texto: () => "só apertadas" },
-    { param: "proposicao", rotulo: "Proposição" },
+    { param: "busca", label: "Texto" },
+    { param: "dataInicio", label: "De", text: data },
+    { param: "dataFim", label: "Até", text: data },
+    { param: "orgao", label: "Órgão" },
+    { param: "resultado", label: "Resultado", text: (v) => labelOf(RESULT_OPTIONS, v) },
+    { param: "nominal", label: "Tipo", text: () => "só nominais" },
+    { param: "apertadas", label: "Margem", text: () => "só apertadas" },
+    { param: "proposicao", label: "Proposição" },
   ];
   const withoutPeriod = !search.get("dataInicio") && !search.get("dataFim");
 
   return (
     <>
-      <PageMeta titulo="Votações" feed={{ caminho: "/feeds/votacoes.xml", titulo: "Votações do Plenário" }} />
+      <PageMeta title="Votações" feed={{ path: "/feeds/votacoes.xml", title: "Votações do Plenário" }} />
       <PageTitle
-        titulo="Votações"
-        descricao="Votações do Plenário e das comissões. As nominais registram o voto de cada deputado; as simbólicas, só o resultado."
+        title="Votações"
+        description="Votações do Plenário e das comissões. As nominais registram o voto de cada deputado; as simbólicas, só o resultado."
         actions={
           <>
-            <FollowButton kind="PLENARIO" descricao="Receber por e-mail as votações nominais novas do Plenário." />
-            <FeedLink path="/feeds/votacoes.xml" descricao="As 50 votações mais recentes do Plenário." />
+            <FollowButton kind="PLENARIO" description="Receber por e-mail as votações nominais novas do Plenário." />
+            <FeedLink path="/feeds/votacoes.xml" description="As 50 votações mais recentes do Plenário." />
           </>
         }
       />
@@ -129,7 +129,7 @@ export default function VotingEvents({ loaderData }: Route.ComponentProps) {
 
       <FilterBar filters={filters}>
         <TextField name="busca" label="Texto na descrição" placeholder="Ex.: reforma" className="sm:col-span-2" />
-        <PeriodField names={["dataInicio", "dataFim"]} label="Período" vazio="Mais recentes" />
+        <PeriodField names={["dataInicio", "dataFim"]} label="Período" empty="Mais recentes" />
         <SelectField name="orgao" label="Órgão" options={bodyOptions} />
         <SelectField name="resultado" label="Resultado" options={RESULT_OPTIONS} />
         <CheckboxField name="nominal" label="Só nominais" />
@@ -137,13 +137,13 @@ export default function VotingEvents({ loaderData }: Route.ComponentProps) {
       </FilterBar>
 
       <ListingSection
-        pagina={page}
-        colunas={columns}
-        chave={(v) => v.id}
-        legenda="Votações"
-        contagem={["votação", "votações"]}
+        page={page}
+        columns={columns}
+        rowKey={(v) => v.id}
+        caption="Votações"
+        count={["votação", "votações"]}
         csv="votacoes"
-        vazio={withoutPeriod ? { sugestao: "Nos últimos 90 dias não houve votações com estes filtros. Escolha um ano acima." } : undefined}
+        empty={withoutPeriod ? { suggestion: "Nos últimos 90 dias não houve votações com estes filtros. Escolha um ano acima." } : undefined}
       >
         <Caveat className="mt-3">“Apertadas” são votações nominais decididas por até 10% dos votos.</Caveat>
       </ListingSection>

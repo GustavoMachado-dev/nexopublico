@@ -130,27 +130,27 @@ export default function About({ loaderData }: Route.ComponentProps) {
   const baseYears = [...latest.values()].flatMap((u) => u.anos);
 
   const groups: SummaryGroup[] = [
-    { titulo: "Projeto", itens: [{ id: "projeto", titulo: "Objetivo e critérios" }, { id: "autoria", titulo: "Autoria" }] },
-    { titulo: "Métricas", itens: [{ id: "metodologia", titulo: "Metodologia" }, { id: "ressalvas", titulo: "Ressalvas gerais" }] },
+    { title: "Projeto", items: [{ id: "projeto", titulo: "Objetivo e critérios" }, { id: "autoria", titulo: "Autoria" }] },
+    { title: "Métricas", items: [{ id: "metodologia", titulo: "Metodologia" }, { id: "ressalvas", titulo: "Ressalvas gerais" }] },
     {
-      titulo: "Dados",
-      itens: [
+      title: "Dados",
+      items: [
         { id: "atualizacao", titulo: "Fontes e atualização" },
         { id: "creditos", titulo: "Créditos da fonte" },
         { id: "fonte", titulo: "Situação da fonte" },
       ],
     },
     {
-      titulo: "Uso do site",
-      itens: [
+      title: "Uso do site",
+      items: [
         { id: "visitas", titulo: "Visitas" },
         ...(loaderData.publico ? [{ id: "publico", titulo: "Público cadastrado" }] : []),
         ...(count?.origens ? [{ id: "origens", titulo: "Origem das visitas" }] : []),
       ],
     },
     {
-      titulo: "Tecnologia",
-      itens: [
+      title: "Tecnologia",
+      items: [
         { id: "arquitetura", titulo: "Arquitetura" },
         { id: "tecnologias", titulo: "Tecnologias" },
         { id: "decisoes", titulo: "Decisões técnicas" },
@@ -160,11 +160,11 @@ export default function About({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <PageMeta titulo="Sobre o projeto" />
+      <PageMeta title="Sobre o projeto" />
       <PageTitle
         overline="Projeto independente"
-        titulo="Sobre o projeto"
-        descricao="Origem dos dados, regras de cálculo, limitações conhecidas e arquitetura do NexoPúblico."
+        title="Sobre o projeto"
+        description="Origem dos dados, regras de cálculo, limitações conhecidas e arquitetura do NexoPúblico."
       />
 
       <div className="grade-12">
@@ -285,8 +285,8 @@ export default function About({ loaderData }: Route.ComponentProps) {
           <Section
             id="atualizacao"
             className="scroll-mt-20"
-            titulo="Fontes e atualização"
-            descricao={
+            title="Fontes e atualização"
+            description={
               <>
                 Todos os dados vêm do portal de{" "}
                 <a href="https://dadosabertos.camara.leg.br/" target="_blank" rel="noreferrer" className="link">
@@ -338,7 +338,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
             </p>
           </Section>
 
-          <Section titulo="Créditos da fonte" id="creditos" className="scroll-mt-20">
+          <Section title="Créditos da fonte" id="creditos" className="scroll-mt-20">
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
               <a
                 href="https://dadosabertos.camara.leg.br/"
@@ -385,7 +385,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
             </div>
           </Section>
 
-          <Section id="fonte" className="scroll-mt-20" titulo="Situação da fonte" descricao="Disponibilidade da fonte e situação das atualizações.">
+          <Section id="fonte" className="scroll-mt-20" title="Situação da fonte" description="Disponibilidade da fonte e situação das atualizações.">
             {source ? <SourceCard source={source} /> : <p className="suave text-sm">A situação da fonte está indisponível agora.</p>}
           </Section>
 
@@ -394,8 +394,8 @@ export default function About({ loaderData }: Route.ComponentProps) {
           <Section
             id="visitas"
             className="scroll-mt-20"
-            titulo="Visitas"
-            descricao={
+            title="Visitas"
+            description={
               <>
                 Contagem agregada, sem cookies. Ver também a{" "}
                 <Link to="/privacidade" className="link">
@@ -409,7 +409,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
           </Section>
 
           {loaderData.publico && (
-            <Section id="publico" className="scroll-mt-20" titulo="Público cadastrado">
+            <Section id="publico" className="scroll-mt-20" title="Público cadastrado">
               <PublicBoard publicStats={loaderData.publico} />
             </Section>
           )}
@@ -418,8 +418,8 @@ export default function About({ loaderData }: Route.ComponentProps) {
             <Section
               id="origens"
               className="scroll-mt-20"
-              titulo="Origem das visitas"
-              descricao="Sites de origem das visitas e pedidos de arquivos (prévias, sitemaps, feeds, downloads) nos últimos 30 dias."
+              title="Origem das visitas"
+              description="Sites de origem das visitas e pedidos de arquivos (prévias, sitemaps, feeds, downloads) nos últimos 30 dias."
             >
               <OriginsBoard origins={count.origens} />
             </Section>
@@ -427,7 +427,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
 
           {/* ---------------------------------------------------------------- technology */}
           <Chapter number={4} titulo="Tecnologia" />
-          <Section id="arquitetura" className="scroll-mt-20" titulo="Arquitetura" descricao="O caminho de um dado, da Câmara até esta página.">
+          <Section id="arquitetura" className="scroll-mt-20" title="Arquitetura" description="O caminho de um dado, da Câmara até esta página.">
             <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {FLOW.map((f, i) => (
                 <li key={f.titulo} className="relative rounded-lg border border-slate-200 bg-white/60 p-4 dark:border-slate-700 dark:bg-slate-900/40">
@@ -444,7 +444,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
             </ol>
           </Section>
 
-          <Section id="tecnologias" className="scroll-mt-20" titulo="Tecnologias">
+          <Section id="tecnologias" className="scroll-mt-20" title="Tecnologias">
             <div className="grid gap-6 md:grid-cols-2">
               {(
                 [
@@ -484,7 +484,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
             </div>
           </Section>
 
-          <Section id="decisoes" className="scroll-mt-20" titulo="Decisões técnicas">
+          <Section id="decisoes" className="scroll-mt-20" title="Decisões técnicas">
             <ol className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
               {DECISIONS.map((d, i) => (
                 <li key={d.titulo} className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">

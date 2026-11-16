@@ -7,12 +7,12 @@ import { data } from "~/lib/format";
  * item lists).
  */
 
-export type ClauseItem = ReactNode | { bloco: ReactNode };
-export type Clause = { id: string; titulo: string; itens: ClauseItem[] };
+export type ClauseItem = ReactNode | { block: ReactNode };
+export type Clause = { id: string; title: string; items: ClauseItem[] };
 
-const isBlock = (i: ClauseItem): i is { bloco: ReactNode } => typeof i === "object" && i !== null && "bloco" in (i as object);
+const isBlock = (i: ClauseItem): i is { block: ReactNode } => typeof i === "object" && i !== null && "bloco" in (i as object);
 
-export function LegalDocument({ titulo: title, version: version, preamble: preamble, clauses: clauses }: { titulo: string; version: string; preamble: ReactNode; clauses: Clause[] }) {
+export function LegalDocument({ title: title, version: version, preamble: preamble, clauses: clauses }: { title: string; version: string; preamble: ReactNode; clauses: Clause[] }) {
   return (
     <article className="max-w-4xl">
       <header className="mb-6">
@@ -29,7 +29,7 @@ export function LegalDocument({ titulo: title, version: version, preamble: pream
             {clauses.map((c, i) => (
               <li key={c.id}>
                 <a href={`#${c.id}`} className="link">
-                  {i + 1}. {c.titulo}
+                  {i + 1}. {c.title}
                 </a>
               </li>
             ))}
@@ -41,12 +41,12 @@ export function LegalDocument({ titulo: title, version: version, preamble: pream
           return (
             <section key={c.id} id={c.id} className="mt-8 scroll-mt-24">
               <h2 className="text-base font-semibold uppercase tracking-wide">
-                {i + 1}. {c.titulo}
+                {i + 1}. {c.title}
               </h2>
               <div className="mt-3 space-y-3 font-serif text-sm leading-relaxed text-pretty">
-                {c.itens.map((item, j) =>
+                {c.items.map((item, j) =>
                   isBlock(item) ? (
-                    <div key={j}>{item.bloco}</div>
+                    <div key={j}>{item.block}</div>
                   ) : (
                     <p key={j} className="flex gap-3">
                       <span className="w-9 shrink-0 font-medium tabular-nums">
@@ -66,7 +66,7 @@ export function LegalDocument({ titulo: title, version: version, preamble: pream
 }
 
 /** Lettered items (a), b), c)...) within a clause. */
-export function Subparagraphs({ itens: items }: { itens: ReactNode[] }) {
+export function Subparagraphs({ items: items }: { items: ReactNode[] }) {
   return (
     <ol className="ml-12 space-y-1.5">
       {items.map((item, i) => (
@@ -80,7 +80,7 @@ export function Subparagraphs({ itens: items }: { itens: ReactNode[] }) {
 }
 
 /** Table in a legal document (data, purposes, retention periods, processors). */
-export function LegalTable({ colunas: columns, rows: rows }: { colunas: string[]; rows: ReactNode[][] }) {
+export function LegalTable({ columns: columns, rows: rows }: { columns: string[]; rows: ReactNode[][] }) {
   return (
     <div className="-mx-1 overflow-x-auto px-1 sm:ml-12">
       <table className="w-full min-w-[560px] border-collapse text-left text-sm">

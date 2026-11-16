@@ -31,7 +31,7 @@ export default function LegislativeProposalPage({ loaderData }: Route.ComponentP
   if (result.loading) {
     return (
       <>
-        <PageMeta titulo="Buscando na Câmara" index={false} />
+        <PageMeta title="Buscando na Câmara" index={false} />
         <AwaitingChamber key={attempt} seconds={result.retryInSeconds} message={result.message} />
       </>
     );
@@ -48,16 +48,16 @@ function Detail({ p, following: following }: { p: LegislativeProposalDetail; fol
 
   return (
     <>
-      <PageMeta titulo={p.titulo} descricao={p.ementa} image={previewImage("proposicoes", p.id, proposalPreview(p))} />
+      <PageMeta title={p.titulo} description={p.ementa} image={previewImage("proposicoes", p.id, proposalPreview(p))} />
       <PageTitle
         overline={p.tipo ?? p.siglaTipo}
-        titulo={p.titulo}
-        descricao={p.ementa}
-        goBack={{ href: "/proposicoes", texto: "Proposições" }}
+        title={p.titulo}
+        description={p.ementa}
+        goBack={{ href: "/proposicoes", text: "Proposições" }}
         actions={
           <>
             <ReportLink slices={[`proposicao:${p.id}`]} />
-            <FollowButton kind="PROPOSICAO" target={p.id} following={following} descricao="Receber por e-mail as tramitações e as votações desta proposição." />
+            <FollowButton kind="PROPOSICAO" target={p.id} following={following} description="Receber por e-mail as tramitações e as votações desta proposição." />
             {externalLink(p.urlInteiroTeor) && (
               <a href={externalLink(p.urlInteiroTeor)} target="_blank" rel="noreferrer" className="botao">
                 <IconDocument /> Inteiro teor <IconExternal className="size-3" />
@@ -71,7 +71,7 @@ function Detail({ p, following: following }: { p: LegislativeProposalDetail; fol
       <div className="grade-12">
         <div className="col-span-12 flex flex-col gap-6 xl:col-span-9">
           {steps && (
-            <Section titulo="Etapa do processo legislativo">
+            <Section title="Etapa do processo legislativo">
               <Timeline steps={steps} stalledDays={p.diasSemMovimentacao} />
             </Section>
           )}
@@ -103,7 +103,7 @@ function Detail({ p, following: following }: { p: LegislativeProposalDetail; fol
             {p.despacho && <p className="suave mt-3 text-sm">Último despacho: {p.despacho}</p>}
           </Section>
 
-          <Section titulo="Tramitação" descricao="Da movimentação mais recente para a mais antiga.">
+          <Section title="Tramitação" description="Da movimentação mais recente para a mais antiga.">
             {p.tramitacoes.length === 0 ? (
               <p className="suave text-sm">Sem tramitações registradas.</p>
             ) : (
@@ -133,7 +133,7 @@ function Detail({ p, following: following }: { p: LegislativeProposalDetail; fol
         </div>
 
         <aside className="col-span-12 flex flex-col gap-6 xl:col-span-3">
-          <Section titulo="Identificação">
+          <Section title="Identificação">
             <dl className="space-y-2 text-sm">
               <Datum label="Apresentação">{dateTime(p.apresentacao)}</Datum>
               {p.regime && <Datum label="Regime">{p.regime}</Datum>}
@@ -164,7 +164,7 @@ function Detail({ p, following: following }: { p: LegislativeProposalDetail; fol
             )}
           </Section>
 
-          <Section titulo={p.autores.length === 1 ? "Autor" : "Autores"}>
+          <Section title={p.autores.length === 1 ? "Autor" : "Autores"}>
             <ul className="space-y-1.5 text-sm">
               {[...proponents, ...others].slice(0, 30).map((a, i) => (
                 <li key={`${a.nome}-${i}`} className="flex items-start justify-between gap-2">
@@ -182,7 +182,7 @@ function Detail({ p, following: following }: { p: LegislativeProposalDetail; fol
             {p.autores.length > 30 && <p className="suave mt-2 text-xs">e mais {number(p.autores.length - 30)} autores.</p>}
           </Section>
 
-          <Section titulo="Votações">
+          <Section title="Votações">
             {p.votacoes.length === 0 ? (
               <p className="suave text-sm">Nenhuma votação registrada.</p>
             ) : (
@@ -202,13 +202,13 @@ function Detail({ p, following: following }: { p: LegislativeProposalDetail; fol
           </Section>
 
           {p.palavrasChave.length > 0 && (
-            <Section titulo="Palavras-chave">
+            <Section title="Palavras-chave">
               <p className="suave text-sm">{p.palavrasChave.join(" · ")}</p>
             </Section>
           )}
         </aside>
       </div>
-      <HowToCite titulo={p.titulo} resources={[...SOURCES.proposicoes, ...SOURCES.votacoes]} />
+      <HowToCite title={p.titulo} resources={[...SOURCES.proposicoes, ...SOURCES.votacoes]} />
     </>
   );
 }

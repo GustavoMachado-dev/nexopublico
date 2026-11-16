@@ -77,8 +77,8 @@ export function BaseDataset({ dataset: c, publicApi: publicApi }: { dataset: Dat
     <Section
       id={c.conjunto}
       className="scroll-mt-24"
-      titulo={c.titulo}
-      descricao={c.descricao}
+      title={c.titulo}
+      description={c.descricao}
     >
       {c.observacoes.length > 0 && (
         <ul className="mb-4 space-y-1 rounded-lg border-l-4 border-destaque-300 bg-destaque-50/70 py-2 pr-3 pl-4 text-sm dark:border-destaque-700 dark:bg-destaque-950/30">

@@ -57,9 +57,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <PageMeta
-        titulo="NexoPúblico — dados abertos da Câmara dos Deputados"
+        title="NexoPúblico — dados abertos da Câmara dos Deputados"
         withoutSuffix
-        descricao="Despesas da cota parlamentar, votações, proposições e tramitações da Câmara dos Deputados, com a regra de cálculo e a fonte de cada métrica."
+        description="Despesas da cota parlamentar, votações, proposições e tramitações da Câmara dos Deputados, com a regra de cálculo e a fonte de cada métrica."
       />
 
       <section className="mx-auto max-w-3xl pt-4 pb-10 text-center sm:pt-10">
@@ -86,7 +86,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             value=""
             // With JavaScript, choosing goes straight to the list; the button stays for those browsing without it.
             onValueChange={(stateCode, form) => stateCode && form?.requestSubmit()}
-            options={states.map((u) => ({ valor: u.id, texto: u.nome }))}
+            options={states.map((u) => ({ value: u.id, text: u.nome }))}
           />
           <input type="hidden" name="emExercicio" value="true" />
           <button type="submit" className="botao-primario py-1.5">
@@ -104,7 +104,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             label={`Gasto da cota em ${spendingYear}`}
             value={compactCurrency(spending.total)}
             detail={`${wholeCurrency(spending.total)}${lastMonth && lastMonth < 12 ? ` · até ${String(lastMonth).padStart(2, "0")}/${spendingYear}` : ""}`}
-            comparisons={[{ rotulo: "Média por deputado", valor: compactCurrency(spending.mediaPorDeputado) }]}
+            comparisons={[{ label: "Média por deputado", value: compactCurrency(spending.mediaPorDeputado) }]}
             metric="gasto"
             period={String(spendingYear)}
           />

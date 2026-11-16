@@ -26,10 +26,10 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <PageMeta titulo={q ? `“${q}” — Busca` : "Busca"} index={false} />
+      <PageMeta title={q ? `“${q}” — Busca` : "Busca"} index={false} />
       <PageTitle
-        titulo={q ? `Resultados para “${q}”` : "Busca"}
-        descricao="Deputados, proposições (também pela identificação, ex.: PL 1234/2024), partidos, órgãos, frentes e fornecedores. A busca tolera acentos e pequenos erros de digitação."
+        title={q ? `Resultados para “${q}”` : "Busca"}
+        description="Deputados, proposições (também pela identificação, ex.: PL 1234/2024), partidos, órgãos, frentes e fornecedores. A busca tolera acentos e pequenos erros de digitação."
       />
       <div className="mb-6 max-w-2xl">
         <GlobalSearch large autoFocus={!q} />
@@ -37,7 +37,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
 
       {q.length > 0 && q.length < 2 && <p className="suave">Digite ao menos 2 letras.</p>}
       {search && groups.length === 0 && (
-        <Empty titulo={`Nada encontrado para “${q}”`} sugestao="Confira a grafia ou tente um termo mais curto." />
+        <Empty title={`Nada encontrado para “${q}”`} suggestion="Confira a grafia ou tente um termo mais curto." />
       )}
 
       <div className="grid gap-6 md:grid-cols-2">

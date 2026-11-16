@@ -144,7 +144,7 @@ export function ScatterMap({
         {acronyms &&
           labels.map((r) => (
             <text
-              key={r.partido}
+              key={r.party}
               x={r.x}
               y={r.y}
               textAnchor="middle"
@@ -152,7 +152,7 @@ export function ScatterMap({
               className="pointer-events-none fill-slate-900 text-[15px] font-semibold dark:fill-slate-100"
               style={{ paintOrder: "stroke", stroke: "var(--halo)", strokeWidth: 4 }}
             >
-              {r.partido}
+              {r.party}
             </text>
           ))}
       </svg>
@@ -257,29 +257,29 @@ function Brand({
   return <circle cx={x} cy={y} r={r} className={className} strokeWidth={1.5} />;
 }
 
-type Axis = { min: number; max: number; marcas: number[]; para: (v: number) => number };
+type Axis = { min: number; max: number; marks: number[]; to: (v: number) => number };
 
 /** Grid and edge values, beneath the points. */
 function Grid({ xAxis: xAxis, yAxis: yAxis }: { xAxis: Axis; yAxis: Axis }) {
-  const x0 = xAxis.para(xAxis.min);
-  const x1 = xAxis.para(xAxis.max);
-  const y0 = yAxis.para(yAxis.min);
-  const y1 = yAxis.para(yAxis.max);
+  const x0 = xAxis.to(xAxis.min);
+  const x1 = xAxis.to(xAxis.max);
+  const y0 = yAxis.to(yAxis.min);
+  const y1 = yAxis.to(yAxis.max);
   return (
     <g aria-hidden="true" className="text-[13px]">
       <rect x={x0} y={y1} width={x1 - x0} height={y0 - y1} className="fill-none stroke-slate-300 dark:stroke-slate-700" />
-      {xAxis.marcas.map((m) => (
+      {xAxis.marks.map((m) => (
         <g key={`x${m}`}>
-          {m !== 0 && <line x1={xAxis.para(m)} x2={xAxis.para(m)} y1={y0} y2={y1} className="stroke-slate-200 dark:stroke-slate-800" />}
-          <text x={xAxis.para(m)} y={y0 + 18} textAnchor="middle" className="fill-slate-500 tabular-nums dark:fill-slate-400">
+          {m !== 0 && <line x1={xAxis.to(m)} x2={xAxis.to(m)} y1={y0} y2={y1} className="stroke-slate-200 dark:stroke-slate-800" />}
+          <text x={xAxis.to(m)} y={y0 + 18} textAnchor="middle" className="fill-slate-500 tabular-nums dark:fill-slate-400">
             {decimal(m, 1)}
           </text>
         </g>
       ))}
-      {yAxis.marcas.map((m) => (
+      {yAxis.marks.map((m) => (
         <g key={`y${m}`}>
-          {m !== 0 && <line x1={x0} x2={x1} y1={yAxis.para(m)} y2={yAxis.para(m)} className="stroke-slate-200 dark:stroke-slate-800" />}
-          <text x={x0 - 8} y={yAxis.para(m)} textAnchor="end" dominantBaseline="middle" className="fill-slate-500 tabular-nums dark:fill-slate-400">
+          {m !== 0 && <line x1={x0} x2={x1} y1={yAxis.to(m)} y2={yAxis.to(m)} className="stroke-slate-200 dark:stroke-slate-800" />}
+          <text x={x0 - 8} y={yAxis.to(m)} textAnchor="end" dominantBaseline="middle" className="fill-slate-500 tabular-nums dark:fill-slate-400">
             {decimal(m, 1)}
           </text>
         </g>
@@ -293,12 +293,12 @@ function Grid({ xAxis: xAxis, yAxis: yAxis }: { xAxis: Axis; yAxis: Axis }) {
  * arrow and a name at the positive end of each one.
  */
 function CentralAxes({ xAxis: xAxis, yAxis: yAxis, varianceX: varianceX, varianceY: varianceY }: { xAxis: Axis; yAxis: Axis; varianceX: number; varianceY: number }) {
-  const ox = xAxis.para(0);
-  const oy = yAxis.para(0);
-  const x0 = xAxis.para(xAxis.min);
-  const x1 = xAxis.para(xAxis.max);
-  const y0 = yAxis.para(yAxis.min);
-  const y1 = yAxis.para(yAxis.max);
+  const ox = xAxis.to(0);
+  const oy = yAxis.to(0);
+  const x0 = xAxis.to(xAxis.min);
+  const x1 = xAxis.to(xAxis.max);
+  const y0 = yAxis.to(yAxis.min);
+  const y1 = yAxis.to(yAxis.max);
   const halo = { paintOrder: "stroke" as const, stroke: "var(--halo)", strokeWidth: 5 };
   return (
     <g aria-hidden="true" className="pointer-events-none">
@@ -348,7 +348,7 @@ function project(raw: readonly MapPoint[]) {
     [...groups.entries()]
       .filter(([, items]) => items.length >= MIN_LABEL)
       .map(([acronym, items]) => ({
-        partido: acronym,
+        party: acronym,
         x: items.reduce((s, p) => s + p.px, 0) / items.length,
         y: items.reduce((s, p) => s + p.py, 0) / items.length,
       })),
@@ -356,8 +356,8 @@ function project(raw: readonly MapPoint[]) {
   return {
     pontos: points,
     rotulos: labels,
-    eixoX: { min: minX, max: maxX, marcas: marks(minX, maxX), para: toX },
-    eixoY: { min: minY, max: maxY, marcas: marks(minY, maxY), para: toY },
+    eixoX: { min: minX, max: maxX, marks: marks(minX, maxX), to: toX },
+    eixoY: { min: minY, max: maxY, marks: marks(minY, maxY), to: toY },
   };
 }
 
@@ -366,9 +366,9 @@ function project(raw: readonly MapPoint[]) {
  * Pushes the labels apart (along the axis of smallest overlap), keeping them close to the party's
  * actual center.
  */
-function spreadLabels<T extends { partido: string; x: number; y: number }>(labels: T[]): T[] {
+function spreadLabels<T extends { party: string; x: number; y: number }>(labels: T[]): T[] {
   const LABEL_HEIGHT = 20;
-  const adjusted = labels.map((r) => ({ ...r, largura: r.partido.length * 8.5 + 14 }));
+  const adjusted = labels.map((r) => ({ ...r, largura: r.party.length * 8.5 + 14 }));
 
   for (let iteration = 0; iteration < 40; iteration++) {
     let overlaps = false;
