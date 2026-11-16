@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** A legislative proposal not in the database becomes an on-demand queue request: no database, no Spring. */
 class FindLegislativeProposalUsecaseTest {
 
-    private static final LegislativeProposalQueries.Detail DETALHE = new LegislativeProposalQueries.Detail(
+    private static final LegislativeProposalQueries.Detail DETAIL = new LegislativeProposalQueries.Detail(
             2_000_000, "PL 1/2024", "PL", "Projeto de Lei", 1, 2024, "Ementa", null, null, null, null, null,
             null, null, null, null, null, 0, List.of(), List.of(), List.of(), List.of());
 
@@ -45,7 +45,7 @@ class FindLegislativeProposalUsecaseTest {
             throw new UnsupportedOperationException();
         }
         @Override public Optional<LegislativeProposalQueries.Detail> detail(int id) {
-            return id == DETALHE.id() ? Optional.of(DETALHE) : Optional.empty();
+            return id == DETAIL.id() ? Optional.of(DETAIL) : Optional.empty();
         }
     };
 
@@ -53,7 +53,7 @@ class FindLegislativeProposalUsecaseTest {
 
     @Test
     void inDatabaseDoesNotTouchQueue() {
-        assertThat(usecase.execute(new FindLegislativeProposalUsecase.Input(2_000_000, "203.0.113.1"))).isSameAs(DETALHE);
+        assertThat(usecase.execute(new FindLegislativeProposalUsecase.Input(2_000_000, "203.0.113.1"))).isSameAs(DETAIL);
         assertThat(requested).isEmpty();
     }
 
@@ -92,7 +92,7 @@ class FindLegislativeProposalUsecaseTest {
         // Another client, and the detail of what is already in the database, remain available.
         assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(2000, "203.0.113.3")))
                 .isInstanceOf(DataBeingLoadedException.class);
-        assertThat(usecase.execute(new FindLegislativeProposalUsecase.Input(2_000_000, "203.0.113.2"))).isSameAs(DETALHE);
+        assertThat(usecase.execute(new FindLegislativeProposalUsecase.Input(2_000_000, "203.0.113.2"))).isSameAs(DETAIL);
     }
 
     @Test

@@ -13,12 +13,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DataLoadValidationTest {
 
-    private static final Optional<DataLoadValidation.Previous> ANTERIOR =
+    private static final Optional<DataLoadValidation.Previous> PREVIOUS =
             Optional.of(new DataLoadValidation.Previous(1000, 900, true, List.of("id", "nome", "valor")));
 
     @Test
     void missingRequiredColumnRejectsForFormat() {
-        assertThatThrownBy(() -> DataLoadValidation.verifyFormat(List.of("id", "valor"), List.of("id", "nome"), ANTERIOR))
+        assertThatThrownBy(() -> DataLoadValidation.verifyFormat(List.of("id", "valor"), List.of("id", "nome"), PREVIOUS))
                 .isInstanceOf(DataLoadRejectedException.class)
                 .hasMessageContaining("Colunas ausentes no arquivo: valor")
                 .extracting(e -> ((DataLoadRejectedException) e).reason()).isEqualTo(Reason.FORMATO);
@@ -26,8 +26,8 @@ class DataLoadValidationTest {
 
     @Test
     void addedOrRemovedColumnsWarnWithoutRejecting() {
-        assertThat(DataLoadValidation.verifyFormat(List.of("id"), List.of("id", "nome", "valor"), ANTERIOR)).isEmpty();
-        assertThat(DataLoadValidation.verifyFormat(List.of("id"), List.of("id", "valor", "uf"), ANTERIOR))
+        assertThat(DataLoadValidation.verifyFormat(List.of("id"), List.of("id", "nome", "valor"), PREVIOUS)).isEmpty();
+        assertThat(DataLoadValidation.verifyFormat(List.of("id"), List.of("id", "valor", "uf"), PREVIOUS))
                 .hasValueSatisfying(a -> assertThat(a).contains("Colunas novas: uf").contains("deixaram de vir (não usadas): nome"));
         assertThat(DataLoadValidation.verifyFormat(List.of("id"), List.of("id", "uf"), Optional.empty())).isEmpty();
     }
@@ -42,15 +42,15 @@ class DataLoadValidationTest {
 
     @Test
     void fileShrunkByHalfIsRejected() {
-        assertSanity(() -> DataLoadValidation.checkSanity(499, 450, ANTERIOR), "menos da metade das 1000");
-        assertThatCode(() -> DataLoadValidation.checkSanity(500, 450, ANTERIOR)).doesNotThrowAnyException();
+        assertSanity(() -> DataLoadValidation.checkSanity(499, 450, PREVIOUS), "menos da metade das 1000");
+        assertThatCode(() -> DataLoadValidation.checkSanity(500, 450, PREVIOUS)).doesNotThrowAnyException();
     }
 
     @Test
     void yieldDroppingByHalfIsRejected() {
         // Before: 90% written. Now 44%: values the conversion does not recognize were discarded.
-        assertSanity(() -> DataLoadValidation.checkSanity(1000, 440, ANTERIOR), "Só 44.0% das linhas");
-        assertThatCode(() -> DataLoadValidation.checkSanity(1000, 460, ANTERIOR)).doesNotThrowAnyException();
+        assertSanity(() -> DataLoadValidation.checkSanity(1000, 440, PREVIOUS), "Só 44.0% das linhas");
+        assertThatCode(() -> DataLoadValidation.checkSanity(1000, 460, PREVIOUS)).doesNotThrowAnyException();
         // With a different version of the scripts, the yield is not comparable.
         Optional<DataLoadValidation.Previous> otherVersion = Optional.of(new DataLoadValidation.Previous(1000, 900, false, null));
         assertThatCode(() -> DataLoadValidation.checkSanity(1000, 100, otherVersion)).doesNotThrowAnyException();

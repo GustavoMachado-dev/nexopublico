@@ -48,9 +48,9 @@ class AccountsIntegrationTest extends IntegrationTest {
     void existingEmailRegistrationRespondsSameAndNotifiesOwner() throws Exception {
         String email = signUp();
         waitInterval();
-        int before = EmailCapture.ENVIADOS.size();
+        int before = EmailCapture.SENT.size();
         account("/cadastro", registration(email.toUpperCase(), PASSWORD, "198.51.100.2")).andExpect(status().isAccepted());
-        assertThat(EmailCapture.ENVIADOS).hasSize(before + 1);
+        assertThat(EmailCapture.SENT).hasSize(before + 1);
         assertThat(EmailCapture.lastFor(email).orElseThrow().subject()).contains("Tentativa de cadastro");
     }
 
@@ -183,9 +183,9 @@ class AccountsIntegrationTest extends IntegrationTest {
         account("/entrada", Map.of("email", email, "senha", PASSWORD, "ip", "198.51.100.42")).andExpect(status().isUnauthorized());
         signIn(email, created, "198.51.100.42");
         // E-mail without an account: same response, nothing sent.
-        int before = EmailCapture.ENVIADOS.size();
+        int before = EmailCapture.SENT.size();
         account("/senha/recuperar", Map.of("email", newEmail(), "ip", "198.51.100.43")).andExpect(status().isAccepted());
-        assertThat(EmailCapture.ENVIADOS).hasSize(before);
+        assertThat(EmailCapture.SENT).hasSize(before);
     }
 
     @Test

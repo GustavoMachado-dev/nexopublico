@@ -64,15 +64,15 @@ class OutliersIntegrationTest extends IntegrationTest {
     /** The list had no cache: every page visit took one of the HeavyQueries slots. */
     @Test
     void entriesAreCachedWithBoundedKeys() throws Exception {
-        var isNative = ((CaffeineCache) caches.getCache("lancamentos-incomuns")).getNativeCache();
-        isNative.invalidateAll();
+        var nativeCache = ((CaffeineCache) caches.getCache("lancamentos-incomuns")).getNativeCache();
+        nativeCache.invalidateAll();
         String route = "/api/analises/outliers/lancamentos";
         mvc.perform(get(route).param("ano", String.valueOf(YEAR))).andExpect(status().isOk());
         mvc.perform(get(route).param("ano", String.valueOf(YEAR))).andExpect(status().isOk());
         // A category outside the reference list becomes "no category", as in /outliers: same key.
         mvc.perform(get(route).param("ano", String.valueOf(YEAR)).param("categoria", "999999")).andExpect(status().isOk());
-        isNative.cleanUp();
-        assertThat(isNative.estimatedSize()).isEqualTo(1);
+        nativeCache.cleanUp();
+        assertThat(nativeCache.estimatedSize()).isEqualTo(1);
 
         mvc.perform(get(route).param("pagina", "2001")).andExpect(status().isBadRequest());
     }

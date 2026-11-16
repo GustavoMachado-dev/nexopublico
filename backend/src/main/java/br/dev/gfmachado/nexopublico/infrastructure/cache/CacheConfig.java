@@ -52,8 +52,8 @@ public class CacheConfig {
         // An empty list turns off on-demand cache creation. It comes before the registration: setCacheNames
         // recreates the caches it names with the default configuration, without a cap.
         manager.setCacheNames(Set.of());
-        CAPS.forEach((name, teto) -> manager.registerCustomCache(name,
-                Caffeine.newBuilder().maximumSize(teto).expireAfterWrite(VALIDITY).build()));
+        CAPS.forEach((name, cap) -> manager.registerCustomCache(name,
+                Caffeine.newBuilder().maximumSize(cap).expireAfterWrite(VALIDITY).build()));
         return manager;
     }
 }
