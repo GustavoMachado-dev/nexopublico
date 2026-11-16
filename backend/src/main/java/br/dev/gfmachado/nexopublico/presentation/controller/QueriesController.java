@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** Controllers das consultas públicas, um por interface de QueriesApi. */
+/** Controllers for the public queries, one per QueriesApi interface. */
 public final class QueriesController {
 
     private QueriesController() {}
@@ -204,8 +204,8 @@ public final class QueriesController {
         }
 
         /**
-         * Category fora da lista de referência vira null (sem histograma), como um parâmetro desconhecido em
-         * /outliers: assim cada id inventado não vira uma entrada nova no cache do laboratório.
+         * A category outside the reference list becomes null (no histogram), like an unknown parameter in
+         * /outliers: this way each made-up id does not become a new entry in the lab's cache.
          */
         private Integer knownCategory(Integer category) {
             if (category == null) return null;

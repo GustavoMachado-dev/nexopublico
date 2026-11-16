@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
-/** Retenção dos dados das contas, uma vez por dia às 04:30 (horário de Brasília). Só com as contas ligadas. */
+/** Account data retention, once a day at 04:30 (Brasília time). Only when accounts are enabled. */
 @Configuration
 @EnableScheduling
 @ConditionalOnProperty(name = "nexopublico.contas.habilitado", havingValue = "true")
@@ -26,6 +26,6 @@ public class AccountCleanup {
     @Scheduled(cron = "0 30 4 * * *", zone = "America/Sao_Paulo")
     public void clear() {
         CleanUpAccountsUsecase.Summary r = accounts.clear();
-        log.info("Limpeza das contas: {}", r);
+        log.info("Account cleanup: {}", r);
     }
 }

@@ -20,8 +20,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
 
 /**
- * Endpoints públicos de deputados. O {id} é o id do deputado na Câmara. Sem {@code legislatura}, vale a
- * atual (na lista) ou a última do deputado (no perfil).
+ * Public deputy endpoints. The {id} is the deputy's id in the Chamber. Without {@code legislatura}, the current
+ * legislative term applies (in the list) or the deputy's latest one (in the profile).
  */
 @Tag(name = "Deputados", description = "Perfil, gastos, votos, proposições e atuação. O id é o da Câmara.")
 @RequestMapping("/api/deputados")

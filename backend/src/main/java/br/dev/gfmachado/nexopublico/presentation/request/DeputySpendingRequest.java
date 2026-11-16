@@ -7,13 +7,13 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
 /**
- * Query params de GET /api/deputados/{id}/gastos. Todos opcionais.
+ * Query params of GET /api/deputados/{id}/gastos. All optional.
  *
- * @param year       Padrão: ano atual. A cota tem dados desde 2008.
- * @param month       1 a 12; sem ele, o ano inteiro.
- * @param category Id da categoria de despesa.
- * @param page    Padrão: 1.
- * @param items     Padrão: 20; máximo: 50.
+ * @param year     Default: current year. The allowance has data since 2008.
+ * @param month    1 to 12; without it, the whole year.
+ * @param category Expense category id.
+ * @param page     Default: 1.
+ * @param items    Default: 20; maximum: 50.
  */
 public record DeputySpendingRequest(
         @BindParam("ano") @Parameter(name = "ano") @Min(2008) @Max(2100) Integer year,

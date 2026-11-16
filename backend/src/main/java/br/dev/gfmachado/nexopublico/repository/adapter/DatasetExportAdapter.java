@@ -25,9 +25,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
- * SortedIdSets da base para download: a consulta de cada um (resources/exportacao/{codigo}.sql) é escrita em CSV
- * pelo COPY ... TO STDOUT do PostgreSQL, sem passar as linhas pela JVM uma a uma. O dicionário fica ao lado
- * ({codigo}.json). O ano entra no SQL como inteiro (o COPY não aceita parâmetros).
+ * Downloadable datasets: each one's query ({@code resources/exportacao/{codigo}.sql}) is written as CSV by
+ * PostgreSQL's COPY ... TO STDOUT, without passing the rows through the JVM one by one. The dictionary sits next to
+ * it ({@code {codigo}.json}). The year goes into the SQL as an integer (COPY does not accept parameters).
  */
 @Component
 public class DatasetExportAdapter implements DatasetExportPort {
@@ -49,7 +49,7 @@ public class DatasetExportAdapter implements DatasetExportPort {
         if (dataset == ExportDataset.METRICAS_DEPUTADOS) {
             return jdbc.sql("SELECT DISTINCT ano FROM leitura.resumo_deputado ORDER BY 1").query(Integer.class).list();
         }
-        // Anos com carga concluída do arquivo principal do conjunto.
+        // Years with a completed data load of the dataset's main file.
         return jdbc.sql("""
                         SELECT DISTINCT extract(year FROM referencia_inicio)::int FROM controle.carga
                          WHERE status = 'CONCLUIDA' AND recurso = :recurso AND referencia_inicio IS NOT NULL ORDER BY 1
@@ -62,7 +62,7 @@ public class DatasetExportAdapter implements DatasetExportPort {
     public long write(ExportDataset dataset, int year, OutputStream output) {
         String sql = queries.computeIfAbsent(dataset, this::readQuery).replace("{ano}", Integer.toString(year));
         try {
-            // A conexão da transação atual (DataSourceUtils), para valer o timeout e o modo somente leitura.
+            // The current transaction's connection (DataSourceUtils), so the timeout and read-only mode apply.
             return DataSourceUtils.getConnection(dataSource).unwrap(PGConnection.class).getCopyAPI()
                     .copyOut("COPY (" + sql + ") TO STDOUT WITH (FORMAT csv, HEADER, ENCODING 'UTF8')", output);
         } catch (SQLException e) {
@@ -110,7 +110,7 @@ public class DatasetExportAdapter implements DatasetExportPort {
         });
     }
 
-    /** O SQL sem as linhas de comentário. */
+    /** The SQL without its comment lines. */
     private String readQuery(ExportDataset dataset) {
         try (InputStream in = resource(dataset, ".sql")) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines()

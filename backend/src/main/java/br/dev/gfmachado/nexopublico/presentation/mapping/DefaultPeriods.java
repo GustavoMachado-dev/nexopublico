@@ -8,9 +8,9 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 
 /**
- * Valores padrão de ano e período das consultas, a partir do dado mais recente da base (DefaultPeriod), para que
- * nenhuma página dependa de o visitante escolher um período com dados. As datas vêm da situação dos dados, em
- * cache e limpa ao fim de cada carga.
+ * Default year and period values for queries, based on the most recent data in the database (DefaultPeriod), so
+ * that no page depends on the visitor choosing a period with data. The dates come from the data status, which is
+ * cached and cleared at the end of each data load.
  */
 @Component
 public class DefaultPeriods {
@@ -29,7 +29,7 @@ public class DefaultPeriods {
         return DefaultPeriod.year(dates().proceedingsYear(), Dates.today());
     }
 
-    /** Ano das reuniões de um órgão: o do último evento da base. */
+    /** Year of a legislative body's meetings: that of the latest event in the database. */
     public int eventsYear() {
         LocalDate lastItem = dates().lastEvent();
         return DefaultPeriod.year(lastItem == null ? null : lastItem.getYear(), Dates.today());

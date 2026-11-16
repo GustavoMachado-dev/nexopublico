@@ -53,7 +53,7 @@ public final class AccountMapper {
         return new AccountResponse.ApiKey(c.id(), c.name(), c.prefix(), c.createdAt(), c.lastUsed());
     }
 
-    /** Painel de uso: cada chave ativa com seu total e a série por dia (da janela); o total da conta é a soma delas. */
+    /** Usage panel: each active key with its total and daily series (within the window); the account total is their sum. */
     public static AccountResponse.AccountUsage usage(java.util.List<ApiKey> keys,
                                              java.util.List<ApiKeyUsagePort.KeyDay> days, int window) {
         java.util.Map<Long, java.util.List<AccountResponse.DailyUsage>> byKey = new java.util.HashMap<>();

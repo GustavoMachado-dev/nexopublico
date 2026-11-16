@@ -11,7 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Catálogo da base e pacote de dados (Frictionless Data Package v2, com os campos usados aqui). */
+/** Dataset catalog and data package (Frictionless Data Package v2, with the fields used here). */
 public final class DataMapper {
 
     static final DataResponse.License LICENCA =
@@ -38,7 +38,7 @@ public final class DataMapper {
                         a.sha256(), a.generatedAt(), origins(a, c.origins()))).toList());
     }
 
-    /** DataFile recém-gerado (resposta de /admin), sem as origens detalhadas. */
+    /** Freshly generated DataFile (response of /admin), without the detailed origins. */
     public static DataResponse.DataFile generated(DatasetExport a) {
         return new DataResponse.DataFile(a.year(), path(a.dataset().code(), a.year()), a.rows(), a.bytes(), a.sha256(),
                 a.generatedAt(), List.of());
@@ -50,7 +50,7 @@ public final class DataMapper {
                 .toList();
     }
 
-    /** Pacote de dados de um conjunto: um recurso por ano, com caminho relativo ao próprio datapackage.json. */
+    /** Data package of a dataset: one resource per year, with a path relative to the datapackage.json itself. */
     public static Map<String, Object> dataPackage(DownloadBaseResultDTO c) {
         String code = c.dataset().code();
         Map<String, Object> schema = Map.of("fields", c.dictionary().fields().stream()

@@ -22,7 +22,7 @@ import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryA
 @Component
 public class ReferencesQueryAdapter implements ReferencesQueryPort {
 
-    /** "PL 1234/2024", "pec 45", "PLP1/2023": busca direta pela identificação da proposição. */
+    /** "PL 1234/2024", "pec 45", "PLP1/2023": direct lookup by the proposal identification. */
     private static final Pattern IDENTIFICATION = Pattern.compile("^\\s*([A-Za-z]{2,6})\\s*(\\d+)\\s*(?:/\\s*(\\d{2,4}))?\\s*$");
 
     private final JdbcClient jdbc;
@@ -165,7 +165,8 @@ public class ReferencesQueryAdapter implements ReferencesQueryPort {
         OffsetDateTime updated = jdbc.sql(
                         "SELECT max(concluida_em) FROM controle.carga WHERE status = 'CONCLUIDA' AND fonte = 'ARQUIVO_ANUAL'")
                 .query(OffsetDateTime.class).optional().orElse(null);
-        // Por arquivo (recurso + URL), a carga mais recente que terminou: se foi recusada, ou se registrou aviso.
+        // Per file (resource + URL), the most recent data load that finished:
+        // se foi recusada, ou se registrou aviso.
         List<Map.Entry<String, ReferenceQueries.PendingItem>> pendingItems = jdbc.sql("""
                         WITH ultima AS (
                             SELECT DISTINCT ON (recurso, origem) recurso, origem, referencia_inicio, status, motivo,

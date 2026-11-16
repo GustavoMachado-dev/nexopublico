@@ -12,15 +12,15 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.function.Function;
 
-/** Conversões comuns aos mappers HTTP. */
+/** Conversions shared by the HTTP mappers. */
 public final class Conversions {
 
-    /** Padrão das fotos oficiais da Câmara. */
+    /** URL pattern of the Chamber's official photos. */
     static final String PHOTO_URL = "https://www.camara.leg.br/internet/deputado/bandep/%d.jpg";
 
     private Conversions() {}
 
-    /** Centavos → reais com 2 casas, sem erro de ponto flutuante. */
+    /** Cents → reais with 2 decimal places, without floating-point error. */
     public static BigDecimal brl(long cents) {
         return BigDecimal.valueOf(cents, 2);
     }
@@ -37,7 +37,7 @@ public final class Conversions {
         return PHOTO_URL.formatted(deputyId);
     }
 
-    /** Result da votação ({@link VotingOutcome}) pelo nome, ou null. */
+    /** Voting outcome ({@link VotingOutcome}) by name, or null. */
     public static String result(Boolean approved, String description) {
         VotingOutcome r = VotingOutcome.from(approved, description);
         return r == null ? null : r.name();

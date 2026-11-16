@@ -31,15 +31,15 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Traduz exceções em respostas Problem Details (RFC 9457). Os erros padrão do Spring MVC (validação,
- * parâmetro com tipo errado, rota inexistente...) são tratados pela classe base.
+ * Translates exceptions into Problem Details responses (RFC 9457). The standard Spring MVC errors (validation,
+ * parameter of the wrong type, nonexistent route...) are handled by the base class.
  */
 @RestControllerAdvice
 public class ErrorHandling extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ErrorHandling.class);
 
-    /** Parâmetros inválidos: diz qual campo falhou e por quê (inclui tipo errado, ex.: ano=abc). */
+    /** Invalid parameters: says which field failed and why (includes wrong type, e.g. {@code ano=abc}). */
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException e, HttpHeaders headers,
                                                                   HttpStatusCode status, WebRequest request) {
@@ -55,7 +55,7 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
         return ResponseEntity.badRequest().body(p);
     }
 
-    /** Validação de parâmetros avulsos (@RequestParam, @PathVariable) e de records, pelo método do controller. */
+    /** Validation of loose parameters (@RequestParam, @PathVariable) and of records, through the controller method. */
     @Override
     protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException e,
                                                                             HttpHeaders headers, HttpStatusCode status,
@@ -87,7 +87,7 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
         return p;
     }
 
-    /** Regra do domínio violada (ex.: senha curta): o detalhe é a mensagem, que o site mostra junto ao campo. */
+    /** Domain rule violated (e.g. short password): the detail is the message, which the site shows next to the field. */
     @ExceptionHandler(InvalidDataException.class)
     ProblemDetail invalidData(InvalidDataException e) {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
@@ -104,7 +104,7 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
         return p;
     }
 
-    /** E-mail ou senha incorretos, ou sessão inválida: mesma mensagem para conta inexistente e senha errada. */
+    /** Wrong e-mail or password, or invalid session: same message for a nonexistent account and a wrong password. */
     @ExceptionHandler(InvalidCredentialsException.class)
     ProblemDetail invalidCredentials(InvalidCredentialsException e) {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
@@ -121,7 +121,7 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
         return p;
     }
 
-    /** 202: o dado foi pedido à Câmara; o cliente tenta de novo depois do Retry-After. */
+    /** 202: the data was requested from the Chamber; the client retries after the Retry-After. */
     @ExceptionHandler(DataBeingLoadedException.class)
     ResponseEntity<ProblemDetail> loading(DataBeingLoadedException e) {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.ACCEPTED, e.getMessage());
@@ -137,24 +137,24 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
     }
 
     /**
-     * 503: a consulta passou do timeout da transação de leitura (ver os services). O driver cancela o comando
-     * no banco e o Spring traduz o cancelamento (SQLSTATE 57014) em QueryTimeoutException.
+     * 503: the query exceeded the read transaction timeout (see the services). The driver cancels the statement
+     * in the database and Spring translates the cancellation (SQLSTATE 57014) into QueryTimeoutException.
      */
     @ExceptionHandler({QueryTimeoutException.class, TransactionTimedOutException.class})
     ResponseEntity<ProblemDetail> slowQuery(RuntimeException e) {
-        log.warn("Consulta excedeu o tempo: {}", e.getMessage());
+        log.warn("Query timed out: {}", e.getMessage());
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
                 "A consulta demorou demais. Tente de novo ou use filtros mais específicos.");
         p.setTitle("Consulta excedeu o tempo");
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header("Retry-After", "10").body(p);
     }
 
-    /** 503: vagas para consultas pesadas ou fila de pedidos à Câmara cheias. */
+    /** 503: heavy-query slots or the queue of requests to the Chamber are full. */
     @ExceptionHandler(ServiceBusyException.class)
     ResponseEntity<ProblemDetail> busy(ServiceBusyException e) {
-        // Observabilidade (B3): torna visível quando o limite de consultas pesadas é tocado em uso real,
-        // para saber se vale pré-aquecer caches (B1) ou ajustar as vagas (nexopublico.pesadas.simultaneas).
-        log.info("Serviço ocupado (503): {}", e.getMessage());
+        // Observability (B3): makes it visible when the heavy-query limit is hit in real use, to know whether
+        // it is worth pre-warming caches (B1) or adjusting the slots (nexopublico.pesadas.simultaneas).
+        log.info("Service busy (503): {}", e.getMessage());
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
         p.setTitle("Servidor ocupado");
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
@@ -162,8 +162,8 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
     }
 
     /**
-     * 429: limite próprio do cliente num caso de uso (ex.: pedidos à Câmara por hora). A propriedade "limite"
-     * distingue este caso ("cota") do limite geral de requisições ("requisicoes", em RateLimitFilter).
+     * 429: the client's own limit in a use case (e.g. requests to the Chamber per hour). The "limite" property
+     * distinguishes this case ("cota") from the general request limit ("requisicoes", in RateLimitFilter).
      */
     @ExceptionHandler(LimitExceededException.class)
     ResponseEntity<ProblemDetail> limitExceeded(LimitExceededException e) {
@@ -176,7 +176,7 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(RuntimeException.class)
     ProblemDetail unexpected(RuntimeException e) {
-        log.error("Erro inesperado", e);
+        log.error("Unexpected error", e);
         return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno");
     }
 }

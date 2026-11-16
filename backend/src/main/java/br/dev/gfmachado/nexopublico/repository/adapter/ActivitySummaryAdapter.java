@@ -13,7 +13,7 @@ import java.util.List;
 @Component
 public class ActivitySummaryAdapter implements ActivitySummaryPort {
 
-    /** Id do Plenário na Câmara. */
+    /** Id of the Plenary in the Chamber. */
     static final int PLENARY = 180;
 
     private final JdbcClient jdbc;
@@ -118,7 +118,7 @@ public class ActivitySummaryAdapter implements ActivitySummaryPort {
                  WHERE ano = :ano
                 """).param("ano", year).update();
 
-        // Presença: votações nominais do Plenário em dias em que o deputado estava em exercício.
+        // Attendance: Plenary roll-call voting events on days when the deputy was in office.
         jdbc.sql("""
                 WITH votacoes AS (
                     SELECT vt.id, vt.data, vt.legislatura_id
@@ -143,7 +143,7 @@ public class ActivitySummaryAdapter implements ActivitySummaryPort {
                        votos_registrados     = EXCLUDED.votos_registrados, calculado_em = now()
                 """).param("ano", year).param("legislatura", term).param("plenario", PLENARY).update();
 
-        // Reuniões realizadas dos órgãos de que o deputado era membro na data.
+        // Meetings held by the legislative bodies the deputy was a member of on that date.
         jdbc.sql("""
                 WITH reunioes AS (
                     SELECT e.id, e.data_hora_inicio::date AS data, eo.orgao_id
@@ -169,7 +169,7 @@ public class ActivitySummaryAdapter implements ActivitySummaryPort {
                        presencas_em_reunioes = EXCLUDED.presencas_em_reunioes, calculado_em = now()
                 """).param("ano", year).param("legislatura", term).update();
 
-        // Produção: proposições que podem virar norma, apresentadas no ano, de que é autor proponente.
+        // Output: legislative proposals that can become law, submitted in the year, where the deputy is proposing author.
         jdbc.sql("""
                 WITH contagem AS (
                     SELECT a.deputado_id,
@@ -191,9 +191,9 @@ public class ActivitySummaryAdapter implements ActivitySummaryPort {
                        proposicoes_transformadas = EXCLUDED.proposicoes_transformadas, calculado_em = now()
                 """).param("ano", year).param("legislatura", term).update();
 
-        // O histórico da Câmara nem sempre registra a saída do mandato (ex.: renúncia para assumir uma prefeitura): o
-        // último registro continua "Exercício", sem data de fim. Sem nenhum voto e nenhuma presença em reunião no
-        // ano, o deputado não esteve em exercício: o ano sai do denominador da presença, em vez de contar 0%.
+        // The Chamber's history does not always record the end of a mandate (e.g. resignation to become a mayor): the
+        // last record stays "Exercício", with no end date. With no vote and no meeting attendance in the year, the
+        // deputy was not in office: the year leaves the attendance denominator instead of counting as 0%.
         jdbc.sql("""
                 UPDATE leitura.resumo_deputado
                    SET votacoes_em_exercicio = 0, reunioes_como_membro = 0, calculado_em = now()

@@ -17,7 +17,7 @@ public class PasswordAttemptAdapter implements PasswordAttemptPort {
         this.jdbc = jdbc;
     }
 
-    /** Transação própria: a tentativa fica registrada mesmo que a entrada termine em erro (401). */
+    /** Own transaction: the attempt stays recorded even if the sign-in ends in an error (401). */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void register(Long userId, String ipKey) {

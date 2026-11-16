@@ -17,7 +17,7 @@ import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryA
 @Component
 public class PartyQueryAdapter implements PartyQueryPort {
 
-    /** Plenário: coesão e alinhamento só fazem sentido onde há orientação de bancada. */
+    /** Plenary: cohesion and alignment only make sense where there is caucus guidance. */
     private static final int PLENARY = 180;
 
     private static final String QUERY = "WITH " + CURRENT_CTE + """

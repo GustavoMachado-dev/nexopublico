@@ -7,8 +7,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**
- * Processa a fila sob demanda a cada 15 s (lotes pequenos, para respeitar a API da Câmara) e apaga os pedidos
- * antigos uma vez por dia. Ligado por padrão: sem ele, uma proposição pedida e ainda não carregada nunca chegaria.
+ * Processes the on-demand queue every 15 s (small batches, to respect the Chamber API) and deletes old requests
+ * once a day. Enabled by default: without it, a requested legislative proposal not yet loaded would never arrive.
  */
 @Configuration
 @EnableScheduling
@@ -29,7 +29,7 @@ public class QueueProcessing {
         synchronization.processQueue(BATCH);
     }
 
-    /** Uma vez por dia, apaga os pedidos resolvidos há mais de {@value #DIAS_GUARDADOS} dias. */
+    /** Once a day, deletes the requests resolved more than {@value #RETAINED_DAYS} days ago. */
     @Scheduled(cron = "0 15 4 * * *", zone = "America/Sao_Paulo")
     public void clear() {
         synchronization.clearQueue(RETAINED_DAYS);

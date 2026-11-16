@@ -60,7 +60,7 @@ public class SpendingQueryAdapter implements SpendingQueryPort {
                 .params(p).query((rs, i) -> new CategorySpending(rs.getInt(1), rs.getString(2), rs.getLong(3),
                         rs.getInt(4))).list();
 
-        // Todos os deputados (distribuição na página); o ranking são os primeiros.
+        // All deputies (distribution on the page); the ranking is the first ones.
         List<SpendingQueries.DeputySpending> deputies = jdbc.sql("""
                         SELECT d.id_camara, d.nome_parlamentar,
                                (array_agg(pt.sigla ORDER BY g.mes DESC) FILTER (WHERE pt.sigla IS NOT NULL))[1],
@@ -133,7 +133,8 @@ public class SpendingQueryAdapter implements SpendingQueryPort {
         p.put("cats", pgArray(categories.stream().map(String::valueOf).toList()));
         p.put("lims", pgArray(categories.stream().map(c -> String.valueOf(f.limits().get(c)[0])).toList()));
         p.put("meds", pgArray(categories.stream().map(c -> String.valueOf(f.limits().get(c)[1])).toList()));
-        // Limite e mediana de cada categoria entram como arrays: o lançamento é comparado com os da própria categoria.
+        // Each category's limit and median go in as arrays:
+        // the entry is compared with those of its own category.
         String above = """
                   JOIN unnest(CAST(:cats AS smallint[]), CAST(:lims AS bigint[]), CAST(:meds AS bigint[]))
                        AS l(tipo, limite, mediana) ON l.tipo = d.tipo_despesa_id AND d.valor_liquido > l.limite
@@ -175,7 +176,7 @@ public class SpendingQueryAdapter implements SpendingQueryPort {
         return names;
     }
 
-    /** Literal de array do Postgres a partir de números já convertidos em texto (nada vem do usuário). */
+    /** Postgres array literal from numbers already converted to text (nothing comes from the user). */
     private static String pgArray(List<String> numbers) {
         return "{" + String.join(",", numbers) + "}";
     }

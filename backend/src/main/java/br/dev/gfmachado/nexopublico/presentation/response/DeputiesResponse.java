@@ -7,17 +7,17 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Respostas de /api/deputados. Valores em reais. */
+/** Responses of /api/deputados. Amounts in reais. */
 public final class DeputiesResponse {
 
     private DeputiesResponse() {}
 
     /**
-     * @param votingAttendance      Votos registrados ÷ votações nominais do Plenário em exercício.
-     * @param partyLoyalty  Votos iguais à orientação do partido ÷ votações com orientação Sim/Não.
-     * @param governmentAlignment    Votos iguais à orientação do Governo ÷ votações com orientação Sim/Não.
-     * @param meetingAttendance      Presenças ÷ reuniões realizadas dos órgãos de que era membro.
-     * @param submittedProposals Proposições que podem virar lei, como autor proponente.
+     * @param votingAttendance    Recorded votes ÷ Plenary roll-call voting events while in office.
+     * @param partyLoyalty        Votes equal to the party's guidance ÷ voting events with Sim/Não guidance.
+     * @param governmentAlignment Votes equal to the Governo guidance ÷ voting events with Sim/Não guidance.
+     * @param meetingAttendance   Attendances ÷ meetings held by the legislative bodies the deputy was a member of.
+     * @param submittedProposals  Legislative proposals that can become law, as proposing author.
      */
     public record Metrics(@JsonProperty("gasto") BigDecimal spent, @JsonProperty("lancamentos") int entries, @JsonProperty("presencaVotacoes") Common.Indicator votingAttendance,
                            @JsonProperty("fidelidadePartidaria") Common.Indicator partyLoyalty, @JsonProperty("alinhamentoGoverno") Common.Indicator governmentAlignment,
@@ -27,16 +27,16 @@ public final class DeputiesResponse {
     public record Medians(@JsonProperty("gasto") BigDecimal spent, @JsonProperty("presencaVotacoes") Double votingAttendance, @JsonProperty("fidelidadePartidaria") Double partyLoyalty,
                            @JsonProperty("alinhamentoGoverno") Double governmentAlignment, @JsonProperty("presencaReunioes") Double meetingAttendance, @JsonProperty("proposicoesApresentadas") Double submittedProposals) {}
 
-    /** @param monthlySpending Gasto mês a mês do ano mais recente com dados na legislatura; null sem gastos. */
+    /** @param monthlySpending Month-by-month spending of the latest year with data in the term; null without spending. */
     public record Listing(int id, @JsonProperty("nome") String name, @JsonProperty("partido") String party, @JsonProperty("uf") String stateCode, @JsonProperty("situacao") String situation, @JsonProperty("urlFoto") String photoUrl,
                            @JsonProperty("metricas") Metrics metrics, @JsonProperty("gastoMensal") MonthlySpending monthlySpending) {}
 
-    /** @param values 12 valores em reais, de janeiro a dezembro. */
+    /** @param values 12 amounts in reais, from January to December. */
     public record MonthlySpending(@JsonProperty("ano") int year, @JsonProperty("valores") List<BigDecimal> values) {}
 
     /**
-     * Valores de cada métrica entre os deputados da legislatura, em ordem crescente (a base das medianas da Câmara):
-     * gasto em reais; percentuais de 0 a 100.
+     * Values of each metric across the deputies of the legislative term, in ascending order (the base of the
+     * Chamber medians): spending in reais; percentages from 0 to 100.
      */
     public record Distribution(@JsonProperty("legislatura") int term, @JsonProperty("gasto") List<BigDecimal> spent, @JsonProperty("presencaVotacoes") List<Double> votingAttendance,
                                @JsonProperty("fidelidadePartidaria") List<Double> partyLoyalty, @JsonProperty("alinhamentoGoverno") List<Double> governmentAlignment,
@@ -55,7 +55,7 @@ public final class DeputiesResponse {
                          @JsonProperty("legislatura") int term, @JsonProperty("metricas") Metrics metrics, @JsonProperty("comparacao") Comparison comparison, @JsonProperty("frentes") int fronts, @JsonProperty("comissoesAtuais") int currentCommittees,
                          @JsonProperty("relatorias") int rapporteurships) {}
 
-    /** @param divergedFromParty Votou diferente da orientação Sim/Não do partido. */
+    /** @param divergedFromParty Voted differently from the party's Sim/Não guidance. */
     public record Vote(@JsonProperty("votacaoId") String votingEventId, @JsonProperty("data") LocalDate date, @JsonProperty("orgao") String body, @JsonProperty("descricao") String description, @JsonProperty("proposicao") Common.LegislativeProposalRef proposal,
                        @JsonProperty("voto") String vote, @JsonProperty("orientacaoPartido") String partyGuidanceVote, @JsonProperty("orientacaoGoverno") String governmentGuidance, @JsonProperty("divergiuDoPartido") boolean divergedFromParty,
                        @JsonProperty("aprovada") Boolean approved, @JsonProperty("resultado") String result) {}
@@ -69,7 +69,7 @@ public final class DeputiesResponse {
 
     public record Activity(@JsonProperty("legislatura") int term, @JsonProperty("orgaos") List<BodyRole> bodies, @JsonProperty("frentes") List<FrontMember> fronts, @JsonProperty("relatorias") int rapporteurships) {}
 
-    /** @param agreement Percentage das votações em comum (Sim/Não) com o mesmo voto. */
+    /** @param agreement Percentage of the voting events in common (Sim/Não) with the same vote. */
     public record SimilarDeputy(@JsonProperty("deputado") Common.DeputyRef deputy, @JsonProperty("concordancia") double agreement, @JsonProperty("votacoesEmComum") int votingEventsInCommon) {}
 
     public record ComparedPair(@JsonProperty("deputadoA") int deputyA, @JsonProperty("deputadoB") int deputyB, @JsonProperty("concordancia") Double agreement, @JsonProperty("votacoesEmComum") int votingEventsInCommon) {}
@@ -77,6 +77,6 @@ public final class DeputiesResponse {
     public record DeputyComparison(@JsonProperty("legislatura") int term, @JsonProperty("deputados") List<Profile> deputies, @JsonProperty("concordancia") List<ComparedPair> agreement,
                                       @JsonProperty("ano") Integer year, @JsonProperty("gastos") List<ComparedSpending> spending) {}
 
-    /** Spending de um deputado comparado no ano, por categoria. */
+    /** Spending of a compared deputy in the year, by category. */
     public record ComparedSpending(@JsonProperty("deputadoId") int deputyId, @JsonProperty("porCategoria") List<DeputySpendingResponse.Category> byCategory) {}
 }

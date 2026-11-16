@@ -8,7 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/** Cada operação na sua transação: a fila é escrita a partir de requisições somente leitura. */
+/** Each operation in its own transaction: the queue is written from read-only requests. */
 @Component
 public class OnDemandQueueAdapter implements OnDemandQueuePort {
 
@@ -37,7 +37,7 @@ public class OnDemandQueueAdapter implements OnDemandQueuePort {
                 .param("r", resource).param("id", externalId).query(Boolean.class).single();
         if (queued) return QueueRequest.JA_NA_FILA;
         if (!canEnqueue) return QueueRequest.SEM_COTA;
-        // O teto é conferido no próprio INSERT; dois pedidos simultâneos podem passá-lo em um, o que não importa.
+        // The cap is checked in the INSERT itself; two concurrent requests may exceed it by one, which does not matter.
         int inserted = jdbc.sql("""
                         INSERT INTO controle.fila_sob_demanda (recurso, id_externo)
                         SELECT :r, :id

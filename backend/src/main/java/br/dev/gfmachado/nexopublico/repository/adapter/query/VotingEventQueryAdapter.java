@@ -22,8 +22,9 @@ import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryA
 public class VotingEventQueryAdapter implements VotingEventQueryPort {
 
     /**
-     * Result da votação em SQL, para o filtro: a mesma regra de {@link
-     * br.dev.gfmachado.nexopublico.core.model.VotingOutcome#from} (aprovação informada; senão, a descrição).
+     * Voting outcome in SQL, for the filter: the same rule as
+     * {@link br.dev.gfmachado.nexopublico.core.model.VotingOutcome#from}
+     * (the reported approval; otherwise, the description).
      */
     static final String RESULT = """
             CASE WHEN vt.aprovacao THEN 'APROVADA' WHEN NOT vt.aprovacao THEN 'REJEITADA'

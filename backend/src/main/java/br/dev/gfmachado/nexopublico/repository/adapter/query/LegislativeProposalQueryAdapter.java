@@ -33,8 +33,8 @@ public class LegislativeProposalQueryAdapter implements LegislativeProposalQuery
     public Page<LegislativeProposalQueries.Listing> list(LegislativeProposalQueries.Filter f) {
         Map<String, Object> p = new HashMap<>();
         String text = emptyToNull(f.text());
-        // Tipos e autor resolvidos para ids antes: com os valores conhecidos, o planejador usa os índices
-        // (tipo, data) em vez de percorrer todas as proposições pela data.
+        // Kinds and author resolved to ids beforehand: with known values, the planner uses the indexes
+        // (tipo, data) instead of scanning every proposal by date.
         List<Integer> kinds = jdbc.sql(f.kinds() == null || f.kinds().isEmpty()
                         ? "SELECT id FROM core.tipo_proposicao WHERE pode_virar_norma"
                         : "SELECT id FROM core.tipo_proposicao WHERE sigla IN (:siglas)")

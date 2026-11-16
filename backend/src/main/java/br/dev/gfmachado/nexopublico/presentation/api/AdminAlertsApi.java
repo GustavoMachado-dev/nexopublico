@@ -7,15 +7,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import java.util.Map;
 
 /**
- * Envio manual dos alertas por e-mail (C2), com a mesma regra do envio automático depois da carga diária: quem já
- * foi verificado hoje não recebe de novo. Para conferir o primeiro envio em produção e na execução local.
- * Protegido como as demais rotas /admin; só existe com as contas ligadas.
+ * Manual sending of the e-mail alerts (C2), with the same rule as the automatic sending after the daily data load:
+ * accounts already checked today are not sent again. Used to verify the first sending in production and locally.
+ * Protected like the other /admin routes; only exists when accounts are enabled.
  */
 @Hidden
 @RequestMapping("/admin/alertas")
 public interface AdminAlertsApi {
 
-    /** Summary: contas verificadas, e-mails enviados e não enviados (teto do dia ou falha do serviço). */
+    /** Summary: accounts checked, e-mails sent and not sent (daily cap or service failure). */
     @PostMapping
     Map<String, Integer> send();
 }

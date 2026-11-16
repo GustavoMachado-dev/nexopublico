@@ -72,7 +72,7 @@ public class SpendingSummaryAdapter implements SpendingSummaryPort {
                     .update();
         }
 
-        // Party e UF do mês: o mais frequente (o deputado pode ter trocado de partido no mês).
+        // Party and state of the month: the most frequent (the deputy may have switched parties during the month).
         jdbc.sql("DELETE FROM leitura.gasto_mensal WHERE ano = :ano").param("ano", year).update();
         jdbc.sql("""
                 INSERT INTO leitura.gasto_mensal (ano, mes, deputado_id, tipo_despesa_id, partido_id, uf,
@@ -85,7 +85,7 @@ public class SpendingSummaryAdapter implements SpendingSummaryPort {
                  GROUP BY ano, mes, deputado_id, tipo_despesa_id
                 """).param("ano", year).update();
 
-        // Zera o ano e regrava: deputado que deixou de ter lançamentos também fica correto.
+        // Clears the year and rewrites it: a deputy who no longer has entries also ends up correct.
         jdbc.sql("""
                 UPDATE leitura.resumo_deputado SET gasto_liquido = 0, lancamentos = 0, calculado_em = now()
                  WHERE ano = :ano

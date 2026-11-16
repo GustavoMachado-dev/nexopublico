@@ -3,8 +3,8 @@ package br.dev.gfmachado.nexopublico.presentation.response;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
- * @param situation CONCLUIDA, SEM_MUDANCAS, INDISPONIVEL, FALHOU ou RECUSADA (o arquivo não passou na validação de
- *                 formato ou de sanidade; o banco continua com a carga anterior).
+ * @param situation CONCLUIDA, SEM_MUDANCAS, INDISPONIVEL, FALHOU or RECUSADA (the file failed the format or sanity
+ *                  validation; the database keeps the previous data load).
  */
 public record DataLoadResultResponse(
         @JsonProperty("cargaId") Integer loadId,

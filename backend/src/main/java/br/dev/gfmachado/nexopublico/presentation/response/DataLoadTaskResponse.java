@@ -6,10 +6,10 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 /**
- * Uma tarefa da fila de cargas do painel.
+ * A task in the admin panel's data load queue.
  *
- * @param situation PENDENTE, EXECUTANDO, CONCLUIDA, FALHOU ou CANCELADA.
- * @param steps   resultado por recurso (cada etapa da Câmara), preenchido ao vivo enquanto executa.
+ * @param situation PENDENTE, EXECUTANDO, CONCLUIDA, FALHOU or CANCELADA.
+ * @param steps     result per resource (each Chamber step), filled in live while it runs.
  */
 public record DataLoadTaskResponse(
         long id,

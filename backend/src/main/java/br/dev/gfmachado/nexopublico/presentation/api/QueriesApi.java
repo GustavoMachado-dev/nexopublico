@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
-/** Interfaces das consultas públicas além de deputados. Uma interface por funcionalidade. */
+/** Interfaces for the public queries other than deputies. One interface per feature. */
 public final class QueriesApi {
 
     private QueriesApi() {}
@@ -76,7 +76,7 @@ public final class QueriesApi {
         @GetMapping("/{id}")
         QueriesResponse.LegislativeProposalDetail detail(
                 @PathVariable @Min(1) @Max(99_999_999) int id,
-                // Posto pelo filtro de limite (IP do visitante); não é parâmetro da API.
+                // Set by the rate-limit filter (visitor IP); not an API parameter.
                 @Parameter(hidden = true) @RequestAttribute(name = RateLimitFilter.CLIENT_ATTRIBUTE, required = false)
                 String client);
     }

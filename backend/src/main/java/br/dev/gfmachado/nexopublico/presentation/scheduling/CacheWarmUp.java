@@ -13,15 +13,16 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Pré-aquecimento de caches (B1): logo após o boot, em segundo plano, recalcula as análises pesadas das views
- * padrão — mapa de proximidade da legislatura atual e laboratório de outliers do ano corrente — para que o
- * primeiro visitante não pague o cálculo frio nem receba 503 por vaga de {@link AnalysisService} ocupada.
+ * Cache pre-warming (B1): right after boot, in the background, recomputes the heavy analyses of the default
+ * views — proximity map of the current legislative term and outlier lab of the current year — so that the first
+ * visitor neither pays for the cold computation nor gets a 503 because the {@link AnalysisService} slot is taken.
  *
- * Como passa pelos {@code @Cacheable}, o resultado fica quente para todos. Roda num thread daemon próprio, para
- * não atrasar o boot, e cada aquecimento é isolado: base vazia ou falha de um não impede o outro nem o boot.
+ * Since it goes through the {@code @Cacheable} methods, the result stays warm for everyone. It runs on its own
+ * daemon thread, so as not to delay the boot, and each warm-up is isolated: an empty database or a failure in one
+ * blocks neither the other nor the boot.
  *
- * Desligável por {@code nexopublico.aquecimento.habilitado} (padrão ligado; fica desligado nos testes, para não
- * concorrer pela vaga do semáforo com cenários como o de serviço ocupado).
+ * Can be turned off with {@code nexopublico.aquecimento.habilitado} (on by default; off in tests, so it does not
+ * compete for the semaphore slot with scenarios such as the busy-service one).
  */
 @Component
 @ConditionalOnProperty(name = "nexopublico.aquecimento.habilitado", havingValue = "true", matchIfMissing = true)
@@ -50,17 +51,17 @@ public class CacheWarmUp {
         long start = System.nanoTime();
         warmUp("mapa de proximidade", () -> analyses.proximityMap(references.currentTerm()));
         warmUp("laboratório de outliers", () -> analyses.outliers(defaults.expensesYear(), null, OutlierDetection.Criterion.DEFAULT));
-        // gargalos usa os mesmos padrões do endpoint: ano de tramitações, tipos padrão (lista vazia) e mínimo 20.
+        // bottlenecks uses the endpoint's defaults: proceedings year, default types (empty list) and minimum 20.
         warmUp("gargalos da tramitação", () -> analyses.bottlenecks(defaults.proceedingsYear(), List.of(), 20));
-        log.info("Aquecimento de caches concluído em {} ms", (System.nanoTime() - start) / 1_000_000);
+        log.info("Cache warm-up completed in {} ms", (System.nanoTime() - start) / 1_000_000);
     }
 
     private void warmUp(String what, Runnable r) {
         try {
             r.run();
         } catch (RuntimeException e) {
-            // Base ainda vazia (boot sem dados) ou qualquer falha: não deve impedir o boot nem o outro aquecimento.
-            log.info("Aquecimento de {} não concluído agora: {}", what, e.toString());
+            // Database still empty (boot without data) or any failure: must not block the boot or the other warm-up.
+            log.info("Warm-up of {} not completed now: {}", what, e.toString());
         }
     }
 }

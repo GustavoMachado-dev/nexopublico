@@ -1,6 +1,6 @@
 package br.dev.gfmachado.nexopublico.presentation.mapping;
 
-/** Padrões de paginação de toda a API pública: página 1, 20 itens, no máximo 50 (validado nos requests). */
+/** Pagination defaults for the whole public API: page 1, 20 items, at most 50 (validated in the requests). */
 public final class Pagination {
 
     public static final int DEFAULT_PAGE = 1;

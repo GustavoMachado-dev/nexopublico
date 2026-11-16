@@ -38,8 +38,8 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
 
     @Override
     public List<AnalysisQueries.DeputyRef> deputies(int term) {
-        // Inclui quem votou na legislatura sem mandato registrado nela (o histórico da Câmara não traz alguns
-        // suplentes): o nome vem do cadastro, e partido e UF ficam nulos.
+        // Includes those who voted in the term without a mandate recorded in it (the Chamber history misses some
+        // substitutes): the name comes from the registry, and party and state stay null.
         return jdbc.sql("WITH " + CURRENT_CTE + """
                          SELECT d.id_camara, d.nome_parlamentar, p.sigla, a.uf
                            FROM core.deputado d
@@ -73,8 +73,8 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
     }
 
     /**
-     * Uma "passagem" é o período em que a proposição ficou num órgão: da primeira tramitação nele até a
-     * primeira tramitação em outro órgão. Entram as passagens encerradas no ano.
+     * A "passage" is the period a proposal stayed in a legislative body: from its first proceeding there to the
+     * first proceeding in another body. Passages that ended in the year are included.
      */
     @Override
     public List<AnalysisQueries.Bottleneck> bottlenecks(int year, List<String> kinds, int minPassages) {
