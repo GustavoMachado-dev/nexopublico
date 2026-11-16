@@ -157,7 +157,7 @@ export function HowToCiteDeputy({
   if (!profile) return null;
   return (
     <HowToCite
-      titulo={`${profile.nome}: ${subject}`}
+      title={`${profile.nome}: ${subject}`}
       resources={[...SOURCES.deputados, ...resources]}
       years={years === null ? undefined : (years ?? termYears(terms, profile.legislatura))}
       effective={{ legislatura: profile.legislatura, ...effective }}

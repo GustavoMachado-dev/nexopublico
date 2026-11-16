@@ -30,11 +30,11 @@ export default function ParliamentaryFrontPage({ loaderData }: Route.ComponentPr
 
   return (
     <>
-      <PageMeta titulo={f.titulo} descricao={previewDescription(preview)} image={previewImage("frentes", f.id, preview)} />
+      <PageMeta title={f.titulo} description={previewDescription(preview)} image={previewImage("frentes", f.id, preview)} />
       <PageTitle
         overline={`Frente parlamentar · ${f.legislatura}ª legislatura`}
-        titulo={f.titulo}
-        goBack={{ href: "/frentes", texto: "Frentes parlamentares" }}
+        title={f.titulo}
+        goBack={{ href: "/frentes", text: "Frentes parlamentares" }}
         actions={
           externalLink(f.urlDocumento) ? (
             <a href={externalLink(f.urlDocumento)} target="_blank" rel="noreferrer" className="botao">
@@ -57,14 +57,14 @@ export default function ParliamentaryFrontPage({ loaderData }: Route.ComponentPr
         </div>
 
         <div className="grid gap-6 xl:grid-cols-[1fr_3fr]">
-          <Section titulo="Membros por partido" descricao="Partido atual de cada deputado.">
+          <Section title="Membros por partido" description="Partido atual de cada deputado.">
             <HorizontalBars
               color="bg-slate-500/70 dark:bg-slate-400/60"
-              bars={f.porPartido.map((p) => ({ chave: p.partido, rotulo: p.partido, valor: p.membros, texto: number(p.membros) }))}
+              bars={f.porPartido.map((p) => ({ key: p.partido, label: p.partido, value: p.membros, text: number(p.membros) }))}
             />
           </Section>
 
-          <Section titulo="Membros">
+          <Section title="Membros">
             <ul className="grid max-h-[40rem] gap-x-6 gap-y-1.5 overflow-y-auto text-sm sm:grid-cols-2">
               {members.map((m) => (
                 <li key={m.deputado.id} className="flex items-center justify-between gap-2">
@@ -77,12 +77,12 @@ export default function ParliamentaryFrontPage({ loaderData }: Route.ComponentPr
         </div>
 
         {f.situacao && (
-          <Section titulo="Histórico do registro" descricao="Como publicado pela Câmara.">
+          <Section title="Histórico do registro" description="Como publicado pela Câmara.">
             <CollapsibleText text={f.situacao} rows={3} />
           </Section>
         )}
       </div>
-      <HowToCite titulo={f.titulo} resources={SOURCES.frentes} />
+      <HowToCite title={f.titulo} resources={SOURCES.frentes} />
     </>
   );
 }

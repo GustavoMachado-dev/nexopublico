@@ -110,7 +110,7 @@ export default function LoadsPanel({ loaderData, actionData }: Route.ComponentPr
 
   return (
     <>
-      <PageMeta titulo="Cargas de dados" index={false} />
+      <PageMeta title="Cargas de dados" index={false} />
       <div className="flex flex-col gap-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>

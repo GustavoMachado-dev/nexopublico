@@ -30,8 +30,8 @@ export async function action({ request }: Route.ActionArgs) {
 export default function Follow({ actionData }: Route.ComponentProps) {
   return (
     <>
-      <PageMeta titulo="Seguir" index={false} />
-      <AccountCard titulo="Não foi possível seguir">
+      <PageMeta title="Seguir" index={false} />
+      <AccountCard title="Não foi possível seguir">
         <AccountMessage tone="erro">{actionData?.erro ?? "Tente de novo."}</AccountMessage>
         <div className="mt-4 flex flex-wrap gap-3 text-sm">
           <Link to={actionData?.volta ?? "/"} className="link">

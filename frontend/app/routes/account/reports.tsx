@@ -27,11 +27,11 @@ export default function SavedReports({ loaderData, actionData }: Route.Component
   const { relatorios: reports } = loaderData;
   return (
     <>
-      <PageMeta titulo="Relatórios salvos" index={false} />
+      <PageMeta title="Relatórios salvos" index={false} />
       {actionData?.aviso && <AccountMessage tone="aviso">{actionData.aviso}</AccountMessage>}
       {actionData?.erro && <AccountMessage tone="erro">{actionData.erro}</AccountMessage>}
       <Section
-        titulo="Relatórios salvos"
+        title="Relatórios salvos"
         actions={
           <Link to="/relatorios" reloadDocument className="botao-primario">
             Novo relatório

@@ -302,10 +302,10 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <PageMeta titulo="Relatórios com IA" descricao="Reúna dados abertos da Câmara organizados pelo NexoPúblico e um pedido, e leve o conjunto para a IA da sua preferência: copie para colar em qualquer chat ou gere aqui com a sua chave de API." />
+      <PageMeta title="Relatórios com IA" description="Reúna dados abertos da Câmara organizados pelo NexoPúblico e um pedido, e leve o conjunto para a IA da sua preferência: copie para colar em qualquer chat ou gere aqui com a sua chave de API." />
       <PageTitle
-        titulo="Relatórios com IA"
-        descricao="Escolha os dados, descreva o relatório e leve o conjunto para a IA da sua preferência. Copie o texto pronto para colar em qualquer chat (ChatGPT, Claude, Gemini e outros), sem chave, ou gere o relatório aqui mesmo com a sua chave de API."
+        title="Relatórios com IA"
+        description="Escolha os dados, descreva o relatório e leve o conjunto para a IA da sua preferência. Copie o texto pronto para colar em qualquer chat (ChatGPT, Claude, Gemini e outros), sem chave, ou gere o relatório aqui mesmo com a sua chave de API."
         actions={
           loggedIn ? (
             <Link to="/conta/relatorios" className="botao">
@@ -322,7 +322,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
-          <Section titulo="1. Dados">
+          <Section title="1. Dados">
             <SliceChoice years={years} onAdd={add} />
             {sliceError && (
               <div className="mt-3">
@@ -358,7 +358,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
             )}
           </Section>
 
-          <Section titulo="2. Pedido">
+          <Section title="2. Pedido">
             <label htmlFor="pedido" className="sr-only">
               Pedido
             </label>
@@ -409,14 +409,14 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
             <TakeawayPanel dataPackage={dataPackage} hasData={slices.length > 0} hasRequest={!!input.trim()} />
           ) : (
           <>
-          <Section titulo="Provedor e chave">
+          <Section title="Provedor e chave">
             <div className="flex flex-col gap-2 text-sm">
               <Selection
                 label="Provedor"
                 all={null}
                 value={providerId}
                 onValueChange={(v) => switchProvider(v as ProviderId)}
-                options={PROVIDERS.map((x) => ({ valor: x.id, texto: x.name, detalhe: x.name === x.company ? undefined : x.company }))}
+                options={PROVIDERS.map((x) => ({ value: x.id, text: x.name, detail: x.name === x.company ? undefined : x.company }))}
               />
               <label htmlFor="chave" className="mt-1 font-medium">
                 Chave de API
@@ -457,7 +457,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
             </div>
           </Section>
 
-          <Section titulo="3. Modelo">
+          <Section title="3. Modelo">
             <div className="flex flex-col gap-3 text-sm">
               {claude ? (
                 <>
@@ -466,14 +466,14 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
                     all={null}
                     value={modelId}
                     onValueChange={setModelId}
-                    options={MODELS.map((x) => ({ valor: x.id, texto: x.name, detalhe: x.usage }))}
+                    options={MODELS.map((x) => ({ value: x.id, text: x.name, detail: x.usage }))}
                   />
                   <Selection
                     label="Esforço"
                     all={null}
                     value={effort}
                     onValueChange={(v) => setEffort(v as Effort)}
-                    options={EFFORTS.map((x) => ({ valor: x.value, texto: x.title }))}
+                    options={EFFORTS.map((x) => ({ value: x.value, text: x.title }))}
                   />
                 </>
               ) : (
@@ -509,7 +509,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
                 all={null}
                 value={String(maxTokens)}
                 onValueChange={(v) => setMaxTokens(Number(v))}
-                options={OUTPUTS.map((x) => ({ valor: String(x), texto: `${x.toLocaleString("pt-BR")} tokens` }))}
+                options={OUTPUTS.map((x) => ({ value: String(x), text: `${x.toLocaleString("pt-BR")} tokens` }))}
               />
               {claude && <p className="suave text-xs">Mais esforço tende a produzir respostas mais cuidadosas e consome mais tokens de saída.</p>}
 
@@ -571,7 +571,7 @@ function ModePicker({ mode: mode, onValueChange: onValueChange }: { mode: Mode; 
   ];
   const current = options.find((o) => o.valor === mode)!;
   return (
-    <Section titulo="Como você quer usar os dados?">
+    <Section title="Como você quer usar os dados?">
       <div role="radiogroup" aria-label="Como você quer usar os dados?" className="trilho-segmentos max-w-lg">
         {options.map((o) => (
           <label key={o.valor} className="segmento">
@@ -616,7 +616,7 @@ function TakeawayPanel({ dataPackage: dataPackage, hasData: hasData, hasRequest:
   const tokens = approximateTokens(dataPackage);
 
   return (
-    <Section titulo="Conjunto para enviar">
+    <Section title="Conjunto para enviar">
       {!hasData ? (
         <p className="suave text-sm">Escolha ao menos um conjunto de dados em “1. Dados” para montar o texto.</p>
       ) : (
@@ -697,7 +697,7 @@ function SliceChoice({ years: years, onAdd: onAdd }: { years: number[]; onAdd: (
             setTarget("");
             setIds([]);
           }}
-          options={SLICE_KINDS.map((t) => ({ valor: t.kind, texto: t.title }))}
+          options={SLICE_KINDS.map((t) => ({ value: t.kind, text: t.title }))}
         />
         {def.year && (
           <Selection
@@ -705,8 +705,8 @@ function SliceChoice({ years: years, onAdd: onAdd }: { years: number[]; onAdd: (
             all={null}
             value={year != null ? String(year) : ""}
             onValueChange={(v) => setYear(Number(v))}
-            options={years.map((a) => ({ valor: String(a), texto: String(a) }))}
-            colunas={4}
+            options={years.map((a) => ({ value: String(a), text: String(a) }))}
+            columns={4}
           />
         )}
       </div>
@@ -733,7 +733,7 @@ function SliceChoice({ years: years, onAdd: onAdd }: { years: number[]; onAdd: (
             all="Escolha o partido"
             value={target}
             onValueChange={setTarget}
-            options={refs.partidos.map((p) => ({ valor: String(p.id), texto: p.sigla ?? p.nome }))}
+            options={refs.partidos.map((p) => ({ value: String(p.id), text: p.sigla ?? p.nome }))}
           />
           <button type="button" onClick={() => add()} disabled={!target} className="botao disabled:opacity-60">
             Adicionar
@@ -838,7 +838,7 @@ function Result({
 
   return (
     <Section
-      titulo="Relatório"
+      title="Relatório"
       actions={
         generation.estado === "gerando" ? (
           <button type="button" onClick={onCancel} className="botao text-xs">

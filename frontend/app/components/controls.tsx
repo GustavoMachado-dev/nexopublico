@@ -25,7 +25,7 @@ import { IconAgenda, IconSearch, IconChevron, IconPlus, IconOk } from "./icons";
 // ---------------------------------------------------------------- dropdown panel
 
 /** Opens and closes a panel anchored to its trigger: below it (or above, when out of room); closes on outside click. */
-export function usePanel<G extends HTMLElement = HTMLButtonElement>({ alinhar: align = "inicio" }: { alinhar?: "inicio" | "fim" } = {}) {
+export function usePanel<G extends HTMLElement = HTMLButtonElement>({ align: align = "inicio" }: { align?: "inicio" | "fim" } = {}) {
   const [isOpen, setIsOpen] = useState(false);
   const trigger = useRef<G>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -105,10 +105,10 @@ export function useNative() {
 // ---------------------------------------------------------------- select
 
 export type Option = {
-  valor: string;
-  texto: string;
+  value: string;
+  text: string;
   /** Subtle second line in the list (e.g. the party name next to its acronym, "parcial" for a year). */
-  detalhe?: string;
+  detail?: string;
 };
 
 const normalize = (s: string) => s.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/\p{Diacritic}/gu, "");
@@ -128,7 +128,7 @@ export function Selection({
   name: name,
   all: all = "Todos",
   search: search = options.length > 12,
-  colunas: columns,
+  columns: columns,
   arrangement: arrangement = "coluna",
   visibleLabel: visibleLabel = true,
   required: required = false,
@@ -142,7 +142,7 @@ export function Selection({
   /** First option, with no filter (empty value). `null`: no such option. */
   all?: string | null;
   search?: boolean;
-  colunas?: number;
+  columns?: number;
   /** "linha": label beside the control, for standalone filters at the top of the page. */
   arrangement?: "coluna" | "linha";
   visibleLabel?: boolean;
@@ -156,8 +156,8 @@ export function Selection({
   // Follows the outside value (URL, browser back) without remounting the form.
   useEffect(() => setCurrent(value), [value]);
 
-  const allItems: Option[] = all != null ? [{ valor: "", texto: all }, ...options] : [...options];
-  const chosen = allItems.find((o) => o.valor === current);
+  const allItems: Option[] = all != null ? [{ value: "", text: all }, ...options] : [...options];
+  const chosen = allItems.find((o) => o.value === current);
   const labelClass = visibleLabel ? "font-medium text-slate-700 dark:text-slate-300" : "sr-only";
   const rootClass = `flex text-sm ${arrangement === "linha" ? "items-center gap-2" : "min-w-0 flex-col gap-1"} ${className}`;
   const fieldClass = arrangement === "linha" ? "py-1.5" : "";
@@ -180,8 +180,8 @@ export function Selection({
           className={`campo ${fieldClass}`}
         >
           {allItems.map((o) => (
-            <option key={o.valor} value={o.valor} disabled={required && o.valor === ""}>
-              {o.detalhe ? `${o.texto} — ${o.detalhe}` : o.texto}
+            <option key={o.value} value={o.value} disabled={required && o.value === ""}>
+              {o.detail ? `${o.text} — ${o.detail}` : o.text}
             </option>
           ))}
         </select>
@@ -194,12 +194,12 @@ export function Selection({
       id={id}
       label={label}
       everyOne={allItems}
-      atual={current}
+      current={current}
       chosen={chosen}
       name={name}
       search={search && !columns}
-      colunas={columns}
-      vazio={current === "" && all != null}
+      columns={columns}
+      empty={current === "" && all != null}
       rootClass={rootClass}
       labelClass={arrangement === "linha" && visibleLabel ? "suave" : labelClass}
       fieldClass={fieldClass}
@@ -215,12 +215,12 @@ function Dropdown({
   id,
   label: label,
   everyOne: allItems,
-  atual: current,
+  current: current,
   chosen: chosen,
   name: name,
   search: search,
-  colunas: columns,
-  vazio: empty,
+  columns: columns,
+  empty: empty,
   rootClass: rootClass,
   labelClass: labelClass,
   fieldClass: fieldClass,
@@ -229,12 +229,12 @@ function Dropdown({
   id: string;
   label: string;
   everyOne: Option[];
-  atual: string;
+  current: string;
   chosen: Option | undefined;
   name?: string;
   search: boolean;
-  colunas?: number;
-  vazio: boolean;
+  columns?: number;
+  empty: boolean;
   rootClass: string;
   labelClass: string;
   fieldClass: string;
@@ -249,14 +249,14 @@ function Dropdown({
   const typed = useRef({ texto: "", ate: 0 });
 
   const searchTerm = normalize(filter.trim());
-  const visibleItems = searchTerm ? allItems.filter((o) => normalize(`${o.texto} ${o.detalhe ?? ""}`).includes(searchTerm)) : allItems;
+  const visibleItems = searchTerm ? allItems.filter((o) => normalize(`${o.text} ${o.detail ?? ""}`).includes(searchTerm)) : allItems;
   const optionId = (i: number) => `${id}-op-${i}`;
 
   // On open: clears the search, marks the selected option and moves focus into the panel.
   useLayoutEffect(() => {
     if (!isOpen) return;
     setFilter("");
-    setActive(Math.max(0, allItems.findIndex((o) => o.valor === current)));
+    setActive(Math.max(0, allItems.findIndex((o) => o.value === current)));
     (searchField.current ?? items.current)?.focus();
   }, [isOpen]);
 
@@ -273,9 +273,9 @@ function Dropdown({
     const o = visibleItems[i];
     if (!o) return;
     // The form field receives the value before whoever submits the form reads it.
-    if (entry.current) entry.current.value = o.valor;
+    if (entry.current) entry.current.value = o.value;
     close();
-    choose(o.valor, entry.current?.form ?? trigger.current?.closest("form") ?? null);
+    choose(o.value, entry.current?.form ?? trigger.current?.closest("form") ?? null);
   }
 
   function keys(e: React.KeyboardEvent) {
@@ -340,7 +340,7 @@ function Dropdown({
       const d = typed.current;
       d.texto = (now < d.ate ? d.texto : "") + normalize(e.key);
       d.ate = now + 700;
-      const i = visibleItems.findIndex((o) => normalize(o.texto).startsWith(d.texto));
+      const i = visibleItems.findIndex((o) => normalize(o.text).startsWith(d.texto));
       if (i >= 0) setActive(i);
     }
   }
@@ -372,7 +372,7 @@ function Dropdown({
         className={`campo flex items-center gap-2 text-left aria-expanded:border-destaque-500 aria-expanded:ring-3 aria-expanded:ring-destaque-500/20 ${fieldClass}`}
       >
         <span id={valueId} className={`min-w-0 flex-1 truncate ${empty ? "text-slate-500 dark:text-slate-400" : ""}`}>
-          {chosen?.texto ?? current}
+          {chosen?.text ?? current}
         </span>
         <IconChevron className={`text-slate-400 transition-transform motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`} />
       </button>
@@ -418,24 +418,24 @@ function Dropdown({
         >
           {visibleItems.map((o, i) => (
             <div
-              key={o.valor}
+              key={o.value}
               id={optionId(i)}
               role="option"
-              aria-selected={o.valor === current}
+              aria-selected={o.value === current}
               onClick={() => confirmAction(i)}
               onPointerMove={() => i !== active && setActive(i)}
-              className={optionClass(Boolean(columns), i === active, o.valor === current)}
+              className={optionClass(Boolean(columns), i === active, o.value === current)}
             >
               {columns ? (
                 <>
-                  <span className="tabular-nums">{o.texto}</span>
-                  {o.detalhe && <span className="text-[10px] leading-none font-medium opacity-80">{o.detalhe}</span>}
+                  <span className="tabular-nums">{o.text}</span>
+                  {o.detail && <span className="text-[10px] leading-none font-medium opacity-80">{o.detail}</span>}
                 </>
               ) : (
                 <>
-                  <span className={o.detalhe ? "min-w-12 font-semibold" : ""}>{o.texto}</span>
-                  {o.detalhe && <span className="min-w-0 flex-1 truncate text-xs text-slate-500 dark:text-slate-400">{o.detalhe}</span>}
-                  <IconOk className={`ml-auto ${o.valor === current ? "" : "invisible"}`} />
+                  <span className={o.detail ? "min-w-12 font-semibold" : ""}>{o.text}</span>
+                  {o.detail && <span className="min-w-0 flex-1 truncate text-xs text-slate-500 dark:text-slate-400">{o.detail}</span>}
+                  <IconOk className={`ml-auto ${o.value === current ? "" : "invisible"}`} />
                 </>
               )}
             </div>
@@ -465,18 +465,18 @@ function optionClass(grid: boolean, active: boolean, chosen: boolean) {
 
 export type MenuItem =
   | {
-      texto: string;
-      icone: ComponentType<SVGProps<SVGSVGElement>>;
+      text: string;
+      icon: ComponentType<SVGProps<SVGSVGElement>>;
       /** May return a short confirmation, announced next to the button (e.g. "Link copiado"). */
-      aoEscolher: () => void | string | Promise<void | string>;
-      desativado?: boolean;
+      onSelect: () => void | string | Promise<void | string>;
+      disabled?: boolean;
     }
   | "separador";
 
 /** "Mais" (more) button with the page's actions. Keyboard: arrows, Home/End, Enter and Esc. */
-export function Menu({ label: label = "Mais", itens: items }: { label?: string; itens: readonly MenuItem[] }) {
+export function Menu({ label: label = "Mais", items: items }: { label?: string; items: readonly MenuItem[] }) {
   const id = useId();
-  const { aberto: isOpen, abrir: open, fechar: close, alternar: toggle, gatilho: trigger, painel: panel } = usePanel({ alinhar: "fim" });
+  const { aberto: isOpen, abrir: open, fechar: close, alternar: toggle, gatilho: trigger, painel: panel } = usePanel({ align: "fim" });
   const [warning, setWarning] = useState("");
   const focus = useRef<"primeiro" | "ultimo">("primeiro");
   const options = () => [...(panel.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled)") ?? [])];
@@ -493,7 +493,7 @@ export function Menu({ label: label = "Mais", itens: items }: { label?: string; 
 
   async function choose(item: Exclude<MenuItem, "separador">) {
     close();
-    const reply = await item.aoEscolher();
+    const reply = await item.onSelect();
     if (reply) setWarning(reply);
   }
 
@@ -541,16 +541,16 @@ export function Menu({ label: label = "Mais", itens: items }: { label?: string; 
               <div key={i} role="separator" className="mx-1.5 my-1 h-px bg-slate-100 dark:bg-slate-800" />
             ) : (
               <button
-                key={item.texto}
+                key={item.text}
                 type="button"
                 role="menuitem"
                 tabIndex={-1}
-                disabled={item.desativado}
+                disabled={item.disabled}
                 onClick={() => choose(item)}
                 className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm outline-none hover:bg-slate-100 focus:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-800 dark:focus:bg-slate-800"
               >
-                <item.icone className="text-slate-500 dark:text-slate-400" />
-                {item.texto}
+                <item.icon className="text-slate-500 dark:text-slate-400" />
+                {item.text}
               </button>
             ),
           )}
@@ -562,7 +562,7 @@ export function Menu({ label: label = "Mais", itens: items }: { label?: string; 
 
 // ---------------------------------------------------------------- date range (calendar)
 
-export type Shortcut = { texto: string; inicio: string; fim: string };
+export type Shortcut = { text: string; start: string; end: string };
 
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const INITIALS = ["D", "S", "T", "Q", "Q", "S", "S"];
@@ -571,11 +571,11 @@ const DAYS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sáb
 /** Common shortcuts, counted from today (Brasília time). */
 export function periodShortcuts(today = todayInBrasilia()): Shortcut[] {
   return [
-    { texto: "Últimos 7 dias", inicio: addDays(today, -6), fim: today },
-    { texto: "Últimos 30 dias", inicio: addDays(today, -29), fim: today },
-    { texto: "Últimos 90 dias", inicio: addDays(today, -89), fim: today },
-    { texto: "Este ano", inicio: `${today.slice(0, 4)}-01-01`, fim: today },
-    { texto: "Ano passado", inicio: `${Number(today.slice(0, 4)) - 1}-01-01`, fim: `${Number(today.slice(0, 4)) - 1}-12-31` },
+    { text: "Últimos 7 dias", start: addDays(today, -6), end: today },
+    { text: "Últimos 30 dias", start: addDays(today, -29), end: today },
+    { text: "Últimos 90 dias", start: addDays(today, -89), end: today },
+    { text: "Este ano", start: `${today.slice(0, 4)}-01-01`, end: today },
+    { text: "Ano passado", start: `${Number(today.slice(0, 4)) - 1}-01-01`, end: `${Number(today.slice(0, 4)) - 1}-12-31` },
   ];
 }
 
@@ -593,7 +593,7 @@ export function PeriodPicker({
   names: names,
   value: value,
   onValueChange: onValueChange,
-  vazio: empty = "Qualquer data",
+  empty: empty = "Qualquer data",
   shortcuts: shortcuts = periodShortcuts(),
 }: {
   label: string;
@@ -601,7 +601,7 @@ export function PeriodPicker({
   value: [inicio: string, fim: string];
   onValueChange: (start: string, end: string, form: HTMLFormElement | null) => void;
   /** Text when no range is chosen (e.g. the page's default, "Últimos 90 dias"). */
-  vazio?: string;
+  empty?: string;
   shortcuts?: Shortcut[];
 }) {
   const id = useId();
@@ -695,7 +695,7 @@ export function PeriodPicker({
   // While choosing the end, the range follows the mouse.
   const rangeEnd = end || (start && preview >= start ? preview : "");
   const text = value[0] && value[1] ? `${data(value[0])} – ${data(value[1])}` : value[0] ? `Desde ${data(value[0])}` : value[1] ? `Até ${data(value[1])}` : empty;
-  const activeShortcut = shortcuts.findIndex((a) => a.inicio === value[0] && a.fim === value[1]);
+  const activeShortcut = shortcuts.findIndex((a) => a.start === value[0] && a.end === value[1]);
   const labelId = `${id}-rotulo`;
 
   return (
@@ -728,13 +728,13 @@ export function PeriodPicker({
           <div className="flex w-36 flex-col gap-0.5 border-r border-slate-200 pr-3 dark:border-slate-700" role="group" aria-label="Atalhos">
             {shortcuts.map((a, i) => (
               <button
-                key={a.texto}
+                key={a.text}
                 type="button"
                 aria-pressed={i === activeShortcut}
-                onClick={() => apply(a.inicio, a.fim)}
+                onClick={() => apply(a.start, a.end)}
                 className="rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-100 aria-pressed:bg-destaque-50 aria-pressed:font-medium aria-pressed:text-destaque-800 dark:hover:bg-slate-800 dark:aria-pressed:bg-destaque-950 dark:aria-pressed:text-destaque-200"
               >
-                {a.texto}
+                {a.text}
               </button>
             ))}
           </div>

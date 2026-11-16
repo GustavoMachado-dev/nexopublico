@@ -56,8 +56,8 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
   if (map.pontos.length === 0)
     return (
       <>
-        <PageMeta titulo="Mapa de proximidade de voto" />
-        <Empty titulo="Sem votações suficientes nesta legislatura" sugestao={null} />
+        <PageMeta title="Mapa de proximidade de voto" />
+        <Empty title="Sem votações suficientes nesta legislatura" suggestion={null} />
       </>
     );
 
@@ -77,10 +77,10 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="space-y-6">
-      <PageMeta titulo="Mapa de proximidade de voto" />
+      <PageMeta title="Mapa de proximidade de voto" />
       <Section
-        titulo="Mapa de proximidade de voto"
-        descricao={
+        title="Mapa de proximidade de voto"
+        description={
           <span className="inline-flex flex-wrap items-center gap-1">
             Quais deputados votam de forma parecida nas votações nominais do Plenário. Cada ponto é um deputado, e a distância entre
             dois pontos aproxima o quanto eles discordam.
@@ -94,7 +94,7 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
               label="Legislatura"
               visibleLabel={false}
               value={String(map.legislatura)}
-              options={terms.map((l) => ({ valor: String(l), texto: `${l}ª legislatura` }))}
+              options={terms.map((l) => ({ value: String(l), text: `${l}ª legislatura` }))}
             />
           )
         }
@@ -105,13 +105,13 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
             <Alternation
               label="Grupos de voto"
               options={[
-                { chave: "0", texto: "Sem grupos", mudancas: { grupos: 0 }, ativa: k === 0 },
+                { paramKey: "0", text: "Sem grupos", changes: { grupos: 0 }, active: k === 0 },
                 ...map.agrupamentos.map((a) => ({
-                  chave: String(a.k),
-                  texto: `${a.k}${a.k === map.kSugerido ? " (sugerido)" : ""}`,
-                  mudancas: { grupos: a.k === map.kSugerido ? null : a.k },
-                  ativa: a.k === k,
-                  titulo: `Silhueta ${index(a.silhueta)}`,
+                  paramKey: String(a.k),
+                  text: `${a.k}${a.k === map.kSugerido ? " (sugerido)" : ""}`,
+                  changes: { grupos: a.k === map.kSugerido ? null : a.k },
+                  active: a.k === k,
+                  title: `Silhueta ${index(a.silhueta)}`,
                 })),
               ]}
             />
@@ -122,7 +122,7 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
             all="Nenhum"
             value={party}
             onValueChange={setParty}
-            options={parties.map((p) => ({ valor: p, texto: p }))}
+            options={parties.map((p) => ({ value: p, text: p }))}
           />
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium text-slate-700 dark:text-slate-300">Destacar deputado</span>
@@ -200,8 +200,8 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
       </Section>
 
       <Section
-        titulo="Análise numérica"
-        descricao="Os números por trás do mapa, calculados sobre a concordância nas votações e não sobre as posições no plano."
+        title="Análise numérica"
+        description="Os números por trás do mapa, calculados sobre a concordância nas votações e não sobre as posições no plano."
       >
         <div className="space-y-9">
           <div>
@@ -215,13 +215,13 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
             <HorizontalBars
               wideLabel
               bars={map.silhuetas.map((s) => ({
-                chave: s.k,
-                rotulo: `${s.k} grupos`,
-                detalhe: [silhouetteReading(s.valor), s.k === map.kSugerido ? "sugerido" : s.k > GROUPS.length ? "fora do mapa" : null]
+                key: s.k,
+                label: `${s.k} grupos`,
+                detail: [silhouetteReading(s.valor), s.k === map.kSugerido ? "sugerido" : s.k > GROUPS.length ? "fora do mapa" : null]
                   .filter(Boolean)
                   .join(" · "),
-                valor: Math.max(0, s.valor),
-                texto: index(s.valor),
+                value: Math.max(0, s.valor),
+                text: index(s.valor),
               }))}
             />
           </div>
@@ -257,7 +257,7 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
         </div>
       </Section>
 
-      <Section titulo="Os mesmos dados em lista" descricao="Deputados por partido, com a posição no mapa e o grupo.">
+      <Section title="Os mesmos dados em lista" description="Deputados por partido, com a posição no mapa e o grupo.">
         <details>
           <summary className="link cursor-pointer text-sm">Mostrar a lista ({number(map.pontos.length)} deputados)</summary>
           <div className="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -290,7 +290,7 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
           </div>
         </details>
       </Section>
-      <HowToCite titulo={`Mapa de proximidade de voto na ${map.legislatura}ª legislatura`} resources={[...SOURCES.votacoes, ...SOURCES.deputados]} years={termYears(references.legislaturas, map.legislatura)} effective={{ legislatura: map.legislatura }} />
+      <HowToCite title={`Mapa de proximidade de voto na ${map.legislatura}ª legislatura`} resources={[...SOURCES.votacoes, ...SOURCES.deputados]} years={termYears(references.legislaturas, map.legislatura)} effective={{ legislatura: map.legislatura }} />
     </div>
   );
 }

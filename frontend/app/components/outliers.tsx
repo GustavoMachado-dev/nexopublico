@@ -11,11 +11,11 @@ import type { CategoryOutliers, OutlierScale, OutlierLab, OutlierMethod } from "
 
 export const METHODS: Record<
   OutlierMethod,
-  { nome: string; curto: string; parametros: number[]; padrao: number; rotuloParametro: string }
+  { name: string; short: string; parameters: number[]; defaultValue: number; parameterLabel: string }
 > = {
-  MAD: { nome: "Desvio absoluto mediano (z robusto)", curto: "MAD", parametros: [2.5, 3, 3.5, 5], padrao: 3.5, rotuloParametro: "z acima de" },
-  IQR: { nome: "Intervalo interquartil (cerca de Tukey)", curto: "IQR", parametros: [1.5, 3], padrao: 1.5, rotuloParametro: "k" },
-  PERCENTIL: { nome: "Percentil", curto: "Percentil", parametros: [95, 99, 99.5, 99.9], padrao: 99, rotuloParametro: "acima do percentil" },
+  MAD: { name: "Desvio absoluto mediano (z robusto)", short: "MAD", parameters: [2.5, 3, 3.5, 5], defaultValue: 3.5, parameterLabel: "z acima de" },
+  IQR: { name: "Intervalo interquartil (cerca de Tukey)", short: "IQR", parameters: [1.5, 3], defaultValue: 1.5, parameterLabel: "k" },
+  PERCENTIL: { name: "Percentil", short: "Percentil", parameters: [95, 99, 99.5, 99.9], defaultValue: 99, parameterLabel: "acima do percentil" },
 };
 
 export type Criterion = { metodo: OutlierMethod; parametro: number; escala: OutlierScale };
@@ -25,7 +25,7 @@ export function criterionFromUrl(search: URLSearchParams): Criterion {
   const m = (search.get("metodo") ?? "").toUpperCase();
   const method: OutlierMethod = m in METHODS ? (m as OutlierMethod) : "MAD";
   const p = Number(search.get("parametro"));
-  const parameter = METHODS[method].parametros.includes(p) ? p : METHODS[method].padrao;
+  const parameter = METHODS[method].parameters.includes(p) ? p : METHODS[method].defaultValue;
   const scale: OutlierScale = search.get("escala")?.toUpperCase() === "LOG" ? "LOG" : "VALOR";
   return { metodo: method, parametro: parameter, escala: scale };
 }
@@ -102,11 +102,11 @@ export function CategoryDistribution({ lab }: { lab: OutlierLab }) {
     <figure>
       <Legend
         className="mb-3"
-        itens={[
-          { cor: "bg-slate-400 dark:bg-slate-500", rotulo: "Linha: do menor ao maior lançamento" },
-          { cor: `border ${BOX_COLOR}`, rotulo: "Caixa: metade central (Q1 a Q3)" },
-          { cor: "bg-slate-900 dark:bg-slate-100", rotulo: "Traço fino: mediana" },
-          { cor: "bg-destaque-700 dark:bg-destaque-300", rotulo: "Barra grossa: limite (acima dele, incomum)" },
+        items={[
+          { color: "bg-slate-400 dark:bg-slate-500", label: "Linha: do menor ao maior lançamento" },
+          { color: `border ${BOX_COLOR}`, label: "Caixa: metade central (Q1 a Q3)" },
+          { color: "bg-slate-900 dark:bg-slate-100", label: "Traço fino: mediana" },
+          { color: "bg-destaque-700 dark:bg-destaque-300", label: "Barra grossa: limite (acima dele, incomum)" },
         ]}
       />
       <ol className="space-y-1.5">
@@ -206,10 +206,10 @@ export function CategoryHistogram({ category: category, bins: bins }: { category
     <figure>
       <Legend
         className="mb-3"
-        itens={[
-          { cor: "bg-slate-400 dark:bg-slate-500", rotulo: "Lançamentos dentro do limite" },
-          { cor: "bg-destaque-600 dark:bg-destaque-400", rotulo: "Acima do limite (incomuns)" },
-          { cor: "bg-destaque-700 dark:bg-destaque-300", rotulo: category.limite != null ? `Linha vertical: limite de ${currency(category.limite)}` : "Sem limite" },
+        items={[
+          { color: "bg-slate-400 dark:bg-slate-500", label: "Lançamentos dentro do limite" },
+          { color: "bg-destaque-600 dark:bg-destaque-400", label: "Acima do limite (incomuns)" },
+          { color: "bg-destaque-700 dark:bg-destaque-300", label: category.limite != null ? `Linha vertical: limite de ${currency(category.limite)}` : "Sem limite" },
         ]}
       />
       <div className="flex gap-2">

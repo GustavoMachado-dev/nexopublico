@@ -6,18 +6,18 @@ import { SECTIONS, altText, type Preview } from "~/lib/sharing";
 const SITE = "NexoPúblico";
 
 /** Preview image (`/imagens/:tipo/:id.png`), with the parameters that define its content and its alt text. */
-export type PreviewImage = { caminho: string; parametros?: Record<string, string | number | null | undefined>; alt: string };
+export type PreviewImage = { path: string; parameters?: Record<string, string | number | null | undefined>; alt: string };
 
 /** Preview image of an item, built from the same `Preview` that generates the image on the server. */
-export function previewImage(kind: string, id: string | number, preview: Preview, parameters?: PreviewImage["parametros"]): PreviewImage {
-  return { caminho: `/imagens/${kind}/${id}.png`, parametros: parameters, alt: altText(preview) };
+export function previewImage(kind: string, id: string | number, preview: Preview, parameters?: PreviewImage["parameters"]): PreviewImage {
+  return { path: `/imagens/${kind}/${id}.png`, parameters: parameters, alt: altText(preview) };
 }
 
 /** Image of the path's section (first segment; "/" is the home page), for pages without an image of their own. */
 function sectionImage(pathname: string): PreviewImage | null {
   const section = pathname.split("/")[1] || "inicio";
   const s = SECTIONS[section];
-  return s ? { caminho: `/imagens/secao/${section}.png`, alt: `${s.title}. ${s.text}` } : null;
+  return s ? { path: `/imagens/secao/${section}.png`, alt: `${s.title}. ${s.text}` } : null;
 }
 
 /**
@@ -35,19 +35,19 @@ function sectionImage(pathname: string): PreviewImage | null {
  * @param feed    The page's Atom feed, announced to feed readers (link rel="alternate").
  */
 export function PageMeta({
-  titulo: title,
-  descricao: description,
+  title: title,
+  description: description,
   index: index = true,
   withoutSuffix: withoutSuffix = false,
   image: image,
   feed,
 }: {
-  titulo: string;
-  descricao?: string | null;
+  title: string;
+  description?: string | null;
   index?: boolean;
   withoutSuffix?: boolean;
   image?: PreviewImage;
-  feed?: { caminho: string; titulo: string };
+  feed?: { path: string; title: string };
 }) {
   const siteUrl = useRouteLoaderData<typeof rootLoader>("root")?.siteUrl;
   const { pathname } = useLocation();
@@ -67,8 +67,8 @@ export function PageMeta({
   let imageUrl: string | null = null;
   if (siteUrl && preview) {
     const query = new URLSearchParams();
-    for (const [key, value] of Object.entries(preview.parametros ?? {})) if (value != null && value !== "") query.set(key, String(value));
-    imageUrl = `${siteUrl}${preview.caminho}${query.size ? `?${query}` : ""}`;
+    for (const [key, value] of Object.entries(preview.parameters ?? {})) if (value != null && value !== "") query.set(key, String(value));
+    imageUrl = `${siteUrl}${preview.path}${query.size ? `?${query}` : ""}`;
   }
 
   return (
@@ -76,7 +76,7 @@ export function PageMeta({
       <title>{fullTitle}</title>
       {description && <meta name="description" content={description} />}
       {canonical && <link rel="canonical" href={canonical} />}
-      {siteUrl && feed && <link rel="alternate" type="application/atom+xml" title={feed.titulo} href={siteUrl + feed.caminho} />}
+      {siteUrl && feed && <link rel="alternate" type="application/atom+xml" title={feed.title} href={siteUrl + feed.path} />}
       {canonical && (
         <>
           <meta property="og:site_name" content={SITE} />
@@ -102,7 +102,7 @@ export function PageMeta({
 }
 
 /** Visible link to the Atom feed, with an explanation of what a feed is. */
-export function FeedLink({ path: path, descricao: description, className = "botao text-xs" }: { path: string; descricao: string; className?: string }) {
+export function FeedLink({ path: path, description: description, className = "botao text-xs" }: { path: string; description: string; className?: string }) {
   return (
     <a
       href={path}

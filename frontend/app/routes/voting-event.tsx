@@ -40,11 +40,11 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <PageMeta titulo={`${title} — votação de ${data(v.data)}`} descricao={previewDescription(preview)} image={previewImage("votacoes", v.id, preview)} />
+      <PageMeta title={`${title} — votação de ${data(v.data)}`} description={previewDescription(preview)} image={previewImage("votacoes", v.id, preview)} />
       <PageTitle
         overline={[v.orgao?.nome ?? "Votação", dateTime(v.registro ?? v.data), name.detail].filter(Boolean).join(" · ")}
-        titulo={title}
-        descricao={
+        title={title}
+        description={
           <div className="flex flex-col gap-3">
             {synopsis && name.detail && <p className="line-clamp-3">{synopsis}</p>}
             <p className="flex flex-wrap items-center gap-2">
@@ -53,15 +53,15 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
             </p>
           </div>
         }
-        goBack={{ href: "/votacoes", texto: "Votações" }}
+        goBack={{ href: "/votacoes", text: "Votações" }}
         actions={<ReportLink slices={[`votacao:${v.id}`]} />}
       />
 
       <div className="space-y-6">
         {score ? (
-          <Section titulo="Placar">
+          <Section title="Placar">
             <VotingScoreboard score={score} />
-            <Embed path={`/incorporar/votacoes/${v.id}`} titulo={`${title} — votação de ${data(v.data)}`} height={300} />
+            <Embed path={`/incorporar/votacoes/${v.id}`} title={`${title} — votação de ${data(v.data)}`} height={300} />
           </Section>
         ) : (
           <Section>
@@ -72,7 +72,7 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
         )}
 
         {(v.proposicao || v.proposicoesAfetadas.length > 0) && (
-          <Section titulo="Proposições">
+          <Section title="Proposições">
             <ul className="space-y-2 text-sm">
               {v.proposicao && (
                 <li>
@@ -100,7 +100,7 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
 
         {v.nominal && (
           <div className="grid gap-6 xl:grid-cols-[1fr_3fr]">
-            <Section titulo="Orientações" descricao="O que cada bancada e o Governo recomendaram.">
+            <Section title="Orientações" description="O que cada bancada e o Governo recomendaram.">
               {v.orientacoes.length === 0 ? (
                 <p className="suave text-sm">Sem orientações publicadas (só existem no Plenário).</p>
               ) : (
@@ -116,8 +116,8 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
             </Section>
 
             <Section
-              titulo="Votos por partido"
-              descricao={
+              title="Votos por partido"
+              description={
                 <span className="inline-flex items-center gap-1">
                   Coesão: 0 = bancada dividida ao meio, 1 = todos votaram igual. <HowWeCalculate metric="coesao" />
                 </span>
@@ -162,7 +162,7 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
         {v.nominal && v.votos.length > 0 && <VoteGrid votes={v.votos} />}
 
         {v.dissidentes.length > 0 && (
-          <Section titulo="Dissidentes" descricao="Votaram diferente da orientação Sim ou Não do próprio partido.">
+          <Section title="Dissidentes" description="Votaram diferente da orientação Sim ou Não do próprio partido.">
             <ul className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
               {v.dissidentes.map((d) => (
                 <li key={d.deputado.id} className="flex items-center justify-between gap-2">
@@ -174,7 +174,7 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
           </Section>
         )}
       </div>
-      <HowToCite titulo={`${title} — votação de ${data(v.data)}`} resources={[...SOURCES.votacoes, ...SOURCES.deputados]} years={[Number(v.data.slice(0, 4))]} />
+      <HowToCite title={`${title} — votação de ${data(v.data)}`} resources={[...SOURCES.votacoes, ...SOURCES.deputados]} years={[Number(v.data.slice(0, 4))]} />
     </>
   );
 }
@@ -234,8 +234,8 @@ function VoteGrid({ votes: votes }: { votes: IndividualVote[] }) {
 
   return (
     <Section
-      titulo="Como cada deputado votou"
-      descricao={
+      title="Como cada deputado votou"
+      description={
         byParty
           ? "Uma linha por partido, do maior ao menor; ao lado, os votos Sim e Não. As cores indicam o voto, nunca o partido."
           : "Cada quadrado é um deputado, agrupado pelo voto (as cores indicam o voto, nunca o partido). Passe o mouse para ver o nome; clique para abrir o perfil."
@@ -258,7 +258,7 @@ function VoteGrid({ votes: votes }: { votes: IndividualVote[] }) {
               all="Todos os partidos"
               value={party}
               onValueChange={setParty}
-              options={parties.map((p) => ({ valor: p, texto: p }))}
+              options={parties.map((p) => ({ value: p, text: p }))}
             />
           )}
           <input
@@ -302,7 +302,7 @@ function VoteGrid({ votes: votes }: { votes: IndividualVote[] }) {
       )}
       <Legend
         className="mt-6"
-        itens={[...VOTE_ORDER, "Outro"].map((v) => ({ cor: v === "Outro" ? "bg-voto-outro" : VOTE_COLOR[v], rotulo: v === "Outro" ? "Outros (Art. 17 etc.)" : v }))}
+        items={[...VOTE_ORDER, "Outro"].map((v) => ({ color: v === "Outro" ? "bg-voto-outro" : VOTE_COLOR[v], label: v === "Outro" ? "Outros (Art. 17 etc.)" : v }))}
       />
     </Section>
   );

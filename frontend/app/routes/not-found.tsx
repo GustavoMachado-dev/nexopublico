@@ -15,7 +15,7 @@ export default function NotFound() {
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   return (
     <>
-      <PageMeta titulo="Página não encontrada" index={false} />
+      <PageMeta title="Página não encontrada" index={false} />
       <RouteError error={error} />
     </>
   );

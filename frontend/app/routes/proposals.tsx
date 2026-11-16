@@ -30,15 +30,15 @@ const PARAMETERS = [
 ] as const;
 
 const KINDS = [
-  { valor: "PL", texto: "PL — Projeto de Lei" },
-  { valor: "PLP", texto: "PLP — Lei Complementar" },
-  { valor: "PEC", texto: "PEC — Emenda à Constituição" },
-  { valor: "MPV", texto: "MPV — Medida Provisória" },
-  { valor: "PDL", texto: "PDL — Decreto Legislativo" },
-  { valor: "PRC", texto: "PRC — Resolução" },
-  { valor: "REQ", texto: "REQ — Requerimento" },
-  { valor: "RIC", texto: "RIC — Requerimento de Informação" },
-  { valor: "INC", texto: "INC — Indicação" },
+  { value: "PL", text: "PL — Projeto de Lei" },
+  { value: "PLP", text: "PLP — Lei Complementar" },
+  { value: "PEC", text: "PEC — Emenda à Constituição" },
+  { value: "MPV", text: "MPV — Medida Provisória" },
+  { value: "PDL", text: "PDL — Decreto Legislativo" },
+  { value: "PRC", text: "PRC — Resolução" },
+  { value: "REQ", text: "REQ — Requerimento" },
+  { value: "RIC", text: "RIC — Requerimento de Informação" },
+  { value: "INC", text: "INC — Indicação" },
 ];
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -51,9 +51,9 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("proposi
 
 const columns: Column<LegislativeProposal>[] = [
   {
-    titulo: "Proposição",
+    title: "Proposição",
     principal: true,
-    celula: (p) => (
+    cell: (p) => (
       <div className="max-w-2xl">
         <Link to={`/proposicoes/${p.id}`} className="link">
           {p.titulo}
@@ -64,13 +64,13 @@ const columns: Column<LegislativeProposal>[] = [
     ),
     csv: (p) => p.titulo,
   },
-  { titulo: "Ementa", celula: () => null, somenteCsv: true, csv: (p) => p.ementa },
-  { titulo: "Autor", celula: () => null, somenteCsv: true, csv: (p) => p.primeiroAutor },
-  { titulo: "Apresentação", celula: (p) => <span className="tabular-nums">{data(p.apresentacao)}</span>, csv: (p) => p.apresentacao?.slice(0, 10) },
+  { title: "Ementa", cell: () => null, csvOnly: true, csv: (p) => p.ementa },
+  { title: "Autor", cell: () => null, csvOnly: true, csv: (p) => p.primeiroAutor },
+  { title: "Apresentação", cell: (p) => <span className="tabular-nums">{data(p.apresentacao)}</span>, csv: (p) => p.apresentacao?.slice(0, 10) },
   {
-    titulo: "Situação",
-    classe: "hidden lg:table-cell",
-    celula: (p) => (
+    title: "Situação",
+    className: "hidden lg:table-cell",
+    cell: (p) => (
       <div className="max-w-56">
         <div>{p.situacao ?? "—"}</div>
         {p.orgaoAtual && <div className="suave text-xs">{p.orgaoAtual}</div>}
@@ -78,11 +78,11 @@ const columns: Column<LegislativeProposal>[] = [
     ),
     csv: (p) => p.situacao,
   },
-  { titulo: "Órgão atual", celula: () => null, somenteCsv: true, csv: (p) => p.orgaoAtual },
+  { title: "Órgão atual", cell: () => null, csvOnly: true, csv: (p) => p.orgaoAtual },
   {
-    titulo: "Parada há",
-    alinhar: "direita",
-    celula: (p) =>
+    title: "Parada há",
+    align: "direita",
+    cell: (p) =>
       p.diasSemMovimentacao == null ? (
         "—"
       ) : (
@@ -96,22 +96,22 @@ export default function LegislativeProposals({ loaderData }: Route.ComponentProp
   const { pagina: page } = loaderData;
   const refs = useReferences();
   const [search] = useSearchParams();
-  const themeOptions = refs.temas.map((t) => ({ valor: t.id, texto: t.nome }));
-  const situationOptions = refs.situacoesProposicao.filter((s) => !s.nome.startsWith("<")).map((s) => ({ valor: s.id, texto: s.nome }));
-  const bodyOptions = refs.comissoes.map((c) => ({ valor: c.id, texto: `${c.sigla} — ${c.nome}` }));
+  const themeOptions = refs.temas.map((t) => ({ value: t.id, text: t.nome }));
+  const situationOptions = refs.situacoesProposicao.filter((s) => !s.nome.startsWith("<")).map((s) => ({ value: s.id, text: s.nome }));
+  const bodyOptions = refs.comissoes.map((c) => ({ value: c.id, text: `${c.sigla} — ${c.nome}` }));
   const filters: FilterDefinition[] = [
-    { param: "q", rotulo: "Texto" },
-    { param: "tipo", rotulo: "Tipo" },
-    { param: "ano", rotulo: "Ano" },
-    { param: "numero", rotulo: "Número" },
-    { param: "autor", rotulo: "Autor (id)" },
-    { param: "partidoAutor", rotulo: "Partido do autor" },
-    { param: "tema", rotulo: "Tema", texto: (v) => labelOf(themeOptions, v) },
-    { param: "situacao", rotulo: "Situação", texto: (v) => labelOf(situationOptions, v) },
-    { param: "orgao", rotulo: "Órgão", texto: (v) => labelOf(bodyOptions, v).split(" — ")[0] },
-    { param: "paradaHaDias", rotulo: "Parada há", texto: (v) => `${v}+ dias` },
-    { param: "apresentacaoInicio", rotulo: "Apresentada de", texto: data },
-    { param: "apresentacaoFim", rotulo: "Apresentada até", texto: data },
+    { param: "q", label: "Texto" },
+    { param: "tipo", label: "Tipo" },
+    { param: "ano", label: "Ano" },
+    { param: "numero", label: "Número" },
+    { param: "autor", label: "Autor (id)" },
+    { param: "partidoAutor", label: "Partido do autor" },
+    { param: "tema", label: "Tema", text: (v) => labelOf(themeOptions, v) },
+    { param: "situacao", label: "Situação", text: (v) => labelOf(situationOptions, v) },
+    { param: "orgao", label: "Órgão", text: (v) => labelOf(bodyOptions, v).split(" — ")[0] },
+    { param: "paradaHaDias", label: "Parada há", text: (v) => `${v}+ dias` },
+    { param: "apresentacaoInicio", label: "Apresentada de", text: data },
+    { param: "apresentacaoFim", label: "Apresentada até", text: data },
   ];
   const theme = search.get("tema");
   const themeFeed = theme && /^\d{1,6}$/.test(theme) ? `/feeds/temas/${theme}.xml` : null;
@@ -119,15 +119,15 @@ export default function LegislativeProposals({ loaderData }: Route.ComponentProp
 
   return (
     <>
-      <PageMeta titulo="Proposições" feed={themeFeed ? { caminho: themeFeed, titulo: "Proposições deste tema" } : undefined} />
+      <PageMeta title="Proposições" feed={themeFeed ? { path: themeFeed, title: "Proposições deste tema" } : undefined} />
       <PageTitle
-        titulo="Proposições"
-        descricao="Projetos de lei, emendas à Constituição, medidas provisórias e demais proposições. Sem tipo escolhido, aparecem só as que podem virar lei."
+        title="Proposições"
+        description="Projetos de lei, emendas à Constituição, medidas provisórias e demais proposições. Sem tipo escolhido, aparecem só as que podem virar lei."
         actions={
           themeFeed ? (
             <>
-              <FollowButton kind="TEMA" target={theme!} descricao={`Receber por e-mail as proposições novas sobre ${labelOf(themeOptions, theme!)}.`} />
-              <FeedLink path={themeFeed} descricao="As 50 proposições mais recentes deste tema." />
+              <FollowButton kind="TEMA" target={theme!} description={`Receber por e-mail as proposições novas sobre ${labelOf(themeOptions, theme!)}.`} />
+              <FeedLink path={themeFeed} description="As 50 proposições mais recentes deste tema." />
             </>
           ) : undefined
         }
@@ -156,27 +156,27 @@ export default function LegislativeProposals({ loaderData }: Route.ComponentProp
           value={sortBy}
           all={null}
           options={[
-            ...(search.get("q") ? [{ valor: "relevancia", texto: "Relevância" }] : []),
-            { valor: "apresentacao", texto: "Mais recentes" },
-            { valor: "ultimaTramitacao", texto: "Última movimentação" },
+            ...(search.get("q") ? [{ value: "relevancia", text: "Relevância" }] : []),
+            { value: "apresentacao", text: "Mais recentes" },
+            { value: "ultimaTramitacao", text: "Última movimentação" },
           ]}
         />
         {search.get("autor") && <input type="hidden" name="autor" value={search.get("autor")!} />}
       </FilterBar>
 
       <ListingSection
-        pagina={page}
-        colunas={columns}
-        chave={(p) => p.id}
-        legenda="Proposições"
-        contagem={["proposição", "proposições"]}
+        page={page}
+        columns={columns}
+        rowKey={(p) => p.id}
+        caption="Proposições"
+        count={["proposição", "proposições"]}
         csv="proposicoes"
         actions={
           <span className="suave inline-flex items-center gap-1 text-xs">
             Tempo parado <HowWeCalculate metric="tramitacao" />
           </span>
         }
-        acima={
+        above={
           search.get("q") && (
             <p className="suave mb-3 text-xs">
               Dica: use aspas para frases exatas (<Badge>"reforma tributária"</Badge>) e hífen para excluir palavras (<Badge>-emenda</Badge>).

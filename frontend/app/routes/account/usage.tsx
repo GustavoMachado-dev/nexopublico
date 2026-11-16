@@ -59,8 +59,8 @@ export default function Usage({ loaderData }: Route.ComponentProps) {
   if (usage.chaves.length === 0)
     return (
       <>
-        <PageMeta titulo="Uso" index={false} />
-        <Section titulo="Uso das chaves de API" descricao={`Requisições por dia, nos últimos ${usage.dias} dias.`}>
+        <PageMeta title="Uso" index={false} />
+        <Section title="Uso das chaves de API" description={`Requisições por dia, nos últimos ${usage.dias} dias.`}>
           <p className="suave text-sm">
             Nenhuma chave de API ativa.{" "}
             <Link to="/conta/chaves" className="link">
@@ -74,10 +74,10 @@ export default function Usage({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <PageMeta titulo="Uso" index={false} />
+      <PageMeta title="Uso" index={false} />
       <Section
-        titulo="Uso das chaves de API"
-        descricao={`Requisições feitas com suas chaves, por dia, nos últimos ${usage.dias} dias. As consultas sem chave contam no limite do endereço IP e não aparecem aqui.`}
+        title="Uso das chaves de API"
+        description={`Requisições feitas com suas chaves, por dia, nos últimos ${usage.dias} dias. As consultas sem chave contam no limite do endereço IP e não aparecem aqui.`}
       >
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3">
           <SummaryNumber label={`Requisições (${usage.dias} dias)`} value={number(usage.total)} />
@@ -86,7 +86,7 @@ export default function Usage({ loaderData }: Route.ComponentProps) {
         </dl>
       </Section>
 
-      <Section titulo="Por chave" descricao="Cada gráfico é escalado pelo próprio pico, indicado ao lado.">
+      <Section title="Por chave" description="Cada gráfico é escalado pelo próprio pico, indicado ao lado.">
         <ul className="space-y-4">
           {usage.chaves.map((c) => {
             const max = Math.max(1, ...c.serie.map((s) => s.requisicoes));

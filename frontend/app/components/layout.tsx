@@ -9,36 +9,36 @@ import type { SourceStatus } from "~/types/references";
 /** Navigation in three groups: what you look up, what you explore and the project itself. */
 const GROUPS = [
   {
-    titulo: "Consultar",
-    itens: [
-      { href: "/deputados", titulo: "Deputados", Icone: IconDeputies },
-      { href: "/gastos", titulo: "Gastos", Icone: IconSpending },
-      { href: "/fornecedores", titulo: "Fornecedores", Icone: IconSuppliers },
-      { href: "/votacoes", titulo: "Votações", Icone: IconVotingEvents },
-      { href: "/proposicoes", titulo: "Proposições", Icone: IconProposals },
+    title: "Consultar",
+    items: [
+      { href: "/deputados", title: "Deputados", Icon: IconDeputies },
+      { href: "/gastos", title: "Gastos", Icon: IconSpending },
+      { href: "/fornecedores", title: "Fornecedores", Icon: IconSuppliers },
+      { href: "/votacoes", title: "Votações", Icon: IconVotingEvents },
+      { href: "/proposicoes", title: "Proposições", Icon: IconProposals },
     ],
   },
   {
-    titulo: "Explorar",
-    itens: [
-      { href: "/partidos", titulo: "Partidos", Icone: IconParties },
-      { href: "/frentes", titulo: "Frentes", Icone: IconLayers },
-      { href: "/agenda", titulo: "Agenda", Icone: IconAgenda },
-      { href: "/analises", titulo: "Análises", Icone: IconAnalyses },
+    title: "Explorar",
+    items: [
+      { href: "/partidos", title: "Partidos", Icon: IconParties },
+      { href: "/frentes", title: "Frentes", Icon: IconLayers },
+      { href: "/agenda", title: "Agenda", Icon: IconAgenda },
+      { href: "/analises", title: "Análises", Icon: IconAnalyses },
       // Reloads the document: the reports page has its own CSP (connect-src with the AI providers' APIs).
-      { href: "/relatorios", titulo: "Relatórios com IA", Icone: IconSpark, recarregar: true },
+      { href: "/relatorios", title: "Relatórios com IA", Icon: IconSpark, reload: true },
     ],
   },
   {
-    titulo: "Projeto",
-    itens: [
-      { href: "/dados", titulo: "Downloads", Icone: IconDownload },
-      { href: "/sobre", titulo: "Sobre o projeto", Icone: IconInfo },
+    title: "Projeto",
+    items: [
+      { href: "/dados", title: "Downloads", Icon: IconDownload },
+      { href: "/sobre", title: "Sobre o projeto", Icon: IconInfo },
     ],
   },
 ];
 
-const SECTIONS = GROUPS.flatMap((g) => g.itens);
+const SECTIONS = GROUPS.flatMap((g) => g.items);
 
 /**
  * App-style bottom navigation bar. Only shown when the site is installed (display-mode: standalone) on small
@@ -46,19 +46,19 @@ const SECTIONS = GROUPS.flatMap((g) => g.itens);
  * desktop the site keeps the regular sidebar and menu.
  */
 export function BottomNav({ account: account }: { account: { email: string | null } | null }) {
-  const items: { to: string; titulo: string; Icone: typeof IconDeputies }[] = [
-    { to: "/deputados", titulo: "Deputados", Icone: IconDeputies },
-    { to: "/gastos", titulo: "Gastos", Icone: IconSpending },
-    { to: "/votacoes", titulo: "Votações", Icone: IconVotingEvents },
-    { to: "/analises", titulo: "Análises", Icone: IconAnalyses },
+  const items: { to: string; title: string; Icon: typeof IconDeputies }[] = [
+    { to: "/deputados", title: "Deputados", Icon: IconDeputies },
+    { to: "/gastos", title: "Gastos", Icon: IconSpending },
+    { to: "/votacoes", title: "Votações", Icon: IconVotingEvents },
+    { to: "/analises", title: "Análises", Icon: IconAnalyses },
   ];
-  if (account) items.push({ to: account.email ? "/conta" : "/entrar", titulo: account.email ? "Conta" : "Entrar", Icone: IconAccount });
+  if (account) items.push({ to: account.email ? "/conta" : "/entrar", title: account.email ? "Conta" : "Entrar", Icon: IconAccount });
   return (
     <nav
       aria-label="Navegação principal"
       className="nav-inferior fixed inset-x-0 bottom-0 z-40 items-stretch justify-around border-t border-(--barra-borda) bg-(--barra-fundo) pb-[env(safe-area-inset-bottom)] backdrop-blur"
     >
-      {items.map(({ to, titulo: title, Icone: Icon }) => (
+      {items.map(({ to, title: title, Icon: Icon }) => (
         <NavLink
           key={to}
           to={to}
@@ -87,7 +87,7 @@ export function ServiceWorkerRegistrar() {
 }
 
 /** The menu section the path belongs to (the longest prefix), for the breadcrumb in the page bar. */
-export function sectionFromPath(path: string): { href: string; titulo: string } | null {
+export function sectionFromPath(path: string): { href: string; title: string } | null {
   return (
     SECTIONS.filter((s) => path === s.href || path.startsWith(`${s.href}/`)).sort((a, b) => b.href.length - a.href.length)[0] ?? null
   );
@@ -150,18 +150,18 @@ function SectionNav() {
   return (
     <nav aria-label="Seções" className="flex flex-col gap-6">
       {GROUPS.map((g) => (
-        <div key={g.titulo} className="flex flex-col gap-0.5">
-          <span className="rotulo px-3 pb-1 text-[11px]">{g.titulo}</span>
-          {g.itens.map((s) => (
+        <div key={g.title} className="flex flex-col gap-0.5">
+          <span className="rotulo px-3 pb-1 text-[11px]">{g.title}</span>
+          {g.items.map((s) => (
             <NavLink
               key={s.href}
               to={s.href}
-              reloadDocument={"recarregar" in s}
-              prefetch={"recarregar" in s ? "none" : "intent"}
+              reloadDocument={"reload" in s}
+              prefetch={"reload" in s ? "none" : "intent"}
               className={itemClass}
             >
-              <s.Icone className="opacity-80" />
-              {s.titulo}
+              <s.Icon className="opacity-80" />
+              {s.title}
             </NavLink>
           ))}
         </div>

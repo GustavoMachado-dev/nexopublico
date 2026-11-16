@@ -10,39 +10,39 @@ import { IconDownload, IconChevron, IconCopy, IconSort } from "./icons";
 import { copyAddress, Section } from "./ui";
 
 export type Column<T> = {
-  titulo: string;
-  celula: (item: T) => ReactNode;
+  title: string;
+  cell: (item: T) => ReactNode;
   /** Value of `ordenarPor` in the API; without it, the column is not sortable. */
-  ordenar?: string;
-  alinhar?: "direita";
+  sortKey?: string;
+  align?: "direita";
   /** Extra classes for the cell and the header (e.g. to hide on medium screens). */
-  classe?: string;
+  className?: string;
   /** On mobile, the main column becomes the card's title. */
   principal?: boolean;
   /** Value in the CSV; without it, the column is left out of the export. */
   csv?: (item: T) => string | number | boolean | null | undefined;
   /** Column that only exists in the CSV (e.g. CNPJ separate from the name). */
-  somenteCsv?: boolean;
+  csvOnly?: boolean;
 };
 
-type Sorting = { campo: string | null; ordem: "asc" | "desc" };
+type Sorting = { field: string | null; order: "asc" | "desc" };
 
 type TableProps<T> = {
-  itens: readonly T[];
-  colunas: readonly Column<T>[];
-  chave: (item: T, index: number) => string | number;
+  items: readonly T[];
+  columns: readonly Column<T>[];
+  rowKey: (item: T, index: number) => string | number;
   sorting?: Sorting;
-  legenda?: string;
+  caption?: string;
   /** Rows with a neutral highlight background (e.g. an expense entry above the category baseline). */
-  destacar?: (item: T) => boolean;
+  highlight?: (item: T) => boolean;
 };
 
 /**
  * Data table: sortable headers (the state lives in the URL) and, on small screens, a list of
  * cards with the same information.
  */
-export function Table<T>({ itens: items, colunas: columns, chave: key, sorting: sorting, legenda: legend, destacar: highlight }: TableProps<T>) {
-  const visibleItems = columns.filter((c) => !c.somenteCsv);
+export function Table<T>({ items: items, columns: columns, rowKey: key, sorting: sorting, caption: legend, highlight: highlight }: TableProps<T>) {
+  const visibleItems = columns.filter((c) => !c.csvOnly);
   const principal = visibleItems.find((c) => c.principal) ?? visibleItems[0];
   const others = visibleItems.filter((c) => c !== principal);
 
@@ -55,14 +55,14 @@ export function Table<T>({ itens: items, colunas: columns, chave: key, sorting: 
             <tr className="border-b border-slate-200 text-left dark:border-slate-700">
               {visibleItems.map((c) => (
                 <th
-                  key={c.titulo}
+                  key={c.title}
                   scope="col"
                   aria-sort={ariaSort(c, sorting)}
                   className={`px-3 py-2 font-medium text-slate-600 dark:text-slate-400 ${
-                    c.alinhar === "direita" ? "text-right" : ""
-                  } ${c.classe ?? ""}`}
+                    c.align === "direita" ? "text-right" : ""
+                  } ${c.className ?? ""}`}
                 >
-                  {c.ordenar && sorting ? <SortLink column={c} sorting={sorting} /> : c.titulo}
+                  {c.sortKey && sorting ? <SortLink column={c} sorting={sorting} /> : c.title}
                 </th>
               ))}
             </tr>
@@ -77,12 +77,12 @@ export function Table<T>({ itens: items, colunas: columns, chave: key, sorting: 
               >
                 {visibleItems.map((c) => (
                   <td
-                    key={c.titulo}
-                    className={`px-3 py-2.5 align-top ${c.alinhar === "direita" ? "text-right tabular-nums" : ""} ${
-                      c.classe ?? ""
+                    key={c.title}
+                    className={`px-3 py-2.5 align-top ${c.align === "direita" ? "text-right tabular-nums" : ""} ${
+                      c.className ?? ""
                     }`}
                   >
-                    {c.celula(item)}
+                    {c.cell(item)}
                   </td>
                 ))}
               </tr>
@@ -99,12 +99,12 @@ export function Table<T>({ itens: items, colunas: columns, chave: key, sorting: 
               highlight?.(item) ? "bg-amber-50/70 dark:bg-amber-950/25" : ""
             }`}
           >
-            <div className="mb-1.5 font-medium">{principal.celula(item)}</div>
+            <div className="mb-1.5 font-medium">{principal.cell(item)}</div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
               {others.map((c) => (
-                <div key={c.titulo} className="contents">
-                  <dt className="suave">{c.titulo}</dt>
-                  <dd className="text-right tabular-nums">{c.celula(item)}</dd>
+                <div key={c.title} className="contents">
+                  <dt className="suave">{c.title}</dt>
+                  <dd className="text-right tabular-nums">{c.cell(item)}</dd>
                 </div>
               ))}
             </dl>
@@ -116,34 +116,34 @@ export function Table<T>({ itens: items, colunas: columns, chave: key, sorting: 
 }
 
 function ariaSort<T>(c: Column<T>, o?: Sorting): "ascending" | "descending" | undefined {
-  if (!o || !c.ordenar || o.campo !== c.ordenar) return undefined;
-  return o.ordem === "asc" ? "ascending" : "descending";
+  if (!o || !c.sortKey || o.field !== c.sortKey) return undefined;
+  return o.order === "asc" ? "ascending" : "descending";
 }
 
 function SortLink<T>({ column: column, sorting: sorting }: { column: Column<T>; sorting: Sorting }) {
   const [search] = useSearchParams();
   const { pathname } = useLocation();
-  const active = sorting.campo === column.ordenar;
+  const active = sorting.field === column.sortKey;
   // First click: metrics from largest to smallest; text in alphabetical order.
-  const first = column.alinhar === "direita" ? "desc" : "asc";
-  const nextOne = active ? (sorting.ordem === "asc" ? "desc" : "asc") : first;
+  const first = column.align === "direita" ? "desc" : "asc";
+  const nextOne = active ? (sorting.order === "asc" ? "desc" : "asc") : first;
   return (
     <Link
-      to={pathname + withParameters(search, { ordenarPor: column.ordenar, ordem: nextOne })}
+      to={pathname + withParameters(search, { ordenarPor: column.sortKey, ordem: nextOne })}
       preventScrollReset
       className={`inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-slate-100 ${
         active ? "text-slate-900 dark:text-slate-100" : ""
       }`}
     >
-      {column.titulo}
-      <IconSort sortDirection={active ? sorting.ordem : null} className={`size-3.5 ${active ? "" : "opacity-40"}`} />
+      {column.title}
+      <IconSort sortDirection={active ? sorting.order : null} className={`size-3.5 ${active ? "" : "opacity-40"}`} />
       <span className="sr-only">(ordenar)</span>
     </Link>
   );
 }
 
 /** "1–20 de 575" and page links. At most 50 items per page (API limit). */
-export function Pagination({ pagina: page }: { pagina: Pick<Page<unknown>, "pagina" | "itensPorPagina" | "total" | "totalPaginas"> }) {
+export function Pagination({ page: page }: { page: Pick<Page<unknown>, "pagina" | "itensPorPagina" | "total" | "totalPaginas"> }) {
   const [search] = useSearchParams();
   const { pathname } = useLocation();
   if (page.total === 0) return null;
@@ -209,13 +209,13 @@ export function Pagination({ pagina: page }: { pagina: Pick<Page<unknown>, "pagi
 
 /** Exports the loaded rows (the current page) to CSV. */
 export function ExportCsv<T>({
-  itens: items,
-  colunas: columns,
+  items: items,
+  columns: columns,
   file: file,
   text: text = "Exportar CSV",
 }: {
-  itens: readonly T[];
-  colunas: readonly Column<T>[];
+  items: readonly T[];
+  columns: readonly Column<T>[];
   file: string;
   text?: string;
 }) {
@@ -231,7 +231,7 @@ export function ExportCsv<T>({
           file,
           generateCsv(
             items,
-            exportable.map((c) => ({ title: c.titulo, value: c.csv! })),
+            exportable.map((c) => ({ title: c.title, value: c.csv! })),
           ),
         )
       }
@@ -242,24 +242,24 @@ export function ExportCsv<T>({
 }
 
 /** Actions for a listing: export the page as CSV and copy the search link. */
-export function ListingActions<T>({ itens: items, colunas: columns, file: file }: { itens: readonly T[]; colunas: readonly Column<T>[]; file: string }) {
+export function ListingActions<T>({ items: items, columns: columns, file: file }: { items: readonly T[]; columns: readonly Column<T>[]; file: string }) {
   const exportable = columns.filter((c) => c.csv);
   return (
     <Menu
-      itens={[
+      items={[
         {
-          texto: "Exportar esta página (CSV)",
-          icone: IconDownload,
-          desativado: items.length === 0,
-          aoEscolher: () => {
-            downloadCsv(file, generateCsv(items, exportable.map((c) => ({ title: c.titulo, value: c.csv! }))));
+          text: "Exportar esta página (CSV)",
+          icon: IconDownload,
+          disabled: items.length === 0,
+          onSelect: () => {
+            downloadCsv(file, generateCsv(items, exportable.map((c) => ({ title: c.title, value: c.csv! }))));
             return "CSV baixado";
           },
         },
         {
-          texto: "Copiar link desta pesquisa",
-          icone: IconCopy,
-          aoEscolher: async () => ((await copyAddress()) ? "Link copiado" : undefined),
+          text: "Copiar link desta pesquisa",
+          icon: IconCopy,
+          onSelect: async () => ((await copyAddress()) ? "Link copiado" : undefined),
         },
       ]}
     />
@@ -275,18 +275,18 @@ export function Count({ total, singular, plural }: { total: number; singular: st
   );
 }
 
-type PaginatedTableProps<T> = Omit<TableProps<T>, "itens"> & {
-  pagina: Page<T>;
+type PaginatedTableProps<T> = Omit<TableProps<T>, "items"> & {
+  page: Page<T>;
   /** Empty-state text; the default suggests removing filters. */
-  vazio?: { titulo?: string; sugestao?: ReactNode };
+  empty?: { title?: string; suggestion?: ReactNode };
 };
 
 /** One API page: the table (or the empty state) followed by the pagination. */
-export function PaginatedTable<T>({ pagina: page, vazio: empty, ...table }: PaginatedTableProps<T>) {
+export function PaginatedTable<T>({ page: page, empty: empty, ...table }: PaginatedTableProps<T>) {
   return (
     <>
-      {page.itens.length === 0 ? <Empty {...empty} /> : <Table itens={page.itens} {...table} />}
-      <Pagination pagina={page} />
+      {page.itens.length === 0 ? <Empty {...empty} /> : <Table items={page.itens} {...table} />}
+      <Pagination page={page} />
     </>
   );
 }
@@ -294,37 +294,37 @@ export function PaginatedTable<T>({ pagina: page, vazio: empty, ...table }: Pagi
 /**
  * Listing section: count, CSV export, paginated table, optional content above it (filters, tips)
  * and a footer (children).
- * Without `titulo`, the count is the section title; with it, the count comes right above the table.
+ * Without `title`, the count is the section title; with it, the count comes right above the table.
  */
 export function ListingSection<T>({
-  titulo: title,
-  descricao: description,
-  contagem: [singular, plural],
+  title: title,
+  description: description,
+  count: [singular, plural],
   csv,
   actions: actions,
-  acima: above,
+  above: above,
   children,
   ...table
 }: PaginatedTableProps<T> & {
-  titulo?: ReactNode;
-  descricao?: ReactNode;
-  contagem: [singular: string, plural: string];
+  title?: ReactNode;
+  description?: ReactNode;
+  count: [singular: string, plural: string];
   /** CSV file name; with it, the section gets the "Mais" menu (export and copy link). */
   csv?: string;
   actions?: ReactNode;
-  acima?: ReactNode;
+  above?: ReactNode;
   children?: ReactNode;
 }) {
-  const count = <Count total={table.pagina.total} singular={singular} plural={plural} />;
+  const count = <Count total={table.page.total} singular={singular} plural={plural} />;
   return (
     <Section
-      titulo={title ?? count}
-      descricao={description}
+      title={title ?? count}
+      description={description}
       actions={
         (csv || actions) && (
           <>
             {actions}
-            {csv && <ListingActions itens={table.pagina.itens} colunas={table.colunas} file={csv} />}
+            {csv && <ListingActions items={table.page.itens} columns={table.columns} file={csv} />}
           </>
         )
       }

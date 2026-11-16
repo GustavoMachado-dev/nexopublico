@@ -193,7 +193,7 @@ export function DistributionCurve({
 
 // ---------------------------------------------------------------- dots per group
 
-export type Point = { chave: string; rotulo: string; detalhe?: string; valor: number; peso?: number; href?: string };
+export type Point = { key: string; label: string; detail?: string; value: number; weight?: number; href?: string };
 
 /**
  * One dot per group on a scale fitted to the data (it does not start at zero: the caller's subtitle must say so),
@@ -206,43 +206,43 @@ export function DotChart({
   formatAxis: formatAxis = format,
 }: {
   points: readonly Point[];
-  reference?: { valor: number; rotulo: string };
+  reference?: { value: number; label: string };
   format: (v: number) => string;
   formatAxis?: (v: number) => string;
 }) {
   if (points.length === 0) return null;
-  const values = points.map((p) => p.valor).concat(reference ? [reference.valor] : []);
+  const values = points.map((p) => p.value).concat(reference ? [reference.value] : []);
   const [lo, hi] = roundedScale(Math.min(...values), Math.max(...values));
   const ticks = Array.from({ length: 3 }, (_, i) => lo + ((hi - lo) * i) / 2);
-  const weights = points.map((p) => p.peso ?? 1);
+  const weights = points.map((p) => p.weight ?? 1);
   const maxWeight = Math.max(...weights);
   return (
     <figure className="flex flex-col gap-1">
       <div className="relative">
         {reference && (
           <div className="pointer-events-none absolute inset-y-0 right-24 left-28 sm:left-36" aria-hidden="true">
-            <span className="absolute inset-y-0 border-l border-dashed border-slate-500 dark:border-slate-400" style={{ left: `${pos(reference.valor, lo, hi)}%` }} />
+            <span className="absolute inset-y-0 border-l border-dashed border-slate-500 dark:border-slate-400" style={{ left: `${pos(reference.value, lo, hi)}%` }} />
           </div>
         )}
         <ul className="flex flex-col">
           {points.map((p) => {
-            const size = 6 + Math.round(((p.peso ?? 1) / maxWeight) * 8);
+            const size = 6 + Math.round(((p.weight ?? 1) / maxWeight) * 8);
             const label = (
               <>
-                {p.rotulo} {p.detalhe && <span className="suave text-xs">{p.detalhe}</span>}
+                {p.label} {p.detail && <span className="suave text-xs">{p.detail}</span>}
               </>
             );
             return (
-              <li key={p.chave} className="grid grid-cols-[7rem_1fr_6rem] items-center gap-0 text-sm sm:grid-cols-[9rem_1fr_6rem]">
+              <li key={p.key} className="grid grid-cols-[7rem_1fr_6rem] items-center gap-0 text-sm sm:grid-cols-[9rem_1fr_6rem]">
                 <span className="truncate pr-3">{p.href ? <Link to={p.href} className="hover:underline">{label}</Link> : label}</span>
                 <span className="relative h-6 border-b border-slate-200 dark:border-slate-700">
                   <span
                     className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-serie-1 ring-2 ring-white dark:ring-slate-900"
-                    style={{ left: `${pos(p.valor, lo, hi)}%`, width: size, height: size }}
-                    title={`${p.rotulo}: ${format(p.valor)}${p.detalhe ? ` (${p.detalhe})` : ""}`}
+                    style={{ left: `${pos(p.value, lo, hi)}%`, width: size, height: size }}
+                    title={`${p.label}: ${format(p.value)}${p.detail ? ` (${p.detail})` : ""}`}
                   />
                 </span>
-                <span className="pl-3 text-right text-xs font-medium tabular-nums">{format(p.valor)}</span>
+                <span className="pl-3 text-right text-xs font-medium tabular-nums">{format(p.value)}</span>
               </li>
             );
           })}
@@ -261,7 +261,7 @@ export function DotChart({
       </div>
       {reference && (
         <figcaption className="suave mt-1 text-xs">
-          ┆ {reference.rotulo}: <span className="font-medium tabular-nums">{format(reference.valor)}</span>
+          ┆ {reference.label}: <span className="font-medium tabular-nums">{format(reference.value)}</span>
         </figcaption>
       )}
     </figure>

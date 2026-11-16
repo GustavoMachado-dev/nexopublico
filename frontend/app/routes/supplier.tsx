@@ -29,11 +29,11 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("fornece
 const DEPUTY_LIMIT = 100;
 
 const columns: Column<DeputySpending>[] = [
-  { titulo: "Deputado", principal: true, celula: (g) => <DeputyLink deputy={g.deputado} />, csv: (g) => g.deputado.nome },
-  { titulo: "Partido", celula: () => null, somenteCsv: true, csv: (g) => g.deputado.partido },
-  { titulo: "UF", celula: () => null, somenteCsv: true, csv: (g) => g.deputado.uf },
-  { titulo: "Lançamentos", alinhar: "direita", celula: (g) => number(g.lancamentos), csv: (g) => g.lancamentos },
-  { titulo: "Total pago", alinhar: "direita", celula: (g) => currency(g.total), csv: (g) => g.total },
+  { title: "Deputado", principal: true, cell: (g) => <DeputyLink deputy={g.deputado} />, csv: (g) => g.deputado.nome },
+  { title: "Partido", cell: () => null, csvOnly: true, csv: (g) => g.deputado.partido },
+  { title: "UF", cell: () => null, csvOnly: true, csv: (g) => g.deputado.uf },
+  { title: "Lançamentos", align: "direita", cell: (g) => number(g.lancamentos), csv: (g) => g.lancamentos },
+  { title: "Total pago", align: "direita", cell: (g) => currency(g.total), csv: (g) => g.total },
 ];
 
 export default function SupplierPage({ loaderData }: Route.ComponentProps) {
@@ -43,30 +43,30 @@ export default function SupplierPage({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <PageMeta
-        titulo={`${f.nome} — fornecedor da cota`}
+        title={`${f.nome} — fornecedor da cota`}
         index={!isCpf(f.cnpjCpf)}
-        descricao={previewDescription(preview)}
+        description={previewDescription(preview)}
         image={previewImage("fornecedores", f.id, preview, { ano: f.ano })}
       />
       <PageTitle
         overline="Fornecedor da cota parlamentar"
-        titulo={f.nome}
-        descricao={`CNPJ/CPF ${cnpjCpf(f.cnpjCpf)}`}
-        goBack={{ href: `/fornecedores?ano=${f.ano}`, texto: "Fornecedores" }}
+        title={f.nome}
+        description={`CNPJ/CPF ${cnpjCpf(f.cnpjCpf)}`}
+        goBack={{ href: `/fornecedores?ano=${f.ano}`, text: "Fornecedores" }}
         actions={
           <QuickFilter
             name="ano"
             label="Ano"
             value={String(f.ano)}
             options={yearOptions(years)}
-            colunas={4}
+            columns={4}
           />
         }
       />
 
       {f.lancamentos === 0 ? (
         <Section>
-          <Empty titulo={`Nenhum pagamento em ${f.ano}`} sugestao="Escolha outro ano." />
+          <Empty title={`Nenhum pagamento em ${f.ano}`} suggestion="Escolha outro ano." />
         </Section>
       ) : (
         <div className="space-y-6">
@@ -82,27 +82,27 @@ export default function SupplierPage({ loaderData }: Route.ComponentProps) {
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Section titulo={`Por mês em ${f.ano}`}>
+            <Section title={`Por mês em ${f.ano}`}>
               <MonthlyColumns series={f.serieMensal} format={currency} formatAxis={compactCurrency} />
             </Section>
-            <Section titulo="Por categoria">
+            <Section title="Por categoria">
               <HorizontalBars
                 wideLabel
-                bars={f.porCategoria.map((c) => ({ chave: c.id, rotulo: category(c.nome), valor: c.total, texto: compactCurrency(c.total) }))}
+                bars={f.porCategoria.map((c) => ({ key: c.id, label: category(c.nome), value: c.total, text: compactCurrency(c.total) }))}
               />
             </Section>
           </div>
 
           <Section
-            titulo="Deputados que pagaram"
-            descricao="Do maior para o menor valor no ano."
-            actions={<ExportCsv itens={f.porDeputado} colunas={columns} file={`fornecedor-${f.id}-${f.ano}`} />}
+            title="Deputados que pagaram"
+            description="Do maior para o menor valor no ano."
+            actions={<ExportCsv items={f.porDeputado} columns={columns} file={`fornecedor-${f.id}-${f.ano}`} />}
           >
-            <Table itens={f.porDeputado} colunas={columns} chave={(g) => g.deputado.id} legenda="Deputados que pagaram" />
+            <Table items={f.porDeputado} columns={columns} rowKey={(g) => g.deputado.id} caption="Deputados que pagaram" />
           </Section>
         </div>
       )}
-      <HowToCite titulo={`${f.nome} — fornecedor da cota em ${f.ano}`} resources={[...SOURCES.deputados, ...SOURCES.despesas]} years={[f.ano]} effective={{ ano: f.ano }} />
+      <HowToCite title={`${f.nome} — fornecedor da cota em ${f.ano}`} resources={[...SOURCES.deputados, ...SOURCES.despesas]} years={[f.ano]} effective={{ ano: f.ano }} />
     </>
   );
 }

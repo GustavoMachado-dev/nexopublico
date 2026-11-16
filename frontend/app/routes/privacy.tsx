@@ -20,13 +20,13 @@ function clauses(contact: string): Clause[] {
   return [
     {
       id: "definicoes",
-      titulo: "Definições",
-      itens: [
+      title: "Definições",
+      items: [
         "Para os fins desta Política, aplicam-se as definições do art. 5º da Lei nº 13.709/2018 (Lei Geral de Proteção de Dados Pessoais — LGPD), em especial:",
         {
-          bloco: (
+          block: (
             <Subparagraphs
-              itens={[
+              items={[
                 <><strong>Dado pessoal:</strong> informação relacionada a pessoa natural identificada ou identificável;</>,
                 <><strong>Titular:</strong> pessoa natural a quem se referem os dados pessoais objeto de tratamento;</>,
                 <><strong>Controlador:</strong> a quem competem as decisões referentes ao tratamento de dados pessoais;</>,
@@ -43,8 +43,8 @@ function clauses(contact: string): Clause[] {
     },
     {
       id: "controlador",
-      titulo: "Controlador e canal de atendimento",
-      itens: [
+      title: "Controlador e canal de atendimento",
+      items: [
         <>O Controlador dos dados pessoais tratados na Plataforma é Gustavo Machado, responsável pelo projeto NexoPúblico.</>,
         <>
           Na qualidade de agente de tratamento de pequeno porte, nos termos da Resolução CD/ANPD nº 2/2022, o Controlador está dispensado da
@@ -54,14 +54,14 @@ function clauses(contact: string): Clause[] {
     },
     {
       id: "dados",
-      titulo: "Dados pessoais tratados",
-      itens: [
+      title: "Dados pessoais tratados",
+      items: [
         "A navegação na Plataforma e o uso da API pública independem de cadastro. Nessas situações, são tratados, de forma transitória, o endereço IP e as informações técnicas do navegador (User-Agent), exclusivamente para segurança, prevenção de abuso e contagem agregada de acessos. Esses dados não são armazenados de forma associada ao Visitante.",
         "Na criação e no uso de conta, são tratados os seguintes dados:",
         {
-          bloco: (
+          block: (
             <LegalTable
-              colunas={["Categoria", "Dados"]}
+              columns={["Categoria", "Dados"]}
               rows={[
                 ["Identificação e contato", "Nome completo e endereço de e-mail"],
                 ["Perfil", "Data de nascimento, Unidade da Federação de residência e perfil de uso declarado"],
@@ -82,8 +82,8 @@ function clauses(contact: string): Clause[] {
     },
     {
       id: "dados-publicos",
-      titulo: "Dados pessoais de acesso público",
-      itens: [
+      title: "Dados pessoais de acesso público",
+      items: [
         "A Plataforma disponibiliza dados publicados pela Câmara dos Deputados com fundamento na Lei nº 12.527/2011 (Lei de Acesso à Informação), entre os quais dados pessoais de parlamentares e de fornecedores pagos com recursos da cota para o exercício da atividade parlamentar, inclusive pessoas naturais identificadas pelo nome e pelo número de inscrição no Cadastro de Pessoas Físicas (CPF).",
         "O tratamento desses dados observa a finalidade, a boa-fé e o interesse público que justificaram a sua disponibilização, nos termos do art. 7º, §§ 3º e 7º, da LGPD, e restringe-se à transparência e ao controle social dos gastos e da atividade parlamentar.",
         "Como medidas de minimização, as páginas de fornecedores pessoas naturais não são incluídas no mapa do site nem indexadas por mecanismos de busca, não geram imagens de prévia nem feeds, e o número de CPF é parcialmente mascarado nos arquivos disponibilizados para download.",
@@ -92,13 +92,13 @@ function clauses(contact: string): Clause[] {
     },
     {
       id: "finalidades",
-      titulo: "Finalidades e bases legais",
-      itens: [
+      title: "Finalidades e bases legais",
+      items: [
         "Os dados pessoais são tratados para as finalidades e com as bases legais indicadas a seguir:",
         {
-          bloco: (
+          block: (
             <LegalTable
-              colunas={["Finalidade", "Dados", "Base legal (LGPD)"]}
+              columns={["Finalidade", "Dados", "Base legal (LGPD)"]}
               rows={[
                 ["Criação, manutenção e autenticação da conta", "Identificação, autenticação, sessão", "Execução de contrato (art. 7º, V)"],
                 ["Envio de comunicações necessárias à conta (códigos de verificação, avisos de segurança e de inatividade)", "E-mail, comunicações", "Execução de contrato (art. 7º, V)"],
@@ -113,7 +113,7 @@ function clauses(contact: string): Clause[] {
           ),
         },
         {
-          bloco: (
+          block: (
             <Highlight>
               <strong>Informação em destaque (LGPD, art. 9º, § 3º; Lei nº 12.965/2014, art. 7º, IX).</strong> O fornecimento dos dados de perfil e o consentimento para o seu tratamento são
               condição para a criação e a manutenção de conta. O Visitante pode utilizar todas as funcionalidades públicas da Plataforma sem conta.
@@ -127,8 +127,8 @@ function clauses(contact: string): Clause[] {
     },
     {
       id: "idade",
-      titulo: "Idade mínima",
-      itens: [
+      title: "Idade mínima",
+      items: [
         "A criação de conta é restrita a pessoas naturais com idade igual ou superior a 18 (dezoito) anos. A Plataforma não é direcionada a crianças e adolescentes e não trata, de forma intencional, dados pessoais cadastrais de pessoas com idade inferior a 18 anos.",
         "As funcionalidades públicas da Plataforma permanecem acessíveis sem cadastro e sem coleta de dados cadastrais, em observância ao art. 14 da LGPD e à Lei nº 15.211/2025 (Estatuto Digital da Criança e do Adolescente).",
         "Constatada a criação de conta em desacordo com a idade mínima, a conta e os dados a ela associados serão eliminados.",
@@ -136,13 +136,13 @@ function clauses(contact: string): Clause[] {
     },
     {
       id: "compartilhamento",
-      titulo: "Compartilhamento com terceiros",
-      itens: [
+      title: "Compartilhamento com terceiros",
+      items: [
         "Os dados pessoais não são vendidos, alugados ou cedidos para fins comerciais. O compartilhamento ocorre apenas com os Operadores necessários à prestação do serviço, que tratam os dados em nome do Controlador e segundo suas instruções:",
         {
-          bloco: (
+          block: (
             <LegalTable
-              colunas={["Operador", "Atividade", "Localização"]}
+              columns={["Operador", "Atividade", "Localização"]}
               rows={[
                 ["Hetzner Online GmbH", "Hospedagem da aplicação e do banco de dados", "União Europeia (Alemanha ou Finlândia)"],
                 ["Sendinblue SAS, sob o nome comercial Brevo", "Envio de e-mails transacionais", "União Europeia (França)"],
@@ -156,8 +156,8 @@ function clauses(contact: string): Clause[] {
     },
     {
       id: "relatorios-ia",
-      titulo: "Relatórios com inteligência artificial",
-      itens: [
+      title: "Relatórios com inteligência artificial",
+      items: [
         "Na funcionalidade de relatórios com inteligência artificial, os dados públicos escolhidos pelo Usuário e o pedido por ele redigido são enviados pelo navegador do próprio Usuário diretamente ao provedor de modelo de linguagem por ele escolhido dentre os indicados na página da funcionalidade, com chave de API pertencente ao Usuário e sob os termos por ele contratados com aquele provedor.",
         "O Controlador não recebe, não armazena e não tem acesso à chave de API do provedor, nem participa da relação entre o Usuário e o provedor escolhido, que não atua como Operador do Controlador nessa funcionalidade. O tratamento eventualmente realizado pelo provedor rege-se pela política de privacidade dele.",
         "Os dados enviados pela Plataforma ao navegador para essa finalidade são exclusivamente dados públicos já disponíveis nas demais páginas, sem lançamentos individuais de despesas. Recomenda-se que o Usuário não inclua dados pessoais no pedido.",
@@ -166,22 +166,22 @@ function clauses(contact: string): Clause[] {
     },
     {
       id: "transferencia",
-      titulo: "Transferência internacional",
-      itens: [
+      title: "Transferência internacional",
+      items: [
         "Em razão da localização dos Operadores indicados na cláusula 7, os dados pessoais são armazenados e tratados fora do Brasil, na União Europeia e nos Estados Unidos.",
         "A transferência internacional é realizada com fundamento no art. 33, II, “b”, da LGPD, mediante a adoção das cláusulas-padrão contratuais aprovadas pela Resolução CD/ANPD nº 19/2024 (Regulamento de Transferência Internacional de Dados), que asseguram nível de proteção compatível com a legislação brasileira.",
       ],
     },
     {
       id: "cookies",
-      titulo: "Cookies e tecnologias semelhantes",
-      itens: [
+      title: "Cookies e tecnologias semelhantes",
+      items: [
         "A Plataforma não utiliza cookies de análise, de publicidade ou de terceiros, nem ferramentas de rastreamento entre sites.",
         "É utilizado exclusivamente o cookie estritamente necessário descrito a seguir, criado apenas quando o Usuário acessa a sua conta:",
         {
-          bloco: (
+          block: (
             <LegalTable
-              colunas={["Cookie", "Finalidade", "Duração"]}
+              columns={["Cookie", "Finalidade", "Duração"]}
               rows={[["__Host-nexo_sessao", "Manter a sessão autenticada do Usuário", "30 dias, renovados a cada acesso; removido ao sair da conta"]]}
             />
           ),
@@ -192,13 +192,13 @@ function clauses(contact: string): Clause[] {
     },
     {
       id: "retencao",
-      titulo: "Armazenamento, retenção e eliminação",
-      itens: [
+      title: "Armazenamento, retenção e eliminação",
+      items: [
         "Os dados pessoais são mantidos pelo período necessário ao cumprimento das finalidades desta Política, conforme os prazos a seguir:",
         {
-          bloco: (
+          block: (
             <LegalTable
-              colunas={["Dados", "Prazo de retenção"]}
+              columns={["Dados", "Prazo de retenção"]}
               rows={[
                 ["Identificação, perfil, autenticação e consentimento", "Enquanto a conta existir"],
                 ["Itens seguidos e frequência dos alertas", "Até o Usuário deixar de seguir o item ou até a exclusão da conta"],
@@ -221,13 +221,13 @@ function clauses(contact: string): Clause[] {
     },
     {
       id: "seguranca",
-      titulo: "Segurança da informação",
-      itens: [
+      title: "Segurança da informação",
+      items: [
         "O Controlador adota medidas técnicas e administrativas aptas a proteger os dados pessoais de acessos não autorizados e de situações acidentais ou ilícitas de destruição, perda, alteração, comunicação ou difusão, nos termos do art. 46 da LGPD e do art. 13 do Decreto nº 8.771/2016, entre as quais:",
         {
-          bloco: (
+          block: (
             <Subparagraphs
-              itens={[
+              items={[
                 "criptografia das comunicações entre o navegador e a Plataforma;",
                 "armazenamento de senhas, identificadores de sessão, códigos de verificação e chaves de API apenas sob forma de resumo criptográfico irreversível;",
                 "verificação de senhas expostas em vazamentos públicos, sem transmissão da senha ou de dado que permita identificá-la;",
@@ -244,13 +244,13 @@ function clauses(contact: string): Clause[] {
     },
     {
       id: "direitos",
-      titulo: "Direitos do titular",
-      itens: [
+      title: "Direitos do titular",
+      items: [
         "Nos termos do art. 18 da LGPD, o titular tem direito a obter do Controlador, mediante requisição:",
         {
-          bloco: (
+          block: (
             <Subparagraphs
-              itens={[
+              items={[
                 "confirmação da existência de tratamento;",
                 "acesso aos dados;",
                 "correção de dados incompletos, inexatos ou desatualizados;",
@@ -278,16 +278,16 @@ function clauses(contact: string): Clause[] {
     },
     {
       id: "alteracoes",
-      titulo: "Alterações desta Política",
-      itens: [
+      title: "Alterações desta Política",
+      items: [
         "Esta Política poderá ser atualizada para refletir alterações na Plataforma ou na legislação. A versão vigente e a sua data constam do início deste documento.",
         "Alterações relativas à finalidade, à forma e à duração do tratamento, à identificação do Controlador ou ao compartilhamento de dados serão informadas com destaque, nos termos do art. 8º, § 6º, da LGPD, e submetidas a novo aceite no primeiro acesso à conta após a sua publicação. O titular que discordar poderá revogar o consentimento mediante a exclusão da conta.",
       ],
     },
     {
       id: "legislacao",
-      titulo: "Legislação aplicável",
-      itens: [
+      title: "Legislação aplicável",
+      items: [
         "Esta Política é regida pela legislação brasileira, em especial pela Lei nº 13.709/2018 (LGPD), pela Lei nº 12.965/2014 (Marco Civil da Internet) e seu regulamento, o Decreto nº 8.771/2016, e pela regulamentação editada pela ANPD.",
       ],
     },
@@ -298,9 +298,9 @@ export default function Privacy() {
   const contact = useRouteLoaderData<typeof rootLoader>("root")?.emailPrivacidade ?? "privacidade@gfmachado.dev.br";
   return (
     <>
-      <PageMeta titulo="Política de privacidade" descricao="Tratamento de dados pessoais na Plataforma NexoPúblico, nos termos da Lei nº 13.709/2018 (LGPD)." />
+      <PageMeta title="Política de privacidade" description="Tratamento de dados pessoais na Plataforma NexoPúblico, nos termos da Lei nº 13.709/2018 (LGPD)." />
       <LegalDocument
-        titulo="Política de privacidade"
+        title="Política de privacidade"
         version={TERMS_VERSION}
         preamble={
           <>

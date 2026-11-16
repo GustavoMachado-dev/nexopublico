@@ -18,11 +18,11 @@ export default function EmbeddedVotingEvent({ loaderData }: Route.ComponentProps
   const result = v.resultado ? RESULT_LABEL[v.resultado].toLowerCase() : "sem resultado registrado";
   return (
     <>
-      <PageMeta titulo={`${title} — votação de ${data(v.data)}`} index={false} />
+      <PageMeta title={`${title} — votação de ${data(v.data)}`} index={false} />
       <EmbeddedFrame
-        titulo={`${title}: ${result}`}
+        title={`${title}: ${result}`}
         period={`${v.orgao?.nome ?? "Votação"} · ${data(v.data)}`}
-        pagina={`/votacoes/${v.id}`}
+        page={`/votacoes/${v.id}`}
       >
         {score ? (
           <VotingScoreboard score={score} />

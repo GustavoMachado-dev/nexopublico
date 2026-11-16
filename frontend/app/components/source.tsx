@@ -10,12 +10,12 @@ import type { TargetState, PendingItem, SourceStatus } from "~/types/references"
  * comes with an icon and text, never color alone.
  */
 
-const STATES: Record<TargetState["estado"], { texto: string; tom: string; Icone: typeof IconOk }> = {
-  ONLINE: { texto: "No ar", tom: "text-emerald-700 dark:text-emerald-400", Icone: IconOk },
-  LENTA: { texto: "Lenta", tom: "text-amber-700 dark:text-amber-400", Icone: IconClock },
-  INSTAVEL: { texto: "Instável", tom: "text-amber-700 dark:text-amber-400", Icone: IconAlert },
-  FORA: { texto: "Fora do ar", tom: "text-red-700 dark:text-red-400", Icone: IconAlert },
-  SEM_DADOS: { texto: "Sem verificação recente", tom: "text-slate-600 dark:text-slate-400", Icone: IconClock },
+const STATES: Record<TargetState["estado"], { text: string; tone: string; Icon: typeof IconOk }> = {
+  ONLINE: { text: "No ar", tone: "text-emerald-700 dark:text-emerald-400", Icon: IconOk },
+  LENTA: { text: "Lenta", tone: "text-amber-700 dark:text-amber-400", Icon: IconClock },
+  INSTAVEL: { text: "Instável", tone: "text-amber-700 dark:text-amber-400", Icon: IconAlert },
+  FORA: { text: "Fora do ar", tone: "text-red-700 dark:text-red-400", Icon: IconAlert },
+  SEM_DADOS: { text: "Sem verificação recente", tone: "text-slate-600 dark:text-slate-400", Icon: IconClock },
 };
 
 /** There is something that readers of the data need to know right now. */
@@ -24,7 +24,7 @@ export function hasProblem(f: SourceStatus) {
 }
 
 function State({ state: state, className = "" }: { state: TargetState["estado"]; className?: string }) {
-  const { texto: text, tom: tone, Icone: Icon } = STATES[state];
+  const { text: text, tone: tone, Icon: Icon } = STATES[state];
   return (
     <span className={`inline-flex items-center gap-1 font-medium ${tone} ${className}`}>
       <Icon className="size-3.5" aria-hidden="true" />
@@ -91,8 +91,8 @@ export function SourceCard({ source: source }: { source: SourceStatus }) {
         indisponibilidade da fonte, o site mantém os últimos dados válidos.
       </p>
       <div className="grid gap-3 md:grid-cols-2">
-        <Target titulo="Portal de arquivos em massa" descricao="Origem de quase todos os dados do site." target={source.arquivos} />
-        <Target titulo="API de Dados Abertos" descricao="Usada para proposições pedidas que ainda não estão na base." target={source.api} />
+        <Target title="Portal de arquivos em massa" description="Origem de quase todos os dados do site." target={source.arquivos} />
+        <Target title="API de Dados Abertos" description="Usada para proposições pedidas que ainda não estão na base." target={source.api} />
       </div>
       <p className="text-sm">
         Dados exibidos atualizados até <span className="font-semibold tabular-nums">{instant(source.dadosAtualizadosEm)}</span> (última
@@ -100,16 +100,16 @@ export function SourceCard({ source: source }: { source: SourceStatus }) {
       </p>
       {source.recusas.length > 0 && (
         <PendingList
-          titulo="Atualizações recusadas"
-          descricao="O arquivo não passou na validação e nada dele foi gravado. Os dados desses conjuntos param na última carga válida."
-          itens={source.recusas}
+          title="Atualizações recusadas"
+          description="O arquivo não passou na validação e nada dele foi gravado. Os dados desses conjuntos param na última carga válida."
+          items={source.recusas}
         />
       )}
       {source.avisos.length > 0 && (
         <PendingList
-          titulo="Mudanças de formato sem impacto"
-          descricao="O cabeçalho do arquivo mudou, mas as colunas usadas continuam lá; a carga foi concluída."
-          itens={source.avisos}
+          title="Mudanças de formato sem impacto"
+          description="O cabeçalho do arquivo mudou, mas as colunas usadas continuam lá; a carga foi concluída."
+          items={source.avisos}
         />
       )}
       {source.recusas.length === 0 && source.avisos.length === 0 && (
@@ -119,7 +119,7 @@ export function SourceCard({ source: source }: { source: SourceStatus }) {
   );
 }
 
-function Target({ titulo: title, descricao: description, target: target }: { titulo: string; descricao: string; target: TargetState }) {
+function Target({ title: title, description: description, target: target }: { title: string; description: string; target: TargetState }) {
   return (
     <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -162,7 +162,7 @@ function Target({ titulo: title, descricao: description, target: target }: { tit
   );
 }
 
-function PendingList({ titulo: title, descricao: description, itens: items }: { titulo: string; descricao: string; itens: readonly PendingItem[] }) {
+function PendingList({ title: title, description: description, items: items }: { title: string; description: string; items: readonly PendingItem[] }) {
   return (
     <div>
       <h3 className="text-sm font-semibold">{title}</h3>

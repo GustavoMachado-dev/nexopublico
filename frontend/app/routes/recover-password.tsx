@@ -37,12 +37,12 @@ export default function RecoverPassword({ actionData }: Route.ComponentProps) {
   const r = actionData as ActionReply | undefined;
   return (
     <>
-      <PageMeta titulo="Recuperar a senha" index={false} />
+      <PageMeta title="Recuperar a senha" index={false} />
       {r?.etapa === "codigo" ? (
         <AccountCard
           panel
-          titulo="Nova senha"
-          descricao={
+          title="Nova senha"
+          description={
             <>
               Caso exista uma conta associada a <strong className="font-medium text-slate-800 dark:text-slate-200">{r.email}</strong>, um código de verificação foi
               enviado.
@@ -71,8 +71,8 @@ export default function RecoverPassword({ actionData }: Route.ComponentProps) {
       ) : (
         <AccountCard
           panel
-          titulo="Recuperar senha"
-          descricao="Informe o e-mail cadastrado para receber um código de verificação."
+          title="Recuperar senha"
+          description="Informe o e-mail cadastrado para receber um código de verificação."
           footer={
             <p>
               <Link to="/entrar" className="link">

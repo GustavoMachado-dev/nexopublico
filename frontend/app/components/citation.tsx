@@ -20,12 +20,12 @@ import { CopyText } from "./ui";
  * @param effective Values the page used in place of missing parameters (see lib/permalink).
  */
 export function HowToCite({
-  titulo: title,
+  title: title,
   resources: resources,
   years: years,
   effective: effective,
 }: {
-  titulo: string;
+  title: string;
   resources: readonly string[];
   years?: readonly number[];
   effective?: Effective;

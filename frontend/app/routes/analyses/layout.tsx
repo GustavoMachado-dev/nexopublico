@@ -7,14 +7,14 @@ export default function Analyses() {
   return (
     <>
       <PageTitle
-        titulo="Análises"
-        descricao="Visões que cruzam os dados: quem vota com quem, onde os projetos param e quais gastos fogem do padrão. A sobreposição entre frentes fica em Frentes."
+        title="Análises"
+        description="Visões que cruzam os dados: quem vota com quem, onde os projetos param e quais gastos fogem do padrão. A sobreposição entre frentes fica em Frentes."
       />
       <Tabs
         tabs={[
-          { href: "/analises", titulo: "Mapa de proximidade de voto", icone: IconNetwork, ativa: pathname === "/analises" },
-          { href: "/analises/gargalos", titulo: "Gargalos da tramitação", icone: IconHourglass, ativa: pathname.startsWith("/analises/gargalos") },
-          { href: "/analises/outliers", titulo: "Valores incomuns", icone: IconAlert, ativa: pathname.startsWith("/analises/outliers") },
+          { href: "/analises", title: "Mapa de proximidade de voto", icon: IconNetwork, active: pathname === "/analises" },
+          { href: "/analises/gargalos", title: "Gargalos da tramitação", icon: IconHourglass, active: pathname.startsWith("/analises/gargalos") },
+          { href: "/analises/outliers", title: "Valores incomuns", icon: IconAlert, active: pathname.startsWith("/analises/outliers") },
         ]}
       />
       <div className="pt-5">

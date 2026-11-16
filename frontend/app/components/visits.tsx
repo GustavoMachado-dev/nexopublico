@@ -8,12 +8,12 @@ import type { PublicGroup, VisitOrigins, VisitsPeriod, PublicStats, PublicUsage,
  * measure).
  */
 
-const PERIODS: { chave: keyof Omit<Visits, "desde" | "origens">; rotulo: string }[] = [
-  { chave: "hoje", rotulo: "Hoje" },
-  { chave: "semana", rotulo: "Semana corrente" },
-  { chave: "mes", rotulo: "Mês corrente" },
-  { chave: "ano", rotulo: "Ano corrente" },
-  { chave: "total", rotulo: "Total" },
+const PERIODS: { key: keyof Omit<Visits, "desde" | "origens">; label: string }[] = [
+  { key: "hoje", label: "Hoje" },
+  { key: "semana", label: "Semana corrente" },
+  { key: "mes", label: "Mês corrente" },
+  { key: "ano", label: "Ano corrente" },
+  { key: "total", label: "Total" },
 ];
 
 /** Full panel with method and limitations, on the Sobre (about) page. */
@@ -32,7 +32,7 @@ export function VisitsBoard({ visits: visits }: { visits: Visits }) {
           </tr>
         </thead>
         <tbody>
-          {PERIODS.map(({ chave: key, rotulo: label }) => {
+          {PERIODS.map(({ key: key, label: label }) => {
             const p: VisitsPeriod = visits[key];
             return (
               <tr key={key} className="border-b border-slate-200 last:border-0 dark:border-slate-700">

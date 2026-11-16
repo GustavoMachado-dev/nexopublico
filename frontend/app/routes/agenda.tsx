@@ -51,21 +51,21 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
   }
 
   const bodyOptions = [
-    { valor: "PLEN", texto: "PLEN — Plenário" },
-    ...refs.comissoes.map((c) => ({ valor: c.sigla ?? c.id, texto: `${c.sigla} — ${c.nome}` })),
+    { value: "PLEN", text: "PLEN — Plenário" },
+    ...refs.comissoes.map((c) => ({ value: c.sigla ?? c.id, text: `${c.sigla} — ${c.nome}` })),
   ];
-  const kindOptions = refs.tiposEvento.map((t) => ({ valor: t.nome, texto: t.nome }));
+  const kindOptions = refs.tiposEvento.map((t) => ({ value: t.nome, text: t.nome }));
   const filters: FilterDefinition[] = [
-    { param: "orgao", rotulo: "Órgão" },
-    { param: "tipo", rotulo: "Tipo" },
+    { param: "orgao", label: "Órgão" },
+    { param: "tipo", label: "Tipo" },
   ];
 
   return (
     <>
-      <PageMeta titulo="Agenda da Câmara" />
+      <PageMeta title="Agenda da Câmara" />
       <PageTitle
-        titulo="Agenda"
-        descricao="Sessões, reuniões de comissão e audiências públicas, semana a semana."
+        title="Agenda"
+        description="Sessões, reuniões de comissão e audiências públicas, semana a semana."
         actions={
           <Link to="/orgaos" className="botao">
             Comissões e órgãos
@@ -104,8 +104,8 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
       {events.itens.length === 0 ? (
         <Section>
           <Empty
-            titulo="Nenhum evento nesta semana"
-            sugestao="A Câmara publica a agenda com poucos dias de antecedência, e o recesso não tem sessões. Veja a semana anterior."
+            title="Nenhum evento nesta semana"
+            suggestion="A Câmara publica a agenda com poucos dias de antecedência, e o recesso não tem sessões. Veja a semana anterior."
           />
         </Section>
       ) : (
@@ -153,7 +153,7 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
               </ul>
             </section>
           ))}
-          <Pagination pagina={events} />
+          <Pagination page={events} />
         </div>
       )}
     </>

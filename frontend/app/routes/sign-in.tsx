@@ -47,10 +47,10 @@ export default function SignIn({ actionData }: Route.ComponentProps) {
   const warning = WARNINGS[search.get("aviso") ?? ""];
   return (
     <>
-      <PageMeta titulo="Entrar" index={false} />
+      <PageMeta title="Entrar" index={false} />
       <AccountCard
         panel
-        titulo="Entrar"
+        title="Entrar"
         footer={
           <>
             <p>

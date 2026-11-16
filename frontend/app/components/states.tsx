@@ -11,12 +11,12 @@ const NON_FILTERING = ["pagina", "ordenarPor", "ordem", "visao"];
  * filter in the URL, offers "Limpar filtros" (clear filters).
  */
 export function Empty({
-  titulo: title = "Nenhum resultado para estes filtros",
-  sugestao: suggestion,
+  title: title = "Nenhum resultado para estes filtros",
+  suggestion: suggestion,
   children,
 }: {
-  titulo?: string;
-  sugestao?: ReactNode;
+  title?: string;
+  suggestion?: ReactNode;
   children?: ReactNode;
 }) {
   const [search] = useSearchParams();

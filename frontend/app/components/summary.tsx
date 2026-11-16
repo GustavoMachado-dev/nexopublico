@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-export type SummaryGroup = { titulo: string; itens: { id: string; titulo: string }[] };
+export type SummaryGroup = { title: string; items: { id: string; titulo: string }[] };
 
 /**
  * Table of contents for a long page ("Nesta página"). "coluna": sticky beside the content, with the visible section
@@ -8,12 +8,12 @@ export type SummaryGroup = { titulo: string; itens: { id: string; titulo: string
  * the anchors still work.
  */
 export function PageSummary({ groups: groups, shape: shape }: { groups: SummaryGroup[]; shape: "linha" | "coluna" }) {
-  const active = useVisibleSection(shape === "coluna" ? groups.flatMap((g) => g.itens.map((i) => i.id)) : []);
+  const active = useVisibleSection(shape === "coluna" ? groups.flatMap((g) => g.items.map((i) => i.id)) : []);
   if (shape === "linha") {
     return (
       <nav aria-label="Nesta página" className="-mx-3 overflow-x-auto px-3 xl:hidden">
         <ul className="flex gap-2 pb-1">
-          {groups.flatMap((g) => g.itens).map((i) => (
+          {groups.flatMap((g) => g.items).map((i) => (
             <li key={i.id}>
               <a href={`#${i.id}`} className="chip whitespace-nowrap hover:border-marca-400">
                 {i.titulo}
@@ -29,10 +29,10 @@ export function PageSummary({ groups: groups, shape: shape }: { groups: SummaryG
       <div className="rotulo mb-3">Nesta página</div>
       <ol className="space-y-4 border-l border-slate-200 dark:border-slate-700">
         {groups.map((g) => (
-          <li key={g.titulo}>
-            <div className="mb-1 pl-4 text-xs font-semibold text-slate-900 dark:text-slate-100">{g.titulo}</div>
+          <li key={g.title}>
+            <div className="mb-1 pl-4 text-xs font-semibold text-slate-900 dark:text-slate-100">{g.title}</div>
             <ul className="space-y-0.5">
-              {g.itens.map((i) => (
+              {g.items.map((i) => (
                 <li key={i.id}>
                   <a
                     href={`#${i.id}`}

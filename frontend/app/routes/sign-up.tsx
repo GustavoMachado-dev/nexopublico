@@ -62,12 +62,12 @@ export default function Registration({ actionData }: Route.ComponentProps) {
   const generalError = r?.error && !(r.field && FIELDS_WITH_ERROR.has(r.field)) ? r.error : null;
   return (
     <>
-      <PageMeta titulo="Criar conta" index={false} />
+      <PageMeta title="Criar conta" index={false} />
       <AccountCard
         panel
         wide
-        steps={{ titulos: STEPS, atual: 0 }}
-        titulo="Criar conta"
+        steps={{ titles: STEPS, current: 0 }}
+        title="Criar conta"
         footer={
           <p>
             Já possui conta?{" "}
@@ -111,12 +111,12 @@ export default function Registration({ actionData }: Route.ComponentProps) {
 function ConfirmEmail({ r }: { r: ActionReply }) {
   return (
     <>
-      <PageMeta titulo="Confirmação de e-mail" index={false} />
+      <PageMeta title="Confirmação de e-mail" index={false} />
       <AccountCard
         panel
-        steps={{ titulos: STEPS, atual: 1 }}
-        titulo="Confirmação de e-mail"
-        descricao={
+        steps={{ titles: STEPS, current: 1 }}
+        title="Confirmação de e-mail"
+        description={
           <div className="flex flex-col gap-3">
             <p>
               Enviamos um e-mail para <strong className="font-medium text-slate-800 dark:text-slate-200">{r.email}</strong>. Digite o código

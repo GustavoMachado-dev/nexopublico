@@ -58,8 +58,8 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
   const lawRate = m.proposicoesApresentadas > 0 ? (m.proposicoesTransformadas / m.proposicoesApresentadas) * 100 : null;
 
   const compare = (chamberValue: string, partyValue: string | null) => [
-    { rotulo: "Câmara", valor: chamberValue },
-    ...(partyValue != null ? [{ rotulo: partyAcronym, valor: partyValue }] : []),
+    { label: "Câmara", value: chamberValue },
+    ...(partyValue != null ? [{ label: partyAcronym, value: partyValue }] : []),
   ];
 
   // Comparison of one metric: bars with the value and the position among deputies. With a small base (the value
@@ -92,23 +92,23 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <PageMeta
-        titulo={`${p.nome} (${partyState({ partido: mandate?.partido ?? null, uf: mandate?.uf ?? null })})`}
-        descricao={previewDescription(preview)}
+        title={`${p.nome} (${partyState({ partido: mandate?.partido ?? null, uf: mandate?.uf ?? null })})`}
+        description={previewDescription(preview)}
         image={previewImage("deputados", p.id, preview, { legislatura: p.legislatura })}
-        feed={{ caminho: `/feeds/deputados/${p.id}.xml`, titulo: `${p.nome}: votos e proposições` }}
+        feed={{ path: `/feeds/deputados/${p.id}.xml`, title: `${p.nome}: votos e proposições` }}
       />
 
       <PageBar
-        goBack={{ href: "/deputados", texto: "Deputados" }}
+        goBack={{ href: "/deputados", text: "Deputados" }}
         actions={
           <>
-            <FollowButton kind="DEPUTADO" target={p.id} following={following} principal descricao={`Receber por e-mail os votos e as proposições de ${p.nome}.`} />
+            <FollowButton kind="DEPUTADO" target={p.id} following={following} principal description={`Receber por e-mail os votos e as proposições de ${p.nome}.`} />
             <Link to={`/deputados/comparar?ids=${p.id}`} className="botao">
               <IconCompare /> Comparar
             </Link>
             <ReportLink slices={[`deputado:${p.id}`, `gastos-deputado:${p.id}`]} />
             <ActionsMenu>
-              <FeedLink path={`/feeds/deputados/${p.id}.xml`} descricao={`Os votos e as proposições mais recentes de ${p.nome}.`} className="item-menu" />
+              <FeedLink path={`/feeds/deputados/${p.id}.xml`} description={`Os votos e as proposições mais recentes de ${p.nome}.`} className="item-menu" />
               <CopyText text="Copiar link do perfil" className="item-menu" />
               <a href={`https://www.camara.leg.br/deputados/${p.id}`} target="_blank" rel="noreferrer" className="item-menu">
                 <IconExternal /> Página na Câmara
@@ -169,7 +169,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
               visibleLabel={false}
               action={pathname}
               value={String(p.legislatura)}
-              options={terms.map((l) => ({ valor: String(l), texto: `${l}ª legislatura` }))}
+              options={terms.map((l) => ({ value: String(l), text: `${l}ª legislatura` }))}
             />
           ) : (
             <span className="text-sm font-medium">{p.legislatura}ª legislatura</span>
@@ -261,11 +261,11 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
 
       <Tabs
         tabs={[
-          { href: base + suffix, titulo: "Gastos", icone: IconSpending, ativa: pathname === base },
-          { href: `${base}/votacoes${suffix}`, titulo: "Votações", icone: IconVotingEvents, ativa: pathname.endsWith("/votacoes") },
-          { href: `${base}/proposicoes${suffix}`, titulo: "Proposições", icone: IconProposals, ativa: pathname.endsWith("/proposicoes") },
-          { href: `${base}/atuacao${suffix}`, titulo: "Atuação", icone: IconActivity, ativa: pathname.endsWith("/atuacao") },
-          { href: `${base}/trajetoria${suffix}`, titulo: "Trajetória", icone: IconTrajectory, ativa: pathname.endsWith("/trajetoria") },
+          { href: base + suffix, title: "Gastos", icon: IconSpending, active: pathname === base },
+          { href: `${base}/votacoes${suffix}`, title: "Votações", icon: IconVotingEvents, active: pathname.endsWith("/votacoes") },
+          { href: `${base}/proposicoes${suffix}`, title: "Proposições", icon: IconProposals, active: pathname.endsWith("/proposicoes") },
+          { href: `${base}/atuacao${suffix}`, title: "Atuação", icon: IconActivity, active: pathname.endsWith("/atuacao") },
+          { href: `${base}/trajetoria${suffix}`, title: "Trajetória", icon: IconTrajectory, active: pathname.endsWith("/trajetoria") },
         ]}
       />
       <div className="pt-6">

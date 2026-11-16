@@ -14,16 +14,16 @@ import { HowToCiteDeputy } from "~/components/deputy";
 
 /** A deputy's most common authored proposal types (the full type list has over a hundred acronyms). */
 const KINDS = [
-  { valor: "PL", texto: "PL — Projeto de Lei" },
-  { valor: "PLP", texto: "PLP — Projeto de Lei Complementar" },
-  { valor: "PEC", texto: "PEC — Proposta de Emenda à Constituição" },
-  { valor: "PDL", texto: "PDL — Projeto de Decreto Legislativo" },
-  { valor: "PRC", texto: "PRC — Projeto de Resolução" },
-  { valor: "REQ", texto: "REQ — Requerimento" },
-  { valor: "RIC", texto: "RIC — Requerimento de Informação" },
-  { valor: "INC", texto: "INC — Indicação" },
-  { valor: "EMC", texto: "EMC — Emenda na Comissão" },
-  { valor: "PRL", texto: "PRL — Parecer do Relator" },
+  { value: "PL", text: "PL — Projeto de Lei" },
+  { value: "PLP", text: "PLP — Projeto de Lei Complementar" },
+  { value: "PEC", text: "PEC — Proposta de Emenda à Constituição" },
+  { value: "PDL", text: "PDL — Projeto de Decreto Legislativo" },
+  { value: "PRC", text: "PRC — Projeto de Resolução" },
+  { value: "REQ", text: "REQ — Requerimento" },
+  { value: "RIC", text: "RIC — Requerimento de Informação" },
+  { value: "INC", text: "INC — Indicação" },
+  { value: "EMC", text: "EMC — Emenda na Comissão" },
+  { value: "PRL", text: "PRL — Parecer do Relator" },
 ];
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -42,9 +42,9 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputad
 
 const columns: Column<Authorship>[] = [
   {
-    titulo: "Proposição",
+    title: "Proposição",
     principal: true,
-    celula: (a) => (
+    cell: (a) => (
       <div className="max-w-2xl">
         <Link to={`/proposicoes/${a.proposicaoId}`} className="link">
           {a.titulo}
@@ -59,10 +59,10 @@ const columns: Column<Authorship>[] = [
     ),
     csv: (a) => a.titulo,
   },
-  { titulo: "Ementa", celula: () => null, somenteCsv: true, csv: (a) => a.ementa },
-  { titulo: "Apresentação", celula: (a) => <span className="tabular-nums">{data(a.apresentacao)}</span>, csv: (a) => a.apresentacao?.slice(0, 10) },
-  { titulo: "Situação", celula: (a) => a.situacao ?? "—", classe: "hidden lg:table-cell", csv: (a) => a.situacao },
-  { titulo: "Autoria", celula: (a) => (a.proponente ? "Proponente" : "Coautor"), csv: (a) => (a.proponente ? "proponente" : "coautor") },
+  { title: "Ementa", cell: () => null, csvOnly: true, csv: (a) => a.ementa },
+  { title: "Apresentação", cell: (a) => <span className="tabular-nums">{data(a.apresentacao)}</span>, csv: (a) => a.apresentacao?.slice(0, 10) },
+  { title: "Situação", cell: (a) => a.situacao ?? "—", className: "hidden lg:table-cell", csv: (a) => a.situacao },
+  { title: "Autoria", cell: (a) => (a.proponente ? "Proponente" : "Coautor"), csv: (a) => (a.proponente ? "proponente" : "coautor") },
 ];
 
 export default function DeputyProposals({ loaderData, params }: Route.ComponentProps) {
@@ -70,8 +70,8 @@ export default function DeputyProposals({ loaderData, params }: Route.ComponentP
   const profile = useRouteLoaderData<typeof deputadoLoader>("routes/deputy/layout")?.perfil;
   const m = profile?.metricas;
   const filters: FilterDefinition[] = [
-    { param: "tipo", rotulo: "Tipo" },
-    { param: "proponente", rotulo: "Autoria", texto: () => "só como proponente" },
+    { param: "tipo", label: "Tipo" },
+    { param: "proponente", label: "Autoria", text: () => "só como proponente" },
   ];
 
   return (
@@ -97,16 +97,16 @@ export default function DeputyProposals({ loaderData, params }: Route.ComponentP
       )}
 
       <ListingSection
-        titulo="Autoria"
-        descricao="Tudo o que o deputado assinou, incluindo requerimentos, emendas e pareceres."
-        pagina={authorships}
-        colunas={columns}
-        chave={(a) => a.proposicaoId}
-        legenda="Proposições do deputado"
-        contagem={["proposição", "proposições"]}
+        title="Autoria"
+        description="Tudo o que o deputado assinou, incluindo requerimentos, emendas e pareceres."
+        page={authorships}
+        columns={columns}
+        rowKey={(a) => a.proposicaoId}
+        caption="Proposições do deputado"
+        count={["proposição", "proposições"]}
         csv={`proposicoes-${params.id}`}
-        vazio={{ titulo: "Nenhuma proposição para estes filtros" }}
-        acima={
+        empty={{ title: "Nenhuma proposição para estes filtros" }}
+        above={
           <FilterBar filters={filters} keep={["legislatura"]}>
             <SelectField name="tipo" label="Tipo" options={KINDS} />
             <CheckboxField name="proponente" label="Só como proponente" />

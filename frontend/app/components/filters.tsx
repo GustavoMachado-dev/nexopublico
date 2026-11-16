@@ -7,9 +7,9 @@ import { useHydrated } from "~/lib/use-hydrated";
 import { PeriodPicker, Selection, useNative, type Option } from "./controls";
 import { IconDirection, IconClose, IconFilter } from "./icons";
 
-export type ActiveFilter = { param: string; valor: string; rotulo: string };
+export type ActiveFilter = { param: string; value: string; label: string };
 /** Filter that becomes a chip when it is in the URL; `texto` translates the value (e.g. id → name). */
-export type FilterDefinition = { param: string; rotulo: string; texto?: (value: string) => string };
+export type FilterDefinition = { param: string; label: string; text?: (value: string) => string };
 
 /**
  * Standard filter bar: a GET form (works without JavaScript) that, with JavaScript, submits on every
@@ -83,15 +83,15 @@ export function FilterBar({
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="suave text-xs">Filtros ativos:</span>
           {activeOnes.map((a) => {
-            const remainingItems = search.getAll(a.param).filter((v) => v !== a.valor);
+            const remainingItems = search.getAll(a.param).filter((v) => v !== a.value);
             return (
               <Link
-                key={a.param + a.valor}
+                key={a.param + a.value}
                 to={pathname + withParameters(search, { [a.param]: remainingItems })}
                 preventScrollReset
                 className="chip hover:border-slate-400"
               >
-                {a.rotulo}
+                {a.label}
                 <IconClose className="size-3" />
                 <span className="sr-only">(remover filtro)</span>
               </Link>
@@ -148,7 +148,7 @@ export function SelectField({
   options: options,
   value: value,
   all: all = "Todos",
-  colunas: columns,
+  columns: columns,
   className,
 }: {
   name: string;
@@ -157,7 +157,7 @@ export function SelectField({
   /** Default: the URL parameter named by `nome`. */
   value?: string | null;
   all?: string | null;
-  colunas?: number;
+  columns?: number;
   className?: string;
 }) {
   const current = useUrlValue(name, value) ?? "";
@@ -168,7 +168,7 @@ export function SelectField({
       options={options}
       value={current}
       all={all}
-      colunas={columns}
+      columns={columns}
       onValueChange={submitForm}
       className={className}
     />
@@ -183,13 +183,13 @@ export function PeriodField({
   names: names,
   label: label,
   nativeLabels: nativeLabels = ["De", "Até"],
-  vazio: empty,
+  empty: empty,
 }: {
   names: [inicio: string, fim: string];
   label: string;
   nativeLabels?: [string, string];
   /** Text when no range is chosen (the page's default, e.g. "Últimos 90 dias"). */
-  vazio?: string;
+  empty?: string;
 }) {
   const [search] = useSearchParams();
   const isNative = useNative();
@@ -206,7 +206,7 @@ export function PeriodField({
       label={label}
       names={names}
       value={[search.get(names[0]) ?? "", search.get(names[1]) ?? ""]}
-      vazio={empty}
+      empty={empty}
       onValueChange={(_, __, form) => form?.requestSubmit()}
     />
   );
@@ -220,7 +220,7 @@ export function QuickFilter({
   value: value,
   action,
   visibleLabel: visibleLabel = true,
-  colunas: columns,
+  columns: columns,
 }: {
   name: string;
   label: string;
@@ -228,7 +228,7 @@ export function QuickFilter({
   value: string;
   action?: string;
   visibleLabel?: boolean;
-  colunas?: number;
+  columns?: number;
 }) {
   return (
     <Form method="get" action={action} className="flex items-center gap-2">
@@ -238,7 +238,7 @@ export function QuickFilter({
         options={options}
         value={value}
         all={null}
-        colunas={columns}
+        columns={columns}
         arrangement="linha"
         visibleLabel={visibleLabel}
         onValueChange={submitForm}
@@ -321,21 +321,21 @@ export function Alternation({
   options: options,
 }: {
   label: string;
-  options: readonly { chave: string; texto: ReactNode; mudancas: Changes; ativa: boolean; titulo?: string }[];
+  options: readonly { paramKey: string; text: ReactNode; changes: Changes; active: boolean; title?: string }[];
 }) {
   const linkWith = useLinkWithParameters();
   return (
     <div className="trilho-segmentos" role="group" aria-label={label}>
       {options.map((o) => (
         <Link
-          key={o.chave}
-          to={linkWith(o.mudancas)}
+          key={o.paramKey}
+          to={linkWith(o.changes)}
           preventScrollReset
-          aria-current={o.ativa ? "true" : undefined}
-          title={o.titulo}
+          aria-current={o.active ? "true" : undefined}
+          title={o.title}
           className="segmento"
         >
-          {o.texto}
+          {o.text}
         </Link>
       ))}
     </div>
@@ -353,7 +353,7 @@ export function SegmentedField({
 }: {
   name: string;
   label: string;
-  options: readonly { valor: string; texto: string }[];
+  options: readonly { value: string; text: string }[];
   /** Default: the URL parameter named by `nome` (e.g. the default value when it is not in the URL). */
   value?: string | null;
   all?: string | null;
@@ -366,7 +366,7 @@ export function SegmentedField({
     const checked = ref.current?.querySelector<HTMLInputElement>(`input[value="${CSS.escape(current)}"]`);
     if (checked) checked.checked = true;
   }, [current]);
-  const allItems = all != null ? [{ valor: "", texto: all }, ...options] : options;
+  const allItems = all != null ? [{ value: "", text: all }, ...options] : options;
   // With three or more options, the field spans two columns of the bar and the track fills them (equal-width options),
   // at the height of the other fields (38 px); it never shrinks below the options' text.
   return (
@@ -374,16 +374,16 @@ export function SegmentedField({
       <legend className="mb-1 font-medium text-slate-700 dark:text-slate-300">{label}</legend>
       <div className="trilho-segmentos min-h-[38px] w-full min-w-max">
         {allItems.map((o) => (
-          <label key={o.valor} className="segmento">
+          <label key={o.value} className="segmento">
             <input
               type="radio"
               name={name}
-              value={o.valor}
-              defaultChecked={o.valor === current}
+              value={o.value}
+              defaultChecked={o.value === current}
               onChange={submitOnChange}
               className="sr-only"
             />
-            {o.texto}
+            {o.text}
           </label>
         ))}
       </div>
@@ -400,11 +400,11 @@ export function SegmentedField({
  */
 export function SortField({
   name: name = "ordem",
-  atual: current,
+  current: current,
   alphabetical: alphabetical,
 }: {
   name?: string;
-  atual: "asc" | "desc";
+  current: "asc" | "desc";
   /** Text sort: shows A–Z / Z–A instead of Menor / Maior primeiro (smallest / largest first). */
   alphabetical: boolean;
 }) {
@@ -436,23 +436,23 @@ export function SortField({
 export const itemOptions = (items: readonly Item[], withAcronym = false): Option[] =>
   items.map((i) =>
     withAcronym || !i.sigla
-      ? { valor: withAcronym && i.sigla ? i.sigla : i.id, texto: i.nome }
-      : { valor: i.id, texto: i.sigla, detalhe: i.nome },
+      ? { value: withAcronym && i.sigla ? i.sigla : i.id, text: i.nome }
+      : { value: i.id, text: i.sigla, detail: i.nome },
   );
 
 /** The value is the acronym (e.g. party "PT"); the list shows the name beside it. */
 export const acronymOptions = (items: readonly Item[]): Option[] =>
-  items.map((i) => ({ valor: i.sigla ?? i.id, texto: i.sigla ?? i.nome, detalhe: i.sigla ? i.nome : undefined }));
+  items.map((i) => ({ value: i.sigla ?? i.id, text: i.sigla ?? i.nome, detail: i.sigla ? i.nome : undefined }));
 
 /** Years with data; the current one is marked as partial (the Chamber is still publishing expense entries). */
 export const yearOptions = (years: readonly number[]): Option[] => {
   const current = new Date().getFullYear();
-  return years.map((a) => ({ valor: String(a), texto: String(a), detalhe: a === current ? "parcial" : undefined }));
+  return years.map((a) => ({ value: String(a), text: String(a), detail: a === current ? "parcial" : undefined }));
 };
 
 /** Chip label from the options (e.g. category id → name). */
 export function labelOf(options: readonly Option[], value: string) {
-  return options.find((o) => o.valor === value)?.texto ?? value;
+  return options.find((o) => o.value === value)?.text ?? value;
 }
 
 /** Builds the chip list from the parameters present in the URL. */
@@ -461,6 +461,6 @@ function activeFilters(search: URLSearchParams, definitions: FilterDefinition[])
     search
       .getAll(d.param)
       .filter((v) => v.trim() !== "")
-      .map((v) => ({ param: d.param, valor: v, rotulo: `${d.rotulo}: ${d.texto ? d.texto(v) : v}` })),
+      .map((v) => ({ param: d.param, value: v, label: `${d.label}: ${d.text ? d.text(v) : v}` })),
   );
 }

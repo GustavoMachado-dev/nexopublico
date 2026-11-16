@@ -10,16 +10,16 @@ import { CopyText } from "./ui";
  * link to the full page. Links open in a new tab, outside the iframe.
  */
 export function EmbeddedFrame({
-  titulo: title,
+  title: title,
   period: period,
-  pagina: page,
+  page: page,
   caveat: caveat,
   children,
 }: {
-  titulo: string;
+  title: string;
   period: string;
   /** Path of the full page on the site, with its parameters. */
-  pagina: string;
+  page: string;
   caveat?: string;
   children: ReactNode;
 }) {
@@ -56,7 +56,7 @@ export function EmbeddedFrame({
  * @param path      Path of the embed page (/incorporar/...).
  * @param effective Parameters that pin the content (e.g. { ano: 2025 }), as in the permalink.
  */
-export function Embed({ path: path, effective: effective, titulo: title, height: height }: { path: string; effective?: Effective; titulo: string; height: number }) {
+export function Embed({ path: path, effective: effective, title: title, height: height }: { path: string; effective?: Effective; title: string; height: number }) {
   const site = useRouteLoaderData<typeof rootLoader>("root")?.siteUrl;
   if (!site) return null;
   const url = permalink(site, path, new URLSearchParams(), effective);

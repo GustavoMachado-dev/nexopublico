@@ -43,24 +43,24 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
   const period = p.mes ? `${FULL_MONTHS[p.mes - 1]} de ${p.ano}` : String(p.ano);
   const currentCategory = integer(search.get("categoria"));
 
-  const categoryOptions = refs.categoriasDespesa.map((c) => ({ valor: c.id, texto: category(c.nome) }));
-  const stateOptions = refs.ufs.map((u) => ({ valor: u.id, texto: u.nome }));
-  const monthOptions = FULL_MONTHS.map((m, i) => ({ valor: String(i + 1), texto: m }));
+  const categoryOptions = refs.categoriasDespesa.map((c) => ({ value: c.id, text: category(c.nome) }));
+  const stateOptions = refs.ufs.map((u) => ({ value: u.id, text: u.nome }));
+  const monthOptions = FULL_MONTHS.map((m, i) => ({ value: String(i + 1), text: m }));
   const filters: FilterDefinition[] = [
-    { param: "mes", rotulo: "Mês", texto: (v) => labelOf(monthOptions, v) },
-    { param: "partido", rotulo: "Partido" },
-    { param: "uf", rotulo: "UF" },
-    { param: "categoria", rotulo: "Categoria", texto: (v) => labelOf(categoryOptions, v) },
+    { param: "mes", label: "Mês", text: (v) => labelOf(monthOptions, v) },
+    { param: "partido", label: "Partido" },
+    { param: "uf", label: "UF" },
+    { param: "categoria", label: "Categoria", text: (v) => labelOf(categoryOptions, v) },
   ];
   const filtered = Boolean(search.get("partido") || search.get("uf") || search.get("categoria"));
   const showMap = !search.get("uf") && p.porUf.length > 0;
 
   return (
     <>
-      <PageMeta titulo={`Gastos da cota parlamentar em ${period}`} />
+      <PageMeta title={`Gastos da cota parlamentar em ${period}`} />
       <PageTitle
-        titulo="Gastos da cota parlamentar"
-        descricao="A cota paga despesas do mandato: passagens, combustível, divulgação, escritório, alimentação e outras. Valores líquidos, já descontadas as glosas."
+        title="Gastos da cota parlamentar"
+        description="A cota paga despesas do mandato: passagens, combustível, divulgação, escritório, alimentação e outras. Valores líquidos, já descontadas as glosas."
         actions={
           <>
             <Link to={`/fornecedores?ano=${p.ano}${currentCategory ? `&categoria=${currentCategory}` : ""}`} className="botao">
@@ -72,7 +72,7 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
       />
 
       <FilterBar filters={filters}>
-        <SelectField name="ano" label="Ano" value={String(p.ano)} all={null} options={yearOptions(years)} colunas={4} />
+        <SelectField name="ano" label="Ano" value={String(p.ano)} all={null} options={yearOptions(years)} columns={4} />
         <SelectField name="mes" label="Mês" all="Ano inteiro" options={monthOptions} />
         <SelectField name="partido" label="Partido" options={acronymOptions(refs.partidos)} />
         <SelectField name="uf" label="UF" all="Todas" options={stateOptions} />
@@ -94,8 +94,8 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
 
           {!p.mes && (
             <Section
-              titulo={`Gasto por mês em ${p.ano}`}
-              descricao="Pelo mês de competência (o mês da cota a que o lançamento pertence; a nota fiscal pode ser de outro mês). Meses recentes podem estar incompletos."
+              title={`Gasto por mês em ${p.ano}`}
+              description="Pelo mês de competência (o mês da cota a que o lançamento pertence; a nota fiscal pode ser de outro mês). Meses recentes podem estar incompletos."
             >
               <MonthlyColumns
                 series={p.serieMensal}
@@ -103,16 +103,16 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
                 formatAxis={compactCurrency}
                 formatShort={(v) => `${(v / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mi`}
               />
-              <Embed path="/incorporar/gastos" effective={{ ano: p.ano }} titulo={`Gastos da cota parlamentar por mês em ${p.ano}`} height={420} />
+              <Embed path="/incorporar/gastos" effective={{ ano: p.ano }} title={`Gastos da cota parlamentar por mês em ${p.ano}`} height={420} />
             </Section>
           )}
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Section titulo="Por categoria" descricao="Clique para filtrar a página pela categoria.">
+            <Section title="Por categoria" description="Clique para filtrar a página pela categoria.">
               <HorizontalBars
                 bars={p.porCategoria.slice(0, 12).map((c) => ({
-                  chave: c.id,
-                  rotulo: (
+                  key: c.id,
+                  label: (
                     <Link
                       to={linkWith({ categoria: currentCategory === c.id ? null : c.id })}
                       preventScrollReset
@@ -121,15 +121,15 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
                       {category(c.nome)}
                     </Link>
                   ),
-                  valor: c.total,
-                  texto: compactCurrency(c.total),
+                  value: c.total,
+                  text: compactCurrency(c.total),
                 }))}
               />
             </Section>
 
             <Section
-              titulo="Por partido"
-              descricao="Média por deputado, para não favorecer bancadas grandes. A escala começa perto da menor média, para mostrar a diferença; pontos maiores são bancadas maiores."
+              title="Por partido"
+              description="Média por deputado, para não favorecer bancadas grandes. A escala começa perto da menor média, para mostrar a diferença; pontos maiores são bancadas maiores."
             >
               <DotChart
                 points={[...p.porPartido]
@@ -137,14 +137,14 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
                   .sort((a, b) => b.mediaPorDeputado - a.mediaPorDeputado)
                   .slice(0, 15)
                   .map((x) => ({
-                    chave: x.partido,
-                    rotulo: x.partido,
-                    detalhe: `${number(x.deputados)} dep.`,
-                    valor: x.mediaPorDeputado,
-                    peso: x.deputados,
+                    key: x.partido,
+                    label: x.partido,
+                    detail: `${number(x.deputados)} dep.`,
+                    value: x.mediaPorDeputado,
+                    weight: x.deputados,
                     href: linkWith({ partido: x.partido }),
                   }))}
-                reference={{ valor: p.mediaPorDeputado, rotulo: "Média da Câmara" }}
+                reference={{ value: p.mediaPorDeputado, label: "Média da Câmara" }}
                 format={compactCurrency}
                 formatAxis={(v) => `R$ ${number(Math.round(v / 1000))} mil`}
               />
@@ -155,8 +155,8 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
           <div className="grid gap-6 lg:grid-cols-2">
             <Section
               className={showMap ? "" : "lg:col-span-2"}
-              titulo="Deputados que mais gastaram"
-              descricao={`${filtered ? "Com os filtros aplicados" : `Em ${period}`}: quantos deputados gastaram em cada faixa de valor, e os que mais gastaram.`}
+              title="Deputados que mais gastaram"
+              description={`${filtered ? "Com os filtros aplicados" : `Em ${period}`}: quantos deputados gastaram em cada faixa de valor, e os que mais gastaram.`}
             >
               <Histogram
                 values={p.porDeputado.map((g) => g.total)}
@@ -192,8 +192,8 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
 
             {showMap && (
               <Section
-                titulo={`Média por deputado em cada UF${filtered ? ", com os filtros aplicados" : ""}`}
-                descricao="Cada quadrado é uma UF, na posição aproximada do mapa; do verde (menor média) ao vermelho (maior), em cinco faixas iguais. Clique para filtrar a página pela UF."
+                title={`Média por deputado em cada UF${filtered ? ", com os filtros aplicados" : ""}`}
+                description="Cada quadrado é uma UF, na posição aproximada do mapa; do verde (menor média) ao vermelho (maior), em cinco faixas iguais. Clique para filtrar a página pela UF."
               >
                 <StateMap
                   states={p.porUf.map((u) => ({ uf: u.uf, valor: u.mediaPorDeputado, deputados: u.deputados }))}
@@ -211,7 +211,7 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
           </Caveat>
         </div>
       )}
-      <HowToCite titulo={`Gastos da cota parlamentar em ${period}`} resources={[...SOURCES.deputados, ...SOURCES.despesas]} years={[p.ano]} effective={{ ano: p.ano }} />
+      <HowToCite title={`Gastos da cota parlamentar em ${period}`} resources={[...SOURCES.deputados, ...SOURCES.despesas]} years={[p.ano]} effective={{ ano: p.ano }} />
     </>
   );
 }

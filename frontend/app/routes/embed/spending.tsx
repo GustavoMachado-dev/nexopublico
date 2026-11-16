@@ -13,11 +13,11 @@ export default function EmbeddedSpending({ loaderData }: Route.ComponentProps) {
   const { panorama: p } = loaderData;
   return (
     <>
-      <PageMeta titulo={`Gastos da cota parlamentar por mês em ${p.ano}`} index={false} />
+      <PageMeta title={`Gastos da cota parlamentar por mês em ${p.ano}`} index={false} />
       <EmbeddedFrame
-        titulo={`Gastos da cota parlamentar por mês em ${p.ano}`}
+        title={`Gastos da cota parlamentar por mês em ${p.ano}`}
         period={`Soma do valor líquido dos lançamentos de todos os deputados, por mês de competência. Total: ${currency(p.total)}.`}
-        pagina={`/gastos?ano=${p.ano}`}
+        page={`/gastos?ano=${p.ano}`}
         caveat="A Câmara pode publicar lançamentos com atraso: os meses mais recentes podem estar incompletos."
       >
         <MonthlyColumns series={p.serieMensal} format={currency} formatAxis={compactCurrency} />

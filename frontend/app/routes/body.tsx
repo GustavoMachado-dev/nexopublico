@@ -30,12 +30,12 @@ const WEIGHT = (role: string | null) =>
   !role ? 9 : /^presidente/i.test(role) ? 0 : /vice/i.test(role) ? 1 : /titular/i.test(role) ? 3 : /suplente/i.test(role) ? 4 : 2;
 
 const columns: Column<Member>[] = [
-  { titulo: "Deputado", principal: true, celula: (m) => <DeputyLink deputy={m.deputado} /> },
+  { title: "Deputado", principal: true, cell: (m) => <DeputyLink deputy={m.deputado} /> },
   {
-    titulo: "Cargo",
-    celula: (m) => (m.cargo ? <Badge tone={WEIGHT(m.cargo) <= 2 ? "destaque" : "neutro"}>{m.cargo}</Badge> : "—"),
+    title: "Cargo",
+    cell: (m) => (m.cargo ? <Badge tone={WEIGHT(m.cargo) <= 2 ? "destaque" : "neutro"}>{m.cargo}</Badge> : "—"),
   },
-  { titulo: "Desde", celula: (m) => <span className="tabular-nums">{data(m.desde)}</span> },
+  { title: "Desde", cell: (m) => <span className="tabular-nums">{data(m.desde)}</span> },
 ];
 
 export default function LegislativeBodyPage({ loaderData }: Route.ComponentProps) {
@@ -46,22 +46,22 @@ export default function LegislativeBodyPage({ loaderData }: Route.ComponentProps
   return (
     <>
       <PageMeta
-        titulo={`${o.sigla} — ${o.apelido ?? o.nome}`}
-        descricao={previewDescription(preview)}
+        title={`${o.sigla} — ${o.apelido ?? o.nome}`}
+        description={previewDescription(preview)}
         image={previewImage("orgaos", o.id, preview, { ano: o.ano })}
       />
       <PageTitle
         overline={[o.tipo, o.situacao].filter(Boolean).join(" · ")}
-        titulo={o.sigla}
-        descricao={o.nome}
-        goBack={{ href: "/orgaos", texto: "Comissões e órgãos" }}
+        title={o.sigla}
+        description={o.nome}
+        goBack={{ href: "/orgaos", text: "Comissões e órgãos" }}
         actions={
           <QuickFilter
             name="ano"
             label="Ano"
             value={String(o.ano)}
             options={yearOptions(years)}
-            colunas={4}
+            columns={4}
           />
         }
       />
@@ -79,15 +79,15 @@ export default function LegislativeBodyPage({ loaderData }: Route.ComponentProps
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <Section titulo="Membros" descricao="Presidência primeiro; depois titulares e suplentes.">
+          <Section title="Membros" description="Presidência primeiro; depois titulares e suplentes.">
             <div className="max-h-[36rem] overflow-y-auto">
-              <Table itens={members} colunas={columns} chave={(m, i) => `${m.deputado.id}-${i}`} legenda="Membros" />
+              <Table items={members} columns={columns} rowKey={(m, i) => `${m.deputado.id}-${i}`} caption="Membros" />
             </div>
           </Section>
 
           <Section
-            titulo="Paradas há mais tempo"
-            descricao={
+            title="Paradas há mais tempo"
+            description={
               <span className="inline-flex items-center gap-1">
                 Proposições cuja última movimentação foi para este órgão. <HowWeCalculate metric="tramitacao" />
               </span>
@@ -119,7 +119,7 @@ export default function LegislativeBodyPage({ loaderData }: Route.ComponentProps
           </Section>
         </div>
       </div>
-      <HowToCite titulo={`${o.sigla} — ${o.apelido ?? o.nome} em ${o.ano}`} resources={[...SOURCES.orgaos, ...SOURCES.eventos]} years={[o.ano]} effective={{ ano: o.ano }} />
+      <HowToCite title={`${o.sigla} — ${o.apelido ?? o.nome} em ${o.ano}`} resources={[...SOURCES.orgaos, ...SOURCES.eventos]} years={[o.ano]} effective={{ ano: o.ano }} />
     </>
   );
 }

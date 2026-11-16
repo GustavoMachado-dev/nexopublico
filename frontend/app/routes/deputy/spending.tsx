@@ -38,11 +38,11 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputado/gastos", args);
 
 const columns: Column<Entry>[] = [
-  { titulo: "Data", celula: (l) => <span className="tabular-nums">{data(l.data)}</span>, csv: (l) => l.data },
+  { title: "Data", cell: (l) => <span className="tabular-nums">{data(l.data)}</span>, csv: (l) => l.data },
   {
-    titulo: "Fornecedor",
+    title: "Fornecedor",
     principal: true,
-    celula: (l) => (
+    cell: (l) => (
       <div>
         <div className="font-medium">{l.fornecedor ?? "—"}</div>
         <div className="suave text-xs tabular-nums">{cnpjCpf(l.cnpjCpf)}</div>
@@ -50,12 +50,12 @@ const columns: Column<Entry>[] = [
     ),
     csv: (l) => l.fornecedor,
   },
-  { titulo: "CNPJ/CPF", celula: () => null, somenteCsv: true, csv: (l) => l.cnpjCpf },
-  { titulo: "Categoria", celula: (l) => category(l.categoria), classe: "hidden lg:table-cell", csv: (l) => l.categoria },
+  { title: "CNPJ/CPF", cell: () => null, csvOnly: true, csv: (l) => l.cnpjCpf },
+  { title: "Categoria", cell: (l) => category(l.categoria), className: "hidden lg:table-cell", csv: (l) => l.categoria },
   {
-    titulo: "Valor",
-    alinhar: "direita",
-    celula: (l) => (
+    title: "Valor",
+    align: "direita",
+    cell: (l) => (
       <div>
         <div className="font-medium">{currency(l.valorLiquido)}</div>
         {l.acimaDoPadrao && <Badge tone="aviso">acima do padrão</Badge>}
@@ -64,10 +64,10 @@ const columns: Column<Entry>[] = [
     ),
     csv: (l) => l.valorLiquido,
   },
-  { titulo: "Acima do padrão", celula: () => null, somenteCsv: true, csv: (l) => (l.acimaDoPadrao ? "sim" : "não") },
+  { title: "Acima do padrão", cell: () => null, csvOnly: true, csv: (l) => (l.acimaDoPadrao ? "sim" : "não") },
   {
-    titulo: "Documento",
-    celula: (l) =>
+    title: "Documento",
+    cell: (l) =>
       externalLink(l.urlDocumento) ? (
         <a href={externalLink(l.urlDocumento)} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1 text-xs">
           <IconDocument className="size-3.5" /> {l.numDocumento ? `nº ${l.numDocumento}` : "ver nota"}
@@ -89,10 +89,10 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
   const largest = g.porCategoria[0];
   const relation = g.resumo.medianaCamaraAnual ? (g.resumo.totalLiquido / g.resumo.medianaCamaraAnual) * 100 : null;
 
-  const monthOptions = FULL_MONTHS.map((m, i) => ({ valor: String(i + 1), texto: m }));
+  const monthOptions = FULL_MONTHS.map((m, i) => ({ value: String(i + 1), text: m }));
   const filters: FilterDefinition[] = [
-    { param: "mes", rotulo: "Mês", texto: (v) => FULL_MONTHS[Number(v) - 1] ?? v },
-    { param: "categoria", rotulo: "Categoria", texto: () => (categoryName ? category(categoryName) : "selecionada") },
+    { param: "mes", label: "Mês", text: (v) => FULL_MONTHS[Number(v) - 1] ?? v },
+    { param: "categoria", label: "Categoria", text: () => (categoryName ? category(categoryName) : "selecionada") },
   ];
 
   return (
@@ -107,7 +107,7 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
           value={String(g.periodo.ano)}
           all={null}
           options={yearOptions(years)}
-          colunas={4}
+          columns={4}
         />
             <SelectField name="mes" label="Mês" all="Ano inteiro" options={monthOptions} />
           </FilterBar>
@@ -146,7 +146,7 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
         </div>
 
         {g.porMes.some((m) => m.total > 0) && (
-          <Section titulo={`Gasto por mês em ${g.periodo.ano}`} descricao={<MonthsSummary byMonth={g.porMes} />}>
+          <Section title={`Gasto por mês em ${g.periodo.ano}`} description={<MonthsSummary byMonth={g.porMes} />}>
             <MonthlyColumns
               series={g.porMes}
               format={currency}
@@ -160,16 +160,16 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
 
         {g.porCategoria.length === 0 ? (
           <Section>
-            <Empty titulo={`Sem lançamentos em ${period}`} sugestao="Escolha outro ano ou mês." />
+            <Empty title={`Sem lançamentos em ${period}`} suggestion="Escolha outro ano ou mês." />
           </Section>
         ) : (
           <>
-            <Section titulo="Por categoria" descricao="Clique numa categoria para ver só os lançamentos dela.">
+            <Section title="Por categoria" description="Clique numa categoria para ver só os lançamentos dela.">
               <HorizontalBars
                 wideLabel
                 bars={g.porCategoria.map((c) => ({
-                  chave: c.id,
-                  rotulo: (
+                  key: c.id,
+                  label: (
                     <Link
                       to={linkWith({ categoria: currentCategory === c.id ? null : c.id })}
                       preventScrollReset
@@ -178,36 +178,36 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
                       {category(c.nome)}
                     </Link>
                   ),
-                  valor: c.total,
-                  texto: currency(c.total),
+                  value: c.total,
+                  text: currency(c.total),
                 }))}
               />
               <Embed
                 path={`/incorporar/deputados/${g.deputado.id}/gastos`}
                 effective={{ ano: g.periodo.ano }}
-                titulo={`${g.deputado.nome}: gastos da cota por categoria em ${g.periodo.ano}`}
+                title={`${g.deputado.nome}: gastos da cota por categoria em ${g.periodo.ano}`}
                 height={180 + 34 * g.porCategoria.length}
               />
             </Section>
 
             <Section
-              titulo={categoryName ? `Lançamentos — ${category(categoryName)}` : "Lançamentos"}
-              descricao={
+              title={categoryName ? `Lançamentos — ${category(categoryName)}` : "Lançamentos"}
+              description={
                 <span className="inline-flex items-center gap-1">
                   Lançamentos marcados como “acima do padrão” têm valor incomum para a categoria; isso não indica
                   irregularidade. <HowWeCalculate metric="acimaDoPadrao" />
                 </span>
               }
               actions={
-                <ExportCsv itens={g.lancamentos.itens} colunas={columns} file={`gastos-${g.deputado.id}-${g.periodo.ano}`} />
+                <ExportCsv items={g.lancamentos.itens} columns={columns} file={`gastos-${g.deputado.id}-${g.periodo.ano}`} />
               }
             >
               <PaginatedTable
-                pagina={g.lancamentos}
-                colunas={columns}
-                chave={(_, i) => i}
-                destacar={(l) => l.acimaDoPadrao}
-                legenda="Lançamentos da cota"
+                page={g.lancamentos}
+                columns={columns}
+                rowKey={(_, i) => i}
+                highlight={(l) => l.acimaDoPadrao}
+                caption="Lançamentos da cota"
               />
               <Caveat className="mt-3">
                 Valores líquidos (documento menos glosa). Cada lançamento leva ao documento fiscal publicado pela Câmara.

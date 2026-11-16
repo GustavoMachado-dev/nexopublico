@@ -35,7 +35,7 @@ export default function PanelSignIn({ actionData }: Route.ComponentProps) {
   const [search] = useSearchParams();
   return (
     <>
-      <PageMeta titulo="Entrar no painel" index={false} />
+      <PageMeta title="Entrar no painel" index={false} />
       <div className="mx-auto mt-6 w-full max-w-sm cartao p-6">
         <h1 className="text-lg font-semibold">Acesso restrito</h1>
         <p className="mt-1 text-sm suave">Entre com a senha do painel de administração.</p>

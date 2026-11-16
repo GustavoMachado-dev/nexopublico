@@ -36,14 +36,14 @@ export default function PartyPage({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <PageMeta
-        titulo={`${p.sigla} — ${p.nome}`}
-        descricao={previewDescription(preview)}
+        title={`${p.sigla} — ${p.nome}`}
+        description={previewDescription(preview)}
         image={previewImage("partidos", p.id, preview, { legislatura: d.legislatura })}
       />
       <PageTitle
         overline={`Partido${d.numeroEleitoral ? ` · número ${d.numeroEleitoral}` : ""} · ${period}`}
-        titulo={`${p.sigla} — ${p.nome}`}
-        goBack={{ href: "/partidos", texto: "Partidos" }}
+        title={`${p.sigla} — ${p.nome}`}
+        goBack={{ href: "/partidos", text: "Partidos" }}
         actions={<ReportLink slices={[`partido:${p.id}`]} />}
       />
 
@@ -68,7 +68,7 @@ export default function PartyPage({ loaderData }: Route.ComponentProps) {
         </div>
 
         {d.bancadaNoTempo.length > 1 && (
-          <Section titulo="Bancada ao longo do tempo" descricao="Deputados em exercício no primeiro dia de cada mês.">
+          <Section title="Bancada ao longo do tempo" description="Deputados em exercício no primeiro dia de cada mês.">
             <SeriesLine
               points={d.bancadaNoTempo.map((b) => ({ x: b.mes, y: b.deputados }))}
               format={(v) => number(Math.round(v))}
@@ -82,7 +82,7 @@ export default function PartyPage({ loaderData }: Route.ComponentProps) {
           <MigrationList titulo="Saídas" descricao="Deputados que foram para outro partido." itens={d.saidas} prefix="foi para o" />
         </div>
 
-        <Section titulo={`Membros (${number(d.membros.length)})`} descricao="Deputados com mandato pelo partido na legislatura.">
+        <Section title={`Membros (${number(d.membros.length)})`} description="Deputados com mandato pelo partido na legislatura.">
           <ul className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
             {inOffice.map((m) => (
               <li key={m.deputado.id}>
@@ -110,14 +110,14 @@ export default function PartyPage({ loaderData }: Route.ComponentProps) {
           )}
         </Section>
       </div>
-      <HowToCite titulo={`${p.sigla} — ${p.nome} na ${period}`} resources={[...SOURCES.partidos, ...SOURCES.deputados, ...SOURCES.votacoes]} years={termYears(terms, d.legislatura)} effective={{ legislatura: d.legislatura }} />
+      <HowToCite title={`${p.sigla} — ${p.nome} na ${period}`} resources={[...SOURCES.partidos, ...SOURCES.deputados, ...SOURCES.votacoes]} years={termYears(terms, d.legislatura)} effective={{ legislatura: d.legislatura }} />
     </>
   );
 }
 
 function MigrationList({ titulo: title, descricao: description, itens: items, prefix: prefix }: { titulo: string; descricao: string; itens: Migration[]; prefix: string }) {
   return (
-    <Section titulo={`${title} (${number(items.length)})`} descricao={description}>
+    <Section title={`${title} (${number(items.length)})`} description={description}>
       {items.length === 0 ? (
         <p className="suave text-sm">Nenhuma nesta legislatura.</p>
       ) : (
