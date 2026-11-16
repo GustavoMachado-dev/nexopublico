@@ -1,11 +1,13 @@
-# NexoPúblico migration glossary
+# NexoPúblico glossary
 
-Revision: 2026-11-15 · Owner: A03 · Scope: internal English identifiers.
+Revision: 2026-11-16 · Scope: internal English identifiers.
 
-This glossary defines names for the incremental internationalization migration.
-It does not claim that the existing Portuguese identifiers have been renamed.
-Definitions below follow the current source model and rules; they are not a
-replacement for the Chamber's official vocabulary or a legal classification.
+This glossary is the canonical vocabulary for the code's English names. The internal-code migration is complete on
+both repositories: Java and TypeScript types, packages, files, methods, fields, variables, component props, internal
+object keys, comments and log messages use the names below. External contracts keep their Portuguese names through
+explicit mappings (`@JsonProperty`, `@BindParam` + `@Parameter`, `@Name`, `@Column`, named `@RequestParam`/
+`@PathVariable`), and the Chamber's raw DTOs keep the source's names. Definitions follow the current source model
+and rules; they are not a replacement for the Chamber's official vocabulary or a legal classification.
 
 ## Naming and compatibility policy
 
@@ -26,7 +28,7 @@ replacement for the Chamber's official vocabulary or a legal classification.
 - Keep applied migrations unchanged, including filenames and comments. Preserve
   stored enum values through explicit conversions before renaming enum symbols.
 - Preserve cryptographic inputs as well as stored data: verification purposes are
-  currently included via `FinalidadeCodigo.name()` in HMAC input. A database
+  included via `VerificationPurpose.name()` in HMAC input. A database
   converter alone would not preserve pending verification codes after an enum
   rename. Keep the original purpose code in that input.
 - Keep the UI in PT-BR during the internal-code milestone. English presentation
@@ -47,7 +49,7 @@ replacement for the Chamber's official vocabulary or a legal classification.
 | tamanho da bancada | `caucusSize` | Number of members of a caucus. `Caucus` itself does not mean its size. |
 | federação | `PartyFederation` | A grouping distinct from an individual party; source abbreviations such as `Fdr` remain data. |
 | bloco | `ParliamentaryBloc` | Parliamentary grouping represented by source labels such as `Bl ...`; do not conflate it with a party or parliamentary front. |
-| liderança | `Leadership` | Source guidance issuer such as `Governo`, `Maioria`, `Minoria` or `Oposição`. `ResolucaoBancada` explicitly excludes these when resolving a party's caucus. |
+| liderança | `Leadership` | Source guidance issuer such as `Governo`, `Maioria`, `Minoria` or `Oposição`. `CaucusResolution` explicitly excludes these when resolving a party's caucus. |
 | frente parlamentar | `ParliamentaryFront` | The membership grouping represented by the application's front resources. Keep it separate from party caucuses. |
 | órgão | `LegislativeBody` | General Chamber body. Use `Committee` only for a subtype that is actually a committee. |
 | comissão | `Committee` | A specific type of legislative body, not a translation for all bodies. |
@@ -69,7 +71,7 @@ replacement for the Chamber's official vocabulary or a legal classification.
 | sessão legislativa/reunião | `LegislativeSession` | Reserved for an actual session/meeting concept if represented by a future or existing specific model. Do not rename a `votacao` record to `VotingSession` or `LegislativeSession`. |
 | votação nominal | `rollCall` | A property of a voting event that records individual choices. Suggested field: `rollCall`; not every `VotingEvent` is a roll-call event. |
 | voto | `Vote` | An individual choice or a count of individual choices, with the containing context making the owner clear. |
-| voto nominal | `RollCallVote` | A deputy's individual recorded vote within a voting event; the existing `VotoNominal` model. Do not use this name for the entire voting event. |
+| voto nominal | `RollCallVote` | A deputy's individual recorded vote within a voting event; the existing `RollCallVote` model. Do not use this name for the entire voting event. |
 | opção do voto | `choice` | Source choice such as `Sim`, `Não`, `Abstenção`, `Obstrução` or `Artigo 17`. Keep these values intact in rules and transport during migration. |
 | orientação de bancada | `CaucusVotingGuidance` | Recommendation recorded for a source grouping in a voting event. The name does not imply every deputy followed it. |
 | resolução da bancada | `CaucusResolution` | The rule that identifies which party/federation/bloc label supplies a party's guidance. It does not resolve a vote outcome. |
@@ -82,9 +84,9 @@ replacement for the Chamber's official vocabulary or a legal classification.
 | comportamento nas votações | `VotingBehavior` | Combined counts used to compute loyalty, alignment and party tallies. Keep counts separate from derived percentages. |
 
 The distinction follows
-[`VotacoesConsulta`](../src/main/java/br/dev/gfmachado/nexopublico/core/model/consulta/VotacoesConsulta.java),
-[`VotoNominal`](../src/main/java/br/dev/gfmachado/nexopublico/core/model/VotoNominal.java)
-and [`CalculoComportamento`](../src/main/java/br/dev/gfmachado/nexopublico/core/rule/CalculoComportamento.java).
+[`VotingEventQueries`](../src/main/java/br/dev/gfmachado/nexopublico/core/model/query/VotingEventQueries.java),
+[`RollCallVote`](../src/main/java/br/dev/gfmachado/nexopublico/core/model/RollCallVote.java)
+and [`VotingBehaviorCalculation`](../src/main/java/br/dev/gfmachado/nexopublico/core/rule/VotingBehaviorCalculation.java).
 Public Chamber voting IDs and internal integer IDs are not interchangeable;
 renaming `votacaoId` must preserve whichever identifier the specific model uses.
 
@@ -109,7 +111,7 @@ renaming `votacaoId` must preserve whichever identifier the specific model uses.
 | proximidade | `Proximity` | Similarity/positioning concept used in voting analysis. Preserve the actual metric rather than infer ideological agreement. |
 | concordância | `Agreement` | Fraction or percentage of comparable choices that match, according to the existing rule. |
 | gargalo | `Bottleneck` | The proposal-processing analysis as currently implemented; preserve its population and thresholds. |
-| percentual | `Percentage` | Value on a 0–100 scale. `Percentual.de` rounds to one decimal and returns null for nonpositive denominators. |
+| percentual | `Percentage` | Value on a 0–100 scale. `Percentage.from` rounds to one decimal and returns null for nonpositive denominators. |
 | fração | `fraction` | Value on a 0–1 scale. Do not silently convert it to percentage units. |
 | quantil | `quantile` | Existing FE type-7 interpolation over sorted observations, with `p` on a 0–1 scale. |
 | percentil | `percentile` | Quantile expressed with a 0–100 percentile parameter where the existing rule uses that scale. |
@@ -118,9 +120,9 @@ renaming `votacaoId` must preserve whichever identifier the specific model uses.
 | largura de banda de Silverman | `silvermanBandwidth` | Existing robust Silverman bandwidth function, including its fallbacks. |
 | densidade estimada por núcleo | `kernelDensityEstimate` | Existing FE Gaussian KDE with reflected boundaries. Do not describe it as a fitted normal distribution. |
 
-See [`Despesa`](../src/main/java/br/dev/gfmachado/nexopublico/core/model/Despesa.java),
-[`AvaliacaoGasto`](../src/main/java/br/dev/gfmachado/nexopublico/core/rule/AvaliacaoGasto.java)
-and [`Coesao`](../src/main/java/br/dev/gfmachado/nexopublico/core/rule/Coesao.java).
+See [`Expense`](../src/main/java/br/dev/gfmachado/nexopublico/core/model/Expense.java),
+[`SpendingAssessment`](../src/main/java/br/dev/gfmachado/nexopublico/core/rule/SpendingAssessment.java)
+and [`VotingCohesion`](../src/main/java/br/dev/gfmachado/nexopublico/core/rule/VotingCohesion.java).
 Translation must preserve BRL, cents, null/NaN handling, precision, rounding,
 ordering, denominators, and the direction of comparisons.
 
@@ -147,9 +149,9 @@ ordering, denominators, and the direction of comparisons.
 | cadastro básico (dados) | `ReferenceData` | Source registries used to resolve entities. This is separate from user registration. |
 | estado da fonte | `SourceStatus` | Health/freshness observations of the upstream API/files, not the status of an individual load. |
 
-See [`NovaCarga`](../src/main/java/br/dev/gfmachado/nexopublico/core/model/NovaCarga.java),
-[`ConjuntoExportacao`](../src/main/java/br/dev/gfmachado/nexopublico/core/model/ConjuntoExportacao.java)
-and [`Exportacao`](../src/main/java/br/dev/gfmachado/nexopublico/core/model/Exportacao.java).
+See [`NewDataLoad`](../src/main/java/br/dev/gfmachado/nexopublico/core/model/NewDataLoad.java),
+[`ExportDataset`](../src/main/java/br/dev/gfmachado/nexopublico/core/model/ExportDataset.java)
+and [`DatasetExport`](../src/main/java/br/dev/gfmachado/nexopublico/core/model/DatasetExport.java).
 The `controle`, `core`, `leitura` and `conta` schema names remain unchanged.
 
 ## Accounts, security and browser state
@@ -173,7 +175,7 @@ The `controle`, `core`, `leitura` and `conta` schema names remain unchanged.
 | frequência de alertas | `AlertFrequency` | Existing daily/weekly/none configuration; stored codes `DIARIA`, `SEMANAL`, `NENHUMA` remain unchanged. |
 | perfil de uso | `UsageProfile` | User-declared usage category, not an authorization role. Preserve stored category codes. |
 | relatório | `Report` | Saved report output in account features; preserve legal/prompt version semantics. |
-| ação de conta (métrica) | `AccountFeatureUsage` | Aggregate feature-use category in current `AcaoConta`, not an audit trail of individual actions. |
+| ação de conta (métrica) | `AccountFeatureUsage` | Aggregate feature-use category in `AccountFeatureUsage`, not an audit trail of individual actions. |
 | descadastro de alertas | `Unsubscribe` | Alert opt-out mechanism, distinct from deleting an account. |
 | painel | `AdminPanel` | Existing isolated administrative interface, not the user's account dashboard. |
 | visita | `Visit` | Existing privacy-conscious traffic measurement concept. Keep browser storage and published privacy behavior unchanged. |
@@ -184,12 +186,14 @@ token never reaches the browser. Existing cookie/storage names stay unchanged
 unless a separately reviewed compatibility strategy explicitly handles old state.
 
 For verification-purpose compatibility, inspect
-[`CodigoVerificacao.hash`](../src/main/java/br/dev/gfmachado/nexopublico/core/rule/CodigoVerificacao.java)
+[`VerificationCode.hash`](../src/main/java/br/dev/gfmachado/nexopublico/core/rule/VerificationCode.java)
 before changing enum symbols, not only persistence adapters.
 
-## Conventions for new internal names
+## Conventions for internal names
 
-| Existing pattern | Canonical pattern | Example |
+The left column is the Portuguese pattern used before the migration; keep it in mind when reading old commits.
+
+| Former pattern | Canonical pattern | Example |
 |---|---|---|
 | `<Conceito>Porta` | `<Concept>Port` | `DeputadoPorta` → `DeputyPort` |
 | `<Verbo><Objeto>Usecase` | `<Verb><Object>Usecase` | Keep the existing `Usecase` suffix casing to avoid an unrelated convention rewrite. |
@@ -202,12 +206,11 @@ before changing enum symbols, not only persistence adapters.
 | `Filtro` | `Filter` | Preserve request parameter names even if model fields become English. |
 | `Pagina` | `Page` | Keep pagination behavior and serialized property names. |
 
-## Concrete pilot vocabulary
+## Pilot vocabulary (applied)
 
-These candidates are grounded in existing pure code and tests. A01 must reserve
-all consumers and record the actual pilot choice before any implementation.
+These names were chosen from pure code and tests before the full migration and are now in the code.
 
-| Existing symbol/module | Proposed pilot name | Reason |
+| Former symbol/module | Current name | Reason |
 |---|---|---|
 | `core/rule/Conjuntos.java` | `SortedIdSets.java` | Its methods operate on sorted arrays of IDs, not arbitrary Java sets. |
 | `Conjuntos.intersecao` | `SortedIdSets.intersectionSize` | Returns a count, not an intersection collection. |
@@ -218,11 +221,9 @@ all consumers and record the actual pilot choice before any implementation.
 | `larguraSilverman` | `silvermanBandwidth` | Preserve robust estimator and fallback behavior. |
 | `densidade` | `kernelDensityEstimate` | Names the actual KDE calculation rather than an arbitrary density function. |
 
-The existing backend test is `core/rule/AnalisesRegrasTest.java`; its production
-consumer is `CalcularSobreposicaoFrentesUsecase.java`. Existing FE coverage is in
-`app/lib/estatistica.test.ts`, with consumers in `components/comparacao.tsx` and
-`routes/comparar.tsx`. Include their imports/references in the same pilot lot.
-Comments in a consumer can identify the new module without translating user text.
+The backend test is `core/rule/AnalysisRulesTest.java`; its production consumer is
+`CalculateFrontOverlapUsecase.java`. Frontend coverage is in `app/lib/statistics.test.ts`, with consumers in
+`components/comparison.tsx` and `routes/compare.tsx`.
 
 ## Decisions and extensions
 
@@ -230,8 +231,7 @@ The provisional planning term `VotingSession` is superseded here by
 `VotingEvent`, based on the source distinction between a voting record and its
 optional `eventoId`. The coordinator accepted this correction during O0.
 
-No unresolved terminology decision blocks the proposed pure-code pilot. Before
-translating a new feature, extend this glossary for concepts not represented
-above, using the existing code's semantics. When a source label, stored value or
+Before adding a new feature, extend this glossary for concepts not represented above, using the existing code's
+semantics. When a source label, stored value or
 HTTP field appears to conflict with the English term, preserve the external
 value and document its mapping; do not silently change the contract.
