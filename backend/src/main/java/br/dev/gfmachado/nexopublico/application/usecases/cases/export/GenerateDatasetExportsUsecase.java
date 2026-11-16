@@ -27,12 +27,12 @@ import java.util.Set;
 import java.util.zip.GZIPOutputStream;
 
 /**
- * Gera os arquivos da base para download de um ano: para cada conjunto pedido que tem dados no ano, escreve o
- * CSV comprimido com gzip num temporário, calcula o SHA-256 do arquivo comprimido (o que é baixado), publica,
- * registra e apaga a versão anterior. Um conjunto que falha é registrado no log e não impede os demais; a versão
- * anterior dele continua publicada.
+ * Generates a year's files of the downloadable database: for each requested dataset that has data in the year,
+ * writes the gzip-compressed CSV to a temporary file, calculates the SHA-256 of the compressed file (what is
+ * downloaded), publishes, records and deletes the previous version. A dataset that fails is logged and does not
+ * stop the others; its previous version stays published.
  *
- * O gzip do JDK grava o horário zero no cabeçalho, então o mesmo conteúdo gera o mesmo hash.
+ * The JDK's gzip writes a zero timestamp in the header, so the same content produces the same hash.
  */
 @Component
 public class GenerateDatasetExportsUsecase implements Usecase<GenerateDatasetExportsUsecase.Input, List<DatasetExport>> {
@@ -61,7 +61,7 @@ public class GenerateDatasetExportsUsecase implements Usecase<GenerateDatasetExp
             try {
                 generatedExports.add(generate(dataset, input.year()));
             } catch (RuntimeException e) {
-                log.error("Exportação de {} {} falhou; a versão anterior continua publicada", dataset.code(), input.year(), e);
+                log.error("Export of {} {} failed; the previous version stays published", dataset.code(), input.year(), e);
             }
         }
         return generatedExports;
@@ -92,7 +92,7 @@ public class GenerateDatasetExportsUsecase implements Usecase<GenerateDatasetExp
                 OffsetDateTime.now());
         registryEntry.register(generated);
         storage.deletePrevious(dataset, year, file);
-        log.info("Exportação {} {}: {} linhas, {} bytes em {} ms", dataset.code(), year, rows, bytes,
+        log.info("Export {} {}: {} rows, {} bytes in {} ms", dataset.code(), year, rows, bytes,
                 (System.nanoTime() - start) / 1_000_000);
         return generated;
     }

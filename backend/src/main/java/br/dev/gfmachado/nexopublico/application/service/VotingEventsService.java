@@ -8,7 +8,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.VotingEventQueries;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Votações: lista e detalhe com coesão e dissidentes. */
+/** Voting events: list and detail with cohesion and dissenters. */
 @Service
 @Transactional(readOnly = true, timeout = 10)
 public class VotingEventsService {

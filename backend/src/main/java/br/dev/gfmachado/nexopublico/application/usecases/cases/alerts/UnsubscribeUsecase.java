@@ -9,8 +9,8 @@ import br.dev.gfmachado.nexopublico.core.rule.UnsubscribeToken;
 import org.springframework.stereotype.Component;
 
 /**
- * Unsubscribe de um clique, pelo link do e-mail (sem sessão): desliga os alertas da conta. Os itens seguidos
- * continuam na conta, e a pessoa pode religar os alertas em Minha conta.
+ * One-click unsubscribe, through the e-mail link (no session): turns off the account's alerts. The followed items
+ * remain in the account, and the person can turn the alerts back on in "Minha conta".
  */
 @Component
 public class UnsubscribeUsecase implements Usecase<UnsubscribeUsecase.Input, Void> {

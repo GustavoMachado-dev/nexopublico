@@ -5,10 +5,10 @@ import br.dev.gfmachado.nexopublico.core.port.OnDemandQueuePort;
 import org.springframework.stereotype.Component;
 
 /**
- * Apaga da fila sob demanda os pedidos resolvidos (concluídos ou que falharam) há mais de N dias. A fila só
- * precisa deles por 24 h (para não repetir um pedido que falhou); o histórico das cargas fica em controle.carga.
+ * Deletes from the on-demand queue the requests resolved (completed or failed) more than N days ago. The queue only
+ * needs them for 24 h (so as not to repeat a failed request); the data load history lives in {@code controle.carga}.
  *
- * @return quantos pedidos foram apagados.
+ * @return how many requests were deleted.
  */
 @Component
 public class CleanUpOnDemandQueueUsecase implements Usecase<Integer, Integer> {

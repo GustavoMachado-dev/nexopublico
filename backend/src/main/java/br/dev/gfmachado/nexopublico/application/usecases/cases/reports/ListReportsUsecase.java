@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** Relatórios salvos da conta, do mais recente para o mais antigo, sem o texto. */
+/** Saved reports of the account, from newest to oldest, without the text. */
 @Component
 public class ListReportsUsecase implements Usecase<Long, List<Report.Summary>> {
 

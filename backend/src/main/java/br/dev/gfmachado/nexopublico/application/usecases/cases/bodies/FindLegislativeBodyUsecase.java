@@ -6,7 +6,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.LegislativeBodyQueries;
 import br.dev.gfmachado.nexopublico.core.port.query.LegislativeBodyQueryPort;
 import org.springframework.stereotype.Component;
 
-/** Detail do órgão: membros atuais, reuniões e presença no ano, proposições paradas. */
+/** Legislative body detail: current members, meetings and attendance in the year, stalled proposals. */
 @Component
 public class FindLegislativeBodyUsecase implements Usecase<FindLegislativeBodyUsecase.Input, LegislativeBodyQueries.Detail> {
 

@@ -20,14 +20,14 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Fachada das cargas. Sem @Transactional aqui: cada caso de uso de carga define transações por etapa.
- * Uma carga por vez, para não haver duas gravando os mesmos dados. Ao terminar, limpa os caches de
- * leitura, que passariam a mostrar dados antigos.
+ * Facade of the data loads. No @Transactional here: each data load use case defines transactions per step.
+ * One data load at a time, so that two never write the same data. When finished, clears the read
+ * caches, which would otherwise show stale data.
  */
 @Service
 public class SynchronizationService {
 
-    /** Caches que leem proposições, tramitações ou o registro das cargas: os afetados pela fila sob demanda. */
+    /** Caches that read proposals, processing steps or the data load log: the ones affected by the on-demand queue. */
     static final List<String> QUEUE_CACHES = List.of("gargalos", "situacao-dados");
 
     private final LoadReferenceDataUsecase registrations;
@@ -54,25 +54,25 @@ public class SynchronizationService {
         this.caches = caches;
     }
 
-    /** Legislaturas, partidos, deputados, histórico, órgãos e frentes. Pré-requisito das cargas anuais. */
+    /** Legislative terms, parties, deputies, history, bodies and fronts. Prerequisite of the annual data loads. */
     public List<DataLoadResultDTO> loadRegistries(int term, boolean force) {
         return loadRegistries(term, force, r -> {});
     }
 
-    /** Como {@link #loadRegistries(int, boolean)}, avisando {@code progress} a cada etapa (acompanhamento ao vivo). */
+    /** Like {@link #loadRegistries(int, boolean)}, notifying {@code progress} at each step (live tracking). */
     public List<DataLoadResultDTO> loadRegistries(int term, boolean force, Consumer<DataLoadResultDTO> progress) {
         return exclusive(() -> registrations.execute(new LoadReferenceDataUsecase.Input(term, force), progress));
     }
 
     /**
-     * Proposições, eventos, votações e despesas do ano, e os resumos se algo mudou. Se alguma carga gravou dados,
-     * regenera os arquivos do ano da base para download.
+     * Proposals, events, voting events and expenses of the year, and the summaries if anything changed. If any data
+     * load wrote data, regenerates the year's files of the downloadable database.
      */
     public List<DataLoadResultDTO> loadYear(int year, boolean force) {
         return loadYear(year, force, r -> {});
     }
 
-    /** Como {@link #loadYear(int, boolean)}, avisando {@code progress} a cada etapa (acompanhamento ao vivo). */
+    /** Like {@link #loadYear(int, boolean)}, notifying {@code progress} at each step (live tracking). */
     public List<DataLoadResultDTO> loadYear(int year, boolean force, Consumer<DataLoadResultDTO> progress) {
         return exclusive(() -> {
             List<DataLoadResultDTO> results = this.year.execute(new LoadYearUsecase.Input(year, force), progress);
@@ -81,17 +81,17 @@ public class SynchronizationService {
         });
     }
 
-    /** Só as proposições do ano (proposições, autores, temas, tramitações) e os resumos, se mudou. */
+    /** Only the year's proposals (proposals, authors, topics, processing steps) and the summaries, if changed. */
     public List<DataLoadResultDTO> loadProposals(int year, boolean force, Consumer<DataLoadResultDTO> progress) {
         return loadGroup(year, LoadYearUsecase.Group.PROPOSICOES, force, progress);
     }
 
-    /** Só os eventos do ano (eventos, órgãos, presença) e os resumos, se mudou. */
+    /** Only the year's events (events, bodies, attendance) and the summaries, if changed. */
     public List<DataLoadResultDTO> loadEvents(int year, boolean force, Consumer<DataLoadResultDTO> progress) {
         return loadGroup(year, LoadYearUsecase.Group.EVENTOS, force, progress);
     }
 
-    /** Só as votações do ano (votações, votos, orientações, objetos, proposições) e os resumos, se mudou. */
+    /** Only the year's voting events (votes, guidance, objects, proposals) and the summaries, if changed. */
     public List<DataLoadResultDTO> loadVotingEvents(int year, boolean force, Consumer<DataLoadResultDTO> progress) {
         return loadGroup(year, LoadYearUsecase.Group.VOTACOES, force, progress);
     }
@@ -121,14 +121,14 @@ public class SynchronizationService {
         });
     }
 
-    /** Regenera todos os arquivos do ano da base para download, sem carregar nada. */
+    /** Regenerates all the year's files of the downloadable database, without loading anything. */
     public List<DatasetExport> generateExports(int year) {
         return exclusive(() -> exports.generate(year, EnumSet.allOf(ExportDataset.class)));
     }
 
     /**
-     * Gera de novo os arquivos da base registrados que faltam no disco. Na trava das cargas: com uma carga em
-     * andamento, DataLoadInProgressException, e o agendamento tenta no ciclo seguinte.
+     * Regenerates the registered database files that are missing from disk. Under the data load lock: with a data
+     * load in progress, DataLoadInProgressException, and the scheduler retries on the next cycle.
      */
     public List<DatasetExport> repairExports() {
         return exclusive(exports::repair);
@@ -139,9 +139,9 @@ public class SynchronizationService {
     }
 
     /**
-     * Processa um lote da fila sob demanda. Não usa a trava das cargas em massa: grava itens avulsos, que
-     * não disputam com elas. Se algo foi gravado, limpa só os caches que leem o que a carga sob demanda grava
-     * (proposição, autores, temas, tramitação e o registro da carga): os demais continuam válidos.
+     * Processes a batch of the on-demand queue. Does not use the bulk data load lock: it writes individual items,
+     * which do not compete with them. If anything was written, clears only the caches that read what the on-demand
+     * load writes (proposal, authors, topics, processing steps and the data load log): the others remain valid.
      */
     public int processQueue(int limit) {
         int finished = queue.execute(limit);
@@ -149,7 +149,7 @@ public class SynchronizationService {
         return finished;
     }
 
-    /** Apaga os pedidos da fila resolvidos há mais de {@code dias}. */
+    /** Deletes the queue requests resolved more than {@code days} ago. */
     public int clearQueue(int days) {
         return clearQueue.execute(days);
     }

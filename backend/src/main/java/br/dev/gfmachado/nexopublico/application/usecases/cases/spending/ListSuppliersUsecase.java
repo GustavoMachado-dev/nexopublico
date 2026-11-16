@@ -6,7 +6,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.SpendingQueries;
 import br.dev.gfmachado.nexopublico.core.port.query.SpendingQueryPort;
 import org.springframework.stereotype.Component;
 
-/** Suppliers que mais receberam no ano. */
+/** Suppliers that received the most in the year. */
 @Component
 public class ListSuppliersUsecase implements Usecase<SpendingQueries.SupplierFilter, Page<SpendingQueries.Supplier>> {
 

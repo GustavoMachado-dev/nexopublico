@@ -5,7 +5,7 @@ import br.dev.gfmachado.nexopublico.core.exception.ResourceNotFoundException;
 import br.dev.gfmachado.nexopublico.core.port.account.ReportPort;
 import org.springframework.stereotype.Component;
 
-/** Exclui um relatório salvo da própria conta; 404 se não existe ou é de outra conta. */
+/** Deletes a saved report of the user's own account; 404 if it does not exist or belongs to another account. */
 @Component
 public class DeleteReportUsecase implements Usecase<DeleteReportUsecase.Input, Void> {
 

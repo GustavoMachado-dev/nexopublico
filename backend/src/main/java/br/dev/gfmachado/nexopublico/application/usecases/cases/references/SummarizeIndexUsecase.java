@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import java.util.Arrays;
 import java.util.List;
 
-/** Total e data de atualização de cada tipo do índice: o sitemap divide cada tipo em páginas a partir daqui. */
+/** Total and update date of each kind in the index: the sitemap splits each kind into pages based on this. */
 @Component
 public class SummarizeIndexUsecase implements Usecase<Void, List<IndexQueries.Kind>> {
 

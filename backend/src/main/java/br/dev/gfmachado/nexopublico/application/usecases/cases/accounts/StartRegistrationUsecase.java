@@ -18,16 +18,17 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
 /**
- * Primeiro passo do cadastro: valida o e-mail, a senha e o perfil (ProfilePolicy), guarda o cadastro pendente e envia o código. Se o e-mail
- * já tem conta, envia um aviso a ele em vez do código; a resposta é a mesma nos dois casos, para não revelar quem
- * tem conta. A conta só existe depois de ConfirmRegistrationUsecase.
+ * First registration step: validates the e-mail, the password and the profile (ProfilePolicy), stores the pending
+ * registration and sends the code. If the e-mail already has an account, sends it a notice instead of the code; the
+ * response is the same in both cases, so as not to reveal who has an account. The account only exists after
+ * ConfirmRegistrationUsecase.
  */
 @Component
 public class StartRegistrationUsecase implements Usecase<StartRegistrationUsecase.Input, Void> {
 
     /**
-     * @param ipKey IPv4 ou /64 de quem pediu (IpAddress); null se desconhecido.
-     * @param today    Data de hoje em Brasília, para a idade.
+     * @param ipKey IPv4 or /64 of the requester (IpAddress); null if unknown.
+     * @param today Today's date in Brasília, for the age.
      */
     public record Input(String email, String password, String name, LocalDate birth, String stateCode, String profile, boolean acceptance,
                          String ipKey, LocalDate today) {}

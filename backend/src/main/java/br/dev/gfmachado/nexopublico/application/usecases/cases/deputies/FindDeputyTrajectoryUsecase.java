@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** Histórico de partido, UF e situação do deputado em todas as legislaturas. */
+/** History of the deputy's party, state and status across all legislative terms. */
 @Component
 public class FindDeputyTrajectoryUsecase implements Usecase<Integer, List<DeputyQueries.Mandate>> {
 

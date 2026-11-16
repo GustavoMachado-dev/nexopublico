@@ -6,7 +6,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.LegislativeBodyQueries;
 import br.dev.gfmachado.nexopublico.core.port.query.LegislativeBodyQueryPort;
 import org.springframework.stereotype.Component;
 
-/** Agenda: reuniões, sessões e audiências no período. */
+/** Agenda: meetings, sessions and hearings in the period. */
 @Component
 public class ListLegislativeEventsUsecase implements Usecase<LegislativeBodyQueries.LegislativeEventFilter, Page<LegislativeBodyQueries.LegislativeEvent>> {
 

@@ -10,8 +10,8 @@ import br.dev.gfmachado.nexopublico.core.rule.NormalizedEmail;
 import org.springframework.stereotype.Component;
 
 /**
- * Troca a senha com o código de recuperação e encerra todas as sessões; a pessoa entra de novo com a senha nova.
- * A senha nova é validada antes do código, para que um erro de senha não gaste uma tentativa do código.
+ * Changes the password with the recovery code and ends all sessions; the person signs in again with the new password.
+ * The new password is validated before the code, so that a password error does not use up a code attempt.
  */
 @Component
 public class ConfirmPasswordRecoveryUsecase implements Usecase<ConfirmPasswordRecoveryUsecase.Input, Void> {

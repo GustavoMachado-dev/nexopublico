@@ -41,7 +41,7 @@ public class ReferencesService {
         this.port = port;
     }
 
-    /** LegislativeTerm usada quando a requisição não informa uma. */
+    /** Legislative term used when the request does not specify one. */
     @Cacheable("legislatura-atual")
     public int currentTerm() {
         return port.currentTerm();
@@ -61,13 +61,13 @@ public class ReferencesService {
         return situation.execute(null);
     }
 
-    /** Total e atualização de cada tipo do índice do sitemap. */
+    /** Total and last update of each kind in the sitemap index. */
     @Cacheable("indice")
     public List<IndexQueries.Kind> index() {
         return indexSummary.execute(null);
     }
 
-    /** Uma página do índice do sitemap ({@link ListIndexUsecase#ITEMS} itens). */
+    /** One page of the sitemap index ({@link ListIndexUsecase#ITEMS} items). */
     @Cacheable("indice-pagina")
     public List<IndexQueries.Item> index(IndexKind kind, int page) {
         return index.execute(new ListIndexUsecase.Input(kind, page));

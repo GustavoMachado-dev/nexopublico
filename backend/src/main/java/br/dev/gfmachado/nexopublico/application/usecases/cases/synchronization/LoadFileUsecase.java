@@ -27,19 +27,19 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Carrega um arquivo em massa (ELT):
- *   1. baixa e calcula o SHA-256; se o arquivo é idêntico ao da última carga concluída, para (SEM_MUDANCAS)
- *   2. abre a carga em controle.carga
- *   3. importa: COPY para a área temporária + script SQL do recurso, numa transação, com a validação de formato
- *      e de sanidade contra a última carga concluída do mesmo arquivo
- *   4. conclui a carga (ou registra a recusa ou a falha)
+ * Loads a bulk file (ELT):
+ *   1. downloads and calculates the SHA-256; if the file matches the last completed load's, stops (SEM_MUDANCAS)
+ *   2. opens the data load in {@code controle.carga}
+ *   3. imports: COPY into the staging area + the resource's SQL script, in one transaction, with format
+ *      and sanity validation against the last completed load of the same file
+ *   4. completes the data load (or records the rejection or the failure)
  */
 @Component
 public class LoadFileUsecase implements Usecase<LoadFileUsecase.Input, DataLoadResultDTO> {
 
     /**
-     * @param reference Ano (Scope.ANO), legislatura (Scope.LEGISLATURA) ou null (Scope.UNICO).
-     * @param force     Recarrega mesmo que o arquivo não tenha mudado (ex.: depois de mudar um script).
+     * @param reference Year (Scope.ANO), legislative term (Scope.LEGISLATURA) or null (Scope.UNICO).
+     * @param force     Reloads even if the file has not changed (e.g. after changing a script).
      */
     public record Input(ChamberFile file, Integer reference, boolean force) {}
 
@@ -67,23 +67,23 @@ public class LoadFileUsecase implements Usecase<LoadFileUsecase.Input, DataLoadR
         try {
             downloaded = files.download(url, file.resource());
         } catch (FileUnavailableException e) {
-            log.warn("{} ({}): arquivo indisponível ({})", file.resource(), ref, e.getMessage());
+            log.warn("{} ({}): file unavailable ({})", file.resource(), ref, e.getMessage());
             return DataLoadResultDTO.unavailable(file.resource(), ref, Duration.between(start, Instant.now()));
         }
         Optional<DataLoadPort.LatestDataLoad> previous = loads.lastCompleted(file.resource(), url);
         if (!input.force() && previous.isPresent() && Arrays.equals(previous.get().hash(), downloaded.sha256())) {
-            log.info("{} ({}): arquivo idêntico à última carga", file.resource(), ref);
+            log.info("{} ({}): file identical to the last data load", file.resource(), ref);
             return DataLoadResultDTO.unchanged(file.resource(), ref, Duration.between(start, Instant.now()));
         }
 
-        // 2. abre a carga
+        // 2. opens the data load
         int loadId = loads.start(new NewDataLoad(
                 NewDataLoad.LoadSource.ARQUIVO_ANUAL, file.resource(), url, ChamberFile.SCRIPTS_VERSION,
                 file.scope() == ChamberFile.Scope.ANO ? LocalDate.of(ref, 1, 1) : null,
                 file.scope() == ChamberFile.Scope.ANO ? LocalDate.of(ref, 12, 31) : null,
                 downloaded.sha256(), downloaded.path().toString()));
 
-        // 3. importação
+        // 3. import
         try (InputStream csv = Files.newInputStream(downloaded.path())) {
             Map<String, Object> parameters = new HashMap<>();
             parameters.put("ano", file.scope() == ChamberFile.Scope.ANO ? ref : null);
@@ -91,17 +91,17 @@ public class LoadFileUsecase implements Usecase<LoadFileUsecase.Input, DataLoadR
             ImportResult r = fileImport.importFile(file.resource(), csv, parameters, loadId,
                     previous.flatMap(a -> a.forValidation(ChamberFile.SCRIPTS_VERSION)));
 
-            // 4. conclui
+            // 4. completes
             loads.complete(loadId, r.rowsRead(), r.rowsWritten(), r.columns(), r.warning());
             if (r.warning() != null) log.warn("{} ({}): {}", file.resource(), ref, r.warning());
             Duration duration = Duration.between(start, Instant.now());
-            log.info("{} ({}): {} lidas, {} gravadas em {}", file.resource(), ref, r.rowsRead(),
+            log.info("{} ({}): {} read, {} written in {}", file.resource(), ref, r.rowsRead(),
                     r.rowsWritten(), duration);
             return DataLoadResultDTO.completed(loadId, file.resource(), ref, r.rowsRead(), r.rowsWritten(),
                     0, duration);
         } catch (DataLoadRejectedException e) {
             loads.reject(loadId, e.reason(), e.getMessage());
-            log.warn("{} ({}): carga recusada ({}): {}", file.resource(), ref, e.reason(), e.getMessage());
+            log.warn("{} ({}): data load rejected ({}): {}", file.resource(), ref, e.reason(), e.getMessage());
             return DataLoadResultDTO.rejected(loadId, file.resource(), ref, Duration.between(start, Instant.now()), e);
         } catch (IOException e) {
             loads.markFailed(loadId, e.toString());

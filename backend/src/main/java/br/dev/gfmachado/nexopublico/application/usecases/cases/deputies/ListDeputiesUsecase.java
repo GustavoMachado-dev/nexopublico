@@ -6,7 +6,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.DeputyQueries;
 import br.dev.gfmachado.nexopublico.core.port.query.DeputyQueryPort;
 import org.springframework.stereotype.Component;
 
-/** Lista de deputados de uma legislatura, filtrada, ordenada e paginada, com as métricas. */
+/** List of deputies of a legislative term, filtered, sorted and paginated, with the metrics. */
 @Component
 public class ListDeputiesUsecase implements Usecase<DeputyQueries.Filter, Page<DeputyQueries.Listing>> {
 

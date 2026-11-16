@@ -14,14 +14,14 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 
 /**
- * DataFile atual de um conjunto e ano, para download. Um download novo (sem Range, ou com Range a partir do byte
- * zero) gasta uma da cota do cliente ({@link DownloadsPerClient}) e conta em acessos a arquivos; a continuação
- * de um download interrompido e a revalidação (If-None-Match) não gastam.
+ * Current file of a dataset and year, for download. A new download (no Range, or a Range starting at byte
+ * zero) uses one unit of the client's quota ({@link DownloadsPerClient}) and counts as a file access; resuming
+ * an interrupted download and revalidation (If-None-Match) do not.
  */
 @Component
 public class OpenDatasetExportUsecase implements Usecase<OpenDatasetExportUsecase.Input, OpenDatasetExportUsecase.DataFile> {
 
-    /** @param newValue Se é o início de um download (ver acima). */
+    /** @param newValue Whether this is the start of a download (see above). */
     public record Input(ExportDataset dataset, int year, String client, boolean newValue, LocalDate day) {}
 
     public record DataFile(DatasetExport export, Path path) {}
@@ -41,7 +41,7 @@ public class OpenDatasetExportUsecase implements Usecase<OpenDatasetExportUsecas
 
     @Override
     public DataFile execute(Input input) {
-        // Registro sem arquivo no disco (volume perdido ou limpo): 404, sem gastar a cota; o reparo o gera de novo.
+        // Record with no file on disk (lost or wiped volume): 404, without using the quota; the repair regenerates it.
         DatasetExport e = registryEntry.current(input.dataset(), input.year())
                 .filter(x -> storage.exists(x.file()))
                 .orElseThrow(() -> new ResourceNotFoundException("arquivo da base", input.dataset().code() + "/" + input.year()));

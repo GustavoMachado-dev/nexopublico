@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** Chaves ativas da conta, sem o segredo. */
+/** Active keys of the account, without the secret. */
 @Component
 public class ListApiKeysUsecase implements Usecase<Long, List<ApiKey>> {
 

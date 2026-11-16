@@ -12,11 +12,11 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Todos os arquivos de um ano (proposições, eventos, votações), as despesas e, se algo mudou, os resumos.
- * Pressupõe os cadastros carregados (deputados, órgãos). Para na primeira falha.
+ * All the files of a year (proposals, events, voting events), the expenses and, if anything changed, the summaries.
+ * Assumes the reference data is loaded (deputies, legislative bodies). Stops at the first failure.
  *
- * Como a Câmara regenera diariamente os arquivos do ano corrente, rodar esta carga todo dia é a
- * sincronização: arquivos sem mudança são pulados pelo hash.
+ * Since the Chamber regenerates the current year's files daily, running this data load every day is the
+ * synchronization: unchanged files are skipped by their hash.
  */
 @Component
 public class LoadYearUsecase implements Usecase<LoadYearUsecase.Input, List<DataLoadResultDTO>> {
@@ -39,7 +39,7 @@ public class LoadYearUsecase implements Usecase<LoadYearUsecase.Input, List<Data
         return execute(input, r -> {});
     }
 
-    /** @param onStepCompleted chamado a cada etapa concluída, para o acompanhamento ao vivo (ver {@link DataLoadSteps}). */
+    /** @param onStepCompleted called at each completed step, for live tracking (see {@link DataLoadSteps}). */
     public List<DataLoadResultDTO> execute(Input input, Consumer<DataLoadResultDTO> onStepCompleted) {
         List<Supplier<DataLoadResultDTO>> steps = new ArrayList<>();
         Arrays.stream(ChamberFile.values())
@@ -51,14 +51,14 @@ public class LoadYearUsecase implements Usecase<LoadYearUsecase.Input, List<Data
     }
 
     /**
-     * Group de arquivos anuais que podem ser carregados sozinhos, por compartilharem um tema e serem
-     * atualizados juntos pela Câmara. Cada um corresponde a um prefixo de {@link ChamberFile}.
+     * Group of annual files that can be loaded on their own, because they share a subject and are
+     * updated together by the Chamber. Each one corresponds to a prefix of {@link ChamberFile}.
      */
     public enum Group {
         PROPOSICOES, EVENTOS, VOTACOES;
     }
 
-    /** Carrega só os arquivos anuais de um grupo (e recalcula os resumos se algo mudou). */
+    /** Loads only the annual files of a group (and recalculates the summaries if anything changed). */
     public List<DataLoadResultDTO> executeGroup(int year, Group group, boolean force,
                                                  Consumer<DataLoadResultDTO> onStepCompleted) {
         List<Supplier<DataLoadResultDTO>> steps = Arrays.stream(ChamberFile.values())

@@ -8,10 +8,10 @@ import br.dev.gfmachado.nexopublico.core.port.DatasetExportPort;
 import java.util.List;
 
 /**
- * Um conjunto da base para download.
+ * One dataset of the downloadable database.
  *
- * @param files Arquivos atuais, um por ano.
- * @param origins  Cargas de origem desses arquivos (arquivo da Câmara, data, SHA-256).
+ * @param files   Current files, one per year.
+ * @param origins Source data loads of these files (Chamber file, date, SHA-256).
  */
 public record DownloadBaseResultDTO(ExportDataset dataset, DatasetExportPort.Dictionary dictionary,
                                     List<DatasetExport> files, List<ReferenceQueries.LatestDataLoad> origins) {}

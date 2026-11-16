@@ -6,7 +6,7 @@ import br.dev.gfmachado.nexopublico.core.model.Report;
 import br.dev.gfmachado.nexopublico.core.port.account.ReportPort;
 import org.springframework.stereotype.Component;
 
-/** Um relatório salvo; 404 se não existe ou é de outra conta (as duas situações respondem igual). */
+/** A saved report; 404 if it does not exist or belongs to another account (both cases respond the same way). */
 @Component
 public class OpenReportUsecase implements Usecase<OpenReportUsecase.Input, Report> {
 

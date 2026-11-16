@@ -11,14 +11,14 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** Deputies que mais votam igual a um deputado no Plenário (concordância nas votações em comum). */
+/** Deputies who most often vote the same as a given deputy in the Plenary (agreement on voting events in common). */
 @Component
 public class FindSimilarDeputiesUsecase implements Usecase<FindSimilarDeputiesUsecase.Input, List<AnalysisQueries.Similarity>> {
 
-    /** @param mostDifferent Ordena do menos para o mais parecido. */
+    /** @param mostDifferent Sorts from least to most similar. */
     public record Input(int deputyId, int term, int limit, boolean mostDifferent) {}
 
-    /** Votações em comum mínimas para a concordância ser considerada. */
+    /** Minimum voting events in common for the agreement to be considered. */
     static final int MIN_IN_COMMON = 30;
 
     private final TermVoteMatrix matrices;

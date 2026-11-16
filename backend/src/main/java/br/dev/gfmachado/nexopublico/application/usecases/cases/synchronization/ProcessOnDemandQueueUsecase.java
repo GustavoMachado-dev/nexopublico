@@ -9,10 +9,10 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Processa um lote da fila sob demanda: reserva até N pedidos e executa cada um. Uma falha marca só o
- * pedido; os demais seguem.
+ * Processes a batch of the on-demand queue: reserves up to N requests and executes each one. A failure marks only
+ * that request; the others proceed.
  *
- * @return quantos pedidos foram concluídos.
+ * @return how many requests were completed.
  */
 @Component
 public class ProcessOnDemandQueueUsecase implements Usecase<Integer, Integer> {
@@ -38,7 +38,7 @@ public class ProcessOnDemandQueueUsecase implements Usecase<Integer, Integer> {
                 queue.complete(p.id(), loadId);
                 finished++;
             } catch (RuntimeException e) {
-                log.warn("Pedido {} ({} {}) falhou: {}", p.id(), p.resource(), p.externalId(), e.toString());
+                log.warn("Request {} ({} {}) failed: {}", p.id(), p.resource(), p.externalId(), e.toString());
                 queue.markFailed(p.id(), e.toString());
             }
         }

@@ -9,29 +9,29 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 
 /**
- * Registra uma página vista e, se for a primeira do navegador no dia, uma visita. Acessos automatizados não
- * contam. O IP e o User-Agent só entram no hash e não são guardados.
+ * Records a page view and, if it is the browser's first of the day, a visit. Automated accesses do not
+ * count. The IP and the User-Agent only go into the hash and are not stored.
  *
- * Teto: cada IP (IPv6 por /64) soma no máximo {@link DailySalt#MAX_BROWSERS_PER_IP} visitas por dia.
- * Sem ele, um laço trocando o User-Agent somaria uma visita a cada requisição. Acima do teto, a página ainda
- * conta como página vista. Limitação: vários visitantes atrás do mesmo IP (rede de empresa, universidade,
- * CGNAT de operadora) acima do teto não são contados como visitas.
+ * Cap: each IP (IPv6 by /64) adds at most {@link DailySalt#MAX_BROWSERS_PER_IP} visits per day.
+ * Without it, a loop changing the User-Agent would add a visit on every request. Above the cap, the page still
+ * counts as a page view. Limitation: several visitors behind the same IP (company network, university,
+ * carrier CGNAT) above the cap are not counted as visits.
  *
- * Origin: a visita nova soma uma visita à origem do Referer da página (ver VisitOrigin), no tipo da página
- * ('pagina' ou 'incorporado'). Como a visita é contada uma vez por dia, a origem e o tipo são os da primeira
- * página do dia daquele navegador.
+ * Origin: a new visit adds one visit to the origin of the page's Referer (see VisitOrigin), under the page kind
+ * ('pagina' or 'incorporado'). Since the visit is counted once a day, the origin and kind are those of that
+ * browser's first page of the day.
  */
 @Component
 public class RecordVisitUsecase implements Usecase<RecordVisitUsecase.Input, RecordVisitUsecase.Situation> {
 
     /**
-     * @param day     Dia no horário de Brasília.
-     * @param referer Cabeçalho Referer da página, só quando aponta para outro site; null se não houver.
-     * @param kind    'pagina' ou 'incorporado'; null vale 'pagina'.
+     * @param day     Day in Brasília time.
+     * @param referer The page's Referer header, only when it points to another site; null if there is none.
+     * @param kind    'pagina' or 'incorporado'; null means 'pagina'.
      */
     public record Input(LocalDate day, String ip, String userAgent, String referer, String kind) {}
 
-    /** Origens distintas por dia e tipo; acima disso, a visita conta em "outras" (ver V7). */
+    /** Distinct origins per day and kind; above this, the visit counts under "outras" (see V7). */
     static final int ORIGINS_CAP_PER_DAY = 500;
 
     public enum Situation { VISITA_NOVA, PAGINA_VISTA, IGNORADA_AUTOMATIZADA }

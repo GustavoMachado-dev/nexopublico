@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/** Relatórios com IA salvos na conta (docs/spec-contas-ia-infra.md, C4). */
+/** AI reports saved in the account (docs/spec-contas-ia-infra.md, C4). */
 @Service
 @Transactional(timeout = 10)
 public class ReportsService {

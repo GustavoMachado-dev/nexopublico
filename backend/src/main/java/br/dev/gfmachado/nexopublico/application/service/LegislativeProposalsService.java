@@ -7,7 +7,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.LegislativeProposalQueries;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Search e detalhe de proposições. */
+/** Search and detail of legislative proposals. */
 @Service
 @Transactional(readOnly = true, timeout = 10)
 public class LegislativeProposalsService {
@@ -24,7 +24,7 @@ public class LegislativeProposalsService {
         return list.execute(filter);
     }
 
-    /** @param client Chave do IP de quem pediu, para o limite de pedidos à Câmara; null se desconhecido. */
+    /** @param client Key of the requester's IP, for the limit of requests to the Chamber; null if unknown. */
     public LegislativeProposalQueries.Detail detail(int id, String client) {
         return detail.execute(new FindLegislativeProposalUsecase.Input(id, client));
     }

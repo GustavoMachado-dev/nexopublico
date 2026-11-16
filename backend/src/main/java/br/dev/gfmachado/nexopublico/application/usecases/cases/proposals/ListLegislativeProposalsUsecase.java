@@ -6,7 +6,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.LegislativeProposalQueries;
 import br.dev.gfmachado.nexopublico.core.port.query.LegislativeProposalQueryPort;
 import org.springframework.stereotype.Component;
 
-/** Search de proposições por texto e filtros. */
+/** Search of legislative proposals by text and filters. */
 @Component
 public class ListLegislativeProposalsUsecase implements Usecase<LegislativeProposalQueries.Filter, Page<LegislativeProposalQueries.Listing>> {
 

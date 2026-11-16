@@ -7,7 +7,7 @@ import br.dev.gfmachado.nexopublico.core.port.account.UserPort;
 import br.dev.gfmachado.nexopublico.core.rule.NormalizedEmail;
 import org.springframework.stereotype.Component;
 
-/** Envia o código de recuperação de senha se o e-mail tem conta; a resposta é a mesma se não tiver. */
+/** Sends the password recovery code if the e-mail has an account; the response is the same if it does not. */
 @Component
 public class StartPasswordRecoveryUsecase implements Usecase<StartPasswordRecoveryUsecase.Input, Void> {
 

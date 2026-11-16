@@ -7,8 +7,9 @@ import br.dev.gfmachado.nexopublico.core.port.account.FollowPort;
 import org.springframework.stereotype.Component;
 
 /**
- * Passa a seguir um deputado, uma proposição, um tema ou as votações do Plenário. Só o que aparecer na base depois
- * disso vira alerta. Teto de itens por conta: e-mails longos demais deixam de ser lidos (spec C2, 4.1).
+ * Starts following a deputy, a legislative proposal, a topic or the Plenary voting events. Only what appears in the
+ * database after that becomes an alert. Cap of items per account: e-mails that are too long stop being read (spec C2,
+ * 4.1).
  */
 @Component
 public class FollowUsecase implements Usecase<FollowUsecase.Input, Void> {

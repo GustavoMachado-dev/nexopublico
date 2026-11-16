@@ -7,7 +7,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.ParliamentaryFrontQueries;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** ParliamentaryFronts parlamentares. */
+/** Parliamentary fronts. */
 @Service
 @Transactional(readOnly = true, timeout = 10)
 public class ParliamentaryFrontsService {

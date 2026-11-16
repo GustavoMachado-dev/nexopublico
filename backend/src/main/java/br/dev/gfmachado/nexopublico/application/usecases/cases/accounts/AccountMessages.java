@@ -8,9 +8,9 @@ import br.dev.gfmachado.nexopublico.application.usecases.cases.mail.Message.Para
 import java.util.List;
 
 /**
- * Textos dos e-mails das contas, em blocos (texto simples e HTML, EmailTemplate): sem rastreamento, com o motivo do
- * envio e o que fazer se a pessoa não pediu nada. O código vai no assunto e no corpo, para aparecer na notificação do
- * celular.
+ * Texts of the account e-mails, in blocks (plain text and HTML, EmailTemplate): no tracking, with the reason for the
+ * e-mail and what to do if the person did not ask for anything. The code goes in the subject and in the body, so it
+ * shows up in the phone notification.
  */
 final class AccountMessages {
 

@@ -9,9 +9,10 @@ import java.time.LocalDate;
 import java.util.Optional;
 
 /**
- * Converte uma linha do arquivo da cota em AllowanceEntry.
- * Ao mudar qualquer regra daqui, incremente VERSAO: ela é gravada em controle.carga e identifica quais
- * cargas precisam ser reprocessadas.
+ * Converts a line of the allowance (CEAP) file into an AllowanceEntry.
+ *
+ * When changing any rule here, increment VERSION: it is stored in
+ * {@code controle.carga} and identifies which data loads need to be reprocessed.
  */
 public final class AllowanceRawMapper {
 
@@ -19,7 +20,10 @@ public final class AllowanceRawMapper {
 
     private AllowanceRawMapper() {}
 
-    /** Vazio para linhas sem deputado (lançamentos de lideranças, ex.: "LID.GOV-CD"). */
+    /**
+     * Empty for lines with no deputy
+     * (leadership entries, e.g. "LID.GOV-CD").
+     */
     public static Optional<AllowanceEntry> toEntry(CotaArquivoRaw raw) {
         if (empty(raw.ideCadastro())) return Optional.empty();
         return Optional.of(new AllowanceEntry(
@@ -41,13 +45,19 @@ public final class AllowanceRawMapper {
                 empty(raw.urlDocumento()) ? null : raw.urlDocumento().trim()));
     }
 
-    /** "1148.7" → 114870. Vazio → 0. */
+    /**
+     * "1148.7" → 114870.
+     * Empty → 0.
+     */
     static long cents(String value) {
         if (empty(value)) return 0;
         return new BigDecimal(value.trim()).setScale(2, RoundingMode.HALF_UP).movePointRight(2).longValueExact();
     }
 
-    /** "2024-02-07T00:00:00" → 2024-02-07. Vazio → null. */
+    /**
+     * "2024-02-07T00:00:00" → 2024-02-07.
+     * Empty → null.
+     */
     static LocalDate date(String value) {
         if (empty(value)) return null;
         String v = value.trim();
@@ -60,7 +70,10 @@ public final class AllowanceRawMapper {
         return digits.isEmpty() ? null : digits;
     }
 
-    /** Lideranças vêm com "NA"; só siglas de 2 letras são UFs. */
+    /**
+     * Leaderships come with "NA";
+     * only 2-letter acronyms are states (UF).
+     */
     static String stateCode(String value) {
         if (empty(value)) return null;
         String v = value.trim().toUpperCase();

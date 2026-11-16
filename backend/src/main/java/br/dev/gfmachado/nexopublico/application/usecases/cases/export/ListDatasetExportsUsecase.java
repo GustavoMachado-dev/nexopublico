@@ -15,9 +15,9 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Catálogo da base para download: cada conjunto com o dicionário, os arquivos atuais e as cargas de origem. Só
- * entram arquivos que estão no disco: um registro sem arquivo (volume perdido ou limpo) não vira link quebrado;
- * RepairDatasetExportsUsecase o gera de novo.
+ * Catalog of the downloadable database: each dataset with its dictionary, current files and source data loads.
+ * Only files that are on disk are included: a record with no file (lost or wiped volume) does not become a broken
+ * link; RepairDatasetExportsUsecase regenerates it.
  */
 @Component
 public class ListDatasetExportsUsecase implements Usecase<Void, List<DownloadBaseResultDTO>> {

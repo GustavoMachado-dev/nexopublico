@@ -12,7 +12,7 @@ import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.List;
 
-/** Verifica a API e o portal de arquivos da Câmara, registra o resultado e apaga verificações com mais de 30 dias. */
+/** Checks the Chamber's API and file portal, records the result and deletes checks older than 30 days. */
 @Component
 public class CheckSourceUsecase implements Usecase<Void, List<SourceCheck>> {
 
@@ -32,7 +32,7 @@ public class CheckSourceUsecase implements Usecase<Void, List<SourceCheck>> {
         List<SourceCheck> results = Arrays.stream(SourceCheck.Target.values()).map(probe::runProbe).toList();
         results.forEach(v -> {
             verifications.register(v);
-            if (!v.ok()) log.warn("Câmara ({}) não respondeu como esperado: {}", v.target(), v.detail());
+            if (!v.ok()) log.warn("Chamber ({}) did not respond as expected: {}", v.target(), v.detail());
         });
         verifications.deleteBefore(OffsetDateTime.now().minusDays(HISTORY_DAYS));
         return results;

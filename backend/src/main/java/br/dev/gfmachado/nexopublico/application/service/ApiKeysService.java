@@ -16,7 +16,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-/** Chaves de API pessoais (docs/spec-contas-ia-infra.md, C3). */
+/** Personal API keys (docs/spec-contas-ia-infra.md, C3). */
 @Service
 @Transactional(timeout = 10)
 public class ApiKeysService {
@@ -41,11 +41,11 @@ public class ApiKeysService {
     @Transactional(readOnly = true, timeout = 10)
     public List<ApiKey> list(long userId) { return list.execute(userId); }
 
-    /** Usage diário das chaves da conta, de {@code desde} em diante (página de uso). */
+    /** Daily usage of the account's keys, from {@code since} onwards (usage page). */
     @Transactional(readOnly = true, timeout = 10)
     public List<ApiKeyUsagePort.KeyDay> usage(long userId, LocalDate since) { return usage.usage(userId, since); }
 
-    /** Revoga e, depois do commit, esquece as validações em cache: a chave deixa de valer na hora. */
+    /** Revokes and, after the commit, forgets the cached validations: the key stops working immediately. */
     public void revoke(RevokeApiKeyUsecase.Input p) {
         revoke.execute(p);
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -56,7 +56,7 @@ public class ApiKeysService {
         });
     }
 
-    /** Chamado a cada requisição com chave: sem transação, para só usar uma conexão quando o cache não tem a chave. */
+    /** Called on every keyed request: no transaction, so a connection is only used when the key is not cached. */
     @Transactional(propagation = Propagation.SUPPORTS)
     public Optional<Long> validate(String key) { return validate.execute(key); }
 }

@@ -6,8 +6,11 @@ import br.dev.gfmachado.nexopublico.infrastructure.chamber.dto.ProposicoesRaw;
 import java.util.List;
 
 /**
- * Respostas da API de proposições (*Raw) → CompleteProposal. As URIs viram ids da Câmara.
- * Ao mudar uma regra, incremente VERSAO (gravada em controle.carga).
+ * Legislative proposal API responses (*Raw) → CompleteProposal.
+ * The URIs become Chamber ids.
+ *
+ * When changing a rule, increment VERSION
+ * (stored in {@code controle.carga}).
  */
 public final class LegislativeProposalApiMapper {
 
@@ -40,7 +43,10 @@ public final class LegislativeProposalApiMapper {
                                 t.codSituacao(), t.descricaoSituacao(), t.regime(), t.despacho())).toList());
     }
 
-    /** ["https://.../orgaos/180"] → 180; vazio ou não numérico → null. */
+    /**
+     * "https://.../orgaos/180" → 180.
+     * Empty or non-numeric → null.
+     */
     static Integer idFromUri(String uri) {
         if (uri == null || uri.isBlank()) return null;
         String end = uri.replaceAll("/+$", "");

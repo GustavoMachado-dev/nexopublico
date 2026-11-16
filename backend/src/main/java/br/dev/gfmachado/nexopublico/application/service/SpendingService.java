@@ -9,7 +9,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Overview de gastos e fornecedores. O panorama fica em cache até a próxima carga. */
+/** Spending overview and suppliers. The overview stays cached until the next data load. */
 @Service
 @Transactional(readOnly = true, timeout = 10)
 public class SpendingService {
@@ -29,7 +29,7 @@ public class SpendingService {
         return overview.execute(filter);
     }
 
-    /** Sem cache quando há busca: o texto é livre, e cada variação seria uma entrada nova. */
+    /** No cache when there is a search: the text is free-form, and each variation would be a new entry. */
     @Cacheable(value = "fornecedores", condition = "#filter.search() == null || #filter.search().isBlank()")
     public Page<SpendingQueries.Supplier> suppliers(SpendingQueries.SupplierFilter filter) {
         return suppliers.execute(filter);

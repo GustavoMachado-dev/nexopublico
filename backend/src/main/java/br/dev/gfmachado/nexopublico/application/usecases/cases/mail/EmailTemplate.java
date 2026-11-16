@@ -3,14 +3,14 @@ package br.dev.gfmachado.nexopublico.application.usecases.cases.mail;
 import java.util.List;
 
 /**
- * HTML dos e-mails, com a identidade visual do site: faixa verde, amarela e azul no topo, emblema e nome ("Nexo" em
- * verde, "Público" em amarelo), cartão branco sobre fundo verde-claro, botões verdes. Feito para clientes de e-mail:
- * layout em tabelas, estilos em linha, largura máxima de 560 px, sem scripts, sem imagens de rastreamento e sem fontes
- * externas. A única imagem é o emblema, servido pelo site; sem ela, o nome em texto continua identificando o remetente.
+ * HTML of the e-mails, with the site's visual identity: green, yellow and blue stripe at the top, emblem and name
+ * ("Nexo" in green, "Público" in yellow), white card on a light-green background, green buttons. Built for e-mail
+ * clients: table layout, inline styles, maximum width of 560 px, no scripts, no tracking images and no external
+ * fonts. The only image is the emblem, served by the site; without it, the name in text still identifies the sender.
  */
 public final class EmailTemplate {
 
-    // Cores do site (frontend: app/app.css).
+    // Site colors (frontend: app/app.css).
     private static final String GREEN = "#1A8450";
     private static final String DARK_GREEN = "#0A4330";
     private static final String LIGHT_GREEN = "#ECF7F0";
@@ -26,7 +26,7 @@ public final class EmailTemplate {
 
     private EmailTemplate() {}
 
-    /** Documento HTML completo da mensagem. siteUrl: raiz do site, para o emblema e o link do nome. */
+    /** Complete HTML document of the message. siteUrl: site root, for the emblem and the name link. */
     public static String html(Message m, String siteUrl) {
         String site = siteUrl.replaceAll("/+$", "");
         StringBuilder body = new StringBuilder();
@@ -119,7 +119,7 @@ public final class EmailTemplate {
         };
     }
 
-    /** Texto da prévia (mostrado ao lado do assunto na caixa de entrada): o primeiro parágrafo. */
+    /** Preview text (shown next to the subject in the inbox): the first paragraph. */
     private static String preview(List<Message.ParliamentaryBloc> blocks) {
         return blocks.stream().filter(Message.Paragraph.class::isInstance).map(b -> ((Message.Paragraph) b).text())
                 .findFirst().orElse("");

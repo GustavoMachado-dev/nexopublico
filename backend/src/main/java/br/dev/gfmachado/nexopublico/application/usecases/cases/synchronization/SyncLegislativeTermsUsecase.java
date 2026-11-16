@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Todas as legislaturas (são ~57, sem carga_id: dado histórico que não muda).
+ * All legislative terms (there are ~57, with no {@code carga_id}: historical data that does not change).
  */
 @Component
 public class SyncLegislativeTermsUsecase implements Usecase<Void, DataLoadResultDTO> {

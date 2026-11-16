@@ -11,18 +11,18 @@ import br.dev.gfmachado.nexopublico.core.port.query.LegislativeProposalQueryPort
 import org.springframework.stereotype.Component;
 
 /**
- * Detail da proposição: autores, temas, tramitação completa e votações.
+ * Legislative proposal detail: authors, topics, complete processing history and voting events.
  *
- * Proposições sem movimentação nos anos carregados não estão no banco. Nesse caso o pedido entra na fila
- * sob demanda e a resposta é "em carga" (202); se a busca já falhou nas últimas 24 h, "não encontrado".
+ * Proposals with no activity in the loaded years are not in the database. In that case the request enters the
+ * on-demand queue and the response is "loading" (202); if the lookup already failed in the last 24 h, "not found".
  *
- * Tetos da fila: {@value #MAXIMO_PENDENTES} pedidos esperando no total (acima, 503) e
- * {@link RequestsPerClient#MAX_PER_HOUR} pedidos novos por cliente por hora (acima, 429). A cota só é conferida
- * quando o pedido seria inserido: um id que já está na fila responde "em carga", e um que falhou há pouco,
- * "não encontrado", mesmo para quem esgotou a cota. Com 5 pedidos a cada
- * 15 s, a fila cheia se esvazia em cerca de 10 minutos.
+ * Queue caps: {@value #MAX_PENDING} requests waiting in total (above that, 503) and
+ * {@link RequestsPerClient#MAX_PER_HOUR} new requests per client per hour (above that, 429). The quota is only
+ * checked when the request would be inserted: an id already in the queue responds "loading", and one that failed
+ * recently, "not found", even for a client who exhausted the quota. With 5 requests every
+ * 15 s, a full queue drains in about 10 minutes.
  *
- * @param client Chave do IP de quem pediu (ver IpAddress); null quando desconhecido, e então só vale o teto total.
+ * @param client Key of the requester's IP (see IpAddress); null when unknown, and then only the total cap applies.
  */
 @Component
 public class FindLegislativeProposalUsecase implements Usecase<FindLegislativeProposalUsecase.Input, LegislativeProposalQueries.Detail> {

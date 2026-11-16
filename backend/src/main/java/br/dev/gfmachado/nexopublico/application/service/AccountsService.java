@@ -28,8 +28,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Contas de usuário (docs/spec-contas-ia-infra.md, C1). Cada operação numa transação; código ou senha errados não
- * desfazem a transação (noRollbackFor), para que a tentativa contada fique gravada.
+ * User accounts (docs/spec-contas-ia-infra.md, C1). Each operation runs in a transaction; a wrong code or password
+ * does not roll the transaction back (noRollbackFor), so that the counted attempt stays recorded.
  */
 @Service
 @Transactional(timeout = 10, noRollbackFor = {InvalidCodeException.class, InvalidCredentialsException.class})
@@ -88,7 +88,7 @@ public class AccountsService {
 
     public Optional<User> sessionUser(String token) { return validateSession.execute(token); }
 
-    /** Usuário da sessão, ou 401: para as operações de quem está logado. */
+    /** The session's user, or 401: for operations by a signed-in user. */
     public User requireSession(String token) {
         return validateSession.execute(token).orElseThrow(() -> new InvalidCredentialsException("Sessão inválida ou expirada."));
     }

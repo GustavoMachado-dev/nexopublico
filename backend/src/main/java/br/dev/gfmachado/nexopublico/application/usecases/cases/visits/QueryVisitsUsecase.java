@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 
-/** Visits e páginas vistas de hoje, da semana, do mês e do ano correntes e o total. */
+/** Visits and page views for today, the current week, month and year, and the total. */
 @Component
 public class QueryVisitsUsecase implements Usecase<LocalDate, Visits> {
 

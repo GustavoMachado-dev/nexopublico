@@ -12,8 +12,8 @@ import java.util.HexFormat;
 import java.util.List;
 
 /**
- * Sessões abertas do usuário, para a página da conta. Cada uma é identificada pelos 12 primeiros caracteres do
- * hash do token (não pelo token), o que basta para encerrá-la e não permite usá-la.
+ * The user's open sessions, for the account page. Each one is identified by the first 12 characters of the
+ * token hash (not by the token), which is enough to end it and does not allow using it.
  */
 @Component
 public class ListSessionsUsecase implements Usecase<ListSessionsUsecase.Input, List<ListSessionsUsecase.Session>> {

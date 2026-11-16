@@ -11,10 +11,11 @@ import br.dev.gfmachado.nexopublico.infrastructure.chamber.dto.ProposicoesRaw;
 import org.springframework.stereotype.Component;
 
 /**
- * Search uma proposição na API da Câmara (dados, autores, temas, tramitações) e grava, registrando a carga
- * como SOB_DEMANDA. Usado pela fila quando alguém abre uma proposição que não veio nas cargas em massa.
+ * Fetches a legislative proposal from the Chamber API (data, authors, topics, processing steps) and stores it,
+ * recording the data load as SOB_DEMANDA. Used by the queue when someone opens a proposal that did not come in the
+ * bulk data loads.
  *
- * @return id da carga em controle.carga.
+ * @return id of the data load in {@code controle.carga}.
  */
 @Component
 public class LoadProposalOnDemandUsecase implements Usecase<Integer, Integer> {

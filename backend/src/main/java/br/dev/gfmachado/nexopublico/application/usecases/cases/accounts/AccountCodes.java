@@ -12,8 +12,8 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
 /**
- * Códigos de contas existentes (recuperação, troca de e-mail, exclusão): {@value VerificationCode#DIGITOS} dígitos,
- * validade de {@link #VALIDITY}, até {@value #TENTATIVAS} tentativas, uso único. O alvo do HMAC é o id do usuário.
+ * Codes for existing accounts (recovery, e-mail change, deletion): {@value VerificationCode#DIGITS} digits,
+ * valid for {@link #VALIDITY}, up to {@value #ATTEMPTS} attempts, single use. The HMAC target is the user id.
  */
 @Component
 public class AccountCodes {
@@ -29,7 +29,7 @@ public class AccountCodes {
         this.parameters = parameters;
     }
 
-    /** Gera e grava um código; devolve o código para o e-mail (não é gravado em claro). */
+    /** Generates and stores a code; returns the code for the e-mail (it is not stored in plain text). */
     String issue(long userId, VerificationPurpose purpose, String datum) {
         String code = VerificationCode.generate();
         codes.create(userId, purpose, VerificationCode.hash(parameters.codesSecret(), purpose,
@@ -37,7 +37,7 @@ public class AccountCodes {
         return code;
     }
 
-    /** Confere e consome o código; 400 (sempre a mesma mensagem) se errado, expirado, usado ou esgotado. */
+    /** Checks and consumes the code; 400 (always the same message) if wrong, expired, used or exhausted. */
     CodePort.Code consume(long userId, VerificationPurpose purpose, String typed) {
         CodePort.Code c = codes.inEffect(userId, purpose, OffsetDateTime.now(ZoneOffset.UTC))
                 .orElseThrow(InvalidCodeException::new);

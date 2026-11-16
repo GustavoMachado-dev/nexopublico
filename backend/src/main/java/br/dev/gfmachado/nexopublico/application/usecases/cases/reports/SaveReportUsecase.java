@@ -11,8 +11,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Salva na conta um relatório gerado no navegador (spec C4, 6.8). Tetos: 100 relatórios por conta e 200 KB de
- * texto por relatório. Os dados enviados ao modelo não são guardados, só o endereço e a data de cada recorte.
+ * Saves to the account a report generated in the browser (spec C4, 6.8). Caps: 100 reports per account and 200 KB of
+ * text per report. The data sent to the model is not stored, only the address and date of each data slice.
  */
 @Component
 public class SaveReportUsecase implements Usecase<SaveReportUsecase.Input, Long> {
@@ -35,8 +35,8 @@ public class SaveReportUsecase implements Usecase<SaveReportUsecase.Input, Long>
         if (text.isEmpty()) throw new InvalidDataException("texto", "O relatório está vazio.");
         if (text.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) throw new InvalidDataException("texto", "O relatório é grande demais para ser salvo.");
         if (p.input() == null || p.input().isBlank()) throw new InvalidDataException("pedido", "Pedido ausente.");
-        // Claude: o id do modelo; outros provedores: "provedor:modelo", em que o modelo pode ter maiúsculas e barra
-        // (ex.: "openrouter:meta-llama/Llama-3.3-70B-Instruct").
+        // Claude: the model id; other providers: "provider:model", where the model may have uppercase letters and a
+        // slash (e.g. "openrouter:meta-llama/Llama-3.3-70B-Instruct").
         if (p.model() == null || !p.model().matches("[A-Za-z0-9][A-Za-z0-9._:/-]{2,119}")) throw new InvalidDataException("modelo", "Modelo inválido.");
         List<Report.DataSlice> slices = p.slices() == null ? List.of() : p.slices();
         if (slices.stream().anyMatch(r -> r.source() == null || !r.source().startsWith("/api/"))) {

@@ -8,7 +8,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.LegislativeBodyQueries;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Órgãos (comissões etc.) e agenda de eventos. */
+/** Legislative bodies (committees etc.) and event agenda. */
 @Service
 @Transactional(readOnly = true, timeout = 10)
 public class LegislativeBodiesService {

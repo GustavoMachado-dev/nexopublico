@@ -5,12 +5,12 @@ import br.dev.gfmachado.nexopublico.core.exception.DataLoadRejectedException;
 import java.time.Duration;
 
 /**
- * Result de uma carga.
+ * Result of a data load.
  *
- * @param loadId         Row de controle.carga; null quando nada foi gravado (sem mudanças, indisponível).
- * @param reference      Ano ou legislatura da carga; null para arquivos únicos.
- * @param rowsIgnored Lidas mas não gravadas (ex.: lançamentos de lideranças, sem deputado).
- * @param error            Message quando a situação é FALHOU ou RECUSADA (com o motivo).
+ * @param loadId      Row of {@code controle.carga}; null when nothing was written (unchanged, unavailable).
+ * @param reference   Year or legislative term of the load; null for single files.
+ * @param rowsIgnored Read but not written (e.g. leadership entries, with no deputy).
+ * @param error       Message when the situation is {@code FALHOU} or {@code RECUSADA} (with the reason).
  */
 public record DataLoadResultDTO(
         Integer  loadId,
@@ -26,12 +26,12 @@ public record DataLoadResultDTO(
 
     public enum Situation {
         CONCLUIDA,
-        /** O arquivo é idêntico ao da última carga concluída; nada foi regravado. */
+        /** The file is identical to the one of the last completed load; nothing was rewritten. */
         SEM_MUDANCAS,
-        /** O arquivo ainda não existe (ex.: ano sem dados). */
+        /** The file does not exist yet (e.g. a year with no data). */
         INDISPONIVEL,
         FALHOU,
-        /** O arquivo não passou na validação (formato ou sanidade); a carga foi desfeita e o banco não mudou. */
+        /** The file failed validation (format or sanity); the load was rolled back and the database is unchanged. */
         RECUSADA
     }
 

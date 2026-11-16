@@ -13,13 +13,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Compara de 2 a 4 deputados: perfis lado a lado, a concordância de voto entre cada par e, com um ano, os
- * gastos por categoria de cada um (o que antes custava uma consulta completa de gastos por deputado).
+ * Compares 2 to 4 deputies: profiles side by side, the vote agreement between each pair and, with a year, each
+ * one's spending per category (which used to cost a full spending query per deputy).
  */
 @Component
 public class CompareDeputiesUsecase implements Usecase<CompareDeputiesUsecase.Input, DeputyComparisonDTO> {
 
-    /** @param year Ano dos gastos; null para não compará-los. */
+    /** @param year Year of the spending; null to not compare it. */
     public record Input(List<Integer> ids, int term, Integer year) {}
 
     private final FindDeputyProfileUsecase profiles;
@@ -55,7 +55,7 @@ public class CompareDeputiesUsecase implements Usecase<CompareDeputiesUsecase.In
         return new DeputyComparisonDTO(input.term(), items, pairs, input.year(), spending(input));
     }
 
-    /** Totals por categoria, já agregados em leitura.gasto_mensal: uma consulta leve por deputado. */
+    /** Totals per category, already aggregated in {@code leitura.gasto_mensal}: one light query per deputy. */
     private List<DeputyComparisonDTO.Spending> spending(Input input) {
         if (input.year() == null) return List.of();
         return input.ids().stream()

@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/** Disponibilidade da Câmara e situação das cargas, para o aviso do site. */
+/** Chamber availability and data load status, for the site notice. */
 @Service
 public class SourceService {
 
@@ -21,7 +21,7 @@ public class SourceService {
         this.situation = situation;
     }
 
-    /** Chamadas de rede fora de transação; cada registro é um comando próprio. */
+    /** Network calls outside a transaction; each record is its own command. */
     public List<SourceCheck> verify() {
         return verify.execute(null);
     }

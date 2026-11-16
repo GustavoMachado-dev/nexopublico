@@ -6,7 +6,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.SpendingQueries;
 import br.dev.gfmachado.nexopublico.core.port.query.SpendingQueryPort;
 import org.springframework.stereotype.Component;
 
-/** Detail do fornecedor no ano: deputados que pagaram, série mensal e categorias. */
+/** Supplier detail in the year: deputies who paid, monthly series and categories. */
 @Component
 public class FindSupplierUsecase implements Usecase<FindSupplierUsecase.Input, SpendingQueries.SupplierDetail> {
 

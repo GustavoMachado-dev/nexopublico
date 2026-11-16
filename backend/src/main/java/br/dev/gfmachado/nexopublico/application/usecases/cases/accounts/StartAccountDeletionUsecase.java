@@ -6,7 +6,7 @@ import br.dev.gfmachado.nexopublico.core.model.User;
 import br.dev.gfmachado.nexopublico.core.rule.NormalizedEmail;
 import org.springframework.stereotype.Component;
 
-/** Input de exclusão da conta: senha atual; o código vai para o e-mail da conta. */
+/** Account deletion request: current password; the code goes to the account's e-mail. */
 @Component
 public class StartAccountDeletionUsecase implements Usecase<StartAccountDeletionUsecase.Input, Void> {
 

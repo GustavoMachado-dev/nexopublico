@@ -3,11 +3,11 @@ package br.dev.gfmachado.nexopublico.application.dto;
 import br.dev.gfmachado.nexopublico.core.model.ExpenseCriteria;
 
 /**
- * SignIn de FindDeputySpendingUsecase, já com padrões aplicados.
+ * Input of FindDeputySpendingUsecase, with defaults already applied.
  *
- * @param chamberId    Id do deputado na Câmara.
- * @param month         Opcional.
- * @param categoryId Opcional (id de core.tipo_despesa).
+ * @param chamberId  Deputy id in the Chamber.
+ * @param month      Optional.
+ * @param categoryId Optional (id from {@code core.tipo_despesa}).
  */
 public record DeputySpendingFilterDTO(int chamberId, int year, Integer month, Integer categoryId, int page, int items) {
 

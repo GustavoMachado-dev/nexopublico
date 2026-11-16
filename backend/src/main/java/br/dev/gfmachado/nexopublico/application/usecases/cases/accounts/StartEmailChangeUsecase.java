@@ -9,8 +9,9 @@ import br.dev.gfmachado.nexopublico.core.rule.NormalizedEmail;
 import org.springframework.stereotype.Component;
 
 /**
- * Input de troca de e-mail: senha atual + novo e-mail; o código vai para o novo endereço (prova que é de quem
- * pediu). Se o novo e-mail já tem conta, ele recebe um aviso em vez do código, e a resposta é a mesma.
+ * E-mail change request: current password + new e-mail; the code goes to the new address (proving it belongs to the
+ * requester). If the new e-mail already has an account, it receives a notice instead of the code, and the response
+ * is the same.
  */
 @Component
 public class StartEmailChangeUsecase implements Usecase<StartEmailChangeUsecase.Input, Void> {

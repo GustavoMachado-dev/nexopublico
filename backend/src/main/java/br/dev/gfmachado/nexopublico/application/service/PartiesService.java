@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/** Parties da legislatura; a lista fica em cache até a próxima carga. */
+/** Parties of the legislative term; the list stays cached until the next data load. */
 @Service
 @Transactional(readOnly = true, timeout = 10)
 public class PartiesService {

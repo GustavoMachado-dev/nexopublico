@@ -7,13 +7,13 @@ import br.dev.gfmachado.nexopublico.core.port.query.DeputyQueryPort;
 import org.springframework.stereotype.Component;
 
 /**
- * Profile do deputado com as métricas da legislatura e, para dar contexto, as medianas da Câmara e do
- * partido atual na mesma legislatura.
+ * Deputy profile with the legislative term's metrics and, for context, the medians of the Chamber and of the
+ * current party in the same legislative term.
  */
 @Component
 public class FindDeputyProfileUsecase implements Usecase<FindDeputyProfileUsecase.Input, DeputyQueries.ComparedProfile> {
 
-    /** @param term Null = a última legislatura do deputado. */
+    /** @param term Null = the deputy's latest legislative term. */
     public record Input(int id, Integer term) {}
 
     private final DeputyQueryPort port;

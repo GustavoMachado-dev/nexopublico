@@ -8,11 +8,12 @@ import org.springframework.stereotype.Component;
 import java.util.Map;
 
 /**
- * Valores líquidos de todos os lançamentos do ano, por categoria: a leitura cara do laboratório de outliers.
- * Em cache por ano, para que cada combinação de critério e categoria não releia o ano inteiro do banco.
+ * Net amounts of all the year's entries, by category: the expensive read of the outlier lab.
+ * Cached per year, so that each combination of criterion and category does not re-read the whole year from the
+ * database.
  *
- * Só o laboratório usa este cache. A carga das despesas lê direto da porta, para não calcular as estatísticas
- * com os valores de antes da carga.
+ * Only the lab uses this cache. The expense data load reads directly from the port, so as not to calculate the
+ * statistics with the values from before the load.
  */
 @Component
 public class ValuesByCategory {

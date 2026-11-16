@@ -5,7 +5,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.ReferenceQueries;
 import br.dev.gfmachado.nexopublico.core.port.query.ReferencesQueryPort;
 import org.springframework.stereotype.Component;
 
-/** Quando cada conjunto de dados foi atualizado e quanto há no banco. */
+/** When each dataset was updated and how much is in the database. */
 @Component
 public class FindDataStatusUsecase implements Usecase<Void, ReferenceQueries.DataStatus> {
 

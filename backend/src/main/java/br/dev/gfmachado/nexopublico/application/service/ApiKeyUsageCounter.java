@@ -15,17 +15,17 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
- * Conta as requisições de cada chave de API por dia (UTC), para a página de uso da conta. {@link #register} roda no
- * caminho quente (ApiKeyFilter), só incrementando um contador em memória; {@link #flush} soma os acumulados
- * ao banco em lote, de tempos em tempos. Uma descarga perdida (queda do processo) custa, no máximo, as contagens do
- * último intervalo — aceitável para um painel de uso.
+ * Counts the requests of each API key per day (UTC), for the account usage page. {@link #register} runs on the
+ * hot path (ApiKeyFilter), only incrementing an in-memory counter; {@link #flush} adds the accumulated counts
+ * to the database in a batch, from time to time. A lost flush (process crash) costs, at most, the counts of the
+ * last interval — acceptable for a usage panel.
  */
 @Component
 public class ApiKeyUsageCounter {
 
     private static final Logger log = LoggerFactory.getLogger(ApiKeyUsageCounter.class);
 
-    /** Chave do acumulador: a chave de API e o dia (UTC) em que a requisição aconteceu. */
+    /** Accumulator key: the API key and the day (UTC) on which the request happened. */
     private record Bucket(long keyId, LocalDate day) {}
 
     private final ApiKeyUsagePort port;
@@ -35,12 +35,12 @@ public class ApiKeyUsageCounter {
         this.port = port;
     }
 
-    /** Uma requisição autenticada por chave: só incrementa em memória (sem banco). */
+    /** One request authenticated by key: only increments in memory (no database). */
     public void register(long keyId) {
         accumulated.computeIfAbsent(new Bucket(keyId, LocalDate.now(ZoneOffset.UTC)), k -> new LongAdder()).increment();
     }
 
-    /** Soma os contadores acumulados ao banco e os zera. Agendado; também chamável direto (testes). */
+    /** Adds the accumulated counters to the database and resets them. Scheduled; also callable directly (tests). */
     @Scheduled(fixedDelayString = "${nexopublico.uso.flush-intervalo:60s}", initialDelayString = "60s")
     public void flush() {
         if (accumulated.isEmpty()) return;
@@ -48,18 +48,19 @@ public class ApiKeyUsageCounter {
         for (Map.Entry<Bucket, LongAdder> e : accumulated.entrySet()) {
             long n = e.getValue().sumThenReset();
             if (n > 0) batch.add(new ApiKeyUsagePort.Increment(e.getKey().keyId(), e.getKey().day(), n));
-            // Remove o balde zerado; se chegou incremento entre o sumThenReset e aqui, ele reconta na próxima descarga.
+            // Removes the reset bucket; if an increment arrived between sumThenReset and here, it is counted again
+            // on the next flush.
             accumulated.remove(e.getKey(), e.getValue());
         }
         if (batch.isEmpty()) return;
         try {
             port.accumulate(batch);
         } catch (RuntimeException ex) {
-            // Falha ao gravar: devolve as contagens para a próxima tentativa, sem derrubar o agendador.
+            // Write failed: returns the counts for the next attempt, without bringing down the scheduler.
             for (ApiKeyUsagePort.Increment i : batch) {
                 accumulated.computeIfAbsent(new Bucket(i.keyId(), i.day()), k -> new LongAdder()).add(i.requestCount());
             }
-            log.warn("Não foi possível gravar o uso das chaves agora ({} lotes devolvidos): {}", batch.size(), ex.toString());
+            log.warn("Could not write key usage now ({} batches returned): {}", batch.size(), ex.toString());
         }
     }
 }
