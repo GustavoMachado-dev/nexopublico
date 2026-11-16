@@ -10,7 +10,7 @@ import { resourceName } from "./resources";
  */
 
 export const AUTHOR = "NexoPúblico";
-export const RESPONSIBLE = { nome: "Gustavo", sobrenome: "Machado" };
+export const RESPONSIBLE = { name: "Gustavo", surname: "Machado" };
 
 /** A completed data load, as /api/sobre/dados describes it. */
 export type DataLoad = {
@@ -62,12 +62,12 @@ export function termYears(
 }
 
 export type Citation = {
-  titulo: string;
+  title: string;
   /** Permalink (see lib/permalink). */
   link: string;
   /** Access date, YYYY-MM-DD. */
-  acessoEm: string;
-  cargas: readonly DataLoad[];
+  accessedAt: string;
+  loads: readonly DataLoad[];
 };
 
 const ABNT_MONTHS = ["jan.", "fev.", "mar.", "abr.", "maio", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
@@ -95,9 +95,9 @@ export function longDate(iso: string): string {
 }
 
 /** Date range of the data loads, as YYYY-MM-DD; null without dated loads. */
-function loadsPeriod(loads: readonly DataLoad[]): { inicio: string; fim: string } | null {
+function loadsPeriod(loads: readonly DataLoad[]): { start: string; end: string } | null {
   const days = loads.map((c) => c.concluidaEm).filter((c): c is string => !!c).map(day).sort();
-  return days.length ? { inicio: days[0], fim: days[days.length - 1] } : null;
+  return days.length ? { start: days[0], end: days[days.length - 1] } : null;
 }
 
 /** "Despesas da cota 2024–2025; Deputados" — datasets and years, without repeating each file's name. */
@@ -123,26 +123,26 @@ function sourceText(loads: readonly DataLoad[], format: (iso: string) => string)
   const datasets = datasetsSummary(loads);
   const when = !period
     ? ""
-    : period.inicio === period.fim
-      ? `, carga de ${format(period.fim)}`
-      : `, cargas de ${format(period.inicio)} a ${format(period.fim)}`;
+    : period.start === period.end
+      ? `, carga de ${format(period.end)}`
+      : `, cargas de ${format(period.start)} a ${format(period.end)}`;
   return `Dados da Câmara dos Deputados${datasets ? ` (${datasets})` : ""}${when}`;
 }
 
 /** Year of the cited version: that of the most recent data load, or of the access. */
 function versionYear(c: Citation): number {
-  return parts(loadsPeriod(c.cargas)?.fim ?? c.acessoEm).a;
+  return parts(loadsPeriod(c.loads)?.end ?? c.accessedAt).a;
 }
 
 export function abnt(c: Citation): string {
   return (
-    `${AUTHOR.toUpperCase()}. ${c.titulo}. Responsável: ${RESPONSIBLE.nome} ${RESPONSIBLE.sobrenome}. [S. l.], ${versionYear(c)}. ` +
-    `${sourceText(c.cargas, abntDate)}. Disponível em: ${c.link}. Acesso em: ${abntDate(c.acessoEm)}.`
+    `${AUTHOR.toUpperCase()}. ${c.title}. Responsável: ${RESPONSIBLE.name} ${RESPONSIBLE.surname}. [S. l.], ${versionYear(c)}. ` +
+    `${sourceText(c.loads, abntDate)}. Disponível em: ${c.link}. Acesso em: ${abntDate(c.accessedAt)}.`
   );
 }
 
 export function apa(c: Citation): string {
-  return `${AUTHOR}. (${versionYear(c)}). ${c.titulo} [${sourceText(c.cargas, longDate)}]. Recuperado em ${longDate(c.acessoEm)}, de ${c.link}`;
+  return `${AUTHOR}. (${versionYear(c)}). ${c.title} [${sourceText(c.loads, longDate)}]. Recuperado em ${longDate(c.accessedAt)}, de ${c.link}`;
 }
 
 /** Escapes BibTeX special characters in text (not in url, which is literal). */
@@ -165,19 +165,19 @@ export function bibtexKey(link: string): string {
 }
 
 export function bibtex(c: Citation): string {
-  const files = c.cargas
+  const files = c.loads
     .filter((k) => k.sha256)
     .map((k) => `${resourceName(k.recurso)}${k.ano != null ? ` ${k.ano}` : ""}: SHA-256 ${k.sha256}`)
     .join("; ");
-  const note = `${sourceText(c.cargas, day)}.${files ? ` Arquivos: ${files}.` : ""}`;
+  const note = `${sourceText(c.loads, day)}.${files ? ` Arquivos: ${files}.` : ""}`;
   return [
     `@misc{${bibtexKey(c.link)},`,
     `  author = {{${AUTHOR}}},`,
-    `  editor = {${RESPONSIBLE.sobrenome}, ${RESPONSIBLE.nome}},`,
-    `  title = {{${escapeBibtex(c.titulo)}}},`,
+    `  editor = {${RESPONSIBLE.surname}, ${RESPONSIBLE.name}},`,
+    `  title = {{${escapeBibtex(c.title)}}},`,
     `  year = {${versionYear(c)}},`,
     `  url = {${c.link}},`,
-    `  urldate = {${day(c.acessoEm)}},`,
+    `  urldate = {${day(c.accessedAt)}},`,
     `  note = {${escapeBibtex(note)}},`,
     `  language = {portuguese}`,
     `}`,

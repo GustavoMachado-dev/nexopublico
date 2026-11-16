@@ -387,7 +387,7 @@ export function StateMap({
               preventScrollReset
               role="listitem"
               className="flex aspect-square flex-col justify-between rounded-md p-1.5 text-xs leading-none transition hover:ring-2 hover:ring-slate-900 dark:hover:ring-white"
-              style={{ gridColumn: c, gridRow: l, backgroundColor: HEAT_BINS[f - 1].fundo, color: HEAT_BINS[f - 1].texto }}
+              style={{ gridColumn: c, gridRow: l, backgroundColor: HEAT_BINS[f - 1].background, color: HEAT_BINS[f - 1].text }}
               title={`${u.uf}: ${format(u.valor)} por deputado (${number(u.deputados)} deputados)`}
             >
               <span className="font-semibold">{u.uf}</span>
@@ -400,7 +400,7 @@ export function StateMap({
         <ul className="flex flex-col gap-1" aria-label="Faixas da escala">
           {[1, 2, 3, 4, 5].map((f) => (
             <li key={f} className="flex items-center gap-2 text-xs tabular-nums">
-              <span className="size-3.5 rounded-sm" style={{ backgroundColor: HEAT_BINS[f - 1].fundo }} aria-hidden="true" />
+              <span className="size-3.5 rounded-sm" style={{ backgroundColor: HEAT_BINS[f - 1].background }} aria-hidden="true" />
               {formatShort(lo + ((hi - lo) * (f - 1)) / 5)} a {formatShort(lo + ((hi - lo) * f) / 5)}
             </li>
           ))}

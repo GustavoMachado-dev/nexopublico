@@ -5,26 +5,26 @@
 
 export const MIN_AGE = 18;
 
-export const STATES: { sigla: string; nome: string }[] = [
+export const STATES: { acronym: string; name: string }[] = [
   ["AC", "Acre"], ["AL", "Alagoas"], ["AP", "Amapá"], ["AM", "Amazonas"], ["BA", "Bahia"], ["CE", "Ceará"],
   ["DF", "Distrito Federal"], ["ES", "Espírito Santo"], ["GO", "Goiás"], ["MA", "Maranhão"], ["MT", "Mato Grosso"],
   ["MS", "Mato Grosso do Sul"], ["MG", "Minas Gerais"], ["PA", "Pará"], ["PB", "Paraíba"], ["PR", "Paraná"],
   ["PE", "Pernambuco"], ["PI", "Piauí"], ["RJ", "Rio de Janeiro"], ["RN", "Rio Grande do Norte"],
   ["RS", "Rio Grande do Sul"], ["RO", "Rondônia"], ["RR", "Roraima"], ["SC", "Santa Catarina"], ["SP", "São Paulo"],
   ["SE", "Sergipe"], ["TO", "Tocantins"],
-].map(([acronym, name]) => ({ sigla: acronym, nome: name }));
+].map(([acronym, name]) => ({ acronym, name }));
 
-export const PROFILES: { valor: string; titulo: string }[] = [
-  { valor: "ESTUDANTE", titulo: "Estudante" },
-  { valor: "PESQUISADOR", titulo: "Pesquisador(a)" },
-  { valor: "PROFESSOR", titulo: "Professor(a)" },
-  { valor: "JORNALISTA", titulo: "Jornalista" },
-  { valor: "SERVIDOR_PUBLICO", titulo: "Servidor(a) público(a)" },
-  { valor: "CIDADAO", titulo: "Cidadão(ã)" },
-  { valor: "OUTRO", titulo: "Outro" },
+export const PROFILES: { value: string; title: string }[] = [
+  { value: "ESTUDANTE", title: "Estudante" },
+  { value: "PESQUISADOR", title: "Pesquisador(a)" },
+  { value: "PROFESSOR", title: "Professor(a)" },
+  { value: "JORNALISTA", title: "Jornalista" },
+  { value: "SERVIDOR_PUBLICO", title: "Servidor(a) público(a)" },
+  { value: "CIDADAO", title: "Cidadão(ã)" },
+  { value: "OUTRO", title: "Outro" },
 ];
 
-export const profileTitle = (value: string | null | undefined) => PROFILES.find((p) => p.valor === value)?.titulo ?? "—";
+export const profileTitle = (value: string | null | undefined) => PROFILES.find((p) => p.value === value)?.title ?? "—";
 
 /** Latest birth date (YYYY-MM-DD) that reaches the minimum age on `today` (YYYY-MM-DD, Brasília time). */
 export function maxBirth(today: string): string {

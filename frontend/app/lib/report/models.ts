@@ -10,37 +10,37 @@ export type Effort = "low" | "medium" | "high";
 
 export type Model = {
   id: string;
-  nome: string;
-  uso: string;
+  name: string;
+  usage: string;
   /** US$ per million tokens. `faixa`: above this total input, the `acima` price applies. */
-  entrada: number;
-  saida: number;
-  leituraCache: number;
-  escritaCache: number;
-  acima?: { faixa: number; entrada: number; saida: number };
+  entry: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  above?: { range: number; entry: number; output: number };
 };
 
 export const MODELS: readonly Model[] = [
-  { id: "claude-opus-5-5", nome: "Claude Opus 5.5", uso: "Padrão", entrada: 4, saida: 20, leituraCache: 0.2, escritaCache: 5 },
-  { id: "claude-sonnet-5-5", nome: "Claude Sonnet 5.5", uso: "Mais econômico", entrada: 2, saida: 10, leituraCache: 0.2, escritaCache: 2.5 },
+  { id: "claude-opus-5-5", name: "Claude Opus 5.5", usage: "Padrão", entry: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+  { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", usage: "Mais econômico", entry: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
   {
     id: "claude-haiku-5-5",
-    nome: "Claude Haiku 5.5",
-    uso: "Resumos curtos",
-    entrada: 0.1,
-    saida: 0.5,
-    leituraCache: 0.01,
-    escritaCache: 0.125,
-    acima: { faixa: 100_000, entrada: 0.5, saida: 2.5 },
+    name: "Claude Haiku 5.5",
+    usage: "Resumos curtos",
+    entry: 0.1,
+    output: 0.5,
+    cacheRead: 0.01,
+    cacheWrite: 0.125,
+    above: { range: 100_000, entry: 0.5, output: 2.5 },
   },
 ];
 
 export const DEFAULT_MODEL = MODELS[0].id;
 
-export const EFFORTS: readonly { valor: Effort; titulo: string }[] = [
-  { valor: "low", titulo: "Baixo" },
-  { valor: "medium", titulo: "Médio" },
-  { valor: "high", titulo: "Alto" },
+export const EFFORTS: readonly { value: Effort; title: string }[] = [
+  { value: "low", title: "Baixo" },
+  { value: "medium", title: "Médio" },
+  { value: "high", title: "Alto" },
 ];
 
 export const OUTPUTS = [8000, 16000, 32000] as const;
@@ -64,8 +64,8 @@ export function cost(m: Model, u: TokenUsage): number {
   const reading = u.cache_read_input_tokens ?? 0;
   const writing = u.cache_creation_input_tokens ?? 0;
   const total = u.input_tokens + reading + writing;
-  const p = m.acima && total > m.acima.faixa ? { ...m, entrada: m.acima.entrada, saida: m.acima.saida } : m;
-  return (u.input_tokens * p.entrada + u.output_tokens * p.saida + reading * m.leituraCache + writing * m.escritaCache) / 1_000_000;
+  const p = m.above && total > m.above.range ? { ...m, entry: m.above.entry, output: m.above.output } : m;
+  return (u.input_tokens * p.entry + u.output_tokens * p.output + reading * m.cacheRead + writing * m.cacheWrite) / 1_000_000;
 }
 
 /** Estimate before sending: exact input (counted by the API), output at the requested maximum. */

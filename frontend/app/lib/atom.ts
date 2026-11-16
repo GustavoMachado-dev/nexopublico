@@ -10,24 +10,24 @@ export const DATE_TAG = "2026-10-21";
 export type AtomEntry = {
   /** Specific part of the id ("votacao/2589598-15"). */
   id: string;
-  titulo: string;
+  title: string;
   /** Absolute URL of the entry's page. */
   link: string;
   /** Date (YYYY-MM-DD) or ISO instant. */
-  atualizado: string;
-  conteudo: string;
-  categoria?: string;
+  updated: string;
+  content: string;
+  category?: string;
 };
 
 export type AtomFeed = {
   id: string;
-  titulo: string;
-  subtitulo: string;
+  title: string;
+  subtitle: string;
   /** Absolute URL of the feed itself. */
   self: string;
   /** Absolute URL of the corresponding page on the site. */
-  pagina: string;
-  entradas: AtomEntry[];
+  page: string;
+  entries: AtomEntry[];
 };
 
 /**
@@ -46,18 +46,18 @@ export function idTag(domain: string, part: string): string {
 }
 
 export function generateAtom(feed: AtomFeed, domain: string): string {
-  const arrivals = [...feed.entradas].sort((a, b) => rfc3339Instant(b.atualizado).localeCompare(rfc3339Instant(a.atualizado)));
-  const updated = arrivals[0] ? rfc3339Instant(arrivals[0].atualizado) : `${DATE_TAG}T00:00:00-03:00`;
+  const arrivals = [...feed.entries].sort((a, b) => rfc3339Instant(b.updated).localeCompare(rfc3339Instant(a.updated)));
+  const updated = arrivals[0] ? rfc3339Instant(arrivals[0].updated) : `${DATE_TAG}T00:00:00-03:00`;
   const x = escapeXml;
   const items = arrivals.map((e) =>
     [
       "  <entry>",
       `    <id>${x(idTag(domain, e.id))}</id>`,
-      `    <title>${x(e.titulo)}</title>`,
+      `    <title>${x(e.title)}</title>`,
       `    <link rel="alternate" type="text/html" href="${x(e.link)}"/>`,
-      `    <updated>${rfc3339Instant(e.atualizado)}</updated>`,
-      e.categoria ? `    <category term="${x(e.categoria)}"/>` : null,
-      `    <content type="text">${x(e.conteudo)}</content>`,
+      `    <updated>${rfc3339Instant(e.updated)}</updated>`,
+      e.category ? `    <category term="${x(e.category)}"/>` : null,
+      `    <content type="text">${x(e.content)}</content>`,
       "  </entry>",
     ]
       .filter((l) => l != null)
@@ -67,10 +67,10 @@ export function generateAtom(feed: AtomFeed, domain: string): string {
     '<?xml version="1.0" encoding="utf-8"?>',
     '<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="pt-BR">',
     `  <id>${x(idTag(domain, feed.id))}</id>`,
-    `  <title>${x(feed.titulo)}</title>`,
-    `  <subtitle>${x(feed.subtitulo)}</subtitle>`,
+    `  <title>${x(feed.title)}</title>`,
+    `  <subtitle>${x(feed.subtitle)}</subtitle>`,
     `  <link rel="self" type="application/atom+xml" href="${x(feed.self)}"/>`,
-    `  <link rel="alternate" type="text/html" href="${x(feed.pagina)}"/>`,
+    `  <link rel="alternate" type="text/html" href="${x(feed.page)}"/>`,
     `  <updated>${updated}</updated>`,
     "  <author><name>NexoPúblico</name></author>",
     "  <rights>Dados da Câmara dos Deputados. Textos do NexoPúblico sob CC BY 4.0.</rights>",

@@ -231,7 +231,7 @@ export function ExportCsv<T>({
           file,
           generateCsv(
             items,
-            exportable.map((c) => ({ titulo: c.titulo, valor: c.csv! })),
+            exportable.map((c) => ({ title: c.titulo, value: c.csv! })),
           ),
         )
       }
@@ -252,7 +252,7 @@ export function ListingActions<T>({ itens: items, colunas: columns, file: file }
           icone: IconDownload,
           desativado: items.length === 0,
           aoEscolher: () => {
-            downloadCsv(file, generateCsv(items, exportable.map((c) => ({ titulo: c.titulo, valor: c.csv! }))));
+            downloadCsv(file, generateCsv(items, exportable.map((c) => ({ title: c.titulo, value: c.csv! }))));
             return "CSV baixado";
           },
         },

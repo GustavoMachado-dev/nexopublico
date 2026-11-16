@@ -17,7 +17,7 @@ export function previewImage(kind: string, id: string | number, preview: Preview
 function sectionImage(pathname: string): PreviewImage | null {
   const section = pathname.split("/")[1] || "inicio";
   const s = SECTIONS[section];
-  return s ? { caminho: `/imagens/secao/${section}.png`, alt: `${s.titulo}. ${s.texto}` } : null;
+  return s ? { caminho: `/imagens/secao/${section}.png`, alt: `${s.title}. ${s.text}` } : null;
 }
 
 /**

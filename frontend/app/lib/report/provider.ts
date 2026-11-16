@@ -9,16 +9,16 @@ import { REPORT_SYSTEM } from "./system";
  */
 
 export type ProviderRequest = {
-  provedor: ProviderId;
-  chave: string;
-  modelo: string;
-  esforco: Effort;
+  provider: ProviderId;
+  apiKey: string;
+  model: string;
+  effort: Effort;
   maxTokens: number;
-  dados: string;
-  pedido: string;
+  data: string;
+  request: string;
 };
 
-export type Result = { texto: string; modelo: string; uso: TokenUsage; parada: "fim" | "limite" | "recusa"; motivoRecusa?: string | null };
+export type Result = { text: string; model: string; usage: TokenUsage; stalled: "fim" | "limite" | "recusa"; rejectionReason?: string | null };
 
 /** Error with a message for the page; never contains the key. */
 export class ProviderError extends Error {}
@@ -26,20 +26,20 @@ export class ProviderError extends Error {}
 async function client(key: string) {
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   // The key is the user's own, in their own browser: the case this option exists for.
-  return { Anthropic, cliente: new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 1 }) };
+  return { Anthropic, client: new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 1 }) };
 }
 
 /** System and data with cache_control: follow-up questions about the same data read from the cache. */
 function body(p: ProviderRequest) {
   return {
-    model: p.modelo,
+    model: p.model,
     system: [{ type: "text" as const, text: REPORT_SYSTEM, cache_control: { type: "ephemeral" as const } }],
     messages: [
       {
         role: "user" as const,
         content: [
-          { type: "text" as const, text: p.dados, cache_control: { type: "ephemeral" as const } },
-          { type: "text" as const, text: `Pedido:\n${p.pedido}` },
+          { type: "text" as const, text: p.data, cache_control: { type: "ephemeral" as const } },
+          { type: "text" as const, text: `Pedido:\n${p.request}` },
         ],
       },
     ],
@@ -48,8 +48,8 @@ function body(p: ProviderRequest) {
 
 /** Exact input tokens of the request (counting is free). null: the provider does not offer counting. */
 export async function countTokens(p: ProviderRequest): Promise<number | null> {
-  if (p.provedor !== "anthropic") return null;
-  const { Anthropic, cliente: c } = await client(p.chave);
+  if (p.provider !== "anthropic") return null;
+  const { Anthropic, client: c } = await client(p.apiKey);
   try {
     const r = await c.messages.countTokens({ ...body(p), thinking: { type: "adaptive" } });
     return r.input_tokens;
@@ -60,16 +60,16 @@ export async function countTokens(p: ProviderRequest): Promise<number | null> {
 
 /** Generates with streaming; `toText` receives the accumulated text. `sign` cancels the generation. */
 export async function generate(p: ProviderRequest, toText: (accumulated: string) => void, sign: AbortSignal): Promise<Result> {
-  return p.provedor === "anthropic" ? generateClaude(p, toText, sign) : generateCompatible(p, toText, sign);
+  return p.provider === "anthropic" ? generateClaude(p, toText, sign) : generateCompatible(p, toText, sign);
 }
 
 async function generateClaude(p: ProviderRequest, toText: (accumulated: string) => void, sign: AbortSignal): Promise<Result> {
-  const { Anthropic, cliente: c } = await client(p.chave);
+  const { Anthropic, client: c } = await client(p.apiKey);
   const flow = c.messages.stream({
     ...body(p),
     max_tokens: p.maxTokens,
     thinking: { type: "adaptive" },
-    output_config: { effort: p.esforco },
+    output_config: { effort: p.effort },
   });
   const cancel = () => flow.abort();
   sign.addEventListener("abort", cancel);
@@ -79,16 +79,16 @@ async function generateClaude(p: ProviderRequest, toText: (accumulated: string) 
     const text = m.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     const stalled = m.stop_reason === "refusal" ? "recusa" : m.stop_reason === "max_tokens" ? "limite" : "fim";
     return {
-      texto: text,
-      modelo: m.model,
-      uso: {
+      text: text,
+      model: m.model,
+      usage: {
         input_tokens: m.usage.input_tokens,
         output_tokens: m.usage.output_tokens,
         cache_read_input_tokens: m.usage.cache_read_input_tokens,
         cache_creation_input_tokens: m.usage.cache_creation_input_tokens,
       },
-      parada: stalled,
-      motivoRecusa: m.stop_reason === "refusal" ? (m.stop_details?.explanation ?? null) : null,
+      stalled: stalled,
+      rejectionReason: m.stop_reason === "refusal" ? (m.stop_details?.explanation ?? null) : null,
     };
   } catch (e) {
     throw translate(Anthropic, e);
@@ -144,27 +144,27 @@ export async function listModels(id: ProviderId, key: string): Promise<string[]>
 }
 
 async function generateCompatible(p: ProviderRequest, toText: (accumulated: string) => void, sign: AbortSignal): Promise<Result> {
-  const pv = provider(p.provedor);
+  const pv = provider(p.provider);
   const body = {
-    model: p.modelo,
+    model: p.model,
     stream: true,
-    ...(pv.usoNoFluxo ? { stream_options: { include_usage: true } } : {}),
-    [pv.campoMaximo ?? "max_tokens"]: p.maxTokens,
+    ...(pv.usageInStream ? { stream_options: { include_usage: true } } : {}),
+    [pv.maxField ?? "max_tokens"]: p.maxTokens,
     messages: [
       { role: "system", content: REPORT_SYSTEM },
-      { role: "user", content: `${p.dados}\n\nPedido:\n${p.pedido}` },
+      { role: "user", content: `${p.data}\n\nPedido:\n${p.request}` },
     ],
   };
   let r: Response;
   try {
-    r = await fetch(`${pv.base}/chat/completions`, { method: "POST", headers: headings(p.chave), body: JSON.stringify(body), signal: sign });
+    r = await fetch(`${pv.base}/chat/completions`, { method: "POST", headers: headings(p.apiKey), body: JSON.stringify(body), signal: sign });
   } catch {
     throw sign.aborted ? new ProviderError("Geração cancelada.") : new ProviderError(`Sem conexão com ${theProvider(pv)}. Confira a internet e tente de novo.`);
   }
   if (!r.ok || !r.body) throw await httpError(r, pv);
 
   let text = "";
-  let model = p.modelo;
+  let model = p.model;
   let end: string | null = null;
   let usage: Usage | null = null;
   const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -202,9 +202,9 @@ async function generateCompatible(p: ProviderRequest, toText: (accumulated: stri
   }
 
   return {
-    texto: text,
-    modelo: model,
-    uso: usage
+    text: text,
+    model: model,
+    usage: usage
       ? {
           input_tokens: (usage.prompt_tokens ?? 0) - (usage.prompt_tokens_details?.cached_tokens ?? 0),
           output_tokens: usage.completion_tokens ?? 0,
@@ -212,8 +212,8 @@ async function generateCompatible(p: ProviderRequest, toText: (accumulated: stri
           cache_creation_input_tokens: 0,
         }
       : { input_tokens: 0, output_tokens: 0 },
-    parada: end === "length" ? "limite" : end === "content_filter" ? "recusa" : "fim",
-    motivoRecusa: null,
+    stalled: end === "length" ? "limite" : end === "content_filter" ? "recusa" : "fim",
+    rejectionReason: null,
   };
 }
 
@@ -239,7 +239,7 @@ async function httpError(r: Response, pv: Provider): Promise<ProviderError> {
       return new ProviderError(`Limite de uso da sua conta ${atProvider(pv)} atingido. Tente de novo mais tarde.`);
     case 400:
     case 422:
-      return new ProviderError(`Pedido recusado pel${pv.artigo} ${pv.empresa}${detail ? `: ${detail}` : "."}`);
+      return new ProviderError(`Pedido recusado pel${pv.article} ${pv.company}${detail ? `: ${detail}` : "."}`);
     default:
       return new ProviderError(`Erro ${fromProvider(pv)} (${r.status}). Tente de novo.`);
   }

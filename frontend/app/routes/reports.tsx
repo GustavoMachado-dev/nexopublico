@@ -141,13 +141,13 @@ type Generation =
   | { estado: "pronto"; resultado: Result; inicio: string }
   | { estado: "erro"; mensagem: string; texto?: string };
 
-function readStoredKey(id: ProviderId): { chave: string; lembrar: boolean } {
+function readStoredKey(id: ProviderId): { key: string; remember: boolean } {
   try {
     const local = localStorage.getItem(storedKey(id));
-    if (local) return { chave: local, lembrar: true };
-    return { chave: sessionStorage.getItem(storedKey(id)) ?? "", lembrar: false };
+    if (local) return { key: local, remember: true };
+    return { key: sessionStorage.getItem(storedKey(id)) ?? "", remember: false };
   } catch {
-    return { chave: "", lembrar: false };
+    return { key: "", remember: false };
   }
 }
 
@@ -167,7 +167,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
   const [mode, setMode] = useState<Mode>("levar");
   const [providerId, setProviderId] = useState<ProviderId>(DEFAULT_PROVIDER);
   const [freeModel, setFreeModel] = useState("");
-  const [modelList, setModelList] = useState<{ provedor: ProviderId; modelos: string[] } | null>(null);
+  const [modelList, setModelList] = useState<{ provider: ProviderId; models: string[] } | null>(null);
   const [listing, setListing] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
   const [key, setKey] = useState("");
@@ -213,8 +213,8 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
   function switchProvider(id: ProviderId) {
     const g = readStoredKey(id);
     setProviderId(id);
-    setKey(g.chave);
-    setRemember(g.lembrar);
+    setKey(g.key);
+    setRemember(g.remember);
     setShowKey(false);
     setFreeModel(readLocal(storedModel(id)) ?? "");
     setListError(null);
@@ -227,7 +227,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
     setListError(null);
     try {
       const models = await listModels(providerId, key.trim());
-      setModelList({ provedor: providerId, modelos: models });
+      setModelList({ provider: providerId, models: models });
       if (models.length === 0) setListError("O provedor não informou a lista. Digite o nome do modelo.");
     } catch (e) {
       setListError((e as Error).message);
@@ -258,7 +258,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
   const pv = dadosProvedor(providerId);
   const claude = providerId === "anthropic";
   const chosenModel = claude ? modelId : freeModel.trim();
-  const providerRequest = { provedor: providerId, chave: key.trim(), modelo: chosenModel, esforco: effort, maxTokens, dados: data, pedido: input.trim() };
+  const providerRequest = { provider: providerId, apiKey: key.trim(), model: chosenModel, effort, maxTokens, data, request: input.trim() };
   const countBase = `${providerId}|${chosenModel}|${data}|${input.trim()}`;
   const currentCount = count?.base === countBase ? count.tokens : null;
   const approximate = approximateTokens(data + input);
@@ -416,7 +416,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
                 all={null}
                 value={providerId}
                 onValueChange={(v) => switchProvider(v as ProviderId)}
-                options={PROVIDERS.map((x) => ({ valor: x.id, texto: x.nome, detalhe: x.nome === x.empresa ? undefined : x.empresa }))}
+                options={PROVIDERS.map((x) => ({ valor: x.id, texto: x.name, detalhe: x.name === x.company ? undefined : x.company }))}
               />
               <label htmlFor="chave" className="mt-1 font-medium">
                 Chave de API
@@ -429,7 +429,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
                   spellCheck={false}
                   value={key}
                   onChange={(e) => setKey(e.target.value)}
-                  placeholder={pv.exemploChave}
+                  placeholder={pv.keyExample}
                   className="campo w-full min-w-0 font-mono text-xs"
                 />
                 <button type="button" onClick={() => setShowKey((v) => !v)} className="botao shrink-0 text-xs">
@@ -451,7 +451,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
                   Apagar a chave deste navegador
                 </button>
               )}
-              <a href={pv.chaves} target="_blank" rel="noopener noreferrer" className="link text-xs">
+              <a href={pv.keys} target="_blank" rel="noopener noreferrer" className="link text-xs">
                 Criar uma chave {atProvider(pv)}
               </a>
             </div>
@@ -466,14 +466,14 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
                     all={null}
                     value={modelId}
                     onValueChange={setModelId}
-                    options={MODELS.map((x) => ({ valor: x.id, texto: x.nome, detalhe: x.uso }))}
+                    options={MODELS.map((x) => ({ valor: x.id, texto: x.name, detalhe: x.usage }))}
                   />
                   <Selection
                     label="Esforço"
                     all={null}
                     value={effort}
                     onValueChange={(v) => setEffort(v as Effort)}
-                    options={EFFORTS.map((x) => ({ valor: x.valor, texto: x.titulo }))}
+                    options={EFFORTS.map((x) => ({ valor: x.value, texto: x.title }))}
                   />
                 </>
               ) : (
@@ -492,13 +492,13 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
                     className="campo w-full font-mono text-xs"
                   />
                   <datalist id="modelos-provedor">
-                    {modelList?.provedor === providerId && modelList.modelos.map((x) => <option key={x} value={x} />)}
+                    {modelList?.provider === providerId && modelList.models.map((x) => <option key={x} value={x} />)}
                   </datalist>
                   <button type="button" onClick={loadModels} disabled={!key.trim() || listing} className="link self-start text-xs disabled:opacity-60">
                     {listing
                       ? "Carregando os modelos…"
-                      : modelList?.provedor === providerId && modelList.modelos.length
-                        ? `${modelList.modelos.length} modelos disponíveis na sua conta`
+                      : modelList?.provider === providerId && modelList.models.length
+                        ? `${modelList.models.length} modelos disponíveis na sua conta`
                         : "Ver os modelos disponíveis na sua conta"}
                   </button>
                   {listError && <p className="text-xs text-red-700 dark:text-red-300">{listError}</p>}
@@ -527,8 +527,8 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
                       <span className="tabular-nums">{dollars(maxCost(m, currentCount ?? approximate, maxTokens))}</span>
                     </div>
                     <p className="suave mt-2">
-                      US$ {m.entrada.toLocaleString("pt-BR")} por milhão de tokens de entrada e US$ {m.saida.toLocaleString("pt-BR")} de saída
-                      {m.acima && ` (até ${m.acima.faixa.toLocaleString("pt-BR")} tokens de entrada)`}; preços de {PRICE_REVIEW.split("-").reverse().join("/")}. A
+                      US$ {m.entry.toLocaleString("pt-BR")} por milhão de tokens de entrada e US$ {m.output.toLocaleString("pt-BR")} de saída
+                      {m.above && ` (até ${m.above.range.toLocaleString("pt-BR")} tokens de entrada)`}; preços de {PRICE_REVIEW.split("-").reverse().join("/")}. A
                       cobrança é feita pela Anthropic, na sua conta.
                     </p>
                   </>
@@ -674,11 +674,11 @@ function SliceChoice({ years: years, onAdd: onAdd }: { years: number[]; onAdd: (
   const [target, setTarget] = useState("");
   const [ids, setIds] = useState<number[]>([]);
   const [year, setYear] = useState<number | null>(years[0] ?? null);
-  const def = SLICE_KINDS.find((t) => t.tipo === kind)!;
+  const def = SLICE_KINDS.find((t) => t.kind === kind)!;
   const byDeputy = kind === "deputado" || kind === "gastos-deputado";
 
   function add(value = target) {
-    const key = buildKey(kind, kind === "comparacao" ? ids.join(",") : value.trim(), def.ano ? year : null);
+    const key = buildKey(kind, kind === "comparacao" ? ids.join(",") : value.trim(), def.year ? year : null);
     if (!readKey(key)) return;
     onAdd(key);
     setTarget("");
@@ -697,9 +697,9 @@ function SliceChoice({ years: years, onAdd: onAdd }: { years: number[]; onAdd: (
             setTarget("");
             setIds([]);
           }}
-          options={SLICE_KINDS.map((t) => ({ valor: t.tipo, texto: t.titulo }))}
+          options={SLICE_KINDS.map((t) => ({ valor: t.kind, texto: t.title }))}
         />
-        {def.ano && (
+        {def.year && (
           <Selection
             label="Ano"
             all={null}
@@ -744,10 +744,10 @@ function SliceChoice({ years: years, onAdd: onAdd }: { years: number[]; onAdd: (
       {(kind === "votacao" || kind === "proposicao") && (
         <div className="flex flex-col gap-1">
           <label htmlFor="alvo-recorte" className="font-medium">
-            {def.campo}
+            {def.field}
           </label>
           <div className="flex flex-wrap gap-2">
-            <input id="alvo-recorte" value={target} onChange={(e) => setTarget(e.target.value)} placeholder={def.ajuda} className="campo w-64 max-w-full" />
+            <input id="alvo-recorte" value={target} onChange={(e) => setTarget(e.target.value)} placeholder={def.help} className="campo w-64 max-w-full" />
             <button type="button" onClick={() => add()} disabled={!readKey(buildKey(kind, target.trim()))} className="botao disabled:opacity-60">
               Adicionar
             </button>
@@ -795,12 +795,12 @@ function Result({
   const root = useRouteLoaderData<typeof rootLoader>("root");
   if (generation.estado === "ocioso") return null;
 
-  const text = generation.estado === "gerando" ? generation.texto : generation.estado === "pronto" ? generation.resultado.texto : (generation.texto ?? "");
+  const text = generation.estado === "gerando" ? generation.texto : generation.estado === "pronto" ? generation.resultado.text : (generation.texto ?? "");
   const start = generation.estado === "erro" ? new Date().toISOString() : generation.inicio;
-  const usedModel = generation.estado === "pronto" ? generation.resultado.modelo : modelId;
-  const usage = generation.estado === "pronto" ? generation.resultado.uso : null;
-  const identification = { modelo: usedModel, esforco: effort, data: start, provedor: providerId };
-  const appendixData = { pedido: input, versaoSistema: SYSTEM_VERSION, recortes: slices, uso: usage, modeloId: usedModel, site, provedor: providerId };
+  const usedModel = generation.estado === "pronto" ? generation.resultado.model : modelId;
+  const usage = generation.estado === "pronto" ? generation.resultado.usage : null;
+  const identification = { model: usedModel, effort, data: start, provider: providerId };
+  const appendixData = { request: input, systemVersion: SYSTEM_VERSION, slices, usage, modelId: usedModel, site, provider: providerId };
   const md = doc(identification, text, appendixData);
 
   function download() {
@@ -865,10 +865,10 @@ function Result({
       }
     >
       {generation.estado === "erro" && <AccountMessage tone="erro">{generation.mensagem}</AccountMessage>}
-      {generation.estado === "pronto" && generation.resultado.parada === "recusa" && (
-        <AccountMessage tone="erro">O modelo recusou o pedido.{generation.resultado.motivoRecusa ? ` ${generation.resultado.motivoRecusa}` : ""}</AccountMessage>
+      {generation.estado === "pronto" && generation.resultado.stalled === "recusa" && (
+        <AccountMessage tone="erro">O modelo recusou o pedido.{generation.resultado.rejectionReason ? ` ${generation.resultado.rejectionReason}` : ""}</AccountMessage>
       )}
-      {generation.estado === "pronto" && generation.resultado.parada === "limite" && (
+      {generation.estado === "pronto" && generation.resultado.stalled === "limite" && (
         <AccountMessage tone="erro">A resposta atingiu o tamanho máximo e foi cortada. Aumente o tamanho máximo e gere de novo.</AccountMessage>
       )}
       {save.data?.erro && <AccountMessage tone="erro">{save.data.erro}</AccountMessage>}

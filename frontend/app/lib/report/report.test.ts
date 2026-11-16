@@ -36,15 +36,15 @@ describe("pacoteIa", () => {
 
 describe("identificação", () => {
   it("cabeçalho com modelo, esforço e data", () => {
-    expect(header({ modelo: "claude-opus-5-5", esforco: "medium", data: "2026-10-22T15:00:00Z" })).toContain("`claude-opus-5-5`, esforço `medium`) em 22/10/2026");
+    expect(header({ model: "claude-opus-5-5", effort: "medium", data: "2026-10-22T15:00:00Z" })).toContain("`claude-opus-5-5`, esforço `medium`) em 22/10/2026");
   });
   it("apêndice com pedido, versão, dados e uso", () => {
     const a = appendix({
-      pedido: "Resuma\n os dados",
-      versaoSistema: "v1",
-      recortes: [slice],
-      uso: { input_tokens: 1000, output_tokens: 500 },
-      modeloId: "claude-opus-5-5",
+      request: "Resuma\n os dados",
+      systemVersion: "v1",
+      slices: [slice],
+      usage: { input_tokens: 1000, output_tokens: 500 },
+      modelId: "claude-opus-5-5",
       site: "https://site",
     });
     expect(a).toContain("**Pedido:** Resuma os dados");
@@ -69,11 +69,11 @@ describe("custo", () => {
 
 describe("chaves de recorte", () => {
   it("aceita as válidas e recusa o resto", () => {
-    expect(readKey("deputado:220593")).toEqual({ tipo: "deputado", alvo: "220593", ano: null });
-    expect(readKey("gastos::2025")).toEqual({ tipo: "gastos", alvo: "", ano: 2025 });
-    expect(readKey("comparacao:1,2,3:2024")?.alvo).toBe("1,2,3");
+    expect(readKey("deputado:220593")).toEqual({ kind: "deputado", target: "220593", year: null });
+    expect(readKey("gastos::2025")).toEqual({ kind: "gastos", target: "", year: 2025 });
+    expect(readKey("comparacao:1,2,3:2024")?.target).toBe("1,2,3");
     expect(readKey("comparacao:1")).toBeNull();
-    expect(readKey("votacao:2422905-68")?.alvo).toBe("2422905-68");
+    expect(readKey("votacao:2422905-68")?.target).toBe("2422905-68");
     expect(readKey("votacao:../x")).toBeNull();
     expect(readKey("outro:1")).toBeNull();
     expect(buildKey("gastos-deputado", "5", 2025)).toBe("gastos-deputado:5:2025");
@@ -89,13 +89,13 @@ describe("prompt de sistema", () => {
 
 describe("provedores", () => {
   it("cabeçalho e apêndice de outro provedor: sem esforço e sem preço inventado", () => {
-    expect(header({ modelo: "qwen-plus", esforco: null, data: "2026-10-27T10:00:00Z", provedor: "qwen" })).toContain("(`qwen-plus`, via Alibaba Cloud) em 27/10/2026");
-    const a = appendix({ pedido: "x", versaoSistema: "v1", recortes: [], uso: { input_tokens: 10, output_tokens: 5 }, modeloId: "qwen-plus", site: "s", provedor: "qwen" });
+    expect(header({ model: "qwen-plus", effort: null, data: "2026-10-27T10:00:00Z", provider: "qwen" })).toContain("(`qwen-plus`, via Alibaba Cloud) em 27/10/2026");
+    const a = appendix({ request: "x", systemVersion: "v1", slices: [], usage: { input_tokens: 10, output_tokens: 5 }, modelId: "qwen-plus", site: "s", provider: "qwen" });
     expect(a).toContain("custo conforme a tabela de preços da Alibaba Cloud");
     expect(a).not.toContain("US$");
   });
   it("sem uso informado, o apêndice não mostra tokens zerados", () => {
-    const a = appendix({ pedido: "x", versaoSistema: "v1", recortes: [], uso: { input_tokens: 0, output_tokens: 0 }, modeloId: "m", site: "s", provedor: "mistral" });
+    const a = appendix({ request: "x", systemVersion: "v1", slices: [], usage: { input_tokens: 0, output_tokens: 0 }, modelId: "m", site: "s", provider: "mistral" });
     expect(a).not.toContain("**Uso:**");
   });
   it("modelo registrado e hosts da CSP", () => {

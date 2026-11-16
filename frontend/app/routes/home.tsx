@@ -152,7 +152,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                             <Link to={`/votacoes/${x.id}`} className="font-semibold hover:underline">
                               {name.principal ?? "Votação"}
                             </Link>
-                            {name.detalhe && <span className="suave">{name.detalhe}</span>}
+                            {name.detail && <span className="suave">{name.detail}</span>}
                             <span className="ml-auto">
                               <ResultBadge result={x.resultado} />
                             </span>

@@ -104,7 +104,7 @@ export async function pngImage(key: string, preview: Preview, footer: string): P
 
 /** Common frame: brand and overline, title, optional text, up to three numbers and the footer with the source. */
 function Model({ previa: preview, rodape: footer }: { previa: Preview; rodape: string }) {
-  const lengthy = preview.titulo.length > 55;
+  const lengthy = preview.title.length > 55;
   return (
     <div
       style={{
@@ -123,25 +123,25 @@ function Model({ previa: preview, rodape: footer }: { previa: Preview; rodape: s
       <div style={{ display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", alignItems: "baseline", fontSize: 26 }}>
           <span style={{ color: COLOR.destaque, fontWeight: 700 }}>NexoPúblico</span>
-          <span style={{ color: COLOR.suave, marginLeft: 18 }}>{preview.sobretitulo}</span>
+          <span style={{ color: COLOR.suave, marginLeft: 18 }}>{preview.overline}</span>
         </div>
         <div style={{ display: "flex", marginTop: 26, fontSize: lengthy ? 48 : 62, fontWeight: 700, lineHeight: 1.12 }}>
-          {preview.titulo}
+          {preview.title}
         </div>
-        {preview.texto && (
-          <div style={{ display: "flex", marginTop: 18, fontSize: preview.linhas.length ? 24 : 30, color: COLOR.suave, lineHeight: 1.35 }}>
-            {preview.texto}
+        {preview.text && (
+          <div style={{ display: "flex", marginTop: 18, fontSize: preview.rows.length ? 24 : 30, color: COLOR.suave, lineHeight: 1.35 }}>
+            {preview.text}
           </div>
         )}
       </div>
 
-      {preview.linhas.length > 0 && (
+      {preview.rows.length > 0 && (
         <div style={{ display: "flex", gap: 56 }}>
-          {preview.linhas.slice(0, 3).map((l) => (
-            <div key={l.rotulo} style={{ display: "flex", flexDirection: "column", maxWidth: 520 }}>
-              <span style={{ fontSize: 21, color: COLOR.suave }}>{l.rotulo}</span>
-              <span style={{ fontSize: l.valor.length > 26 ? 28 : 40, fontWeight: 700, marginTop: 4, lineHeight: 1.2 }}>{l.valor}</span>
-              {l.referencia && <span style={{ fontSize: 20, color: COLOR.fraco, marginTop: 4 }}>{l.referencia}</span>}
+          {preview.rows.slice(0, 3).map((l) => (
+            <div key={l.label} style={{ display: "flex", flexDirection: "column", maxWidth: 520 }}>
+              <span style={{ fontSize: 21, color: COLOR.suave }}>{l.label}</span>
+              <span style={{ fontSize: l.value.length > 26 ? 28 : 40, fontWeight: 700, marginTop: 4, lineHeight: 1.2 }}>{l.value}</span>
+              {l.reference && <span style={{ fontSize: 20, color: COLOR.fraco, marginTop: 4 }}>{l.reference}</span>}
             </div>
           ))}
         </div>

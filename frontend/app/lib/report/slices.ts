@@ -5,33 +5,33 @@
 
 export type SliceKind = "deputado" | "gastos-deputado" | "comparacao" | "votacao" | "proposicao" | "partido" | "gastos";
 
-export const SLICE_KINDS: readonly { tipo: SliceKind; titulo: string; campo: string; ajuda: string; ano?: boolean }[] = [
-  { tipo: "deputado", titulo: "Deputado: perfil e métricas", campo: "Deputado", ajuda: "" },
-  { tipo: "gastos-deputado", titulo: "Deputado: gastos da cota no ano", campo: "Deputado", ajuda: "", ano: true },
-  { tipo: "comparacao", titulo: "Comparação de deputados", campo: "Deputados", ajuda: "De 2 a 4 deputados", ano: true },
-  { tipo: "votacao", titulo: "Votação", campo: "Identificador", ajuda: "Como no endereço da página: 2422905-68" },
-  { tipo: "proposicao", titulo: "Proposição", campo: "Identificador", ajuda: "Como no endereço da página" },
-  { tipo: "partido", titulo: "Partido", campo: "Partido", ajuda: "" },
-  { tipo: "gastos", titulo: "Panorama dos gastos da cota", campo: "", ajuda: "", ano: true },
+export const SLICE_KINDS: readonly { kind: SliceKind; title: string; field: string; help: string; year?: boolean }[] = [
+  { kind: "deputado", title: "Deputado: perfil e métricas", field: "Deputado", help: "" },
+  { kind: "gastos-deputado", title: "Deputado: gastos da cota no ano", field: "Deputado", help: "", year: true },
+  { kind: "comparacao", title: "Comparação de deputados", field: "Deputados", help: "De 2 a 4 deputados", year: true },
+  { kind: "votacao", title: "Votação", field: "Identificador", help: "Como no endereço da página: 2422905-68" },
+  { kind: "proposicao", title: "Proposição", field: "Identificador", help: "Como no endereço da página" },
+  { kind: "partido", title: "Partido", field: "Partido", help: "" },
+  { kind: "gastos", title: "Panorama dos gastos da cota", field: "", help: "", year: true },
 ];
 
 /** Validated "tipo:alvo[:ano]" key, or null. alvo (target): an id (or comma-separated ids for a comparison). */
-export function readKey(key: string): { tipo: SliceKind; alvo: string; ano: number | null } | null {
+export function readKey(key: string): { kind: SliceKind; target: string; year: number | null } | null {
   const [kind, target = "", year] = key.split(":");
   const validYear = year && /^\d{4}$/.test(year) ? Number(year) : null;
   switch (kind) {
     case "deputado":
     case "gastos-deputado":
     case "partido":
-      return /^[1-9]\d{0,9}$/.test(target) ? { tipo: kind, alvo: target, ano: validYear } : null;
+      return /^[1-9]\d{0,9}$/.test(target) ? { kind: kind, target: target, year: validYear } : null;
     case "proposicao":
-      return /^[1-9]\d{0,9}$/.test(target) ? { tipo: kind, alvo: target, ano: null } : null;
+      return /^[1-9]\d{0,9}$/.test(target) ? { kind: kind, target: target, year: null } : null;
     case "votacao":
-      return /^\d{1,10}-\d{1,6}$/.test(target) ? { tipo: kind, alvo: target, ano: null } : null;
+      return /^\d{1,10}-\d{1,6}$/.test(target) ? { kind: kind, target: target, year: null } : null;
     case "comparacao":
-      return /^[1-9]\d{0,9}(,[1-9]\d{0,9}){1,3}$/.test(target) ? { tipo: kind, alvo: target, ano: validYear } : null;
+      return /^[1-9]\d{0,9}(,[1-9]\d{0,9}){1,3}$/.test(target) ? { kind: kind, target: target, year: validYear } : null;
     case "gastos":
-      return { tipo: kind, alvo: "", ano: validYear };
+      return { kind: kind, target: "", year: validYear };
     default:
       return null;
   }

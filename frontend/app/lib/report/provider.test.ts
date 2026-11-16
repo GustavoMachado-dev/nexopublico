@@ -14,7 +14,7 @@ function flow(excerpts: unknown[], split = 7): Response {
   return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
 }
 
-const input = { provedor: "qwen" as const, chave: "sk-teste", modelo: "qwen-plus", esforco: "medium" as const, maxTokens: 100, dados: "<dados/>", pedido: "Resuma" };
+const input = { provider: "qwen" as const, apiKey: "sk-teste", model: "qwen-plus", effort: "medium" as const, maxTokens: 100, data: "<dados/>", request: "Resuma" };
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -32,11 +32,11 @@ describe("API compatível com a da OpenAI", () => {
     const partials: string[] = [];
     const r = await generate(input, (t) => partials.push(t), new AbortController().signal);
 
-    expect(r.texto).toBe("Olá, mundo.");
+    expect(r.text).toBe("Olá, mundo.");
     expect(partials.at(-1)).toBe("Olá, mundo.");
-    expect(r.modelo).toBe("qwen-plus-2026");
-    expect(r.parada).toBe("limite");
-    expect(r.uso).toMatchObject({ input_tokens: 100, cache_read_input_tokens: 20, output_tokens: 30 });
+    expect(r.model).toBe("qwen-plus-2026");
+    expect(r.stalled).toBe("limite");
+    expect(r.usage).toMatchObject({ input_tokens: 100, cache_read_input_tokens: 20, output_tokens: 30 });
 
     const [url, init] = call.mock.calls[0];
     expect(url).toBe("https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions");
@@ -50,7 +50,7 @@ describe("API compatível com a da OpenAI", () => {
   it("OpenAI recebe max_completion_tokens", async () => {
     const call = vi.fn(async (_url: string, _init?: RequestInit) => flow(["[DONE]"]));
     vi.stubGlobal("fetch", call);
-    await generate({ ...input, provedor: "openai" }, () => {}, new AbortController().signal);
+    await generate({ ...input, provider: "openai" }, () => {}, new AbortController().signal);
     const body = JSON.parse(String(call.mock.calls[0][1]?.body));
     expect(body.max_completion_tokens).toBe(100);
     expect(body.max_tokens).toBeUndefined();

@@ -29,10 +29,10 @@ export async function votingFeed(site: string): Promise<AtomEntry[]> {
   });
   return page.itens.map((v) => ({
     id: `votacao/${v.id}`,
-    titulo: `${v.proposicao?.titulo ?? "Votação"}: ${result(v.aprovada)}`,
+    title: `${v.proposicao?.titulo ?? "Votação"}: ${result(v.aprovada)}`,
     link: `${site}/votacoes/${v.id}`,
-    atualizado: v.data,
-    conteudo:
+    updated: v.data,
+    content:
       `${v.descricao} ` +
       (v.nominal && v.placar ? `Placar: Sim ${v.placar.sim ?? 0}, Não ${v.placar.nao ?? 0}, outros ${v.placar.outros ?? 0}.` : "Votação simbólica, sem voto individual.") +
       ` (${v.orgao}, ${data(v.data)})`,
@@ -50,11 +50,11 @@ export async function deputyFeed(site: string, id: string): Promise<{ nome: stri
     ]);
     const fromVotes: AtomEntry[] = votes.itens.map((v) => ({
       id: `deputado/${id}/voto/${v.votacaoId}`,
-      titulo: `Votou ${v.voto}: ${v.proposicao?.titulo ?? v.descricao.slice(0, 80)}`,
+      title: `Votou ${v.voto}: ${v.proposicao?.titulo ?? v.descricao.slice(0, 80)}`,
       link: `${site}/votacoes/${v.votacaoId}`,
-      atualizado: v.data,
-      categoria: "voto",
-      conteudo:
+      updated: v.data,
+      category: "voto",
+      content:
         `${profile.nome} votou ${v.voto}. ` +
         `Orientação do partido: ${v.orientacaoPartido ?? "não informada"}; do Governo: ${v.orientacaoGoverno ?? "não informada"}; ` +
         `resultado: ${result(v.aprovada)} (${v.orgao}, ${data(v.data)}).`,
@@ -63,13 +63,13 @@ export async function deputyFeed(site: string, id: string): Promise<{ nome: stri
       .filter((a) => a.apresentacao)
       .map((a) => ({
         id: `deputado/${id}/proposicao/${a.proposicaoId}`,
-        titulo: `${a.proponente ? "Apresentou" : "Coassinou"} ${a.titulo}`,
+        title: `${a.proponente ? "Apresentou" : "Coassinou"} ${a.titulo}`,
         link: `${site}/proposicoes/${a.proposicaoId}`,
-        atualizado: a.apresentacao!,
-        categoria: "proposicao",
-        conteudo: `${a.ementa ?? a.titulo}${a.situacao ? ` Situação: ${a.situacao}.` : ""}`,
+        updated: a.apresentacao!,
+        category: "proposicao",
+        content: `${a.ementa ?? a.titulo}${a.situacao ? ` Situação: ${a.situacao}.` : ""}`,
       }));
-    const arrivals = [...fromVotes, ...fromAuthorships].sort((x, y) => y.atualizado.localeCompare(x.atualizado)).slice(0, ITEMS);
+    const arrivals = [...fromVotes, ...fromAuthorships].sort((x, y) => y.updated.localeCompare(x.updated)).slice(0, ITEMS);
     return { nome: profile.nome, entradas: arrivals };
   } catch {
     return null;
@@ -88,10 +88,10 @@ export async function themeFeed(site: string, theme: string): Promise<{ nome: st
       .filter((p) => p.apresentacao)
       .map((p) => ({
         id: `proposicao/${p.id}`,
-        titulo: p.titulo,
+        title: p.titulo,
         link: `${site}/proposicoes/${p.id}`,
-        atualizado: p.apresentacao!,
-        conteudo: `${p.ementa ?? p.titulo}${p.primeiroAutor ? ` Autor: ${p.primeiroAutor}.` : ""}${p.situacao ? ` Situação: ${p.situacao}.` : ""}`,
+        updated: p.apresentacao!,
+        content: `${p.ementa ?? p.titulo}${p.primeiroAutor ? ` Autor: ${p.primeiroAutor}.` : ""}${p.situacao ? ` Situação: ${p.situacao}.` : ""}`,
       })),
   };
 }

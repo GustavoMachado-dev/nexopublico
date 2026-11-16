@@ -36,10 +36,10 @@ export function HowToCite({
   if (!root?.siteUrl) return null;
 
   const citation: Citation = {
-    titulo: title,
+    title: title,
     link: permalink(root.siteUrl, pathname, parameters, effective),
-    acessoEm: root.hoje,
-    cargas: selectLoads(root.fontes, resources, years),
+    accessedAt: root.hoje,
+    loads: selectLoads(root.fontes, resources, years),
   };
   const formats = [
     { nome: "ABNT", texto: abnt(citation) },
@@ -83,7 +83,7 @@ export function HowToCite({
 
         <div>
           <h3 className="font-medium">Origem dos dados</h3>
-          {citation.cargas.length === 0 ? (
+          {citation.loads.length === 0 ? (
             <p className="suave mt-1">A situação das cargas está indisponível agora.</p>
           ) : (
             <div className="mt-1.5 overflow-x-auto">
@@ -97,7 +97,7 @@ export function HowToCite({
                   </tr>
                 </thead>
                 <tbody>
-                  {citation.cargas.map((c) => {
+                  {citation.loads.map((c) => {
                     const url = externalLink(c.origem);
                     return (
                       <tr key={`${c.recurso}-${c.ano}`} className="border-b border-slate-200 align-top last:border-0 dark:border-slate-700">

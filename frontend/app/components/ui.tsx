@@ -120,7 +120,7 @@ export function HowWeCalculate({ metric: metric, period: period }: { metric: Met
         title="Como é calculado"
       >
         <IconInfo className="size-4" />
-        <span className="sr-only">Como é calculado: {def.titulo}</span>
+        <span className="sr-only">Como é calculado: {def.title}</span>
       </button>
       <div id={`como-${id}`} popover="auto" role="dialog" aria-labelledby={`como-${id}-titulo`} className="ajuda w-[min(34rem,100vw)] sm:w-[min(34rem,calc(100vw-2rem))]">
         <header className="flex items-start gap-3 px-6 pt-6">
@@ -130,7 +130,7 @@ export function HowWeCalculate({ metric: metric, period: period }: { metric: Met
           <div className="min-w-0 flex-1">
             <div className="rotulo">Como é calculado</div>
             <h3 id={`como-${id}-titulo`} className="mt-0.5 text-lg leading-snug font-semibold text-balance">
-              {def.titulo}
+              {def.title}
             </h3>
           </div>
           <button
@@ -145,7 +145,7 @@ export function HowWeCalculate({ metric: metric, period: period }: { metric: Met
         </header>
 
         <div className="space-y-4 px-6 pt-3 pb-6">
-          <p className="text-[0.9375rem] leading-relaxed text-pretty">{def.definicao}</p>
+          <p className="text-[0.9375rem] leading-relaxed text-pretty">{def.definition}</p>
 
           <dl className="grid gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 text-sm dark:border-slate-700 dark:bg-slate-700">
             {period && (
@@ -156,17 +156,17 @@ export function HowWeCalculate({ metric: metric, period: period }: { metric: Met
             )}
             <div className="grid gap-0.5 bg-slate-50 px-3 py-2 sm:grid-cols-[6rem_1fr] sm:gap-3 dark:bg-slate-900">
               <dt className="suave font-medium">Fonte</dt>
-              <dd className="text-pretty">{def.fonte}</dd>
+              <dd className="text-pretty">{def.source}</dd>
             </div>
           </dl>
 
-          {def.ressalvas && def.ressalvas.length > 0 && (
+          {def.caveats && def.caveats.length > 0 && (
             <section className="rounded-lg border-l-4 border-amber-400 bg-amber-50 py-2.5 pr-3 pl-3 text-sm text-amber-950 dark:border-amber-500 dark:bg-amber-950/40 dark:text-amber-100">
               <h4 className="flex items-center gap-1.5 font-semibold">
                 <IconAlert className="size-3.5" /> Ressalvas
               </h4>
               <ul className="mt-1.5 list-disc space-y-1 pl-5 leading-snug marker:text-amber-500">
-                {def.ressalvas.map((r) => (
+                {def.caveats.map((r) => (
                   <li key={r}>{r}</li>
                 ))}
               </ul>

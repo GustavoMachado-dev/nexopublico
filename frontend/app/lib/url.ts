@@ -40,11 +40,11 @@ export function select(parameters: URLSearchParams, keys: readonly string[]): UR
  * the loader receives "/conta/perfil.data?_routes=..." (and "/_root.data" for "/"): without this, comparisons with
  * the path fail and a redirect to the page itself never ends.
  */
-export function pageAddress(request: Request): { caminho: string; busca: string } {
+export function pageAddress(request: Request): { path: string; search: string } {
   const url = new URL(request.url);
   const path = url.pathname === "/_root.data" ? "/" : url.pathname.replace(/\.data$/, "");
   url.searchParams.delete("_routes");
-  return { caminho: path, busca: url.search };
+  return { path: path, search: url.search };
 }
 
 /** Positive integer from the parameter, or undefined if missing or invalid. */

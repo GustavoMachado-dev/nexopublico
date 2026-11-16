@@ -32,44 +32,44 @@ export async function loader({ request }: Route.LoaderArgs) {
       };
     };
     let r: Omit<DataSlice, "chave">;
-    switch (c.tipo) {
+    switch (c.kind) {
       case "deputado": {
-        const p = await get<Profile>(request, `/api/deputados/${c.alvo}`);
+        const p = await get<Profile>(request, `/api/deputados/${c.target}`);
         const year = await latestYear("votacoes");
-        r = { rotulo: `${p.nome}: perfil e métricas`, fonte: `/api/deputados/${c.alvo}`, ...origin([...SOURCES.deputados, ...SOURCES.votacoes, ...SOURCES.proposicoes], [year]), dados: clear(p) };
+        r = { rotulo: `${p.nome}: perfil e métricas`, fonte: `/api/deputados/${c.target}`, ...origin([...SOURCES.deputados, ...SOURCES.votacoes, ...SOURCES.proposicoes], [year]), dados: clear(p) };
         break;
       }
       case "gastos-deputado": {
-        const year = c.ano ?? (await latestYear("despesas"));
-        const g = await get<DeputySpendingView>(request, `/api/deputados/${c.alvo}/gastos`, { ano: year, itens: 1 });
+        const year = c.year ?? (await latestYear("despesas"));
+        const g = await get<DeputySpendingView>(request, `/api/deputados/${c.target}/gastos`, { ano: year, itens: 1 });
         const { lancamentos: _, ...withoutEntries } = g;
-        r = { rotulo: `${g.deputado.nome}: gastos da cota em ${year}`, fonte: `/api/deputados/${c.alvo}/gastos?ano=${year}`, ...origin(SOURCES.despesas, [year]), dados: clear(withoutEntries) };
+        r = { rotulo: `${g.deputado.nome}: gastos da cota em ${year}`, fonte: `/api/deputados/${c.target}/gastos?ano=${year}`, ...origin(SOURCES.despesas, [year]), dados: clear(withoutEntries) };
         break;
       }
       case "comparacao": {
-        const year = c.ano ?? (await latestYear("despesas"));
-        const comp = await get<DeputyComparison>(request, "/api/deputados/comparar", { ids: c.alvo.split(","), ano: year });
-        r = { rotulo: `Comparação de ${c.alvo.split(",").length} deputados (${year})`, fonte: `/api/deputados/comparar?ids=${c.alvo}&ano=${year}`, ...origin([...SOURCES.deputados, ...SOURCES.votacoes, ...SOURCES.despesas], [year]), dados: clear(comp) };
+        const year = c.year ?? (await latestYear("despesas"));
+        const comp = await get<DeputyComparison>(request, "/api/deputados/comparar", { ids: c.target.split(","), ano: year });
+        r = { rotulo: `Comparação de ${c.target.split(",").length} deputados (${year})`, fonte: `/api/deputados/comparar?ids=${c.target}&ano=${year}`, ...origin([...SOURCES.deputados, ...SOURCES.votacoes, ...SOURCES.despesas], [year]), dados: clear(comp) };
         break;
       }
       case "votacao": {
-        const v = await get<VotingEventDetail>(request, `/api/votacoes/${encodeURIComponent(c.alvo)}`);
-        r = { rotulo: `Votação ${c.alvo}`, fonte: `/api/votacoes/${c.alvo}`, ...origin(SOURCES.votacoes, [Number(String(v.data).slice(0, 4))]), dados: clear(v) };
+        const v = await get<VotingEventDetail>(request, `/api/votacoes/${encodeURIComponent(c.target)}`);
+        r = { rotulo: `Votação ${c.target}`, fonte: `/api/votacoes/${c.target}`, ...origin(SOURCES.votacoes, [Number(String(v.data).slice(0, 4))]), dados: clear(v) };
         break;
       }
       case "proposicao": {
-        const p = await getOrAwait<LegislativeProposalDetail>(request, `/api/proposicoes/${c.alvo}`);
+        const p = await getOrAwait<LegislativeProposalDetail>(request, `/api/proposicoes/${c.target}`);
         if (p.carregando) return error(409, "Esta proposição ainda está sendo buscada na Câmara. Tente de novo em alguns segundos.");
-        r = { rotulo: p.dados.titulo, fonte: `/api/proposicoes/${c.alvo}`, ...origin(SOURCES.proposicoes), dados: clear(p.dados) };
+        r = { rotulo: p.dados.titulo, fonte: `/api/proposicoes/${c.target}`, ...origin(SOURCES.proposicoes), dados: clear(p.dados) };
         break;
       }
       case "partido": {
-        const p = await get<PartyDetail>(request, `/api/partidos/${c.alvo}`);
-        r = { rotulo: `Partido ${p.partido.sigla}`, fonte: `/api/partidos/${c.alvo}`, ...origin([...SOURCES.partidos, ...SOURCES.votacoes]), dados: clear(p) };
+        const p = await get<PartyDetail>(request, `/api/partidos/${c.target}`);
+        r = { rotulo: `Partido ${p.partido.sigla}`, fonte: `/api/partidos/${c.target}`, ...origin([...SOURCES.partidos, ...SOURCES.votacoes]), dados: clear(p) };
         break;
       }
       case "gastos": {
-        const year = c.ano ?? (await latestYear("despesas"));
+        const year = c.year ?? (await latestYear("despesas"));
         const g = await get<SpendingOverview>(request, "/api/gastos", { ano: year });
         r = { rotulo: `Panorama dos gastos da cota em ${year}`, fonte: `/api/gastos?ano=${year}`, ...origin(SOURCES.despesas, [year]), dados: clear(g) };
         break;
