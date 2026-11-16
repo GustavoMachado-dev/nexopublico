@@ -16,26 +16,26 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Contas de usuário, chamadas pelo servidor do site (HTTP Basic, papel INTERNO); fora da documentação pública e
- * fora de /api, que segue só leitura. O site guarda o token da sessão num cookie e o repassa aqui.
+ * User accounts, called by the site's server (HTTP Basic, INTERNO role); left out of the public documentation and
+ * out of /api, which stays read-only. The site keeps the session token in a cookie and forwards it here.
  *
- * Respostas sem dados que revelem se um e-mail tem conta: cadastro e recuperação respondem 202 nos dois casos.
- * Só existem com nexopublico.contas.habilitado=true (NEXO_CONTAS).
+ * Responses carry no data revealing whether an e-mail has an account: registration and recovery answer 202 in both
+ * cases. They only exist with nexopublico.contas.habilitado=true (NEXO_CONTAS).
  */
 @Hidden
 @RequestMapping("/interno/conta")
 public interface InternalAccountApi {
 
     /**
-     * Os campos do perfil não têm @NotBlank: ProfilePolicy os confere com mensagens por campo.
+     * The profile fields have no @NotBlank: ProfilePolicy checks them with per-field messages.
      *
-     * @param ip IP do visitante, como o site recebeu (só para os limites; não é gravado em claro).
+     * @param ip Visitor IP, as received by the site (only for the limits; not stored in clear text).
      */
     record Registration(@NotBlank @Size(max = 254) String email, @JsonProperty("senha") @NotBlank @Size(max = 512) String password,
                     @JsonProperty("nome") @Size(max = 200) String name, @JsonProperty("nascimento") LocalDate birth, @JsonProperty("uf") @Size(max = 4) String stateCode, @JsonProperty("perfil") @Size(max = 32) String profile,
                     @JsonProperty("aceite") Boolean acceptance, @Size(max = 64) String ip) {}
 
-    /** @param acceptance Aceite da versão vigente dos termos; exigido quando a conta ainda não a aceitou. */
+    /** @param acceptance Acceptance of the current terms version; required when the account has not accepted it yet. */
     record Profile(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @JsonProperty("nome") @Size(max = 200) String name, @JsonProperty("nascimento") LocalDate birth,
                   @JsonProperty("uf") @Size(max = 4) String stateCode, @JsonProperty("perfil") @Size(max = 32) String profile, @JsonProperty("aceite") Boolean acceptance) {}
 
@@ -63,21 +63,21 @@ public interface InternalAccountApi {
 
     record Code(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @JsonProperty("codigo") @NotBlank @Size(max = 12) String code) {}
 
-    /** @param kind DEPUTADO, PROPOSICAO, TEMA ou PLENARIO. @param target Id da Câmara; vazio no Plenário. */
+    /** @param kind DEPUTADO, PROPOSICAO, TEMA or PLENARIO. @param target Chamber id; empty for the Plenary. */
     record Item(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @JsonProperty("tipo") @Size(max = 16) String kind, @JsonProperty("alvo") @Size(max = 16) String target) {}
 
-    /** @param frequency DIARIA, SEMANAL ou NENHUMA. */
+    /** @param frequency DIARIA, SEMANAL or NENHUMA. */
     record Frequency(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @JsonProperty("frequencia") @Size(max = 16) String frequency) {}
 
-    /** Link de descadastro do e-mail de alertas, sem sessão. */
+    /** Unsubscribe link from the alerts e-mail, without a session. */
     record Unsubscribe(@JsonProperty("usuario") long user, @NotBlank @Size(max = 64) String token) {}
 
-    /** @param source Endereço na API dos dados enviados ao modelo. @param load Data da carga desses dados. */
+    /** @param source API address of the data sent to the model. @param load Date of the data load of that data. */
     record DataSlice(@JsonProperty("fonte") @NotBlank @Size(max = 300) String source, @JsonProperty("carga") @Size(max = 40) String load) {}
 
     /**
-     * Relatório gerado no navegador, para salvar. Não traz a chave de API nem os dados enviados ao modelo, só a
-     * origem deles.
+     * Report generated in the browser, to be saved. It carries neither the API key nor the data sent to the model,
+     * only their origin.
      */
     record NewReport(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @JsonProperty("titulo") @Size(max = 200) String title, @JsonProperty("pedido") @Size(max = 8000) String input,
                          @JsonProperty("recortes") @Size(max = 20) List<@Valid DataSlice> slices, @JsonProperty("modelo") @Size(max = 64) String model, @JsonProperty("esforco") @Size(max = 16) String effort,
@@ -98,11 +98,11 @@ public interface InternalAccountApi {
     @PostMapping("/entrada")
     AccountResponse.OpenSession entry(@Valid @RequestBody SignIn e);
 
-    /** Usuário da sessão; 401 se ela não existe ou expirou. */
+    /** The session's user; 401 if the session does not exist or has expired. */
     @PostMapping("/sessao")
     AccountResponse.User session(@Valid @RequestBody Session s);
 
-    /** Troca o perfil da conta da sessão. */
+    /** Changes the profile of the session's account. */
     @PostMapping("/perfil")
     ResponseEntity<Void> profile(@Valid @RequestBody Profile p);
 
@@ -133,7 +133,7 @@ public interface InternalAccountApi {
     @PostMapping("/excluir/confirmar")
     ResponseEntity<Void> confirmDeletion(@Valid @RequestBody Code c);
 
-    /** Itens seguidos e a frequência dos alertas. */
+    /** Followed items and the alert frequency. */
     @PostMapping("/seguimentos")
     AccountResponse.Following follows(@Valid @RequestBody Session s);
 
@@ -146,11 +146,11 @@ public interface InternalAccountApi {
     @PostMapping("/frequencia")
     ResponseEntity<Void> frequency(@Valid @RequestBody Frequency f);
 
-    /** Desliga os alertas da conta do link; 400 se o link não confere. */
+    /** Turns off the alerts of the link's account; 400 if the link does not match. */
     @PostMapping("/descadastro")
     ResponseEntity<Void> unsubscription(@Valid @RequestBody Unsubscribe d);
 
-    /** Relatórios salvos, sem o texto. */
+    /** Saved reports, without the text. */
     @PostMapping("/relatorios")
     List<AccountResponse.ReportSummary> reports(@Valid @RequestBody Session s);
 
@@ -163,11 +163,11 @@ public interface InternalAccountApi {
     @PostMapping("/relatorios/excluir")
     ResponseEntity<Void> deleteReport(@Valid @RequestBody ReportId r);
 
-    /** Chaves de API ativas, sem o segredo. */
+    /** Active API keys, without the secret. */
     @PostMapping("/chaves")
     List<AccountResponse.ApiKey> keys(@Valid @RequestBody Session s);
 
-    /** Cria uma chave; a resposta traz a chave inteira, que não poderá ser vista de novo. */
+    /** Creates a key; the response carries the full key, which cannot be seen again. */
     @PostMapping("/chaves/criar")
     AccountResponse.CreatedKey createKey(@Valid @RequestBody NewApiKey c);
 
@@ -177,7 +177,7 @@ public interface InternalAccountApi {
     @PostMapping("/uso")
     AccountResponse.AccountUsage usage(@Valid @RequestBody Session s);
 
-    /** Todos os dados pessoais da conta, em JSON (LGPD). */
+    /** All of the account's personal data, as JSON (LGPD). */
     @PostMapping("/exportar")
     AccountResponse.Data export(@Valid @RequestBody Session s);
 }

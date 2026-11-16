@@ -12,8 +12,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import java.util.List;
 
 /**
- * Confere, pouco depois de subir e a cada 6 h, se os arquivos da base para download registrados estão no disco, e
- * gera de novo os que faltam (volume perdido, limpo ou trocado). Ligado por padrão.
+ * Checks, shortly after startup and every 6 h, whether the recorded downloadable dataset files are on disk, and
+ * regenerates the missing ones (volume lost, wiped or replaced). Enabled by default.
  */
 @Configuration
 @EnableScheduling
@@ -32,9 +32,9 @@ public class DatasetExportRepair {
     public void repair() {
         try {
             List<DatasetExport> generatedExports = synchronization.repairExports();
-            if (!generatedExports.isEmpty()) log.warn("Base para download: {} arquivos faltavam no disco e foram gerados de novo", generatedExports.size());
+            if (!generatedExports.isEmpty()) log.warn("Downloadable dataset: {} files were missing from disk and were regenerated", generatedExports.size());
         } catch (SynchronizationService.DataLoadInProgressException e) {
-            log.info("Reparo da base para download adiado: há uma carga em andamento");
+            log.info("Downloadable dataset repair postponed: a data load is in progress");
         }
     }
 }

@@ -35,14 +35,14 @@ import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversions.days
 import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversions.indicator;
 import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversions.brl;
 
-/** Requests ↔ filtros e modelos de consulta ↔ respostas das demais consultas públicas. */
+/** Requests ↔ filters and query models ↔ responses of the other public queries. */
 public final class QueriesMapper {
 
     static final int MAX_INTERVAL_DAYS = 366;
 
     private QueriesMapper() {}
 
-    // ---------------------------------------------------------------- gastos
+    // ---------------------------------------------------------------- spending
 
     public static SpendingQueries.Filter filter(QueriesRequest.Spending r, int defaultYear) {
         return new SpendingQueries.Filter(r.year() != null ? r.year() : defaultYear, r.month(), r.party(), r.stateCode(),
@@ -96,12 +96,12 @@ public final class QueriesMapper {
         return quantity == 0 ? null : brl(totalCents).divide(BigDecimal.valueOf(quantity), 2, RoundingMode.HALF_UP);
     }
 
-    // ---------------------------------------------------------------- votações
+    // ---------------------------------------------------------------- voting events
 
     /**
-     * @param defaultEnd Fim quando a requisição não informa: a votação mais recente da base (DefaultPeriod). Sem
-     *                  início, a janela é de {@link DefaultPeriod#VOTING_DAYS} dias, ou de
-     *                  {@link DefaultPeriod#SEARCH_DAYS} com busca por texto ou proposição.
+     * @param defaultEnd End when the request does not provide one: the most recent voting event in the database
+     *                   (DefaultPeriod). Without a start, the window is {@link DefaultPeriod#VOTING_DAYS} days, or
+     *                   {@link DefaultPeriod#SEARCH_DAYS} with a text or proposal search.
      */
     public static VotingEventQueries.Filter filter(QueriesRequest.VotingEvents r, LocalDate defaultEnd) {
         LocalDate end = r.endDate() != null ? r.endDate() : defaultEnd;
@@ -139,7 +139,7 @@ public final class QueriesMapper {
                 v.vote());
     }
 
-    // ---------------------------------------------------------------- proposições
+    // ---------------------------------------------------------------- legislative proposals
 
     public static LegislativeProposalQueries.Filter filter(QueriesRequest.LegislativeProposals r) {
         if (r.submissionStart() != null && r.submissionEnd() != null
@@ -180,7 +180,7 @@ public final class QueriesMapper {
                         v.approved(), Conversions.result(v.approved(), v.description()))).toList());
     }
 
-    // ---------------------------------------------------------------- partidos
+    // ---------------------------------------------------------------- parties
 
     public static QueriesResponse.Party party(PartyQueries.Listing p) {
         return new QueriesResponse.Party(p.id(), p.acronym(), p.name(), p.caucus(), p.averageCohesion(),
@@ -204,14 +204,14 @@ public final class QueriesMapper {
                 m.otherParty(), m.date());
     }
 
-    // ---------------------------------------------------------------- órgãos e agenda
+    // ---------------------------------------------------------------- legislative bodies and agenda
 
     public static LegislativeBodyQueries.Filter filter(QueriesRequest.LegislativeBodies r) {
         return new LegislativeBodyQueries.Filter(r.search(), r.kind(), r.activeOnes() == null || r.activeOnes(),
                 Pagination.page(r.page()), Pagination.items(r.items()));
     }
 
-    /** @param defaultStart Início quando a requisição não informa (DefaultPeriod.inicioAgenda). */
+    /** @param defaultStart Start when the request does not provide one (DefaultPeriod.agendaStart). */
     public static LegislativeBodyQueries.LegislativeEventFilter filter(QueriesRequest.LegislativeEvents r, LocalDate defaultStart) {
         LocalDate start = r.startDate() != null ? r.startDate() : defaultStart;
         LocalDate end = r.endDate() != null ? r.endDate() : start.plusDays(DefaultPeriod.AGENDA_DAYS);
@@ -239,7 +239,7 @@ public final class QueriesMapper {
                 e.local(), e.bodies(), e.agendaUrl());
     }
 
-    // ---------------------------------------------------------------- frentes
+    // ---------------------------------------------------------------- parliamentary fronts
 
     public static ParliamentaryFrontQueries.Filter filter(QueriesRequest.ParliamentaryFronts r, int defaultTerm) {
         return new ParliamentaryFrontQueries.Filter(r.term() != null ? r.term() : defaultTerm, r.search(),
@@ -258,7 +258,7 @@ public final class QueriesMapper {
                 d.byParty().stream().map(c -> new QueriesResponse.PartyCount(c.acronym(), c.members())).toList());
     }
 
-    // ---------------------------------------------------------------- análises
+    // ---------------------------------------------------------------- analyses
 
     public static QueriesResponse.ProximityMap map(AnalysisQueries.ProximityMap m) {
         return new QueriesResponse.ProximityMap(m.term(), m.votingEvents(), m.deputies(),
@@ -277,7 +277,7 @@ public final class QueriesMapper {
                         withoutNaN(p.internalAgreement()))).toList());
     }
 
-    /** JSON não tem NaN: concordância sem pares para medir vira null. */
+    /** JSON has no NaN: agreement with no pairs to measure becomes null. */
     private static Double withoutNaN(double v) {
         return Double.isNaN(v) ? null : v;
     }
@@ -312,7 +312,7 @@ public final class QueriesMapper {
                 p.lastGoodAt());
     }
 
-    /** Parâmetros aceitos por método: listas fixas, para o cache do laboratório não crescer sem limite. */
+    /** Parameters accepted per method: fixed lists, so the lab's cache does not grow without bound. */
     static final Map<OutlierDetection.DetectionMethod, List<Double>> PARAMETROS_OUTLIERS = Map.of(
             OutlierDetection.DetectionMethod.MAD, List.of(2.5, 3.0, 3.5, 5.0),
             OutlierDetection.DetectionMethod.IQR, List.of(1.5, 3.0),
@@ -375,7 +375,7 @@ public final class QueriesMapper {
                 g.medianDays(), g.p90Days(), g.stalledNow());
     }
 
-    // ---------------------------------------------------------------- referências
+    // ---------------------------------------------------------------- references
 
     public static QueriesResponse.References references(ReferenceQueries.References r, int currentTerm) {
         return new QueriesResponse.References(

@@ -7,8 +7,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Grava uma proposição vinda da API. Mesmas regras das cargas em massa (resources/carga/proposicoes*.sql):
- * domínios criados quando faltam, referências resolvidas pelo id da Câmara, filhos substituídos.
+ * Writes a proposal that came from the API. Same rules as the bulk loads ({@code resources/carga/proposicoes*.sql}):
+ * lookup values created when missing, references resolved by the Chamber id, children replaced.
  */
 @Component
 public class StandaloneProposalAdapter implements StandaloneProposalPort {

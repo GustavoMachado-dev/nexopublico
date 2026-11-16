@@ -221,7 +221,7 @@ public class InternalAccountController implements InternalAccountApi {
         return ResponseEntity.noContent().build();
     }
 
-    /** Usage das chaves de API na janela de {@value #JANELA_USO_DIAS} dias (página de uso da conta). */
+    /** API key usage over a window of {@value #USAGE_WINDOW_DAYS} days (account usage page). */
     @Override
     public AccountResponse.AccountUsage usage(Session s) {
         long id = accounts.requireSession(s.session()).id();
@@ -237,7 +237,7 @@ public class InternalAccountController implements InternalAccountApi {
         return AccountMapper.data(accounts.export(id), alerts.follows(id), saved, keys.list(id));
     }
 
-    /** Chave de IP como nos demais limites (IPv6 por /64); vazio vira null (sem limite por IP). */
+    /** IP key as in the other limits (IPv6 per /64); empty becomes null (no per-IP limit). */
     private static String ipKey(String ip) {
         return ip == null || ip.isBlank() ? null : IpAddress.key(ip.strip());
     }

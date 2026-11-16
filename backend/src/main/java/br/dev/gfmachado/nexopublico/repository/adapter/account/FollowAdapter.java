@@ -15,7 +15,7 @@ import java.util.Optional;
 @Component
 public class FollowAdapter implements FollowPort {
 
-    /** Nome para exibir; o alvo só é convertido para número no ramo do próprio tipo (o do Plenário é vazio). */
+    /** Display name; the target is only converted to a number in its own type's branch (the Plenary's is empty). */
     private static final String SELECT = """
             SELECT s.usuario_id, s.tipo, s.alvo,
                    CASE s.tipo

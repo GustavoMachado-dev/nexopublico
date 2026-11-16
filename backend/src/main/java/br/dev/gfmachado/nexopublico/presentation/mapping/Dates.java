@@ -3,7 +3,7 @@ package br.dev.gfmachado.nexopublico.presentation.mapping;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
-/** "Hoje" e "ano atual" no fuso da Câmara, para os padrões de filtro. */
+/** "Today" and "current year" in the Chamber's time zone, for the filter defaults. */
 public final class Dates {
 
     public static final ZoneId BRASILIA = ZoneId.of("America/Sao_Paulo");

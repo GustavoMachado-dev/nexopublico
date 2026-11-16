@@ -7,13 +7,14 @@ import br.dev.gfmachado.nexopublico.repository.entity.LegislativeTermEntity;
 import br.dev.gfmachado.nexopublico.repository.entity.PartyEntity;
 import br.dev.gfmachado.nexopublico.repository.jpa.LegislativeTermJpaRepository;
 import br.dev.gfmachado.nexopublico.repository.jpa.PartyJpaRepository;
+
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.List;
 
-/** Volumes pequenos (dezenas de linhas): JPA com "busca ou cria" é suficiente. */
+/** Small volumes (dozens of rows): JPA with "find or create" is enough. */
 @Component
 public class ReferenceDataAdapter implements ReferenceDataPort {
 

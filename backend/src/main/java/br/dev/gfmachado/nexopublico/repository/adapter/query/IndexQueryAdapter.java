@@ -11,18 +11,20 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Critério de cada tipo no sitemap:
+ * Criterion for each kind in the sitemap:
  * <ul>
- *   <li>deputados: com resumo calculado (leitura.resumo_deputado), isto é, com mandato num ano carregado;</li>
- *   <li>proposições e votações: todas as da base;</li>
- *   <li>partidos: com mandato de algum deputado numa legislatura com resumo calculado;</li>
- *   <li>frentes: das legislaturas com resumo calculado;</li>
- *   <li>órgãos: com membros ou eventos na base;</li>
- *   <li>fornecedores: só pessoa jurídica (CNPJ, 14 dígitos), com despesa na base. Pessoa física fica de fora
- *       (decisão D-4 da especificação de circulação).</li>
+ *     <li>deputies: with a computed summary ({@code leitura.resumo_deputado}), i.e. with a mandate in a loaded year;</li>
+ *     <li>proposals and voting events: all of them in the database;</li>
+ *     <li>parties: with some deputy's mandate in a term with a computed summary;</li>
+ *     <li>parliamentary fronts: from the terms with a computed summary;</li>
+ *     <li>legislative bodies: with members or events in the database;</li>
+ *     <li>suppliers: legal entities only (CNPJ, 14 digits), with spending in the database. Individuals are left out
+ *         (decision D-4 of the circulation specification).</li>
  * </ul>
- * Data de atualização: a conclusão da carga em carga_id da entidade raiz. Suppliers não têm carga_id: vale a
- * carga de despesas mais recente em que aparecem (uma agregação sobre core.despesa, guardada em cache).
+ *
+ * Last-modified date: the completion of the data load in the root entity's {@code carga_id}.
+ * Suppliers have no {@code carga_id}: the latest expenses load in which they appear applies
+ * (an aggregation over {@code core.despesa}, kept in cache).
  */
 @Component
 public class IndexQueryAdapter implements IndexQueryPort {
@@ -31,10 +33,10 @@ public class IndexQueryAdapter implements IndexQueryPort {
     private static final String LOAD = "(SELECT concluida_em FROM controle.carga c WHERE c.id = %s)";
 
     /**
-     * @param before  CTE opcional, antes do SELECT.
-     * @param from     FROM e WHERE, com o alias x.
-     * @param id     Expressão do id da URL.
-     * @param load  Expressão do carga_id.
+     * @param before Optional CTE, before the SELECT.
+     * @param from   FROM and WHERE, with the alias x.
+     * @param id     Expression of the id in the URL.
+     * @param load   Expression of the {@code carga_id}.
      */
     private record Query(String before, String from, String id, String load) {}
 

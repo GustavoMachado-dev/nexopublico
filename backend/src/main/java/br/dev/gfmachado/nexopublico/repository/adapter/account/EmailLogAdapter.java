@@ -17,7 +17,7 @@ public class EmailLogAdapter implements EmailLogPort {
         this.jdbc = jdbc;
     }
 
-    /** Transação própria: o envio aconteceu (ou falhou) mesmo que a operação que o pediu seja desfeita. */
+    /** Own transaction: the sending happened (or failed) even if the operation that requested it is rolled back. */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void register(Long userId, String kind, Situation situation) {

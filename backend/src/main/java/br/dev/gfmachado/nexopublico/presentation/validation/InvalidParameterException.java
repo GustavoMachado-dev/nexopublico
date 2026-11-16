@@ -1,6 +1,6 @@
 package br.dev.gfmachado.nexopublico.presentation.validation;
 
-/** Combinação inválida de parâmetros que a validação declarativa não cobre (ex.: intervalo de datas). */
+/** Invalid combination of parameters that declarative validation does not cover (e.g. a date range). */
 public class InvalidParameterException extends RuntimeException {
 
     private final String field;

@@ -19,12 +19,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
 
 /**
- * Disparo manual das cargas. Protegido por autenticação (ver SecurityConfig); nunca público.
- * As chamadas são síncronas: respondem quando a carga termina. 409 se já houver uma carga em andamento.
- * SortOrder para um banco vazio: cadastros da legislatura, depois cada ano.
+ * Manual triggering of the data loads. Protected by authentication (see SecurityConfig); never public.
+ * The calls are synchronous: they respond when the data load finishes. 409 if a data load is already in progress.
+ * Order for an empty database: the legislative term's reference data, then each year.
  *
- * Fora da documentação OpenAPI pública, que descreve só o que um visitante pode usar. As rotas e os parâmetros
- * estão nesta interface e em implantacao/README.md.
+ * Left out of the public OpenAPI documentation, which only describes what a visitor can use. The routes and
+ * parameters are in this interface and in implantacao/README.md.
  */
 @Hidden
 @RequestMapping("/admin/cargas")
@@ -48,8 +48,8 @@ public interface AdminDataLoadsApi {
     @GetMapping
     List<QueriesResponse.DataLoad> recent(@RequestParam(name = "limite", defaultValue = "50") @Min(1) @Max(500) int limit);
 
-    // Fila do painel: enfileira cargas que rodam uma de cada vez, em segundo plano. Cada tarefa acompanha as suas
-    // etapas (recursos da Câmara) ao vivo. 202 ao enfileirar; a foto da fila vem no corpo e em GET /admin/cargas/fila.
+    // Admin panel queue: enqueues data loads that run one at a time, in the background. Each task tracks its steps
+    // (Chamber resources) live. 202 on enqueue; the queue snapshot comes in the body and in GET /admin/cargas/fila.
 
     @Operation(summary = "Enfileirar uma carga",
             description = "tipo: cadastros | ano | despesas | resumos. valor: legislatura (cadastros) ou ano (demais).")

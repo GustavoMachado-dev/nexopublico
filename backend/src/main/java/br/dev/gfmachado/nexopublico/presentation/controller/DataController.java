@@ -46,8 +46,8 @@ public class DataController implements DataApi {
     }
 
     /**
-     * O corpo vai direto do disco (Resource): o Spring responde 206 a Range e 304 a If-None-Match igual ao ETag.
-     * Fica fora de CacheHttpFilter, que guardaria o arquivo inteiro em memória para calcular um ETag.
+     * The body goes straight from disk (Resource): Spring answers 206 to Range and 304 to an If-None-Match equal to
+     * the ETag. It stays outside CacheHttpFilter, which would keep the whole file in memory to compute an ETag.
      */
     @Override
     public ResponseEntity<Resource> file(String dataset, String file, String range, String unlessMatching,

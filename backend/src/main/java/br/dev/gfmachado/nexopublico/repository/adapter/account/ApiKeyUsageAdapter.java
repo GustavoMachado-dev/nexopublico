@@ -20,7 +20,7 @@ public class ApiKeyUsageAdapter implements ApiKeyUsagePort {
     @Override
     @Transactional
     public void accumulate(List<Increment> increments) {
-        // Poucos registros por descarga (uma linha por chave ativa × dia): o upsert soma ao total existente.
+        // Few records per flush (one row per active key × day): the upsert adds to the existing total.
         for (Increment i : increments) {
             jdbc.sql("""
                     INSERT INTO conta.uso_chave_api (chave_id, dia, requisicoes) VALUES (:c, :d, :n)

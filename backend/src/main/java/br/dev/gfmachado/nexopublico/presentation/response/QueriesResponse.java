@@ -8,12 +8,15 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-/** Respostas de gastos, votações, proposições, partidos, órgãos, frentes, análises e referências. */
+/**
+ * Responses for spending, voting events, legislative proposals, parties, legislative bodies, parliamentary fronts,
+ * analyses and references.
+ */
 public final class QueriesResponse {
 
     private QueriesResponse() {}
 
-    // ---------------------------------------------------------------- gastos
+    // ---------------------------------------------------------------- spending
 
     public record MonthValue(@JsonProperty("mes") int month, BigDecimal total) {}
 
@@ -26,8 +29,9 @@ public final class QueriesResponse {
     public record StateSpending(@JsonProperty("uf") String stateCode, BigDecimal total, @JsonProperty("deputados") int deputies, @JsonProperty("mediaPorDeputado") BigDecimal averagePerDeputy) {}
 
     /**
-     * @param byDeputy Todos os deputados com gasto no filtro, do maior para o menor (maioresDeputados são os primeiros).
-     * @param byState       Total e média por deputado de cada UF (a UF do deputado na data de cada despesa).
+     * @param byDeputy All deputies with spending in the filter, from highest to lowest ({@code maioresDeputados}
+     *                 are the first ones).
+     * @param byState  Total and average per deputy for each state (the deputy's state on the date of each expense).
      */
     public record SpendingOverview(@JsonProperty("ano") int year, @JsonProperty("mes") Integer month, BigDecimal total, @JsonProperty("lancamentos") long entries, @JsonProperty("deputados") int deputies,
                                  @JsonProperty("mediaPorDeputado") BigDecimal averagePerDeputy, @JsonProperty("serieMensal") List<MonthValue> monthlySeries, @JsonProperty("porCategoria") List<Category> byCategory,
@@ -40,17 +44,17 @@ public final class QueriesResponse {
                                     @JsonProperty("porDeputado") List<DeputySpending> byDeputy, @JsonProperty("serieMensal") List<MonthValue> monthlySeries,
                                     @JsonProperty("porCategoria") List<Category> byCategory) {}
 
-    // ---------------------------------------------------------------- votações
+    // ---------------------------------------------------------------- voting events
 
     public record VoteTally(@JsonProperty("sim") Integer yes, @JsonProperty("nao") Integer no, @JsonProperty("outros") Integer others) {}
 
-    /** @param result APROVADA, REJEITADA, TEXTO_MANTIDO ou TEXTO_SUPRIMIDO; null se a Câmara não informa. */
+    /** @param result APROVADA, REJEITADA, TEXTO_MANTIDO or TEXTO_SUPRIMIDO; null if the Chamber does not report it. */
     public record VotingEvent(String id, @JsonProperty("data") LocalDate date, @JsonProperty("orgao") String body, @JsonProperty("descricao") String description, @JsonProperty("proposicao") Common.LegislativeProposalRef proposal,
                           @JsonProperty("aprovada") Boolean approved, @JsonProperty("resultado") String result, @JsonProperty("placar") VoteTally score, boolean nominal) {}
 
     public record VotingGuidance(@JsonProperty("bancada") String caucus, @JsonProperty("orientacao") String guidance) {}
 
-    /** @param cohesion Índice de Rice (0 = dividida ao meio, 1 = unânime); null sem votos Sim/Não. */
+    /** @param cohesion Rice index (0 = split in half, 1 = unanimous); null without Sim/Não votes. */
     public record PartyInVotingEvent(@JsonProperty("partido") String party, @JsonProperty("sim") int yes, @JsonProperty("nao") int no, @JsonProperty("abstencao") int abstention, @JsonProperty("obstrucao") int obstruction, @JsonProperty("orientacao") String guidance,
                                    @JsonProperty("coesao") Double cohesion) {}
 
@@ -63,9 +67,9 @@ public final class QueriesResponse {
                                  @JsonProperty("orientacoes") List<VotingGuidance> guidances, @JsonProperty("partidos") List<PartyInVotingEvent> parties,
                                  @JsonProperty("votos") List<IndividualVote> votes, @JsonProperty("dissidentes") List<IndividualVote> dissenters) {}
 
-    // ---------------------------------------------------------------- proposições
+    // ---------------------------------------------------------------- legislative proposals
 
-    /** @param daysWithoutActivity Desde a última tramitação. */
+    /** @param daysWithoutActivity Since the last processing step. */
     public record LegislativeProposal(int id, @JsonProperty("titulo") String title, @JsonProperty("tipo") String kind, @JsonProperty("ementa") String synopsis, @JsonProperty("apresentacao") LocalDateTime submission,
                              @JsonProperty("situacao") String situation, @JsonProperty("orgaoAtual") String currentBody, @JsonProperty("ultimaTramitacao") LocalDateTime lastProceeding,
                              @JsonProperty("diasSemMovimentacao") Long daysWithoutActivity, @JsonProperty("primeiroAutor") String firstAuthor) {}
@@ -83,11 +87,12 @@ public final class QueriesResponse {
                                     @JsonProperty("apensadas") int attached, @JsonProperty("autores") List<Author> authors, @JsonProperty("temas") List<String> themes,
                                     @JsonProperty("tramitacoes") List<ProcessingStep> proceedings, @JsonProperty("votacoes") List<Common.VotingEventRef> votingEvents) {}
 
-    // ---------------------------------------------------------------- partidos
+    // ---------------------------------------------------------------- parties
 
     /**
-     * @param averageCohesion        Média do índice de Rice nas votações nominais do Plenário (0 a 1).
-     * @param governmentAlignment Orientações iguais às do Governo ÷ votações em que ambos orientaram Sim/Não.
+     * @param averageCohesion     Average Rice index in the Plenary roll-call voting events (0 to 1).
+     * @param governmentAlignment Guidance equal to the Governo guidance ÷ voting events where both gave Sim/Não
+     *                            guidance.
      */
     public record Party(int id, @JsonProperty("sigla") String acronym, @JsonProperty("nome") String name, @JsonProperty("bancada") int caucus, @JsonProperty("coesaoMedia") Double averageCohesion,
                           @JsonProperty("alinhamentoGoverno") Common.Indicator governmentAlignment, @JsonProperty("gastoTotal") BigDecimal totalSpending, @JsonProperty("gastoMedioPorDeputado") BigDecimal averageSpendingPerDeputy) {}
@@ -102,7 +107,7 @@ public final class QueriesResponse {
                                  @JsonProperty("membros") List<Member> members, @JsonProperty("entradas") List<Migration> arrivals, @JsonProperty("saidas") List<Migration> departures,
                                  @JsonProperty("bancadaNoTempo") List<CaucusMonth> caucusOverTime) {}
 
-    // ---------------------------------------------------------------- órgãos e agenda
+    // ---------------------------------------------------------------- legislative bodies and agenda
 
     public record LegislativeBody(int id, @JsonProperty("sigla") String acronym, @JsonProperty("nome") String name, @JsonProperty("tipo") String kind, @JsonProperty("situacao") String situation, @JsonProperty("membrosAtuais") int currentMembers) {}
 
@@ -118,7 +123,7 @@ public final class QueriesResponse {
     public record LegislativeEvent(int id, @JsonProperty("inicio") LocalDateTime start, @JsonProperty("fim") LocalDateTime end, @JsonProperty("tipo") String kind, @JsonProperty("situacao") String situation,
                          @JsonProperty("descricao") String description, String local, @JsonProperty("orgaos") List<String> bodies, @JsonProperty("urlPauta") String agendaUrl) {}
 
-    // ---------------------------------------------------------------- frentes
+    // ---------------------------------------------------------------- parliamentary fronts
 
     public record ParliamentaryFront(int id, @JsonProperty("titulo") String title, @JsonProperty("legislatura") int term, @JsonProperty("coordenador") String coordinator, @JsonProperty("membros") int members) {}
 
@@ -130,16 +135,16 @@ public final class QueriesResponse {
                                 @JsonProperty("situacao") String situation, @JsonProperty("urlDocumento") String documentUrl, @JsonProperty("coordenador") Common.DeputyRef coordinator,
                                 @JsonProperty("membros") List<FrontMembership> members, @JsonProperty("porPartido") List<PartyCount> byParty) {}
 
-    // ---------------------------------------------------------------- análises
+    // ---------------------------------------------------------------- analyses
 
-    /** @param groups Group do deputado em cada agrupamento, na ordem de {@code agrupamentos}. */
+    /** @param groups The deputy's group in each clustering, in the order of {@code agrupamentos}. */
     public record Point(@JsonProperty("deputado") Common.DeputyRef deputy, double x, double y, @JsonProperty("votacoes") int votingEvents, @JsonProperty("grupos") List<Integer> groups) {}
 
     /**
-     * @param explainedVariance Quanto das diferenças de voto o plano consegue mostrar (0 a 1).
-     * @param varianceX         Parte dela mostrada pelo eixo x; {@code varianciaY}, pelo eixo y.
-     * @param silhouettes          Silhouette média de cada número de grupos testado (−1 a 1).
-     * @param suggestedK          Número de grupos com maior silhueta entre os agrupamentos devolvidos.
+     * @param explainedVariance How much of the voting differences the plane can show (0 to 1).
+     * @param varianceX         Part of it shown by the x axis; {@code varianciaY}, by the y axis.
+     * @param silhouettes       Average silhouette of each number of groups tested (−1 to 1).
+     * @param suggestedK        Number of groups with the highest silhouette among the returned clusterings.
      */
     public record ProximityMap(@JsonProperty("legislatura") int term, @JsonProperty("votacoes") int votingEvents, @JsonProperty("deputados") int deputies, @JsonProperty("varianciaExplicada") double explainedVariance,
                                   @JsonProperty("varianciaX") double varianceX, @JsonProperty("varianciaY") double varianceY, @JsonProperty("pontos") List<Point> points,
@@ -149,8 +154,8 @@ public final class QueriesResponse {
     public record Clustering(int k, @JsonProperty("silhueta") double silhouette, @JsonProperty("grupos") List<Group> groups) {}
 
     /**
-     * @param agreement Concordância média dos membros deste grupo com os de cada grupo, na ordem dos grupos;
-     *                     a posição do próprio grupo é a concordância interna (null se não houver pares).
+     * @param agreement Average agreement of this group's members with those of each group, in group order;
+     *                  the group's own position is the internal agreement (null if there are no pairs).
      */
     public record Group(@JsonProperty("indice") int index, @JsonProperty("deputados") int deputies, @JsonProperty("medoide") Common.DeputyRef medoid, @JsonProperty("concordancia") List<Double> agreement) {}
 
@@ -159,17 +164,17 @@ public final class QueriesResponse {
     public record PartyAgreement(@JsonProperty("partido") String party, @JsonProperty("deputados") int deputies, @JsonProperty("concordanciaInterna") Double internalAgreement) {}
 
     /**
-     * @param jaccard  Membros em comum ÷ membros das duas frentes juntas (0 a 1).
-     * @param membersA Tamanho da frente A; {@code membrosB}, da frente B.
+     * @param jaccard  Members in common ÷ members of both fronts combined (0 to 1).
+     * @param membersA Size of front A; {@code membrosB}, of front B.
      */
     public record Overlap(@JsonProperty("frenteA") Common.ParliamentaryFrontRef frontA, @JsonProperty("frenteB") Common.ParliamentaryFrontRef frontB, double jaccard, @JsonProperty("membrosEmComum") int membersInCommon,
                                @JsonProperty("membrosA") int membersA, @JsonProperty("membrosB") int membersB) {}
 
     /**
-     * Laboratório de outliers da cota.
+     * Allowance outlier lab.
      *
-     * @param evaluatedCount  Lançamentos das categorias com amostra suficiente (30 ou mais).
-     * @param histogram Faixas em escala logarítmica da categoria escolhida; vazio sem categoria.
+     * @param evaluatedCount Entries of the categories with a sufficient sample (30 or more).
+     * @param histogram      Log-scale bins of the chosen category; empty without a category.
      */
     public record OutlierLab(@JsonProperty("ano") int year, @JsonProperty("criterio") OutlierCriterion criterion, @JsonProperty("categoria") Integer category, @JsonProperty("lancamentos") int entries, @JsonProperty("avaliados") int evaluatedCount,
                                       @JsonProperty("acima") int above, @JsonProperty("valorAcima") BigDecimal valueAbove, @JsonProperty("categorias") List<CategoryOutliers> categories,
@@ -178,8 +183,8 @@ public final class QueriesResponse {
     public record OutlierCriterion(@JsonProperty("metodo") String method, @JsonProperty("parametro") double parameter, @JsonProperty("escala") String scale) {}
 
     /**
-     * @param limit     Valor a partir do qual (exclusive) o lançamento é incomum na categoria; null se não avaliada.
-     * @param note AMOSTRA_PEQUENA (menos de 30 lançamentos, não avaliada) ou MAD_ZERO_USOU_P90.
+     * @param limit Amount above which (exclusive) the entry is unusual in the category; null if not evaluated.
+     * @param note  AMOSTRA_PEQUENA (fewer than 30 entries, not evaluated) or MAD_ZERO_USOU_P90.
      */
     public record CategoryOutliers(int id, @JsonProperty("nome") String name, @JsonProperty("lancamentos") int entries, @JsonProperty("minimo") BigDecimal min, BigDecimal q1,
                                     @JsonProperty("mediana") BigDecimal median, BigDecimal q3, @JsonProperty("maximo") BigDecimal max, BigDecimal mad,
@@ -187,7 +192,7 @@ public final class QueriesResponse {
 
     public record HistogramBin(@JsonProperty("inicio") BigDecimal start, @JsonProperty("fim") BigDecimal end, int total, @JsonProperty("acima") int above) {}
 
-    /** @param timesLimit Valor ÷ limite da categoria; {@code vezesMediana}, valor ÷ mediana. */
+    /** @param timesLimit Amount ÷ category limit; {@code vezesMediana}, amount ÷ median. */
     public record UnusualEntry(@JsonProperty("deputado") Common.DeputyRef deputy, @JsonProperty("categoriaId") int categoryId, @JsonProperty("categoria") String category, @JsonProperty("fornecedorId") Integer supplierId,
                                     @JsonProperty("fornecedor") String supplier, String cnpjCpf, @JsonProperty("data") LocalDate date, String numDocumento,
                                     @JsonProperty("valor") BigDecimal value, @JsonProperty("limite") BigDecimal limit, @JsonProperty("mediana") BigDecimal median, @JsonProperty("vezesLimite") double timesLimit,
@@ -195,7 +200,7 @@ public final class QueriesResponse {
 
     public record Bottleneck(@JsonProperty("orgao") Common.LegislativeBodyRef body, @JsonProperty("passagens") int passages, @JsonProperty("medianaDias") double medianDays, @JsonProperty("p90Dias") double p90Days, @JsonProperty("paradasAgora") int stalledNow) {}
 
-    // ---------------------------------------------------------------- referências e situação
+    // ---------------------------------------------------------------- references and status
 
     public record LegislativeTerm(int id, @JsonProperty("inicio") LocalDate start, @JsonProperty("fim") LocalDate end) {}
 
@@ -209,40 +214,40 @@ public final class QueriesResponse {
                         @JsonProperty("fornecedores") List<Common.Item> suppliers) {}
 
     /**
-     * @param loadId Identificador da carga no NexoPúblico.
-     * @param origin  URL do arquivo da Câmara que foi carregado (ou da API).
-     * @param sha256  SHA-256 do arquivo carregado, para conferir uma cópia; null nas cargas pela API.
+     * @param loadId Data load identifier in NexoPúblico.
+     * @param origin URL of the Chamber file that was loaded (or of the API).
+     * @param sha256 SHA-256 of the loaded file, to verify a copy; null for API data loads.
      */
     public record LatestDataLoad(@JsonProperty("recurso") String resource, @JsonProperty("ano") Integer year, @JsonProperty("concluidaEm") OffsetDateTime completedAt, @JsonProperty("linhas") Integer rows, @JsonProperty("cargaId") int loadId,
                               @JsonProperty("origem") String origin, String sha256) {}
 
     public record Totals(@JsonProperty("deputados") long deputies, @JsonProperty("proposicoes") long proposals, @JsonProperty("votacoes") long votingEvents, @JsonProperty("votos") long votes, @JsonProperty("despesas") long expenses, @JsonProperty("eventos") long events) {}
 
-    /** @param dates Data mais recentes da base: referência dos períodos padrão das consultas. */
+    /** @param dates Most recent dates in the database: reference for the queries' default periods. */
     public record DataStatus(@JsonProperty("cargas") List<LatestDataLoad> loads, @JsonProperty("totais") Totals totals, @JsonProperty("datas") DatabaseDates dates) {}
 
     public record DatabaseDates(@JsonProperty("ultimaVotacao") LocalDate lastVotingEvent, @JsonProperty("ultimoEvento") LocalDate lastEvent, @JsonProperty("anoDespesas") Integer expensesYear, @JsonProperty("anoTramitacoes") Integer proceedingsYear) {}
 
     /**
-     * @param visits Navegadores distintos por dia; num período maior, a soma dos dias.
-     * @param pages Páginas servidas pelo servidor do site.
+     * @param visits Distinct browsers per day; over a longer period, the sum of the days.
+     * @param pages  Pages served by the site's server.
      */
     public record VisitsPeriod(@JsonProperty("inicio") LocalDate start, @JsonProperty("visitas") long visits, @JsonProperty("paginas") long pages) {}
 
     /**
-     * @param since   Primeiro dia com contagem.
-     * @param origins Origin das visitas e acessos a arquivos dos últimos 30 dias.
+     * @param since   First day with a count.
+     * @param origins Origin of the visits and file accesses over the last 30 days.
      */
-    /** @param total Null com menos de 5 contas: nada é publicado. */
+    /** @param total Null with fewer than 5 accounts: nothing is published. */
     public record PublicStats(Long total, @JsonProperty("porUf") List<PublicGroup> byState, @JsonProperty("porFaixa") List<PublicGroup> byBin, @JsonProperty("porPerfil") List<PublicGroup> byProfile,
                           @JsonProperty("uso") List<PublicUsage> usage) {}
 
     /**
-     * Contas que usam uma funcionalidade, com os mesmos recortes e o mesmo limiar.
+     * Accounts that use a feature, with the same breakdowns and the same threshold.
      *
-     * @param action   ALERTAS (recebem alertas por e-mail), RELATORIOS (têm relatório com IA salvo) ou CHAVES (têm chave de
-     *               API ativa).
-     * @param accounts Null com menos contas que o limiar: nada é publicado.
+     * @param action   ALERTAS (receive e-mail alerts), RELATORIOS (have a saved AI report) or CHAVES (have an active
+     *                 API key).
+     * @param accounts Null with fewer accounts than the threshold: nothing is published.
      */
     public record PublicUsage(@JsonProperty("acao") String action, @JsonProperty("contas") Long accounts, @JsonProperty("porUf") List<PublicGroup> byState, @JsonProperty("porFaixa") List<PublicGroup> byBin, @JsonProperty("porPerfil") List<PublicGroup> byProfile) {}
 
@@ -252,10 +257,10 @@ public final class QueriesResponse {
                           VisitsPeriod total, @JsonProperty("desde") LocalDate since, @JsonProperty("origens") VisitOrigins origins) {}
 
     /**
-     * @param minPerOrigin Origens com menos visitas no período aparecem somadas em "*" (outras).
-     * @param visits         Por tipo ('pagina' ou 'incorporado') e origem (host do Referer da primeira página
-     *                        do dia; "" = direta ou desconhecida; "*" = outras).
-     * @param files        Requisições por tipo ('imagem', 'sitemap', 'feed', 'download') e detalhe.
+     * @param minPerOrigin Origins with fewer visits in the period appear summed under "*" (others).
+     * @param visits       By kind ('pagina' or 'incorporado') and origin (Referer host of the day's first page;
+     *                     "" = direct or unknown; "*" = others).
+     * @param files        Requests by kind ('imagem', 'sitemap', 'feed', 'download') and detail.
      */
     public record VisitOrigins(@JsonProperty("inicio") LocalDate start, @JsonProperty("fim") LocalDate end, @JsonProperty("minimoPorOrigem") int minPerOrigin, @JsonProperty("visitas") List<VisitOrigin> visits,
                                  @JsonProperty("arquivos") List<FileAccess> files) {}
@@ -265,23 +270,23 @@ public final class QueriesResponse {
     public record FileAccess(@JsonProperty("tipo") String kind, @JsonProperty("detalhe") String detail, @JsonProperty("requisicoes") long requestCount) {}
 
     /**
-     * @param dataUpdatedAt Última carga concluída: até quando vão os dados exibidos.
-     * @param rejections            Arquivos cuja última carga foi recusada; os dados deles param em {@code ultimaBoaEm}.
-     * @param warnings             Arquivos cuja última carga registrou mudança de cabeçalho, sem impedir a carga.
+     * @param dataUpdatedAt Last completed data load: how far the displayed data goes.
+     * @param rejections    Files whose last data load was rejected; their data stops at {@code ultimaBoaEm}.
+     * @param warnings      Files whose last data load recorded a header change, without blocking the data load.
      */
     public record SourceStatus(TargetState api, @JsonProperty("arquivos") TargetState files, @JsonProperty("dadosAtualizadosEm") OffsetDateTime dataUpdatedAt,
                                 @JsonProperty("recusas") List<PendingItem> rejections, @JsonProperty("avisos") List<PendingItem> warnings) {}
 
     /**
-     * @param state      ONLINE, LENTA, INSTAVEL, FORA ou SEM_DADOS (nenhuma verificação recente).
-     * @param since       Início da situação atual.
-     * @param respondedAt Última resposta no formato esperado.
-     * @param publishedAt Quando a Câmara publicou os arquivos em massa pela última vez (só em {@code arquivos}).
+     * @param state       ONLINE, LENTA, INSTAVEL, FORA or SEM_DADOS (no recent check).
+     * @param since       Start of the current situation.
+     * @param respondedAt Last response in the expected format.
+     * @param publishedAt When the Chamber last published the bulk files (only in {@code arquivos}).
      */
     public record TargetState(@JsonProperty("estado") String state, @JsonProperty("desde") OffsetDateTime since, @JsonProperty("verificadoEm") OffsetDateTime checkedAt, @JsonProperty("latenciaMs") Integer latencyMs,
                              @JsonProperty("detalhe") String detail, @JsonProperty("respondeuEm") OffsetDateTime respondedAt, @JsonProperty("publicadoEm") OffsetDateTime publishedAt) {}
 
-    /** @param reason FORMATO ou SANIDADE nas recusas; null nos avisos. */
+    /** @param reason FORMATO or SANIDADE for rejections; null for warnings. */
     public record PendingItem(@JsonProperty("recurso") String resource, @JsonProperty("ano") Integer year, @JsonProperty("quando") OffsetDateTime when, @JsonProperty("motivo") String reason, @JsonProperty("mensagem") String message,
                             @JsonProperty("ultimaBoaEm") OffsetDateTime lastGoodAt) {}
 

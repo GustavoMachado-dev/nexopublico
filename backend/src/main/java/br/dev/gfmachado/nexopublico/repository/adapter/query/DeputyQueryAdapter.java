@@ -22,7 +22,7 @@ import java.util.Optional;
 @Component
 public class DeputyQueryAdapter implements DeputyQueryPort {
 
-    /** Party, UF e situação do registro mais recente de cada deputado na legislatura. */
+    /** Party, state and status from each deputy's most recent record in the term. */
     static final String CURRENT_CTE = """
             atual AS (
                 SELECT DISTINCT ON (m.deputado_id) m.deputado_id, m.partido_id, m.uf, m.situacao
@@ -31,7 +31,7 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
                  ORDER BY m.deputado_id, m.inicio DESC, m.id DESC
             )""";
 
-    /** Métricas somadas sobre os anos da legislatura. */
+    /** Metrics summed over the term's years. */
     static final String METRICS_CTE = """
             met AS (
                 SELECT deputado_id,
@@ -109,8 +109,8 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
     }
 
     /**
-     * Gasto mês a mês do ano mais recente com dados na legislatura, só para os deputados da página (os cartões da
-     * lista mostram a série num minigráfico).
+     * Month-by-month spending of the latest year with data in the term, only for the deputies on the page (the
+     * listing cards show the series in a mini chart).
      */
     private List<DeputyQueries.Listing> withMonthlySpending(List<DeputyQueries.Listing> items, int term) {
         if (items.isEmpty()) return items;
@@ -139,7 +139,7 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
 
     @Override
     public DeputyQueries.Distribution distribution(int term) {
-        // Mesma base e mesmos filtros das medianas da Câmara (medianas): cada lista vem em ordem crescente.
+        // Same base and same filters as the Chamber medians (medians): each list comes in ascending order.
         return jdbc.sql("WITH " + CURRENT_CTE + ", " + METRICS_CTE + """
                         , base AS (SELECT met.* FROM atual a JOIN met ON met.deputado_id = a.deputado_id)
                         SELECT array_agg(gasto ORDER BY gasto) FILTER (WHERE lanc > 0),
@@ -251,8 +251,8 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
         p.put("dep", internal.get());
         p.put("ano", f.year());
         p.put("divergencias", f.divergencesOnly());
-        // Votos do deputado primeiro (MATERIALIZED): com ORDER BY data + LIMIT, o planejador tenderia a
-        // percorrer todas as votações pela data procurando as do deputado.
+        // The deputy's votes first (MATERIALIZED): with ORDER BY data + LIMIT, the planner would tend to scan
+        // every voting event by date looking for the deputy's.
         String fromWhere = """
                   FROM meus v
                   JOIN core.votacao vt     ON vt.id = v.votacao_id AND vt.legislatura_id = v.legislatura_id
@@ -294,7 +294,7 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
         p.put("dep", internal.get());
         p.put("tipo", emptyToNull(f.kind()));
         p.put("proponente", f.proponentOnly());
-        // Autorias do deputado primeiro (MATERIALIZED), pelo mesmo motivo da lista de votos.
+        // The deputy's authorships first (MATERIALIZED), for the same reason as the vote list.
         String own = "WITH minhas AS MATERIALIZED (SELECT * FROM core.autoria WHERE deputado_id = :dep) ";
         String fromWhere = """
                   FROM minhas a
@@ -401,7 +401,7 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
         return array == null ? List.of() : Arrays.asList((String[]) array.getArray());
     }
 
-    /** getObject devolve Short para smallint: converte qualquer número (ou null) para Integer. */
+    /** getObject returns Short for smallint: converts any number (or null) to Integer. */
     static Integer integerOrNull(ResultSet rs, int column) throws SQLException {
         Object v = rs.getObject(column);
         return v == null ? null : ((Number) v).intValue();

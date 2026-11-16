@@ -13,7 +13,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
-/** Cada método numa transação própria (REQUIRES_NEW): o registro da carga sobrevive à falha dela. */
+/** Each method runs in its own transaction (REQUIRES_NEW): the data load record survives the load's failure. */
 @Component
 public class DataLoadAdapter implements DataLoadPort {
 

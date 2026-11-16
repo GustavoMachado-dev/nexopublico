@@ -15,7 +15,7 @@ import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversions.indi
 import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversions.brl;
 import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversions.photoUrl;
 
-/** Requests ↔ filtros e modelos de consulta ↔ respostas de /api/deputados. */
+/** Requests ↔ filters and query models ↔ responses of /api/deputados. */
 public final class DeputiesMapper {
 
     private DeputiesMapper() {}

@@ -15,10 +15,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 /**
- * Confere a chave de API pessoal enviada em {@value #CABECALHO} (spec C3) e deixa o resultado na requisição, para o
- * limite de requisições (infrastructure/seguranca/RateLimitFilter, que roda logo depois) escolher o balde.
- * Fica na apresentação porque precisa da aplicação; os dois filtros combinam só pelos nomes dos atributos.
- * Sem o cabeçalho, nada muda. Só existe com as contas ligadas.
+ * Checks the personal API key sent in {@value #HEADER} (spec C3) and leaves the result on the request, so the
+ * request limit (infrastructure/security/RateLimitFilter, which runs right after) can pick the bucket.
+ * It lives in the presentation layer because it needs the application layer; the two filters agree only on the
+ * attribute names. Without the header, nothing changes. It only exists when accounts are enabled.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)

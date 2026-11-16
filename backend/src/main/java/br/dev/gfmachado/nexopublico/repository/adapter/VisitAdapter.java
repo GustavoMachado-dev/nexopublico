@@ -23,7 +23,7 @@ public class VisitAdapter implements VisitPort {
 
     @Override
     public boolean register(LocalDate day, byte[] hash, boolean acceptNewVisit) {
-        // Um comando só: o hash novo vira visita; toda chamada é uma página vista. Concorrência resolvida pelas chaves.
+        // A single command: a new hash becomes a visit; every call is a page view. Concurrency is resolved by the keys.
         return jdbc.sql("""
                         WITH novo AS (
                             INSERT INTO controle.visita_hash (dia, hash) SELECT :dia, :hash WHERE :aceitar
@@ -73,7 +73,7 @@ public class VisitAdapter implements VisitPort {
 
     @Override
     public void recordOrigin(LocalDate day, String kind, String origin, int originsCap) {
-        // O teto é conferido no próprio INSERT; duas visitas simultâneas podem passá-lo em uma, o que não importa.
+        // The cap is checked in the INSERT itself; two concurrent visits may exceed it by one, which does not matter.
         jdbc.sql("""
                         INSERT INTO leitura.origens_dia AS o (dia, tipo, origem, visitas)
                         SELECT :dia, :tipo,

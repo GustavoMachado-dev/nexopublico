@@ -7,8 +7,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**
- * Verifica a Câmara a cada 5 minutos (duas chamadas leves). Ligado por padrão, inclusive em desenvolvimento:
- * é o que alimenta o aviso de situação da fonte.
+ * Checks the Chamber every 5 minutes (two lightweight calls). Enabled by default, including in development:
+ * it is what feeds the source status notice.
  */
 @Configuration
 @EnableScheduling

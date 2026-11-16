@@ -11,9 +11,9 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Novidades por item seguido, em texto factual (docs/spec-contas-ia-infra.md, 4.4). Cada consulta lê só as linhas
- * depois da marca, ordenadas pelo identificador: a marca nova é o maior identificador devolvido, de modo que um
- * limite atingido deixa o resto para o próximo e-mail.
+ * News per followed item, in factual text (docs/spec-contas-ia-infra.md, 4.4). Each query reads only the rows after
+ * the mark, ordered by identifier: the new mark is the highest identifier returned, so that a reached limit leaves
+ * the rest for the next e-mail.
  */
 @Component
 public class NewsAdapter implements NewsPort {
@@ -27,7 +27,7 @@ public class NewsAdapter implements NewsPort {
         this.jdbc = jdbc;
     }
 
-    /** Row lida: o identificador que vira marca e a novidade. */
+    /** Row read: the identifier that becomes the mark, and the news item. */
     private record Row(int id, NewsItem newsItem) {}
 
     @Override
@@ -166,7 +166,10 @@ public class NewsAdapter implements NewsPort {
         return r == null ? "" : ", " + r;
     }
 
-    /** A descrição da Câmara já traz o resultado e o placar ("Aprovado o requerimento. Sim: 300; Não: 100"); sem ela, o resultado. */
+    /**
+     * The Chamber's description already carries the outcome and the tally ("Aprovado o requerimento. Sim: 300;
+     * Não: 100"); without it, the outcome.
+     */
     private static String description(String description, String result) {
         if (description != null && !description.isBlank()) return description;
         return result == null ? "votação registrada" : result;

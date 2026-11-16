@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-/** Base para download: catálogo de conjuntos e arquivos. */
+/** Downloadable dataset: catalog of datasets and files. */
 public final class DataResponse {
 
     private DataResponse() {}
@@ -15,24 +15,24 @@ public final class DataResponse {
     public record License(@JsonProperty("nome") String name, String url) {}
 
     /**
-     * @param dictionary Endereço do pacote de dados (datapackage.json) do conjunto.
-     * @param files   Um por ano; vazio enquanto nenhuma carga gerou o conjunto.
+     * @param dictionary Address of the dataset's data package (datapackage.json).
+     * @param files      One per year; empty while no data load has generated the dataset.
      */
     public record Dataset(@JsonProperty("conjunto") String dataset, @JsonProperty("titulo") String title, @JsonProperty("descricao") String description, @JsonProperty("observacoes") List<String> notes, @JsonProperty("campos") List<Field> fields,
                            @JsonProperty("dicionario") String dictionary, @JsonProperty("arquivos") List<DataFile> files) {}
 
-    /** @param kind Kind do Table Schema: integer, number, string, date, datetime ou boolean. */
+    /** @param kind Table Schema type: integer, number, string, date, datetime or boolean. */
     public record Field(@JsonProperty("nome") String name, @JsonProperty("tipo") String kind, @JsonProperty("descricao") String description) {}
 
     /**
-     * @param url    Endereço do arquivo, relativo à API.
-     * @param rows Linhas de dados, sem o cabeçalho.
-     * @param bytes  Tamanho comprimido.
-     * @param sha256 SHA-256 do arquivo comprimido.
+     * @param url    File address, relative to the API.
+     * @param rows   Data rows, without the header.
+     * @param bytes  Compressed size.
+     * @param sha256 SHA-256 of the compressed file.
      */
     public record DataFile(@JsonProperty("ano") int year, String url, @JsonProperty("linhas") long rows, long bytes, String sha256, @JsonProperty("geradaEm") OffsetDateTime generatedAt,
                           @JsonProperty("origens") List<Origin> origins) {}
 
-    /** DataLoad da Câmara de que os dados vieram: arquivo (ou API), data e SHA-256 do arquivo. */
+    /** Chamber data load the data came from: file (or API), date and SHA-256 of the file. */
     public record Origin(@JsonProperty("cargaId") int loadId, @JsonProperty("recurso") String resource, @JsonProperty("ano") Integer year, @JsonProperty("origem") String origin, String sha256, @JsonProperty("concluidaEm") OffsetDateTime completedAt) {}
 }

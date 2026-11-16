@@ -4,6 +4,7 @@ import br.dev.gfmachado.nexopublico.core.model.DeputySummary;
 import br.dev.gfmachado.nexopublico.core.port.DeputyPort;
 import br.dev.gfmachado.nexopublico.repository.jpa.DeputyJpaRepository;
 import br.dev.gfmachado.nexopublico.repository.mapping.DeputyEntityMapper;
+
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;

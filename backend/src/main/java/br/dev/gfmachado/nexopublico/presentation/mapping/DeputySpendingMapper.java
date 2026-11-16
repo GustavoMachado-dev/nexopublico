@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.util.stream.IntStream;
 
-/** DeputySpendingRequest → DeputySpendingFilterDTO e DeputySpendingResultDTO → DeputySpendingResponse. */
+/** DeputySpendingRequest → DeputySpendingFilterDTO and DeputySpendingResultDTO → DeputySpendingResponse. */
 @Component
 public class DeputySpendingMapper {
 
@@ -64,7 +64,7 @@ public class DeputySpendingMapper {
                 d.documentUrl(), a.aboveNormal());
     }
 
-    /** Centavos → reais com 2 casas, sem erro de ponto flutuante. */
+    /** Cents → reais with 2 decimal places, without floating-point error. */
     static BigDecimal brl(long cents) {
         return BigDecimal.valueOf(cents, 2);
     }

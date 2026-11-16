@@ -54,7 +54,7 @@ public class DatasetExportRecordAdapter implements DatasetExportRecordPort {
                 .query(LINE).optional();
     }
 
-    /** Row de um conjunto que deixou de existir no código vira null e é descartada. */
+    /** A row of a dataset that no longer exists in the code becomes null and is discarded. */
     private static final RowMapper<DatasetExport> LINE = (rs, i) -> ExportDataset.fromCode(rs.getString(1))
             .map(c -> {
                 try {

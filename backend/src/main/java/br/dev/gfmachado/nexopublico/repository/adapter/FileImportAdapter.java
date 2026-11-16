@@ -31,18 +31,19 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * ELT dos arquivos em massa:
- *   1. lê o cabeçalho do CSV e cria a tabela temporária "stg" com uma coluna text por coluna do arquivo
- *      (os nomes são os do arquivo, entre aspas: "deputado_.id", "localCamara.nome"...);
- *   2. COPY do restante do arquivo direto para "stg", sem conversão em Java;
- *   3. executa o script resources/carga/{recurso}.sql, que converte e grava em conjunto.
+ * ELT for the bulk files:
+ *   1. reads the CSV header and creates the temporary table "stg" with one text column per file column
+ *      (the names are the file's, quoted: "deputado_.id", "localCamara.nome"...);
+ *   2. COPYs the rest of the file straight into "stg", with no conversion in Java;
+ *   3. runs the script {@code resources/carga/{recurso}.sql}, which converts and writes everything as a set.
  *
- * Antes do COPY, o cabeçalho é validado contra as colunas que o script usa (as referências {@code s."column"}
- * e {@code s.column} à área temporária, cujo alias é sempre "s"): a lista sai do próprio script, então não
- * fica desatualizada. Depois do script e antes do commit, os limites de sanidade de {@link DataLoadValidation}.
+ * Before the COPY, the header is validated against the columns the script uses (the references {@code s."column"}
+ * and {@code s.column} to the staging area, whose alias is always "s"): the list comes from the script itself, so
+ * it never goes stale. After the script and before the commit, the sanity limits of {@link DataLoadValidation}
+ * apply.
  *
- * Formato do script: comandos separados por linhas "-- @@". O comando precedido por "-- @@ gravadas"
- * fornece a contagem de linhas gravadas. Parâmetros nomeados: :carga e os informados pelo caso de uso.
+ * Script format: commands separated by "-- @@" lines. The command preceded by "-- @@ gravadas" provides the
+ * count of written rows. Named parameters: :carga and the ones given by the use case.
  */
 @Component
 public class FileImportAdapter implements FileImportPort {
@@ -56,7 +57,7 @@ public class FileImportAdapter implements FileImportPort {
     private final DataSource dataSource;
     private final Map<String, List<Command>> scripts = new ConcurrentHashMap<>();
 
-    /** Referência a uma coluna da área temporária no script: s."nome" ou s.nome. */
+    /** Reference to a staging-area column in the script: s."nome" or s.nome. */
     private static final Pattern STG_COLUMN = Pattern.compile("\\bs\\.(?:\"([^\"]+)\"|([A-Za-z_][A-Za-z0-9_]*))");
 
     public FileImportAdapter(JdbcClient jdbc, DataSource dataSource) {
@@ -85,17 +86,17 @@ public class FileImportAdapter implements FileImportPort {
             int n = jdbc.sql(c.sql()).params(p).update();
             if (c.countWritten()) writtenRows += n;
         }
-        // Dentro da transação: se recusar, nada do arquivo vale.
+        // Inside the transaction: if rejected, nothing from the file is kept.
         DataLoadValidation.checkSanity(readRows, writtenRows, previous);
         return new ImportResult(readRows, writtenRows, columns, warning);
     }
 
-    /** Colunas que o script do recurso exige no arquivo. */
+    /** Columns the resource's script requires in the file. */
     static Set<String> requiredColumns(String resource) {
         return usedColumns(loadScript(resource));
     }
 
-    /** Colunas da área temporária que o script usa; sem aspas, o Postgres lê o nome em minúsculas. */
+    /** Staging-area columns the script uses; unquoted, Postgres reads the name in lowercase. */
     private static Set<String> usedColumns(List<Command> commands) {
         Set<String> columns = new TreeSet<>();
         for (Command c : commands) {
@@ -114,7 +115,7 @@ public class FileImportAdapter implements FileImportPort {
         }
     }
 
-    /** Primeira linha, sem BOM; os nomes de coluna dos arquivos da Câmara não contêm ';' nem quebras de linha. */
+    /** First line, without BOM; the Chamber files' column names contain neither ';' nor line breaks. */
     static List<String> readHeader(BufferedReader reader) {
         try {
             String line = reader.readLine();

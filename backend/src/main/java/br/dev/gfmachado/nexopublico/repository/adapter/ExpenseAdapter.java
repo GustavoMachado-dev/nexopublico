@@ -25,8 +25,8 @@ import java.util.function.IntConsumer;
 import java.util.stream.Stream;
 
 /**
- * core.despesa é grande (~233 mil linhas/ano) e particionada por ano. Por isso este adapter usa SQL
- * direto em vez de JPA: COPY para gravar e consultas com só as colunas necessárias para ler.
+ * {@code core.despesa} is large (~233 thousand rows/year) and partitioned by year. That is why this adapter uses
+ * plain SQL instead of JPA: COPY to write, and queries with only the needed columns to read.
  */
 @Component
 public class ExpenseAdapter implements ExpensePort {
@@ -88,7 +88,7 @@ public class ExpenseAdapter implements ExpensePort {
         return new Page<>(items, c.page(), c.size(), total);
     }
 
-    /** Lê de leitura.gasto_mensal (já agregado), não de core.despesa. */
+    /** Reads from {@code leitura.gasto_mensal} (already aggregated), not from {@code core.despesa}. */
     @Override
     public List<CategorySpending> totalsByCategory(int deputyId, int year, Integer month) {
         return jdbc.sql("""
@@ -155,7 +155,7 @@ public class ExpenseAdapter implements ExpensePort {
     }
 
     // ------------------------------------------------------------------------------------------------
-    // Gravação
+    // Writing
     // ------------------------------------------------------------------------------------------------
 
     @Override
@@ -172,7 +172,7 @@ public class ExpenseAdapter implements ExpensePort {
 
         copyToStaging(entries);
 
-        // Dimensões que ainda não existem. Deputy entra com o mínimo; os demais dados vêm da carga de deputados.
+        // Dimensions that do not exist yet. A deputy goes in with the minimum; the rest comes from the deputies load.
         jdbc.sql("""
                 INSERT INTO core.deputado (id_camara, nome_parlamentar, carga_id)
                 SELECT DISTINCT ON (id_camara) id_camara, nome, :carga FROM stg_cota ORDER BY id_camara
@@ -183,8 +183,8 @@ public class ExpenseAdapter implements ExpensePort {
                 SELECT DISTINCT categoria FROM stg_cota
                 ON CONFLICT (nome) DO NOTHING
                 """).update();
-        // Arquivos antigos (2019, 2020) têm lançamentos sem nome do fornecedor: prefere uma linha com nome e,
-        // se o CNPJ nunca vem com nome, usa o próprio documento.
+        // Old files (2019, 2020) have entries without the supplier name: prefer a row with a name and,
+        // if the CNPJ never comes with a name, use the document itself.
         jdbc.sql("""
                 INSERT INTO core.fornecedor (cnpj_cpf, nome)
                 SELECT DISTINCT ON (cnpj_cpf) cnpj_cpf, coalesce(fornecedor, cnpj_cpf) FROM stg_cota
@@ -192,10 +192,10 @@ public class ExpenseAdapter implements ExpensePort {
                 ON CONFLICT (cnpj_cpf) DO NOTHING
                 """).update();
 
-        // A recarga de um ano troca o ano inteiro: só a partição daquele ano é afetada.
+        // Reloading a year replaces the whole year: only that year's partition is affected.
         jdbc.sql("DELETE FROM core.despesa WHERE ano = :ano").param("ano", year).update();
 
-        // Sigla de partido não é única no tempo: usa o partido mais recente com aquela sigla.
+        // A party acronym is not unique over time: use the most recent party with that acronym.
         int writtenRows = jdbc.sql("""
                 WITH partido_por_sigla AS (
                     SELECT DISTINCT ON (sigla) sigla, id FROM core.partido ORDER BY sigla, id_camara DESC
@@ -217,12 +217,12 @@ public class ExpenseAdapter implements ExpensePort {
                 .param("carga", loadId)
                 .param("ano", year)
                 .update();
-        beforeConfirming.accept(writtenRows); // pode recusar: a exceção desfaz a troca do ano
+        beforeConfirming.accept(writtenRows); // may reject: the exception rolls back the year replacement
         return writtenRows;
     }
 
     private void copyToStaging(Stream<AllowanceEntry> entries) {
-        Connection connection = DataSourceUtils.getConnection(dataSource); // a mesma da transação atual
+        Connection connection = DataSourceUtils.getConnection(dataSource); // the current transaction's connection
         try {
             CopyIn copy = connection.unwrap(PGConnection.class).getCopyAPI()
                     .copyIn("COPY stg_cota FROM STDIN (FORMAT csv)");
@@ -263,7 +263,7 @@ public class ExpenseAdapter implements ExpensePort {
         }
     }
 
-    /** Field CSV do COPY: null vira vazio sem aspas (NULL); texto vai entre aspas, com aspas duplicadas. */
+    /** COPY CSV field: null becomes empty without quotes (NULL); text goes in quotes, with doubled quotes. */
     private static StringBuilder text(StringBuilder sb, String value) {
         if (value == null) return sb;
         return sb.append('"').append(value.replace("\"", "\"\"")).append('"');

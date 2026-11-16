@@ -18,14 +18,14 @@ import java.time.Month;
 import java.util.List;
 
 /**
- * Adaptador de entrada das cargas automáticas (o equivalente do controller para o relógio).
- * Ligado só com nexopublico.agendamento.habilitado=true, para não baixar dados em ambiente de desenvolvimento.
+ * Inbound adapter for the automatic data loads (the clock's equivalent of a controller).
+ * Enabled only with nexopublico.agendamento.habilitado=true, so it does not download data in development.
  *
- *   diário  (05:30): arquivos do ano corrente, que a Câmara regenera de madrugada; em janeiro, também o
- *                    ano anterior, que ainda recebe dados de dezembro. Arquivos sem mudança são pulados.
- *                    Depois dele, com as contas ligadas, os alertas por e-mail (C2): enviados só ao fim da carga,
- *                    para que uma votação não vire alerta antes de os votos dela chegarem.
- *   semanal (domingo 04:00): cadastros (deputados, histórico, órgãos, frentes).
+ *   daily  (05:30): files for the current year, which the Chamber regenerates overnight; in January, also the
+ *                   previous year, which still receives December data. Unchanged files are skipped.
+ *                   After it, when accounts are enabled, the e-mail alerts (C2): sent only at the end of the
+ *                   data load, so that a voting event does not become an alert before its votes arrive.
+ *   weekly (Sunday 04:00): reference data (deputies, history, legislative bodies, parliamentary fronts).
  */
 @Configuration
 @EnableScheduling
@@ -57,9 +57,9 @@ public class DataLoadScheduler {
 
     private void sendAlerts(LocalDate today) {
         try {
-            log.info("Alertas por e-mail: {}", alerts.send(today));
+            log.info("E-mail alerts: {}", alerts.send(today));
         } catch (RuntimeException e) {
-            log.error("Alertas por e-mail falharam", e);
+            log.error("E-mail alerts failed", e);
         }
     }
 
@@ -73,12 +73,12 @@ public class DataLoadScheduler {
             List<DataLoadResultDTO> results = load.get();
             long failures = results.stream().filter(r -> r.situation() == DataLoadResultDTO.Situation.FALHOU).count();
             long completedCount = results.stream().filter(r -> r.situation() == DataLoadResultDTO.Situation.CONCLUIDA).count();
-            log.info("Carga agendada ({}): {} etapas, {} com dados novos, {} falhas", jobName, results.size(),
+            log.info("Scheduled data load ({}): {} steps, {} with new data, {} failures", jobName, results.size(),
                     completedCount, failures);
         } catch (SynchronizationService.DataLoadInProgressException e) {
-            log.warn("Carga agendada ({}) pulada: já havia uma carga em andamento", jobName);
+            log.warn("Scheduled data load ({}) skipped: a data load was already in progress", jobName);
         } catch (RuntimeException e) {
-            log.error("Carga agendada ({}) falhou", jobName, e);
+            log.error("Scheduled data load ({}) failed", jobName, e);
         }
     }
 }
