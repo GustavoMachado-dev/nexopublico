@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { HEAT_BINS } from "~/lib/colors";
-import { density, fractionBelow, quantile } from "~/lib/statistics";
+import { kernelDensityEstimate, fractionBelow, quantile } from "~/lib/statistics";
 import { FULL_MONTHS, number, percentage } from "~/lib/format";
 
 /*
@@ -119,7 +119,7 @@ export function DistributionCurve({
   if (sorted.length < 10) return null;
   const lo = Math.min(0, sorted[0]);
   const hi = sorted[sorted.length - 1];
-  const points = density(sorted, lo, hi, 120);
+  const points = kernelDensityEstimate(sorted, lo, hi, 120);
   const ymax = Math.max(...points.map((p) => p.y));
   const X = (v: number) => ((v - lo) / (hi - lo)) * 100;
   const Y = (y: number) => 40 - (y / ymax) * 38;
