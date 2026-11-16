@@ -14,14 +14,14 @@ public class LegislativeTermEntity {
     @Id
     private Short id;
 
-    @Column(name = "data_inicio", nullable = false) private LocalDate dataInicio;
-    @Column(name = "data_fim", nullable = false) private LocalDate dataFim;
+    @Column(name = "data_inicio", nullable = false) private LocalDate startDate;
+    @Column(name = "data_fim", nullable = false) private LocalDate endDate;
 
     protected LegislativeTermEntity() {}
 
-    public LegislativeTermEntity(short id, LocalDate dataInicio, LocalDate dataFim) {
+    public LegislativeTermEntity(short id, LocalDate startDate, LocalDate endDate) {
         this.id = id;
-        this.dataInicio = dataInicio;
-        this.dataFim = dataFim;
+        this.startDate = startDate;
+        this.endDate = endDate;
     }
 }

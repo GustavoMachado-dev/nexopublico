@@ -17,17 +17,17 @@ public class PartyEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Short id;
 
-    @Column(name = "id_camara", nullable = false, unique = true) private Integer idCamara;
-    @Column(nullable = false) private String sigla;
-    @Column(nullable = false) private String nome;
-    @Column(name = "carga_id", nullable = false) private Integer cargaId;
-    @Column(name = "atualizado_em", nullable = false) private OffsetDateTime atualizadoEm;
+    @Column(name = "id_camara", nullable = false, unique = true) private Integer chamberId;
+    @Column(name = "sigla", nullable = false) private String acronym;
+    @Column(name = "nome", nullable = false) private String name;
+    @Column(name = "carga_id", nullable = false) private Integer loadId;
+    @Column(name = "atualizado_em", nullable = false) private OffsetDateTime updatedAt;
 
-    public void update(int idCamara, String sigla, String nome, int cargaId, OffsetDateTime now) {
-        this.idCamara = idCamara;
-        this.sigla = sigla;
-        this.nome = nome;
-        this.cargaId = cargaId;
-        this.atualizadoEm = now;
+    public void update(int chamberId, String acronym, String name, int loadId, OffsetDateTime now) {
+        this.chamberId = chamberId;
+        this.acronym = acronym;
+        this.name = name;
+        this.loadId = loadId;
+        this.updatedAt = now;
     }
 }
