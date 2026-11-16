@@ -16,7 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** O aviso de situação da fonte, montado a partir das verificações registradas e das cargas da base de teste. */
+/** The source status notice, built from the recorded checks and the test dataset's data loads. */
 class SourceStatusIntegrationTest extends IntegrationTest {
 
     @Autowired SourceCheckPort verifications;

@@ -8,7 +8,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Lote da fila: cada pedido conclui ou falha sozinho, sem derrubar os demais. */
+/** Queue batch: each request completes or fails on its own, without bringing down the others. */
 class ProcessOnDemandQueueUsecaseTest {
 
     private final List<String> events = new ArrayList<>();
@@ -25,7 +25,7 @@ class ProcessOnDemandQueueUsecaseTest {
         @Override public int deleteResolved(int days) { throw new UnsupportedOperationException(); }
     };
 
-    /** DataLoad simulada: devolve 100 + id como id da carga; a proposição 666 não existe na Câmara. */
+    /** Simulated data load: returns 100 + id as the data load id; proposal 666 does not exist at the Chamber. */
     private final LoadProposalOnDemandUsecase load = new LoadProposalOnDemandUsecase(null, null, null) {
         @Override public Integer execute(Integer id) {
             if (id == 666) throw new IllegalStateException("404 da Câmara");

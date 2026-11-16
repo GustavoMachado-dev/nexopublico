@@ -6,16 +6,16 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * Limite de requisições por IP na API pública (prefixo "nexopublico.limite").
+ * Per-IP rate limit on the public API (prefix "nexopublico.limite").
  *
- * @param perMinute   Ritmo sustentado permitido.
- * @param burst      Requisições seguidas permitidas antes de o ritmo valer (capacidade do balde).
- * @param ipHeader Cabeçalho em que o proxy reverso informa o IP do cliente (ex.: X-Real-IP). Vazio: vale o
- *                    IP da conexão. Só deve ser definido quando o backend é alcançável apenas por esse proxy e
- *                    o proxy sobrescreve o cabeçalho em toda requisição; caso contrário, o cliente escolhe o
- *                    próprio IP.
- * @param perMinuteKey Ritmo de quem envia uma chave de API pessoal (X-Nexo-Chave), num balde da chave.
- * @param keyBurst    Capacidade do balde da chave.
+ * @param perMinute    Sustained rate allowed.
+ * @param burst        Consecutive requests allowed before the rate applies (bucket capacity).
+ * @param ipHeader     Header in which the reverse proxy reports the client IP (e.g. X-Real-IP). Empty: the
+ *                     connection IP applies. Set it only when the backend is reachable solely through that proxy
+ *                     and the proxy overwrites the header on every request; otherwise, the client picks its own
+ *                     IP.
+ * @param perMinuteKey Rate for callers that send a personal API key (X-Nexo-Chave), in a per-key bucket.
+ * @param keyBurst     Capacity of the key's bucket.
  */
 @ConfigurationProperties("nexopublico.limite")
 public record RateLimitProperties(

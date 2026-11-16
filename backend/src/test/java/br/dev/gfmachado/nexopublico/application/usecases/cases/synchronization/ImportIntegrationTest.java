@@ -12,8 +12,9 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Ingestão de ponta a ponta: a base de teste carregou frentes e despesas baixando de ChamberFileServer
- * (TestDataLoad). Aqui se confere o que ficou gravado e o controle de cargas. Nenhum teste altera os dados.
+ * End-to-end ingestion: the test dataset loaded parliamentary fronts and expenses by downloading from
+ * ChamberFileServer (TestDataLoad). Here we check what was written and the data-load control records. No test
+ * modifies the data.
  */
 class ImportIntegrationTest extends IntegrationTest {
 
@@ -32,7 +33,7 @@ class ImportIntegrationTest extends IntegrationTest {
             assertThat(c.get("status")).isEqualTo("CONCLUIDA");
             assertThat(c.get("com_hash")).isEqualTo(true);
         });
-        // A linha da liderança partidária (sem deputado) é lida e ignorada.
+        // The party leadership row (no deputy) is read and ignored.
         assertThat(loads.get(2)).containsEntry("linhas_lidas", 16).containsEntry("linhas_gravadas", 15);
     }
 

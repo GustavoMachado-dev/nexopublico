@@ -16,12 +16,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Alertas por e-mail (C2) de ponta a ponta: seguir, montar e enviar, avançar as marcas, descadastro. A base de
- * teste não muda: as "novidades" são produzidas recuando as marcas do item seguido para antes das últimas votações.
+ * E-mail alerts (C2) end to end: follow, build and send, advance the marks, unsubscribe. The test dataset does not
+ * change: the "news" is produced by rewinding the followed item's marks to before the latest voting events.
  */
 class AlertsIntegrationTest extends AccountIntegrationTest {
 
-    /** Uma quinta-feira: a frequência diária envia, a semanal não. */
+    /** A Thursday: the daily frequency sends, the weekly one does not. */
     private static final LocalDate TODAY = LocalDate.of(2026, 10, 22);
 
     @Autowired AlertsService alerts;
@@ -54,7 +54,7 @@ class AlertsIntegrationTest extends AccountIntegrationTest {
         String email = newEmail();
         String session = newAccount(email);
         account("/seguir", item(session, "DEPUTADO", "10001")).andExpect(status().isNoContent());
-        // Seguido desde 01/04/2024, avisado até a 33ª votação: a 34ª e a 35ª são novidade.
+        // Followed since 2024-04-01, notified up to the 33rd voting event: the 34th and 35th are news.
         rewindMarks(email, "50001-33");
 
         int before = EmailCapture.ENVIADOS.size();
@@ -65,7 +65,7 @@ class AlertsIntegrationTest extends AccountIntegrationTest {
                 "/votacoes/50001-35", "/descadastro?u=");
         assertThat(alert.unsubscription()).isNotNull();
 
-        // No mesmo dia, nada mais; no dia seguinte, sem novidade, nada é enviado.
+        // On the same day, nothing more; on the next day, with no news, nothing is sent.
         alerts.send(TODAY);
         alerts.send(TODAY.plusDays(1));
         assertThat(EmailCapture.ENVIADOS.stream().filter(e -> e.to().equals(email) && e.subject().contains("novidade")).count()).isEqualTo(1);
@@ -109,7 +109,7 @@ class AlertsIntegrationTest extends AccountIntegrationTest {
         account("/exportar", Map.of("sessao", session)).andExpect(jsonPath("$.alertas.itens[0].tipo").value("PLENARIO"));
     }
 
-    // ---------------------------------------------------------------- auxiliares
+    // ---------------------------------------------------------------- helpers
 
     private void rewindMarks(String email, String votingEvent) {
         jdbc.sql("""

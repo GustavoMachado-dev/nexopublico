@@ -14,20 +14,20 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * DTOs "Raw" da FRENTE DE DEPUTADOS na API de Dados Abertos da Câmara.
- * Cada endpoint tem sua própria classe aninhada contendo:
- *   - ClientRequestRaw  -> parâmetros enviados à Câmara (nomes dos campos iguais aos da API)
- *   - ServerResponseRaw -> espelho exato do JSON retornado pela Câmara
+ * "Raw" DTOs for the DEPUTIES section of the Chamber's Open Data API.
+ * Each endpoint has its own nested class containing:
+ *   - ClientRequestRaw  -> parameters sent to the Chamber (field names match the API's)
+ *   - ServerResponseRaw -> exact mirror of the JSON returned by the Chamber
  *
- * A URI de qualquer ClientRequestRaw é montada pelo CamaraQueryBuilder.
+ * The URI of any ClientRequestRaw is built by ChamberQueryBuilder.
  *
- * Obrigatoriedade (conforme a spec):
- *   - [obrigatório] path params ({id}); null lança IllegalArgumentException no CamaraQueryBuilder.
- *   - [opcional]    todos os query params; null (ou lista vazia) é omitido da URI e a API aplica seu padrão.
+ * Required vs. optional (per the spec):
+ *   - [required] path params ({id}); null throws IllegalArgumentException in ChamberQueryBuilder.
+ *   - [optional] all query params; null (or an empty list) is omitted from the URI and the API applies its default.
  *
- * Além de /deputados/**, inclui os endpoints que a spec agrupa na seção Deputados:
- * /legislaturas/{id}/mesa e /referencias de situação de deputado.
- * /legislaturas/{id}/lideres, também listado em Deputados, fica em LideresRaw.PorLegislatura.
+ * Besides /deputados/**, includes the endpoints the spec groups under the Deputados section:
+ * /legislaturas/{id}/mesa and the deputy-status /referencias.
+ * /legislaturas/{id}/lideres, also listed under Deputados, lives in LideresRaw.PorLegislatura.
  *
  * Spec: https://dadosabertos.camara.leg.br/swagger/api.html
  */
@@ -43,20 +43,20 @@ public final class DeputadosRaw {
         public enum OrdenarPor { id, idLegislatura, nome, siglaUF, siglaPartido }
 
         /**
-         * Todos os campos são query params e opcionais.
+         * All fields are optional query params.
          *
-         * @param id            [opcional] Um ou mais ids de deputado.
-         * @param nome          [opcional] Parte do nome parlamentar.
-         * @param idLegislatura [opcional] Uma ou mais legislaturas.
-         * @param siglaUf       [opcional] Uma ou mais siglas de UF.
-         * @param siglaPartido  [opcional] Uma ou mais siglas de partido.
-         * @param siglaSexo     [opcional] "M" ou "F".
-         * @param pagina        [opcional] Número da página, a partir de 1.
-         * @param itens         [opcional] Quantidade máxima de itens por página.
-         * @param dataInicio    [opcional] Início do intervalo.
-         * @param dataFim       [opcional] Fim do intervalo.
-         * @param ordem         [opcional] Padrão da API: ASC.
-         * @param ordenarPor    [opcional] Padrão da API: nome.
+         * @param id            [optional] One or more deputy ids.
+         * @param nome          [optional] Part of the parliamentary name.
+         * @param idLegislatura [optional] One or more legislative terms.
+         * @param siglaUf       [optional] One or more state (UF) acronyms.
+         * @param siglaPartido  [optional] One or more party acronyms.
+         * @param siglaSexo     [optional] "M" or "F".
+         * @param pagina        [optional] Page number, starting at 1.
+         * @param itens         [optional] Maximum number of items per page.
+         * @param dataInicio    [optional] Start of the range.
+         * @param dataFim       [optional] End of the range.
+         * @param ordem         [optional] API default: ASC.
+         * @param ordenarPor    [optional] API default: nome.
          */
         public record ClientRequestRaw(
                 List<Long>    id,
@@ -101,7 +101,7 @@ public final class DeputadosRaw {
 
         private BuscarPorId() {}
 
-        /** @param id [obrigatório] Identificador do deputado (path param). */
+        /** @param id [required] Deputy identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -112,7 +112,7 @@ public final class DeputadosRaw {
                 DeputadoDetalheRaw dados,
                 List<LinkRaw>      links
         ) implements ObjetoRaw<ServerResponseRaw.DeputadoDetalheRaw> {
-            /** dataFalecimento e urlWebsite podem ser null. */
+            /** dataFalecimento and urlWebsite may be null. */
             public record DeputadoDetalheRaw(
                     Long            id,
                     String          uri,
@@ -129,7 +129,7 @@ public final class DeputadosRaw {
                     String          escolaridade
             ) {}
 
-            /** Atenção: aqui uriPartido e email costumam vir null; o e-mail real está em gabinete.email. */
+            /** Note: here uriPartido and email are usually null; the actual e-mail is in gabinete.email. */
             public record UltimoStatusRaw(
                     Long        id,
                     String      uri,
@@ -168,15 +168,15 @@ public final class DeputadosRaw {
         private Despesas() {}
 
         /**
-         * @param id                [obrigatório] Identificador do deputado (path param).
-         * @param idLegislatura     [opcional] Uma ou mais legislaturas em que ocorreram as despesas.
-         * @param ano               [opcional] Um ou mais anos de ocorrência.
-         * @param mes               [opcional] Um ou mais meses de ocorrência (1 a 12).
-         * @param cnpjCpfFornecedor [opcional] CNPJ ou CPF do fornecedor, apenas números.
-         * @param pagina            [opcional] Número da página, a partir de 1.
-         * @param itens             [opcional] Quantidade máxima de itens por página.
-         * @param ordem             [opcional] Padrão da API: ASC.
-         * @param ordenarPor        [opcional] Qualquer campo do retorno ou idLegislatura. Padrão da API: ano.
+         * @param id                [required] Deputy identifier (path param).
+         * @param idLegislatura     [optional] One or more legislative terms in which the expenses occurred.
+         * @param ano               [optional] One or more years of occurrence.
+         * @param mes               [optional] One or more months of occurrence (1 to 12).
+         * @param cnpjCpfFornecedor [optional] Supplier's CNPJ or CPF, digits only.
+         * @param pagina            [optional] Page number, starting at 1.
+         * @param itens             [optional] Maximum number of items per page.
+         * @param ordem             [optional] API default: ASC.
+         * @param ordenarPor        [optional] Any response field or idLegislatura. API default: ano.
          */
         public record ClientRequestRaw(
                 Long          id,
@@ -196,7 +196,7 @@ public final class DeputadosRaw {
                 List<DespesaRaw> dados,
                 List<LinkRaw>    links
         ) implements ListaRaw<ServerResponseRaw.DespesaRaw> {
-            /** dataDocumento mantida como String: o formato não pôde ser confirmado em resposta real. */
+            /** dataDocumento kept as String: its format could not be confirmed in a real response. */
             public record DespesaRaw(
                     Integer ano,
                     Integer mes,
@@ -227,14 +227,14 @@ public final class DeputadosRaw {
         private Discursos() {}
 
         /**
-         * @param id            [obrigatório] Identificador do deputado (path param).
-         * @param idLegislatura [opcional] Uma ou mais legislaturas.
-         * @param dataInicio    [opcional] Início do intervalo.
-         * @param dataFim       [opcional] Fim do intervalo.
-         * @param pagina        [opcional] Número da página, a partir de 1.
-         * @param itens         [opcional] Quantidade máxima de itens por página.
-         * @param ordem         [opcional] Padrão da API: DESC.
-         * @param ordenarPor    [opcional] Campo do retorno. Padrão da API: dataHoraInicio.
+         * @param id            [required] Deputy identifier (path param).
+         * @param idLegislatura [optional] One or more legislative terms.
+         * @param dataInicio    [optional] Start of the range.
+         * @param dataFim       [optional] End of the range.
+         * @param pagina        [optional] Page number, starting at 1.
+         * @param itens         [optional] Maximum number of items per page.
+         * @param ordem         [optional] API default: DESC.
+         * @param ordenarPor    [optional] Response field. API default: dataHoraInicio.
          */
         public record ClientRequestRaw(
                 Long          id,
@@ -253,7 +253,7 @@ public final class DeputadosRaw {
                 List<DiscursoRaw> dados,
                 List<LinkRaw>     links
         ) implements ListaRaw<ServerResponseRaw.DiscursoRaw> {
-            /** sumario pode conter entidades HTML (ex.: &nbsp;). */
+            /** sumario may contain HTML entities (e.g. &nbsp;). */
             public record DiscursoRaw(
                     LocalDateTime dataHoraInicio,
                     LocalDateTime dataHoraFim,
@@ -284,13 +284,13 @@ public final class DeputadosRaw {
         private Eventos() {}
 
         /**
-         * @param id         [obrigatório] Identificador do deputado (path param).
-         * @param dataInicio [opcional] Início do intervalo.
-         * @param dataFim    [opcional] Fim do intervalo.
-         * @param pagina     [opcional] Número da página, a partir de 1.
-         * @param itens      [opcional] Quantidade máxima de itens por página.
-         * @param ordem      [opcional] Padrão da API: ASC.
-         * @param ordenarPor [opcional] Campo do retorno. Padrão da API: dataHoraInicio.
+         * @param id         [required] Deputy identifier (path param).
+         * @param dataInicio [optional] Start of the range.
+         * @param dataFim    [optional] End of the range.
+         * @param pagina     [optional] Page number, starting at 1.
+         * @param itens      [optional] Maximum number of items per page.
+         * @param ordem      [optional] API default: ASC.
+         * @param ordenarPor [optional] Response field. API default: dataHoraInicio.
          */
         public record ClientRequestRaw(
                 Long      id,
@@ -304,7 +304,7 @@ public final class DeputadosRaw {
             @Override public String path() { return "/deputados/{id}/eventos"; }
         }
 
-        /** Itens reutilizam EventoRaw da frente Eventos (mesmo formato de /eventos). */
+        /** Items reuse EventoRaw from EventosRaw (same format as /eventos). */
         public record ServerResponseRaw(
                 List<EventoRaw> dados,
                 List<LinkRaw>   links
@@ -318,14 +318,14 @@ public final class DeputadosRaw {
 
         private Frentes() {}
 
-        /** @param id [obrigatório] Identificador do deputado (path param). */
+        /** @param id [required] Deputy identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
             @Override public String path() { return "/deputados/{id}/frentes"; }
         }
 
-        /** Itens reutilizam FrenteRaw da frente Frentes (mesmo schema "Frente" na spec). */
+        /** Items reuse FrenteRaw from FrentesRaw (same "Frente" schema in the spec). */
         public record ServerResponseRaw(
                 List<FrenteRaw> dados,
                 List<LinkRaw>   links
@@ -339,7 +339,7 @@ public final class DeputadosRaw {
 
         private Historico() {}
 
-        /** @param id [obrigatório] Identificador do deputado (path param). */
+        /** @param id [required] Deputy identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -372,21 +372,21 @@ public final class DeputadosRaw {
     /**
      * @api [METHOD :: GET] /deputados/{id}/historico-old
      *
-     * Versão antiga de /deputados/{id}/historico, mantida pela API. Mesmos campos; a diferença
-     * observada é que aqui dataHora vem com hora zerada (ex.: "2019-02-01T00:00" vs "2019-02-01T11:45").
+     * Old version of /deputados/{id}/historico, still kept by the API. Same fields; the observed difference
+     * is that here dataHora comes with a zeroed time (e.g. "2019-02-01T00:00" vs "2019-02-01T11:45").
      */
     public static final class HistoricoOld {
 
         private HistoricoOld() {}
 
-        /** @param id [obrigatório] Identificador do deputado (path param). */
+        /** @param id [required] Deputy identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
             @Override public String path() { return "/deputados/{id}/historico-old"; }
         }
 
-        /** Itens reutilizam Historico.ServerResponseRaw.HistoricoRaw (mesmo schema na spec). */
+        /** Items reuse Historico.ServerResponseRaw.HistoricoRaw (same schema in the spec). */
         public record ServerResponseRaw(
                 List<Historico.ServerResponseRaw.HistoricoRaw> dados,
                 List<LinkRaw>                                  links
@@ -404,7 +404,7 @@ public final class DeputadosRaw {
 
         private MandatosExternos() {}
 
-        /** @param id [obrigatório] Identificador do deputado (path param). */
+        /** @param id [required] Deputy identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -415,7 +415,7 @@ public final class DeputadosRaw {
                 List<MandatoExternoRaw> dados,
                 List<LinkRaw>           links
         ) implements ListaRaw<ServerResponseRaw.MandatoExternoRaw> {
-            /** anoInicio e anoFim vêm como String (ex.: "2009"). */
+            /** anoInicio and anoFim come as String (e.g. "2009"). */
             public record MandatoExternoRaw(
                     String cargo,
                     String siglaUf,
@@ -435,7 +435,7 @@ public final class DeputadosRaw {
 
         private Ocupacoes() {}
 
-        /** @param id [obrigatório] Identificador do deputado (path param). */
+        /** @param id [required] Deputy identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -446,7 +446,7 @@ public final class DeputadosRaw {
                 List<OcupacaoRaw> dados,
                 List<LinkRaw>     links
         ) implements ListaRaw<ServerResponseRaw.OcupacaoRaw> {
-            /** Sem dados cadastrados, a API retorna um item com todos os campos null. */
+            /** With no data on record, the API returns a single item with all fields null. */
             public record OcupacaoRaw(
                     String  titulo,
                     String  entidade,
@@ -468,13 +468,13 @@ public final class DeputadosRaw {
         public enum OrdenarPor { idOrgao, siglaOrgao, nomeOrgao, titulo, dataInicio, dataFim }
 
         /**
-         * @param id         [obrigatório] Identificador do deputado (path param).
-         * @param dataInicio [opcional] Início do intervalo.
-         * @param dataFim    [opcional] Fim do intervalo.
-         * @param pagina     [opcional] Número da página, a partir de 1.
-         * @param itens      [opcional] Quantidade máxima de itens por página.
-         * @param ordem      [opcional] Padrão da API: ASC.
-         * @param ordenarPor [opcional] Padrão da API: dataInicio.
+         * @param id         [required] Deputy identifier (path param).
+         * @param dataInicio [optional] Start of the range.
+         * @param dataFim    [optional] End of the range.
+         * @param pagina     [optional] Page number, starting at 1.
+         * @param itens      [optional] Maximum number of items per page.
+         * @param ordem      [optional] API default: ASC.
+         * @param ordenarPor [optional] API default: dataInicio.
          */
         public record ClientRequestRaw(
                 Long       id,
@@ -492,7 +492,7 @@ public final class DeputadosRaw {
                 List<OrgaoRaw> dados,
                 List<LinkRaw>  links
         ) implements ListaRaw<ServerResponseRaw.OrgaoRaw> {
-            /** dataFim null indica participação ainda ativa. */
+            /** A null dataFim means the membership is still active. */
             public record OrgaoRaw(
                     Long          idOrgao,
                     String        uriOrgao,
@@ -514,7 +514,7 @@ public final class DeputadosRaw {
 
         private Profissoes() {}
 
-        /** @param id [obrigatório] Identificador do deputado (path param). */
+        /** @param id [required] Deputy identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -525,7 +525,7 @@ public final class DeputadosRaw {
                 List<ProfissaoRaw> dados,
                 List<LinkRaw>      links
         ) implements ListaRaw<ServerResponseRaw.ProfissaoRaw> {
-            /** Sem dados cadastrados, a API retorna um item com todos os campos null. */
+            /** With no data on record, the API returns a single item with all fields null. */
             public record ProfissaoRaw(
                     LocalDateTime dataHora,
                     Long          codTipoProfissao,
@@ -542,9 +542,9 @@ public final class DeputadosRaw {
         private Mesa() {}
 
         /**
-         * @param id         [obrigatório] Número da legislatura (path param).
-         * @param dataInicio [opcional] Início do intervalo da composição da Mesa.
-         * @param dataFim    [opcional] Fim do intervalo da composição da Mesa.
+         * @param id         [required] Legislative term number (path param).
+         * @param dataInicio [optional] Start of the Board (Mesa) composition range.
+         * @param dataFim    [optional] End of the Board (Mesa) composition range.
          */
         public record ClientRequestRaw(
                 Integer   id,
@@ -558,7 +558,10 @@ public final class DeputadosRaw {
                 List<MembroMesaRaw> dados,
                 List<LinkRaw>       links
         ) implements ListaRaw<ServerResponseRaw.MembroMesaRaw> {
-            /** email costuma vir null. dataFim null indica cargo ainda ativo. codTitulo vem como String (ex.: "3"). */
+            /**
+             * email is usually null. A null dataFim means the position is still held.
+             * codTitulo comes as String (e.g. "3").
+             */
             public record MembroMesaRaw(
                     Long      id,
                     String    uri,
@@ -584,7 +587,7 @@ public final class DeputadosRaw {
 
         private CodSituacao() {}
 
-        /** Endpoint sem parâmetros. */
+        /** Endpoint without parameters. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/deputados/codSituacao"; }
         }
@@ -602,7 +605,7 @@ public final class DeputadosRaw {
 
         private SituacoesDeputado() {}
 
-        /** Endpoint sem parâmetros. Retorna o mesmo conteúdo de /referencias/deputados/codSituacao. */
+        /** Endpoint without parameters. Returns the same content as /referencias/deputados/codSituacao. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/situacoesDeputado"; }
         }

@@ -19,7 +19,7 @@ class OutlierDetectionTest {
     void defaultCriterionFlagsSameEntriesAsSiteRule() {
         Random random = new Random(7);
         for (int group = 0; group < 300; group++) {
-            // Valores assimétricos como os da cota (log-normal), às vezes com muitos repetidos (MAD zero).
+            // Skewed values like the allowance's (log-normal), sometimes with many repeats (zero MAD).
             boolean duplicates = group % 5 == 0;
             long[] values = LongStream.range(0, 30 + random.nextInt(400))
                     .map(i -> duplicates && random.nextDouble() < 0.7 ? 5_000
@@ -36,12 +36,12 @@ class OutlierDetectionTest {
 
     @Test
     void limitsOfEachMethod() {
-        long[] v = LongStream.rangeClosed(1, 100).map(i -> i * 100).toArray(); // 100, 200, ..., 10.000
+        long[] v = LongStream.rangeClosed(1, 100).map(i -> i * 100).toArray(); // 100, 200, ..., 10,000
 
         OutlierDetection.Summary iqr = OutlierDetection.summarize(v, new Criterion(DetectionMethod.IQR, 1.5, Scale.VALOR));
         assertThat(iqr.q1()).isEqualTo(2_500);
         assertThat(iqr.q3()).isEqualTo(7_500);
-        assertThat(iqr.limit()).isEqualTo(15_000); // 7.500 + 1,5 × 5.000
+        assertThat(iqr.limit()).isEqualTo(15_000); // 7,500 + 1.5 × 5,000
         assertThat(iqr.above()).isZero();
 
         OutlierDetection.Summary p95 = OutlierDetection.summarize(v, new Criterion(DetectionMethod.PERCENTIL, 95, Scale.VALOR));
@@ -49,19 +49,20 @@ class OutlierDetectionTest {
         assertThat(p95.above()).isEqualTo(5);
         assertThat(p95.valueAbove()).isEqualTo(9_600 + 9_700 + 9_800 + 9_900 + 10_000);
 
-        // No log, o IQR vira uma razão: Q3 × (Q3 ÷ Q1)^k = 7.500 × 3^1,5.
+        // On the log scale, the IQR becomes a ratio: Q3 × (Q3 ÷ Q1)^k = 7,500 × 3^1.5.
         OutlierDetection.Summary log = OutlierDetection.summarize(v, new Criterion(DetectionMethod.IQR, 1.5, Scale.LOG));
         assertThat(log.limit()).isEqualTo((long) Math.floor(7_500 * Math.pow(3, 1.5)));
     }
 
     @Test
     void onLinearScaleLongTailBecomesFalseOutlier() {
-        // Valores log-normais, como os da cota: muitos pequenos, poucos grandes, sem nenhum extremo de fato.
+        // Log-normal values, like the allowance's: many small, few large, with no actual extreme.
         Random random = new Random(11);
         long[] v = LongStream.range(0, 5_000).map(i -> Math.round(Math.exp(9 + 1.2 * random.nextGaussian()))).toArray();
         OutlierDetection.Summary value = OutlierDetection.summarize(v, new Criterion(DetectionMethod.IQR, 1.5, Scale.VALOR));
         OutlierDetection.Summary log = OutlierDetection.summarize(v, new Criterion(DetectionMethod.IQR, 1.5, Scale.LOG));
-        // Na escala linear, a cerca de Tukey marca perto de 10% do grupo; no log, só a cauda de fato rara (< 1%).
+        // On the linear scale, Tukey's fence flags about 10% of the group; on the log scale, only the truly rare
+        // tail (< 1%).
         assertThat(value.above()).isGreaterThan(v.length / 20);
         assertThat(log.above()).isLessThan(v.length / 100);
     }

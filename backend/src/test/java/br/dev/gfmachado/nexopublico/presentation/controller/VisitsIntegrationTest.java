@@ -14,7 +14,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Registro pelo servidor do site e leitura das contagens. Limpa as tabelas de visitas ao fim de cada teste. */
+/** Recording through the site server and reading the counts. Clears the visit tables at the end of each test. */
 class VisitsIntegrationTest extends IntegrationTest {
 
     private static final String FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0";
@@ -46,7 +46,7 @@ class VisitsIntegrationTest extends IntegrationTest {
 
     @Test
     void eachIpAddsAtMost30VisitsPerDay() throws Exception {
-        // IP próprio: a contagem por IP fica em memória e dura o contexto inteiro.
+        // Dedicated IP: the per-IP count is kept in memory and lasts for the whole context.
         for (int i = 0; i < 35; i++) {
             visit("200.9.9.9", FIREFOX.replace("140.0", "140." + i)).andExpect(status().isNoContent());
         }
@@ -128,7 +128,7 @@ class VisitsIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.origens.arquivos.length()").value(3))
                 .andExpect(jsonPath("$.origens.arquivos[?(@.tipo == 'imagem' && @.detalhe == 'whatsapp')].requisicoes").value(2))
                 .andExpect(jsonPath("$.origens.arquivos[?(@.tipo == 'feed')].detalhe").value("deputado"));
-        // Acessos a arquivos não são visitas.
+        // File accesses are not visits.
         mvc.perform(get("/api/sobre/visitas")).andExpect(jsonPath("$.hoje.paginas").value(0));
     }
 
@@ -165,13 +165,13 @@ class VisitsIntegrationTest extends IntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content(json(body)));
     }
 
-    /** Objeto JSON de valores de texto simples (sem aspas nem barras), suficiente para estes testes. */
+    /** JSON object of plain text values (no quotes or slashes), enough for these tests. */
     private static String json(java.util.Map<String, String> fields) {
         return fields.entrySet().stream().map(e -> "\"" + e.getKey() + "\":\"" + e.getValue() + "\"")
                 .collect(java.util.stream.Collectors.joining(",", "{", "}"));
     }
 
-    /** Linhas de leitura.origens_dia como "tipo|origem|visitas". */
+    /** Rows of leitura.origens_dia as "tipo|origem|visitas". */
     private java.util.List<String> origins() {
         return jdbc.sql("SELECT tipo || '|' || origem || '|' || visitas FROM leitura.origens_dia").query(String.class).list();
     }

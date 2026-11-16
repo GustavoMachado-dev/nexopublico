@@ -11,18 +11,19 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * DTOs "Raw" da FRENTE DE PARTIDOS na API de Dados Abertos da Câmara.
- * Cada endpoint tem sua própria classe aninhada contendo:
- *   - ClientRequestRaw  -> parâmetros enviados à Câmara (nomes dos campos iguais aos da API)
- *   - ServerResponseRaw -> espelho exato do JSON retornado pela Câmara
+ * "Raw" DTOs for the PARTIES section of the Chamber's Open Data API.
+ * Each endpoint has its own nested class containing:
+ *   - ClientRequestRaw  -> parameters sent to the Chamber (field names match the API's)
+ *   - ServerResponseRaw -> exact mirror of the JSON returned by the Chamber
  *
- * A URI de qualquer ClientRequestRaw é montada pelo CamaraQueryBuilder.
+ * The URI of any ClientRequestRaw is built by ChamberQueryBuilder.
  *
- * Obrigatoriedade (conforme a spec):
- *   - [obrigatório] path params ({id}); null lança IllegalArgumentException no CamaraQueryBuilder.
- *   - [opcional]    todos os query params; null (ou lista vazia) é omitido da URI e a API aplica seu padrão.
+ * Required vs. optional (per the spec):
+ *   - [required] path params ({id}); null throws IllegalArgumentException in ChamberQueryBuilder.
+ *   - [optional] all query params; null (or an empty list) is omitted from the URI and the API applies its default.
  *
- * /partidos/{id}/lideres, que a spec lista nas seções Partidos e Líderes, fica em LideresRaw.PorPartido.
+ * /partidos/{id}/lideres, which the spec lists under the Partidos and Líderes sections, lives in
+ * LideresRaw.PorPartido.
  *
  * Spec: https://dadosabertos.camara.leg.br/swagger/api.html
  */
@@ -33,25 +34,25 @@ public final class PartidosRaw {
     /**
      * @api [METHOD :: GET] /partidos
      *
-     * Sem parâmetros, retorna só os partidos com deputados em exercício no momento.
-     * Intervalo de datas e legislaturas não coincidentes são somados.
-     * A mesma sigla pode pertencer a partidos diferentes em legislaturas diferentes.
+     * Without parameters, returns only the parties with deputies currently in office.
+     * A date range and non-coinciding legislative terms are added together.
+     * The same acronym may belong to different parties in different legislative terms.
      */
     public static final class Listar {
         private Listar() {}
         public enum OrdenarPor { id, sigla, nome, dataInicio, dataFim }
 
         /**
-         * Todos os campos são query params e opcionais.
+         * All fields are optional query params.
          *
-         * @param sigla         [opcional] Uma ou mais siglas de partido.
-         * @param idLegislatura [opcional] Uma ou mais legislaturas.
-         * @param dataInicio    [opcional] Início do intervalo.
-         * @param dataFim       [opcional] Fim do intervalo.
-         * @param pagina        [opcional] Número da página, a partir de 1.
-         * @param itens         [opcional] Quantidade máxima de itens por página.
-         * @param ordem         [opcional] Padrão da API: ASC.
-         * @param ordenarPor    [opcional] Padrão da API: sigla.
+         * @param sigla         [optional] One or more party acronyms.
+         * @param idLegislatura [optional] One or more legislative terms.
+         * @param dataInicio    [optional] Start of the range.
+         * @param dataFim       [optional] End of the range.
+         * @param pagina        [optional] Page number, starting at 1.
+         * @param itens         [optional] Maximum number of items per page.
+         * @param ordem         [optional] API default: ASC.
+         * @param ordenarPor    [optional] API default: sigla.
          */
         public record ClientRequestRaw(
                 List<String>  sigla,
@@ -86,7 +87,7 @@ public final class PartidosRaw {
 
         private BuscarPorId() {}
 
-        /** @param id [obrigatório] Identificador do partido (path param). */
+        /** @param id [required] Party identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -97,7 +98,7 @@ public final class PartidosRaw {
                 PartidoDetalheRaw dados,
                 List<LinkRaw>     links
         ) implements ObjetoRaw<ServerResponseRaw.PartidoDetalheRaw> {
-            /** numeroEleitoral, urlWebSite e urlFacebook vieram null em todas as respostas observadas. */
+            /** numeroEleitoral, urlWebSite and urlFacebook were null in every observed response. */
             public record PartidoDetalheRaw(
                     Long      id,
                     String    sigla,
@@ -111,8 +112,8 @@ public final class PartidosRaw {
             ) {}
 
             /**
-             * idLegislatura, totalPosse e totalMembros vêm como String (ex.: "57", "68").
-             * data (sem segundos) pode ser null. uriMembros pode vir "" em partidos extintos.
+             * idLegislatura, totalPosse and totalMembros come as String (e.g. "57", "68").
+             * data (without seconds) may be null. uriMembros may be "" for dissolved parties.
              */
             public record StatusRaw(
                     LocalDateTime data,
@@ -124,7 +125,7 @@ public final class PartidosRaw {
                     LiderRaw      lider
             ) {}
 
-            /** Em partidos extintos os campos vêm "" ou null. Atenção: aqui o campo é uf, não siglaUf. */
+            /** For dissolved parties the fields are "" or null. Note: here the field is uf, not siglaUf. */
             public record LiderRaw(
                     String  uri,
                     String  nome,
@@ -140,7 +141,7 @@ public final class PartidosRaw {
     /**
      * @api [METHOD :: GET] /partidos/{id}/membros
      *
-     * Equivale a /deputados filtrado por partido, mas funciona também para partidos extintos.
+     * Equivalent to /deputados filtered by party, but also works for dissolved parties.
      */
     public static final class Membros {
 
@@ -149,14 +150,14 @@ public final class PartidosRaw {
         public enum OrdenarPor { id, nome, siglaUf }
 
         /**
-         * @param id            [obrigatório] Identificador do partido (path param).
-         * @param dataInicio    [opcional] Início do intervalo.
-         * @param dataFim       [opcional] Fim do intervalo.
-         * @param idLegislatura [opcional] Uma ou mais legislaturas.
-         * @param ordenarPor    [opcional] Sem padrão documentado.
-         * @param ordem         [opcional] Sem padrão documentado.
-         * @param itens         [opcional] Quantidade máxima de itens por página.
-         * @param pagina        [opcional] Número da página, a partir de 1.
+         * @param id            [required] Party identifier (path param).
+         * @param dataInicio    [optional] Start of the range.
+         * @param dataFim       [optional] End of the range.
+         * @param idLegislatura [optional] One or more legislative terms.
+         * @param ordenarPor    [optional] No documented default.
+         * @param ordem         [optional] No documented default.
+         * @param itens         [optional] Maximum number of items per page.
+         * @param pagina        [optional] Page number, starting at 1.
          */
         public record ClientRequestRaw(
                 Long          id,
@@ -175,7 +176,7 @@ public final class PartidosRaw {
                 List<DeputadoRaw> dados,
                 List<LinkRaw>     links
         ) implements ListaRaw<ServerResponseRaw.DeputadoRaw> {
-            /** Mesmo formato de DeputadosRaw.Listar.DeputadoRaw. nome pode vir "". */
+            /** Same format as DeputadosRaw.Listar.DeputadoRaw. nome may be "". */
             public record DeputadoRaw(
                     Long    id,
                     String  uri,

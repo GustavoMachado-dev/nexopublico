@@ -1,16 +1,17 @@
 package br.dev.gfmachado.nexopublico.infrastructure.chamber.files;
 
 /**
- * Row do arquivo anual da cota parlamentar (https://www.camara.leg.br/cotas/Ano-{ano}.csv.zip),
- * só com as colunas usadas. Nomes e valores exatamente como no arquivo (tudo texto).
+ * Row of the annual parliamentary expense allowance (CEAP) file
+ * (https://www.camara.leg.br/cotas/Ano-{ano}.csv.zip), with only the columns in use. Names and values exactly
+ * as in the file (all text).
  *
- * Observado no arquivo de 2024:
- *   - ideCadastro é o id do deputado na API; vem vazio nas linhas de lideranças (ex.: "LID.GOV-CD").
- *   - nuDeputadoId é um id interno da cota, NÃO o id da API.
- *   - Valores usam ponto decimal ("1148.7"); negativos são estornos.
- *   - datEmissao no formato "2024-02-07T00:00:00", às vezes vazia; urlDocumento às vezes vazia.
- *   - txtCNPJCPF vem formatado ("085.324.290/0013-1"); sgUF "NA" nas lideranças.
- *   - Não há chave natural única: (ideDocumento, numParcela) se repete.
+ * Observed in the 2024 file:
+ *   - ideCadastro is the deputy's id in the API; it is empty on leadership rows (e.g. "LID.GOV-CD").
+ *   - nuDeputadoId is an internal allowance id, NOT the API id.
+ *   - Amounts use a decimal point ("1148.7"); negative ones are reversals.
+ *   - datEmissao in the format "2024-02-07T00:00:00", sometimes empty; urlDocumento sometimes empty.
+ *   - txtCNPJCPF comes formatted ("085.324.290/0013-1"); sgUF is "NA" on leadership rows.
+ *   - There is no unique natural key: (ideDocumento, numParcela) repeats.
  */
 public record CotaArquivoRaw(
         String ideCadastro,

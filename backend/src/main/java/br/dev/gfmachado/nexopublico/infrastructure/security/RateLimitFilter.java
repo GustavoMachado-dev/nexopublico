@@ -23,30 +23,30 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Limite de requisições por IP em /api/** (balde de fichas): cada IP tem até {@code rajada} fichas, que se
- * recompõem a {@code porMinuto} por minuto; sem ficha, a resposta é 429 com Retry-After. Em memória, por
- * instância: suficiente para uma aplicação de portfólio com uma instância.
+ * Per-IP rate limit on /api/** (token bucket): each IP has up to {@code rajada} tokens, which refill at
+ * {@code porMinuto} per minute; without a token, the response is 429 with Retry-After. In memory, per
+ * instance: enough for a portfolio application with a single instance.
  *
- * O IP de cada requisição vem de uma de três origens:
- *   1. servidor do site: as páginas chamam a API a partir de um único IP. Com a senha de InternalProperties em
- *      {@value #CABECALHO_INTERNO}, vale o IP do visitante informado em {@value #CABECALHO_VISITANTE}, e cada
- *      visitante tem o próprio balde. Sem esse cabeçalho (consultas compartilhadas, guardadas em cache pelo
- *      site), não há limite. Senha errada: 401.
- *   2. proxy reverso: o cabeçalho de {@link RateLimitProperties#ipHeader()}, quando configurado.
- *   3. conexão direta: o IP da conexão.
- * IPv6 conta por prefixo /64 (ver IpAddress). A rota é decidida pelo caminho decodificado (ver
- * RequestPath). Uma senha interna errada gasta uma ficha do IP de origem antes do 401.
- * Um cliente comum não consegue escolher o próprio IP: sem a senha, {@value #CABECALHO_VISITANTE} é ignorado.
- * A senha é conferida aqui, sem passar pelo Spring Security, porque o hash de senha dele (bcrypt) custaria
- * dezenas de milissegundos em cada chamada das páginas.
+ * The IP of each request comes from one of three sources:
+ *   1. the site's server: the pages call the API from a single IP. With the InternalProperties password in
+ *      {@value #INTERNAL_HEADER}, the visitor IP reported in {@value #VISITOR_HEADER} applies, and each
+ *      visitor has their own bucket. Without that header (shared queries, cached by the site), there is no
+ *      limit. Wrong password: 401.
+ *   2. reverse proxy: the header from {@link RateLimitProperties#ipHeader()}, when configured.
+ *   3. direct connection: the connection IP.
+ * IPv6 counts per /64 prefix (see IpAddress). The route is decided by the decoded path (see
+ * RequestPath). A wrong internal password spends a token from the origin IP before the 401.
+ * A regular client cannot choose its own IP: without the password, {@value #VISITOR_HEADER} is ignored.
+ * The password is checked here, without going through Spring Security, because its password hash (bcrypt)
+ * would cost tens of milliseconds on every call from the pages.
  *
- * Chave de API pessoal (X-Nexo-Chave, spec C3): o filtro da apresentação que a valida (ApiKeyFilter) roda antes
- * e deixa na requisição o id da chave ({@value #ATRIBUTO_CHAVE}) ou a marca de chave recusada
- * ({@value #ATRIBUTO_CHAVE_RECUSADA}). Com chave válida, o balde é o da chave (chave:id), com o limite próprio dela;
- * o cliente dos limites por cliente (downloads) também passa a ser a chave. Chave recusada: gasta uma ficha do IP
- * de origem e responde 401.
+ * Personal API key (X-Nexo-Chave, spec C3): the presentation filter that validates it (ApiKeyFilter) runs first
+ * and leaves on the request the key id ({@value #KEY_ATTRIBUTE}) or the rejected-key marker
+ * ({@value #REJECTED_KEY_ATTRIBUTE}). With a valid key, the bucket is the key's (chave:id), with its own limit;
+ * the client for per-client limits (downloads) also becomes the key. Rejected key: spends a token from the
+ * origin IP and responds 401.
  *
- * A cada hora, o log recebe os totais de requisições e de recusas (ver HourlySummary), sem nenhum IP.
+ * Every hour, the log receives the request and rejection totals (see HourlySummary), without any IP.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
@@ -57,11 +57,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     static final String INTERNAL_HEADER = "X-Nexo-Interno";
     static final String VISITOR_HEADER = "X-Nexo-Visitante";
-    /** Atributo da requisição com a chave do cliente (ver IpAddress), para limites por cliente nos casos de uso. */
+    /** Request attribute with the client key (see IpAddress), for per-client limits in the use cases. */
     public static final String CLIENT_ATTRIBUTE = "nexopublico.cliente";
-    /** Id (Long) da chave de API válida, posto pelo filtro que a confere. Mesmo nome em presentation/filtro. */
+    /** Id (Long) of the valid API key, set by the filter that checks it. Same name in presentation/filtro. */
     static final String KEY_ATTRIBUTE = "nexopublico.chaveApi";
-    /** Presente quando a requisição trouxe uma chave de API que não vale. */
+    /** Present when the request carried an invalid API key. */
     static final String REJECTED_KEY_ATTRIBUTE = "nexopublico.chaveApiRecusada";
 
     private static final int CLEAN_ABOVE = 10_000;
@@ -69,7 +69,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static final long CLEANUP_INTERVAL_NANOS = 1_000_000_000L;
 
     private final RateLimitProperties limit;
-    /** SHA-256 da senha interna, ou null sem senha (o cabeçalho interno é sempre recusado). */
+    /** SHA-256 of the internal password, or null without a password (the internal header is always rejected). */
     private final byte[] internalPassword;
     private final ConcurrentHashMap<String, Bucket> buckets = new ConcurrentHashMap<>();
     private final AtomicLong lastCleanup = new AtomicLong(System.nanoTime());
@@ -107,7 +107,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         String credential = request.getHeader(INTERNAL_HEADER);
         if (credential != null) {
             if (!validInternal(credential)) {
-                // A tentativa gasta uma ficha de quem a fez: adivinhar a senha fica sujeito ao mesmo limite.
+                // The attempt spends a token from whoever made it: guessing the password is subject to the same limit.
                 if (!consume(originIp(request), false, response)) return;
                 respond(response, HttpStatus.UNAUTHORIZED, """
                         {"title":"Credencial inválida","status":401,"detail":"A credencial interna não confere."}""");
@@ -128,21 +128,21 @@ public class RateLimitFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    /** IP de quem fez a requisição: o do proxy reverso, se configurado; senão, o da conexão. */
+    /** IP of the requester: the one from the reverse proxy, if configured; otherwise, the connection's. */
     private String originIp(HttpServletRequest request) {
         String ip = limit.ipHeader().isBlank() ? null : header(request, limit.ipHeader());
         return ip != null ? ip : request.getRemoteAddr();
     }
 
     /**
-     * Gasta uma ficha do balde do IP; sem ficha, responde 429 e devolve false.
-     * @param site Se a requisição veio do servidor do site em nome de um visitante (só para o resumo por hora).
+     * Spends a token from the IP's bucket; without a token, responds 429 and returns false.
+     * @param site Whether the request came from the site's server on behalf of a visitor (only for the hourly summary).
      */
     private boolean consume(String ip, boolean site, HttpServletResponse response) throws IOException {
         return consume(IpAddress.key(ip), "Este endereço IP", site, limit.perMinute(), limit.burst(), response);
     }
 
-    /** Gasta uma ficha do balde {@code chave} com o ritmo e a capacidade dados; sem ficha, responde 429. */
+    /** Spends a token from bucket {@code key} with the given rate and capacity; without a token, responds 429. */
     private boolean consume(String key, String who, boolean site, int perMinute, int burst, HttpServletResponse response)
             throws IOException {
         long now = System.nanoTime();
@@ -160,15 +160,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     private static void recordSummary(HourlySummary.Summary r) {
-        log.info("Limite de requisições: hora={} requisicoes_site={} requisicoes_diretas={} enderecos={}{} "
+        log.info("Rate limit: hora={} requisicoes_site={} requisicoes_diretas={} enderecos={}{} "
                         + "recusadas_site={} recusadas_diretas={} enderecos_recusados={}",
                 r.start(), r.siteRequests(), r.directRequests(), r.addresses(), r.truncatedAddresses() ? "+" : "",
                 r.rejectedSite(), r.rejectedDirect(), r.rejectedAddresses());
     }
 
     /**
-     * Acima de LIMPAR_ACIMA_DE baldes, remove os cheios (IPs que não voltaram). No máximo uma vez por segundo:
-     * a remoção percorre o mapa inteiro, e fazê-la a cada requisição seria caro justamente sob muitos IPs.
+     * Above CLEAN_ABOVE buckets, removes the full ones (IPs that did not come back). At most once per second:
+     * the removal walks the whole map, and doing it on every request would be costly precisely under many IPs.
      */
     private void clearIfNeeded(long now) {
         if (buckets.size() <= CLEAN_ABOVE) return;
@@ -185,7 +185,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         response.getWriter().write(body);
     }
 
-    /** Valor do cabeçalho sem espaços nas pontas, cortado no tamanho de um IP; null se ausente ou vazio. */
+    /** Header value stripped of surrounding spaces, truncated to the length of an IP; null if absent or empty. */
     private static String header(HttpServletRequest request, String name) {
         String value = request.getHeader(name);
         if (value == null || value.isBlank()) return null;
@@ -193,7 +193,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         return value.length() > MAX_IP_LENGTH ? value.substring(0, MAX_IP_LENGTH) : value;
     }
 
-    /** Compara os hashes, em tempo constante, para o tempo de resposta não revelar a senha. */
+    /** Compares the hashes in constant time, so the response time does not reveal the password. */
     private boolean validInternal(String credential) {
         return internalPassword != null && MessageDigest.isEqual(internalPassword, sha256(credential));
     }
@@ -206,7 +206,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
     }
 
-    /** Bucket de fichas de um IP ou de uma chave de API. */
+    /** Token bucket of an IP or of an API key. */
     static final class Bucket {
         private final int burst;
         private final int perMinute;
@@ -220,7 +220,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             this.updatedAt = now;
         }
 
-        /** @return 0 se consumiu uma ficha; senão, segundos até haver uma. */
+        /** @return 0 if a token was consumed; otherwise, seconds until one is available. */
         synchronized long consume(long now) {
             rebuild(now);
             if (tokens >= 1) {

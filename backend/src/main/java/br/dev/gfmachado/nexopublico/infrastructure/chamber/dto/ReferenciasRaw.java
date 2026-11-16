@@ -9,18 +9,18 @@ import br.dev.gfmachado.nexopublico.infrastructure.chamber.dto.CamaraRaw.Request
 import java.util.List;
 
 /**
- * DTOs "Raw" da FRENTE DE REFERÊNCIAS na API de Dados Abertos da Câmara.
- * Cada endpoint tem sua própria classe aninhada contendo:
- *   - ClientRequestRaw  -> sem parâmetros (todos os endpoints /referencias são fixos)
- *   - ServerResponseRaw -> espelho exato do JSON retornado pela Câmara
+ * "Raw" DTOs for the REFERENCES section of the Chamber's Open Data API.
+ * Each endpoint has its own nested class containing:
+ *   - ClientRequestRaw  -> no parameters (all /referencias endpoints are fixed)
+ *   - ServerResponseRaw -> exact mirror of the JSON returned by the Chamber
  *
- * Aqui ficam só os endpoints que a spec lista apenas na seção Referências. Os demais /referencias
- * estão nas frentes em que a spec os agrupa: DeputadosRaw, ProposicoesRaw, EventosRaw e OrgaosRaw.
+ * Only the endpoints the spec lists solely under the Referências section live here. The other /referencias
+ * are in the sections where the spec groups them: DeputadosRaw, ProposicoesRaw, EventosRaw and OrgaosRaw.
  *
- * Dois formatos de resposta:
- *   - Listas simples: "dados" é uma lista de ReferenciaRaw (cod, sigla, nome, descricao).
- *   - Agregados (/referencias/deputados, /eventos, /orgaos, /proposicoes): "dados" é um objeto com
- *     uma lista de ReferenciaRaw por parâmetro do endpoint correspondente.
+ * Two response formats:
+ *   - Simple lists: "dados" is a list of ReferenciaRaw (cod, sigla, nome, descricao).
+ *   - Aggregates (/referencias/deputados, /eventos, /orgaos, /proposicoes): "dados" is an object with
+ *     one ReferenciaRaw list per parameter of the corresponding endpoint.
  *
  * Spec: https://dadosabertos.camara.leg.br/swagger/api.html
  */
@@ -35,7 +35,7 @@ public final class ReferenciasRaw {
 
         private Deputados() {}
 
-        /** Endpoint sem parâmetros. */
+        /** Endpoint without parameters. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/deputados"; }
         }
@@ -59,7 +59,7 @@ public final class ReferenciasRaw {
 
         private Eventos() {}
 
-        /** Endpoint sem parâmetros. */
+        /** Endpoint without parameters. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/eventos"; }
         }
@@ -68,7 +68,7 @@ public final class ReferenciasRaw {
                 ReferenciasEventoRaw dados,
                 List<LinkRaw>        links
         ) implements ObjetoRaw<ServerResponseRaw.ReferenciasEventoRaw> {
-            /** nome de codSituacao vem com espaços à direita. */
+            /** nome in codSituacao comes with trailing spaces. */
             public record ReferenciasEventoRaw(
                     List<ReferenciaRaw> codTipoEvento,
                     List<ReferenciaRaw> codSituacao
@@ -83,7 +83,7 @@ public final class ReferenciasRaw {
 
         private Orgaos() {}
 
-        /** Endpoint sem parâmetros. */
+        /** Endpoint without parameters. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/orgaos"; }
         }
@@ -92,7 +92,7 @@ public final class ReferenciasRaw {
                 ReferenciasOrgaoRaw dados,
                 List<LinkRaw>       links
         ) implements ObjetoRaw<ServerResponseRaw.ReferenciasOrgaoRaw> {
-            /** Atenção: aqui as chaves são idTipoOrgao/idSituacao, e não codTipoOrgao/codSituacao. */
+            /** Note: here the keys are idTipoOrgao/idSituacao, not codTipoOrgao/codSituacao. */
             public record ReferenciasOrgaoRaw(
                     List<ReferenciaRaw> idTipoOrgao,
                     List<ReferenciaRaw> idSituacao
@@ -107,7 +107,7 @@ public final class ReferenciasRaw {
 
         private Proposicoes() {}
 
-        /** Endpoint sem parâmetros. */
+        /** Endpoint without parameters. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/proposicoes"; }
         }
@@ -133,7 +133,7 @@ public final class ReferenciasRaw {
 
         private CodTipoProfissao() {}
 
-        /** Endpoint sem parâmetros. Títulos de profissão no masculino; cod corresponde a codTipoProfissao. */
+        /** Endpoint without parameters. Profession titles in the masculine form; cod matches codTipoProfissao. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/deputados/codTipoProfissao"; }
         }
@@ -151,7 +151,7 @@ public final class ReferenciasRaw {
 
         private SiglaUF() {}
 
-        /** Endpoint sem parâmetros. sigla = UF (ex.: "AC"), nome em maiúsculas (ex.: "ACRE"). */
+        /** Endpoint without parameters. sigla = UF (e.g. "AC"), nome in upper case (e.g. "ACRE"). */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/deputados/siglaUF"; }
         }
@@ -169,7 +169,7 @@ public final class ReferenciasRaw {
 
         private Uf() {}
 
-        /** Endpoint sem parâmetros. Retorna o mesmo conteúdo de /referencias/deputados/siglaUF. */
+        /** Endpoint without parameters. Returns the same content as /referencias/deputados/siglaUF. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/uf"; }
         }
@@ -187,7 +187,7 @@ public final class ReferenciasRaw {
 
         private TipoDespesa() {}
 
-        /** Endpoint sem parâmetros. Tipos de despesa da Cota Parlamentar (nome em maiúsculas). */
+        /** Endpoint without parameters. Expense types of the CEAP allowance (nome in upper case). */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/deputados/tipoDespesa"; }
         }
@@ -205,7 +205,7 @@ public final class ReferenciasRaw {
 
         private CodTipoOrgao() {}
 
-        /** Endpoint sem parâmetros. */
+        /** Endpoint without parameters. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/orgaos/codTipoOrgao"; }
         }
@@ -223,7 +223,7 @@ public final class ReferenciasRaw {
 
         private TiposOrgao() {}
 
-        /** Endpoint sem parâmetros. Retorna o mesmo conteúdo de /referencias/orgaos/codTipoOrgao. */
+        /** Endpoint without parameters. Returns the same content as /referencias/orgaos/codTipoOrgao. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/tiposOrgao"; }
         }

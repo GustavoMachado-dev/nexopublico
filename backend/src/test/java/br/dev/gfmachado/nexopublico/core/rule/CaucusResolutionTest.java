@@ -7,7 +7,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Bancadas reais de uma votação do Plenário em 2024. */
+/** Real caucuses from a Plenary voting event in 2024. */
 class CaucusResolutionTest {
 
     private static final List<String> CAUCUSES = List.of(
@@ -34,7 +34,7 @@ class CaucusResolutionTest {
         assertThat(CaucusResolution.partyCaucus(party, CAUCUSES)).contains(caucus);
     }
 
-    /** Bancadas reais de 2025: blocos novos e nomes truncados ou por extenso. */
+    /** Real caucuses from 2025: new blocs and names that are truncated or spelled out in full. */
     private static final List<String> CAUCUSES_2025 = List.of(
             "Novo", "Oposição", "Minoria", "Fdr PSOL-REDE", "Governo", "Maioria", "Fdr PT-PCdoB-PV", "PDT",
             "Bl UniPpPsd...", "PSB", "Bl AvanSolidPrd...", "Solidaried", "Podemos", "Republican");

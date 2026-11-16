@@ -11,7 +11,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Regras puras das contas: e-mail, senha, código, token e descrição do navegador. */
+/** Pure account rules: e-mail, password, code, token and browser description. */
 class AccountRulesTest {
 
     private static final byte[] SECRET = "segredo-com-mais-de-trinta-e-dois-caracteres".getBytes(StandardCharsets.UTF_8);
@@ -41,7 +41,7 @@ class AccountRulesTest {
     void passwordPolicyCountsCharacters() {
         assertThat(PasswordPolicy.problem("curta")).isPresent();
         assertThat(PasswordPolicy.problem("          ")).isPresent();
-        assertThat(PasswordPolicy.problem("ção-ação-1")).isEmpty(); // 10 caracteres com acentos
+        assertThat(PasswordPolicy.problem("ção-ação-1")).isEmpty(); // 10 characters with accents
         assertThat(PasswordPolicy.problem("x".repeat(129))).isPresent();
         assertThat(PasswordPolicy.problem(null)).isPresent();
     }

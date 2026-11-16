@@ -13,9 +13,9 @@ import tools.jackson.databind.json.JsonMapper;
 import java.net.http.HttpClient;
 
 /**
- * RestClient dedicado à API da Câmara.
- * Usa o JsonMapper do Spring Boot, que ignora propriedades desconhecidas:
- * se a Câmara adicionar um campo novo, as chamadas continuam funcionando.
+ * RestClient dedicated to the Chamber API.
+ * Uses Spring Boot's JsonMapper, which ignores unknown properties:
+ * if the Chamber adds a new field, the calls keep working.
  */
 @Configuration
 @EnableConfigurationProperties(ChamberProperties.class)
@@ -33,7 +33,7 @@ public class ChamberConfig {
 
         return RestClient.builder()
                 .requestFactory(requestFactory)
-                // Sem este header a API responde em XML.
+                // Without this header the API responds in XML.
                 .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
                 .configureMessageConverters(converters ->
                         converters.withJsonConverter(new JacksonJsonHttpMessageConverter(jsonMapper)))

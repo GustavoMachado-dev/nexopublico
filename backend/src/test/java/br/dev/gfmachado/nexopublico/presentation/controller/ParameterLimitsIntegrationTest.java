@@ -8,8 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Parâmetros que entram nas chaves dos caches têm faixa fechada: fora dela, 400 em vez de uma entrada nova
- * no cache (ver CacheConfig).
+ * Parameters that go into cache keys have a closed range: outside it, 400 instead of a new cache entry
+ * (see CacheConfig).
  */
 class ParameterLimitsIntegrationTest extends IntegrationTest {
 

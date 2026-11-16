@@ -5,7 +5,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Tipos e contratos comuns a todas as frentes da API de Dados Abertos da Câmara.
+ * Types and contracts shared by all sections of the Chamber's Open Data API.
  */
 public final class CamaraRaw {
 
@@ -13,14 +13,14 @@ public final class CamaraRaw {
 
     public enum Ordem { ASC, DESC }
 
-    /** Item do array "links" presente em todas as respostas (self, next, first, last...). */
+    /** Item of the "links" array present in every response (self, next, first, last...). */
     public record LinkRaw(
             String rel,
             String href,
             String type
     ) {}
 
-    /** Item do "dados" de qualquer endpoint /referencias/** (schema "Referencia" na spec). cod e descricao podem vir vazios. */
+    /** Item of "dados" for any /referencias/** endpoint (spec schema "Referencia"); cod/descricao may be empty. */
     public record ReferenciaRaw(
             String cod,
             String sigla,
@@ -29,22 +29,22 @@ public final class CamaraRaw {
     ) {}
 
     /**
-     * Contrato de todo ClientRequestRaw.
-     * Os nomes dos componentes do record devem ser iguais aos parâmetros da API:
-     * os que aparecem como {placeholder} em path() vão para o path; os demais, para a query string.
+     * Contract of every ClientRequestRaw.
+     * The record component names must match the API parameters:
+     * those that appear as {placeholder} in path() go into the path; the others, into the query string.
      */
     public interface RequestRaw {
-        /** Template do endpoint, ex.: "/deputados/{id}/despesas". */
+        /** Endpoint template, e.g. "/deputados/{id}/despesas". */
         String path();
     }
 
-    /** Contrato de respostas cujo "dados" é um único objeto. */
+    /** Contract of responses whose "dados" is a single object. */
     public interface ObjetoRaw<T> {
         T dados();
         List<LinkRaw> links();
     }
 
-    /** Contrato de respostas cujo "dados" é uma lista paginável. */
+    /** Contract of responses whose "dados" is a pageable list. */
     public interface ListaRaw<T> {
 
         Pattern PAGINA = Pattern.compile("[?&]pagina=(\\d+)");
@@ -56,7 +56,7 @@ public final class CamaraRaw {
             return link("next") != null;
         }
 
-        /** Número da última página, ou null se a resposta não for paginada. */
+        /** Number of the last page, or null if the response is not paginated. */
         default Integer ultimaPagina() {
             LinkRaw last = link("last");
             if (last == null || last.href() == null) return null;

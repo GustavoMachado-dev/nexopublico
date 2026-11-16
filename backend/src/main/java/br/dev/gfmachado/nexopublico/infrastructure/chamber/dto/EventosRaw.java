@@ -17,19 +17,19 @@ import java.time.LocalTime;
 import java.util.List;
 
 /**
- * DTOs "Raw" da FRENTE DE EVENTOS na API de Dados Abertos da Câmara.
- * Cada endpoint tem sua própria classe aninhada contendo:
- *   - ClientRequestRaw  -> parâmetros enviados à Câmara (nomes dos campos iguais aos da API)
- *   - ServerResponseRaw -> espelho exato do JSON retornado pela Câmara
+ * "Raw" DTOs for the EVENTS section of the Chamber's Open Data API.
+ * Each endpoint has its own nested class containing:
+ *   - ClientRequestRaw  -> parameters sent to the Chamber (field names match the API's)
+ *   - ServerResponseRaw -> exact mirror of the JSON returned by the Chamber
  *
- * A URI de qualquer ClientRequestRaw é montada pelo CamaraQueryBuilder.
+ * The URI of any ClientRequestRaw is built by ChamberQueryBuilder.
  *
- * Obrigatoriedade (conforme a spec):
- *   - [obrigatório] path params ({id}); null lança IllegalArgumentException no CamaraQueryBuilder.
- *   - [opcional]    todos os query params; null (ou lista vazia) é omitido da URI e a API aplica seu padrão.
+ * Required vs. optional (per the spec):
+ *   - [required] path params ({id}); null throws IllegalArgumentException in ChamberQueryBuilder.
+ *   - [optional] all query params; null (or an empty list) is omitted from the URI and the API applies its default.
  *
- * Além de /eventos/**, inclui os endpoints /referencias que a spec agrupa na seção Eventos.
- * EventoRaw, OrgaoRaw e LocalCamaraRaw (em Listar) também são usados por DeputadosRaw.Eventos.
+ * Besides /eventos/**, includes the /referencias endpoints the spec groups under the Eventos section.
+ * EventoRaw, OrgaoRaw and LocalCamaraRaw (in Listar) are also used by DeputadosRaw.Eventos.
  *
  * Spec: https://dadosabertos.camara.leg.br/swagger/api.html
  */
@@ -40,29 +40,29 @@ public final class EventosRaw {
     /**
      * @api [METHOD :: GET] /eventos
      *
-     * Sem parâmetros de data/hora, a API retorna os eventos dos 5 dias anteriores, do dia atual
-     * e dos 5 dias seguintes.
+     * Without date/time parameters, the API returns the events of the previous 5 days, the current day
+     * and the next 5 days.
      */
     public static final class Listar {
         private Listar() {}
         public enum OrdenarPor { id, dataHoraInicio, dataHoraFim, descricaoSituacao, descricaoTipo, titulo }
 
         /**
-         * Todos os campos são query params e opcionais.
+         * All fields are optional query params.
          *
-         * @param id            [opcional] Um ou mais ids de evento.
-         * @param codTipoEvento [opcional] Um ou mais códigos de tipo de evento. Ver CodTipoEvento.
-         * @param codSituacao   [opcional] Um ou mais códigos de situação de evento. Ver CodSituacaoEvento.
-         * @param codTipoOrgao  [opcional] Um ou mais códigos de tipo de órgão realizador.
-         * @param idOrgao       [opcional] Um ou mais ids de órgão.
-         * @param dataInicio    [opcional] Início do intervalo.
-         * @param dataFim       [opcional] Fim do intervalo.
-         * @param horaInicio    [opcional] Hora inicial (hh:mm, horário de Brasília). Usar sem segundos.
-         * @param horaFim       [opcional] Hora final (hh:mm, horário de Brasília). Usar sem segundos.
-         * @param pagina        [opcional] Número da página, a partir de 1.
-         * @param itens         [opcional] Quantidade máxima de itens por página.
-         * @param ordem         [opcional] Padrão da API: ASC.
-         * @param ordenarPor    [opcional] Padrão da API: dataHoraInicio.
+         * @param id            [optional] One or more event ids.
+         * @param codTipoEvento [optional] One or more event type codes. See CodTipoEvento.
+         * @param codSituacao   [optional] One or more event status codes. See CodSituacaoEvento.
+         * @param codTipoOrgao  [optional] One or more type codes of the organizing legislative body.
+         * @param idOrgao       [optional] One or more legislative body ids.
+         * @param dataInicio    [optional] Start of the range.
+         * @param dataFim       [optional] End of the range.
+         * @param horaInicio    [optional] Start time (hh:mm, Brasília time). Use without seconds.
+         * @param horaFim       [optional] End time (hh:mm, Brasília time). Use without seconds.
+         * @param pagina        [optional] Page number, starting at 1.
+         * @param itens         [optional] Maximum number of items per page.
+         * @param ordem         [optional] API default: ASC.
+         * @param ordenarPor    [optional] API default: dataHoraInicio.
          */
         public record ClientRequestRaw(
                 List<Long>    id,
@@ -87,8 +87,8 @@ public final class EventosRaw {
                 List<LinkRaw>   links
         ) implements ListaRaw<ServerResponseRaw.EventoRaw> {
             /**
-             * situacao: ex. "Convocada", "Cancelada", "Encerrada", "Encerrada (Final)".
-             * dataHoraFim, localExterno e urlRegistro podem ser null.
+             * situacao: e.g. "Convocada", "Cancelada", "Encerrada", "Encerrada (Final)".
+             * dataHoraFim, localExterno and urlRegistro may be null.
              */
             public record EventoRaw(
                     Long           id,
@@ -104,7 +104,7 @@ public final class EventosRaw {
                     String         urlRegistro
             ) {}
 
-            /** nomeResumido pode ser null. */
+            /** nomeResumido may be null. */
             public record OrgaoRaw(
                     Long   id,
                     String uri,
@@ -117,7 +117,7 @@ public final class EventosRaw {
                     String nomeResumido
             ) {}
 
-            /** O objeto sempre vem; fora da Câmara (localExterno preenchido), todos os campos são null. */
+            /** The object is always present; outside the Chamber (localExterno filled in), all fields are null. */
             public record LocalCamaraRaw(
                     String nome,
                     String predio,
@@ -134,7 +134,7 @@ public final class EventosRaw {
 
         private BuscarPorId() {}
 
-        /** @param id [obrigatório] Identificador do evento (path param). */
+        /** @param id [required] Event identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -146,8 +146,8 @@ public final class EventosRaw {
                 List<LinkRaw>    links
         ) implements ObjetoRaw<ServerResponseRaw.EventoDetalheRaw> {
             /**
-             * uriDeputados, uriConvidados e fases vieram null em todas as respostas observadas
-             * (usar Deputados para os participantes). urlDocumentoPauta aponta para /eventos/{id}/pauta.
+             * uriDeputados, uriConvidados and fases were null in every observed response
+             * (use Deputados for the participants). urlDocumentoPauta points to /eventos/{id}/pauta.
              */
             public record EventoDetalheRaw(
                     Long                  id,
@@ -168,7 +168,7 @@ public final class EventosRaw {
                     String                fases
             ) {}
 
-            /** Requerimento que originou o evento (ex.: "REQ 27/2025 CME"); uri aponta para /proposicoes/{id}. */
+            /** Motion that originated the event (e.g. "REQ 27/2025 CME"); uri points to /proposicoes/{id}. */
             public record RequerimentoRaw(
                     String titulo,
                     String uri
@@ -179,14 +179,14 @@ public final class EventosRaw {
     /**
      * @api [METHOD :: GET] /eventos/{id}/deputados
      *
-     * Evento já ocorrido: deputados que registraram presença. Evento futuro: deputados que devem
-     * participar (convidados ou membros dos órgãos responsáveis).
+     * Past event: deputies who registered attendance. Future event: deputies expected to
+     * take part (guests or members of the responsible legislative bodies).
      */
     public static final class Deputados {
 
         private Deputados() {}
 
-        /** @param id [obrigatório] Identificador do evento (path param). */
+        /** @param id [required] Event identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -197,7 +197,10 @@ public final class EventosRaw {
                 List<DeputadoRaw> dados,
                 List<LinkRaw>     links
         ) implements ListaRaw<DeputadoRaw> {
-            /** Mesmo formato de DeputadosRaw.Listar.DeputadoRaw. Também usado em Pauta.relator. email, siglaPartido e uriPartido podem ser null. */
+            /**
+             * Same format as DeputadosRaw.Listar.DeputadoRaw. Also used in Pauta.relator.
+             * email, siglaPartido and uriPartido may be null.
+             */
             public record DeputadoRaw(
                     Long    id,
                     String  uri,
@@ -215,13 +218,13 @@ public final class EventosRaw {
     /**
      * @api [METHOD :: GET] /eventos/{id}/orgaos
      *
-     * Mesmo conteúdo do campo orgaos de BuscarPorId.
+     * Same content as the orgaos field of BuscarPorId.
      */
     public static final class Orgaos {
 
         private Orgaos() {}
 
-        /** @param id [obrigatório] Identificador do evento (path param). */
+        /** @param id [required] Event identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -237,13 +240,13 @@ public final class EventosRaw {
     /**
      * @api [METHOD :: GET] /eventos/{id}/pauta
      *
-     * Só eventos deliberativos têm pauta; nos demais, retorna lista vazia.
+     * Only deliberative events have an agenda (pauta); for the others, returns an empty list.
      */
     public static final class Pauta {
 
         private Pauta() {}
 
-        /** @param id [obrigatório] Identificador do evento (path param). */
+        /** @param id [required] Event identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
@@ -255,9 +258,9 @@ public final class EventosRaw {
                 List<LinkRaw>      links
         ) implements ListaRaw<ServerResponseRaw.ItemPautaRaw> {
             /**
-             * Os nomes proposicao_ e proposicaoRelacionada_ (com underscore) são os mesmos do JSON da API.
-             * relator, textoParecer, proposicaoRelacionada_, uriVotacao e situacaoItem podem ser null.
-             * uriVotacao vem com barra no final (ex.: ".../votacoes/2344938-42/").
+             * The names proposicao_ and proposicaoRelacionada_ (with underscore) are the same as in the API's JSON.
+             * relator, textoParecer, proposicaoRelacionada_, uriVotacao and situacaoItem may be null.
+             * uriVotacao comes with a trailing slash (e.g. ".../votacoes/2344938-42/").
              */
             public record ItemPautaRaw(
                     Integer                  ordem,
@@ -273,7 +276,7 @@ public final class EventosRaw {
                     String                   situacaoItem
             ) {}
 
-            /** Mesmo formato de ProposicoesRaw.Listar.ProposicaoRaw. */
+            /** Same format as ProposicoesRaw.Listar.ProposicaoRaw. */
             public record ProposicaoRaw(
                     Long          id,
                     String        uri,
@@ -285,7 +288,10 @@ public final class EventosRaw {
                     LocalDateTime dataApresentacao
             ) {}
 
-            /** Mesmo formato de ProposicoesRaw.Relacionadas: codTipo, numero e ano vêm como String. dataApresentacao costuma vir null. */
+            /**
+             * Same format as ProposicoesRaw.Relacionadas: codTipo, numero and ano come as String.
+             * dataApresentacao is usually null.
+             */
             public record ProposicaoRelacionadaRaw(
                     Long          id,
                     String        uri,
@@ -302,20 +308,20 @@ public final class EventosRaw {
     /**
      * @api [METHOD :: GET] /eventos/{id}/votacoes
      *
-     * Só eventos deliberativos têm votações; nos demais, retorna lista vazia.
+     * Only deliberative events have voting events; for the others, returns an empty list.
      */
     public static final class Votacoes {
 
         private Votacoes() {}
 
-        /** @param id [obrigatório] Identificador do evento (path param). */
+        /** @param id [required] Event identifier (path param). */
         public record ClientRequestRaw(
                 Long id
         ) implements RequestRaw {
             @Override public String path() { return "/eventos/{id}/votacoes"; }
         }
 
-        /** Itens reutilizam VotacaoRaw da frente Votações (mesmo schema "Votacao" na spec). */
+        /** Items reuse VotacaoRaw from VotacoesRaw (same "Votacao" schema in the spec). */
         public record ServerResponseRaw(
                 List<VotacaoRaw> dados,
                 List<LinkRaw>    links
@@ -329,7 +335,7 @@ public final class EventosRaw {
 
         private CodSituacaoEvento() {}
 
-        /** Endpoint sem parâmetros. Atenção: nome vem com espaços à direita (ex.: "Convocada                "). */
+        /** Endpoint without parameters. Note: nome comes with trailing spaces (e.g. "Convocada                "). */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/eventos/codSituacaoEvento"; }
         }
@@ -347,7 +353,7 @@ public final class EventosRaw {
 
         private SituacoesEvento() {}
 
-        /** Endpoint sem parâmetros. Retorna o mesmo conteúdo de /referencias/eventos/codSituacaoEvento. */
+        /** Endpoint without parameters. Returns the same content as /referencias/eventos/codSituacaoEvento. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/situacoesEvento"; }
         }
@@ -365,7 +371,7 @@ public final class EventosRaw {
 
         private CodTipoEvento() {}
 
-        /** Endpoint sem parâmetros. */
+        /** Endpoint without parameters. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/eventos/codTipoEvento"; }
         }
@@ -383,7 +389,7 @@ public final class EventosRaw {
 
         private TiposEvento() {}
 
-        /** Endpoint sem parâmetros. Retorna o mesmo conteúdo de /referencias/eventos/codTipoEvento. */
+        /** Endpoint without parameters. Returns the same content as /referencias/eventos/codTipoEvento. */
         public record ClientRequestRaw() implements RequestRaw {
             @Override public String path() { return "/referencias/tiposEvento"; }
         }

@@ -6,11 +6,11 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 import java.time.Duration;
 
 /**
- * Configuração da API de Data Abertos da Câmara (prefixo "camara.api").
+ * Configuration of the Chamber's Open Data API (prefix "camara.api").
  *
- * @param baseUrl        URL base da API v2, sem barra no final.
- * @param connectTimeout Tempo máximo para abrir a conexão.
- * @param readTimeout    Tempo máximo para receber a resposta; a API costuma ser lenta em listas grandes.
+ * @param baseUrl        Base URL of the v2 API, without a trailing slash.
+ * @param connectTimeout Maximum time to open the connection.
+ * @param readTimeout    Maximum time to receive the response; the API tends to be slow on large lists.
  */
 @ConfigurationProperties("camara.api")
 public record ChamberProperties(

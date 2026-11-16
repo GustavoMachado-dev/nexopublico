@@ -18,8 +18,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Query que passa do timeout: os services de leitura têm @Transactional(timeout = ...); o driver cancela o
- * comando no Postgres e a API responde 503 em vez de 500.
+ * A query that exceeds the timeout: the read services have @Transactional(timeout = ...); the driver cancels the
+ * statement in Postgres and the API responds 503 instead of 500.
  */
 class SlowQueryIntegrationTest extends IntegrationTest {
 

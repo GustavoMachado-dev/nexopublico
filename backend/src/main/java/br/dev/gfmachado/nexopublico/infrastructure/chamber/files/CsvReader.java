@@ -7,21 +7,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Leitor de CSV no formato dos arquivos da Câmara: separador configurável, campos entre aspas,
- * aspas duplicadas ("") como escape e quebras de linha dentro de aspas. Lê um registro por vez.
+ * CSV reader for the Chamber's file format: configurable separator, quoted fields,
+ * doubled quotes ("") as escape and line breaks inside quotes. Reads one record at a time.
  */
 final class CsvReader {
 
     private final Reader reader;
     private final char separator;
-    private int pushedBack = -2; // -2 = ainda não lido
+    private int pushedBack = -2; // -2 = not read yet
 
     CsvReader(Reader reader, char separator) {
         this.reader = reader;
         this.separator = separator;
     }
 
-    /** Próximo registro, ou null no fim do arquivo. */
+    /** Next record, or null at the end of the file. */
     List<String> nextRecord() {
         int c = read();
         if (c == -1) return null;

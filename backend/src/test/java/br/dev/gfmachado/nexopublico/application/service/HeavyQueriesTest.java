@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class HeavyQueriesTest {
 
-    /** Transação vazia: aqui só importa a contagem de vagas. */
+    /** Empty transaction: only the slot count matters here. */
     static class NoDatabase extends AbstractPlatformTransactionManager {
         @Override protected Object doGetTransaction() { return new Object(); }
         @Override protected void doBegin(Object transaction, TransactionDefinition definition) {}

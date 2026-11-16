@@ -7,9 +7,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import java.nio.file.Path;
 
 /**
- * Base para download (prefixo "nexopublico.exportacao").
+ * Downloadable database (prefix "nexopublico.exportacao").
  *
- * @param directory Onde ficam os arquivos publicados, fora do banco. Deve persistir entre reinícios.
+ * @param directory Where the published files live, outside the database. Must persist across restarts.
  */
 @ConfigurationProperties("nexopublico.exportacao")
 public record DatasetExportProperties(@Name("diretorio") Path directory) {}

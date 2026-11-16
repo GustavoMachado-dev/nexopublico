@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Consultas públicas além de deputados, contra a base de teste. Uma interface de QueriesApi por teste. */
+/** Public queries beyond deputies, against the test dataset. One QueriesApi interface per test. */
 class QueriesIntegrationTest extends IntegrationTest {
 
     @Test
@@ -30,7 +30,7 @@ class QueriesIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.porCategoria", hasSize(2)))
                 .andExpect(jsonPath("$.maioresDeputados[0].deputado.id").value(10001))
                 .andExpect(jsonPath("$.porPartido[*].partido").value(hasItem("PAB")))
-                // Todos os deputados com gasto (o ranking são os primeiros) e o total por UF.
+                // Every deputy with spending (the ranking is just the top ones) and the total per state.
                 .andExpect(jsonPath("$.porDeputado", hasSize(5)))
                 .andExpect(jsonPath("$.porDeputado[0].deputado.id").value(10001))
                 .andExpect(jsonPath("$.porUf[*].uf").value(hasItem("SP")))
@@ -71,7 +71,7 @@ class QueriesIntegrationTest extends IntegrationTest {
 
     @Test
     void votingResultInFilterAndResponse() throws Exception {
-        // O resultado de cada item da resposta é o mesmo que o filtro usa (regra em Java e em SQL).
+        // Each response item's outcome is the same one the filter uses (rule in Java and in SQL).
         for (String result : new String[] {"aprovada", "rejeitada", "texto-mantido", "texto-suprimido"}) {
             mvc.perform(get("/api/votacoes").param("dataInicio", "2024-01-01").param("dataFim", "2024-12-31")
                             .param("resultado", result).param("itens", "50"))
@@ -83,7 +83,7 @@ class QueriesIntegrationTest extends IntegrationTest {
 
     @Test
     void votingEventDetailWithCohesionAndDissenters() throws Exception {
-        // Votação 5: só João Ação vota Sim; Maria Souza diverge do PAB.
+        // Voting event 5: only João Ação votes Sim; Maria Souza diverges from PAB.
         mvc.perform(get("/api/votacoes/{id}", "50001-5"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.placar.sim").value(1))
@@ -99,7 +99,7 @@ class QueriesIntegrationTest extends IntegrationTest {
 
     @Test
     void proposalsWithTextSearch() throws Exception {
-        // Sem tipo, só os que podem virar lei (o REQ fica de fora).
+        // Without a type, only those that can become law (the REQ is left out).
         mvc.perform(get("/api/proposicoes"))
                 .andExpect(jsonPath("$.total").value(2));
         mvc.perform(get("/api/proposicoes").param("q", "educacao"))
@@ -142,7 +142,7 @@ class QueriesIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$[*].sigla").value(contains("PAB", "PCD", "MDN")))
                 .andExpect(jsonPath("$[0].bancada").value(2));
 
-        // João Ação trocou o MDN pelo PAB em 2024.
+        // João Ação switched from MDN to PAB in 2024.
         mvc.perform(get("/api/partidos/{id}", 90001))
                 .andExpect(jsonPath("$.membros", hasSize(2)))
                 .andExpect(jsonPath("$.entradas[*].deputado.id").value(contains(10001)))
@@ -151,8 +151,8 @@ class QueriesIntegrationTest extends IntegrationTest {
 
     @Test
     void caucusCountsEndedTerm() throws Exception {
-        // Numa legislatura encerrada, o registro mais recente de cada deputado está em 'Fim de Mandate', não
-        // 'Exercício'. A bancada precisa contá-los — senão vem 0 para todos (João Ação era MDN na 56).
+        // In an ended legislative term, each deputy's most recent record is 'Fim de Mandato', not 'Exercício'.
+        // The caucus size must count them — otherwise it comes out 0 for everyone (João Ação was MDN in term 56).
         mvc.perform(get("/api/partidos").param("legislatura", "56"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.sigla == 'MDN')].bancada").value(contains(1)));
@@ -184,7 +184,7 @@ class QueriesIntegrationTest extends IntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.coordenador.id").value(10003))
                 .andExpect(jsonPath("$.membros", hasSize(3)))
-                // "Coordernador", com o erro de digitação do arquivo da Câmara, é normalizado na carga.
+                // "Coordernador", with the typo from the Chamber's file, is normalized during the data load.
                 .andExpect(jsonPath("$.membros[?(@.deputado.id == 10003)].cargo").value(contains("Coordenador")));
     }
 
@@ -194,7 +194,8 @@ class QueriesIntegrationTest extends IntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.votacoes").value(35))
                 .andExpect(jsonPath("$.pontos", hasSize(5)))
-                // 5 deputados: k de 2 a 4 na silhueta; só k = 2 e 3 vão para o mapa, um grupo por ponto em cada
+                // 5 deputies: k from 2 to 4 in the silhouette; only k = 2 and 3 go to the map, one group per point
+                // in each
                 .andExpect(jsonPath("$.silhuetas[*].k").value(contains(2, 3, 4)))
                 .andExpect(jsonPath("$.agrupamentos[*].k").value(contains(2, 3)))
                 .andExpect(jsonPath("$.agrupamentos[1].grupos", hasSize(3)))
@@ -209,7 +210,7 @@ class QueriesIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$[0].membrosA").isNumber())
                 .andExpect(jsonPath("$[0].membrosB").isNumber());
 
-        // PL 200 ficou 66 dias na CEDU; PL 100, 19 dias no Plenário.
+        // PL 200 spent 66 days in CEDU; PL 100, 19 days in the Plenary.
         mvc.perform(get("/api/analises/gargalos").param("ano", "2024").param("minimoPassagens", "1"))
                 .andExpect(jsonPath("$[*].orgao.sigla").value(contains("CEDU", "PLEN")))
                 .andExpect(jsonPath("$[0].paradasAgora").value(2));
@@ -240,7 +241,7 @@ class QueriesIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.totais.votos").value(170))
                 .andExpect(jsonPath("$.totais.despesas").value(15))
                 .andExpect(jsonPath("$.cargas[*].recurso").value(hasItem("despesas")))
-                // Despesas passam pelo caminho real de ingestão: arquivo baixado, com URL e hash.
+                // Expenses go through the real ingestion path: downloaded file, with URL and hash.
                 .andExpect(jsonPath("$.cargas[?(@.recurso == 'despesas')].origem").value(hasItem(endsWith("Ano-2024.csv.zip"))))
                 .andExpect(jsonPath("$.cargas[?(@.recurso == 'despesas')].sha256").value(hasItem(matchesPattern("[0-9a-f]{64}"))))
                 .andExpect(jsonPath("$.cargas[?(@.recurso == 'despesas')].cargaId").value(hasItem(greaterThan(0))));

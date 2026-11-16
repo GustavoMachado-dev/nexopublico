@@ -6,13 +6,13 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Totals por hora do limite de requisições, para medir se ele recusa pessoas que dividem um IP (CGNAT de
- * operadoras, redes de universidades e empresas). O resumo só tem totais: as chaves de IP ficam em memória
- * até o fim da hora e não são escritas.
+ * Hourly totals of the rate limit, to measure whether it rejects people who share an IP (carrier CGNAT,
+ * university and company networks). The summary only has totals: the IP keys stay in memory until the end
+ * of the hour and are not written.
  *
- * O resumo de uma hora sai na primeira requisição da hora seguinte; uma hora sem requisições não gera
- * resumo. Acima de {@value #MAXIMO_CHAVES} endereços distintos numa hora, os seguintes não são contados
- * como endereços (as requisições continuam contadas), e o resumo informa o corte.
+ * An hour's summary is emitted on the first request of the following hour; an hour without requests produces
+ * no summary. Above {@value #MAX_KEYS} distinct addresses in an hour, the next ones are not counted as
+ * addresses (the requests are still counted), and the summary reports the cutoff.
  */
 final class HourlySummary {
 
@@ -20,11 +20,11 @@ final class HourlySummary {
     private static final long HOUR_MILLIS = 3_600_000L;
 
     /**
-     * @param start              Início da hora (UTC).
-     * @param siteRequests     Requisições feitas pelo servidor do site em nome de um visitante.
-     * @param directRequests  Requisições de clientes da API pública.
-     * @param addresses           Chaves de IP distintas (IPv4, ou /64 no IPv6).
-     * @param truncatedAddresses   Se {@code enderecos} parou em {@value #MAXIMO_CHAVES}.
+     * @param start              Start of the hour (UTC).
+     * @param siteRequests       Requests made by the site's server on behalf of a visitor.
+     * @param directRequests     Requests from public API clients.
+     * @param addresses          Distinct IP keys (IPv4, or /64 for IPv6).
+     * @param truncatedAddresses Whether {@code addresses} stopped at {@value #MAX_KEYS}.
      */
     record Summary(Instant start, long siteRequests, long directRequests, int addresses, boolean truncatedAddresses,
                   long rejectedSite, long rejectedDirect, int rejectedAddresses) {}

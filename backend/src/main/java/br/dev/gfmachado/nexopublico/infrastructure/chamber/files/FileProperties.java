@@ -10,14 +10,14 @@ import java.nio.file.Path;
 import java.time.Duration;
 
 /**
- * Configuração dos arquivos anuais em massa (prefixo "nexopublico.arquivos").
+ * Configuration of the annual bulk files (prefix "nexopublico.arquivos").
  *
- * @param rawDirectory Onde guardar os arquivos baixados, fora do banco, para reprocessamento.
- * @param urlBase        Raiz dos arquivos em massa da Câmara.
- * @param urlCota        Modelo da URL do arquivo anual da cota; "{ano}" é substituído.
- * @param timeout        Tempo máximo de cada download.
- * @param maxSize  Tamanho máximo de um arquivo; acima disso o download é interrompido. Os maiores
- *                       arquivos da Câmara medidos (2018 a 2026) ficam abaixo de 500 MB.
+ * @param rawDirectory   Where to store the downloaded files, outside the database, for reprocessing.
+ * @param urlBase        Root of the Chamber's bulk files.
+ * @param urlCota        URL template of the annual allowance (CEAP) file; "{ano}" is replaced.
+ * @param timeout        Maximum duration of each download.
+ * @param maxSize        Maximum size of a file; above it the download is aborted. The largest
+ *                       Chamber files measured (2018 to 2026) are below 500 MB.
  */
 @ConfigurationProperties("nexopublico.arquivos")
 public record FileProperties(

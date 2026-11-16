@@ -5,8 +5,8 @@ import br.dev.gfmachado.nexopublico.infrastructure.chamber.dto.VotacoesRaw;
 import org.springframework.stereotype.Component;
 
 /**
- * Client da API da Câmara para votações: um método por endpoint de VotacoesRaw.
- * Os parâmetros de cada chamada estão documentados no ClientRequestRaw correspondente.
+ * Chamber API client for voting events: one method per VotacoesRaw endpoint.
+ * The parameters of each call are documented in the corresponding ClientRequestRaw.
  */
 @Component
 public class VotingEventsClient {

@@ -24,7 +24,7 @@ class SourceStatusTest {
     void threeConsecutiveFailuresIsDown() {
         SourceStatus.Result r = SourceStatus.evaluate(sequence(false, false, false, true), NOW);
         assertThat(r.state()).isEqualTo(State.FORA);
-        assertThat(r.since()).isEqualTo(NOW.minusMinutes(10)); // a mais antiga das três falhas
+        assertThat(r.since()).isEqualTo(NOW.minusMinutes(10)); // the oldest of the three failures
         assertThat(r.lastOk().verifiedAt()).isEqualTo(NOW.minusMinutes(15));
     }
 
@@ -42,7 +42,7 @@ class SourceStatusTest {
         assertThat(SourceStatus.evaluate(slow, NOW).state()).isEqualTo(State.LENTA);
     }
 
-    /** Verificações a cada 5 minutos, da mais nova (AGORA) para a mais antiga. */
+    /** Checks every 5 minutes, from the newest ({@link #NOW}) to the oldest. */
     private static List<SourceCheck> sequence(boolean... ok) {
         List<SourceCheck> items = new ArrayList<>();
         for (int i = 0; i < ok.length; i++) {

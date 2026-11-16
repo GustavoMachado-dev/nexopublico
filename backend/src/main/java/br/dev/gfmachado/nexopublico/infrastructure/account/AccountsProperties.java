@@ -6,19 +6,19 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * Contas de usuário (prefixo "nexopublico.contas"). Ver docs/spec-contas-ia-infra.md.
+ * User accounts (prefix "nexopublico.contas"). See docs/spec-contas-ia-infra.md.
  *
- * @param enabled           Liga as rotas /interno/conta. Desligado, o site fica como antes das contas.
- * @param codesSecret       Segredo do HMAC dos códigos de verificação (32 bytes aleatórios, em base64 ou texto).
- *                             Obrigatório com as contas ligadas.
- * @param codesInterval     Intervalo mínimo entre dois códigos para o mesmo e-mail.
- * @param senderEmail       Remetente dos e-mails, ex.: "NexoPúblico <nao-responda@nexopub.gfmachado.dev.br>".
- * @param emailDailyCap      Envios por dia (UTC), abaixo do plano gratuito do serviço de e-mail. Códigos usam até o
- *                             teto; os demais e-mails (alertas, avisos), até o teto menos {@code emailReservaCodigos}.
- * @param codesFallbackEmail  Parte do teto reservada aos códigos.
- * @param checkLeakedPassword Consultar a Pwned Passwords no cadastro e na troca de senha.
- * @param siteUrl              Endereço público do site, para os links dos e-mails.
- * @param privacyEmail     Canal de contato dos titulares (LGPD), citado nos e-mails.
+ * @param enabled             Turns on the /interno/conta routes. When off, the site stays as it was before accounts.
+ * @param codesSecret         HMAC secret for the verification codes (32 random bytes, in base64 or text).
+ *                            Required when accounts are enabled.
+ * @param codesInterval       Minimum interval between two codes for the same e-mail.
+ * @param senderEmail         Sender of the e-mails, e.g. "NexoPúblico <nao-responda@nexopub.gfmachado.dev.br>".
+ * @param emailDailyCap       Sends per day (UTC), below the e-mail service's free plan. Codes may use up to the
+ *                            cap; the other e-mails (alerts, notices), up to the cap minus {@code emailReservaCodigos}.
+ * @param codesFallbackEmail  Part of the cap reserved for codes.
+ * @param checkLeakedPassword Query Pwned Passwords on registration and on password change.
+ * @param siteUrl             Public address of the site, for the links in the e-mails.
+ * @param privacyEmail        Contact channel for data subjects (LGPD), mentioned in the e-mails.
  */
 @ConfigurationProperties("nexopublico.contas")
 public record AccountsProperties(

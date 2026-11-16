@@ -15,9 +15,9 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * Arquivos da base para download em disco. Cada arquivo é escrito num temporário e publicado com rename atômico,
- * com nome {conjunto}-{ano}-{12 primeiros caracteres do SHA-256}.csv.gz: um download em andamento continua lendo
- * a versão anterior até o fim, e a anterior só é apagada depois que a nova foi registrada.
+ * Downloadable database files on disk. Each file is written to a temporary file and published with an atomic
+ * rename, named {dataset}-{year}-{first 12 characters of the SHA-256}.csv.gz: a download in progress keeps reading
+ * the previous version to the end, and the previous one is only deleted after the new one has been recorded.
  */
 @Component
 @EnableConfigurationProperties(DatasetExportProperties.class)
@@ -64,7 +64,7 @@ public class DiskExportStorage implements ExportStoragePort {
         try {
             e.output().close();
         } catch (IOException ignored) {
-            // o arquivo é apagado a seguir
+            // the file is deleted next
         }
         try {
             Files.deleteIfExists(e.temporary());

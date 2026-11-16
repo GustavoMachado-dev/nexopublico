@@ -5,8 +5,8 @@ import br.dev.gfmachado.nexopublico.infrastructure.chamber.dto.LideresRaw;
 import org.springframework.stereotype.Component;
 
 /**
- * Client da API da Câmara para líderes: um método por endpoint de LideresRaw.
- * Os parâmetros de cada chamada estão documentados no ClientRequestRaw correspondente.
+ * Chamber API client for leaders: one method per LideresRaw endpoint.
+ * The parameters of each call are documented in the corresponding ClientRequestRaw.
  */
 @Component
 public class LeadersClient {

@@ -11,20 +11,20 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * DTOs "Raw" da FRENTE DE VOTAÇÕES na API de Dados Abertos da Câmara.
- * Cada endpoint tem sua própria classe aninhada contendo:
- *   - ClientRequestRaw  -> parâmetros enviados à Câmara (nomes dos campos iguais aos da API)
- *   - ServerResponseRaw -> espelho exato do JSON retornado pela Câmara
+ * "Raw" DTOs for the VOTING EVENTS section of the Chamber's Open Data API.
+ * Each endpoint has its own nested class containing:
+ *   - ClientRequestRaw  -> parameters sent to the Chamber (field names match the API's)
+ *   - ServerResponseRaw -> exact mirror of the JSON returned by the Chamber
  *
- * A URI de qualquer ClientRequestRaw é montada pelo CamaraQueryBuilder.
+ * The URI of any ClientRequestRaw is built by ChamberQueryBuilder.
  *
- * Obrigatoriedade (conforme a spec):
- *   - [obrigatório] path params ({id}); null lança IllegalArgumentException no CamaraQueryBuilder.
- *   - [opcional]    todos os query params; null (ou lista vazia) é omitido da URI e a API aplica seu padrão.
+ * Required vs. optional (per the spec):
+ *   - [required] path params ({id}); null throws IllegalArgumentException in ChamberQueryBuilder.
+ *   - [optional] all query params; null (or an empty list) is omitted from the URI and the API applies its default.
  *
- * O id de votação é alfanumérico (ex.: "2310837-8"). Id inexistente responde 404 em todos os endpoints.
+ * The voting event id is alphanumeric (e.g. "2310837-8"). A nonexistent id responds 404 on every endpoint.
  *
- * Tutorial oficial: https://dadosabertos.camara.leg.br/howtouse/2020-02-07-dados-votacoes.html
+ * Official tutorial: https://dadosabertos.camara.leg.br/howtouse/2020-02-07-dados-votacoes.html
  * Spec: https://dadosabertos.camara.leg.br/swagger/api.html
  */
 public final class VotacoesRaw {
@@ -34,27 +34,27 @@ public final class VotacoesRaw {
     /**
      * @api [METHOD :: GET] /votacoes
      *
-     * Sem dataInicio/dataFim, a API retorna só as votações dos últimos 30 dias.
-     * As duas datas precisam ser do mesmo ano. Só dataInicio: até o fim daquele ano.
-     * Só dataFim: desde 1º de janeiro daquele ano. idEvento ignora o intervalo de datas.
+     * Without dataInicio/dataFim, the API returns only the voting events of the last 30 days.
+     * Both dates must be in the same year. Only dataInicio: until the end of that year.
+     * Only dataFim: since January 1st of that year. idEvento ignores the date range.
      */
     public static final class Listar {
         private Listar() {}
         public enum OrdenarPor { id, idOrgao, siglaOrgao, idEvento, idProposicao, data, dataHoraRegistro, idProposicaoObjeto }
 
         /**
-         * Todos os campos são query params e opcionais.
+         * All fields are optional query params.
          *
-         * @param id           [opcional] Um ou mais ids (alfanuméricos) de votação.
-         * @param idProposicao [opcional] Uma ou mais proposições que foram objeto da votação ou foram afetadas por ela.
-         * @param idEvento     [opcional] Um ou mais eventos (deliberativos) em que as votações ocorreram.
-         * @param idOrgao      [opcional] Um ou mais órgãos da Câmara.
-         * @param dataInicio   [opcional] Início do intervalo. Deve ser do mesmo ano de dataFim.
-         * @param dataFim      [opcional] Fim do intervalo. Deve ser do mesmo ano de dataInicio.
-         * @param pagina       [opcional] Número da página, a partir de 1.
-         * @param itens        [opcional] Quantidade máxima de itens por página. Padrão e máximo da API: 100.
-         * @param ordem        [opcional] Padrão da API: DESC.
-         * @param ordenarPor   [opcional] Padrão da API: dataHoraRegistro.
+         * @param id           [optional] One or more (alphanumeric) voting event ids.
+         * @param idProposicao [optional] One or more proposals voted on or affected by the voting event.
+         * @param idEvento     [optional] One or more (deliberative) events in which the voting events took place.
+         * @param idOrgao      [optional] One or more Chamber legislative bodies.
+         * @param dataInicio   [optional] Start of the range. Must be in the same year as dataFim.
+         * @param dataFim      [optional] End of the range. Must be in the same year as dataInicio.
+         * @param pagina       [optional] Page number, starting at 1.
+         * @param itens        [optional] Maximum number of items per page. API default and maximum: 100.
+         * @param ordem        [optional] API default: DESC.
+         * @param ordenarPor   [optional] API default: dataHoraRegistro.
          */
         public record ClientRequestRaw(
                 List<String> id,
@@ -76,10 +76,10 @@ public final class VotacoesRaw {
                 List<LinkRaw>    links
         ) implements ListaRaw<ServerResponseRaw.VotacaoRaw> {
             /**
-             * Também usado por ProposicoesRaw.Votacoes (mesmo schema "Votacao" na spec).
-             * aprovacao: 1 = aprovada, 0 = rejeitada, null quando não se aplica (ex.: destaque com "Mantido o texto").
-             * uriEvento, proposicaoObjeto e uriProposicaoObjeto podem ser null; sem proposicaoObjeto,
-             * consultar BuscarPorId.objetosPossiveis.
+             * Also used by ProposicoesRaw.Votacoes (same "Votacao" schema in the spec).
+             * aprovacao: 1 = approved, 0 = rejected, null when not applicable (e.g. destaque with "Mantido o texto").
+             * uriEvento, proposicaoObjeto and uriProposicaoObjeto may be null; without proposicaoObjeto,
+             * check BuscarPorId.objetosPossiveis.
              */
             public record VotacaoRaw(
                     String        id,
@@ -104,7 +104,7 @@ public final class VotacoesRaw {
 
         private BuscarPorId() {}
 
-        /** @param id [obrigatório] Identificador alfanumérico da votação (path param). */
+        /** @param id [required] Alphanumeric voting event identifier (path param). */
         public record ClientRequestRaw(
                 String id
         ) implements RequestRaw {
@@ -116,8 +116,8 @@ public final class VotacoesRaw {
                 List<LinkRaw>     links
         ) implements ObjetoRaw<ServerResponseRaw.VotacaoDetalheRaw> {
             /**
-             * uriEvento/idEvento, descUltimaAberturaVotacao e dataHoraUltimaAberturaVotacao podem ser null.
-             * objetosPossiveis: candidatas a objeto da votação (pode vir vazia).
+             * uriEvento/idEvento, descUltimaAberturaVotacao and dataHoraUltimaAberturaVotacao may be null.
+             * objetosPossiveis: candidates for the subject of the voting event (may be empty).
              */
             public record VotacaoDetalheRaw(
                     String                          id,
@@ -139,14 +139,14 @@ public final class VotacoesRaw {
                     List<ProposicaoRaw>             proposicoesAfetadas
             ) {}
 
-            /** O objeto sempre vem; sem dados, todos os campos são null. */
+            /** The object is always present; with no data, all fields are null. */
             public record UltimaApresentacaoProposicaoRaw(
                     LocalDateTime dataHoraRegistro,
                     String        descricao,
                     String        uriProposicaoCitada
             ) {}
 
-            /** Datas vêm sem segundos (ex.: "2023-04-25T13:55"). */
+            /** Dates come without seconds (e.g. "2023-04-25T13:55"). */
             public record EfeitoRegistradoRaw(
                     String        uriProposicao,
                     String        tituloProposicao,
@@ -160,7 +160,7 @@ public final class VotacoesRaw {
                     String        tituloProposicaoCitada
             ) {}
 
-            /** Mesmo formato de ProposicoesRaw.Listar.ProposicaoRaw. ano pode ser 0 e ementa vazia (ex.: substitutivos). */
+            /** Same format as ProposicoesRaw.Listar.ProposicaoRaw. ano may be 0, ementa empty (e.g. substitutes). */
             public record ProposicaoRaw(
                     Long          id,
                     String        uri,
@@ -177,13 +177,13 @@ public final class VotacoesRaw {
     /**
      * @api [METHOD :: GET] /votacoes/{id}/orientacoes
      *
-     * Só há dados de orientações em votações do Plenário; nas demais, retorna lista vazia.
+     * Guidance data exists only for Plenary voting events; for the others, returns an empty list.
      */
     public static final class Orientacoes {
 
         private Orientacoes() {}
 
-        /** @param id [obrigatório] Identificador alfanumérico da votação (path param). */
+        /** @param id [required] Alphanumeric voting event identifier (path param). */
         public record ClientRequestRaw(
                 String id
         ) implements RequestRaw {
@@ -195,9 +195,10 @@ public final class VotacoesRaw {
                 List<LinkRaw>       links
         ) implements ListaRaw<ServerResponseRaw.OrientacaoRaw> {
             /**
-             * codTipoLideranca: "P" = partido; "B" = bloco, federação ou liderança (Governo, Maioria, Minoria, Oposição).
-             * orientacaoVoto: ex. "Sim", "Não"; pode vir "" (vazio).
-             * codPartidoBloco e uriPartidoBloco vêm null quando codTipoLideranca = "B".
+             * codTipoLideranca: "P" = party; "B" = bloc, party federation or leadership
+             * (Governo, Maioria, Minoria, Oposição).
+             * orientacaoVoto: e.g. "Sim", "Não"; may be "" (empty).
+             * codPartidoBloco and uriPartidoBloco are null when codTipoLideranca = "B".
              */
             public record OrientacaoRaw(
                     String orientacaoVoto,
@@ -212,14 +213,14 @@ public final class VotacoesRaw {
     /**
      * @api [METHOD :: GET] /votacoes/{id}/votos
      *
-     * Só votações nominais e abertas têm votos; simbólicas retornam lista vazia (salvo registros
-     * pedidos pelos parlamentares). Ausentes não são listados. Não paginado.
+     * Only open roll-call voting events have votes; symbolic (voice) votes return an empty list (except for records
+     * requested by members). Absentees are not listed. Not paginated.
      */
     public static final class Votos {
 
         private Votos() {}
 
-        /** @param id [obrigatório] Identificador alfanumérico da votação (path param). */
+        /** @param id [required] Alphanumeric voting event identifier (path param). */
         public record ClientRequestRaw(
                 String id
         ) implements RequestRaw {
@@ -231,8 +232,8 @@ public final class VotacoesRaw {
                 List<LinkRaw> links
         ) implements ListaRaw<ServerResponseRaw.VotoRaw> {
             /**
-             * tipoVoto: ex. "Sim", "Não", "Artigo 17" (Presidente da Câmara, que não vota).
-             * O nome deputado_ (com underscore) é o mesmo do JSON da API.
+             * tipoVoto: e.g. "Sim", "Não", "Artigo 17" (Speaker of the Chamber, who does not vote).
+             * The name deputado_ (with underscore) is the same as in the API's JSON.
              */
             public record VotoRaw(
                     String        tipoVoto,
@@ -240,7 +241,7 @@ public final class VotacoesRaw {
                     DeputadoRaw   deputado_
             ) {}
 
-            /** Mesmo formato de DeputadosRaw.Listar.DeputadoRaw. email pode ser null. */
+            /** Same format as DeputadosRaw.Listar.DeputadoRaw. email may be null. */
             public record DeputadoRaw(
                     Long    id,
                     String  uri,
