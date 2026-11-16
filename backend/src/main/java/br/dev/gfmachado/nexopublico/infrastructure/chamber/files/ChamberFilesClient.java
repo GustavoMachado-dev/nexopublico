@@ -148,7 +148,7 @@ public class ChamberFilesClient {
                 throw new IOException("Arquivo " + url + " tem " + total + " bytes, acima do máximo de " + max);
             }
 
-            OpenOptions mode = status == 200 ? OpenOptions.SUBSTITUIR : OpenOptions.ACRESCENTAR;
+            OpenOptions mode = status == 200 ? OpenOptions.REPLACE : OpenOptions.APPEND;
             try (InputStream in = response.body(); OutputStream out = Files.newOutputStream(file, mode.options)) {
                 copyUpTo(in, out, max - (status == 200 ? 0 : receivedItems), url);
             } catch (SizeExceededException e) {
@@ -246,8 +246,8 @@ public class ChamberFilesClient {
     }
 
     private enum OpenOptions {
-        SUBSTITUIR(StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE),
-        ACRESCENTAR(StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        REPLACE(StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE),
+        APPEND(StandardOpenOption.CREATE, StandardOpenOption.APPEND);
 
         final StandardOpenOption[] options;
 

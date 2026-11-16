@@ -57,7 +57,7 @@ class AlertsIntegrationTest extends AccountIntegrationTest {
         // Followed since 2024-04-01, notified up to the 33rd voting event: the 34th and 35th are news.
         rewindMarks(email, "50001-33");
 
-        int before = EmailCapture.ENVIADOS.size();
+        int before = EmailCapture.SENT.size();
         alerts.send(TODAY);
         EmailSendingPort.Email alert = EmailCapture.lastFor(email).orElseThrow();
         assertThat(alert.subject()).isEqualTo("NexoPúblico: 2 novidades no que você segue (22/10/2026)");
@@ -68,8 +68,8 @@ class AlertsIntegrationTest extends AccountIntegrationTest {
         // On the same day, nothing more; on the next day, with no news, nothing is sent.
         alerts.send(TODAY);
         alerts.send(TODAY.plusDays(1));
-        assertThat(EmailCapture.ENVIADOS.stream().filter(e -> e.to().equals(email) && e.subject().contains("novidade")).count()).isEqualTo(1);
-        assertThat(EmailCapture.ENVIADOS.size()).isGreaterThan(before);
+        assertThat(EmailCapture.SENT.stream().filter(e -> e.to().equals(email) && e.subject().contains("novidade")).count()).isEqualTo(1);
+        assertThat(EmailCapture.SENT.size()).isGreaterThan(before);
         int mark = jdbc.sql("SELECT s.marca_votacao FROM conta.seguimento s JOIN conta.usuario u ON u.id = s.usuario_id WHERE u.email = :e")
                 .param("e", email).query(Integer.class).single();
         int last = jdbc.sql("SELECT id FROM core.votacao WHERE id_camara = '50001-35'").query(Integer.class).single();

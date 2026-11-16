@@ -13,10 +13,10 @@ class CacheConfigTest {
 
     @Test
     void eachCacheHasConfiguredCap() {
-        CacheConfig.CAPS.forEach((name, teto) -> {
-            Cache<Object, Object> isNative = ((CaffeineCache) manager.getCache(name)).getNativeCache();
-            assertThat(isNative.policy().eviction().orElseThrow().getMaximum()).as(name).isEqualTo(teto.longValue());
-            assertThat(isNative.policy().expireAfterWrite().orElseThrow().getExpiresAfter()).as(name).isEqualTo(CacheConfig.VALIDITY);
+        CacheConfig.CAPS.forEach((name, cap) -> {
+            Cache<Object, Object> nativeCache = ((CaffeineCache) manager.getCache(name)).getNativeCache();
+            assertThat(nativeCache.policy().eviction().orElseThrow().getMaximum()).as(name).isEqualTo(cap.longValue());
+            assertThat(nativeCache.policy().expireAfterWrite().orElseThrow().getExpiresAfter()).as(name).isEqualTo(CacheConfig.VALIDITY);
         });
     }
 
@@ -27,9 +27,9 @@ class CacheConfigTest {
 
     @Test
     void aboveCapEntriesAreEvicted() {
-        Cache<Object, Object> isNative = ((CaffeineCache) manager.getCache("gargalos")).getNativeCache();
-        for (int i = 0; i < 5_000; i++) isNative.put(i, i);
-        isNative.cleanUp();
-        assertThat(isNative.estimatedSize()).isLessThanOrEqualTo(CacheConfig.CAPS.get("gargalos"));
+        Cache<Object, Object> nativeCache = ((CaffeineCache) manager.getCache("gargalos")).getNativeCache();
+        for (int i = 0; i < 5_000; i++) nativeCache.put(i, i);
+        nativeCache.cleanUp();
+        assertThat(nativeCache.estimatedSize()).isLessThanOrEqualTo(CacheConfig.CAPS.get("gargalos"));
     }
 }

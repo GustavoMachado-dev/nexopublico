@@ -15,18 +15,18 @@ import java.util.regex.Pattern;
 @TestConfiguration(proxyBeanMethods = false)
 public class EmailCapture {
 
-    public static final List<EmailSendingPort.Email> ENVIADOS = new CopyOnWriteArrayList<>();
+    public static final List<EmailSendingPort.Email> SENT = new CopyOnWriteArrayList<>();
     private static final Pattern CODE = Pattern.compile("\\b(\\d{6})\\b");
 
     @Bean
     @Primary
     EmailSendingPort capturesEmails() {
-        return ENVIADOS::add;
+        return SENT::add;
     }
 
     /** Last e-mail sent to the address. */
     public static Optional<EmailSendingPort.Email> lastFor(String to) {
-        for (int i = ENVIADOS.size() - 1; i >= 0; i--) if (ENVIADOS.get(i).to().equalsIgnoreCase(to)) return Optional.of(ENVIADOS.get(i));
+        for (int i = SENT.size() - 1; i >= 0; i--) if (SENT.get(i).to().equalsIgnoreCase(to)) return Optional.of(SENT.get(i));
         return Optional.empty();
     }
 

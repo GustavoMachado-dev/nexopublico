@@ -58,7 +58,7 @@ class HeavyQueriesTest {
     }
 
     @Test
-    void erroDevolveAVaga() {
+    void errorReleasesSlot() {
         assertThatThrownBy(() -> heavy.execute(() -> { throw new IllegalStateException("falhou"); }))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(heavy.free()).isEqualTo(1);
