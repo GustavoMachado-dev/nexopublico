@@ -35,7 +35,7 @@ export async function itemPreview(
   kind: string,
   id: string,
   search: URLSearchParams,
-): Promise<{ previa: Preview; parametros: Record<string, string> } | null> {
+): Promise<{ preview: Preview; parameters: Record<string, string> } | null> {
   const integer = /^[1-9]\d{0,9}$/.test(id) ? Number(id) : null;
   try {
     switch (kind) {
@@ -43,28 +43,28 @@ export async function itemPreview(
         const term = await validTerm(search.get("legislatura"));
         if (integer == null || term === false) return null;
         const p = await getWithCache<Profile>(`/api/deputados/${integer}`, TTL, { legislatura: term });
-        return { previa: deputyPreview(p), parametros: { legislatura: String(p.legislatura) } };
+        return { preview: deputyPreview(p), parameters: { legislatura: String(p.legislatura) } };
       }
       case "partidos": {
         const term = await validTerm(search.get("legislatura"));
         if (integer == null || term === false) return null;
         const d = await getWithCache<PartyDetail>(`/api/partidos/${integer}`, TTL, { legislatura: term });
-        return { previa: partyPreview(d), parametros: { legislatura: String(d.legislatura) } };
+        return { preview: partyPreview(d), parameters: { legislatura: String(d.legislatura) } };
       }
       case "votacoes":
         if (!/^\d{1,12}-\d{1,4}$/.test(id)) return null;
-        return { previa: votingPreview(await getWithCache<VotingEventDetail>(`/api/votacoes/${id}`, TTL)), parametros: {} };
+        return { preview: votingPreview(await getWithCache<VotingEventDetail>(`/api/votacoes/${id}`, TTL)), parameters: {} };
       case "proposicoes":
         if (integer == null) return null;
-        return { previa: proposalPreview(await getWithCache<LegislativeProposalDetail>(`/api/proposicoes/${integer}`, TTL)), parametros: {} };
+        return { preview: proposalPreview(await getWithCache<LegislativeProposalDetail>(`/api/proposicoes/${integer}`, TTL)), parameters: {} };
       case "frentes":
         if (integer == null) return null;
-        return { previa: frontPreview(await getWithCache<ParliamentaryFrontDetail>(`/api/frentes/${integer}`, TTL)), parametros: {} };
+        return { preview: frontPreview(await getWithCache<ParliamentaryFrontDetail>(`/api/frentes/${integer}`, TTL)), parameters: {} };
       case "orgaos": {
         const year = await validYear(search.get("ano"), "eventos");
         if (integer == null || year === false) return null;
         const o = await getWithCache<LegislativeBodyDetail>(`/api/orgaos/${integer}`, TTL, { ano: year });
-        return { previa: bodyPreview(o), parametros: { ano: String(o.ano) } };
+        return { preview: bodyPreview(o), parameters: { ano: String(o.ano) } };
       }
       case "fornecedores": {
         const year = await validYear(search.get("ano"), "despesas");
@@ -72,11 +72,11 @@ export async function itemPreview(
         const f = await getWithCache<SupplierDetail>(`/api/fornecedores/${integer}`, TTL, { ano: year });
         // Individual (natural person): no preview (decision D-4 of the circulation spec).
         if (isCpf(f.cnpjCpf)) return null;
-        return { previa: supplierPreview(f), parametros: { ano: String(f.ano) } };
+        return { preview: supplierPreview(f), parameters: { ano: String(f.ano) } };
       }
       case "secao": {
         const preview = sectionPreview(id);
-        return preview ? { previa: preview, parametros: {} } : null;
+        return preview ? { preview: preview, parameters: {} } : null;
       }
       default:
         return null;

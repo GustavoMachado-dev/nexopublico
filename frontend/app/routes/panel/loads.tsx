@@ -80,7 +80,7 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionResul
     let queued = 0;
     for (let v = start; v <= end; v++) {
       const r = await enqueueLoad(kind, v, force);
-      if (r.aceito) queued++;
+      if (r.accepted) queued++;
     }
     if (queued === 0) return { erro: "O backend recusou os parâmetros." };
     return {

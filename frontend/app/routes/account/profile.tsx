@@ -32,11 +32,11 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export async function action({ request }: Route.ActionArgs): Promise<ActionReply | Response> {
   requireSameOrigin(request);
-  const { usuario: user, token } = await requireUser(request);
+  const { user: user, token } = await requireUser(request);
   const f = await readForm(request);
   const profile = formProfile(f);
   const r = await callAccount("/perfil", { sessao: token, ...profile, aceite: field(f, "aceite") === "sim" });
-  if (!r.ok) return { ...problemError(r.problema), perfil: { ...profile, nascimento: profile.nascimento ?? undefined } };
+  if (!r.ok) return { ...problemError(r.problem), perfil: { ...profile, nascimento: profile.nascimento ?? undefined } };
   if (incompleteAccount(user)) return redirect(safeReturnTo(new URL(request.url).searchParams.get("volta")));
   return { aviso: "Perfil atualizado." };
 }
@@ -45,7 +45,7 @@ export default function Profile({ actionData }: Route.ComponentProps) {
   const user = useRouteLoaderData<typeof contaLoader>("routes/account/layout")?.usuario;
   const [search] = useSearchParams();
   const r = actionData as ActionReply | undefined;
-  const errors: Record<string, string> = r?.campo && r.erro ? { [r.campo]: r.erro } : {};
+  const errors: Record<string, string> = r?.field && r.error ? { [r.field]: r.error } : {};
   const incomplete = user ? incompleteAccount(user) : false;
   return (
     <>
@@ -56,7 +56,7 @@ export default function Profile({ actionData }: Route.ComponentProps) {
         </AccountMessage>
       )}
       {r?.aviso && <AccountMessage tone="aviso">{r.aviso}</AccountMessage>}
-      {r?.erro && !r.campo && <AccountMessage tone="erro">{r.erro}</AccountMessage>}
+      {r?.error && !r.field && <AccountMessage tone="erro">{r.error}</AccountMessage>}
       <Section titulo="Perfil">
         {/* key: after saving, the fields reset to the stored values. */}
         <Form method="post" action={`/conta/perfil${search.size ? `?${search}` : ""}`} className="flex max-w-2xl flex-col gap-5" key={JSON.stringify(user?.perfil)}>

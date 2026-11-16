@@ -14,7 +14,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const { token } = await requireUser(request);
   const r = await callAccount<SavedReport>("/relatorios/abrir", { sessao: token, id: routeId(params.id) });
   if (!r.ok) throw data({ title: r.status === 404 ? "Relatório não encontrado" : "Não foi possível abrir o relatório" }, { status: r.status === 404 ? 404 : 502 });
-  return { relatorio: r.dados };
+  return { relatorio: r.data };
 }
 
 export default function SavedReportPage({ loaderData }: Route.ComponentProps) {

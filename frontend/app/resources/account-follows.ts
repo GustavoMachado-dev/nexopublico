@@ -13,7 +13,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   let keys: string[] | null = null;
   if (token && (await requestUser(request))) {
     const r = await callAccount<Following>("/seguimentos", { sessao: token }).catch(() => null);
-    if (r?.ok) keys = r.dados.itens.map((i) => `${i.tipo}:${i.alvo}`);
+    if (r?.ok) keys = r.data.itens.map((i) => `${i.tipo}:${i.alvo}`);
   }
   return Response.json({ chaves: keys }, { headers: { "Cache-Control": "private, no-store" } });
 }

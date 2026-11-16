@@ -12,7 +12,7 @@ import type { ReportSummary } from "~/types/account";
 export async function loader({ request }: Route.LoaderArgs) {
   const { token } = await requireUser(request);
   const r = await callAccount<ReportSummary[]>("/relatorios", { sessao: token });
-  return { relatorios: r.ok ? r.dados : null };
+  return { relatorios: r.ok ? r.data : null };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -20,7 +20,7 @@ export async function action({ request }: Route.ActionArgs) {
   const { token } = await requireUser(request);
   const f = await readForm(request);
   const r = await callAccount("/relatorios/excluir", { sessao: token, id: Number(field(f, "id")) });
-  return r.ok ? { aviso: "Relatório excluído." } : { erro: problemMessage(r.problema) };
+  return r.ok ? { aviso: "Relatório excluído." } : { erro: problemMessage(r.problem) };
 }
 
 export default function SavedReports({ loaderData, actionData }: Route.ComponentProps) {

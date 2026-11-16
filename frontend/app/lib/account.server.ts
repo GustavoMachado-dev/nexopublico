@@ -41,7 +41,7 @@ export function clearedSessionCookie(): string {
 }
 
 /** `invalida`: the backend rejected the token (401). With the backend down, `usuario` is null and `invalida` false. */
-type Query = { usuario: AccountUser | null; invalida: boolean };
+type Query = { user: AccountUser | null; invalid: boolean };
 
 const queries = new WeakMap<Request, Promise<Query>>();
 
@@ -49,8 +49,8 @@ function querySession(request: Request, token: string): Promise<Query> {
   let current = queries.get(request);
   if (!current) {
     current = callAccount<AccountUser>("/sessao", { sessao: token })
-      .then((r): Query => (r.ok ? { usuario: r.dados, invalida: false } : { usuario: null, invalida: r.status === 401 }))
-      .catch((): Query => ({ usuario: null, invalida: false }));
+      .then((r): Query => (r.ok ? { user: r.data, invalid: false } : { user: null, invalid: r.status === 401 }))
+      .catch((): Query => ({ user: null, invalid: false }));
     queries.set(request, current);
   }
   return current;
@@ -58,9 +58,9 @@ function querySession(request: Request, token: string): Promise<Query> {
 
 /** User of the cookie's session (one backend query per request), or null. */
 export async function requestUser(request: Request): Promise<AccountUser | null> {
-  if (!config.contas) return null;
+  if (!config.accounts) return null;
   const token = sessionToken(request);
-  return token ? (await querySession(request, token)).usuario : null;
+  return token ? (await querySession(request, token)).user : null;
 }
 
 /**
@@ -78,7 +78,7 @@ export async function keepSession(request: Request, nextOne: () => Promise<Respo
   const query = token ? queries.get(request) : undefined;
   if (!token) reply.headers.append("Set-Cookie", clearedSessionCookie());
   else if (query) {
-    const { usuario: user, invalida: invalid } = await query;
+    const { user: user, invalid: invalid } = await query;
     if (user) reply.headers.append("Set-Cookie", sessionCookie(token));
     else if (invalid) reply.headers.append("Set-Cookie", clearedSessionCookie());
   }
@@ -92,14 +92,14 @@ const follows = new WeakMap<Request, Promise<Set<string> | null>>();
  * to /entrar). One backend query per request, shared by the page's loaders.
  */
 export async function isFollowing(request: Request, kind: FollowTargetType, target: string | number = ""): Promise<boolean | null> {
-  if (!config.contas) return null;
+  if (!config.accounts) return null;
   let current = follows.get(request);
   if (!current) {
     current = (async () => {
       const token = sessionToken(request);
       if (!token || !(await requestUser(request))) return null;
       const r = await callAccount<Following>("/seguimentos", { sessao: token }).catch(() => null);
-      return r?.ok ? new Set(r.dados.itens.map((i) => `${i.tipo}:${i.alvo}`)) : null;
+      return r?.ok ? new Set(r.data.itens.map((i) => `${i.tipo}:${i.alvo}`)) : null;
     })();
     follows.set(request, current);
   }
@@ -108,7 +108,7 @@ export async function isFollowing(request: Request, kind: FollowTargetType, targ
 }
 
 /** Signed-in user and the token, or redirects to /entrar, returning to the requested page afterwards. */
-export async function requireUser(request: Request): Promise<{ usuario: AccountUser; token: string }> {
+export async function requireUser(request: Request): Promise<{ user: AccountUser; token: string }> {
   requireAccounts();
   const user = await requestUser(request);
   const token = sessionToken(request);
@@ -116,12 +116,12 @@ export async function requireUser(request: Request): Promise<{ usuario: AccountU
     const { path: path, search: search } = pageAddress(request);
     throw redirect(`/entrar?volta=${encodeURIComponent(path + search)}`);
   }
-  return { usuario: user, token };
+  return { user: user, token };
 }
 
 /** 404 on account pages when NEXO_CONTAS is disabled. */
 export function requireAccounts() {
-  if (!config.contas) throw data({ title: "Página não encontrada" }, { status: 404 });
+  if (!config.accounts) throw data({ title: "Página não encontrada" }, { status: 404 });
 }
 
 /** Rejects (403) a POST whose origin is not the site itself. */
@@ -144,14 +144,14 @@ export function safeReturnTo(value: string | null | undefined): string {
   return value && /^\/(?!\/)[^\s\\]*$/.test(value) ? value : "/conta";
 }
 
-export type AccountReply<T> = { ok: true; status: number; dados: T } | { ok: false; status: number; problema: Problem };
+export type AccountReply<T> = { ok: true; status: number; data: T } | { ok: false; status: number; problem: Problem };
 
 /** POST to an /interno/conta route; 4xx become { ok: false, problema } for the page to show. */
 export async function callAccount<T>(path: string, body: Record<string, unknown>): Promise<AccountReply<T>> {
   const reply = await postInternalJson(`/interno/conta${path}`, body);
   if (reply.ok) {
     const text = await reply.text();
-    return { ok: true, status: reply.status, dados: (text ? JSON.parse(text) : null) as T };
+    return { ok: true, status: reply.status, data: (text ? JSON.parse(text) : null) as T };
   }
   let problem: Problem;
   try {
@@ -160,7 +160,7 @@ export async function callAccount<T>(path: string, body: Record<string, unknown>
     problem = { title: reply.statusText };
   }
   if (reply.status >= 500 && reply.status !== 503) console.error(`[conta] ${reply.status} at ${path}`, problem);
-  return { ok: false, status: reply.status, problema: { ...problem, status: reply.status } };
+  return { ok: false, status: reply.status, problem: { ...problem, status: reply.status } };
 }
 
 /** Visitor's IP (backend limits) and User-Agent (session description, "Firefox em Linux"). */
@@ -185,11 +185,11 @@ export function formProfile(f: FormData) {
 }
 
 /** Form error: the message and, when the API pointed one out, the field (to show the message next to it). */
-export type FormError = { erro: string; campo?: string };
+export type FormError = { error: string; field?: string };
 
 export function problemError(p: Problem): FormError {
   const errors = p.erros ?? [];
-  return errors.length === 1 && p.status === 400 ? { erro: errors[0].mensagem, campo: errors[0].campo } : { erro: problemMessage(p) };
+  return errors.length === 1 && p.status === 400 ? { error: errors[0].mensagem, field: errors[0].campo } : { error: problemMessage(p) };
 }
 
 /** A problem's message for the form: the API's detail or a default text per status. */

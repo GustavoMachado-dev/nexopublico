@@ -15,7 +15,7 @@ import type { KeyUsage, AccountUsage } from "~/types/account";
 export async function loader({ request }: Route.LoaderArgs) {
   const { token } = await requireUser(request);
   const r = await callAccount<AccountUsage>("/uso", { sessao: token });
-  const usage = r.ok ? r.dados : null;
+  const usage = r.ok ? r.data : null;
   // Day axis (ending today, UTC) computed on the server: avoids computing dates on the client (hydration).
   const days: string[] = [];
   if (usage) {

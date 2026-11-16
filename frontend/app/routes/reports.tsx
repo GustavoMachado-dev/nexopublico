@@ -34,7 +34,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const initials = url.searchParams.getAll("recorte").filter((c) => readKey(c) != null).slice(0, 10);
   const [years, user] = await Promise.all([availableYears("despesas"), requestUser(request)]);
-  return { iniciais: initials, anos: years, logado: user != null, contas: config.contas, site: config.siteUrl ?? url.origin };
+  return { iniciais: initials, anos: years, logado: user != null, contas: config.accounts, site: config.siteUrl ?? url.origin };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -49,7 +49,7 @@ export async function action({ request }: Route.ActionArgs) {
     return { erro: "Relatório inválido." };
   }
   const r = await callAccount<{ id: number }>("/relatorios/salvar", { ...report, sessao: token });
-  return r.ok ? { salvo: r.dados.id } : { erro: problemMessage(r.problema) };
+  return r.ok ? { salvo: r.data.id } : { erro: problemMessage(r.problem) };
 }
 
 /** One key and one model stored per provider; the last chosen provider is stored too. */

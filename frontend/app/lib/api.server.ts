@@ -18,8 +18,8 @@ export type Parameters = URLSearchParams | Record<string, ParameterValue | Param
 
 /** Result of a resource that may be being loaded from the Chamber (202 + Retry-After). */
 export type MaybeLoading<T> =
-  | { carregando: false; dados: T }
-  | { carregando: true; tentarEmSegundos: number; mensagem: string };
+  | { loading: false; data: T }
+  | { loading: true; retryInSeconds: number; message: string };
 
 export function get<T>(request: Request, path: string, parameters?: Parameters): Promise<T> {
   return read<T>(call(request, path, parameters));
@@ -32,13 +32,13 @@ export async function getOrAwait<T>(
   parameters?: Parameters,
 ): Promise<MaybeLoading<T>> {
   const reply = await call(request, path, parameters);
-  if (reply.status === 200) return { carregando: false, dados: (await reply.json()) as T };
+  if (reply.status === 200) return { loading: false, data: (await reply.json()) as T };
   if (reply.status === 202) {
     const problem = await readProblem(reply);
     return {
-      carregando: true,
-      tentarEmSegundos: seconds(reply.headers.get("Retry-After"), 20),
-      mensagem: problem.detail ?? "Pedimos este dado à Câmara. Ele aparece em instantes.",
+      loading: true,
+      retryInSeconds: seconds(reply.headers.get("Retry-After"), 20),
+      message: problem.detail ?? "Pedimos este dado à Câmara. Ele aparece em instantes.",
     };
   }
   throw await error(reply);
@@ -56,21 +56,21 @@ export async function getOrAwait<T>(
  * space is still short, the oldest ones.
  */
 const MAX_ENTRIES = 1000;
-const cache = new Map<string, { expira: number; valor: Promise<unknown> }>();
+const cache = new Map<string, { expires: number; value: Promise<unknown> }>();
 
 export function getWithCache<T>(path: string, ttlSeconds: number, parameters?: Parameters): Promise<T> {
   const key = path + "?" + buildQuery(parameters);
   const now = Date.now();
   const current = cache.get(key);
-  if (current && current.expira > now) return current.valor as Promise<T>;
+  if (current && current.expires > now) return current.value as Promise<T>;
 
   const value = read<T>(call(null, path, parameters));
   cache.delete(key); // reinserted at the end: Map order is insertion order, and the oldest are evicted first
-  cache.set(key, { expira: now + ttlSeconds * 1000, valor: value });
+  cache.set(key, { expires: now + ttlSeconds * 1000, value: value });
   if (cache.size > MAX_ENTRIES) releaseCache(now);
   // Only removes its own entry: a late failure must not delete the query that has already replaced it.
   value.catch(() => {
-    if (cache.get(key)?.valor === value) cache.delete(key);
+    if (cache.get(key)?.value === value) cache.delete(key);
   });
   return value;
 }
@@ -78,7 +78,7 @@ export function getWithCache<T>(path: string, ttlSeconds: number, parameters?: P
 // ---------------------------------------------------------------- internals
 
 function releaseCache(now: number) {
-  for (const [key, entry] of cache) if (entry.expira <= now) cache.delete(key);
+  for (const [key, entry] of cache) if (entry.expires <= now) cache.delete(key);
   for (const key of cache.keys()) {
     if (cache.size <= MAX_ENTRIES) break;
     cache.delete(key);
@@ -98,8 +98,8 @@ async function call(request: Request | null, path: string, parameters?: Paramete
   const headers: Record<string, string> = { Accept: "application/json" };
   // With the internal credential, the backend applies the request limit to the visitor's IP, not to this
   // server's IP (which would be a single bucket for everyone). Without a visitor (shared queries), no limit.
-  if (config.interno) {
-    headers["X-Nexo-Interno"] = config.interno.senha;
+  if (config.internal) {
+    headers["X-Nexo-Interno"] = config.internal.password;
     const visitor = request ? visitorIp(request) : "";
     if (visitor) headers["X-Nexo-Visitante"] = visitor;
   }
@@ -132,8 +132,8 @@ async function call(request: Request | null, path: string, parameters?: Paramete
  * send (like the first IP of X-Forwarded-For) are not used.
  */
 export function visitorIp(request: Request): string {
-  if (!config.cabecalhoIp) return "";
-  return (request.headers.get(config.cabecalhoIp) ?? "").trim().slice(0, 64);
+  if (!config.ipHeader) return "";
+  return (request.headers.get(config.ipHeader) ?? "").trim().slice(0, 64);
 }
 
 export function buildQuery(parameters?: Parameters): string {
@@ -179,8 +179,8 @@ function seconds(value: string | null, defaults: number): number {
  * a configured credential, it fails: the caller responds 404.
  */
 export async function getInternal<T>(path: string, parameters?: Parameters): Promise<T> {
-  if (!config.interno) throw new Error("NEXO_INTERNO_SENHA ausente");
-  const { usuario: user, senha: password } = config.interno;
+  if (!config.internal) throw new Error("NEXO_INTERNO_SENHA ausente");
+  const { user: user, password: password } = config.internal;
   const query = buildQuery(parameters);
   return read<T>(
     fetch(`${BASE}${path}${query ? `?${query}` : ""}`, {
@@ -195,8 +195,8 @@ export async function getInternal<T>(path: string, parameters?: Parameters): Pro
  * (the account routes treat 400, 401 and 429 as expected responses). Without a configured credential, it fails.
  */
 export async function postInternalJson(path: string, body: unknown): Promise<Response> {
-  if (!config.interno) throw new Error("NEXO_INTERNO_SENHA ausente");
-  const { usuario: user, senha: password } = config.interno;
+  if (!config.internal) throw new Error("NEXO_INTERNO_SENHA ausente");
+  const { user: user, password: password } = config.internal;
   return fetch(`${BASE}${path}`, {
     method: "POST",
     headers: {
@@ -211,8 +211,8 @@ export async function postInternalJson(path: string, body: unknown): Promise<Res
 
 /** Basic credential for /admin (only the site's server has it; never the browser). */
 function adminAuthorization(): string {
-  if (!config.painel) throw new Error("Painel desligado (NEXO_PAINEL_SENHA/NEXO_ADMIN_SENHA ausentes)");
-  const { usuario: user, senha: password } = config.painel.admin;
+  if (!config.panel) throw new Error("Painel desligado (NEXO_PAINEL_SENHA/NEXO_ADMIN_SENHA ausentes)");
+  const { user: user, password: password } = config.panel.admin;
   return `Basic ${Buffer.from(`${user}:${password}`).toString("base64")}`;
 }
 
@@ -249,8 +249,8 @@ export async function sendAdmin(method: "POST" | "DELETE", path: string, paramet
  * the caller decides whether to wait. Without a configured credential, nothing is sent.
  */
 export async function postInternal(path: string, body: unknown): Promise<void> {
-  if (!config.interno) return;
-  const { usuario: user, senha: password } = config.interno;
+  if (!config.internal) return;
+  const { user: user, password: password } = config.internal;
   await fetch(`${BASE}${path}`, {
     method: "POST",
     headers: {

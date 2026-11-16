@@ -66,11 +66,11 @@ export async function loader({ request }: Route.LoaderArgs) {
     hoje: todayInBrasilia(),
     referencias: refs.status === "fulfilled" ? withoutProposalKinds(refs.value) : null,
     fonte: source.status === "fulfilled" ? source.value : null,
-    repositorio: config.repositorio,
-    apiPublica: config.apiPublica,
+    repositorio: config.repository,
+    apiPublica: config.publicApi,
     siteUrl: config.siteUrl,
-    contas: config.contas,
-    emailPrivacidade: config.emailPrivacidade,
+    contas: config.accounts,
+    emailPrivacidade: config.privacyEmail,
     // Only the e-mail goes to the page (header); the token stays in the HttpOnly cookie.
     usuario: user.status === "fulfilled" && user.value ? { email: user.value.email } : null,
   };

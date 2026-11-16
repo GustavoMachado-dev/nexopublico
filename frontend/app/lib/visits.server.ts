@@ -14,7 +14,7 @@ import { config } from "./config.server";
 
 export async function countVisit(request: Request, nextOne: () => Promise<Response>): Promise<Response> {
   const reply = await nextOne();
-  if (config.interno && shouldCount(request, reply)) {
+  if (config.internal && shouldCount(request, reply)) {
     // Fire-and-forget: the page does not depend on the record, and a failure here must not affect it.
     void postInternal("/interno/visitas", {
       ip: visitorIp(request),

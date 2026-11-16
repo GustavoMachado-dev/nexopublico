@@ -12,7 +12,7 @@ import type { AlertFrequency, FollowedItem, Following } from "~/types/account";
 export async function loader({ request }: Route.LoaderArgs) {
   const { token } = await requireUser(request);
   const r = await callAccount<Following>("/seguimentos", { sessao: token });
-  return { seguindo: r.ok ? r.dados : null };
+  return { seguindo: r.ok ? r.data : null };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -21,10 +21,10 @@ export async function action({ request }: Route.ActionArgs) {
   const f = await readForm(request);
   if (field(f, "intencao") === "frequencia") {
     const r = await callAccount("/frequencia", { sessao: token, frequencia: field(f, "frequencia") });
-    return r.ok ? { aviso: "Preferência salva." } : { erro: problemMessage(r.problema) };
+    return r.ok ? { aviso: "Preferência salva." } : { erro: problemMessage(r.problem) };
   }
   const r = await callAccount("/deixar-de-seguir", { sessao: token, tipo: field(f, "tipo"), alvo: field(f, "alvo") });
-  return r.ok ? { aviso: "Item removido." } : { erro: problemMessage(r.problema) };
+  return r.ok ? { aviso: "Item removido." } : { erro: problemMessage(r.problem) };
 }
 
 const FREQUENCIES: { valor: AlertFrequency; titulo: string; descricao: string }[] = [

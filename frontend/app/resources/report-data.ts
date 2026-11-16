@@ -59,8 +59,8 @@ export async function loader({ request }: Route.LoaderArgs) {
       }
       case "proposicao": {
         const p = await getOrAwait<LegislativeProposalDetail>(request, `/api/proposicoes/${c.target}`);
-        if (p.carregando) return error(409, "Esta proposição ainda está sendo buscada na Câmara. Tente de novo em alguns segundos.");
-        r = { rotulo: p.dados.titulo, fonte: `/api/proposicoes/${c.target}`, ...origin(SOURCES.proposicoes), dados: clear(p.dados) };
+        if (p.loading) return error(409, "Esta proposição ainda está sendo buscada na Câmara. Tente de novo em alguns segundos.");
+        r = { rotulo: p.data.titulo, fonte: `/api/proposicoes/${c.target}`, ...origin(SOURCES.proposicoes), dados: clear(p.data) };
         break;
       }
       case "partido": {

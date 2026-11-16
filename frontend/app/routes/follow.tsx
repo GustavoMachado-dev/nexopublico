@@ -24,7 +24,7 @@ export async function action({ request }: Route.ActionArgs) {
   const path = field(f, "acao") === "deixar" ? "/deixar-de-seguir" : "/seguir";
   const r = await callAccount(path, { sessao: token, tipo: field(f, "tipo"), alvo: field(f, "alvo") });
   if (r.ok) throw redirect(returnTo);
-  return { erro: problemMessage(r.problema), volta: returnTo };
+  return { erro: problemMessage(r.problem), volta: returnTo };
 }
 
 export default function Follow({ actionData }: Route.ComponentProps) {
