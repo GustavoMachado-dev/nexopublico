@@ -1,18 +1,18 @@
 import { resourceName } from "./recursos";
 
 /*
- * Citação de uma página: ABNT (NBR 6023:2018, documento on-line), APA 7 e BibTeX. Autor institucional
- * NexoPúblico, com Gustavo Machado como responsável (decisão D-3 da especificação de circulação).
+ * Citation of a page: ABNT (NBR 6023:2018, online document), APA 7 and BibTeX. Institutional author
+ * NexoPúblico, with Gustavo Machado as the person responsible (decision D-3 of the circulation spec).
  *
- * A fonte dos dados é descrita pelos arquivos da Câmara que a página usa (recurso e ano), com a data da carga
- * e o SHA-256 do arquivo. O NexoPúblico guarda só a versão mais recente de cada conjunto: se a Câmara corrigir
- * um dado, a página muda e o hash também.
+ * The data source is described by the Chamber files the page uses (resource and year), with the data load date
+ * and the file's SHA-256. NexoPúblico keeps only the most recent version of each dataset: if the Chamber
+ * corrects a value, the page changes and so does the hash.
  */
 
 export const AUTHOR = "NexoPúblico";
 export const RESPONSIBLE = { nome: "Gustavo", sobrenome: "Machado" };
 
-/** Uma carga concluída, como /api/sobre/dados a descreve. */
+/** A completed data load, as /api/sobre/dados describes it. */
 export type DataLoad = {
   recurso: string;
   ano: number | null;
@@ -22,7 +22,7 @@ export type DataLoad = {
   sha256?: string | null;
 };
 
-/** Conjuntos da Câmara usados por grupo de páginas (os "recursos" de controle.carga). */
+/** Chamber datasets used by each group of pages (the `recurso` values of `controle.carga`). */
 export const SOURCES = {
   deputados: ["deputados", "deputados_historico"],
   despesas: ["despesas"],
@@ -35,8 +35,8 @@ export const SOURCES = {
 } as const;
 
 /**
- * Cargas dos recursos pedidos. Recursos anuais: só os anos pedidos, ou todos se `anos` não vier. Cadastros
- * (ano nulo) entram sempre. Ordem: a de `recursos`, depois o ano.
+ * Data loads of the requested resources. Yearly resources: only the requested years, or all of them if `years`
+ * is omitted. Reference data (null year) is always included. Order: that of `resources`, then the year.
  */
 export function selectLoads(loads: readonly DataLoad[], resources: readonly string[], years?: readonly number[]): DataLoad[] {
   const order = new Map(resources.map((r, i) => [r, i]));
@@ -46,8 +46,8 @@ export function selectLoads(loads: readonly DataLoad[], resources: readonly stri
 }
 
 /**
- * Anos de calendário de uma legislatura (do ano de início ao de fim, ou ao ano corrente se ela não terminou),
- * para escolher os arquivos anuais de uma página por legislatura.
+ * Calendar years of a legislative term (from the start year to the end year, or to the current year if it has not
+ * ended), to choose the yearly files for a page organized by legislative term.
  */
 export function termYears(
   terms: readonly { id: number; inicio: string; fim: string | null }[],
@@ -63,9 +63,9 @@ export function termYears(
 
 export type Citation = {
   titulo: string;
-  /** Link permanente (ver lib/link-permanente). */
+  /** Permalink (see lib/link-permanente). */
   link: string;
-  /** Data da consulta, AAAA-MM-DD. */
+  /** Access date, YYYY-MM-DD. */
   acessoEm: string;
   cargas: readonly DataLoad[];
 };
@@ -73,7 +73,7 @@ export type Citation = {
 const ABNT_MONTHS = ["jan.", "fev.", "mar.", "abr.", "maio", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
-/** Data AAAA-MM-DD (ou instante ISO) no fuso de Brasília. */
+/** Date YYYY-MM-DD (or ISO instant) in the Brasília time zone. */
 function day(iso: string): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
   return new Date(iso).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
@@ -94,13 +94,13 @@ export function longDate(iso: string): string {
   return `${d} de ${MONTHS[m - 1]} de ${a}`;
 }
 
-/** Intervalo de datas das cargas, em AAAA-MM-DD; null sem cargas datadas. */
+/** Date range of the data loads, as YYYY-MM-DD; null without dated loads. */
 function loadsPeriod(loads: readonly DataLoad[]): { inicio: string; fim: string } | null {
   const days = loads.map((c) => c.concluidaEm).filter((c): c is string => !!c).map(day).sort();
   return days.length ? { inicio: days[0], fim: days[days.length - 1] } : null;
 }
 
-/** "Despesas da cota 2024–2025; Deputados" — conjuntos e anos, sem repetir o nome de cada arquivo. */
+/** "Despesas da cota 2024–2025; Deputados" — datasets and years, without repeating each file's name. */
 export function datasetsSummary(loads: readonly DataLoad[]): string {
   const years = new Map<string, number[]>();
   for (const c of loads) {
@@ -129,7 +129,7 @@ function sourceText(loads: readonly DataLoad[], format: (iso: string) => string)
   return `Dados da Câmara dos Deputados${datasets ? ` (${datasets})` : ""}${when}`;
 }
 
-/** Ano da versão citada: o da carga mais recente, ou o do acesso. */
+/** Year of the cited version: that of the most recent data load, or of the access. */
 function versionYear(c: Citation): number {
   return parts(loadsPeriod(c.cargas)?.fim ?? c.acessoEm).a;
 }
@@ -145,14 +145,14 @@ export function apa(c: Citation): string {
   return `${AUTHOR}. (${versionYear(c)}). ${c.titulo} [${sourceText(c.cargas, longDate)}]. Recuperado em ${longDate(c.acessoEm)}, de ${c.link}`;
 }
 
-/** Escapa os caracteres especiais do BibTeX em texto (não em url, que é literal). */
+/** Escapes BibTeX special characters in text (not in url, which is literal). */
 function escapeBibtex(text: string): string {
   return text.replace(/[\\{}%&$#_^~]/g, (ch) =>
     ch === "\\" ? "\\textbackslash{}" : ch === "^" ? "\\^{}" : ch === "~" ? "\\~{}" : `\\${ch}`,
   );
 }
 
-/** Chave estável a partir do link: "nexopublico-deputados-220593-legislatura-57". */
+/** Stable key derived from the link: "nexopublico-deputados-220593-legislatura-57". */
 export function bibtexKey(link: string): string {
   const url = new URL(link);
   const body = decodeURIComponent(`${url.pathname}${url.search}`)

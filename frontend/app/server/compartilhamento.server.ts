@@ -1,7 +1,7 @@
 /*
- * Dados das imagens de prévia. As chamadas são compartilhadas (obterComCache): quem pede a imagem é o robô de
- * uma plataforma, não um visitante, e não deve gastar a cota de ninguém na API. Cada parâmetro é validado contra
- * um conjunto finito (ids existentes, legislaturas e anos da base), porque a chave do cache vem da URL.
+ * Data for the preview images. The calls are shared (getWithCache): whoever requests the image is a platform's
+ * bot, not a visitor, and must not spend anyone's API quota. Each parameter is validated against a finite set
+ * (existing ids, legislative terms and years in the database), because the cache key comes from the URL.
  */
 import { getWithCache } from "~/lib/api.server";
 import {
@@ -30,7 +30,7 @@ const TTL = 600;
 export const PREVIEW_KINDS = ["deputados", "votacoes", "proposicoes", "partidos", "frentes", "orgaos", "fornecedores", "secao"] as const;
 export type PreviewKind = (typeof PREVIEW_KINDS)[number];
 
-/** Prévia e os parâmetros que a definem (para a chave do cache); null se o item não existe ou não tem prévia. */
+/** Preview and the parameters that define it (for the cache key); null if the item does not exist or has no preview. */
 export async function itemPreview(
   kind: string,
   id: string,
@@ -70,7 +70,7 @@ export async function itemPreview(
         const year = await validYear(search.get("ano"), "despesas");
         if (integer == null || year === false) return null;
         const f = await getWithCache<SupplierDetail>(`/api/fornecedores/${integer}`, TTL, { ano: year });
-        // Pessoa física: sem prévia (decisão D-4 da especificação de circulação).
+        // Individual (natural person): no preview (decision D-4 of the circulation spec).
         if (isCpf(f.cnpjCpf)) return null;
         return { previa: supplierPreview(f), parametros: { ano: String(f.ano) } };
       }
@@ -82,7 +82,7 @@ export async function itemPreview(
         return null;
     }
   } catch {
-    // 404, 202 (proposição pedida à Câmara) ou API fora: sem imagem.
+    // 404, 202 (proposal requested from the Chamber) or API down: no image.
     return null;
   }
 }

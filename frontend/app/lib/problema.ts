@@ -1,16 +1,16 @@
 import { isRouteErrorResponse } from "react-router";
 
-/** Corpo Problem Details (RFC 9457) devolvido pela API, com as extensões que ela usa. */
+/** Problem Details body (RFC 9457) returned by the API, with the extensions it uses. */
 export type Problem = {
   title?: string;
   status?: number;
   detail?: string;
   erros?: { campo: string; valor?: string; mensagem: string }[];
-  /** Segundos do cabeçalho Retry-After (429, 503). */
+  /** Seconds from the Retry-After header (429, 503). */
   retryAfter?: number;
   /**
-   * Qual limite deu o 429: "paginas" (servidor do site), "requisicoes" (API) ou "cota" (pedidos de um caso de uso,
-   * como proposições pedidas à Câmara por hora). Os três são contados por endereço IP.
+   * Which limit caused the 429: "paginas" (site server), "requisicoes" (API) or "cota" (requests for a use case,
+   * such as proposals requested from the Chamber per hour). All three are counted per IP address.
    */
   limite?: "paginas" | "requisicoes" | "cota";
 };
@@ -21,13 +21,13 @@ export type DescribedError = {
   detalhe: string;
   erros: { campo: string; valor?: string; mensagem: string }[];
   tentarEmSegundos?: number;
-  /** Observação mostrada abaixo do detalhe, em texto menor. */
+  /** Note shown below the detail, in smaller text. */
   nota?: string;
-  /** Muitas requisições: a interface mostra um aviso específico, sem tom de erro. */
+  /** Too many requests: the UI shows a specific notice, without an error tone. */
   limite: boolean;
 };
 
-/** Traduz o que chegou no ErrorBoundary em uma mensagem para o visitante. */
+/** Translates whatever reached the ErrorBoundary into a message for the visitor. */
 export function describeError(error: unknown): DescribedError {
   if (isRouteErrorResponse(error)) {
     const p = (typeof error.data === "object" && error.data ? error.data : {}) as Problem;
@@ -51,9 +51,9 @@ export function describeError(error: unknown): DescribedError {
           detalhe: "Algum filtro tem um valor que a busca não aceita. Corrija ou limpe os filtros.",
         };
       case 429:
-        // A cota tem texto próprio, da API. Os limites de páginas e de requisições ao site têm um texto só: uma
-        // página conta nos dois (uma página e uma ou mais requisições à API), e o visitante não precisa saber qual
-        // deles recusou.
+        // The quota has its own text, from the API. The page and request limits share a single text: one page
+        // counts toward both (one page and one or more API requests), and the visitor does not need to know which
+        // of them refused.
         return {
           ...base,
           ...(p.limite === "cota"

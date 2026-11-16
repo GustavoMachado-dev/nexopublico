@@ -1,6 +1,6 @@
 /*
- * Perfil da conta: opções e limites, iguais aos de PoliticaPerfil no backend. As UFs são uma lista fixa (não vêm
- * das referências da API) para o cadastro funcionar mesmo quando as referências não carregaram.
+ * Account profile: options and limits, the same as ProfilePolicy in the backend. The states are a fixed list (they
+ * do not come from the API references) so that registration works even when the references failed to load.
  */
 
 export const MIN_AGE = 18;
@@ -26,7 +26,7 @@ export const PROFILES: { valor: string; titulo: string }[] = [
 
 export const profileTitle = (value: string | null | undefined) => PROFILES.find((p) => p.valor === value)?.titulo ?? "—";
 
-/** Data máxima de nascimento (AAAA-MM-DD) para ter a idade mínima em `hoje` (AAAA-MM-DD, Brasília). */
+/** Latest birth date (YYYY-MM-DD) that reaches the minimum age on `today` (YYYY-MM-DD, Brasília time). */
 export function maxBirth(today: string): string {
   const [a, m, d] = today.split("-");
   return `${Number(a) - MIN_AGE}-${m}-${d}`;

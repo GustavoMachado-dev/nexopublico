@@ -1,7 +1,7 @@
 /**
- * Escala de calor dos mapas de calor e do mapa por UF: verde (menor) → amarelo → vermelho (maior). Cinco faixas para
- * mapas com legenda em faixas; interpolação contínua em OKLab para as tabelas de calor. Vermelho e verde se confundem
- * para quem tem daltonismo vermelho-verde: por isso o valor sempre aparece escrito na célula ou na dica.
+ * Heat scale for the heatmaps and the by-state map: green (lowest) → yellow → red (highest). Five bins for maps
+ * with a binned legend; continuous OKLab interpolation for the heat tables. Red and green are confused by people
+ * with red-green color blindness: that is why the value is always written in the cell or the tooltip.
  */
 export const HEAT_BINS = [
   { fundo: "#1a9850", texto: "#0f172a" },
@@ -15,7 +15,7 @@ const GREEN = HEAT_BINS[0].fundo;
 const YELLOW = HEAT_BINS[2].fundo;
 const RED = HEAT_BINS[4].fundo;
 
-/** Cor de t (0 a 1) na escala verde → amarelo → vermelho. */
+/** Color of t (0 to 1) on the green → yellow → red scale. */
 export function heatColor(t: number): string {
   const v = Math.max(0, Math.min(1, t));
   return v <= 0.5
@@ -23,7 +23,7 @@ export function heatColor(t: number): string {
     : `color-mix(in oklab, ${RED} ${Math.round((v - 0.5) * 200)}%, ${YELLOW})`;
 }
 
-/** Cor do texto sobre corCalor(t): escuro, a não ser no trecho vermelho mais intenso. */
+/** Text color on top of heatColor(t): dark, except on the most intense red stretch. */
 export function heatText(t: number): string {
   return t > 0.85 ? "#ffffff" : "#0f172a";
 }

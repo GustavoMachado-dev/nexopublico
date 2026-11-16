@@ -1,7 +1,7 @@
 /*
- * Exports padrão das rotas. Cada página reexporta numa linha:
+ * Default route exports. Each page re-exports them in one line:
  * `export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";`
- * Rotas com regra própria de recarga (layouts, páginas estáticas) reexportam só o ErrorBoundary.
+ * Routes with their own revalidation rule (layouts, static pages) re-export only the ErrorBoundary.
  */
 export { ErrorBoundary } from "~/components/estados";
 export { ifUrlChanged as shouldRevalidate } from "~/lib/revalidacao";

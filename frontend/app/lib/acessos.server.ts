@@ -1,9 +1,9 @@
 import { postInternal } from "./api.server";
 
 /*
- * Contagem de requisições dos arquivos que não são páginas (rotas de app/arquivos/): imagens de prévia,
- * sitemaps e feeds. A API deduz a plataforma pelo User-Agent (imagem, sitemap) e aceita só os feeds conhecidos;
- * nada identifica quem pediu. Sem esperar, como a contagem de visitas: a resposta não depende do registro.
+ * Request counting for files that are not pages (routes in app/arquivos/): preview images, sitemaps and
+ * feeds. The API infers the platform from the User-Agent (image, sitemap) and accepts only the known feeds;
+ * nothing identifies the requester. Fire-and-forget, like visit counting: the response does not depend on the record.
  */
 
 export type AccessKind = "imagem" | "sitemap" | "feed";

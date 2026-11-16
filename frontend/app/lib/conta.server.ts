@@ -6,17 +6,17 @@ import { pageAddress } from "./url";
 import type { Following, FollowTargetType, AccountUser } from "~/types/conta";
 
 /*
- * Sessão de conta no servidor do site (docs/spec-contas-ia-infra.md, 2.3). O navegador só tem o cookie
- * __Host-nexo_sessao (HttpOnly, Secure, SameSite=Lax); o token vai para o backend em cada chamada e nunca aparece
- * na página. Quem não tem conta não recebe cookie nenhum.
+ * Account session on the site's server (docs/spec-contas-ia-infra.md, 2.3). The browser only has the
+ * __Host-nexo_sessao cookie (HttpOnly, Secure, SameSite=Lax); the token goes to the backend on each call and never
+ * appears in the page. People without an account get no cookie at all.
  *
- * POST: toda action de conta confere a origem (Origin, ou Referer na falta dele) contra NEXO_SITE_URL, além do
- * SameSite=Lax do cookie (proteção contra CSRF).
+ * POST: every account action checks the origin (Origin, or Referer when it is missing) against NEXO_SITE_URL, in
+ * addition to the cookie's SameSite=Lax (CSRF protection).
  */
 
 export const SESSION_COOKIE = "__Host-nexo_sessao";
 
-/** Token da sessão no cookie, ou null. */
+/** Session token from the cookie, or null. */
 export function sessionToken(request: Request): string | null {
   const cookies = request.headers.get("Cookie") ?? "";
   for (const part of cookies.split(";")) {
@@ -29,7 +29,7 @@ export function sessionToken(request: Request): string | null {
   return null;
 }
 
-/** Validade da sessão no backend (SessoesConta.VALIDADE), renovada a cada uso. */
+/** Session validity in the backend (AccountSessions.VALIDITY), renewed on each use. */
 const VALIDITY_SECONDS = 30 * 24 * 3600;
 
 export function sessionCookie(token: string): string {
@@ -40,7 +40,7 @@ export function clearedSessionCookie(): string {
   return `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 }
 
-/** invalida: o backend recusou o token (401). Com o backend fora, usuario é null e invalida é false. */
+/** `invalida`: the backend rejected the token (401). With the backend down, `usuario` is null and `invalida` false. */
 type Query = { usuario: AccountUser | null; invalida: boolean };
 
 const queries = new WeakMap<Request, Promise<Query>>();
@@ -56,7 +56,7 @@ function querySession(request: Request, token: string): Promise<Query> {
   return current;
 }
 
-/** Usuário da sessão do cookie (uma consulta ao backend por requisição), ou null. */
+/** User of the cookie's session (one backend query per request), or null. */
 export async function requestUser(request: Request): Promise<AccountUser | null> {
   if (!config.contas) return null;
   const token = sessionToken(request);
@@ -64,10 +64,10 @@ export async function requestUser(request: Request): Promise<AccountUser | null>
 }
 
 /**
- * Middleware do root. Com cookie de sessão, a resposta é pessoal: Cache-Control private, no-store (nenhum proxy
- * guarda uma página com o e-mail de alguém). Se a requisição consultou a sessão, renova o cookie (a validade no
- * backend também é renovada) ou o apaga quando o backend recusou o token. Uma action que já escreveu Set-Cookie
- * (entrar, sair) prevalece.
+ * Root middleware. With a session cookie, the response is personal: Cache-Control private, no-store (no proxy
+ * stores a page with someone's e-mail). If the request queried the session, it renews the cookie (the validity in
+ * the backend is renewed too) or deletes it when the backend rejected the token. An action that already wrote
+ * Set-Cookie (sign in, sign out) takes precedence.
  */
 export async function keepSession(request: Request, nextOne: () => Promise<Response>): Promise<Response> {
   const reply = await nextOne();
@@ -88,8 +88,8 @@ export async function keepSession(request: Request, nextOne: () => Promise<Respo
 const follows = new WeakMap<Request, Promise<Set<string> | null>>();
 
 /**
- * Se a pessoa logada segue o item: true ou false; null sem sessão (o botão "Seguir" leva a /entrar). Uma consulta
- * ao backend por requisição, compartilhada pelos loaders da página.
+ * Whether the signed-in person follows the item: true or false; null without a session (the "Seguir" button leads
+ * to /entrar). One backend query per request, shared by the page's loaders.
  */
 export async function isFollowing(request: Request, kind: FollowTargetType, target: string | number = ""): Promise<boolean | null> {
   if (!config.contas) return null;
@@ -107,7 +107,7 @@ export async function isFollowing(request: Request, kind: FollowTargetType, targ
   return keys ? keys.has(`${kind}:${target}`) : null;
 }
 
-/** Usuário logado e o token, ou redireciona para /entrar voltando à página pedida. */
+/** Signed-in user and the token, or redirects to /entrar, returning to the requested page afterwards. */
 export async function requireUser(request: Request): Promise<{ usuario: AccountUser; token: string }> {
   requireAccounts();
   const user = await requestUser(request);
@@ -119,12 +119,12 @@ export async function requireUser(request: Request): Promise<{ usuario: AccountU
   return { usuario: user, token };
 }
 
-/** 404 nas páginas de conta com NEXO_CONTAS desligado. */
+/** 404 on account pages when NEXO_CONTAS is disabled. */
 export function requireAccounts() {
   if (!config.contas) throw data({ title: "Página não encontrada" }, { status: 404 });
 }
 
-/** Recusa (403) um POST cuja origem não é o próprio site. */
+/** Rejects (403) a POST whose origin is not the site itself. */
 export function requireSameOrigin(request: Request) {
   const expected = new URL(config.siteUrl ?? request.url).origin;
   const origin = request.headers.get("Origin") ?? refererOrigin(request.headers.get("Referer"));
@@ -139,14 +139,14 @@ function refererOrigin(referer: string | null): string | null {
   }
 }
 
-/** Endereço de volta depois de entrar: só caminhos do próprio site (nada de //outro-site). */
+/** Return address after signing in: only paths on the site itself (no //other-site). */
 export function safeReturnTo(value: string | null | undefined): string {
   return value && /^\/(?!\/)[^\s\\]*$/.test(value) ? value : "/conta";
 }
 
 export type AccountReply<T> = { ok: true; status: number; dados: T } | { ok: false; status: number; problema: Problem };
 
-/** POST numa rota /interno/conta; 4xx viram { ok: false, problema } para a página mostrar. */
+/** POST to an /interno/conta route; 4xx become { ok: false, problema } for the page to show. */
 export async function callAccount<T>(path: string, body: Record<string, unknown>): Promise<AccountReply<T>> {
   const reply = await postInternalJson(`/interno/conta${path}`, body);
   if (reply.ok) {
@@ -159,32 +159,32 @@ export async function callAccount<T>(path: string, body: Record<string, unknown>
   } catch {
     problem = { title: reply.statusText };
   }
-  if (reply.status >= 500 && reply.status !== 503) console.error(`[conta] ${reply.status} em ${path}`, problem);
+  if (reply.status >= 500 && reply.status !== 503) console.error(`[conta] ${reply.status} at ${path}`, problem);
   return { ok: false, status: reply.status, problema: { ...problem, status: reply.status } };
 }
 
-/** IP do visitante (limites do backend) e o User-Agent (descrição da sessão, "Firefox em Linux"). */
+/** Visitor's IP (backend limits) and User-Agent (session description, "Firefox em Linux"). */
 export function requestOrigin(request: Request): { ip?: string; userAgent?: string } {
   return { ip: visitorIp(request) || undefined, userAgent: request.headers.get("User-Agent")?.slice(0, 512) };
 }
 
-/** Corpo do formulário; vazio quando o POST não traz um (Content-Type ausente ou de outro tipo). */
+/** Form body; empty when the POST has none (missing or different Content-Type). */
 export async function readForm(request: Request): Promise<FormData> {
   return request.formData().catch(() => new FormData());
 }
 
-/** Campo de texto de um formulário ("" quando ausente). */
+/** Text field of a form ("" when missing). */
 export function field(formData: FormData, name: string): string {
   const value = formData.get(name);
   return typeof value === "string" ? value : "";
 }
 
-/** Campos do perfil no formulário, como a API os recebe. */
+/** Profile fields from the form, as the API receives them. */
 export function formProfile(f: FormData) {
   return { nome: field(f, "nome"), nascimento: field(f, "nascimento") || null, uf: field(f, "uf"), perfil: field(f, "perfil") };
 }
 
-/** Erro de formulário: a mensagem e, quando a API apontou um, o campo (para mostrar a mensagem junto dele). */
+/** Form error: the message and, when the API pointed one out, the field (to show the message next to it). */
 export type FormError = { erro: string; campo?: string };
 
 export function problemError(p: Problem): FormError {
@@ -192,7 +192,7 @@ export function problemError(p: Problem): FormError {
   return errors.length === 1 && p.status === 400 ? { erro: errors[0].mensagem, campo: errors[0].campo } : { erro: problemMessage(p) };
 }
 
-/** Mensagem de um problema para o formulário: o detalhe da API ou um texto padrão por status. */
+/** A problem's message for the form: the API's detail or a default text per status. */
 export function problemMessage(p: Problem): string {
   if (p.status === 429) return p.detail ?? "Muitas tentativas. Tente de novo mais tarde.";
   if (p.status === 503) return p.detail ?? "Serviço temporariamente indisponível. Tente de novo em alguns minutos.";

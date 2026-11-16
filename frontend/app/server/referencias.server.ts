@@ -1,7 +1,7 @@
 import { get, getWithCache } from "~/lib/api.server";
 import type { Search, References, DataStatus, SourceStatus, Visits, PublicStats } from "~/types/referencias";
 
-/** Valores dos filtros (legislaturas, UFs, partidos, temas...). Mudam pouco: 10 minutos em memória. */
+/** Filter values (legislative terms, states, parties, topics...). They rarely change: 10 minutes in memory. */
 export function references(term?: number) {
   return getWithCache<References>("/api/referencias", 600, { legislatura: term });
 }
@@ -10,12 +10,12 @@ export function dataStatus() {
   return getWithCache<DataStatus>("/api/sobre/dados", 300);
 }
 
-/** Se a Câmara responde e se alguma carga foi recusada. O backend verifica a cada 5 minutos: 1 minuto em memória. */
+/** Whether the Chamber is up and any data load was rejected. Backend checks every 5 minutes: 1 minute in memory. */
 export function sourceStatus() {
   return getWithCache<SourceStatus>("/api/sobre/fonte", 60);
 }
 
-/** Visitas de hoje, da semana, do mês, do ano e total. 1 minuto em memória. */
+/** Visits today, this week, this month, this year and in total. 1 minute in memory. */
 export function visits() {
   return getWithCache<Visits>("/api/sobre/visitas", 60);
 }
@@ -24,14 +24,14 @@ export function publicStats() {
   return getWithCache<PublicStats>("/api/sobre/publico", 300);
 }
 
-/** Busca global: deputados, proposições, partidos, órgãos, frentes e fornecedores num só resultado. */
+/** Global search: deputies, proposals, parties, legislative bodies, fronts and suppliers in a single result. */
 export function globalSearch(request: Request, q: string, limit: number) {
   return get<Search>(request, "/api/busca", { q, limite: limit });
 }
 
 /**
- * Ano mais recente já carregado de um recurso anual (ex.: despesas). Evita abrir uma página vazia em
- * janeiro, antes da primeira carga do ano.
+ * Most recent year already loaded for a yearly resource (e.g. `despesas`). Avoids opening an empty page in
+ * January, before the year's first data load.
  */
 export async function latestYear(resource: string): Promise<number> {
   const current = new Date().getFullYear();
@@ -44,7 +44,7 @@ export async function latestYear(resource: string): Promise<number> {
   }
 }
 
-/** Anos com dados de um recurso, do mais recente para o mais antigo (para os seletores de ano). */
+/** Years with data for a resource, from most recent to oldest (for the year selectors). */
 export async function availableYears(resource: string): Promise<number[]> {
   try {
     const situation = await dataStatus();
@@ -55,7 +55,7 @@ export async function availableYears(resource: string): Promise<number[]> {
   }
 }
 
-/** Legislatura da URL, se existe na base; undefined sem parâmetro; false se inválida. */
+/** Legislative term from the URL, if it exists in the database; undefined without the parameter; false if invalid. */
 export async function validTerm(value: string | null): Promise<number | undefined | false> {
   if (value == null || value === "") return undefined;
   const n = Number(value);
@@ -63,7 +63,7 @@ export async function validTerm(value: string | null): Promise<number | undefine
   return terms.some((l) => l.id === n) ? n : false;
 }
 
-/** Ano da URL, se há dados dele na base; undefined sem parâmetro; false se inválido. */
+/** Year from the URL, if the database has data for it; undefined without the parameter; false if invalid. */
 export async function validYear(value: string | null, resource: string): Promise<number | undefined | false> {
   if (value == null || value === "") return undefined;
   const n = Number(value);

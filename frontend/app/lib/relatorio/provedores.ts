@@ -1,30 +1,30 @@
 /*
- * Provedores de modelo de linguagem dos relatórios com IA. A pessoa escolhe o provedor e usa a própria chave; a chamada
- * sai do navegador direto para ele. Claude usa o SDK da Anthropic (preços conhecidos, contagem exata de tokens); os
- * demais usam a API compatível com a da OpenAI (Chat Completions), que todos expõem com CORS liberado.
+ * Language model providers for the AI reports. The person picks the provider and uses their own key; the call goes
+ * from the browser straight to it. Claude uses the Anthropic SDK (known prices, exact token counts); the others use
+ * the OpenAI-compatible API (Chat Completions), which all of them expose with CORS enabled.
  *
- * Cada endereço aqui precisa estar no connect-src da CSP de /relatorios (implantacao/Caddyfile, no backend).
+ * Every address here must be in the connect-src of the /relatorios CSP (implantacao/Caddyfile, in the backend).
  */
 
 export type ProviderId = "anthropic" | "openai" | "gemini" | "qwen" | "deepseek" | "mistral" | "xai" | "moonshot" | "groq" | "openrouter";
 
 export type Provider = {
   id: ProviderId;
-  /** Nome no seletor. */
+  /** Name in the selector. */
   nome: string;
-  /** Quem cobra pelo uso, como aparece nos textos ("enviada apenas à OpenAI"). */
+  /** Who charges for usage, as shown in the texts ("enviada apenas à OpenAI"). */
   empresa: string;
-  /** Gênero do nome da empresa, para as contrações (à/ao, na/no, da/do). */
+  /** Grammatical gender of the company name, for Portuguese contractions (à/ao, na/no, da/do). */
   artigo: "a" | "o";
-  /** Raiz da API. Nos compatíveis, sem a barra final: /chat/completions e /models são acrescentados. */
+  /** API root. For compatible providers, without the trailing slash: /chat/completions and /models are appended. */
   base: string;
-  /** Onde a pessoa cria a chave. */
+  /** Where the person creates the key. */
   chaves: string;
-  /** Começo de uma chave, para o placeholder. */
+  /** Start of a key, for the placeholder. */
   exemploChave: string;
-  /** Nome do campo de tamanho máximo da resposta (a OpenAI pede max_completion_tokens nos modelos de raciocínio). */
+  /** Name of the maximum response length field (OpenAI requires max_completion_tokens for reasoning models). */
   campoMaximo?: "max_tokens" | "max_completion_tokens";
-  /** Aceita stream_options.include_usage (uso de tokens no último trecho do fluxo). */
+  /** Accepts stream_options.include_usage (token usage in the last chunk of the stream). */
   usoNoFluxo?: boolean;
 };
 
@@ -45,12 +45,12 @@ export const DEFAULT_PROVIDER: ProviderId = "anthropic";
 
 export const provider = (id: string): Provider => PROVIDERS.find((p) => p.id === id) ?? PROVIDERS[0];
 
-/** Origens das APIs; as mesmas do connect-src de /relatorios no Caddyfile (backend), que precisa acompanhar esta lista. */
+/** API origins; the same as the /relatorios connect-src in the Caddyfile (backend), which must follow this list. */
 export const PROVIDER_HOSTS = [...new Set(PROVIDERS.map((p) => new URL(p.base).origin))];
 
 /**
- * Modelo como fica registrado no relatório salvo: o id puro para Claude (como antes), "provedor:modelo" para os
- * demais, para que o mesmo nome em provedores diferentes não se confunda.
+ * Model as recorded in the saved report: the bare id for Claude (as before), "provider:model" for the others, so
+ * that the same name at different providers is not confused.
  */
 export function registeredModel(id: ProviderId, model: string): string {
   return id === "anthropic" ? model : `${id}:${model}`;

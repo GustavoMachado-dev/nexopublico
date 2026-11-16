@@ -1,4 +1,4 @@
-/** Usecases do domínio deputados: tudo sob /api/deputados, incluindo os sub-recursos de um deputado. */
+/** Usecases of the deputies domain: everything under /api/deputados, including a deputy's sub-resources. */
 import { get, getWithCache, type Parameters } from "~/lib/api.server";
 import type {
   Activity,
@@ -22,17 +22,17 @@ export function fetchDeputy(request: Request, id: number, term?: number | null) 
   return get<Profile>(request, `/api/deputados/${id}`, { legislatura: term });
 }
 
-/** Muda só nas cargas: compartilhada entre visitantes por alguns minutos. */
+/** Changes only with data loads: shared between visitors for a few minutes. */
 export function fetchDistribution(term: number) {
   return getWithCache<Distribution>("/api/deputados/distribuicao", 600, { legislatura: term });
 }
 
-/** Não é aguardada por quem chama: a matriz de votos pode demorar na primeira vez, o resultado é streamed. */
+/** Not awaited by the caller: the vote matrix can be slow the first time, so the result is streamed. */
 export function fetchSimilar(request: Request, id: number, term: number | null, limit: number) {
   return get<SimilarDeputy[]>(request, `/api/deputados/${id}/semelhantes`, { legislatura: term, limite: limit });
 }
 
-/** Perfis, concordância de voto e, com `ano`, os gastos por categoria de cada deputado, numa chamada só. */
+/** Profiles, vote agreement and, with `ano`, each deputy's spending by category, in a single call. */
 export function compareDeputies(request: Request, ids: number[], term: string | null, year: number) {
   return get<DeputyComparison>(request, "/api/deputados/comparar", { ids, legislatura: term, ano: year });
 }

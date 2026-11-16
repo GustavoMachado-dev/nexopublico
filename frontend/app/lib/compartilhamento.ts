@@ -8,23 +8,23 @@ import type { LegislativeProposalDetail } from "~/types/proposicoes";
 import type { VotingEventDetail } from "~/types/votacoes";
 
 /*
- * Conteúdo das prévias de compartilhamento (imagem Open Graph, descrição e texto alternativo) de cada tipo de
- * página. Os mesmos fatos da página, com unidade, período e a mediana como referência quando houver; nenhum
- * texto avalia. Funções puras: a imagem é montada em lib/imagem.server.tsx.
+ * Content of the share previews (Open Graph image, description and alt text) for each kind of page. The same
+ * facts as the page, with unit, period and the median as a reference when available; no text passes judgment.
+ * Pure functions: the image is assembled in lib/imagem.server.tsx.
  */
 
 export type PreviewLine = { rotulo: string; valor: string; referencia?: string };
 
 export type Preview = {
-  /** Linha acima do título: tipo de página e período. */
+  /** Line above the title: page kind and period. */
   sobretitulo: string;
   titulo: string;
-  /** Parágrafo opcional (ementa, descrição da seção). */
+  /** Optional paragraph (summary/ementa, section description). */
   texto?: string;
   linhas: PreviewLine[];
 };
 
-/** Corta no limite, numa fronteira de palavra, com reticências. */
+/** Truncates at the limit, on a word boundary, with an ellipsis. */
 export function truncate(text: string, max: number): string {
   const clean = text.replace(/\s+/g, " ").trim();
   if (clean.length <= max) return clean;
@@ -33,13 +33,13 @@ export function truncate(text: string, max: number): string {
   return `${(space > max * 0.6 ? cutoff.slice(0, space) : cutoff).replace(/[\s,;:.–—-]+$/, "")}…`;
 }
 
-/** Texto alternativo da imagem: as mesmas informações em frases. */
+/** Image alt text: the same information as sentences. */
 export function altText(p: Preview): string {
   const rows = p.linhas.map((l) => `${l.rotulo}: ${l.valor}${l.referencia ? ` (${l.referencia})` : ""}`);
   return [p.sobretitulo, p.titulo, p.texto, ...rows].filter(Boolean).join(". ") + ".";
 }
 
-/** Descrição curta (meta description, og:description), até 160 caracteres. */
+/** Short description (meta description, og:description), up to 160 characters. */
 export function previewDescription(p: Preview): string {
   const rows = p.linhas.map((l) => `${l.rotulo}: ${l.valor}${l.referencia ? ` (${l.referencia})` : ""}`);
   return truncate([p.texto, ...rows].filter(Boolean).join("; ") || p.sobretitulo, 160);
@@ -71,7 +71,7 @@ export function deputyPreview(p: Profile): Preview {
 export function votingPreview(v: VotingEventDetail): Preview {
   const result = v.aprovada == null ? "sem resultado registrado" : v.aprovada ? "aprovada" : "rejeitada";
   const rows: PreviewLine[] = [{ rotulo: v.nominal ? "Resultado registrado" : "Resultado registrado (votação simbólica)", valor: result }];
-  // Votação simbólica não tem voto individual: o placar zerado não é um resultado, então não aparece.
+  // A non-roll-call (symbolic) vote has no individual votes: the zeroed tally is not a result, so it is not shown.
   if (v.placar && v.nominal) {
     rows.push({
       rotulo: "Placar",
@@ -127,7 +127,7 @@ export function bodyPreview(o: LegislativeBodyDetail): Preview {
   };
 }
 
-/** A API devolve no máximo 100 deputados por fornecedor. */
+/** The API returns at most 100 deputies per supplier. */
 export function supplierPreview(f: SupplierDetail): Preview {
   const deputies = f.porDeputado.length >= 100 ? "100 ou mais" : number(f.porDeputado.length);
   return {
@@ -140,7 +140,7 @@ export function supplierPreview(f: SupplierDetail): Preview {
   };
 }
 
-/** Páginas sem imagem própria (listagens, análises, Sobre): uma imagem por seção, com uma frase fixa. */
+/** Pages without their own image (lists, analyses, About): one image per section, with a fixed sentence. */
 export const SECTIONS: Record<string, { titulo: string; texto: string }> = {
   inicio: {
     titulo: "Dados abertos da Câmara dos Deputados",

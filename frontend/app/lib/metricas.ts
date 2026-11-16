@@ -1,6 +1,6 @@
 /**
- * Definições das métricas, mostradas nos painéis "como é calculado" e na metodologia (Sobre o projeto).
- * Mesmas regras do backend (core/rule e scripts de resumo).
+ * Metric definitions, shown in the "como é calculado" panels and in the methodology (Sobre o projeto).
+ * Same rules as the backend (core/rule and the summary scripts).
  */
 
 export type Definition = {

@@ -1,4 +1,4 @@
-/** Tipos do domínio frentes: listagem e detalhe (membros, composição por partido). */
+/** Types of the parliamentary fronts domain: list and detail (members, composition by party). */
 import type { DeputyRef } from "./comum";
 
 export type ParliamentaryFront = { id: number; titulo: string; legislatura: number; coordenador: string | null; membros: number };

@@ -5,12 +5,12 @@ import satori from "satori";
 import type { Preview } from "./compartilhamento";
 
 /*
- * Imagens de prévia (Open Graph, 1200×630 PNG): o modelo em JSX vira SVG pelo satori, e o SVG vira PNG pelo
- * resvg (WASM, sem binário nativo). Fontes: IBM Plex Sans 400 e 700 de @fontsource/ibm-plex-sans (OFL).
+ * Preview images (Open Graph, 1200×630 PNG): the JSX template becomes SVG via satori, and the SVG becomes PNG via
+ * resvg (WASM, no native binary). Fonts: IBM Plex Sans 400 and 700 from @fontsource/ibm-plex-sans (OFL).
  *
- * Custo limitado: cache em memória das últimas MAXIMO_CACHE imagens (a chave inclui a versão dos dados, então
- * uma carga nova invalida as antigas) e no máximo SIMULTANEAS renderizações ao mesmo tempo; quem espera mais
- * de ESPERA_MS recebe ServidorOcupado (a rota responde 503).
+ * Bounded cost: in-memory cache of the last MAX_CACHE images (the key includes the data version, so a new data
+ * load invalidates the old ones) and at most CONCURRENT renders at the same time; whoever waits longer than
+ * WAIT_MS gets ServerBusy (the route responds 503).
  */
 
 export const WIDTH = 1200;
@@ -26,7 +26,7 @@ export class ServerBusy extends Error {}
 const ensure = createRequire(import.meta.url);
 let preparation: Promise<{ nome: string; data: ArrayBuffer; weight: 400 | 700; style: "normal" }[]> | null = null;
 
-/** Lê as fontes e inicia o WASM do resvg uma vez por processo. */
+/** Reads the fonts and initializes the resvg WASM once per process. */
 function prepare() {
   preparation ??= (async () => {
     const [regular, bold, wasm] = await Promise.all([
@@ -45,7 +45,7 @@ function prepare() {
   return preparation;
 }
 
-// ---------------------------------------------------------------- concorrência
+// ---------------------------------------------------------------- concurrency
 
 let inUse = 0;
 const waitTime: (() => void)[] = [];
@@ -75,12 +75,12 @@ async function slot(): Promise<() => void> {
 
 const cache = new Map<string, Uint8Array<ArrayBuffer>>();
 
-/** PNG da prévia; `chave` identifica o conteúdo (tipo, id, parâmetros e versão dos dados). */
+/** Preview PNG; `key` identifies the content (kind, id, parameters and data version). */
 export async function pngImage(key: string, preview: Preview, footer: string): Promise<Uint8Array<ArrayBuffer>> {
   const stored = cache.get(key);
   if (stored) {
     cache.delete(key);
-    cache.set(key, stored); // mais recente no fim: a primeira do Map é a que sai
+    cache.set(key, stored); // most recent at the end: the Map's first entry is the one evicted
     return stored;
   }
   const release = await slot();
@@ -100,9 +100,9 @@ export async function pngImage(key: string, preview: Preview, footer: string): P
   }
 }
 
-// ---------------------------------------------------------------- modelo
+// ---------------------------------------------------------------- template
 
-/** Moldura comum: marca e sobretítulo, título, texto opcional, até três números e o rodapé com a fonte. */
+/** Common frame: brand and overline, title, optional text, up to three numbers and the footer with the source. */
 function Model({ previa: preview, rodape: footer }: { previa: Preview; rodape: string }) {
   const lengthy = preview.titulo.length > 55;
   return (

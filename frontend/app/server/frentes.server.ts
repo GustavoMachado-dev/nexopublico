@@ -1,4 +1,4 @@
-/** Usecases do domínio frentes parlamentares. */
+/** Usecases of the parliamentary fronts domain. */
 import { get, type Parameters } from "~/lib/api.server";
 import type { ParliamentaryFront, ParliamentaryFrontDetail } from "~/types/frentes";
 import type { Page } from "~/types/comum";

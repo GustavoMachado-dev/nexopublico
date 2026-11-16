@@ -14,7 +14,7 @@ const PROFILE = {
   comparacao: { camara: { gasto: 1100000, presencaVotacoes: 92.5 }, partido: null },
 } as unknown as Profile;
 
-// Palavras que avaliam pessoas ou condutas não podem aparecer nas prévias.
+// Words that judge people or conduct must not appear in the previews.
 const EVALUATIVE = /suspeit|irregular|escândalo|abus|excess|gastão|ruim|bom|melhor|pior/i;
 
 describe("cortar", () => {

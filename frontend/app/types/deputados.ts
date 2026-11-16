@@ -1,4 +1,4 @@
-/** Tipos do domínio deputados: listagem, perfil, gastos/votos/proposições do deputado, comparação. */
+/** Types of the deputies domain: list, profile, the deputy's spending/votes/proposals, comparison. */
 import type { DeputyRef, ParliamentaryFrontRef, Indicator, LegislativeBodyRef, Page, LegislativeProposalRef, VotingOutcome } from "./comum";
 import type { Category } from "./gastos";
 
@@ -30,11 +30,11 @@ export type DeputyListing = {
   situacao: string | null;
   urlFoto: string | null;
   metricas: Metrics;
-  /** Gasto mês a mês (reais) do ano mais recente com dados na legislatura; null sem gastos. */
+  /** Monthly spending (reais) for the most recent year with data in the legislative term; null without spending. */
   gastoMensal: { ano: number; valores: number[] } | null;
 };
 
-/** Valores de cada métrica entre os deputados da legislatura, em ordem crescente (a base das medianas). */
+/** Values of each metric across the legislative term's deputies, in ascending order (the basis for the medians). */
 export type Distribution = {
   legislatura: number;
   gasto: number[];
@@ -115,7 +115,7 @@ export type DeputyComparison = {
   legislatura: number;
   deputados: Profile[];
   concordancia: { deputadoA: number; deputadoB: number; concordancia: number | null; votacoesEmComum: number }[];
-  /** Ano dos gastos (null se não foi pedido). */
+  /** Year of the spending (null if not requested). */
   ano: number | null;
   gastos: ComparedSpending[];
 };
@@ -127,7 +127,7 @@ export type DeputySpendingView = {
   periodo: { ano: number; mes: number | null };
   resumo: { totalLiquido: number; lancamentos: number; medianaCamaraAnual: number | null };
   porCategoria: Category[];
-  /** Os 12 meses do ano, mesmo com o filtro de mês. */
+  /** The 12 months of the year, even with the month filter. */
   porMes: { mes: number; total: number }[];
   lancamentos: Page<Entry>;
 };

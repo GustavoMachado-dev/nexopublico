@@ -1,4 +1,4 @@
-/** Usecases do domínio órgãos: listagem/detalhe de órgãos e a agenda de eventos. */
+/** Usecases of the legislative bodies domain: body list/detail and the event agenda. */
 import { get, type Parameters } from "~/lib/api.server";
 import type { LegislativeEvent, LegislativeBody, LegislativeBodyDetail } from "~/types/orgaos";
 import type { Page } from "~/types/comum";

@@ -1,9 +1,9 @@
 import { DEFINITIONS, GENERAL_CAVEATS, type Definition } from "~/lib/metricas";
 
 /*
- * Prompt de sistema dos relatórios com IA (docs/spec-contas-ia-infra.md, 6.7). Fixo e versionado: toda mudança
- * muda VERSAO_SISTEMA, que vai no apêndice de cada relatório. Não pode depender de data, usuário ou pedido, para
- * que o cache do prompt funcione entre perguntas.
+ * System prompt for the AI reports (docs/spec-contas-ia-infra.md, 6.7). Fixed and versioned: every change bumps
+ * SYSTEM_VERSION, which goes into each report's appendix. It must not depend on the date, the user or the request,
+ * so that prompt caching works across questions.
  */
 
 export const SYSTEM_VERSION = "2026-10-22";

@@ -1,4 +1,4 @@
-/** Tipos do domínio proposições: listagem, tramitação, detalhe. */
+/** Types of the legislative proposals domain: list, proceedings, detail. */
 import type { DeputyRef, LegislativeBodyRef, LegislativeProposalRef, VotingEventRef } from "./comum";
 
 export type LegislativeProposal = {

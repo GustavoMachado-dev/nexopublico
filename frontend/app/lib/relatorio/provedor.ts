@@ -3,9 +3,9 @@ import { fromProvider, atProvider, theProvider, provider, type ProviderId, type 
 import { REPORT_SYSTEM } from "./sistema";
 
 /*
- * Chamada ao modelo, no navegador, com a chave do próprio usuário (docs/spec-contas-ia-infra.md, 6.2, 6.6 e 6.9). A
- * chave não sai daqui para o NexoPúblico. Claude: SDK da Anthropic, carregado só quando usado (import dinâmico), para
- * não entrar no pacote das outras páginas. Demais provedores: API compatível com a da OpenAI, por fetch e SSE.
+ * Model call, in the browser, with the user's own key (docs/spec-contas-ia-infra.md, 6.2, 6.6 and 6.9). The key
+ * never leaves here for NexoPúblico. Claude: Anthropic SDK, loaded only when used (dynamic import), so it stays out
+ * of the other pages' bundle. Other providers: OpenAI-compatible API, via fetch and SSE.
  */
 
 export type ProviderRequest = {
@@ -20,16 +20,16 @@ export type ProviderRequest = {
 
 export type Result = { texto: string; modelo: string; uso: TokenUsage; parada: "fim" | "limite" | "recusa"; motivoRecusa?: string | null };
 
-/** Erro com mensagem para a página; nunca contém a chave. */
+/** Error with a message for the page; never contains the key. */
 export class ProviderError extends Error {}
 
 async function client(key: string) {
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
-  // A chave é do próprio usuário, no navegador dele: o caso para o qual a opção existe.
+  // The key is the user's own, in their own browser: the case this option exists for.
   return { Anthropic, cliente: new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 1 }) };
 }
 
-/** Sistema e dados com cache_control: perguntas seguintes sobre os mesmos dados leem do cache. */
+/** System and data with cache_control: follow-up questions about the same data read from the cache. */
 function body(p: ProviderRequest) {
   return {
     model: p.modelo,
@@ -46,7 +46,7 @@ function body(p: ProviderRequest) {
   };
 }
 
-/** Tokens de entrada exatos do pedido (a contagem não é cobrada). null: o provedor não oferece contagem. */
+/** Exact input tokens of the request (counting is free). null: the provider does not offer counting. */
 export async function countTokens(p: ProviderRequest): Promise<number | null> {
   if (p.provedor !== "anthropic") return null;
   const { Anthropic, cliente: c } = await client(p.chave);
@@ -58,7 +58,7 @@ export async function countTokens(p: ProviderRequest): Promise<number | null> {
   }
 }
 
-/** Gera em streaming; aoTexto recebe o texto acumulado. sinal cancela a geração. */
+/** Generates with streaming; `toText` receives the accumulated text. `sign` cancels the generation. */
 export async function generate(p: ProviderRequest, toText: (accumulated: string) => void, sign: AbortSignal): Promise<Result> {
   return p.provedor === "anthropic" ? generateClaude(p, toText, sign) : generateCompatible(p, toText, sign);
 }
@@ -99,7 +99,7 @@ async function generateClaude(p: ProviderRequest, toText: (accumulated: string) 
 
 type Sdk = typeof import("@anthropic-ai/sdk").default;
 
-/** Erros pelos tipos do SDK, nunca pelo texto da mensagem. */
+/** Errors by SDK type, never by message text. */
 function translate(Anthropic: Sdk, e: unknown): Error {
   if (e instanceof Anthropic.APIUserAbortError) return new ProviderError("Geração cancelada.");
   if (e instanceof Anthropic.AuthenticationError) return new ProviderError("Chave de API inválida. Confira a chave e tente de novo.");
@@ -111,14 +111,14 @@ function translate(Anthropic: Sdk, e: unknown): Error {
   return e instanceof Error ? e : new ProviderError("Erro inesperado.");
 }
 
-// ---------------------------------------------------------------- API compatível com a da OpenAI
+// ---------------------------------------------------------------- OpenAI-compatible API
 
-/** Trecho do fluxo de Chat Completions (só os campos usados). */
+/** Chunk of the Chat Completions stream (only the fields used). */
 type Excerpt = {
   model?: string;
   choices?: { delta?: { content?: string | null }; finish_reason?: string | null }[];
   usage?: Usage | null;
-  /** Groq informa o uso aqui. */
+  /** Groq reports usage here. */
   x_groq?: { usage?: Usage | null };
   error?: { message?: string };
 };
@@ -128,7 +128,7 @@ function headings(key: string): HeadersInit {
   return { Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
 }
 
-/** Modelos que a chave pode usar (GET /models). Lista vazia quando o provedor não informa. */
+/** Models the key can use (GET /models). Empty list when the provider does not say. */
 export async function listModels(id: ProviderId, key: string): Promise<string[]> {
   const pv = provider(id);
   if (id === "anthropic") return [];
@@ -217,14 +217,14 @@ async function generateCompatible(p: ProviderRequest, toText: (accumulated: stri
   };
 }
 
-/** Erro HTTP do provedor pela situação; o texto do provedor só complementa os pedidos recusados (400). */
+/** Provider HTTP error by status; the provider's text only supplements rejected requests (400). */
 async function httpError(r: Response, pv: Provider): Promise<ProviderError> {
   let detail = "";
   try {
     const body = (await r.json()) as { error?: { message?: string } | string; message?: string };
     detail = (typeof body.error === "string" ? body.error : body.error?.message) ?? body.message ?? "";
   } catch {
-    // Corpo sem JSON.
+    // Body without JSON.
   }
   switch (r.status) {
     case 401:

@@ -4,18 +4,18 @@ import { getAdmin, sendAdmin } from "./api.server";
 import { config } from "./config.server";
 
 /*
- * Painel de administração isolado (/painel). Totalmente separado das contas de usuário: rota, cookie e sessão
- * próprios. Só o servidor do site conhece a credencial de /admin do backend (config.painel.admin) — o navegador
- * nunca a vê, e o backend não expõe /admin pelo proxy público. As páginas saem com noindex e sem cache.
+ * Isolated admin panel (/painel). Completely separate from user accounts: its own route, cookie and session.
+ * Only the site's server knows the backend's /admin credential (config.painel.admin) — the browser never sees it,
+ * and the backend does not expose /admin through the public proxy. Pages are served with noindex and no cache.
  *
- * A sessão do painel é um cookie assinado (HMAC-SHA256) com a própria senha do painel como chave: trocar a senha
- * invalida as sessões abertas. Sem estado no servidor, sobrevive a reinícios.
+ * The panel session is a signed cookie (HMAC-SHA256) keyed with the panel password itself: changing the password
+ * invalidates open sessions. Stateless on the server, it survives restarts.
  */
 
 const PANEL_COOKIE = "__Host-nexo_painel";
-const VALIDITY_MS = 8 * 3600 * 1000; // 8 horas
+const VALIDITY_MS = 8 * 3600 * 1000; // 8 hours
 
-/** 404 quando o painel está desligado (sem NEXO_PAINEL_SENHA/NEXO_ADMIN_SENHA). */
+/** 404 when the panel is disabled (no NEXO_PAINEL_SENHA/NEXO_ADMIN_SENHA). */
 export function requirePanelEnabled(): void {
   if (!config.painel) throw data({ title: "Página não encontrada" }, { status: 404 });
 }
@@ -43,7 +43,7 @@ function validToken(token: string): boolean {
   return expected.length === received.length && timingSafeEqual(expected, received);
 }
 
-/** Sessão do painel válida no cookie? */
+/** Is there a valid panel session in the cookie? */
 export function hasPanelSession(request: Request): boolean {
   const cookies = request.headers.get("Cookie") ?? "";
   for (const part of cookies.split(";")) {
@@ -53,8 +53,8 @@ export function hasPanelSession(request: Request): boolean {
   return false;
 }
 
-// O prefixo __Host- exige Path=/ (e Secure, sem Domain): é o cookie mais restrito. O escopo ao painel é lógico
-// (só painel.server lê e valida este cookie), não por Path.
+// The __Host- prefix requires Path=/ (and Secure, without Domain): it is the most restricted cookie. Scoping to the
+// panel is logical (only painel.server reads and validates this cookie), not by Path.
 export function panelCookie(token: string): string {
   return `${PANEL_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${VALIDITY_MS / 1000}`;
 }
@@ -63,7 +63,7 @@ export function clearedPanelCookie(): string {
   return `${PANEL_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 }
 
-/** Exige sessão do painel; sem ela, manda para o login voltando à página pedida. */
+/** Requires a panel session; without one, redirects to the login, returning to the requested page afterwards. */
 export function requirePanel(request: Request): void {
   requirePanelEnabled();
   if (!hasPanelSession(request)) {
@@ -72,7 +72,7 @@ export function requirePanel(request: Request): void {
   }
 }
 
-/** Compara a senha digitada com a do painel, em tempo constante. */
+/** Compares the typed password with the panel's, in constant time. */
 export function panelPasswordCorrect(password: string): boolean {
   if (!config.painel) return false;
   const a = Buffer.from(password);
@@ -80,7 +80,7 @@ export function panelPasswordCorrect(password: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Recusa (403) um POST do painel cuja origem não é o próprio site. */
+/** Rejects (403) a panel POST whose origin is not the site itself. */
 export function requirePanelSameOrigin(request: Request): void {
   const expected = new URL(config.siteUrl ?? request.url).origin;
   const referer = request.headers.get("Referer");
@@ -95,16 +95,16 @@ export function requirePanelSameOrigin(request: Request): void {
   if (origin !== expected) throw data({ title: "Origem não permitida", status: 403 }, { status: 403 });
 }
 
-/** Caminho de volta seguro depois do login (só caminhos de /painel). */
+/** Safe return path after login (only /painel paths). */
 export function panelReturnTo(value: string | null | undefined): string {
   return value && /^\/painel(?!\/entrar)(?:\/[^\s\\]*)?$/.test(value) ? value : "/painel";
 }
 
-// --- Fila de cargas do backend (via credencial de /admin) ---
+// --- Backend data load queue (via the /admin credential) ---
 
 export type StepStatus = "CONCLUIDA" | "SEM_MUDANCAS" | "INDISPONIVEL" | "FALHOU" | "RECUSADA";
 
-/** Uma etapa de uma carga (um recurso da Câmara). */
+/** One step of a data load (one Chamber resource). */
 export type Step = {
   cargaId: number | null;
   recurso: string;
@@ -144,7 +144,7 @@ export function queueState(): Promise<QueueState> {
   return getAdmin<QueueState>("/admin/cargas/fila");
 }
 
-/** Enfileira uma carga. { aceito } no 202; { invalido } no 400 (tipo/valor); lança nos demais. */
+/** Enqueues a data load. { aceito } on 202; { invalido } on 400 (kind/value); throws on anything else. */
 export async function enqueueLoad(
   kind: LoadKind,
   value: number,
@@ -156,13 +156,13 @@ export async function enqueueLoad(
   return { aceito: true, invalido: false };
 }
 
-/** Cancela uma tarefa ainda pendente da fila. */
+/** Cancels a still-pending task in the queue. */
 export async function cancelTask(id: number): Promise<void> {
   const reply = await sendAdmin("DELETE", `/admin/cargas/fila/${id}`);
   if (!reply.ok) throw new Error(`Backend respondeu ${reply.status} ao cancelar a tarefa`);
 }
 
-/** Limpa o histórico de tarefas terminadas da fila. */
+/** Clears the queue's history of finished tasks. */
 export async function clearHistory(): Promise<void> {
   const reply = await sendAdmin("POST", "/admin/cargas/fila/limpar-historico");
   if (!reply.ok) throw new Error(`Backend respondeu ${reply.status} ao limpar o histórico`);

@@ -1,4 +1,4 @@
-/** Base para download: catálogo dos conjuntos (muda só ao fim das cargas). */
+/** Downloadable data: catalog of the datasets (changes only when data loads finish). */
 import { getWithCache } from "~/lib/api.server";
 import type { DataCatalog } from "~/types/dados";
 

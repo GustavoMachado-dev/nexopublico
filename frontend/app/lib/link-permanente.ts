@@ -1,18 +1,18 @@
 /*
- * Link permanente: o endereço que mostra o mesmo conteúdo amanhã. Várias páginas têm valores padrão que mudam
- * com o tempo (legislatura atual, ano mais recente); um link sem esses parâmetros, citado hoje, mostraria outro
- * conteúdo depois. Por isso o link permanente leva os parâmetros da URL atual mais os valores efetivos que a
- * página usou no lugar dos ausentes, em ordem alfabética.
+ * Permalink: the address that shows the same content tomorrow. Several pages have default values that change
+ * over time (current legislative term, most recent year); a link without those parameters, cited today, would
+ * show different content later. So the permalink carries the current URL's parameters plus the effective values
+ * the page used in place of the missing ones, in alphabetical order.
  *
- * Usado na citação e nos gráficos incorporados. O endereço canônico (MetaPagina) é outra coisa: não tem
- * parâmetros, porque é o que os buscadores indexam.
+ * Used in citations and embedded charts. The canonical address (PageMeta) is something else: it has no
+ * parameters, because it is what search engines index.
  */
 
 export type Effective = Record<string, string | number | null | undefined>;
 
 /**
- * @param current    Parâmetros da URL atual; os que estão na URL têm precedência.
- * @param effective  Valores que a página usou no lugar dos parâmetros ausentes (ex.: { legislatura: 57 }).
+ * @param current    Parameters of the current URL; those present in the URL take precedence.
+ * @param effective  Values the page used in place of the missing parameters (e.g. { legislatura: 57 }).
  */
 export function permalink(siteUrl: string, path: string, current: URLSearchParams, effective: Effective = {}): string {
   const parameters = new URLSearchParams();

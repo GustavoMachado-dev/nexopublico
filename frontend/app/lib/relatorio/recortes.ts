@@ -1,6 +1,6 @@
 /*
- * Tipos de recorte que podem ir para um relatório com IA (docs/spec-contas-ia-infra.md, 6.3) e o formato da chave
- * que os identifica na URL (?recorte=deputado:220593&recorte=gastos:2025). Usado pela página e pela rota de dados.
+ * Kinds of data slice that can go into an AI report (docs/spec-contas-ia-infra.md, 6.3) and the format of the key
+ * that identifies them in the URL (?recorte=deputado:220593&recorte=gastos:2025). Used by the page and the data route.
  */
 
 export type SliceKind = "deputado" | "gastos-deputado" | "comparacao" | "votacao" | "proposicao" | "partido" | "gastos";
@@ -15,7 +15,7 @@ export const SLICE_KINDS: readonly { tipo: SliceKind; titulo: string; campo: str
   { tipo: "gastos", titulo: "Panorama dos gastos da cota", campo: "", ajuda: "", ano: true },
 ];
 
-/** Chave "tipo:alvo[:ano]" validada, ou null. alvo: id (ou ids separados por vírgula na comparação). */
+/** Validated "tipo:alvo[:ano]" key, or null. alvo (target): an id (or comma-separated ids for a comparison). */
 export function readKey(key: string): { tipo: SliceKind; alvo: string; ano: number | null } | null {
   const [kind, target = "", year] = key.split(":");
   const validYear = year && /^\d{4}$/.test(year) ? Number(year) : null;

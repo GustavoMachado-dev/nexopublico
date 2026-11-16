@@ -1,4 +1,4 @@
-/** Tipos do domínio partidos: listagem e detalhe, com bancada e migrações. */
+/** Types of the parties domain: list and detail, with caucus size and migrations. */
 import type { DeputyRef, Indicator } from "./comum";
 
 export type Party = {

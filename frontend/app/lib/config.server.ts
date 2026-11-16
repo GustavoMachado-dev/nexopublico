@@ -1,31 +1,31 @@
-/** Configuração do frontend por variáveis de ambiente (lida só no servidor). */
+/** Frontend configuration from environment variables (read only on the server). */
 export const config = {
   /**
-   * Endereço público do site (ex.: https://nexopub.gfmachado.dev.br), para os links absolutos: canônico,
-   * prévias de compartilhamento, sitemap, feeds e citações. Nunca é deduzido do cabeçalho Host, que vem do
-   * cliente. Sem ele, essas partes ficam de fora.
+   * Public address of the site (e.g. https://nexopub.gfmachado.dev.br), for absolute links: canonical,
+   * share previews, sitemap, feeds and citations. Never inferred from the Host header, which comes from the
+   * client. Without it, those parts are left out.
    */
   siteUrl: (process.env.NEXO_SITE_URL ?? "").replace(/\/$/, "") || null,
-  /** Endereço público da API, para os links do Swagger e do OpenAPI. */
+  /** Public address of the API, for the Swagger and OpenAPI links. */
   apiPublica: (process.env.NEXO_API_PUBLICA_URL ?? process.env.NEXO_API_URL ?? "http://localhost:8080").replace(/\/$/, ""),
-  /** Repositório do projeto (o link some se não estiver definido). */
+  /** Project repository (the link disappears if it is not set). */
   repositorio: process.env.NEXO_REPOSITORIO_URL || null,
-  /** Credencial dos endpoints /interno da API (registro de visitas). Sem senha, as visitas não são contadas. */
+  /** Credential for the API's /interno endpoints (visit recording). Without a password, visits are not counted. */
   interno: process.env.NEXO_INTERNO_SENHA
     ? { usuario: process.env.NEXO_INTERNO_USUARIO || "frontend", senha: process.env.NEXO_INTERNO_SENHA }
     : null,
   /**
-   * Cabeçalho em que o proxy reverso informa o IP do visitante (ex.: X-Real-IP). É usado no limite de
-   * requisições por visitante e na contagem de visitas. Sem ele, o IP do visitante é desconhecido.
+   * Header in which the reverse proxy reports the visitor's IP (e.g. X-Real-IP). Used for the per-visitor
+   * request limit and for visit counting. Without it, the visitor's IP is unknown.
    */
   cabecalhoIp: process.env.NEXO_CABECALHO_IP || null,
-  /** Contas de usuário (docs/spec-contas-ia-infra.md). Desligadas, as páginas de conta respondem 404. */
+  /** User accounts (docs/spec-contas-ia-infra.md). When disabled, the account pages respond 404. */
   contas: process.env.NEXO_CONTAS === "true",
   /**
-   * Painel de administração isolado (/painel), por onde o admin dispara e acompanha as cargas de dados. Exige
-   * duas coisas e só liga com as duas: NEXO_PAINEL_SENHA (entra no /painel) e a credencial de /admin do backend
-   * (NEXO_ADMIN_SENHA — o mesmo valor do NEXO_ADMIN_PASSWORD do backend), com que o servidor do site chama
-   * /admin/cargas pela rede interna. Sem elas, as páginas de /painel respondem 404.
+   * Isolated admin panel (/painel), where the admin triggers and follows data loads. Requires two things and is
+   * enabled only with both: NEXO_PAINEL_SENHA (logs into /painel) and the backend's /admin credential
+   * (NEXO_ADMIN_SENHA — the same value as the backend's NEXO_ADMIN_PASSWORD), with which the site's server calls
+   * /admin/cargas over the internal network. Without them, the /painel pages respond 404.
    */
   painel:
     process.env.NEXO_PAINEL_SENHA && (process.env.NEXO_ADMIN_SENHA || process.env.NEXO_ADMIN_PASSWORD)
@@ -37,16 +37,16 @@ export const config = {
           },
         }
       : null,
-  /** Canal de contato dos titulares (LGPD), na Política de privacidade. */
+  /** Contact channel for data subjects (LGPD), in the Privacy Policy. */
   emailPrivacidade: process.env.NEXO_EMAIL_PRIVACIDADE || "privacidade@gfmachado.dev.br",
 };
 
 if (process.env.NODE_ENV === "production" && !config.siteUrl) {
-  console.warn("[config] NEXO_SITE_URL ausente: as páginas saem sem endereço canônico, prévia de compartilhamento e sitemap.");
+  console.warn("[config] NEXO_SITE_URL missing: pages are served without a canonical address, share preview and sitemap.");
 }
 
 if (process.env.NODE_ENV === "production" && config.interno && !config.cabecalhoIp) {
   console.warn(
-    "[config] NEXO_INTERNO_SENHA sem NEXO_CABECALHO_IP: o IP dos visitantes é desconhecido, e as chamadas do site à API ficam sem limite por visitante.",
+    "[config] NEXO_INTERNO_SENHA without NEXO_CABECALHO_IP: visitor IPs are unknown, and the site's API calls have no per-visitor limit.",
   );
 }

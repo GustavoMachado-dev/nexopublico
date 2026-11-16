@@ -1,4 +1,4 @@
-/** Nome de exibição de cada conjunto carregado da Câmara (o "recurso" de controle.carga). */
+/** Display name of each dataset loaded from the Chamber (the `recurso` of `controle.carga`). */
 export const RESOURCE_NAMES: Record<string, string> = {
   deputados: "Deputados",
   deputados_historico: "Histórico dos deputados",
