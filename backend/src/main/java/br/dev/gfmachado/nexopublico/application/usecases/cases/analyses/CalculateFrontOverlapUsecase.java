@@ -47,7 +47,7 @@ public class CalculateFrontOverlapUsecase
         for (int i = 0; i < fronts.size(); i++) {
             for (int j = i + 1; j < fronts.size(); j++) {
                 AnalysisQueries.FrontMembers a = fronts.get(i), b = fronts.get(j);
-                int common = SortedIdSets.intersection(a.deputies(), b.deputies());
+                int common = SortedIdSets.intersectionSize(a.deputies(), b.deputies());
                 if (common == 0) continue;
                 double jaccard = (double) common / (a.deputies().length + b.deputies().length - common);
                 pairs.add(new AnalysisQueries.Overlap(new Refs.ParliamentaryFrontRef(a.frontId(), a.title()),

@@ -78,7 +78,7 @@ class AnalysisRulesTest {
 
     @Test
     void jaccardAndRice() {
-        assertThat(SortedIdSets.intersection(new int[]{1, 2, 3, 5}, new int[]{2, 3, 4, 5})).isEqualTo(3);
+        assertThat(SortedIdSets.intersectionSize(new int[]{1, 2, 3, 5}, new int[]{2, 3, 4, 5})).isEqualTo(3);
         assertThat(SortedIdSets.jaccard(new int[]{1, 2, 3, 5}, new int[]{2, 3, 4, 5})).isEqualTo(0.6);
         assertThat(VotingCohesion.rice(90, 10)).isEqualTo(0.8);
         assertThat(VotingCohesion.rice(50, 50)).isEqualTo(0.0);
