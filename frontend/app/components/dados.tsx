@@ -5,7 +5,7 @@ import type { DataCatalog, Dataset } from "~/types/dados";
 import { IconDownload, IconChevron, IconDocument, IconArrow } from "./icones";
 import { CopyText, Section } from "./ui";
 
-/** Soma de bytes e intervalo de anos dos arquivos de um conjunto. */
+/** Total bytes and year range of a dataset's files. */
 function extension(files: { ano: number; bytes: number }[]) {
   const years = files.map((a) => a.ano);
   return {
@@ -14,7 +14,7 @@ function extension(files: { ano: number; bytes: number }[]) {
   };
 }
 
-/** Resumo da base: conjuntos, anos cobertos, arquivos e tamanho, licença. */
+/** Database summary: datasets, years covered, files and size, license. */
 export function BaseSummary({ catalogo: catalog }: { catalogo: DataCatalog }) {
   const files = catalog.conjuntos.flatMap((c) => c.arquivos);
   const { anos: years, bytes: total } = extension(files);
@@ -39,7 +39,7 @@ export function BaseSummary({ catalogo: catalog }: { catalogo: DataCatalog }) {
   );
 }
 
-/** Índice dos conjuntos: um cartão por conjunto, com âncora para a seção dele. */
+/** Dataset index: one card per dataset, with an anchor to its section. */
 export function DatasetIndex({ conjuntos: datasetList }: { conjuntos: Dataset[] }) {
   return (
     <nav aria-label="Conjuntos">
@@ -71,7 +71,7 @@ export function DatasetIndex({ conjuntos: datasetList }: { conjuntos: Dataset[] 
   );
 }
 
-/** Um conjunto da base: um cartão por ano (baixar, verificação e origem) e o dicionário de dados. */
+/** One dataset of the database: one card per year (download, verification and origin) and the data dictionary. */
 export function BaseDataset({ conjunto: c, apiPublica: publicApi }: { conjunto: Dataset; apiPublica: string }) {
   return (
     <Section
@@ -186,8 +186,8 @@ export function BaseDataset({ conjunto: c, apiPublica: publicApi }: { conjunto: 
 }
 
 /**
- * Marcação schema.org/Dataset de cada conjunto, lida por buscadores de dados (Google Dataset Search). O JSON vai
- * num <script>; "<" é escapado para que nenhum texto feche a tag.
+ * schema.org/Dataset markup for each dataset, read by dataset search engines (Google Dataset Search). The JSON goes
+ * in a <script>; "<" is escaped so that no text can close the tag.
  */
 export function StructuredData({ catalogo: catalog, siteUrl, apiPublica: publicApi }: { catalogo: DataCatalog; siteUrl: string; apiPublica: string }) {
   const datasets = catalog.conjuntos

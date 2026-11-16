@@ -10,14 +10,14 @@ import { IconDownload } from "./icones";
 import { CopyText } from "./ui";
 
 /**
- * "Como citar esta página": link permanente, citação em ABNT, APA e BibTeX e os arquivos da Câmara de que os
- * dados vieram, com data da carga e SHA-256. Em <details>: funciona sem JavaScript (o texto pode ser
- * selecionado); com JavaScript, há botões de copiar e de baixar o .bib.
+ * "Como citar esta página" (how to cite this page): permalink, ABNT, APA and BibTeX citations and the Chamber
+ * files the data came from, with data load date and SHA-256. Inside <details>: works without JavaScript (the
+ * text can be selected); with JavaScript, there are buttons to copy and to download the .bib file.
  *
- * @param titulo    O mesmo título da página (MetaPagina), sem o nome do site.
- * @param recursos  Conjuntos da Câmara que a página usa (ver FONTES em lib/citacao).
- * @param anos      Anos dos conjuntos anuais; sem ele, todos os anos carregados.
- * @param efetivos  Valores que a página usou no lugar dos parâmetros ausentes (ver lib/link-permanente).
+ * @param titulo    The same page title as in PageMeta, without the site name.
+ * @param recursos  Chamber datasets the page uses (see SOURCES in lib/citacao).
+ * @param anos      Years of the annual datasets; without it, all loaded years.
+ * @param efetivos  Values the page used in place of missing parameters (see lib/link-permanente).
  */
 export function HowToCite({
   titulo: title,

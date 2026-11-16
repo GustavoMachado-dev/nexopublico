@@ -5,8 +5,8 @@ import type { loader as buscaLoader } from "~/routes/busca";
 import { IconSearch } from "./icones";
 
 /**
- * Busca global (combobox): sugere deputados, proposições, partidos, órgãos, frentes e fornecedores
- * enquanto se digita; Enter sem sugestão escolhida abre a página de resultados.
+ * Global search (combobox): suggests deputies, legislative proposals, parties, legislative bodies, parliamentary
+ * fronts and suppliers while typing; Enter with no suggestion selected opens the results page.
  */
 export function GlobalSearch({ grande: large = false, autoFocus = false }: { grande?: boolean; autoFocus?: boolean }) {
   const fetcher = useFetcher<typeof buscaLoader>();
@@ -22,7 +22,7 @@ export function GlobalSearch({ grande: large = false, autoFocus = false }: { gra
     if (query.length < 2) return;
     const waitTime = setTimeout(() => fetcher.load(`/busca?q=${encodeURIComponent(query)}&limite=4`), 250);
     return () => clearTimeout(waitTime);
-    // Só a consulta dispara a busca (fetcher.load muda de identidade a cada render).
+    // Only the query triggers the search (fetcher.load changes identity on every render).
   }, [query]);
 
   const search = fetcher.data?.busca;
@@ -45,7 +45,7 @@ export function GlobalSearch({ grande: large = false, autoFocus = false }: { gra
       e.preventDefault();
       setIsOpen(true);
       if (results.length === 0) return;
-      // Circula entre -1 (o campo) e as sugestões.
+      // Cycles between -1 (the input) and the suggestions.
       const stride = e.key === "ArrowDown" ? 1 : -1;
       setActive((a) => {
         const nextItem = a + stride;

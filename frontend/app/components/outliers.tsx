@@ -5,8 +5,8 @@ import { useLinkWithParameters } from "~/lib/use-parametros";
 import type { CategoryOutliers, OutlierScale, OutlierLab, OutlierMethod } from "~/types/analises";
 
 /*
- * Laboratório de outliers da cota. Os parâmetros aceitos espelham os do backend (listas fixas por método);
- * um parâmetro fora da lista na URL volta ao padrão do método em vez de virar erro.
+ * Allowance (CEAP) outlier lab. The accepted parameters mirror the backend's (fixed lists per method);
+ * a parameter in the URL that is not on the list falls back to the method's default instead of becoming an error.
  */
 
 export const METHODS: Record<
@@ -20,7 +20,7 @@ export const METHODS: Record<
 
 export type Criterion = { metodo: OutlierMethod; parametro: number; escala: OutlierScale };
 
-/** Critério da URL, corrigido para uma combinação que a API aceita. Sem nada na URL: a regra do site. */
+/** Criterion from the URL, corrected to a combination the API accepts. Nothing in the URL: the site's rule. */
 export function criterionFromUrl(search: URLSearchParams): Criterion {
   const m = (search.get("metodo") ?? "").toUpperCase();
   const method: OutlierMethod = m in METHODS ? (m as OutlierMethod) : "MAD";
@@ -35,7 +35,7 @@ export const isSiteRule = (c: Criterion) => c.metodo === "MAD" && c.parametro ==
 export const parameterText = (method: OutlierMethod, p: number) =>
   method === "PERCENTIL" ? `${decimal(p, p % 1 ? 1 : 0)}º` : decimal(p, 1);
 
-/** O que o critério escolhido significa, em uma frase com a fórmula. */
+/** What the chosen criterion means, in one sentence with the formula. */
 export function CriterionExplanation({ criterio: criterion }: { criterio: Criterion }) {
   const k = parameterText(criterion.metodo, criterion.parametro);
   const log = criterion.escala === "LOG";
@@ -72,13 +72,13 @@ export function CriterionExplanation({ criterio: criterion }: { criterio: Criter
   );
 }
 
-// ---------------------------------------------------------------- distribuição por categoria
+// ---------------------------------------------------------------- distribution by category
 
-/** Eixo logarítmico em reais comum a todas as linhas, com marcas nas potências de 10. */
+/** Logarithmic axis in reais shared by all rows, with ticks at powers of 10. */
 function logAxis(min: number, max: number) {
   const a = Math.log10(Math.max(min, 0.01));
   const b = Math.log10(Math.max(max, min * 10));
-  // Limitada às bordas: um limite acima do maior lançamento fica encostado na borda direita.
+  // Clamped to the edges: a threshold above the largest expense entry sits against the right edge.
   const position = (v: number) => pct(Math.min(100, Math.max(0, ((Math.log10(Math.max(v, 0.01)) - a) / (b - a)) * 100)));
   const marks: number[] = [];
   for (let e = Math.ceil(a); e <= Math.floor(b); e++) marks.push(10 ** e);
@@ -88,8 +88,9 @@ function logAxis(min: number, max: number) {
 const BOX_COLOR = "bg-destaque-200 border-destaque-500 dark:bg-destaque-900 dark:border-destaque-400";
 
 /**
- * Uma linha por categoria, todas no mesmo eixo logarítmico: a linha fina vai do menor ao maior lançamento, a caixa
- * de Q1 a Q3, o traço na caixa é a mediana e a barra vertical é o limite de valor incomum.
+ * One row per category, all on the same logarithmic axis: the thin line runs from the smallest to the largest
+ * expense entry, the box from Q1 to Q3, the mark inside the box is the median and the vertical bar is the unusual
+ * amount threshold.
  */
 export function CategoryDistribution({ lab }: { lab: OutlierLab }) {
   const linkWith = useLinkWithParameters();
@@ -167,10 +168,10 @@ export function CategoryDistribution({ lab }: { lab: OutlierLab }) {
   );
 }
 
-/** Porcentagem com 2 casas: com mais, servidor e navegador escrevem o estilo de forma diferente (erro de hidratação). */
+/** Percentage with 2 decimals: with more, server and browser serialize the style differently (hydration error). */
 const pct = (v: number) => Math.round(v * 100) / 100;
 
-/** Abaixo de R$ 1 o formato compacto arredondaria para "R$ 0". */
+/** Below R$ 1 the compact format would round to "R$ 0". */
 const axisValue = (v: number) => (v < 1 ? currency(v) : compactCurrency(v));
 
 function categoryDescription(c: CategoryOutliers) {
@@ -181,17 +182,17 @@ function categoryDescription(c: CategoryOutliers) {
   ].join("\n");
 }
 
-/** Os nomes da Câmara vêm em maiúsculas e às vezes com ponto final. */
+/** The Chamber's names come in uppercase and sometimes with a trailing period. */
 export function categoryName(name: string) {
   const t = name.replace(/\.$/, "").toLocaleLowerCase("pt-BR");
   return t.charAt(0).toLocaleUpperCase("pt-BR") + t.slice(1);
 }
 
-// ---------------------------------------------------------------- histograma
+// ---------------------------------------------------------------- histogram
 
 /**
- * Histograma da categoria em faixas logarítmicas. A altura usa raiz quadrada (dita no eixo), para as poucas faixas
- * da cauda, onde estão os incomuns, não sumirem ao lado das faixas cheias.
+ * Category histogram in logarithmic bins. The height uses a square root (stated on the axis), so the few tail bins,
+ * where the unusual amounts are, do not vanish next to the full bins.
  */
 export function CategoryHistogram({ categoria: category, faixas: bins }: { categoria: CategoryOutliers; faixas: OutlierLab["histograma"] }) {
   const largest = Math.max(...bins.map((f) => f.total), 1);

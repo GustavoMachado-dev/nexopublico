@@ -3,8 +3,9 @@ import { profileTitle, STATES } from "~/lib/perfil";
 import type { PublicGroup, VisitOrigins, VisitsPeriod, PublicStats, PublicUsage, Visits } from "~/types/referencias";
 
 /*
- * Contador de visitas. As unidades são definidas onde aparecem: "visita" é um navegador distinto num dia, e num
- * período maior é a soma dos dias (não o número de pessoas distintas, que o método não mede).
+ * Visit counter. The units are defined where they appear: a "visita" (visit) is a distinct browser on a given day,
+ * and over a longer period it is the sum of the days (not the number of distinct people, which the method does not
+ * measure).
  */
 
 const PERIODS: { chave: keyof Omit<Visits, "desde" | "origens">; rotulo: string }[] = [
@@ -15,7 +16,7 @@ const PERIODS: { chave: keyof Omit<Visits, "desde" | "origens">; rotulo: string 
   { chave: "total", rotulo: "Total" },
 ];
 
-/** Quadro completo com método e limitações, na página Sobre. */
+/** Full panel with method and limitations, on the Sobre (about) page. */
 export function VisitsBoard({ visitas: visits }: { visitas: Visits }) {
   return (
     <div className="space-y-5">
@@ -115,9 +116,9 @@ function originName(origin: string, min: number) {
   return origin;
 }
 
-/** Origem das visitas e acessos a arquivos dos últimos 30 dias, com definições e limitações (página Sobre). */
+/** Origin of visits and file downloads over the last 30 days, with definitions and limitations (Sobre page). */
 export function OriginsBoard({ origens: o }: { origens: VisitOrigins }) {
-  // Uma linha por origem, com as visitas em páginas do site e em gráficos incorporados.
+  // One row per origin, with visits to site pages and to embedded charts.
   const byOrigin = new Map<string, { pagina: number; incorporado: number }>();
   for (const v of o.visitas) {
     const line = byOrigin.get(v.origem) ?? { pagina: 0, incorporado: 0 };
@@ -228,7 +229,7 @@ export function OriginsBoard({ origens: o }: { origens: VisitOrigins }) {
 
 const BINS: Record<string, string> = { "18-24": "18 a 24", "25-34": "25 a 34", "35-44": "35 a 44", "45-59": "45 a 59", "60+": "60 ou mais" };
 
-/** Público cadastrado por UF, faixa etária e perfil de uso, com a participação de cada grupo no total. */
+/** Registered audience by state (UF), age group and usage profile, with each group's share of the total. */
 const USES: Record<PublicUsage["acao"], string> = {
   ALERTAS: "recebem alertas por e-mail",
   RELATORIOS: "têm relatórios com IA salvos",

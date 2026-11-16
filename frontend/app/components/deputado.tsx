@@ -18,7 +18,7 @@ const SIZES = {
   g: "size-24 text-2xl",
 } as const;
 
-/** Foto oficial da Câmara; sem foto (ou se ela falhar), as iniciais. */
+/** Official Chamber photo; without a photo (or if it fails to load), the initials. */
 export function Avatar({
   nome: name,
   urlFoto: photoUrl,
@@ -60,10 +60,10 @@ export function Avatar({
   );
 }
 
-/** Foto da Câmara a partir do id (para listas que só trazem a referência do deputado). */
+/** Chamber photo from the id (for lists that only carry the deputy reference). */
 export const deputyPhoto = (id: number) => `https://www.camara.leg.br/internet/deputado/bandep/${id}.jpg`;
 
-/** "Nome (PT-SP)" com link para o perfil. */
+/** "Nome (PT-SP)" linking to the profile. */
 export function DeputyLink({ deputado: deputy, mostrarPartido: showParty = true }: { deputado: DeputyRef; mostrarPartido?: boolean }) {
   const acronym = partyState(deputy);
   return (
@@ -76,8 +76,8 @@ export function DeputyLink({ deputado: deputy, mostrarPartido: showParty = true 
   );
 }
 
-/** Cartão da listagem de deputados (visão em grade), com as métricas principais. */
-/** Sem lançamentos e sem votações no período: nenhum número a mostrar (o zero seria uma medida que não existe). */
+/** Deputy listing card (grid view), with the main metrics. */
+/** No expense entries and no voting events in the period: no number to show (zero would be a nonexistent measure). */
 export function outOfOffice(d: DeputyListing) {
   return d.metricas.lancamentos === 0 && d.metricas.presencaVotacoes.percentual == null;
 }
@@ -105,7 +105,7 @@ export function DeputyCard({ d }: { d: DeputyListing }) {
           <IconClock className="size-3.5" /> Fora de exercício no período
         </p>
       ) : (
-        // Uma linha por métrica (rótulo à esquerda, valor à direita): os valores nunca disputam a largura do cartão.
+        // One row per metric (label on the left, value on the right): values never compete for the card's width.
         <dl className="mt-6 flex flex-col gap-1.5 border-t border-slate-200 pt-3 text-sm dark:border-slate-700">
           <div className="flex items-baseline justify-between gap-3">
             <dt className="suave">Gasto</dt>
@@ -135,11 +135,11 @@ export function DeputyCard({ d }: { d: DeputyListing }) {
 }
 
 /**
- * "Como citar" das abas do deputado: o título leva o nome, a legislatura vem do perfil (layout) e os arquivos
- * anuais são os anos da legislatura, a não ser que a aba informe outros.
+ * "Como citar" (how to cite) for the deputy tabs: the title carries the name, the legislative term comes from the
+ * profile (layout) and the annual files are the legislative term's years, unless the tab specifies others.
  *
- * @param assunto  O que a aba mostra ("gastos da cota parlamentar em 2025").
- * @param anos     Anos dos arquivos; null para todos os anos carregados.
+ * @param assunto  What the tab shows ("gastos da cota parlamentar em 2025").
+ * @param anos     Years of the files; null for all loaded years.
  */
 export function HowToCiteDeputy({
   assunto: subject,

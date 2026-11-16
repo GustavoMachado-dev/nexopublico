@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-/** Ícones de traço (24×24, estilo Lucide), decorativos por padrão. */
+/** Stroke icons (24×24, Lucide style), decorative by default. */
 function Icon({ children, className = "", ...props }: SVGProps<SVGSVGElement>) {
   return (
     <svg
@@ -69,7 +69,7 @@ export const IconCopy = (p: P) => (
   </Icon>
 );
 
-/** Feed (RSS/Atom): um ponto e dois arcos. */
+/** Feed (RSS/Atom): a dot and two arcs. */
 export const IconFeed = (p: P) => (
   <Icon {...p}>
     <path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16" />
@@ -165,7 +165,7 @@ export const IconBookmark = (p: P) => (
   </Icon>
 );
 
-// ---------------------------------------------------------------- seções e abas
+// ---------------------------------------------------------------- sections and tabs
 
 export const IconDeputies = (p: P) => (
   <Icon {...p}>
@@ -226,7 +226,7 @@ export const IconTrajectory = (p: P) => (
   </Icon>
 );
 
-/** Proximidade de voto: pontos ligados. */
+/** Voting proximity: connected dots. */
 export const IconNetwork = (p: P) => (
   <Icon {...p}>
     <circle cx="5" cy="6" r="2.5" />
@@ -236,7 +236,7 @@ export const IconNetwork = (p: P) => (
   </Icon>
 );
 
-/** Sobreposição de frentes: camadas. */
+/** Parliamentary front overlap: layers. */
 export const IconLayers = (p: P) => (
   <Icon {...p}>
     <path d="m12 2 10 5-10 5L2 7l10-5Z" />
@@ -244,14 +244,14 @@ export const IconLayers = (p: P) => (
   </Icon>
 );
 
-/** Gargalos da tramitação: ampulheta. */
+/** Proposal-processing bottlenecks: hourglass. */
 export const IconHourglass = (p: P) => (
   <Icon {...p}>
     <path d="M6 2h12M6 22h12M7 2v4a5 5 0 0 0 10 0V2M7 22v-4a5 5 0 0 1 10 0v4" />
   </Icon>
 );
 
-// ---------------------------------------------------------------- controles
+// ---------------------------------------------------------------- controls
 
 export const IconChevron = (p: P & { lado?: "baixo" | "esquerda" | "direita" }) => {
   const { lado: side = "baixo", ...rest } = p;
@@ -269,7 +269,7 @@ export const IconOk = (p: P) => (
   </Icon>
 );
 
-/** Sair (porta com seta para fora). */
+/** Sign out (door with an outward arrow). */
 export const IconSignOut = (p: P) => (
   <Icon {...p}>
     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -277,7 +277,7 @@ export const IconSignOut = (p: P) => (
   </Icon>
 );
 
-/** Fornecedores (loja). */
+/** Suppliers (shop). */
 export const IconSuppliers = (p: P) => (
   <Icon {...p}>
     <path d="M3 9 4.5 4h15L21 9" />
@@ -300,7 +300,7 @@ export const IconCompare = (p: P) => (
   </Icon>
 );
 
-/** Ordem de lista (barras com seta), para o botão que inverte a ordenação. */
+/** List order (bars with an arrow), for the button that reverses the sort order. */
 export const IconDirection = (p: P & { direcao: "asc" | "desc" }) => {
   const { direcao: direction, ...rest } = p;
   return (

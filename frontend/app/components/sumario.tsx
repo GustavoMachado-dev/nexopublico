@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 export type SummaryGroup = { titulo: string; itens: { id: string; titulo: string }[] };
 
 /**
- * Sumário de uma página longa ("Nesta página"). "coluna": fixa ao lado do conteúdo, com a seção visível em destaque;
- * "linha": atalhos lado a lado no topo, para telas estreitas (só abaixo do xl). Sem JavaScript, as âncoras funcionam.
+ * Table of contents for a long page ("Nesta página"). "coluna": sticky beside the content, with the visible section
+ * highlighted; "linha": shortcuts side by side at the top, for narrow screens (only below xl). Without JavaScript,
+ * the anchors still work.
  */
 export function PageSummary({ grupos: groups, forma: shape }: { grupos: SummaryGroup[]; forma: "linha" | "coluna" }) {
   const active = useVisibleSection(shape === "coluna" ? groups.flatMap((g) => g.itens.map((i) => i.id)) : []);
@@ -50,7 +51,7 @@ export function PageSummary({ grupos: groups, forma: shape }: { grupos: SummaryG
   );
 }
 
-/** Id da seção mais alta que está na faixa superior da tela. */
+/** Id of the topmost section within the upper band of the screen. */
 function useVisibleSection(ids: string[]): string | null {
   const [active, setActiveId] = useState<string | null>(null);
   const key = ids.join(",");

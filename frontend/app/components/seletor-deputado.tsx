@@ -3,7 +3,7 @@ import { useFetcher } from "react-router";
 import type { loader as buscaLoader } from "~/routes/busca";
 import { IconSearch } from "./icones";
 
-/** Campo para escolher um deputado pelo nome (usa a busca global, só o grupo de deputados). */
+/** Field for picking a deputy by name (uses the global search, deputies group only). */
 export function DeputyPicker({
   aoEscolher: onChoose,
   excluir: remove = [],
@@ -22,7 +22,7 @@ export function DeputyPicker({
     if (query.length < 2) return;
     const waitTime = setTimeout(() => fetcher.load(`/busca?q=${encodeURIComponent(query)}&limite=8`), 250);
     return () => clearTimeout(waitTime);
-    // Só a consulta dispara a busca (fetcher.load muda de identidade a cada render).
+    // Only the query triggers the search (fetcher.load changes identity on every render).
   }, [query]);
 
   const search = fetcher.data?.busca;

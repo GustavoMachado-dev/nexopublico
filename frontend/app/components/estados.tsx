@@ -3,12 +3,12 @@ import { Link, useLocation, useRevalidator, useSearchParams } from "react-router
 import { describeError } from "~/lib/problema";
 import { IconAlert, IconSearch, IconClearFilters, IconClock } from "./icones";
 
-/** Parâmetros que não filtram (paginação, ordem, visão): ficam ao limpar os filtros. */
+/** Parameters that do not filter (pagination, sorting, view): they are kept when the filters are cleared. */
 const NON_FILTERING = ["pagina", "ordenarPor", "ordem", "visao"];
 
 /**
- * Nenhum resultado, com uma sugestão do que fazer. Com a sugestão padrão (resultado de filtros) e algum
- * filtro na URL, oferece "Limpar filtros".
+ * No results, with a suggestion of what to do. With the default suggestion (a filtered result) and some
+ * filter in the URL, offers "Limpar filtros" (clear filters).
  */
 export function Empty({
   titulo: title = "Nenhum resultado para estes filtros",
@@ -49,7 +49,7 @@ export function Empty({
   );
 }
 
-/** Conteúdo dos ErrorBoundary: erro da API, filtro inválido, limite de requisições ou página inexistente. */
+/** Content of the ErrorBoundary components: API error, invalid filter, rate limit or nonexistent page. */
 export function RouteError({ error }: { error: unknown }) {
   const e = describeError(error);
   const { pathname } = useLocation();
@@ -103,7 +103,7 @@ export function RouteError({ error }: { error: unknown }) {
   );
 }
 
-/** ErrorBoundary padrão de todas as rotas (reexportado por `~/lib/rota`). */
+/** Default ErrorBoundary for every route (re-exported by `~/lib/rota`). */
 export function ErrorBoundary({ error }: { error: unknown }) {
   return (
     <>
@@ -113,13 +113,13 @@ export function ErrorBoundary({ error }: { error: unknown }) {
   );
 }
 
-/** 202 da API: o item foi pedido à Câmara. Recarrega sozinho depois do Retry-After. */
+/** 202 from the API: the item was requested from the Chamber. Reloads by itself after the Retry-After delay. */
 export function AwaitingChamber({ segundos: seconds, mensagem: message }: { segundos: number; mensagem: string }) {
   const revalidation = useRevalidator();
   const remaining = useCount(seconds);
   useEffect(() => {
     if (remaining === 0 && revalidation.state === "idle") revalidation.revalidate();
-    // Só dispara quando a contagem chega a zero.
+    // Only fires when the countdown reaches zero.
   }, [remaining]);
 
   return (

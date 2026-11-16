@@ -7,12 +7,12 @@ import { RESULT_LABEL } from "~/lib/votacao";
 import { IconAlert, IconChevron, IconCopy, IconClose, IconInfo, IconPlus, IconArrow } from "./icones";
 import { sectionFromPath } from "./layout";
 
-// ---------------------------------------------------------------- estrutura da página
+// ---------------------------------------------------------------- page structure
 
 /**
- * Barra da página, presa ao topo da coluna do conteúdo: à esquerda, o caminho de volta (a página-mãe, nunca a
- * própria página, cujo nome já está no título logo abaixo); à direita, as ações da página numa linha só (a principal
- * primeiro). Sem caminho de volta e sem ações, a barra não aparece.
+ * Page bar, pinned to the top of the content column: on the left, the way back (the parent page, never the page
+ * itself, whose name is already in the title right below); on the right, the page's actions on a single line (the
+ * main one first). With no way back and no actions, the bar is not shown.
  */
 export function PageBar({ voltar: goBack, acoes: actions }: { voltar?: { href: string; texto: string } | null; acoes?: ReactNode }) {
   if (!goBack && !actions) return null;
@@ -32,8 +32,8 @@ export function PageBar({ voltar: goBack, acoes: actions }: { voltar?: { href: s
 }
 
 /**
- * Cabeçalho das páginas: a barra da página (caminho de volta e ações) e, abaixo, o título. O caminho de volta é
- * `voltar` ou, numa página dentro de uma seção do menu, a seção (em /deputados/123, "Deputados").
+ * Page header: the page bar (way back and actions) and, below it, the title. The way back is `voltar` or, on a
+ * page inside a menu section, that section (on /deputados/123, "Deputados").
  */
 export function PageTitle({
   titulo: title,
@@ -94,9 +94,9 @@ export function Section({
   );
 }
 
-// ---------------------------------------------------------------- métricas
+// ---------------------------------------------------------------- metrics
 
-/** Número de resumo dentro de um <dl>: rótulo, valor em destaque e detalhe opcional. */
+/** Summary number inside a <dl>: label, highlighted value and optional detail. */
 export function SummaryNumber({ rotulo: label, valor: value, detalhe: detail }: { rotulo: ReactNode; valor: string; detalhe?: ReactNode }) {
   return (
     <div>
@@ -107,7 +107,7 @@ export function SummaryNumber({ rotulo: label, valor: value, detalhe: detail }: 
   );
 }
 
-/** Botão "como é calculado" que abre um painel com a definição, a fonte e as ressalvas. */
+/** "Como é calculado" (how it is calculated) button that opens a panel with the definition, source and caveats. */
 export function HowWeCalculate({ metrica: metric, periodo: period }: { metrica: MetricKey | Definition; periodo?: string }) {
   const def: Definition = typeof metric === "string" ? DEFINITIONS[metric] : metric;
   const id = useId().replace(/:/g, "");
@@ -185,7 +185,7 @@ export function HowWeCalculate({ metrica: metric, periodo: period }: { metrica: 
   );
 }
 
-/** Cartão com valor grande, rótulo, comparação e o "como é calculado". */
+/** Card with a large value, label, comparison and the "como é calculado" button. */
 export function MetricCard({
   rotulo: label,
   valor: value,
@@ -206,9 +206,9 @@ export function MetricCard({
   periodo?: string;
   aviso?: string;
   className?: string;
-  /** Título curto acima das comparações (ex.: "Medianas"), para os rótulos caberem em cartões estreitos. */
+  /** Short title above the comparisons (e.g. "Medianas"), so the labels fit in narrow cards. */
   tituloComparacoes?: string;
-  /** Gráfico de comparação (ex.: ComparacaoMetrica), entre o valor e as comparações. */
+  /** Comparison chart (e.g. MetricComparison), between the value and the comparisons. */
   grafico?: ReactNode;
 }) {
   return (
@@ -237,8 +237,8 @@ export function MetricCard({
 }
 
 /**
- * "87,3%" com a base ("412 de 472") na dica. Com base pequena, o valor fica esmaecido e a base aparece ao lado num
- * selo neutro ("n = 1"): um percentual de poucas ocorrências muda muito com uma só.
+ * "87,3%" with the base ("412 de 472") in the tooltip. With a small base, the value is dimmed and the base appears
+ * beside it in a neutral badge ("n = 1"): a percentage over few occurrences changes a lot with a single one.
  */
 export function IndicatorValue({ indicador: indicator, minimo: min = 20 }: { indicador: Indicator; minimo?: number }) {
   if (indicator.percentual == null) return <span className="suave">sem dados</span>;
@@ -260,7 +260,7 @@ export function indicatorBase(indicator: Indicator) {
   return indicator.percentual == null ? undefined : `${number(indicator.parte)} de ${number(indicator.total)}`;
 }
 
-/** Aviso discreto sobre uma limitação da métrica ou dos dados. */
+/** Subtle notice about a limitation of the metric or the data. */
 export function Caveat({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <p className={`flex items-start gap-1.5 text-xs text-amber-800 dark:text-amber-300 ${className}`}>
@@ -270,7 +270,7 @@ export function Caveat({ children, className = "" }: { children: ReactNode; clas
   );
 }
 
-// ---------------------------------------------------------------- pequenos elementos
+// ---------------------------------------------------------------- small elements
 
 export function Badge({ children, tom: tone = "neutro" }: { children: ReactNode; tom?: "neutro" | "destaque" | "aviso" }) {
   const colors = {
@@ -285,13 +285,13 @@ export function Badge({ children, tom: tone = "neutro" }: { children: ReactNode;
   );
 }
 
-/** Resultado de votação, sem vermelho/verde. Sem resultado conhecido, nenhum selo. */
+/** Voting outcome, without red/green. With no known outcome, no badge. */
 export function ResultBadge({ resultado: result }: { resultado: VotingOutcome | null }) {
   if (result == null) return null;
   return <Badge tom={result === "APROVADA" ? "destaque" : "neutro"}>{RESULT_LABEL[result]}</Badge>;
 }
 
-/** Copia um texto; sem acesso à área de transferência, mostra o texto para copiar à mão. */
+/** Copies a text; without clipboard access, shows the text to be copied by hand. */
 export async function copyText(value: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(value);
@@ -302,10 +302,10 @@ export async function copyText(value: string): Promise<boolean> {
   }
 }
 
-/** Copia o endereço da página. */
+/** Copies the page's address. */
 export const copyAddress = () => copyText(window.location.href);
 
-/** Botão de copiar. Sem `valor`, copia o endereço da página. */
+/** Copy button. Without `valor`, copies the page's address. */
 export function CopyText({
   valor: value,
   texto: text = "Copiar link desta pesquisa",
@@ -338,8 +338,8 @@ export function CopyText({
 export const CopyLink = ({ texto: text }: { texto?: string }) => <CopyText texto={text} />;
 
 /**
- * Menu "⋯" com as ações secundárias de uma página. Um <details>: abre sem JavaScript; com ele, fecha ao clicar fora,
- * com Esc e depois de escolher um item.
+ * "⋯" menu with a page's secondary actions. A <details>: opens without JavaScript; with it, closes on an outside
+ * click, on Esc and after an item is chosen.
  */
 export function ActionsMenu({ children, rotulo: label = "Mais ações" }: { children: ReactNode; rotulo?: string }) {
   const menu = useRef<HTMLDetailsElement>(null);
@@ -370,8 +370,8 @@ export function ActionsMenu({ children, rotulo: label = "Mais ações" }: { chil
   );
 }
 
-/** Abas como links (cada aba é uma URL própria, então funcionam sem JavaScript e podem ser compartilhadas). */
-/** Abas de navegação entre páginas irmãs. vertical: lista em coluna (menu lateral), em vez da linha com sublinhado. */
+/** Tabs as links (each tab is its own URL, so they work without JavaScript and can be shared). */
+/** Navigation tabs between sibling pages. vertical: a column list (side menu) instead of the underlined row. */
 export function Tabs({
   abas: tabs,
   vertical = false,
@@ -439,7 +439,7 @@ export function Skeleton({ className = "" }: { className?: string }) {
   );
 }
 
-/** Texto longo que começa recolhido. */
+/** Long text that starts collapsed. */
 export function CollapsibleText({ texto: text, linhas: rows = 3 }: { texto: string; linhas?: 2 | 3 | 4 }) {
   const [isOpen, setIsOpen] = useState(false);
   const clamp = { 2: "line-clamp-2", 3: "line-clamp-3", 4: "line-clamp-4" }[rows];

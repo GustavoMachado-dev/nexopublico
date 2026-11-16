@@ -3,13 +3,13 @@ import { Link } from "react-router";
 import { MONTHS, FULL_MONTHS } from "~/lib/formato";
 
 /*
- * Gráficos simples em HTML/SVG, renderizados no servidor e sem biblioteca. Todo gráfico traz os valores
- * em texto (rótulo visível ou texto para leitores de tela), para não depender só de cor ou de tamanho.
+ * Simple HTML/SVG charts, rendered on the server without a library. Every chart includes its values
+ * as text (a visible label or screen-reader text), so it never relies on color or size alone.
  */
 
 export type Bar = { chave: string | number; rotulo: ReactNode; valor: number; texto: string; href?: string; detalhe?: ReactNode };
 
-/** Ranking em barras horizontais. */
+/** Ranking as horizontal bars. */
 export function HorizontalBars({
   barras: bars,
   cor: color = "bg-destaque-500/80 dark:bg-destaque-400/70",
@@ -33,7 +33,7 @@ export function HorizontalBars({
         );
         return (
           <li key={b.chave} className={`grid items-center gap-x-3 gap-y-1 text-sm ${wideLabel ? "sm:grid-cols-[minmax(0,22rem)_1fr]" : "sm:grid-cols-[minmax(0,11rem)_1fr]"}`}>
-            {/* O rótulo quebra em até duas linhas em vez de ser cortado (categorias da cota têm nomes longos e parecidos). */}
+            {/* Labels wrap onto at most two lines, not cut off (allowance categories have long, similar names). */}
             <div className="line-clamp-2 min-w-0 leading-snug" title={typeof b.rotulo === "string" ? b.rotulo : undefined}>
               {label}
               {b.detalhe && <span className="suave ml-1 text-xs">{b.detalhe}</span>}
@@ -52,8 +52,8 @@ export function HorizontalBars({
 }
 
 /**
- * Colunas por mês (jan–dez), com o valor escrito sobre cada coluna (formatarCurto). Meses sem valor ficam vazios.
- * Com hrefMes, cada mês é um link (ex.: filtrar a página pelo mês); mesDestacado esmaece os demais.
+ * Columns per month (Jan–Dec), with the value written above each column (formatarCurto). Months without a value
+ * stay empty. With hrefMes, each month is a link (e.g. to filter the page by month); mesDestacado dims the others.
  */
 export function MonthlyColumns({
   serie: series,
@@ -66,14 +66,14 @@ export function MonthlyColumns({
   serie: readonly { mes: number; total: number }[];
   formatar: (v: number) => string;
   formatarEixo?: (v: number) => string;
-  /** Valor curto escrito sobre cada coluna; sem ele, só na dica. */
+  /** Short value written above each column; without it, only in the tooltip. */
   formatarCurto?: (v: number) => string;
   mesDestacado?: number | null;
   hrefMes?: (month: number) => string;
 }) {
   const byMonth = new Map(series.map((s) => [s.mes, s.total]));
-  // Com os valores escritos, o topo do eixo sobe 12% para caber o rótulo da coluna mais alta e é arredondado para cima
-  // (meia potência de 10), para o eixo mostrar valores redondos.
+  // With values written out, the top of the axis is raised by 12% to fit the tallest column's label and rounded up
+  // (to half a power of 10), so the axis shows round values.
   const raw = (Math.max(...series.map((s) => s.total), 0) || 1) / (formatShort ? 0.88 : 1);
   const stride = 10 ** Math.floor(Math.log10(raw)) / 2;
   const maxValue = formatShort ? Math.ceil(raw / stride) * stride : raw;
@@ -129,7 +129,7 @@ export function MonthlyColumns({
   );
 }
 
-/** Linha simples ao longo do tempo (ex.: tamanho da bancada mês a mês). */
+/** Simple line over time (e.g. caucus size month by month). */
 export function SeriesLine({
   pontos: points,
   formatar: format,
@@ -174,12 +174,12 @@ export function SeriesLine({
 
 export type Slice = { chave: string; rotulo: string; valor: number; cor: string };
 
-/** Barra empilhada com legenda e valores em texto (ex.: placar Sim/Não/Abstenção/Obstrução). */
+/** Stacked bar with a legend and values as text (e.g. a Sim/Não/Abstenção/Obstrução vote tally). */
 export function StackedBar({ fatias: slices, formatar: format = String, altura: height = "h-3" }: { fatias: readonly Slice[]; formatar?: (v: number) => string; altura?: string }) {
   const total = slices.reduce((s, f) => s + f.valor, 0);
   return (
     <div>
-      {/* Segmentos separados por um vão de 2px, para que cores vizinhas não se fundam. */}
+      {/* Segments separated by a 2px gap, so neighboring colors do not blend together. */}
       <div className={`flex w-full gap-0.5 overflow-hidden rounded-full ${total === 0 ? "bg-slate-100 dark:bg-slate-800" : ""} ${height}`} aria-hidden="true">
         {slices.map((f) =>
           f.valor > 0 ? <div key={f.chave} className={`basis-0 ${f.cor}`} style={{ flexGrow: f.valor }} title={`${f.rotulo}: ${format(f.valor)}`} /> : null,
@@ -203,7 +203,7 @@ export function Legend({ itens: items, className = "" }: { itens: readonly { cor
   );
 }
 
-/** Legenda de uma escala sequencial (ex.: mapa de calor): faixa de cor com os valores das pontas e do meio. */
+/** Legend for a sequential scale (e.g. a heat map): color strip with the values at both ends and the middle. */
 export function SequentialScale({
   rotulo: label,
   min,
@@ -214,7 +214,7 @@ export function SequentialScale({
   rotulo: ReactNode;
   min: number;
   max: number;
-  /** Cor para um valor da escala. */
+  /** Color for a value on the scale. */
   cor: (v: number) => string;
   formatar: (v: number) => string;
 }) {
@@ -238,7 +238,7 @@ export function SequentialScale({
   );
 }
 
-/** Índice de 0 a 1 (ex.: coesão) como barra curta com o valor ao lado. */
+/** Index from 0 to 1 (e.g. voting cohesion) as a short bar with the value beside it. */
 export function IndexBar({ valor: value, texto: text }: { valor: number | null; texto: string }) {
   return (
     <div className="flex items-center justify-end gap-2">
@@ -250,9 +250,9 @@ export function IndexBar({ valor: value, texto: text }: { valor: number | null; 
   );
 }
 
-// ---------------------------------------------------------------- votos
+// ---------------------------------------------------------------- votes
 
-/** Cores neutras de voto (nunca de partido), com rótulo sempre visível ao lado. */
+/** Neutral vote colors (never party colors), always with a visible label beside them. */
 export const VOTE_COLOR: Record<string, string> = {
   Sim: "bg-voto-sim",
   Não: "bg-voto-nao",

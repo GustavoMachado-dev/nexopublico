@@ -8,13 +8,13 @@ import { PeriodPicker, Selection, useNative, type Option } from "./controles";
 import { IconDirection, IconClose, IconFilter } from "./icones";
 
 export type ActiveFilter = { param: string; valor: string; rotulo: string };
-/** Filtro que vira chip quando está na URL; `texto` traduz o valor (ex.: id → nome). */
+/** Filter that becomes a chip when it is in the URL; `texto` translates the value (e.g. id → name). */
 export type FilterDefinition = { param: string; rotulo: string; texto?: (value: string) => string };
 
 /**
- * Barra de filtros padrão: um formulário GET (funciona sem JavaScript) que, com JavaScript, envia a cada
- * mudança e omite os campos vazios da URL. Parâmetros fora do formulário (ordenação, visão) são mantidos.
- * Os filtros presentes na URL aparecem como chips removíveis, com "Limpar tudo".
+ * Standard filter bar: a GET form (works without JavaScript) that, with JavaScript, submits on every
+ * change and omits empty fields from the URL. Parameters outside the form (sorting, view) are kept.
+ * Filters present in the URL appear as removable chips, with "Limpar tudo" (clear all).
  */
 export function FilterBar({
   children,
@@ -25,7 +25,7 @@ export function FilterBar({
   children: ReactNode;
   filtros: FilterDefinition[];
   manter?: string[];
-  /** Campos um abaixo do outro, para a coluna de filtros (3 colunas da grade) ao lado dos resultados. */
+  /** Fields stacked one below the other, for the filter column (3 grid columns) next to the results. */
   vertical?: boolean;
 }) {
   const [search] = useSearchParams();
@@ -36,10 +36,10 @@ export function FilterBar({
 
   function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    // Com o botão que enviou (ex.: CampoOrdem), que também é um campo do formulário.
+    // Including the button that submitted (e.g. SortField), which is also a form field.
     const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
     const newValue = new URLSearchParams();
-    // O botão vem antes do campo com o valor anterior (ver CampoOrdem): vale o primeiro.
+    // The button comes before the field holding the previous value (see SortField): the first one wins.
     const fromButton = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("name");
     for (const [key, value] of data) {
       if (key === fromButton && newValue.has(key)) continue;
@@ -115,16 +115,16 @@ function Label({ texto: text, children, className = "" }: { texto: string; child
   );
 }
 
-/** Valor do campo: o informado (ex.: ano padrão vindo do loader) ou, sem ele, o da URL. */
+/** The field's value: the one given (e.g. a default year from the loader) or, without it, the URL's. */
 function useUrlValue(name: string, value?: string | null) {
   const [search] = useSearchParams();
   return value !== undefined ? value : search.get(name);
 }
 
 /**
- * Os campos não são controlados (o formulário funciona sem JavaScript). Quando o valor muda por fora
- * (chip removido, voltar no navegador), atualiza só este campo: remontar o formulário inteiro apagaria
- * o que a pessoa estivesse digitando em outro campo.
+ * The fields are uncontrolled (the form works without JavaScript). When the value changes from outside
+ * (chip removed, browser back), only this field is updated: remounting the whole form would erase
+ * whatever the person was typing in another field.
  */
 function useSync<E extends HTMLInputElement>(value: string, property: "value" | "checked" = "value") {
   const ref = useRef<E>(null);
@@ -141,7 +141,7 @@ const submitOnChange = (e: React.ChangeEvent<HTMLInputElement>) => e.currentTarg
 
 const submitForm = (_: string, form: HTMLFormElement | null) => form?.requestSubmit();
 
-/** Seleção ligada à URL, que envia o formulário ao escolher. `colunas` mostra as opções em grade (anos). */
+/** URL-bound select that submits the form on choice. `colunas` lays the options out in a grid (years). */
 export function SelectField({
   nome: name,
   rotulo: label,
@@ -154,7 +154,7 @@ export function SelectField({
   nome: string;
   rotulo: string;
   opcoes: readonly Option[];
-  /** Padrão: o parâmetro `nome` da URL. */
+  /** Default: the URL parameter named by `nome`. */
   valor?: string | null;
   todos?: string | null;
   colunas?: number;
@@ -176,8 +176,8 @@ export function SelectField({
 }
 
 /**
- * Período com dois parâmetros da URL (ex.: dataInicio e dataFim). Com JavaScript, no computador, um
- * calendário; sem JavaScript e no celular, dois campos de data nativos.
+ * Date range backed by two URL parameters (e.g. `dataInicio` and `dataFim`). With JavaScript, on desktop, a
+ * calendar; without JavaScript and on mobile, two native date inputs.
  */
 export function PeriodField({
   nomes: names,
@@ -188,7 +188,7 @@ export function PeriodField({
   nomes: [inicio: string, fim: string];
   rotulo: string;
   rotulosNativos?: [string, string];
-  /** Texto sem período escolhido (o padrão da página, ex.: "Últimos 90 dias"). */
+  /** Text when no range is chosen (the page's default, e.g. "Últimos 90 dias"). */
   vazio?: string;
 }) {
   const [search] = useSearchParams();
@@ -212,7 +212,7 @@ export function PeriodField({
   );
 }
 
-/** Um filtro só, solto no topo da página: formulário GET que vai para a nova URL ao escolher. */
+/** A single standalone filter at the top of the page: a GET form that navigates to the new URL on choice. */
 export function QuickFilter({
   nome: name,
   rotulo: label,
@@ -261,7 +261,7 @@ export function TextField({
 }: {
   nome: string;
   rotulo: string;
-  /** Padrão: o parâmetro `nome` da URL. */
+  /** Default: the URL parameter named by `nome`. */
   valor?: string | null;
   placeholder?: string;
   tipo?: "search" | "number" | "date";
@@ -280,7 +280,7 @@ export function TextField({
         placeholder={placeholder}
         maxLength={kind === "search" ? maxLength : undefined}
         min={kind === "number" ? 1 : undefined}
-        // Texto envia no Enter ou ao sair do campo; datas e números, ao mudar.
+        // Text submits on Enter or on blur; dates and numbers, on change.
         onChange={kind === "date" ? submitOnChange : undefined}
         onBlur={(e) => {
           if (kind !== "date" && e.currentTarget.value !== current) e.currentTarget.form?.requestSubmit();
@@ -291,7 +291,7 @@ export function TextField({
   );
 }
 
-/** Interruptor. Ligado, envia `nome=valor`; desligado, o parâmetro sai da URL. */
+/** Toggle switch. When on, submits `nome=valor`; when off, the parameter is removed from the URL. */
 export function CheckboxField({ nome: name, rotulo: label, valor: value = "true" }: { nome: string; rotulo: string; valor?: string }) {
   const current = useUrlValue(name) ?? "";
   const ref = useSync<HTMLInputElement>(String(current === value), "checked");
@@ -313,8 +313,8 @@ export function CheckboxField({ nome: name, rotulo: label, valor: value = "true"
 }
 
 /**
- * Alternância de visão fora do formulário de filtros (ex.: Cartões/Tabela, número de grupos): links que mudam
- * parâmetros da URL, então funcionam sem JavaScript e ficam no link compartilhado.
+ * View switch outside the filter form (e.g. Cartões/Tabela, number of groups): links that change URL
+ * parameters, so they work without JavaScript and are kept in the shared link.
  */
 export function Alternation({
   rotulo: label,
@@ -342,7 +342,7 @@ export function Alternation({
   );
 }
 
-/** Poucas opções (2 a 4) visíveis lado a lado; radios nativos. `todos` é a opção sem filtro. */
+/** A few options (2 to 4) visible side by side; native radios. `todos` is the no-filter option. */
 export function SegmentedField({
   nome: name,
   rotulo: label,
@@ -354,21 +354,21 @@ export function SegmentedField({
   nome: string;
   rotulo: string;
   opcoes: readonly { valor: string; texto: string }[];
-  /** Padrão: o parâmetro `nome` da URL (ex.: o valor padrão quando ele não está na URL). */
+  /** Default: the URL parameter named by `nome` (e.g. the default value when it is not in the URL). */
   valor?: string | null;
   todos?: string | null;
   className?: string;
 }) {
   const current = useUrlValue(name, value) ?? "";
   const ref = useRef<HTMLFieldSetElement>(null);
-  // Como em useSincronizar: acompanha a URL sem remontar o formulário.
+  // As in useSync: follows the URL without remounting the form.
   useEffect(() => {
     const checked = ref.current?.querySelector<HTMLInputElement>(`input[value="${CSS.escape(current)}"]`);
     if (checked) checked.checked = true;
   }, [current]);
   const allItems = all != null ? [{ valor: "", texto: all }, ...options] : options;
-  // Com três ou mais opções, o campo ocupa duas colunas da barra e o trilho as preenche (opções de largura igual), na
-  // altura dos outros campos (38 px); nunca encolhe abaixo do texto das opções.
+  // With three or more options, the field spans two columns of the bar and the track fills them (equal-width options),
+  // at the height of the other fields (38 px); it never shrinks below the options' text.
   return (
     <fieldset ref={ref} className={`flex min-w-0 flex-col gap-1 text-sm ${allItems.length >= 3 ? "md:col-span-2" : ""} ${className}`}>
       <legend className="mb-1 font-medium text-slate-700 dark:text-slate-300">{label}</legend>
@@ -392,11 +392,11 @@ export function SegmentedField({
 }
 
 /**
- * Inverte a ordem da lista. É um botão de envio com `name`/`value`, então também funciona sem
- * JavaScript; `atual` é a ordem em vigor (a da URL ou o padrão da ordenação).
+ * Reverses the list order. It is a submit button with `name`/`value`, so it also works without
+ * JavaScript; `atual` is the order in effect (the URL's or the sort's default).
  *
- * Com JavaScript, um campo oculto guarda a ordem da URL para ela sobreviver à troca de outro filtro.
- * Sem JavaScript ele não existe: o envio nativo mandaria `ordem` duas vezes.
+ * With JavaScript, a hidden field keeps the URL's order so it survives a change to another filter.
+ * Without JavaScript it does not exist: the native submission would send `ordem` twice.
  */
 export function SortField({
   nome: name = "ordem",
@@ -405,7 +405,7 @@ export function SortField({
 }: {
   nome?: string;
   atual: "asc" | "desc";
-  /** Ordenação por texto: mostra A–Z / Z–A em vez de Menor / Maior primeiro. */
+  /** Text sort: shows A–Z / Z–A instead of Menor / Maior primeiro (smallest / largest first). */
   alfabetica: boolean;
 }) {
   const fromUrl = useUrlValue(name);
@@ -430,9 +430,9 @@ export function SortField({
   );
 }
 
-// ---------------------------------------------------------------- opções comuns
+// ---------------------------------------------------------------- common options
 
-/** Itens com sigla mostram a sigla e, na lista, o nome ao lado (ex.: órgão "CCJC" — Constituição e Justiça). */
+/** Items with an acronym show it and, in the list, the name beside it (e.g. body "CCJC" — Constituição e Justiça). */
 export const itemOptions = (items: readonly Item[], withAcronym = false): Option[] =>
   items.map((i) =>
     withAcronym || !i.sigla
@@ -440,22 +440,22 @@ export const itemOptions = (items: readonly Item[], withAcronym = false): Option
       : { valor: i.id, texto: i.sigla, detalhe: i.nome },
   );
 
-/** O valor é a sigla (ex.: partido "PT"); a lista mostra o nome ao lado. */
+/** The value is the acronym (e.g. party "PT"); the list shows the name beside it. */
 export const acronymOptions = (items: readonly Item[]): Option[] =>
   items.map((i) => ({ valor: i.sigla ?? i.id, texto: i.sigla ?? i.nome, detalhe: i.sigla ? i.nome : undefined }));
 
-/** Anos com dados; o corrente vem marcado como parcial (a Câmara ainda publica lançamentos). */
+/** Years with data; the current one is marked as partial (the Chamber is still publishing expense entries). */
 export const yearOptions = (years: readonly number[]): Option[] => {
   const current = new Date().getFullYear();
   return years.map((a) => ({ valor: String(a), texto: String(a), detalhe: a === current ? "parcial" : undefined }));
 };
 
-/** Rótulo do chip a partir das opções (ex.: id da categoria → nome). */
+/** Chip label from the options (e.g. category id → name). */
 export function labelOf(options: readonly Option[], value: string) {
   return options.find((o) => o.valor === value)?.texto ?? value;
 }
 
-/** Monta a lista de chips a partir dos parâmetros presentes na URL. */
+/** Builds the chip list from the parameters present in the URL. */
 function activeFilters(search: URLSearchParams, definitions: FilterDefinition[]): ActiveFilter[] {
   return definitions.flatMap((d) =>
     search

@@ -5,15 +5,15 @@ import { SECTIONS, altText, type Preview } from "~/lib/compartilhamento";
 
 const SITE = "NexoPúblico";
 
-/** Imagem de prévia (/imagens/:tipo/:id.png), com os parâmetros que definem o conteúdo e o texto alternativo. */
+/** Preview image (`/imagens/:tipo/:id.png`), with the parameters that define its content and its alt text. */
 export type PreviewImage = { caminho: string; parametros?: Record<string, string | number | null | undefined>; alt: string };
 
-/** Imagem de prévia de um item, a partir da mesma Previa que gera a imagem no servidor. */
+/** Preview image of an item, built from the same `Preview` that generates the image on the server. */
 export function previewImage(kind: string, id: string | number, preview: Preview, parameters?: PreviewImage["parametros"]): PreviewImage {
   return { caminho: `/imagens/${kind}/${id}.png`, parametros: parameters, alt: altText(preview) };
 }
 
-/** Imagem da seção do caminho (primeiro segmento; "/" é o início), para páginas sem imagem própria. */
+/** Image of the path's section (first segment; "/" is the home page), for pages without an image of their own. */
 function sectionImage(pathname: string): PreviewImage | null {
   const section = pathname.split("/")[1] || "inicio";
   const s = SECTIONS[section];
@@ -21,18 +21,18 @@ function sectionImage(pathname: string): PreviewImage | null {
 }
 
 /**
- * Metadados da página no <head> (o React 19 os move para lá): título, descrição, endereço canônico, indexação
- * e a prévia de compartilhamento (Open Graph e cartão do X). Toda página usa este componente em vez de escrever
- * <title> e <meta> soltos.
+ * Page metadata in <head> (React 19 hoists it there): title, description, canonical URL, indexing and the
+ * sharing preview (Open Graph and X card). Every page uses this component instead of writing standalone <title>
+ * and <meta> tags.
  *
- * O canônico e og:url são o caminho sem parâmetros: o robots.txt exclui dos buscadores as URLs com parâmetros.
- * A imagem leva os parâmetros que definem o conteúdo (ex.: a legislatura). Sem NEXO_SITE_URL, ficam de fora o
- * canônico e a prévia, que exigem endereços absolutos.
+ * The canonical URL and og:url are the path without parameters: robots.txt keeps URLs with parameters out of
+ * search engines. The image carries the parameters that define the content (e.g. the legislative term). Without
+ * NEXO_SITE_URL, the canonical URL and the preview are left out, since they require absolute URLs.
  *
- * @param titulo  Sem o nome do site, que é acrescentado ("… — NexoPúblico"), a não ser com `semSufixo`.
- * @param indexar false em páginas que não devem aparecer em buscadores nem ter prévia (busca, erros, espera).
- * @param imagem  Imagem própria da página; sem ela, a da seção do caminho.
- * @param feed    Feed Atom da página, anunciado aos leitores de feed (link rel="alternate").
+ * @param titulo  Without the site name, which is appended ("… — NexoPúblico") unless `semSufixo` is set.
+ * @param indexar false on pages that must not appear in search engines or have a preview (search, errors, waiting).
+ * @param imagem  The page's own image; without it, the image of the path's section.
+ * @param feed    The page's Atom feed, announced to feed readers (link rel="alternate").
  */
 export function PageMeta({
   titulo: title,
@@ -101,7 +101,7 @@ export function PageMeta({
   );
 }
 
-/** Link visível para o feed Atom, com a explicação do que é um feed. */
+/** Visible link to the Atom feed, with an explanation of what a feed is. */
 export function FeedLink({ caminho: path, descricao: description, className = "botao text-xs" }: { caminho: string; descricao: string; className?: string }) {
   return (
     <a
