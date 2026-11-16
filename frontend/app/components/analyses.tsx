@@ -13,9 +13,9 @@ type ScreenPoint = MapPoint & { px: number; py: number };
 
 /** Up to 3 groups: beyond that, colors stop being distinguishable in a scatter plot (validated for every pair). */
 export const GROUPS = [
-  { nome: "Grupo 1", forma: "circulo", preenchimento: "fill-grupo-1", fundo: "bg-grupo-1" },
-  { nome: "Grupo 2", forma: "quadrado", preenchimento: "fill-grupo-2", fundo: "bg-grupo-2" },
-  { nome: "Grupo 3", forma: "triangulo", preenchimento: "fill-grupo-3", fundo: "bg-grupo-3" },
+  { name: "Grupo 1", shape: "circulo", fill: "fill-grupo-1", background: "bg-grupo-1" },
+  { name: "Grupo 2", shape: "quadrado", fill: "fill-grupo-2", background: "bg-grupo-2" },
+  { name: "Grupo 3", shape: "triangulo", fill: "fill-grupo-3", background: "bg-grupo-3" },
 ] as const;
 
 const L = 1000;
@@ -49,7 +49,7 @@ export function ScatterMap({
   const navigate = useNavigate();
   const svg = useRef<SVGSVGElement>(null);
   const [focus, setFocus] = useState<ScreenPoint | null>(null);
-  const { pontos: points, eixoX: xAxis, eixoY: yAxis, rotulos: labels } = useMemo(() => project(map.pontos), [map.pontos]);
+  const { points: points, xAxis: xAxis, yAxis: yAxis, labels: labels } = useMemo(() => project(map.pontos), [map.pontos]);
   const groupOf = (p: MapPoint) => (grouping == null ? null : p.grupos[grouping]);
   const visible = (p: MapPoint) => {
     const g = groupOf(p);
@@ -86,11 +86,11 @@ export function ScatterMap({
           ? "fill-slate-300 dark:fill-slate-700"
           : g == null
             ? "fill-slate-500 dark:fill-slate-400"
-            : GROUPS[g].preenchimento;
+            : GROUPS[g].fill;
         return (
           <Brand
             key={p.deputado.id}
-            shape={g == null ? "circulo" : GROUPS[g].forma}
+            shape={g == null ? "circulo" : GROUPS[g].shape}
             x={p.px}
             y={p.py}
             r={highlighted && active ? 6.5 : 5}
@@ -110,8 +110,8 @@ export function ScatterMap({
         ? "fill-slate-300 dark:fill-slate-700"
         : g == null
           ? "fill-slate-500 dark:fill-slate-400"
-          : GROUPS[g].preenchimento;
-      return <Brand shape={g == null ? "circulo" : GROUPS[g].forma} x={focus.px} y={focus.py} r={8} className={`${color} stroke-slate-50 dark:stroke-slate-950`} />;
+          : GROUPS[g].fill;
+      return <Brand shape={g == null ? "circulo" : GROUPS[g].shape} x={focus.px} y={focus.py} r={8} className={`${color} stroke-slate-50 dark:stroke-slate-950`} />;
     })();
 
   const description =
@@ -168,7 +168,7 @@ export function ScatterMap({
             {groupOf(focus) != null && (
               <>
                 <dt className="suave">Grupo</dt>
-                <dd>{GROUPS[groupOf(focus)!].nome}</dd>
+                <dd>{GROUPS[groupOf(focus)!].name}</dd>
               </>
             )}
             <dt className="suave">Votações</dt>
@@ -208,9 +208,9 @@ export function GroupLegend({
               className={`chip gap-2 py-1 ${enabled ? "" : "opacity-50 line-through"}`}
             >
               <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true">
-                <Brand shape={def.forma} x={8} y={8} r={6} className={def.preenchimento} />
+                <Brand shape={def.shape} x={8} y={8} r={6} className={def.fill} />
               </svg>
-              {def.nome}
+              {def.name}
               <span className="suave tabular-nums">{number(g.deputados)}</span>
             </button>
           </li>
@@ -225,9 +225,9 @@ export function GroupMark({ group: group }: { group: number }) {
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <svg viewBox="0 0 16 16" className="size-3" aria-hidden="true">
-        <Brand shape={def.forma} x={8} y={8} r={6} className={def.preenchimento} />
+        <Brand shape={def.shape} x={8} y={8} r={6} className={def.fill} />
       </svg>
-      {def.nome}
+      {def.name}
     </span>
   );
 }
@@ -239,7 +239,7 @@ function Brand({
   r,
   className,
 }: {
-  shape: (typeof GROUPS)[number]["forma"];
+  shape: (typeof GROUPS)[number]["shape"];
   x: number;
   y: number;
   r: number;
@@ -354,10 +354,10 @@ function project(raw: readonly MapPoint[]) {
       })),
   );
   return {
-    pontos: points,
-    rotulos: labels,
-    eixoX: { min: minX, max: maxX, marks: marks(minX, maxX), to: toX },
-    eixoY: { min: minY, max: maxY, marks: marks(minY, maxY), to: toY },
+    points: points,
+    labels: labels,
+    xAxis: { min: minX, max: maxX, marks: marks(minX, maxX), to: toX },
+    yAxis: { min: minY, max: maxY, marks: marks(minY, maxY), to: toY },
   };
 }
 
@@ -368,7 +368,7 @@ function project(raw: readonly MapPoint[]) {
  */
 function spreadLabels<T extends { party: string; x: number; y: number }>(labels: T[]): T[] {
   const LABEL_HEIGHT = 20;
-  const adjusted = labels.map((r) => ({ ...r, largura: r.party.length * 8.5 + 14 }));
+  const adjusted = labels.map((r) => ({ ...r, width: r.party.length * 8.5 + 14 }));
 
   for (let iteration = 0; iteration < 40; iteration++) {
     let overlaps = false;
@@ -378,7 +378,7 @@ function spreadLabels<T extends { party: string; x: number; y: number }>(labels:
         const b = adjusted[j];
         const dx = b.x - a.x;
         const dy = b.y - a.y;
-        const overlapX = (a.largura + b.largura) / 2 - Math.abs(dx);
+        const overlapX = (a.width + b.width) / 2 - Math.abs(dx);
         const overlapY = LABEL_HEIGHT - Math.abs(dy);
         if (overlapX <= 0 || overlapY <= 0) continue;
         overlaps = true;
@@ -435,7 +435,7 @@ export function GroupsTable({ map: map, grouping: grouping }: { map: ProximityMa
             <th className="py-2 pr-3 text-right font-medium">Deputados</th>
             {a.grupos.map((g) => (
               <th key={g.indice} className="py-2 pr-3 text-right font-medium">
-                Concordância com o {GROUPS[g.indice].nome.toLowerCase()}
+                Concordância com o {GROUPS[g.indice].name.toLowerCase()}
               </th>
             ))}
             <th className="py-2 pr-3 font-medium">Deputado central</th>
@@ -488,7 +488,7 @@ export function PartiesTable({ map: map, grouping: grouping }: { map: ProximityM
       grouping == null
         ? []
         : map.agrupamentos[grouping].grupos.map((g) => members.filter((p) => p.grupos[grouping] === g.indice).length);
-    return { ...pt, x: mean((p) => p.x), y: mean((p) => p.y), porGrupo: byGroup };
+    return { ...pt, x: mean((p) => p.x), y: mean((p) => p.y), byGroup: byGroup };
   });
 
   return (
@@ -514,7 +514,7 @@ export function PartiesTable({ map: map, grouping: grouping }: { map: ProximityM
               <td className="py-1.5 pr-3 text-right tabular-nums">{decimal(l.y, 2)}</td>
               {grouping != null && (
                 <td className="py-1.5">
-                  <GroupDistribution counts={l.porGrupo} />
+                  <GroupDistribution counts={l.byGroup} />
                 </td>
               )}
             </tr>
@@ -531,7 +531,7 @@ function GroupDistribution({ counts: counts }: { counts: readonly number[] }) {
   return (
     <div className="flex items-center gap-2">
       <div className="flex h-2.5 w-28 shrink-0 gap-px overflow-hidden rounded-sm bg-slate-100 dark:bg-slate-800" aria-hidden="true">
-        {counts.map((n, g) => (n > 0 ? <span key={g} className={GROUPS[g].fundo} style={{ width: `${(n / total) * 100}%` }} /> : null))}
+        {counts.map((n, g) => (n > 0 ? <span key={g} className={GROUPS[g].background} style={{ width: `${(n / total) * 100}%` }} /> : null))}
       </div>
       <span className="suave text-xs whitespace-nowrap tabular-nums">
         {counts.map((n, g) => `${g + 1}: ${number(n)}`).join(" · ")}

@@ -82,7 +82,7 @@ function logAxis(min: number, max: number) {
   const position = (v: number) => pct(Math.min(100, Math.max(0, ((Math.log10(Math.max(v, 0.01)) - a) / (b - a)) * 100)));
   const marks: number[] = [];
   for (let e = Math.ceil(a); e <= Math.floor(b); e++) marks.push(10 ** e);
-  return { posicao: position, marcas: marks };
+  return { position: position, marks: marks };
 }
 
 const BOX_COLOR = "bg-destaque-200 border-destaque-500 dark:bg-destaque-900 dark:border-destaque-400";
@@ -96,7 +96,7 @@ export function CategoryDistribution({ lab }: { lab: OutlierLab }) {
   const linkWith = useLinkWithParameters();
   const min = Math.min(...lab.categorias.map((c) => c.minimo).filter((v) => v > 0));
   const max = Math.max(...lab.categorias.map((c) => c.maximo));
-  const { posicao: position, marcas: marks } = logAxis(min, max);
+  const { position: position, marks: marks } = logAxis(min, max);
 
   return (
     <figure>

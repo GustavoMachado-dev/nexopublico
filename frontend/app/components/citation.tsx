@@ -42,9 +42,9 @@ export function HowToCite({
     loads: selectLoads(root.sources, resources, years),
   };
   const formats = [
-    { nome: "ABNT", texto: abnt(citation) },
-    { nome: "APA", texto: apa(citation) },
-    { nome: "BibTeX", texto: bibtex(citation) },
+    { name: "ABNT", text: abnt(citation) },
+    { name: "APA", text: apa(citation) },
+    { name: "BibTeX", text: bibtex(citation) },
   ];
 
   return (
@@ -61,23 +61,23 @@ export function HowToCite({
         </div>
 
         {formats.map((f) => (
-          <div key={f.nome}>
+          <div key={f.name}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-medium">{f.nome}</h3>
+              <h3 className="font-medium">{f.name}</h3>
               <div className="flex gap-2">
-                <CopyText value={f.texto} text="Copiar" copied="Copiado" className="botao text-xs" />
-                {f.nome === "BibTeX" && (
+                <CopyText value={f.text} text="Copiar" copied="Copiado" className="botao text-xs" />
+                {f.name === "BibTeX" && (
                   <button
                     type="button"
                     className="botao text-xs"
-                    onClick={() => downloadFile(`${bibtexKey(citation.link)}.bib`, f.texto + "\n", "application/x-bibtex;charset=utf-8")}
+                    onClick={() => downloadFile(`${bibtexKey(citation.link)}.bib`, f.text + "\n", "application/x-bibtex;charset=utf-8")}
                   >
                     <IconDownload /> Baixar .bib
                   </button>
                 )}
               </div>
             </div>
-            <pre className="mt-1.5 rounded bg-slate-100 p-3 text-xs whitespace-pre-wrap break-words dark:bg-slate-800">{f.texto}</pre>
+            <pre className="mt-1.5 rounded bg-slate-100 p-3 text-xs whitespace-pre-wrap break-words dark:bg-slate-800">{f.text}</pre>
           </div>
         ))}
 

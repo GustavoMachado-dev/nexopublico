@@ -59,13 +59,13 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 function index(site: string, summary: Summary, update: string | undefined): string {
-  const files = [{ nome: "paginas.xml", atualizadoEm: update ?? null }];
+  const files = [{ name: "paginas.xml", updatedAt: update ?? null }];
   for (const t of summary.tipos) {
     const parts = Math.ceil(t.total / summary.itensPorPagina);
-    for (let n = 1; n <= parts; n++) files.push({ nome: `${t.tipo}-${n}.xml`, atualizadoEm: t.atualizadoEm });
+    for (let n = 1; n <= parts; n++) files.push({ name: `${t.tipo}-${n}.xml`, updatedAt: t.atualizadoEm });
   }
   const items = files.map(
-    (a) => `<sitemap><loc>${escapeXml(`${site}/sitemaps/${a.nome}`)}</loc>${a.atualizadoEm ? `<lastmod>${w3cDate(a.atualizadoEm)}</lastmod>` : ""}</sitemap>`,
+    (a) => `<sitemap><loc>${escapeXml(`${site}/sitemaps/${a.name}`)}</loc>${a.updatedAt ? `<lastmod>${w3cDate(a.updatedAt)}</lastmod>` : ""}</sitemap>`,
   );
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items.join("\n")}\n</sitemapindex>\n`;
 }

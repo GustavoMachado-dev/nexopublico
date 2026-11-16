@@ -66,9 +66,9 @@ export function AccountCard({
 /** What the account offers, on the brand green. The site's data is open: the account only adds conveniences. */
 function AccountPanel() {
   const items = [
-    { Icone: IconBell, titulo: "Seguir e ser avisado", texto: "Deputados, proposições e temas: as novidades chegam por e-mail, na frequência que você escolher." },
-    { Icone: IconDocument, titulo: "Guardar relatórios", texto: "Os relatórios gerados com IA ficam salvos na sua conta." },
-    { Icone: IconKey, titulo: "Chave de API pessoal", texto: "Para usar a API do NexoPúblico em seus próprios programas." },
+    { Icon: IconBell, title: "Seguir e ser avisado", text: "Deputados, proposições e temas: as novidades chegam por e-mail, na frequência que você escolher." },
+    { Icon: IconDocument, title: "Guardar relatórios", text: "Os relatórios gerados com IA ficam salvos na sua conta." },
+    { Icon: IconKey, title: "Chave de API pessoal", text: "Para usar a API do NexoPúblico em seus próprios programas." },
   ];
   return (
     <aside className="relative flex flex-col gap-6 overflow-hidden bg-linear-to-br from-marca-800 to-marca-950 p-6 text-white sm:p-9 lg:order-1">
@@ -82,7 +82,7 @@ function AccountPanel() {
       </div>
       <p className="text-lg font-medium text-pretty text-marca-50">Gastos, votos e projetos da Câmara, com a fonte de cada número.</p>
       <ul className="flex flex-col gap-6">
-        {items.map(({ Icone: Icon, titulo: title, texto: text }) => (
+        {items.map(({ Icon: Icon, title: title, text: text }) => (
           <li key={title} className="flex gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-ouro-300">
               <Icon className="size-5" />

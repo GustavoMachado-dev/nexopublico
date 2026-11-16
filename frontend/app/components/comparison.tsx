@@ -43,11 +43,11 @@ export function MetricComparison({
   distribution?: readonly number[];
 }) {
   const items = [
-    { rotulo: "Este deputado", valor: value, destaque: true },
-    ...(chamberMedian != null ? [{ rotulo: "Mediana da Câmara", valor: chamberMedian, destaque: false }] : []),
-    ...(partyMedian != null ? [{ rotulo: `Mediana do ${partyAcronym}`, valor: partyMedian, destaque: false }] : []),
+    { label: "Este deputado", value: value, highlight: true },
+    ...(chamberMedian != null ? [{ label: "Mediana da Câmara", value: chamberMedian, highlight: false }] : []),
+    ...(partyMedian != null ? [{ label: `Mediana do ${partyAcronym}`, value: partyMedian, highlight: false }] : []),
   ];
-  const max = scale === "percentual" ? 100 : Math.max(...items.map((i) => i.valor), 0) || 1;
+  const max = scale === "percentual" ? 100 : Math.max(...items.map((i) => i.value), 0) || 1;
 
   const sentences: string[] = [];
   if (distribution && distribution.length > 0) {
@@ -72,15 +72,15 @@ export function MetricComparison({
     <div className="mt-3 flex flex-col gap-3">
       <dl className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1.5 text-xs">
         {items.map((i) => (
-          <div key={i.rotulo} className="contents">
-            <dt className={i.destaque ? "font-medium" : "suave"}>{i.rotulo}</dt>
+          <div key={i.label} className="contents">
+            <dt className={i.highlight ? "font-medium" : "suave"}>{i.label}</dt>
             <span className="h-2 rounded-sm bg-slate-200 dark:bg-slate-700" aria-hidden="true">
               <span
-                className={`block h-full rounded-sm ${i.destaque ? "bg-serie-1" : "bg-slate-400 dark:bg-slate-500"}`}
-                style={{ width: `${Math.max(0.5, Math.min(100, (i.valor / max) * 100))}%` }}
+                className={`block h-full rounded-sm ${i.highlight ? "bg-serie-1" : "bg-slate-400 dark:bg-slate-500"}`}
+                style={{ width: `${Math.max(0.5, Math.min(100, (i.value / max) * 100))}%` }}
               />
             </span>
-            <dd className={`text-right tabular-nums ${i.destaque ? "font-semibold" : "font-medium"}`}>{format(i.valor)}</dd>
+            <dd className={`text-right tabular-nums ${i.highlight ? "font-semibold" : "font-medium"}`}>{format(i.value)}</dd>
           </div>
         ))}
       </dl>
