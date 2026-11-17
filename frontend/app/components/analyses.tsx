@@ -88,7 +88,7 @@ export function ScatterMap({
             ? "fill-slate-500 dark:fill-slate-400"
             : GROUPS[g].fill;
         return (
-          <Brand
+          <Mark
             key={p.deputado.id}
             shape={g == null ? "circulo" : GROUPS[g].shape}
             x={p.px}
@@ -111,7 +111,7 @@ export function ScatterMap({
         : g == null
           ? "fill-slate-500 dark:fill-slate-400"
           : GROUPS[g].fill;
-      return <Brand shape={g == null ? "circulo" : GROUPS[g].shape} x={focus.px} y={focus.py} r={8} className={`${color} stroke-slate-50 dark:stroke-slate-950`} />;
+      return <Mark shape={g == null ? "circulo" : GROUPS[g].shape} x={focus.px} y={focus.py} r={8} className={`${color} stroke-slate-50 dark:stroke-slate-950`} />;
     })();
 
   const description =
@@ -208,7 +208,7 @@ export function GroupLegend({
               className={`chip gap-2 py-1 ${enabled ? "" : "opacity-50 line-through"}`}
             >
               <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true">
-                <Brand shape={def.shape} x={8} y={8} r={6} className={def.fill} />
+                <Mark shape={def.shape} x={8} y={8} r={6} className={def.fill} />
               </svg>
               {def.name}
               <span className="suave tabular-nums">{number(g.deputados)}</span>
@@ -225,14 +225,14 @@ export function GroupMark({ group: group }: { group: number }) {
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <svg viewBox="0 0 16 16" className="size-3" aria-hidden="true">
-        <Brand shape={def.shape} x={8} y={8} r={6} className={def.fill} />
+        <Mark shape={def.shape} x={8} y={8} r={6} className={def.fill} />
       </svg>
       {def.name}
     </span>
   );
 }
 
-function Brand({
+function Mark({
   shape: shape,
   x,
   y,
