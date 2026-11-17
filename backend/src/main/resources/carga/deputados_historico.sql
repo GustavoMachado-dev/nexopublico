@@ -1,14 +1,14 @@
--- deputadosHistorico/csv/deputadosHistorico.csv — cada mudança de partido, situação ou UF de cada
--- deputado (~53 mil linhas). O arquivo é completo: substitui todos os mandatos.
+-- deputadosHistorico/csv/deputadosHistorico.csv — every change of party, status or state of each
+-- deputy (~53 thousand rows). The file is complete: it replaces all mandates.
 -- Colunas: id, uri, dataInicio, dataFim ("2011-02-01 00:00:00.0"), idLegislatura, nome, siglaPartido,
 --          siglaUf, idPartido, condicao, situacao, descricao
--- Situação e partido vêm vazios em parte das linhas (sobretudo legislaturas antigas).
--- dataFim nunca vem vazia: no registro mais recente de cada deputado (o vigente), a Câmara grava ali o
--- instante em que o arquivo foi gerado, não uma data de encerramento real (duas pessoas sem nenhuma
--- relação podem ter exatamente o mesmo dataFim no último registro). Por isso o vigente é identificado
--- pelo maior dataInicio do deputado, não pelo valor de dataFim: só ele recebe fim = null.
+-- Status and party are empty in some rows (mostly old legislative terms).
+-- dataFim is never empty: in each deputy's most recent record (the current one), the Chamber writes there the
+-- moment the file was generated, not a real end date (two unrelated people can have exactly the same
+-- dataFim in their last record). That is why the current record is identified by the deputy's latest
+-- dataInicio, not by the dataFim value: only that record gets fim = null.
 
--- Partidos citados que ainda não existem (ex.: extintos): entram com o mínimo.
+-- Parties mentioned that do not exist yet (e.g. dissolved ones): inserted with the minimum.
 INSERT INTO core.partido (id_camara, sigla, nome, carga_id)
 SELECT DISTINCT ON (s."idPartido"::integer) s."idPartido"::integer, s."siglaPartido", s."siglaPartido", :carga
   FROM stg s

@@ -1,6 +1,6 @@
--- eventosPresencaDeputados/csv/eventosPresencaDeputados-{ano}.csv — presença registrada em eventos já
--- ocorridos. Substitui as presenças dos eventos presentes no arquivo.
--- Colunas: idEvento, uriEvento, dataHoraInicio, idDeputado, uriDeputado
+-- eventosPresencaDeputados/csv/eventosPresencaDeputados-{ano}.csv — attendance recorded at events that
+-- already took place. Replaces the attendance of the events in the file.
+-- Columns: idEvento, uriEvento, dataHoraInicio, idDeputado, uriDeputado
 
 DELETE FROM core.presenca_evento pe
  USING core.evento e

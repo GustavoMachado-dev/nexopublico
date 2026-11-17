@@ -1,7 +1,7 @@
--- proposicoesAutores/csv/proposicoesAutores-{ano}.csv — autores das proposições (~97 mil em 2024).
--- Substitui os autores das proposições presentes no arquivo.
--- Colunas: idProposicao, uriProposicao, idDeputadoAutor (vazio se o autor não é deputado), uriAutor (deputado
---          ou órgão), codTipoAutor, tipoAutor, nomeAutor, siglaPartidoAutor, uriPartidoAutor, siglaUFAutor,
+-- proposicoesAutores/csv/proposicoesAutores-{ano}.csv — authors of the proposals (~97 thousand in 2024).
+-- Replaces the authors of the proposals in the file.
+-- Columns: idProposicao, uriProposicao, idDeputadoAutor (empty when the author is not a deputy), uriAutor (deputy
+--          or body), codTipoAutor, tipoAutor, nomeAutor, siglaPartidoAutor, uriPartidoAutor, siglaUFAutor,
 --          ordemAssinatura, proponente ("1"/"0")
 
 INSERT INTO core.tipo_autor (cod_camara, nome)

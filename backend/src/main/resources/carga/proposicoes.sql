@@ -1,14 +1,14 @@
--- proposicoes/csv/proposicoes-{ano}.csv — proposições com movimentação no ano, inclusive antigas
--- (~45 mil em 2024). Upsert por id_camara. Traz o último status, de onde vêm situação e órgão atuais.
--- Colunas: id, uri, siglaTipo, numero, ano ("0" em documentos sem ano), codTipo, descricaoTipo, ementa (vazia
---          em ~4%), ementaDetalhada, keywords, dataApresentacao, uriOrgaoNumerador, uriPropAnterior,
+-- proposicoes/csv/proposicoes-{ano}.csv — legislative proposals with activity in the year, including old ones
+-- (~45 thousand in 2024). Upsert by id_camara. Carries the latest status, the source of the current situation and body.
+-- Columns: id, uri, siglaTipo, numero, ano ("0" for documents without a year), codTipo, descricaoTipo, ementa (empty
+--          in ~4%), ementaDetalhada, keywords, dataApresentacao, uriOrgaoNumerador, uriPropAnterior,
 --          uriPropPrincipal, uriPropPosterior, urlInteiroTeor, urnFinal, ultimoStatus_dataHora,
 --          ultimoStatus_sequencia, ultimoStatus_uriRelator, ultimoStatus_idOrgao, ultimoStatus_siglaOrgao,
 --          ultimoStatus_uriOrgao, ultimoStatus_regime, ultimoStatus_descricaoTramitacao,
 --          ultimoStatus_idTipoTramitacao, ultimoStatus_descricaoSituacao, ultimoStatus_idSituacao,
 --          ultimoStatus_despacho, ultimoStatus_apreciacao, ultimoStatus_url
 
--- Tipos que podem virar norma jurídica: base da taxa de transformação em lei.
+-- Kinds that can become law: the base of the enactment rate.
 INSERT INTO core.tipo_proposicao (cod_camara, sigla, nome, pode_virar_norma)
 SELECT DISTINCT ON (s."codTipo"::integer) s."codTipo"::integer, s."siglaTipo", s."descricaoTipo",
        s."siglaTipo" IN ('PL', 'PLP', 'PEC', 'MPV', 'PDL')
@@ -24,7 +24,7 @@ SELECT DISTINCT ON (s."ultimoStatus_idSituacao"::integer) s."ultimoStatus_idSitu
  ORDER BY s."ultimoStatus_idSituacao"::integer
 ON CONFLICT (cod_camara) DO UPDATE SET nome = EXCLUDED.nome
 -- @@
--- Tipo de tramitação: identificado pelo nome (as tramitações não trazem o código); aqui o código é preenchido.
+-- Proceeding kind: identified by name (the proceedings do not carry the code); the code is filled in here.
 INSERT INTO core.tipo_tramitacao (cod_camara, nome)
 SELECT DISTINCT ON (s."ultimoStatus_descricaoTramitacao") NULLIF(s."ultimoStatus_idTipoTramitacao", ''),
        s."ultimoStatus_descricaoTramitacao"
@@ -77,7 +77,7 @@ ON CONFLICT (id_camara) DO UPDATE SET
  WHERE core.proposicao.ultima_tramitacao_em IS NULL
     OR EXCLUDED.ultima_tramitacao_em >= core.proposicao.ultima_tramitacao_em
 -- @@
--- Proposição principal (apensada a outra): só depois de todas existirem.
+-- Main proposal (when attached to another): only after all of them exist.
 UPDATE core.proposicao p SET proposicao_principal_id = pp.id
   FROM stg s
   JOIN core.proposicao pp ON pp.id_camara = core.id_da_uri(s."uriPropPrincipal")

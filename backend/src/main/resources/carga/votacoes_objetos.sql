@@ -1,8 +1,8 @@
--- votacoesObjetos/csv/votacoesObjetos-{ano}.csv — proposições que foram objeto (candidatas) de cada votação.
--- Grava como papel 2 e define a proposição objeto principal da votação (a primeira do arquivo).
--- Colunas: idVotacao, uriVotacao, data, descricao, proposicao_id, proposicao_uri, proposicao_ementa,
+-- votacoesObjetos/csv/votacoesObjetos-{ano}.csv — proposals that were the object (candidates) of each voting event.
+-- Stored as role 2; sets the main voted proposal of the voting event (the first one in the file).
+-- Columns: idVotacao, uriVotacao, data, descricao, proposicao_id, proposicao_uri, proposicao_ementa,
 --          proposicao_codTipo, proposicao_siglaTipo, proposicao_numero, proposicao_ano, proposicao_titulo
--- Proposições ainda não carregadas são ignoradas (a busca sob demanda as traz quando alguém as abrir).
+-- Proposals not loaded yet are ignored (the on-demand fetch brings them when someone opens them).
 
 DELETE FROM core.votacao_proposicao vp
  USING core.votacao vt

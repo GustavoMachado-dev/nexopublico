@@ -1,7 +1,7 @@
--- frentesDeputados/csv/frentesDeputados.csv — membros das frentes (~104 mil linhas). Substitui os membros
--- das frentes presentes no arquivo.
--- Colunas: id (frente), uri, titulo, deputado_.id, deputado_.uri, ..., deputado_.codTitulo (14 = Coordenador,
---          1004 = Membro), deputado_.titulo ("Coordenador", "Membro" e, com erro de digitação, "Coordernador")
+-- frentesDeputados/csv/frentesDeputados.csv — members of the fronts (~104 thousand rows). Replaces the members
+-- of the fronts in the file.
+-- Columns: id (front), uri, titulo, deputado_.id, deputado_.uri, ..., deputado_.codTitulo (14 = Coordenador,
+--          1004 = Membro), deputado_.titulo ("Coordenador", "Membro" and, misspelled, "Coordernador")
 
 DELETE FROM core.membro_frente m
  USING core.frente f

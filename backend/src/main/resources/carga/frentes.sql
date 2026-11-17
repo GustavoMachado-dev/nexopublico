@@ -1,6 +1,6 @@
--- frentes/csv/frentes.csv — frentes parlamentares desde a 52ª legislatura (~1.400). Upsert por id_camara.
--- Colunas: id, uri, titulo, dataCriacao, idLegislatura, telefone, email, keywords, idSituacao, situacao
---          (texto livre com quebras de linha), urlWebsite, urlDocumento, coordenador_id ("0" = sem), ...
+-- frentes/csv/frentes.csv — parliamentary fronts since the 52nd legislative term (~1,400). Upsert by id_camara.
+-- Columns: id, uri, titulo, dataCriacao, idLegislatura, telefone, email, keywords, idSituacao, situacao
+--          (free text with line breaks), urlWebsite, urlDocumento, coordenador_id ("0" = none), ...
 
 -- @@ gravadas
 INSERT INTO core.frente (id_camara, titulo, legislatura_id, coordenador_id, situacao, url_documento,

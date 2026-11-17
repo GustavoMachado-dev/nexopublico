@@ -1,7 +1,7 @@
--- eventos/csv/eventos-{ano}.csv — reuniões, sessões e audiências (~2.400 em 2024). Upsert por id_camara.
--- Colunas: id, uri, urlDocumentoPauta, dataHoraInicio, dataHoraFim, situacao, descricao, descricaoTipo,
+-- eventos/csv/eventos-{ano}.csv — meetings, sessions and hearings (~2,400 in 2024). Upsert by id_camara.
+-- Columns: id, uri, urlDocumentoPauta, dataHoraInicio, dataHoraFim, situacao, descricao, descricaoTipo,
 --          localExterno, localCamara.nome, localCamara.predio, localCamara.sala, localCamara.andar
--- Tipo e situação vêm só como texto: os ids são nossos.
+-- Kind and status come only as text: the ids are ours.
 
 INSERT INTO core.tipo_evento (nome)
 SELECT DISTINCT s."descricaoTipo" FROM stg s WHERE s."descricaoTipo" <> ''
