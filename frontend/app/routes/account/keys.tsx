@@ -43,8 +43,8 @@ export default function Keys({ loaderData, actionData }: Route.ComponentProps) {
       {newOne && (
         <Section title="Chave criada">
           <AccountMessage tone="aviso">Copie a chave agora. Ela não será mostrada de novo.</AccountMessage>
-          <input readOnly value={newOne} onFocus={(e) => e.currentTarget.select()} className="campo mt-3 w-full font-mono text-xs" aria-label="Chave de API" />
-          <p className="suave mt-3 text-sm">
+          <input readOnly value={newOne} onFocus={(e) => e.currentTarget.select()} className="field mt-3 w-full font-mono text-xs" aria-label="Chave de API" />
+          <p className="muted mt-3 text-sm">
             Envie a chave no cabeçalho <code>X-Nexo-Chave</code>:
           </p>
           <pre className="mt-1 overflow-x-auto rounded-lg bg-slate-100 p-3 text-xs dark:bg-slate-800">
@@ -59,14 +59,14 @@ export default function Keys({ loaderData, actionData }: Route.ComponentProps) {
         ) : (
           <>
             {keys.length === 0 ? (
-              <p className="suave text-sm">Nenhuma chave ativa.</p>
+              <p className="muted text-sm">Nenhuma chave ativa.</p>
             ) : (
               <ul className="divide-y divide-slate-200 dark:divide-slate-700">
                 {keys.map((c) => (
                   <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                     <div className="min-w-0 text-sm">
                       <div className="font-medium">{c.nome}</div>
-                      <div className="suave mt-0.5 text-xs tabular-nums">
+                      <div className="muted mt-0.5 text-xs tabular-nums">
                         <code>{c.prefixo}…</code> · criada em {instant(c.criadaEm)} · {c.ultimoUso ? `último uso em ${instant(c.ultimoUso)}` : "sem uso"}
                       </div>
                     </div>

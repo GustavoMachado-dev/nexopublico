@@ -15,26 +15,26 @@ export function Timeline({ steps: steps, stalledDays: stalledDays }: { steps: re
             <span
               className={`flex size-6 shrink-0 items-center justify-center rounded-full ${
                 e.state === "concluida"
-                  ? "bg-serie-1 text-white dark:text-slate-950"
+                  ? "bg-series-1 text-white dark:text-slate-950"
                   : e.state === "atual"
-                    ? "border-2 border-serie-1 bg-white dark:bg-slate-900"
+                    ? "border-2 border-series-1 bg-white dark:bg-slate-900"
                     : "border-2 border-slate-300 dark:border-slate-600"
               }`}
             >
               {e.state === "concluida" && <IconOk className="size-3.5" />}
-              {e.state === "atual" && <span className="size-2 rounded-full bg-serie-1" />}
+              {e.state === "atual" && <span className="size-2 rounded-full bg-series-1" />}
             </span>
             {i < steps.length - 1 && (
-              <span className={`mx-2 hidden h-0.5 flex-1 sm:block ${e.state === "concluida" ? "bg-serie-1" : "bg-slate-200 dark:bg-slate-700"}`} />
+              <span className={`mx-2 hidden h-0.5 flex-1 sm:block ${e.state === "concluida" ? "bg-series-1" : "bg-slate-200 dark:bg-slate-700"}`} />
             )}
           </div>
           <div className="flex min-w-0 flex-col sm:pr-3">
-            <span className={`text-sm font-medium ${e.state === "futura" ? "suave" : ""}`}>
+            <span className={`text-sm font-medium ${e.state === "futura" ? "muted" : ""}`}>
               {e.name}
               <span className="sr-only">: {e.state === "concluida" ? "concluída" : e.state === "atual" ? "etapa atual" : "ainda não"}</span>
             </span>
             {e.state === "atual" && stalledDays != null && (
-              <span className="suave text-xs tabular-nums">parada há {number(stalledDays)} dias</span>
+              <span className="muted text-xs tabular-nums">parada há {number(stalledDays)} dias</span>
             )}
           </div>
         </li>

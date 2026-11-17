@@ -23,7 +23,7 @@ export function VisitsBoard({ visits: visits }: { visits: Visits }) {
       <table className="w-full max-w-2xl text-sm">
         <caption className="sr-only">Visitas e páginas vistas por período</caption>
         <thead>
-          <tr className="suave border-b border-slate-200 text-left dark:border-slate-700">
+          <tr className="muted border-b border-slate-200 text-left dark:border-slate-700">
             <th scope="col" className="py-2 font-medium">Período</th>
             <th scope="col" className="py-2 font-medium">Desde</th>
             <th scope="col" className="py-2 text-right font-medium">Visitas</th>
@@ -37,7 +37,7 @@ export function VisitsBoard({ visits: visits }: { visits: Visits }) {
             return (
               <tr key={key} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
                 <th scope="row" className="py-2 text-left font-medium">{label}</th>
-                <td className="suave py-2 tabular-nums">{key === "hoje" ? "—" : data(p.inicio)}</td>
+                <td className="muted py-2 tabular-nums">{key === "hoje" ? "—" : data(p.inicio)}</td>
                 <td className="py-2 text-right tabular-nums">{number(p.visitas)}</td>
                 <td className="py-2 text-right tabular-nums">{number(p.paginas)}</td>
                 <td className="py-2 text-right tabular-nums">{p.visitas ? (p.paginas / p.visitas).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "—"}</td>
@@ -50,7 +50,7 @@ export function VisitsBoard({ visits: visits }: { visits: Visits }) {
       <div className="grid gap-4 text-sm leading-relaxed md:grid-cols-2">
         <div>
           <h3 className="font-semibold">Definições</h3>
-          <dl className="suave mt-1 space-y-1">
+          <dl className="muted mt-1 space-y-1">
             <div>
               <dt className="inline font-medium text-slate-800 dark:text-slate-200">Visita: </dt>
               <dd className="inline">
@@ -71,7 +71,7 @@ export function VisitsBoard({ visits: visits }: { visits: Visits }) {
         </div>
         <div>
           <h3 className="font-semibold">Método e limitações</h3>
-          <ul className="suave mt-1 list-disc space-y-1 pl-5">
+          <ul className="muted mt-1 list-disc space-y-1 pl-5">
             <li>A contagem é feita no servidor, sem cookies; visitas de dias diferentes não são associadas entre si.</li>
             <li>Acessos automatizados conhecidos (robôs de busca e pré-visualização de links) são excluídos.</li>
             <li>
@@ -134,7 +134,7 @@ export function OriginsBoard({ origins: o }: { origins: VisitOrigins }) {
         <table className="w-full text-sm">
           <caption className="mb-2 text-left font-semibold">Origem das visitas, {period}</caption>
           <thead>
-            <tr className="suave border-b border-slate-200 text-left dark:border-slate-700">
+            <tr className="muted border-b border-slate-200 text-left dark:border-slate-700">
               <th scope="col" className="py-2 font-medium">Origem</th>
               <th scope="col" className="py-2 text-right font-medium">Visitas ao site</th>
               <th scope="col" className="py-2 text-right font-medium">Gráficos incorporados</th>
@@ -143,7 +143,7 @@ export function OriginsBoard({ origins: o }: { origins: VisitOrigins }) {
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={3} className="suave py-2">Nenhuma visita no período.</td>
+                <td colSpan={3} className="muted py-2">Nenhuma visita no período.</td>
               </tr>
             )}
             {rows.map(([origin, n]) => (
@@ -159,7 +159,7 @@ export function OriginsBoard({ origins: o }: { origins: VisitOrigins }) {
         <table className="w-full text-sm">
           <caption className="mb-2 text-left font-semibold">Arquivos que não são páginas, {period}</caption>
           <thead>
-            <tr className="suave border-b border-slate-200 text-left dark:border-slate-700">
+            <tr className="muted border-b border-slate-200 text-left dark:border-slate-700">
               <th scope="col" className="py-2 font-medium">Arquivo</th>
               <th scope="col" className="py-2 font-medium">Plataforma, feed ou conjunto</th>
               <th scope="col" className="py-2 text-right font-medium">Requisições</th>
@@ -168,7 +168,7 @@ export function OriginsBoard({ origins: o }: { origins: VisitOrigins }) {
           <tbody>
             {o.arquivos.length === 0 && (
               <tr>
-                <td colSpan={3} className="suave py-2">Nenhuma requisição no período.</td>
+                <td colSpan={3} className="muted py-2">Nenhuma requisição no período.</td>
               </tr>
             )}
             {o.arquivos.map((a) => (
@@ -185,7 +185,7 @@ export function OriginsBoard({ origins: o }: { origins: VisitOrigins }) {
       <div className="grid gap-4 text-sm leading-relaxed md:grid-cols-2">
         <div>
           <h3 className="font-semibold">Definições</h3>
-          <dl className="suave mt-1 space-y-1">
+          <dl className="muted mt-1 space-y-1">
             <div>
               <dt className="inline font-medium text-slate-800 dark:text-slate-200">Origem: </dt>
               <dd className="inline">
@@ -206,7 +206,7 @@ export function OriginsBoard({ origins: o }: { origins: VisitOrigins }) {
         </div>
         <div>
           <h3 className="font-semibold">Limitações</h3>
-          <ul className="suave mt-1 list-disc space-y-1 pl-5">
+          <ul className="muted mt-1 list-disc space-y-1 pl-5">
             <li>
               O Referer falta com frequência: aplicativos de mensagem e de e-mail não o enviam, e navegadores e extensões podem suprimi-lo.
               “Direta ou desconhecida” inclui esses casos e não significa que o endereço foi digitado.
@@ -245,7 +245,7 @@ function publicTable(title: string, groups: PublicGroup[], total: number, name: 
           <tr key={g.grupo} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
             <th scope="row" className="py-1.5 text-left font-medium">{g.grupo === "OUTROS" ? "Outros" : name(g.grupo)}</th>
             <td className="py-1.5 text-right tabular-nums">{number(g.contas)}</td>
-            <td className="suave w-16 py-1.5 text-right tabular-nums">{fraction(g.contas / total)}</td>
+            <td className="muted w-16 py-1.5 text-right tabular-nums">{fraction(g.contas / total)}</td>
           </tr>
         ))}
       </tbody>
@@ -264,7 +264,7 @@ function PublicTables({ groups: groups, total }: { groups: Pick<PublicStats, "po
 }
 
 export function PublicBoard({ publicStats: p }: { publicStats: PublicStats }) {
-  if (p.total == null) return <p className="suave text-sm">Ainda não há contas suficientes para publicar estes totais.</p>;
+  if (p.total == null) return <p className="muted text-sm">Ainda não há contas suficientes para publicar estes totais.</p>;
   const total = p.total;
   const uses = (p.uso ?? []).filter((u) => u.contas != null);
   return (
@@ -288,7 +288,7 @@ export function PublicBoard({ publicStats: p }: { publicStats: PublicStats }) {
           ))}
         </div>
       )}
-      <p className="suave text-xs">
+      <p className="muted text-xs">
         Perfil declarado no cadastro. Uso das funcionalidades na data da consulta, entre as contas com perfil completo; percentuais das
         tabelas de uso sobre as contas que usam a funcionalidade. Grupos com menos de 5 contas são somados em “Outros”, e uma
         funcionalidade usada por menos de 5 contas não aparece.

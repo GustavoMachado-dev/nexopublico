@@ -78,7 +78,7 @@ export function usePanel<G extends HTMLElement = HTMLButtonElement>({ align: ali
 }
 
 /** Attributes of the panel element (manual popover, outside the flow and the visual rule for dialog popovers). */
-export const panelAttributes = { popover: "manual", "data-suspenso": "" } as const;
+export const panelAttributes = { popover: "manual", "data-dropdown": "" } as const;
 
 const narrowScreen = "(max-width: 767px)";
 
@@ -165,7 +165,7 @@ export function Selection({
   if (isNative) {
     return (
       <div className={rootClass}>
-        <label htmlFor={id} className={arrangement === "linha" && visibleLabel ? "suave" : labelClass}>
+        <label htmlFor={id} className={arrangement === "linha" && visibleLabel ? "muted" : labelClass}>
           {label}
         </label>
         <select
@@ -177,7 +177,7 @@ export function Selection({
             setCurrent(e.target.value);
             onValueChange?.(e.target.value, e.currentTarget.form);
           }}
-          className={`campo ${fieldClass}`}
+          className={`field ${fieldClass}`}
         >
           {allItems.map((o) => (
             <option key={o.value} value={o.value} disabled={required && o.value === ""}>
@@ -201,7 +201,7 @@ export function Selection({
       columns={columns}
       empty={current === "" && all != null}
       rootClass={rootClass}
-      labelClass={arrangement === "linha" && visibleLabel ? "suave" : labelClass}
+      labelClass={arrangement === "linha" && visibleLabel ? "muted" : labelClass}
       fieldClass={fieldClass}
       choose={(v, form) => {
         setCurrent(v);
@@ -369,7 +369,7 @@ function Dropdown({
             open();
           }
         }}
-        className={`campo flex items-center gap-2 text-left aria-expanded:border-destaque-500 aria-expanded:ring-3 aria-expanded:ring-destaque-500/20 ${fieldClass}`}
+        className={`field flex items-center gap-2 text-left aria-expanded:border-accent-500 aria-expanded:ring-3 aria-expanded:ring-accent-500/20 ${fieldClass}`}
       >
         <span id={valueId} className={`min-w-0 flex-1 truncate ${empty ? "text-slate-500 dark:text-slate-400" : ""}`}>
           {chosen?.text ?? current}
@@ -378,7 +378,7 @@ function Dropdown({
       </button>
       {name && <input ref={entry} type="hidden" name={name} value={current} />}
 
-      <div ref={panel} {...panelAttributes} className="painel-suspenso">
+      <div ref={panel} {...panelAttributes} className="dropdown-panel">
         {search && (
           <div className="relative border-b border-slate-200 p-1 pb-1.5 dark:border-slate-700">
             <IconSearch className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400" />
@@ -399,7 +399,7 @@ function Dropdown({
               aria-label={`Filtrar ${label.toLowerCase()}`}
               placeholder={`Filtrar ${label.toLowerCase()}`}
               autoComplete="off"
-              className="w-full rounded-md border border-slate-200 bg-slate-50 py-1.5 pr-2 pl-8 text-sm outline-none focus:border-destaque-500 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-md border border-slate-200 bg-slate-50 py-1.5 pr-2 pl-8 text-sm outline-none focus:border-accent-500 dark:border-slate-700 dark:bg-slate-800"
             />
           </div>
         )}
@@ -455,10 +455,10 @@ function optionClass(grid: boolean, active: boolean, chosen: boolean) {
   const base = grid
     ? "grid h-11 cursor-pointer place-content-center justify-items-center gap-0.5 rounded-md text-sm font-medium"
     : "flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm";
-  if (grid && chosen) return `${base} bg-destaque-700 text-white dark:bg-destaque-500 dark:text-slate-950 ${active ? "ring-2 ring-destaque-300" : ""}`;
+  if (grid && chosen) return `${base} bg-accent-700 text-white dark:bg-accent-500 dark:text-slate-950 ${active ? "ring-2 ring-accent-300" : ""}`;
   const background = active ? "bg-slate-100 dark:bg-slate-800" : "";
-  const color = chosen ? "font-medium text-destaque-700 dark:text-destaque-300" : "";
-  return `${base} ${background} ${color} ${grid && active ? "ring-2 ring-destaque-500/60" : ""}`;
+  const color = chosen ? "font-medium text-accent-700 dark:text-accent-300" : "";
+  return `${base} ${background} ${color} ${grid && active ? "ring-2 ring-accent-500/60" : ""}`;
 }
 
 // ---------------------------------------------------------------- action menu
@@ -513,7 +513,7 @@ export function Menu({ label: label = "Mais", items: items }: { label?: string; 
 
   return (
     <div className="flex items-center gap-2">
-      <span role="status" className="text-xs font-medium text-destaque-700 dark:text-destaque-300">
+      <span role="status" className="text-xs font-medium text-accent-700 dark:text-accent-300">
         {warning}
       </span>
       <button
@@ -530,11 +530,11 @@ export function Menu({ label: label = "Mais", items: items }: { label?: string; 
             open();
           }
         }}
-        className="botao"
+        className="btn"
       >
         <IconPlus /> {label}
       </button>
-      <div ref={panel} {...panelAttributes} className="painel-suspenso">
+      <div ref={panel} {...panelAttributes} className="dropdown-panel">
         <div id={id} role="menu" aria-label={label} onKeyDown={keys} className="min-w-56">
           {items.map((item, i) =>
             item === "separador" ? (
@@ -710,7 +710,7 @@ export function PeriodPicker({
         aria-expanded={isOpen}
         aria-labelledby={`${labelId} ${id}-valor`}
         onClick={toggle}
-        className="campo flex items-center gap-2 text-left aria-expanded:border-destaque-500 aria-expanded:ring-3 aria-expanded:ring-destaque-500/20"
+        className="field flex items-center gap-2 text-left aria-expanded:border-accent-500 aria-expanded:ring-3 aria-expanded:ring-accent-500/20"
       >
         <IconAgenda className="text-slate-400" />
         <span id={`${id}-valor`} className={`min-w-0 flex-1 truncate tabular-nums ${value[0] || value[1] ? "" : "text-slate-500 dark:text-slate-400"}`}>
@@ -723,7 +723,7 @@ export function PeriodPicker({
         <input type="hidden" name={names[1]} value={value[1]} readOnly />
       </div>
 
-      <div ref={panel} {...panelAttributes} role="dialog" aria-label={`Escolher ${label.toLowerCase()}`} className="painel-suspenso" onKeyDown={keys}>
+      <div ref={panel} {...panelAttributes} role="dialog" aria-label={`Escolher ${label.toLowerCase()}`} className="dropdown-panel" onKeyDown={keys}>
         <div className="flex gap-4 p-2">
           <div className="flex w-36 flex-col gap-0.5 border-r border-slate-200 pr-3 dark:border-slate-700" role="group" aria-label="Atalhos">
             {shortcuts.map((a, i) => (
@@ -732,7 +732,7 @@ export function PeriodPicker({
                 type="button"
                 aria-pressed={i === activeShortcut}
                 onClick={() => apply(a.start, a.end)}
-                className="rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-100 aria-pressed:bg-destaque-50 aria-pressed:font-medium aria-pressed:text-destaque-800 dark:hover:bg-slate-800 dark:aria-pressed:bg-destaque-950 dark:aria-pressed:text-destaque-200"
+                className="rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-100 aria-pressed:bg-accent-50 aria-pressed:font-medium aria-pressed:text-accent-800 dark:hover:bg-slate-800 dark:aria-pressed:bg-accent-950 dark:aria-pressed:text-accent-200"
               >
                 {a.text}
               </button>
@@ -757,7 +757,7 @@ export function PeriodPicker({
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-slate-200 px-2 pt-2 pb-1 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
           <span aria-live="polite">{start && !end ? `Início em ${data(start)}. Escolha a data final.` : "Escolha o primeiro e o último dia."}</span>
-          <button type="button" className="botao py-1 text-xs" onClick={() => apply("", "")} disabled={!value[0] && !value[1]}>
+          <button type="button" className="btn py-1 text-xs" onClick={() => apply("", "")} disabled={!value[0] && !value[1]}>
             Limpar
           </button>
         </div>
@@ -845,14 +845,14 @@ function Month({
                 "relative h-9 text-[13px] tabular-nums outline-offset-[-2px]",
                 future ? "cursor-not-allowed text-slate-300 dark:text-slate-600" : "cursor-pointer",
                 tip
-                  ? "bg-destaque-700 font-semibold text-white dark:bg-destaque-500 dark:text-slate-950"
+                  ? "bg-accent-700 font-semibold text-white dark:bg-accent-500 dark:text-slate-950"
                   : inRange
-                    ? "bg-destaque-100 dark:bg-destaque-900"
+                    ? "bg-accent-100 dark:bg-accent-900"
                     : future
                       ? ""
                       : "hover:bg-slate-100 dark:hover:bg-slate-800",
                 isStart && isEnd ? "rounded-md" : isStart ? (rangeEnd ? "rounded-l-md" : "rounded-md") : isEnd ? "rounded-r-md" : inRange ? "" : "rounded-md",
-                day === today && !tip ? "font-bold text-destaque-700 dark:text-destaque-300" : "",
+                day === today && !tip ? "font-bold text-accent-700 dark:text-accent-300" : "",
               ].join(" ")}
             >
               {Number(day.slice(8))}

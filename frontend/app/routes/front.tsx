@@ -37,7 +37,7 @@ export default function ParliamentaryFrontPage({ loaderData }: Route.ComponentPr
         goBack={{ href: "/frentes", text: "Frentes parlamentares" }}
         actions={
           externalLink(f.urlDocumento) ? (
-            <a href={externalLink(f.urlDocumento)} target="_blank" rel="noreferrer" className="botao">
+            <a href={externalLink(f.urlDocumento)} target="_blank" rel="noreferrer" className="btn">
               <IconDocument /> Documento de criação <IconExternal className="size-3" />
             </a>
           ) : undefined
@@ -45,7 +45,7 @@ export default function ParliamentaryFrontPage({ loaderData }: Route.ComponentPr
       />
 
       <div className="space-y-6">
-        <div className="grade-12">
+        <div className="grid-12">
           <MetricCard className="s3" label="Deputados membros" value={number(f.membros.length)} />
           <MetricCard
             className="s3"

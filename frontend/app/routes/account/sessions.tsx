@@ -38,21 +38,21 @@ export default function Sessions({ loaderData, actionData }: Route.ComponentProp
         <Section title="Conta">
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div>
-              <dt className="rotulo">E-mail</dt>
+              <dt className="label">E-mail</dt>
               <dd className="mt-0.5 break-all">{user?.email}</dd>
             </div>
             <div>
-              <dt className="rotulo">Criada em</dt>
+              <dt className="label">Criada em</dt>
               <dd className="mt-0.5 tabular-nums">{instant(user?.criadoEm)}</dd>
             </div>
             {user?.perfil && (
               <>
                 <div>
-                  <dt className="rotulo">Nome</dt>
+                  <dt className="label">Nome</dt>
                   <dd className="mt-0.5">{user.perfil.nome}</dd>
                 </div>
                 <div>
-                  <dt className="rotulo">UF e perfil</dt>
+                  <dt className="label">UF e perfil</dt>
                   <dd className="mt-0.5">
                     {user.perfil.uf} · {profileTitle(user.perfil.perfil)}
                   </dd>
@@ -87,7 +87,7 @@ export default function Sessions({ loaderData, actionData }: Route.ComponentProp
                     {s.descricao ?? "Navegador não identificado"}
                     {s.atual && <Badge tone="destaque">Este dispositivo</Badge>}
                   </div>
-                  <div className="suave mt-0.5 text-xs tabular-nums">
+                  <div className="muted mt-0.5 text-xs tabular-nums">
                     Conectado desde {instant(s.criadaEm)}
                   </div>
                 </div>

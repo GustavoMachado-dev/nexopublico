@@ -13,9 +13,9 @@ type ScreenPoint = MapPoint & { px: number; py: number };
 
 /** Up to 3 groups: beyond that, colors stop being distinguishable in a scatter plot (validated for every pair). */
 export const GROUPS = [
-  { name: "Grupo 1", shape: "circulo", fill: "fill-grupo-1", background: "bg-grupo-1" },
-  { name: "Grupo 2", shape: "quadrado", fill: "fill-grupo-2", background: "bg-grupo-2" },
-  { name: "Grupo 3", shape: "triangulo", fill: "fill-grupo-3", background: "bg-grupo-3" },
+  { name: "Grupo 1", shape: "circulo", fill: "fill-cluster-1", background: "bg-cluster-1" },
+  { name: "Grupo 2", shape: "quadrado", fill: "fill-cluster-2", background: "bg-cluster-2" },
+  { name: "Grupo 3", shape: "triangulo", fill: "fill-cluster-3", background: "bg-cluster-3" },
 ] as const;
 
 const L = 1000;
@@ -163,19 +163,19 @@ export function ScatterMap({
           style={{ left: `${(focus.px / L) * 100}%`, top: `calc(${(focus.py / A) * 100}% - 12px)` }}
         >
           <div className="font-semibold">{deputyName(focus.deputado)}</div>
-          <div className="suave text-xs">{partyState(focus.deputado) || "Partido não informado"}</div>
+          <div className="muted text-xs">{partyState(focus.deputado) || "Partido não informado"}</div>
           <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-2 text-xs tabular-nums">
             {groupOf(focus) != null && (
               <>
-                <dt className="suave">Grupo</dt>
+                <dt className="muted">Grupo</dt>
                 <dd>{GROUPS[groupOf(focus)!].name}</dd>
               </>
             )}
-            <dt className="suave">Votações</dt>
+            <dt className="muted">Votações</dt>
             <dd>{number(focus.votacoes)}</dd>
-            <dt className="suave">Eixo 1</dt>
+            <dt className="muted">Eixo 1</dt>
             <dd>{decimal(focus.x, 2)}</dd>
-            <dt className="suave">Eixo 2</dt>
+            <dt className="muted">Eixo 2</dt>
             <dd>{decimal(focus.y, 2)}</dd>
           </dl>
         </div>
@@ -211,7 +211,7 @@ export function GroupLegend({
                 <Mark shape={def.shape} x={8} y={8} r={6} className={def.fill} />
               </svg>
               {def.name}
-              <span className="suave tabular-nums">{number(g.deputados)}</span>
+              <span className="muted tabular-nums">{number(g.deputados)}</span>
             </button>
           </li>
         );
@@ -430,7 +430,7 @@ export function GroupsTable({ map: map, grouping: grouping }: { map: ProximityMa
     <div className="overflow-x-auto">
       <table className="w-full text-sm font-stretch-semi-condensed">
         <thead>
-          <tr className="suave border-b border-slate-200 text-left align-bottom dark:border-slate-700">
+          <tr className="muted border-b border-slate-200 text-left align-bottom dark:border-slate-700">
             <th className="py-2 pr-3 font-medium">Grupo</th>
             <th className="py-2 pr-3 text-right font-medium">Deputados</th>
             {a.grupos.map((g) => (
@@ -454,21 +454,21 @@ export function GroupsTable({ map: map, grouping: grouping }: { map: ProximityMa
                 {g.concordancia.map((c, j) => (
                   <td key={j} className={`py-2 pr-3 text-right tabular-nums ${i === j ? "font-semibold" : ""}`}>
                     {fraction(c)}
-                    {i === j && <span className="suave block text-xs font-normal">interna</span>}
+                    {i === j && <span className="muted block text-xs font-normal">interna</span>}
                   </td>
                 ))}
                 <td className="py-2 pr-3">
                   <Link to={`/deputados/${central.id}`} className="link">
                     {deputyName(central)}
                   </Link>
-                  <span className="suave block text-xs">{partyState(central)}</span>
+                  <span className="muted block text-xs">{partyState(central)}</span>
                 </td>
                 <td className="py-2 text-xs">
                   {partiesByGroup[i]
                     .slice(0, 5)
                     .map(([acronym, n]) => `${acronym} ${number(n)}`)
                     .join(" · ")}
-                  {partiesByGroup[i].length > 5 && <span className="suave"> · +{partiesByGroup[i].length - 5} partidos</span>}
+                  {partiesByGroup[i].length > 5 && <span className="muted"> · +{partiesByGroup[i].length - 5} partidos</span>}
                 </td>
               </tr>
             );
@@ -495,7 +495,7 @@ export function PartiesTable({ map: map, grouping: grouping }: { map: ProximityM
     <div className="overflow-x-auto">
       <table className="w-full text-sm font-stretch-semi-condensed">
         <thead>
-          <tr className="suave border-b border-slate-200 text-left align-bottom dark:border-slate-700">
+          <tr className="muted border-b border-slate-200 text-left align-bottom dark:border-slate-700">
             <th className="py-2 pr-3 font-medium">Partido</th>
             <th className="py-2 pr-3 text-right font-medium">Deputados no mapa</th>
             <th className="py-2 pr-3 text-right font-medium">Concordância interna</th>
@@ -533,7 +533,7 @@ function GroupDistribution({ counts: counts }: { counts: readonly number[] }) {
       <div className="flex h-2.5 w-28 shrink-0 gap-px overflow-hidden rounded-sm bg-slate-100 dark:bg-slate-800" aria-hidden="true">
         {counts.map((n, g) => (n > 0 ? <span key={g} className={GROUPS[g].background} style={{ width: `${(n / total) * 100}%` }} /> : null))}
       </div>
-      <span className="suave text-xs whitespace-nowrap tabular-nums">
+      <span className="muted text-xs whitespace-nowrap tabular-nums">
         {counts.map((n, g) => `${g + 1}: ${number(n)}`).join(" · ")}
       </span>
     </div>

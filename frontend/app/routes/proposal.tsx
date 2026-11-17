@@ -59,7 +59,7 @@ function Detail({ p, following: following }: { p: LegislativeProposalDetail; fol
             <ReportLink slices={[`proposicao:${p.id}`]} />
             <FollowButton kind="PROPOSICAO" target={p.id} following={following} description="Receber por e-mail as tramitações e as votações desta proposição." />
             {externalLink(p.urlInteiroTeor) && (
-              <a href={externalLink(p.urlInteiroTeor)} target="_blank" rel="noreferrer" className="botao">
+              <a href={externalLink(p.urlInteiroTeor)} target="_blank" rel="noreferrer" className="btn">
                 <IconDocument /> Inteiro teor <IconExternal className="size-3" />
               </a>
             )}
@@ -68,7 +68,7 @@ function Detail({ p, following: following }: { p: LegislativeProposalDetail; fol
       />
 
       {/* Content 9 + identification 3. */}
-      <div className="grade-12">
+      <div className="grid-12">
         <div className="col-span-12 flex flex-col gap-6 xl:col-span-9">
           {steps && (
             <Section title="Etapa do processo legislativo">
@@ -78,10 +78,10 @@ function Detail({ p, following: following }: { p: LegislativeProposalDetail; fol
           <Section>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <div className="rotulo">Situação atual</div>
+                <div className="label">Situação atual</div>
                 <div className="mt-1 text-lg font-semibold">{p.situacao ?? "Sem situação informada"}</div>
                 {p.orgaoAtual && (
-                  <div className="suave text-sm">
+                  <div className="muted text-sm">
                     em{" "}
                     <Link to={`/orgaos/${p.orgaoAtual.id}`} className="link">
                       {p.orgaoAtual.sigla}
@@ -96,16 +96,16 @@ function Detail({ p, following: following }: { p: LegislativeProposalDetail; fol
                     Parada há <HowWeCalculate metric="tramitacao" />
                   </div>
                   <div className="text-2xl font-semibold tabular-nums">{number(p.diasSemMovimentacao)} dias</div>
-                  <div className="suave text-xs">desde {data(p.ultimaTramitacao)}</div>
+                  <div className="muted text-xs">desde {data(p.ultimaTramitacao)}</div>
                 </div>
               )}
             </div>
-            {p.despacho && <p className="suave mt-3 text-sm">Último despacho: {p.despacho}</p>}
+            {p.despacho && <p className="muted mt-3 text-sm">Último despacho: {p.despacho}</p>}
           </Section>
 
           <Section title="Tramitação" description="Da movimentação mais recente para a mais antiga.">
             {p.tramitacoes.length === 0 ? (
-              <p className="suave text-sm">Sem tramitações registradas.</p>
+              <p className="muted text-sm">Sem tramitações registradas.</p>
             ) : (
               <>
                 <ol className="relative ml-2 border-l border-slate-200 dark:border-slate-700">
@@ -115,10 +115,10 @@ function Detail({ p, following: following }: { p: LegislativeProposalDetail; fol
                       <div className="flex flex-wrap items-center gap-2 text-sm">
                         <span className="font-medium tabular-nums">{dateTime(t.dataHora)}</span>
                         {t.orgao && <Badge>{t.orgao}</Badge>}
-                        {t.tipo && <span className="suave">{t.tipo}</span>}
+                        {t.tipo && <span className="muted">{t.tipo}</span>}
                       </div>
                       {t.despacho && <p className="mt-1 text-sm whitespace-pre-line">{t.despacho}</p>}
-                      {t.situacao && <p className="suave mt-0.5 text-xs">Situação: {t.situacao}</p>}
+                      {t.situacao && <p className="muted mt-0.5 text-xs">Situação: {t.situacao}</p>}
                     </li>
                   ))}
                 </ol>
@@ -175,21 +175,21 @@ function Detail({ p, following: following }: { p: LegislativeProposalDetail; fol
                   ) : (
                     <span>{a.nome}</span>
                   )}
-                  <span className="suave shrink-0 text-xs">{a.proponente ? "proponente" : (a.tipo?.toLowerCase() ?? "coautor")}</span>
+                  <span className="muted shrink-0 text-xs">{a.proponente ? "proponente" : (a.tipo?.toLowerCase() ?? "coautor")}</span>
                 </li>
               ))}
             </ul>
-            {p.autores.length > 30 && <p className="suave mt-2 text-xs">e mais {number(p.autores.length - 30)} autores.</p>}
+            {p.autores.length > 30 && <p className="muted mt-2 text-xs">e mais {number(p.autores.length - 30)} autores.</p>}
           </Section>
 
           <Section title="Votações">
             {p.votacoes.length === 0 ? (
-              <p className="suave text-sm">Nenhuma votação registrada.</p>
+              <p className="muted text-sm">Nenhuma votação registrada.</p>
             ) : (
               <ul className="space-y-3 text-sm">
                 {p.votacoes.map((v) => (
                   <li key={v.id}>
-                    <div className="suave mb-0.5 flex items-center gap-2 text-xs">
+                    <div className="muted mb-0.5 flex items-center gap-2 text-xs">
                       <span className="tabular-nums">{data(v.data)}</span> · {v.orgao} <ResultBadge result={v.resultado} />
                     </div>
                     <Link to={`/votacoes/${v.id}`} className="line-clamp-3 hover:underline">
@@ -203,7 +203,7 @@ function Detail({ p, following: following }: { p: LegislativeProposalDetail; fol
 
           {p.palavrasChave.length > 0 && (
             <Section title="Palavras-chave">
-              <p className="suave text-sm">{p.palavrasChave.join(" · ")}</p>
+              <p className="muted text-sm">{p.palavrasChave.join(" · ")}</p>
             </Section>
           )}
         </aside>
@@ -216,7 +216,7 @@ function Detail({ p, following: following }: { p: LegislativeProposalDetail; fol
 function Datum({ label: label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-3">
-      <dt className="suave">{label}</dt>
+      <dt className="muted">{label}</dt>
       <dd className="text-right">{children}</dd>
     </div>
   );

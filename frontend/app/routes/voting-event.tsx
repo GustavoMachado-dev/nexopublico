@@ -76,22 +76,22 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
             <ul className="space-y-2 text-sm">
               {v.proposicao && (
                 <li>
-                  <span className="suave">Votada: </span>
+                  <span className="muted">Votada: </span>
                   <Link to={`/proposicoes/${v.proposicao.id}`} className="link">
                     {v.proposicao.titulo}
                   </Link>
-                  {v.proposicao.ementa && <p className="suave">{v.proposicao.ementa}</p>}
+                  {v.proposicao.ementa && <p className="muted">{v.proposicao.ementa}</p>}
                 </li>
               )}
               {v.proposicoesAfetadas
                 .filter((p) => p.id !== v.proposicao?.id)
                 .map((p) => (
                   <li key={p.id}>
-                    <span className="suave">Afetada: </span>
+                    <span className="muted">Afetada: </span>
                     <Link to={`/proposicoes/${p.id}`} className="link">
                       {p.titulo}
                     </Link>
-                    {p.ementa && <p className="suave">{p.ementa}</p>}
+                    {p.ementa && <p className="muted">{p.ementa}</p>}
                   </li>
                 ))}
             </ul>
@@ -102,7 +102,7 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
           <div className="grid gap-6 xl:grid-cols-[1fr_3fr]">
             <Section title="Orientações" description="O que cada bancada e o Governo recomendaram.">
               {v.orientacoes.length === 0 ? (
-                <p className="suave text-sm">Sem orientações publicadas (só existem no Plenário).</p>
+                <p className="muted text-sm">Sem orientações publicadas (só existem no Plenário).</p>
               ) : (
                 <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-700">
                   {v.orientacoes.map((o) => (
@@ -126,7 +126,7 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="suave border-b border-slate-200 text-left dark:border-slate-700">
+                    <tr className="muted border-b border-slate-200 text-left dark:border-slate-700">
                       <th className="py-2 pr-2 font-medium">Partido</th>
                       <th className="px-2 text-right font-medium">Sim</th>
                       <th className="px-2 text-right font-medium">Não</th>
@@ -242,11 +242,11 @@ function VoteGrid({ votes: votes }: { votes: IndividualVote[] }) {
       }
       actions={
         <>
-          <div className="trilho-segmentos" role="group" aria-label="Agrupar">
-            <Link to={linkWith({ agrupar: null })} preventScrollReset replace className="segmento" aria-current={!byParty ? "true" : undefined}>
+          <div className="segment-track" role="group" aria-label="Agrupar">
+            <Link to={linkWith({ agrupar: null })} preventScrollReset replace className="segment" aria-current={!byParty ? "true" : undefined}>
               Por voto
             </Link>
-            <Link to={linkWith({ agrupar: "partido" })} preventScrollReset replace className="segmento" aria-current={byParty ? "true" : undefined}>
+            <Link to={linkWith({ agrupar: "partido" })} preventScrollReset replace className="segment" aria-current={byParty ? "true" : undefined}>
               Por partido
             </Link>
           </div>
@@ -266,7 +266,7 @@ function VoteGrid({ votes: votes }: { votes: IndividualVote[] }) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Destacar pelo nome"
-            className="campo w-44 py-1.5"
+            className="field w-44 py-1.5"
             aria-label="Destacar deputado pelo nome"
           />
         </>
@@ -280,7 +280,7 @@ function VoteGrid({ votes: votes }: { votes: IndividualVote[] }) {
                 <span className="truncate font-medium" title={acronym}>
                   {acronym}
                 </span>
-                <span className="suave text-xs whitespace-nowrap tabular-nums">
+                <span className="muted text-xs whitespace-nowrap tabular-nums">
                   {items.filter((v) => v.voto === "Sim").length}–{items.filter((v) => v.voto === "Não").length}
                 </span>
               </span>
@@ -293,7 +293,7 @@ function VoteGrid({ votes: votes }: { votes: IndividualVote[] }) {
           {groups.map(([vote, items]) => (
             <div key={vote}>
               <div className="mb-1.5 text-sm font-medium">
-                {vote} <span className="suave font-normal tabular-nums">({items.length})</span>
+                {vote} <span className="muted font-normal tabular-nums">({items.length})</span>
               </div>
               {squares(items)}
             </div>
@@ -302,7 +302,7 @@ function VoteGrid({ votes: votes }: { votes: IndividualVote[] }) {
       )}
       <Legend
         className="mt-6"
-        items={[...VOTE_ORDER, "Outro"].map((v) => ({ color: v === "Outro" ? "bg-voto-outro" : VOTE_COLOR[v], label: v === "Outro" ? "Outros (Art. 17 etc.)" : v }))}
+        items={[...VOTE_ORDER, "Outro"].map((v) => ({ color: v === "Outro" ? "bg-vote-other" : VOTE_COLOR[v], label: v === "Outro" ? "Outros (Art. 17 etc.)" : v }))}
       />
     </Section>
   );

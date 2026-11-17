@@ -48,15 +48,15 @@ export function HowToCite({
   ];
 
   return (
-    <details className="cartao mt-8 p-4 text-sm">
+    <details className="card mt-8 p-4 text-sm">
       <summary className="cursor-pointer font-semibold">Como citar esta página</summary>
       <div className="mt-4 space-y-5">
         <div>
           <h3 className="font-medium">Link permanente</h3>
-          <p className="suave mt-0.5 text-xs">Com os filtros e os valores padrão desta consulta, para mostrar o mesmo recorte depois.</p>
+          <p className="muted mt-0.5 text-xs">Com os filtros e os valores padrão desta consulta, para mostrar o mesmo recorte depois.</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <code className="min-w-0 rounded bg-slate-100 px-2 py-1 break-all dark:bg-slate-800">{citation.link}</code>
-            <CopyText value={citation.link} text="Copiar" copied="Copiado" className="botao text-xs" />
+            <CopyText value={citation.link} text="Copiar" copied="Copiado" className="btn text-xs" />
           </div>
         </div>
 
@@ -65,11 +65,11 @@ export function HowToCite({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-medium">{f.name}</h3>
               <div className="flex gap-2">
-                <CopyText value={f.text} text="Copiar" copied="Copiado" className="botao text-xs" />
+                <CopyText value={f.text} text="Copiar" copied="Copiado" className="btn text-xs" />
                 {f.name === "BibTeX" && (
                   <button
                     type="button"
-                    className="botao text-xs"
+                    className="btn text-xs"
                     onClick={() => downloadFile(`${bibtexKey(citation.link)}.bib`, f.text + "\n", "application/x-bibtex;charset=utf-8")}
                   >
                     <IconDownload /> Baixar .bib
@@ -84,12 +84,12 @@ export function HowToCite({
         <div>
           <h3 className="font-medium">Origem dos dados</h3>
           {citation.loads.length === 0 ? (
-            <p className="suave mt-1">A situação das cargas está indisponível agora.</p>
+            <p className="muted mt-1">A situação das cargas está indisponível agora.</p>
           ) : (
             <div className="mt-1.5 overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="suave border-b border-slate-200 text-left dark:border-slate-700">
+                  <tr className="muted border-b border-slate-200 text-left dark:border-slate-700">
                     <th scope="col" className="py-1.5 pr-3 font-medium">Conjunto</th>
                     <th scope="col" className="py-1.5 pr-3 font-medium">Ano</th>
                     <th scope="col" className="py-1.5 pr-3 font-medium">Carga</th>
@@ -112,7 +112,7 @@ export function HowToCite({
                           ) : (
                             "API da Câmara"
                           )}
-                          {c.sha256 && <code className="suave mt-0.5 block">{c.sha256}</code>}
+                          {c.sha256 && <code className="muted mt-0.5 block">{c.sha256}</code>}
                         </td>
                       </tr>
                     );
@@ -121,7 +121,7 @@ export function HowToCite({
               </table>
             </div>
           )}
-          <p className="suave mt-2 text-xs">
+          <p className="muted mt-2 text-xs">
             O NexoPúblico guarda só a versão mais recente de cada conjunto. Se a Câmara corrigir um dado, esta página passa a mostrar o valor
             corrigido, e o hash acima muda. Para reproduzir um resultado, guarde o hash e baixe o arquivo da Câmara.
           </p>

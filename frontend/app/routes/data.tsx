@@ -39,7 +39,7 @@ export default function Data({ loaderData }: Route.ComponentProps) {
         <DatasetIndex datasetList={catalog.conjuntos} />
 
         <section className="grid gap-6 lg:grid-cols-3" aria-label="Como usar">
-          <div className="cartao p-6">
+          <div className="card p-6">
             <h2 className="font-semibold">Formato</h2>
             <ul className="mt-3 space-y-2 text-sm leading-relaxed">
               <li>CSV com cabeçalho, UTF-8, separador vírgula e ponto decimal, comprimido em gzip.</li>
@@ -47,7 +47,7 @@ export default function Data({ loaderData }: Route.ComponentProps) {
               <li>Campo vazio indica valor ausente.</li>
             </ul>
           </div>
-          <div className="cartao p-6">
+          <div className="card p-6">
             <h2 className="font-semibold">Leitura</h2>
             <pre className="mt-3 overflow-x-auto rounded-lg bg-slate-900 p-3 font-mono text-xs leading-relaxed text-slate-100 dark:bg-slate-950">
               <span className="text-slate-400"># Python</span>
@@ -59,14 +59,14 @@ export default function Data({ loaderData }: Route.ComponentProps) {
               <span className="text-slate-400"># Conferir o arquivo baixado</span>
               {"\n"}sha256sum arquivo.csv.gz
             </pre>
-            <p className="suave mt-3 text-sm">
+            <p className="muted mt-3 text-sm">
               Catálogo legível por máquina:{" "}
               <a href={`${publicApi}/api/dados`} className="link">
                 /api/dados
               </a>
             </p>
           </div>
-          <div className="cartao p-6">
+          <div className="card p-6">
             <h2 className="font-semibold">Licença e fonte</h2>
             <p className="mt-3 text-sm leading-relaxed">
               <a href={catalog.licenca.url} className="chip mr-1 font-semibold" rel="noreferrer">

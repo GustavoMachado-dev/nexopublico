@@ -57,12 +57,12 @@ export function VotingScoreboard({ score: score }: { score: VoteTally }) {
         {slices.map((f) => (
           <span key={f.label} className="inline-flex items-center gap-1.5">
             <span className={`inline-block size-2.5 rounded-sm ${VOTE_COLOR[f.label]}`} />
-            <span className="suave">{f.label}</span>
+            <span className="muted">{f.label}</span>
             <span className="font-semibold tabular-nums">{number(f.value)}</span>
           </span>
         ))}
       </div>
-      <p className="suave text-xs">Ausentes não aparecem no placar. O Presidente da Câmara normalmente não vota.</p>
+      <p className="muted text-xs">Ausentes não aparecem no placar. O Presidente da Câmara normalmente não vota.</p>
     </div>
   );
 }
@@ -74,11 +74,11 @@ export function MiniScoreboard({ yes: yes, no: no, others: others }: { yes: numb
   return (
     <div className="flex items-center gap-3">
       <div className="flex h-1.5 flex-1 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
-        <span className="basis-0 bg-voto-sim" style={{ flexGrow: yes }} />
-        <span className="basis-0 bg-voto-nao" style={{ flexGrow: no }} />
-        {others > 0 && <span className="basis-0 bg-voto-outro" style={{ flexGrow: others }} />}
+        <span className="basis-0 bg-vote-yes" style={{ flexGrow: yes }} />
+        <span className="basis-0 bg-vote-no" style={{ flexGrow: no }} />
+        {others > 0 && <span className="basis-0 bg-vote-other" style={{ flexGrow: others }} />}
       </div>
-      <span className="suave text-xs whitespace-nowrap tabular-nums">
+      <span className="muted text-xs whitespace-nowrap tabular-nums">
         {number(yes)} sim · {number(no)} não
       </span>
     </div>

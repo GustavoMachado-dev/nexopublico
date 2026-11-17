@@ -67,7 +67,7 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
         title="Agenda"
         description="Sessões, reuniões de comissão e audiências públicas, semana a semana."
         actions={
-          <Link to="/orgaos" className="botao">
+          <Link to="/orgaos" className="btn">
             Comissões e órgãos
           </Link>
         }
@@ -80,13 +80,13 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
         </Caveat>
       )}
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Link to={linkWith({ semana: addDays(start, -7) })} className="botao" preventScrollReset>
+        <Link to={linkWith({ semana: addDays(start, -7) })} className="btn" preventScrollReset>
           ← Semana anterior
         </Link>
         <span className="px-2 font-medium tabular-nums">
           {data(start)} a {data(end)}
         </span>
-        <Link to={linkWith({ semana: addDays(start, 7) })} className="botao" preventScrollReset>
+        <Link to={linkWith({ semana: addDays(start, 7) })} className="btn" preventScrollReset>
           Próxima semana →
         </Link>
         {start !== currentWeek && (
@@ -114,15 +114,15 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
             <section key={day} aria-labelledby={`dia-${day}`}>
               <h2 id={`dia-${day}`} className="mb-2 flex items-baseline gap-2 font-semibold">
                 <span className="capitalize">{day === "sem data" ? day : dayOfWeek(day)}</span>
-                <span className="suave text-sm font-normal tabular-nums">{day !== "sem data" && data(day)}</span>
+                <span className="muted text-sm font-normal tabular-nums">{day !== "sem data" && data(day)}</span>
                 {day === today && <Badge tone="destaque">hoje</Badge>}
               </h2>
               <ul className="space-y-2">
                 {items.map((e) => (
-                  <li key={e.id} className="cartao grid gap-3 p-4 sm:grid-cols-[6rem_1fr]">
+                  <li key={e.id} className="card grid gap-3 p-4 sm:grid-cols-[6rem_1fr]">
                     <div className="text-sm font-semibold tabular-nums">
                       {e.inicio?.slice(11, 16) ?? "—"}
-                      {e.fim && <span className="suave font-normal"> – {e.fim.slice(11, 16)}</span>}
+                      {e.fim && <span className="muted font-normal"> – {e.fim.slice(11, 16)}</span>}
                     </div>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -139,7 +139,7 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
                           <CollapsibleText text={e.descricao.replace(/\r/g, "")} rows={2} />
                         </div>
                       )}
-                      <div className="suave mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                      <div className="muted mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
                         {e.local && <span>{e.local}</span>}
                         {externalLink(e.urlPauta) && (
                           <a href={externalLink(e.urlPauta)} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">

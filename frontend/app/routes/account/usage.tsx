@@ -43,7 +43,7 @@ function Sparkline({ series: series, days: days, max }: { series: KeyUsage["seri
         const height = v > 0 ? Math.max(6, (v / max) * 100) : 0;
         return (
           <div key={day} className="flex-1" title={`${dayLabel(day)}: ${number(v)} requisições`}>
-            <div className="w-full rounded-t bg-destaque-500 dark:bg-destaque-400" style={{ height: `${height}%` }} />
+            <div className="w-full rounded-t bg-accent-500 dark:bg-accent-400" style={{ height: `${height}%` }} />
           </div>
         );
       })}
@@ -61,7 +61,7 @@ export default function Usage({ loaderData }: Route.ComponentProps) {
       <>
         <PageMeta title="Uso" index={false} />
         <Section title="Uso das chaves de API" description={`Requisições por dia, nos últimos ${usage.dias} dias.`}>
-          <p className="suave text-sm">
+          <p className="muted text-sm">
             Nenhuma chave de API ativa.{" "}
             <Link to="/conta/chaves" className="link">
               Crie uma chave
@@ -91,19 +91,19 @@ export default function Usage({ loaderData }: Route.ComponentProps) {
           {usage.chaves.map((c) => {
             const max = Math.max(1, ...c.serie.map((s) => s.requisicoes));
             return (
-              <li key={c.id} className="cartao p-4">
+              <li key={c.id} className="card p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div className="min-w-0">
                     <div className="font-medium">{c.nome}</div>
-                    <code className="suave text-xs">{c.prefixo}…</code>
+                    <code className="muted text-xs">{c.prefixo}…</code>
                   </div>
                   <div className="text-sm tabular-nums">
-                    <span className="font-semibold">{number(c.total)}</span> <span className="suave">requisições</span>
+                    <span className="font-semibold">{number(c.total)}</span> <span className="muted">requisições</span>
                   </div>
                 </div>
                 <div className="mt-3">
                   <Sparkline series={c.serie} days={days} max={max} />
-                  <div className="suave mt-1 flex justify-between text-[11px] tabular-nums">
+                  <div className="muted mt-1 flex justify-between text-[11px] tabular-nums">
                     <span>{dayLabel(days[0])}</span>
                     <span>pico {number(max)}/dia</span>
                     <span>{dayLabel(days[days.length - 1])}</span>

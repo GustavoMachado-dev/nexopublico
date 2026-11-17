@@ -12,7 +12,7 @@ export type Bar = { key: string | number; label: ReactNode; value: number; text:
 /** Ranking as horizontal bars. */
 export function HorizontalBars({
   bars: bars,
-  color: color = "bg-destaque-500/80 dark:bg-destaque-400/70",
+  color: color = "bg-accent-500/80 dark:bg-accent-400/70",
   wideLabel: wideLabel = false,
 }: {
   bars: readonly Bar[];
@@ -36,7 +36,7 @@ export function HorizontalBars({
             {/* Labels wrap onto at most two lines, not cut off (allowance categories have long, similar names). */}
             <div className="line-clamp-2 min-w-0 leading-snug" title={typeof b.label === "string" ? b.label : undefined}>
               {label}
-              {b.detail && <span className="suave ml-1 text-xs">{b.detail}</span>}
+              {b.detail && <span className="muted ml-1 text-xs">{b.detail}</span>}
             </div>
             <div className="flex items-center gap-2">
               <div className="h-4 flex-1 rounded-sm bg-slate-100 dark:bg-slate-800">
@@ -79,7 +79,7 @@ export function MonthlyColumns({
   const maxValue = formatShort ? Math.ceil(raw / stride) * stride : raw;
   return (
     <figure className="flex gap-2">
-      <div className="suave flex flex-col pb-5 text-right text-[11px] tabular-nums" aria-hidden="true">
+      <div className="muted flex flex-col pb-5 text-right text-[11px] tabular-nums" aria-hidden="true">
         <div className="flex h-44 flex-col justify-between">
           <span className="-translate-y-1/2">{formatAxis(maxValue)}</span>
           <span>{formatAxis(maxValue / 2)}</span>
@@ -98,16 +98,16 @@ export function MonthlyColumns({
               </span>
               <div className="flex h-44 flex-col items-stretch justify-end border-b border-slate-300 bg-[linear-gradient(to_bottom,var(--color-slate-200)_1px,transparent_1px)] bg-[length:100%_50%] dark:border-slate-600 dark:bg-[linear-gradient(to_bottom,var(--color-slate-800)_1px,transparent_1px)]">
                 {formatShort && value != null && value > 0 && (
-                  <span className={`pb-0.5 text-center text-[10px] font-medium whitespace-nowrap tabular-nums ${emphasis ? "" : "suave"}`} aria-hidden="true">
+                  <span className={`pb-0.5 text-center text-[10px] font-medium whitespace-nowrap tabular-nums ${emphasis ? "" : "muted"}`} aria-hidden="true">
                     {formatShort(value)}
                   </span>
                 )}
                 <div
-                  className={`w-full rounded-t-sm ${emphasis ? "bg-destaque-500/85 group-hover:bg-destaque-600 dark:bg-destaque-400/80" : "bg-slate-300 dark:bg-slate-700"}`}
+                  className={`w-full rounded-t-sm ${emphasis ? "bg-accent-500/85 group-hover:bg-accent-600 dark:bg-accent-400/80" : "bg-slate-300 dark:bg-slate-700"}`}
                   style={{ height: `${height}%` }}
                 />
               </div>
-              <span className={`h-5 pt-1 text-center text-[11px] ${highlightedMonth === i + 1 ? "font-semibold" : "suave"}`} aria-hidden="true">
+              <span className={`h-5 pt-1 text-center text-[11px] ${highlightedMonth === i + 1 ? "font-semibold" : "muted"}`} aria-hidden="true">
                 {name}
               </span>
             </>
@@ -155,16 +155,16 @@ export function SeriesLine({
   return (
     <figure>
       <div className="flex gap-2">
-        <div className="suave flex h-40 flex-col justify-between text-right text-[11px] tabular-nums" aria-hidden="true">
+        <div className="muted flex h-40 flex-col justify-between text-right text-[11px] tabular-nums" aria-hidden="true">
           <span>{format(high)}</span>
           <span>{format(low)}</span>
         </div>
         <svg viewBox={`0 0 ${L} ${A}`} preserveAspectRatio="none" className="h-40 w-full overflow-visible" role="img" aria-label={`De ${format(points[0].y)} em ${xLabel(points[0].x)} a ${format(points[points.length - 1].y)} em ${xLabel(points[points.length - 1].x)}; mínimo ${format(min)}, máximo ${format(max)}.`}>
           <line x1="0" x2={L} y1={A} y2={A} className="stroke-slate-200 dark:stroke-slate-700" vectorEffect="non-scaling-stroke" />
-          <path d={path} fill="none" className="stroke-destaque-600 dark:stroke-destaque-400" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+          <path d={path} fill="none" className="stroke-accent-600 dark:stroke-accent-400" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
         </svg>
       </div>
-      <div className="suave mt-1 flex justify-between pl-8 text-[11px]" aria-hidden="true">
+      <div className="muted mt-1 flex justify-between pl-8 text-[11px]" aria-hidden="true">
         <span>{xLabel(points[0].x)}</span>
         <span>{xLabel(points[points.length - 1].x)}</span>
       </div>
@@ -228,7 +228,7 @@ export function SequentialScale({
             <span key={v} className="flex-1" style={{ backgroundColor: color(v) }} />
           ))}
         </div>
-        <div className="suave mt-0.5 flex justify-between tabular-nums">
+        <div className="muted mt-0.5 flex justify-between tabular-nums">
           <span>{format(min)}</span>
           <span>{format((min + max) / 2)}</span>
           <span>{format(max)}</span>
@@ -254,18 +254,18 @@ export function IndexBar({ value: value, text: text }: { value: number | null; t
 
 /** Neutral vote colors (never party colors), always with a visible label beside them. */
 export const VOTE_COLOR: Record<string, string> = {
-  Sim: "bg-voto-sim",
-  Não: "bg-voto-nao",
-  Abstenção: "bg-voto-abstencao",
-  Obstrução: "bg-voto-obstrucao",
+  Sim: "bg-vote-yes",
+  Não: "bg-vote-no",
+  Abstenção: "bg-vote-abstention",
+  Obstrução: "bg-vote-obstruction",
 };
 
 export function voteColor(vote: string | null | undefined) {
-  return (vote && VOTE_COLOR[vote]) || "bg-voto-outro";
+  return (vote && VOTE_COLOR[vote]) || "bg-vote-other";
 }
 
 export function VoteMark({ vote: vote }: { vote: string | null }) {
-  if (!vote) return <span className="suave">—</span>;
+  if (!vote) return <span className="muted">—</span>;
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <span className={`inline-block size-2.5 rounded-full ${voteColor(vote)}`} aria-hidden="true" />

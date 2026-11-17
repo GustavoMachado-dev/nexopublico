@@ -23,17 +23,17 @@ export default function PanelLayout({ loaderData }: Route.ComponentProps) {
       <div className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-8 px-4 py-6 sm:px-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <Link to="/painel" className="flex items-center gap-2.5">
-            <span className="grid size-8 place-items-center rounded-lg bg-marca-700 text-sm font-bold text-white dark:bg-marca-400 dark:text-slate-950">
+            <span className="grid size-8 place-items-center rounded-lg bg-brand-700 text-sm font-bold text-white dark:bg-brand-400 dark:text-slate-950">
               N
             </span>
             <span className="flex flex-col leading-tight">
               <span className="font-semibold">Administração</span>
-              <span className="rotulo">NexoPúblico</span>
+              <span className="label">NexoPúblico</span>
             </span>
           </Link>
           {loaderData.authenticated && (
             <Form method="post" action="/painel/sair">
-              <button type="submit" className="botao">
+              <button type="submit" className="btn">
                 Sair
               </button>
             </Form>
@@ -42,7 +42,7 @@ export default function PanelLayout({ loaderData }: Route.ComponentProps) {
         <main className="flex-1">
           <Outlet />
         </main>
-        <footer className="border-t border-slate-200 pt-4 text-xs suave dark:border-slate-800">
+        <footer className="border-t border-slate-200 pt-4 text-xs muted dark:border-slate-800">
           Área restrita do administrador. As ações executam cargas de dados no servidor.
         </footer>
       </div>

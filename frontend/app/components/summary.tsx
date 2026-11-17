@@ -15,7 +15,7 @@ export function PageSummary({ groups: groups, shape: shape }: { groups: SummaryG
         <ul className="flex gap-2 pb-1">
           {groups.flatMap((g) => g.items).map((i) => (
             <li key={i.id}>
-              <a href={`#${i.id}`} className="chip whitespace-nowrap hover:border-marca-400">
+              <a href={`#${i.id}`} className="chip whitespace-nowrap hover:border-brand-400">
                 {i.title}
               </a>
             </li>
@@ -26,7 +26,7 @@ export function PageSummary({ groups: groups, shape: shape }: { groups: SummaryG
   }
   return (
     <nav aria-label="Nesta página" className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto">
-      <div className="rotulo mb-3">Nesta página</div>
+      <div className="label mb-3">Nesta página</div>
       <ol className="space-y-4 border-l border-slate-200 dark:border-slate-700">
         {groups.map((g) => (
           <li key={g.title}>
@@ -37,7 +37,7 @@ export function PageSummary({ groups: groups, shape: shape }: { groups: SummaryG
                   <a
                     href={`#${i.id}`}
                     aria-current={active === i.id ? "location" : undefined}
-                    className="-ml-px block border-l-2 border-transparent py-1 pl-4 text-sm text-slate-600 hover:border-slate-400 hover:text-slate-900 aria-[current]:border-marca-600 aria-[current]:font-medium aria-[current]:text-marca-800 dark:text-slate-400 dark:hover:text-slate-100 dark:aria-[current]:border-marca-400 dark:aria-[current]:text-marca-300"
+                    className="-ml-px block border-l-2 border-transparent py-1 pl-4 text-sm text-slate-600 hover:border-slate-400 hover:text-slate-900 aria-[current]:border-brand-600 aria-[current]:font-medium aria-[current]:text-brand-800 dark:text-slate-400 dark:hover:text-slate-100 dark:aria-[current]:border-brand-400 dark:aria-[current]:text-brand-300"
                   >
                     {i.title}
                   </a>

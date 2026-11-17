@@ -63,7 +63,7 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
         description="A cota paga despesas do mandato: passagens, combustível, divulgação, escritório, alimentação e outras. Valores líquidos, já descontadas as glosas."
         actions={
           <>
-            <Link to={`/fornecedores?ano=${p.ano}${currentCategory ? `&categoria=${currentCategory}` : ""}`} className="botao">
+            <Link to={`/fornecedores?ano=${p.ano}${currentCategory ? `&categoria=${currentCategory}` : ""}`} className="btn">
               <IconSuppliers /> Fornecedores
             </Link>
             <CopyLink />
@@ -116,7 +116,7 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
                     <Link
                       to={linkWith({ categoria: currentCategory === c.id ? null : c.id })}
                       preventScrollReset
-                      className={currentCategory === c.id ? "font-semibold text-destaque-700 dark:text-destaque-300" : "hover:underline"}
+                      className={currentCategory === c.id ? "font-semibold text-accent-700 dark:text-accent-300" : "hover:underline"}
                     >
                       {category(c.nome)}
                     </Link>
@@ -175,11 +175,11 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
                 {p.maioresDeputados.slice(0, 5).map((g, i) => (
                   <li key={g.deputado.id} className="flex items-baseline justify-between gap-3">
                     <span className="min-w-0 truncate">
-                      <span className="suave tabular-nums">{i + 1}.</span>{" "}
+                      <span className="muted tabular-nums">{i + 1}.</span>{" "}
                       <Link to={`/deputados/${g.deputado.id}`} className="hover:underline">
                         {deputyName(g.deputado)}
                       </Link>{" "}
-                      <span className="suave text-xs">{partyState(g.deputado)}</span>
+                      <span className="muted text-xs">{partyState(g.deputado)}</span>
                     </span>
                     <span className="font-medium tabular-nums">{compactCurrency(g.total)}</span>
                   </li>

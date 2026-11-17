@@ -36,9 +36,9 @@ export default function PanelSignIn({ actionData }: Route.ComponentProps) {
   return (
     <>
       <PageMeta title="Entrar no painel" index={false} />
-      <div className="mx-auto mt-6 w-full max-w-sm cartao p-6">
+      <div className="mx-auto mt-6 w-full max-w-sm card p-6">
         <h1 className="text-lg font-semibold">Acesso restrito</h1>
-        <p className="mt-1 text-sm suave">Entre com a senha do painel de administração.</p>
+        <p className="mt-1 text-sm muted">Entre com a senha do painel de administração.</p>
         <Form method="post" className="mt-5 flex flex-col gap-4">
           {actionData?.error && (
             <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">
@@ -47,10 +47,10 @@ export default function PanelSignIn({ actionData }: Route.ComponentProps) {
           )}
           <input type="hidden" name="volta" value={search.get("volta") ?? ""} />
           <label className="flex flex-col gap-1.5">
-            <span className="rotulo">Senha do painel</span>
-            <input type="password" name="senha" autoComplete="current-password" autoFocus required className="campo" />
+            <span className="label">Senha do painel</span>
+            <input type="password" name="senha" autoComplete="current-password" autoFocus required className="field" />
           </label>
-          <button type="submit" className="botao-primario">
+          <button type="submit" className="btn-primary">
             Entrar
           </button>
         </Form>

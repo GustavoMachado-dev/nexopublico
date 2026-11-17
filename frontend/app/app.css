@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Tema escuro pela classe .dark no <html> (definida antes da pintura pelo script em root.tsx). */
+/* Dark theme via the .dark class on <html> (set before paint by the script in root.tsx). */
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
@@ -10,83 +10,83 @@
   --font-serif: "IBM Plex Serif", ui-serif, Georgia, serif;
 
   /*
-   * Cores da aplicação: verde, amarelo e azul, as da bandeira.
-   * Marca (verde, do logo: #1A8450 e #0A4330): identidade, ações principais e navegação.
-   * Ouro (amarelo, do logo: #F8C000): acento (item ativo do menu, "Público" do logo).
-   * Destaque (azul): links, foco e informação. Os gráficos usam a paleta validada mais abaixo, separada da marca.
+   * Application colors: green, yellow and blue, the colors of the flag.
+   * Brand (green, from the logo: #1A8450 and #0A4330): identity, primary actions and navigation.
+   * Gold (yellow, from the logo: #F8C000): highlight (active menu item, "Público" in the logo).
+   * Accent (blue): links, focus and information. Charts use the validated palette further below, separate from the brand.
    */
-  --color-marca-50: #ecf7f0;
-  --color-marca-100: #d3eedd;
-  --color-marca-200: #a7dcbc;
-  --color-marca-300: #6fc194;
-  --color-marca-400: #3aa36c;
-  --color-marca-500: #1a8450;
-  --color-marca-600: #146c42;
-  --color-marca-700: #0f5737;
-  --color-marca-800: #0a4330;
-  --color-marca-900: #083626;
-  --color-marca-950: #04211a;
-  --color-ouro-50: #fffbe6;
-  --color-ouro-100: #fff3bf;
-  --color-ouro-200: #ffe680;
-  --color-ouro-300: #ffd83d;
-  --color-ouro-400: #f8c000;
-  --color-ouro-500: #e0a800;
-  --color-ouro-600: #b88600;
-  --color-ouro-700: #8c6500;
+  --color-brand-50: #ecf7f0;
+  --color-brand-100: #d3eedd;
+  --color-brand-200: #a7dcbc;
+  --color-brand-300: #6fc194;
+  --color-brand-400: #3aa36c;
+  --color-brand-500: #1a8450;
+  --color-brand-600: #146c42;
+  --color-brand-700: #0f5737;
+  --color-brand-800: #0a4330;
+  --color-brand-900: #083626;
+  --color-brand-950: #04211a;
+  --color-gold-50: #fffbe6;
+  --color-gold-100: #fff3bf;
+  --color-gold-200: #ffe680;
+  --color-gold-300: #ffd83d;
+  --color-gold-400: #f8c000;
+  --color-gold-500: #e0a800;
+  --color-gold-600: #b88600;
+  --color-gold-700: #8c6500;
 
-  /* Destaque: azul, para links, foco e informação. */
-  --color-destaque-50: #eaf4fd;
-  --color-destaque-100: #d2e8fb;
-  --color-destaque-200: #a6d2f6;
-  --color-destaque-300: #71b5ec;
-  --color-destaque-400: #3f93d9;
-  --color-destaque-500: #1f78c4;
-  --color-destaque-600: #1860a0;
-  --color-destaque-700: #184e82;
-  --color-destaque-800: #1b4169;
-  --color-destaque-900: #1a3654;
-  --color-destaque-950: #0e2130;
+  /* Accent: blue, for links, focus and information. */
+  --color-accent-50: #eaf4fd;
+  --color-accent-100: #d2e8fb;
+  --color-accent-200: #a6d2f6;
+  --color-accent-300: #71b5ec;
+  --color-accent-400: #3f93d9;
+  --color-accent-500: #1f78c4;
+  --color-accent-600: #1860a0;
+  --color-accent-700: #184e82;
+  --color-accent-800: #1b4169;
+  --color-accent-900: #1a3654;
+  --color-accent-950: #0e2130;
 
-  /* Votos: sem associação com partidos e sem vermelho/verde; sempre com rótulo. Validadas (daltonismo,
-     visão normal e contraste) na ordem do placar, nos dois temas; o escuro está em html.dark. */
-  --color-voto-sim: #2a78d6;
-  --color-voto-nao: #eb6834;
-  --color-voto-abstencao: #6250d6;
-  --color-voto-obstrucao: #eda100;
-  --color-voto-outro: #b6bfcc;
+  /* Votes: no association with parties and no red/green; always with a label. Validated (color blindness,
+     normal vision and contrast) in tally order, in both themes; the dark variant is in html.dark. */
+  --color-vote-yes: #2a78d6;
+  --color-vote-no: #eb6834;
+  --color-vote-abstention: #6250d6;
+  --color-vote-obstruction: #eda100;
+  --color-vote-other: #b6bfcc;
 
-  /* Paleta categórica dos gráficos (nenhuma cor representa um partido). Ordem fixa, validada em pares
-     vizinhos nos dois temas; o escuro está em html.dark. */
-  --color-serie-1: #2a78d6;
-  --color-serie-2: #eb6834;
-  --color-serie-3: #1baf7a;
-  --color-serie-4: #eda100;
-  --color-serie-5: #e87ba4;
-  --color-serie-6: #008300;
-  --color-serie-7: #6250d6;
-  --color-serie-8: #e34948;
+  /* Categorical chart palette (no color represents a party). Fixed order, validated for adjacent pairs
+     in both themes; the dark variant is in html.dark. */
+  --color-series-1: #2a78d6;
+  --color-series-2: #eb6834;
+  --color-series-3: #1baf7a;
+  --color-series-4: #eda100;
+  --color-series-5: #e87ba4;
+  --color-series-6: #008300;
+  --color-series-7: #6250d6;
+  --color-series-8: #e34948;
 
-  /* Grupos do mapa de proximidade (dispersão: no máximo 3, validados em todos os pares, nos dois temas).
-     Nunca representam partido; vão sempre com forma e rótulo. */
-  --color-grupo-1: #2a78d6;
-  --color-grupo-2: #eb6834;
-  --color-grupo-3: #1baf7a;
+  /* Proximity map clusters (scatter plot: at most 3, validated for every pair, in both themes).
+     They never represent a party; they always come with a shape and a label. */
+  --color-cluster-1: #2a78d6;
+  --color-cluster-2: #eb6834;
+  --color-cluster-3: #1baf7a;
 }
 
 @layer base {
   html {
     @apply text-slate-900 antialiased;
-    /* Fundo um tom abaixo do branco dos cartões: as bordas e sombras precisam de contraste para separar os blocos. */
+    /* Background one shade below the white of the cards: borders and shadows need contrast to separate the blocks. */
     background: linear-gradient(180deg, #e3f1e8 0%, #ebf1f7 45%, #f5f4ea 100%) fixed;
-    /* Contorno dos rótulos sobre os gráficos (cor do fundo do gráfico). */
+    /* Outline of labels drawn over charts (the chart's background color). */
     --halo: var(--color-slate-50);
-    /* Barra da página (trilha e ações) e barra lateral: quase opacas, para o conteúdo não aparecer por baixo. */
-    --barra-fundo: rgb(255 255 255 / 0.92);
-    --barra-borda: var(--color-slate-300);
-    --cartao-fundo: rgb(255 255 255 / 0.96);
-    --cartao-borda: var(--color-slate-300);
-    --cartao-sombra: 0 1px 2px rgb(15 23 42 / 0.08), 0 4px 14px -2px rgb(15 23 42 / 0.10);
+    /* Page bar (breadcrumb and actions) and sidebar: almost opaque, so content does not show through underneath. */
+    --bar-bg: rgb(255 255 255 / 0.92);
+    --bar-border: var(--color-slate-300);
+    --card-bg: rgb(255 255 255 / 0.96);
+    --card-border: var(--color-slate-300);
+    --card-shadow: 0 1px 2px rgb(15 23 42 / 0.08), 0 4px 14px -2px rgb(15 23 42 / 0.10);
   }
 
   html.dark {
@@ -94,70 +94,70 @@
     background: linear-gradient(180deg, #06161a 0%, #0a1422 45%, #050b16 100%) fixed;
     color-scheme: dark;
     --halo: var(--color-slate-950);
-    --barra-fundo: rgb(12 22 38 / 0.96);
-    --barra-borda: var(--color-slate-700);
-    --cartao-fundo: rgb(19 32 52 / 0.92);
-    --cartao-borda: rgb(71 85 105 / 0.75);
-    --cartao-sombra: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 18px -4px rgb(0 0 0 / 0.55);
-    --color-voto-sim: #3987e5;
-    --color-voto-nao: #d95926;
-    --color-voto-abstencao: #9085e9;
-    --color-voto-obstrucao: #c98500;
-    --color-serie-1: #3987e5;
-    --color-serie-2: #d95926;
-    --color-serie-3: #199e70;
-    --color-serie-4: #c98500;
-    --color-serie-5: #d55181;
-    --color-serie-6: #008300;
-    --color-serie-7: #9085e9;
-    --color-serie-8: #e66767;
-    --color-grupo-1: #3987e5;
-    --color-grupo-2: #d95926;
-    --color-grupo-3: #199e70;
+    --bar-bg: rgb(12 22 38 / 0.96);
+    --bar-border: var(--color-slate-700);
+    --card-bg: rgb(19 32 52 / 0.92);
+    --card-border: rgb(71 85 105 / 0.75);
+    --card-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 18px -4px rgb(0 0 0 / 0.55);
+    --color-vote-yes: #3987e5;
+    --color-vote-no: #d95926;
+    --color-vote-abstention: #9085e9;
+    --color-vote-obstruction: #c98500;
+    --color-series-1: #3987e5;
+    --color-series-2: #d95926;
+    --color-series-3: #199e70;
+    --color-series-4: #c98500;
+    --color-series-5: #d55181;
+    --color-series-6: #008300;
+    --color-series-7: #9085e9;
+    --color-series-8: #e66767;
+    --color-cluster-1: #3987e5;
+    --color-cluster-2: #d95926;
+    --color-cluster-3: #199e70;
   }
 
-  /* Gráfico incorporado em outro site: sem o fundo do site, e o cartão sólido, porque o vidro translúcido
-     mudaria de cor conforme a página hospedeira. */
-  html.incorporado {
+  /* Chart embedded in another site: no site background, and a solid card, because the translucent glass
+     would change color depending on the host page. */
+  html.embedded {
     background: transparent;
   }
-  html.incorporado .cartao {
+  html.embedded .card {
     background-color: #ffffff;
     backdrop-filter: none;
   }
-  html.incorporado.dark .cartao {
+  html.embedded.dark .card {
     background-color: var(--color-slate-900);
   }
 
-  /* Barras de rolagem finas, com a trilha transparente (o fundo do site aparece por baixo). O cursor só aparece com
-     o ponteiro sobre a área que rola; a rolagem por roda, toque e teclado não muda. */
+  /* Thin scrollbars with a transparent track (the site background shows through). The thumb only appears while
+     the pointer is over the scrolling area; wheel, touch and keyboard scrolling are unchanged. */
   html {
-    --rolagem: rgb(71 85 105 / 0.45);
+    --scrollbar-thumb: rgb(71 85 105 / 0.45);
   }
   html.dark {
-    --rolagem: rgb(148 163 184 / 0.4);
+    --scrollbar-thumb: rgb(148 163 184 / 0.4);
   }
   * {
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
   }
   *:hover {
-    scrollbar-color: var(--rolagem) transparent;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-destaque-500);
+    outline: 2px solid var(--color-accent-500);
     outline-offset: 2px;
   }
 
-  /* Popovers nativos de diálogo ("como é calculado"): centralizados, com fundo escurecido.
-     Os painéis suspensos dos controles (data-suspenso) têm o próprio visual: painel-suspenso. */
-  [popover]:not([data-suspenso]) {
+  /* Native dialog popovers ("how it is calculated"): centered, with a dimmed backdrop.
+     The controls' dropdown panels (data-dropdown) have their own look: dropdown-panel. */
+  [popover]:not([data-dropdown]) {
     @apply m-auto max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100;
     box-shadow:
       0 24px 48px -12px rgb(15 23 42 / 0.28),
       0 0 0 1px rgb(15 23 42 / 0.04);
-    /* Entrada e saída: sobe 8 px e aparece; display e overlay em transição discreta para a saída também animar. */
+    /* Enter and exit: rises 8 px and fades in; display and overlay use discrete transitions so the exit animates too. */
     opacity: 0;
     translate: 0 8px;
     scale: 0.98;
@@ -168,7 +168,7 @@
       display 200ms allow-discrete,
       overlay 200ms allow-discrete;
   }
-  [popover]:not([data-suspenso]):popover-open {
+  [popover]:not([data-dropdown]):popover-open {
     opacity: 1;
     translate: 0 0;
     scale: 1;
@@ -179,7 +179,7 @@
     }
   }
 
-  [popover]:not([data-suspenso])::backdrop {
+  [popover]:not([data-dropdown])::backdrop {
     background: rgb(15 23 42 / 0);
     backdrop-filter: blur(0);
     transition:
@@ -188,7 +188,7 @@
       display 200ms allow-discrete,
       overlay 200ms allow-discrete;
   }
-  [popover]:not([data-suspenso]):popover-open::backdrop {
+  [popover]:not([data-dropdown]):popover-open::backdrop {
     background: rgb(15 23 42 / 0.45);
     backdrop-filter: blur(3px);
     @starting-style {
@@ -197,13 +197,13 @@
     }
   }
 
-  /* Celular: a ajuda abre como folha presa à base da tela. */
+  /* Phone: help opens as a sheet attached to the bottom of the screen. */
   @media (width < 40rem) {
-    [popover].ajuda {
+    [popover].help {
       @apply mx-0 mt-auto mb-0 max-h-[85dvh] w-full max-w-none rounded-b-none border-x-0 border-b-0;
       translate: 0 24px;
     }
-    [popover].ajuda:popover-open {
+    [popover].help:popover-open {
       @starting-style {
         translate: 0 24px;
       }
@@ -211,19 +211,19 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    [popover]:not([data-suspenso]),
-    [popover]:not([data-suspenso])::backdrop {
+    [popover]:not([data-dropdown]),
+    [popover]:not([data-dropdown])::backdrop {
       transition: none;
     }
   }
 }
 
 /*
- * Grade da página: 12 colunas, blocos de 3, 6, 9 ou 12 colunas. Espaçamento em três medidas, 12, 24 e 36 px
- * (3, 6 e 9 na escala do Tailwind): 12 dentro dos componentes, 24 entre blocos e dentro dos cartões, 36 nas margens
- * do conteúdo. Abaixo de xl, os blocos de 3 ocupam 6 e os de 6 e 9 ocupam a linha.
+ * Page grid: 12 columns, blocks of 3, 6, 9 or 12 columns. Spacing in three sizes, 12, 24 and 36 px
+ * (3, 6 and 9 on the Tailwind scale): 12 inside components, 24 between blocks and inside cards, 36 at the content
+ * margins. Below xl, 3-column blocks take 6 and 6- and 9-column blocks take the full row.
  */
-@utility grade-12 {
+@utility grid-12 {
   @apply grid grid-cols-12 gap-6;
 }
 @utility s3 {
@@ -240,62 +240,62 @@
 }
 
 /*
- * Barra da página: trilha e ações, presa ao topo. O fundo e a linha de baixo se estendem por toda a coluna do
- * conteúdo (sombras de 100vmax recortadas na horizontal; a coluna corta o excesso com overflow-x: clip).
+ * Page bar: breadcrumb and actions, stuck to the top. The background and the bottom line span the whole content
+ * column (100vmax shadows clipped horizontally; the column cuts the excess with overflow-x: clip).
  */
-@utility barra-pagina {
+@utility page-bar {
   @apply sticky top-14 z-20 -mt-3 mb-6 flex min-h-14 flex-wrap items-center gap-3 py-3 lg:top-0 lg:-mt-6;
-  background: var(--barra-fundo);
+  background: var(--bar-bg);
   box-shadow:
-    0 0 0 100vmax var(--barra-fundo),
-    0 1px 0 100vmax var(--barra-borda);
+    0 0 0 100vmax var(--bar-bg),
+    0 1px 0 100vmax var(--bar-border);
   clip-path: inset(0 -100vmax -1px);
 }
 
-/* Item de menu (menu de ações ⋯ e listas suspensas). */
-@utility item-menu {
+/* Menu item (the ⋯ actions menu and dropdown lists). */
+@utility menu-item {
   @apply flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800;
 }
 
-/* Cartão: superfície mais clara (ou, no escuro, mais clara que o fundo), borda visível e sombra em duas camadas. */
-@utility cartao {
+/* Card: lighter surface (in the dark theme, lighter than the background), visible border and a two-layer shadow. */
+@utility card {
   @apply rounded-xl border backdrop-blur-md;
-  background-color: var(--cartao-fundo);
-  border-color: var(--cartao-borda);
-  box-shadow: var(--cartao-sombra);
+  background-color: var(--card-bg);
+  border-color: var(--card-border);
+  box-shadow: var(--card-shadow);
 }
 
 @utility link {
-  @apply font-medium text-destaque-700 underline-offset-2 hover:underline dark:text-destaque-300;
+  @apply font-medium text-accent-700 underline-offset-2 hover:underline dark:text-accent-300;
 }
 
-@utility rotulo {
+@utility label {
   @apply text-xs font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400;
 }
 
-@utility suave {
+@utility muted {
   @apply text-slate-600 dark:text-slate-400;
 }
 
-@utility campo {
+@utility field {
   @apply rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100;
 }
 
-@utility botao {
+@utility btn {
   @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-xs hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800;
 }
 
-@utility botao-primario {
-  @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-transparent bg-marca-700 px-3 py-1.5 text-sm font-semibold text-white shadow-xs hover:bg-marca-800 dark:bg-marca-400 dark:text-slate-950 dark:hover:bg-marca-300;
+@utility btn-primary {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-transparent bg-brand-700 px-3 py-1.5 text-sm font-semibold text-white shadow-xs hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 dark:hover:bg-brand-300;
 }
 
 @utility chip {
   @apply inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300;
 }
 
-/* Interruptor: um checkbox nativo (funciona sem JavaScript) com aparência de chave. */
-@utility chave {
-  @apply relative h-[22px] w-[38px] shrink-0 cursor-pointer appearance-none rounded-full bg-slate-300 transition-colors checked:bg-destaque-700 motion-reduce:transition-none dark:bg-slate-700 dark:checked:bg-destaque-500;
+/* Switch: a native checkbox (works without JavaScript) styled as a toggle. */
+@utility switch {
+  @apply relative h-[22px] w-[38px] shrink-0 cursor-pointer appearance-none rounded-full bg-slate-300 transition-colors checked:bg-accent-700 motion-reduce:transition-none dark:bg-slate-700 dark:checked:bg-accent-500;
 
   &::after {
     @apply absolute top-[3px] left-[3px] size-4 rounded-full bg-white shadow-sm transition-transform content-[''] motion-reduce:transition-none;
@@ -305,12 +305,12 @@
   }
 }
 
-/* Segmentado: radios (ou links) lado a lado num trilho; o escolhido fica em relevo. */
-@utility trilho-segmentos {
+/* Segmented control: radios (or links) side by side on a track; the selected one is raised. */
+@utility segment-track {
   @apply flex gap-0.5 rounded-lg border border-slate-300 bg-slate-100 p-[3px] dark:border-slate-700 dark:bg-slate-800/60;
 }
 
-@utility segmento {
+@utility segment {
   @apply flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 py-1 text-sm font-medium whitespace-nowrap text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100;
 
   &:has(:checked),
@@ -318,22 +318,22 @@
     @apply bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-slate-100;
   }
   &:has(:focus-visible) {
-    outline: 2px solid var(--color-destaque-500);
+    outline: 2px solid var(--color-accent-500);
     outline-offset: 1px;
   }
 }
 
-/* Painel dos controles (lista, menu, calendário): popover na camada superior, posicionado por usePainel. */
-@utility painel-suspenso {
+/* Panel of the controls (list, menu, calendar): a popover in the top layer, positioned by usePanel. */
+@utility dropdown-panel {
   @apply fixed inset-auto m-0 max-h-[min(24rem,calc(100vh-1rem))] overflow-visible rounded-xl border border-slate-200 bg-white p-1 text-slate-900 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100;
 }
 
-@utility sr-only-focavel {
+@utility sr-only-focusable {
   @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow-lg dark:focus:bg-slate-900;
 }
 
-/* Barra de progresso da navegação. */
-@keyframes progresso {
+/* Navigation progress bar. */
+@keyframes progress-slide {
   from {
     transform: translateX(-100%);
   }
@@ -342,29 +342,29 @@
   }
 }
 
-@keyframes aparecer {
+@keyframes appear {
   to {
     opacity: 1;
   }
 }
 
-@keyframes pulso {
+@keyframes pulse-opacity {
   50% {
     opacity: 0.5;
   }
 }
 
-/* App instalado (PWA, display-mode: standalone): barra de navegação inferior no celular, estilo app nativo.
-   Fora do modo instalado e no desktop (lg+) fica escondida — o site segue com a barra lateral/menu normais. */
-.nav-inferior {
+/* Installed app (PWA, display-mode: standalone): bottom navigation bar on phones, native-app style.
+   Outside installed mode and on desktop (lg+) it stays hidden — the site keeps the regular sidebar/menu. */
+.bottom-nav {
   display: none;
 }
 @media (display-mode: standalone) and (max-width: 1023px) {
-  .nav-inferior {
+  .bottom-nav {
     display: flex;
   }
-  /* Folga no fim do conteúdo para ele não ficar sob a barra inferior fixa. */
-  .pad-inferior {
+  /* Space at the end of the content so it does not sit under the fixed bottom bar. */
+  .bottom-nav-pad {
     padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
   }
 }

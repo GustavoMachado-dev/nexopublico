@@ -103,7 +103,7 @@ export function Table<T>({ items: items, columns: columns, rowKey: key, sorting:
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
               {others.map((c) => (
                 <div key={c.title} className="contents">
-                  <dt className="suave">{c.title}</dt>
+                  <dt className="muted">{c.title}</dt>
                   <dd className="text-right tabular-nums">{c.cell(item)}</dd>
                 </div>
               ))}
@@ -158,31 +158,31 @@ export function Pagination({ page: page }: { page: Pick<Page<unknown>, "pagina" 
 
   return (
     <nav aria-label="Paginação" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-      <p className="suave tabular-nums">
+      <p className="muted tabular-nums">
         {number(start)}–{number(end)} de {number(page.total)}
       </p>
       {page.totalPaginas > 1 && (
         <ul className="flex items-center gap-1">
           <li>
             {current > 1 ? (
-              <Link to={href(current - 1)} className="botao" rel="prev">
+              <Link to={href(current - 1)} className="btn" rel="prev">
                 <IconChevron side="esquerda" /> Anterior
               </Link>
             ) : (
-              <span className="botao opacity-40" aria-disabled="true">
+              <span className="btn opacity-40" aria-disabled="true">
                 <IconChevron side="esquerda" /> Anterior
               </span>
             )}
           </li>
           {items.map((p, i) => (
             <li key={p} className="hidden items-center gap-1 sm:flex">
-              {i > 0 && p - items[i - 1] > 1 && <span className="suave px-1">…</span>}
+              {i > 0 && p - items[i - 1] > 1 && <span className="muted px-1">…</span>}
               <Link
                 to={href(p)}
                 aria-current={p === current ? "page" : undefined}
                 className={`min-w-9 rounded-lg px-2 py-1.5 text-center tabular-nums ${
                   p === current
-                    ? "bg-destaque-700 font-semibold text-white dark:bg-destaque-500 dark:text-slate-950"
+                    ? "bg-accent-700 font-semibold text-white dark:bg-accent-500 dark:text-slate-950"
                     : "hover:bg-slate-100 dark:hover:bg-slate-800"
                 }`}
               >
@@ -192,11 +192,11 @@ export function Pagination({ page: page }: { page: Pick<Page<unknown>, "pagina" 
           ))}
           <li>
             {current < page.totalPaginas ? (
-              <Link to={href(current + 1)} className="botao" rel="next">
+              <Link to={href(current + 1)} className="btn" rel="next">
                 Próxima <IconChevron side="direita" />
               </Link>
             ) : (
-              <span className="botao opacity-40" aria-disabled="true">
+              <span className="btn opacity-40" aria-disabled="true">
                 Próxima <IconChevron side="direita" />
               </span>
             )}
@@ -223,7 +223,7 @@ export function ExportCsv<T>({
   return (
     <button
       type="button"
-      className="botao"
+      className="btn"
       disabled={items.length === 0}
       title="Exporta as linhas desta página"
       onClick={() =>

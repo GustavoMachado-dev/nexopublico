@@ -45,7 +45,7 @@ export function DeputyPicker({
           placeholder="Digite o nome"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          className="campo w-full pl-9"
+          className="field w-full pl-9"
           aria-controls={`${id}-opcoes`}
         />
       </div>
@@ -58,7 +58,7 @@ export function DeputyPicker({
             <li key={d.id}>
               <button
                 type="button"
-                className="block w-full px-3 py-1.5 text-left text-sm hover:bg-destaque-50 dark:hover:bg-destaque-950"
+                className="block w-full px-3 py-1.5 text-left text-sm hover:bg-accent-50 dark:hover:bg-accent-950"
                 onClick={() => {
                   setText("");
                   onChoose(Number(d.id));
@@ -69,7 +69,7 @@ export function DeputyPicker({
             </li>
           ))}
           {options.length === 0 && (
-            <li className="suave px-3 py-1.5 text-sm" role="status">
+            <li className="muted px-3 py-1.5 text-sm" role="status">
               {fetcher.state !== "idle" || search?.texto !== query ? "Buscando…" : "Nenhum deputado encontrado."}
             </li>
           )}

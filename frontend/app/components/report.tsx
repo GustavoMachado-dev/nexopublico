@@ -20,7 +20,7 @@ const COMPONENTS: Components = {
   p: ({ children }) => <p className="my-3 leading-relaxed text-pretty">{children}</p>,
   ul: ({ children }) => <ul className="my-3 list-disc space-y-1 pl-6">{children}</ul>,
   ol: ({ children }) => <ol className="my-3 list-decimal space-y-1 pl-6">{children}</ol>,
-  blockquote: ({ children }) => <blockquote className="suave my-3 border-l-4 border-slate-300 pl-4 text-sm dark:border-slate-700">{children}</blockquote>,
+  blockquote: ({ children }) => <blockquote className="muted my-3 border-l-4 border-slate-300 pl-4 text-sm dark:border-slate-700">{children}</blockquote>,
   code: ({ children }) => <code className="rounded bg-slate-100 px-1 py-0.5 text-[0.9em] dark:bg-slate-800">{children}</code>,
   pre: ({ children }) => <pre className="my-3 overflow-x-auto rounded-lg bg-slate-100 p-3 text-sm dark:bg-slate-800">{children}</pre>,
   table: ({ children }) => (
@@ -59,7 +59,7 @@ export function ReportText({ markdown, footer: footer }: { markdown: string; foo
 export function ReportLink({ slices: slices }: { slices: string[] }) {
   const search = slices.map((r) => `recorte=${encodeURIComponent(r)}`).join("&");
   return (
-    <Link to={`/relatorios?${search}`} reloadDocument className="botao" title="Gerar um relatório com estes dados usando a sua chave de API.">
+    <Link to={`/relatorios?${search}`} reloadDocument className="btn" title="Gerar um relatório com estes dados usando a sua chave de API.">
       <IconSpark /> Relatório com IA
     </Link>
   );

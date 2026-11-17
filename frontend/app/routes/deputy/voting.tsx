@@ -41,8 +41,8 @@ const columns: Column<DeputyVote>[] = [
         <Link to={`/votacoes/${v.votacaoId}`} className="link">
           {v.proposicao?.titulo ?? `Votação ${v.votacaoId}`}
         </Link>
-        <span className="suave ml-2 text-xs">{v.orgao}</span>
-        <p className="suave line-clamp-2 text-xs">{v.descricao}</p>
+        <span className="muted ml-2 text-xs">{v.orgao}</span>
+        <p className="muted line-clamp-2 text-xs">{v.descricao}</p>
       </div>
     ),
     csv: (v) => v.proposicao?.titulo ?? v.votacaoId,

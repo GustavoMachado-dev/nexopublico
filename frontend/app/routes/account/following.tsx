@@ -66,11 +66,11 @@ export default function FollowingPage({ loaderData, actionData }: Route.Componen
               <fieldset className="grid gap-2 sm:grid-cols-3">
                 <legend className="sr-only">Frequência</legend>
                 {FREQUENCIES.map((f) => (
-                  <label key={f.value} className="cartao flex cursor-pointer items-start gap-2.5 p-3 text-sm has-[:checked]:border-destaque-400">
-                    <input type="radio" name="frequencia" value={f.value} defaultChecked={following.frequencia === f.value} className="mt-0.5 accent-destaque-700" />
+                  <label key={f.value} className="card flex cursor-pointer items-start gap-2.5 p-3 text-sm has-[:checked]:border-accent-400">
+                    <input type="radio" name="frequencia" value={f.value} defaultChecked={following.frequencia === f.value} className="mt-0.5 accent-accent-700" />
                     <span>
                       <span className="font-medium">{f.title}</span>
-                      <span className="suave block text-xs">{f.description}</span>
+                      <span className="muted block text-xs">{f.description}</span>
                     </span>
                   </label>
                 ))}
@@ -83,7 +83,7 @@ export default function FollowingPage({ loaderData, actionData }: Route.Componen
 
           <Section title="Itens seguidos">
             {following.itens.length === 0 ? (
-              <p className="suave text-sm">
+              <p className="muted text-sm">
                 Nenhum item seguido. Use o botão Seguir nas páginas de{" "}
                 <Link to="/deputados" className="link">
                   deputados
@@ -103,15 +103,15 @@ export default function FollowingPage({ loaderData, actionData }: Route.Componen
                 {following.itens.map((i) => (
                   <li key={`${i.tipo}:${i.alvo}`} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                     <div className="min-w-0 text-sm">
-                      <div className="rotulo">{KINDS[i.tipo]}</div>
+                      <div className="label">{KINDS[i.tipo]}</div>
                       {i.nome ? (
                         <Link to={link(i)} className="link font-medium">
                           {i.nome}
                         </Link>
                       ) : (
-                        <span className="suave">Item indisponível</span>
+                        <span className="muted">Item indisponível</span>
                       )}
-                      <div className="suave mt-0.5 text-xs tabular-nums">Desde {instant(i.desde)}</div>
+                      <div className="muted mt-0.5 text-xs tabular-nums">Desde {instant(i.desde)}</div>
                     </div>
                     <Form method="post">
                       <input type="hidden" name="tipo" value={i.tipo} />

@@ -51,7 +51,7 @@ const columns: Column<VotingEvent>[] = [
             <Badge>simbólica</Badge>
           </span>
         )}
-        <p className="suave line-clamp-2 text-xs">{v.descricao}</p>
+        <p className="muted line-clamp-2 text-xs">{v.descricao}</p>
       </div>
     ),
     csv: (v) => v.proposicao?.titulo,
@@ -64,10 +64,10 @@ const columns: Column<VotingEvent>[] = [
     cell: (v) =>
       v.nominal && v.placar ? (
         <span className="whitespace-nowrap">
-          {v.placar.sim ?? 0} <span className="suave text-xs">sim</span> · {v.placar.nao ?? 0} <span className="suave text-xs">não</span>
+          {v.placar.sim ?? 0} <span className="muted text-xs">sim</span> · {v.placar.nao ?? 0} <span className="muted text-xs">não</span>
         </span>
       ) : (
-        <span className="suave">—</span>
+        <span className="muted">—</span>
       ),
     csv: (v) => (v.placar ? `${v.placar.sim ?? 0} sim / ${v.placar.nao ?? 0} não / ${v.placar.outros ?? 0} outros` : ""),
   },
@@ -106,14 +106,14 @@ export default function VotingEvents({ loaderData }: Route.ComponentProps) {
       />
 
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-        <span className="suave">Período:</span>
-        <Link to={linkWith({ dataInicio: null, dataFim: null })} className={withoutPeriod ? "chip border-destaque-400" : "chip"}>
+        <span className="muted">Período:</span>
+        <Link to={linkWith({ dataInicio: null, dataFim: null })} className={withoutPeriod ? "chip border-accent-400" : "chip"}>
           Mais recentes
         </Link>
         {years.map((a) => {
           const active = search.get("dataInicio") === `${a}-01-01` && search.get("dataFim") === `${a}-12-31`;
           return (
-            <Link key={a} to={linkWith({ dataInicio: `${a}-01-01`, dataFim: `${a}-12-31` })} className={active ? "chip border-destaque-400" : "chip"}>
+            <Link key={a} to={linkWith({ dataInicio: `${a}-01-01`, dataFim: `${a}-12-31` })} className={active ? "chip border-accent-400" : "chip"}>
               {a}
             </Link>
           );
@@ -121,7 +121,7 @@ export default function VotingEvents({ loaderData }: Route.ComponentProps) {
       </div>
 
       {withoutPeriod && (
-        <p className="suave mb-3 text-xs">
+        <p className="muted mb-3 text-xs">
           Sem período escolhido: os 90 dias até a votação mais recente da base
           {lastVotingEvent ? ` (${data(lastVotingEvent)})` : ""}; com texto ou proposição, 1 ano.
         </p>

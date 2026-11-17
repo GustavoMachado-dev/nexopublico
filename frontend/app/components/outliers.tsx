@@ -62,7 +62,7 @@ export function CriterionExplanation({ criterion: criterion }: { criterion: Crit
         </p>
       )}
       {criterion.metodo !== "PERCENTIL" && (
-        <p className="suave mt-1">
+        <p className="muted mt-1">
           {log
             ? "Escala logarítmica: o método é aplicado ao logaritmo dos valores. Como valores em reais são assimétricos (muitos pequenos, poucos grandes), no log a cauda natural da distribuição deixa de parecer incomum."
             : "Escala de valor: o método é aplicado aos valores em reais. Em categorias muito assimétricas, a cauda natural da distribuição tende a ser marcada como incomum; compare com a escala logarítmica."}
@@ -85,7 +85,7 @@ function logAxis(min: number, max: number) {
   return { position: position, marks: marks };
 }
 
-const BOX_COLOR = "bg-destaque-200 border-destaque-500 dark:bg-destaque-900 dark:border-destaque-400";
+const BOX_COLOR = "bg-accent-200 border-accent-500 dark:bg-accent-900 dark:border-accent-400";
 
 /**
  * One row per category, all on the same logarithmic axis: the thin line runs from the smallest to the largest
@@ -106,7 +106,7 @@ export function CategoryDistribution({ lab }: { lab: OutlierLab }) {
           { color: "bg-slate-400 dark:bg-slate-500", label: "Linha: do menor ao maior lançamento" },
           { color: `border ${BOX_COLOR}`, label: "Caixa: metade central (Q1 a Q3)" },
           { color: "bg-slate-900 dark:bg-slate-100", label: "Traço fino: mediana" },
-          { color: "bg-destaque-700 dark:bg-destaque-300", label: "Barra grossa: limite (acima dele, incomum)" },
+          { color: "bg-accent-700 dark:bg-accent-300", label: "Barra grossa: limite (acima dele, incomum)" },
         ]}
       />
       <ol className="space-y-1.5">
@@ -117,7 +117,7 @@ export function CategoryDistribution({ lab }: { lab: OutlierLab }) {
               <Link
                 to={linkWith({ categoria: active ? null : c.id, pagina: null })}
                 preventScrollReset
-                className={`grid items-center gap-x-3 rounded-md px-1 py-1 text-sm hover:bg-slate-100 sm:grid-cols-[minmax(0,17rem)_1fr_8.5rem] dark:hover:bg-slate-800/60 ${active ? "bg-destaque-50 dark:bg-destaque-950/50" : ""}`}
+                className={`grid items-center gap-x-3 rounded-md px-1 py-1 text-sm hover:bg-slate-100 sm:grid-cols-[minmax(0,17rem)_1fr_8.5rem] dark:hover:bg-slate-800/60 ${active ? "bg-accent-50 dark:bg-accent-950/50" : ""}`}
                 title={categoryDescription(c)}
                 aria-current={active ? "true" : undefined}
               >
@@ -133,15 +133,15 @@ export function CategoryDistribution({ lab }: { lab: OutlierLab }) {
                   />
                   <span className="absolute top-0.5 bottom-0.5 w-0.5 bg-slate-900 dark:bg-slate-100" style={{ left: `${position(c.mediana)}%` }} />
                   {c.limite != null && (
-                    <span className="absolute top-0 bottom-0 w-1 rounded-sm bg-destaque-700 dark:bg-destaque-300" style={{ left: `${position(c.limite)}%` }} />
+                    <span className="absolute top-0 bottom-0 w-1 rounded-sm bg-accent-700 dark:bg-accent-300" style={{ left: `${position(c.limite)}%` }} />
                   )}
                 </span>
                 <span className="text-right text-xs tabular-nums">
                   {c.limite == null ? (
-                    <span className="suave">não avaliada (n &lt; 30)</span>
+                    <span className="muted">não avaliada (n &lt; 30)</span>
                   ) : (
                     <>
-                      <span className="font-medium">{number(c.acima)}</span> <span className="suave">de {number(c.lancamentos)}</span>
+                      <span className="font-medium">{number(c.acima)}</span> <span className="muted">de {number(c.lancamentos)}</span>
                     </>
                   )}
                 </span>
@@ -154,13 +154,13 @@ export function CategoryDistribution({ lab }: { lab: OutlierLab }) {
         <span className="hidden sm:block" />
         <span className="relative h-5 text-[11px]">
           {marks.map((m) => (
-            <span key={m} className="suave absolute -translate-x-1/2 whitespace-nowrap tabular-nums" style={{ left: `${position(m)}%` }}>
+            <span key={m} className="muted absolute -translate-x-1/2 whitespace-nowrap tabular-nums" style={{ left: `${position(m)}%` }}>
               {axisValue(m)}
             </span>
           ))}
         </span>
       </div>
-      <figcaption className="suave mt-2 text-xs">
+      <figcaption className="muted mt-2 text-xs">
         Eixo em escala logarítmica (cada marca vale 10 vezes a anterior), comum a todas as categorias. À direita, lançamentos incomuns de
         cada categoria. Clique numa categoria para ver o histograma dela e filtrar a lista.
       </figcaption>
@@ -208,12 +208,12 @@ export function CategoryHistogram({ category: category, bins: bins }: { category
         className="mb-3"
         items={[
           { color: "bg-slate-400 dark:bg-slate-500", label: "Lançamentos dentro do limite" },
-          { color: "bg-destaque-600 dark:bg-destaque-400", label: "Acima do limite (incomuns)" },
-          { color: "bg-destaque-700 dark:bg-destaque-300", label: category.limite != null ? `Linha vertical: limite de ${currency(category.limite)}` : "Sem limite" },
+          { color: "bg-accent-600 dark:bg-accent-400", label: "Acima do limite (incomuns)" },
+          { color: "bg-accent-700 dark:bg-accent-300", label: category.limite != null ? `Linha vertical: limite de ${currency(category.limite)}` : "Sem limite" },
         ]}
       />
       <div className="flex gap-2">
-        <div className="suave flex h-48 flex-col justify-between text-right text-[11px] tabular-nums" aria-hidden="true">
+        <div className="muted flex h-48 flex-col justify-between text-right text-[11px] tabular-nums" aria-hidden="true">
           <span>{number(largest)}</span>
           <span>{number(Math.round(largest / 4))}</span>
           <span>0</span>
@@ -229,7 +229,7 @@ export function CategoryHistogram({ category: category, bins: bins }: { category
                 <span className="sr-only">
                   {currency(f.inicio)} a {currency(f.fim)}: {number(f.total)} lançamentos, {number(f.acima)} acima do limite
                 </span>
-                {f.acima > 0 && <span className="w-full rounded-t-sm bg-destaque-600 dark:bg-destaque-400" style={{ height: `${pct(height(f.total) * (f.acima / f.total))}%` }} />}
+                {f.acima > 0 && <span className="w-full rounded-t-sm bg-accent-600 dark:bg-accent-400" style={{ height: `${pct(height(f.total) * (f.acima / f.total))}%` }} />}
                 {f.total - f.acima > 0 && (
                   <span
                     className={`w-full bg-slate-400 dark:bg-slate-500 ${f.acima > 0 ? "" : "rounded-t-sm"}`}
@@ -242,7 +242,7 @@ export function CategoryHistogram({ category: category, bins: bins }: { category
           {category.limite != null && category.limite >= bins[0].inicio && category.limite <= bins[bins.length - 1].fim && (
             <span
               aria-hidden="true"
-              className="absolute top-0 bottom-0 w-0.5 bg-destaque-700 dark:bg-destaque-300"
+              className="absolute top-0 bottom-0 w-0.5 bg-accent-700 dark:bg-accent-300"
               style={{ left: `${position(category.limite)}%` }}
             />
           )}
@@ -250,7 +250,7 @@ export function CategoryHistogram({ category: category, bins: bins }: { category
             {marks.map((m, i) => (
               <span
                 key={m}
-                className={`suave absolute whitespace-nowrap tabular-nums ${i === 0 ? "" : i === marks.length - 1 ? "-translate-x-full" : "-translate-x-1/2"}`}
+                className={`muted absolute whitespace-nowrap tabular-nums ${i === 0 ? "" : i === marks.length - 1 ? "-translate-x-full" : "-translate-x-1/2"}`}
                 style={{ left: `${position(m)}%` }}
               >
                 {axisValue(m)}
@@ -260,7 +260,7 @@ export function CategoryHistogram({ category: category, bins: bins }: { category
           </div>
         </div>
       </div>
-      <figcaption className="suave mt-3 text-xs">
+      <figcaption className="muted mt-3 text-xs">
         Valor do lançamento em escala logarítmica (faixas de largura igual no log); altura em escala de raiz quadrada, para as faixas com
         poucos lançamentos continuarem visíveis. Passe o mouse sobre uma barra para ver a faixa e as contagens.
       </figcaption>

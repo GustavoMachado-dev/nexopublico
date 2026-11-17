@@ -28,10 +28,10 @@ export default function SavedReportPage({ loaderData }: Route.ComponentProps) {
         description={`${instant(r.criadoEm)} · ${r.modelo}`}
         actions={
           <div className="flex flex-wrap gap-2 print:hidden">
-            <a href={download} download={`relatorio-nexopublico-${r.id}.md`} className="botao text-xs">
+            <a href={download} download={`relatorio-nexopublico-${r.id}.md`} className="btn text-xs">
               Markdown
             </a>
-            <Link to="/conta/relatorios" className="botao text-xs">
+            <Link to="/conta/relatorios" className="btn text-xs">
               Todos os relatórios
             </Link>
           </div>

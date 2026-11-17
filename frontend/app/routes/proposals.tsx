@@ -58,8 +58,8 @@ const columns: Column<LegislativeProposal>[] = [
         <Link to={`/proposicoes/${p.id}`} className="link">
           {p.titulo}
         </Link>
-        {p.primeiroAutor && <span className="suave ml-2 text-xs">{p.primeiroAutor}</span>}
-        {p.ementa && <p className="suave line-clamp-2 text-xs">{p.ementa}</p>}
+        {p.primeiroAutor && <span className="muted ml-2 text-xs">{p.primeiroAutor}</span>}
+        {p.ementa && <p className="muted line-clamp-2 text-xs">{p.ementa}</p>}
       </div>
     ),
     csv: (p) => p.titulo,
@@ -73,7 +73,7 @@ const columns: Column<LegislativeProposal>[] = [
     cell: (p) => (
       <div className="max-w-56">
         <div>{p.situacao ?? "—"}</div>
-        {p.orgaoAtual && <div className="suave text-xs">{p.orgaoAtual}</div>}
+        {p.orgaoAtual && <div className="muted text-xs">{p.orgaoAtual}</div>}
       </div>
     ),
     csv: (p) => p.situacao,
@@ -172,13 +172,13 @@ export default function LegislativeProposals({ loaderData }: Route.ComponentProp
         count={["proposição", "proposições"]}
         csv="proposicoes"
         actions={
-          <span className="suave inline-flex items-center gap-1 text-xs">
+          <span className="muted inline-flex items-center gap-1 text-xs">
             Tempo parado <HowWeCalculate metric="tramitacao" />
           </span>
         }
         above={
           search.get("q") && (
-            <p className="suave mb-3 text-xs">
+            <p className="muted mb-3 text-xs">
               Dica: use aspas para frases exatas (<Badge>"reforma tributária"</Badge>) e hífen para excluir palavras (<Badge>-emenda</Badge>).
             </p>
           )

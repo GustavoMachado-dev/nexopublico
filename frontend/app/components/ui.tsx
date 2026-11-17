@@ -17,10 +17,10 @@ import { sectionFromPath } from "./layout";
 export function PageBar({ goBack: goBack, actions: actions }: { goBack?: { href: string; text: string } | null; actions?: ReactNode }) {
   if (!goBack && !actions) return null;
   return (
-    <div className="barra-pagina">
+    <div className="page-bar">
       <div className="min-w-0 flex-1">
         {goBack && (
-          <Link to={goBack.href} className="suave inline-flex items-center gap-1 text-sm whitespace-nowrap hover:underline">
+          <Link to={goBack.href} className="muted inline-flex items-center gap-1 text-sm whitespace-nowrap hover:underline">
             <IconChevron side="esquerda" className="size-4" />
             {goBack.text}
           </Link>
@@ -55,9 +55,9 @@ export function PageTitle({
     <>
       <PageBar goBack={parent} actions={actions} />
       <div className="mb-6 min-w-0">
-        {overline && <div className="rotulo mb-1">{overline}</div>}
+        {overline && <div className="label mb-1">{overline}</div>}
         <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">{title}</h1>
-        {description && <div className="suave mt-3 max-w-3xl text-pretty">{description}</div>}
+        {description && <div className="muted mt-3 max-w-3xl text-pretty">{description}</div>}
       </div>
     </>
   );
@@ -79,12 +79,12 @@ export function Section({
   id?: string;
 }) {
   return (
-    <section id={id} className={`cartao p-3 sm:p-6 ${className}`}>
+    <section id={id} className={`card p-3 sm:p-6 ${className}`}>
       {(title || actions) && (
         <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
           <div>
             {title && <h2 className="text-base font-semibold">{title}</h2>}
-            {description && <div className="suave mt-0.5 text-sm">{description}</div>}
+            {description && <div className="muted mt-0.5 text-sm">{description}</div>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
@@ -100,9 +100,9 @@ export function Section({
 export function SummaryNumber({ label: label, value: value, detail: detail }: { label: ReactNode; value: string; detail?: ReactNode }) {
   return (
     <div>
-      <dt className="suave">{label}</dt>
+      <dt className="muted">{label}</dt>
       <dd className="text-lg font-semibold tabular-nums">{value}</dd>
-      {detail && <dd className="suave text-xs">{detail}</dd>}
+      {detail && <dd className="muted text-xs">{detail}</dd>}
     </div>
   );
 }
@@ -116,19 +116,19 @@ export function HowWeCalculate({ metric: metric, period: period }: { metric: Met
       <button
         type="button"
         popoverTarget={`como-${id}`}
-        className="rounded-full p-0.5 text-slate-400 hover:text-destaque-600 dark:hover:text-destaque-300"
+        className="rounded-full p-0.5 text-slate-400 hover:text-accent-600 dark:hover:text-accent-300"
         title="Como é calculado"
       >
         <IconInfo className="size-4" />
         <span className="sr-only">Como é calculado: {def.title}</span>
       </button>
-      <div id={`como-${id}`} popover="auto" role="dialog" aria-labelledby={`como-${id}-titulo`} className="ajuda w-[min(34rem,100vw)] sm:w-[min(34rem,calc(100vw-2rem))]">
+      <div id={`como-${id}`} popover="auto" role="dialog" aria-labelledby={`como-${id}-titulo`} className="help w-[min(34rem,100vw)] sm:w-[min(34rem,calc(100vw-2rem))]">
         <header className="flex items-start gap-3 px-6 pt-6">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-marca-100 text-marca-700 dark:bg-marca-900/60 dark:text-marca-300">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900/60 dark:text-brand-300">
             <IconInfo className="size-4.5" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="rotulo">Como é calculado</div>
+            <div className="label">Como é calculado</div>
             <h3 id={`como-${id}-titulo`} className="mt-0.5 text-lg leading-snug font-semibold text-balance">
               {def.title}
             </h3>
@@ -150,12 +150,12 @@ export function HowWeCalculate({ metric: metric, period: period }: { metric: Met
           <dl className="grid gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 text-sm dark:border-slate-700 dark:bg-slate-700">
             {period && (
               <div className="grid gap-0.5 bg-slate-50 px-3 py-2 sm:grid-cols-[6rem_1fr] sm:gap-3 dark:bg-slate-900">
-                <dt className="suave font-medium">Período</dt>
+                <dt className="muted font-medium">Período</dt>
                 <dd>{period}</dd>
               </div>
             )}
             <div className="grid gap-0.5 bg-slate-50 px-3 py-2 sm:grid-cols-[6rem_1fr] sm:gap-3 dark:bg-slate-900">
-              <dt className="suave font-medium">Fonte</dt>
+              <dt className="muted font-medium">Fonte</dt>
               <dd className="text-pretty">{def.source}</dd>
             </div>
           </dl>
@@ -175,7 +175,7 @@ export function HowWeCalculate({ metric: metric, period: period }: { metric: Met
         </div>
 
         <footer className="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/80 px-6 py-3 text-sm dark:border-slate-700 dark:bg-slate-950/40">
-          <span className="suave">Regras de todas as métricas</span>
+          <span className="muted">Regras de todas as métricas</span>
           <Link to="/sobre#metodologia" className="link inline-flex items-center gap-1">
             Metodologia <IconArrow className="size-3.5" />
           </Link>
@@ -212,20 +212,20 @@ export function MetricCard({
   chart?: ReactNode;
 }) {
   return (
-    <div className={`cartao flex flex-col p-3 sm:p-6 ${className}`}>
+    <div className={`card flex flex-col p-3 sm:p-6 ${className}`}>
       <div className="flex items-start justify-between gap-2">
         <span className="text-sm font-medium text-slate-600 dark:text-slate-300">{label}</span>
         {metric && <HowWeCalculate metric={metric} period={period} />}
       </div>
       <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
-      {detail && <div className="suave text-xs tabular-nums">{detail}</div>}
+      {detail && <div className="muted text-xs tabular-nums">{detail}</div>}
       {chart}
       {comparisons.length > 0 && (
         <dl className="mt-3 space-y-0.5 border-t border-slate-200 pt-3 text-xs dark:border-slate-700">
-          {comparisonsTitle && <div className="rotulo pb-1 text-[11px]">{comparisonsTitle}</div>}
+          {comparisonsTitle && <div className="label pb-1 text-[11px]">{comparisonsTitle}</div>}
           {comparisons.map((c) => (
             <div key={c.label} className="flex justify-between gap-2">
-              <dt className="suave">{c.label}</dt>
+              <dt className="muted">{c.label}</dt>
               <dd className="font-medium tabular-nums">{c.value}</dd>
             </div>
           ))}
@@ -241,7 +241,7 @@ export function MetricCard({
  * beside it in a neutral badge ("n = 1"): a percentage over few occurrences changes a lot with a single one.
  */
 export function IndicatorValue({ indicator: indicator, min: min = 20 }: { indicator: Indicator; min?: number }) {
-  if (indicator.percentual == null) return <span className="suave">sem dados</span>;
+  if (indicator.percentual == null) return <span className="muted">sem dados</span>;
   const small = indicator.total < min;
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-2 whitespace-nowrap" title={`${number(indicator.parte)} de ${number(indicator.total)}`}>
@@ -275,7 +275,7 @@ export function Caveat({ children, className = "" }: { children: ReactNode; clas
 export function Badge({ children, tone: tone = "neutro" }: { children: ReactNode; tone?: "neutro" | "destaque" | "aviso" }) {
   const colors = {
     neutro: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
-    destaque: "bg-destaque-50 text-destaque-800 dark:bg-destaque-950 dark:text-destaque-200",
+    destaque: "bg-accent-50 text-accent-800 dark:bg-accent-950 dark:text-accent-200",
     aviso: "bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200",
   };
   return (
@@ -310,7 +310,7 @@ export function CopyText({
   value: value,
   text: text = "Copiar link desta pesquisa",
   copied: copiedText = "Link copiado",
-  className = "botao",
+  className = "btn",
 }: {
   value?: string;
   text?: string;
@@ -359,7 +359,7 @@ export function ActionsMenu({ children, label: label = "Mais ações" }: { child
   }, []);
   return (
     <details ref={menu} className="relative">
-      <summary className="botao list-none px-2 [&::-webkit-details-marker]:hidden" title={label}>
+      <summary className="btn list-none px-2 [&::-webkit-details-marker]:hidden" title={label}>
         <IconPlus />
         <span className="sr-only">{label}</span>
       </summary>
@@ -382,7 +382,7 @@ export function Tabs({
   if (vertical) {
     return (
       <nav aria-label="Abas">
-        <ul className="cartao flex flex-col gap-0.5 p-1.5">
+        <ul className="card flex flex-col gap-0.5 p-1.5">
           {tabs.map((a) => (
             <li key={a.href}>
               <Link
@@ -391,7 +391,7 @@ export function Tabs({
                 aria-current={a.active ? "page" : undefined}
                 className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium ${
                   a.active
-                    ? "bg-marca-50 text-marca-800 shadow-[inset_3px_0_0_var(--color-marca-600)] dark:bg-marca-900/40 dark:text-marca-200 dark:shadow-[inset_3px_0_0_var(--color-marca-400)]"
+                    ? "bg-brand-50 text-brand-800 shadow-[inset_3px_0_0_var(--color-brand-600)] dark:bg-brand-900/40 dark:text-brand-200 dark:shadow-[inset_3px_0_0_var(--color-brand-400)]"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                 }`}
               >
@@ -415,7 +415,7 @@ export function Tabs({
               aria-current={a.active ? "page" : undefined}
               className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap ${
                 a.active
-                  ? "border-marca-600 text-marca-800 dark:border-marca-300 dark:text-marca-200"
+                  ? "border-brand-600 text-brand-800 dark:border-brand-300 dark:text-brand-200"
                   : "border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
               }`}
             >
@@ -434,7 +434,7 @@ export function Skeleton({ className = "" }: { className?: string }) {
     <div
       aria-hidden="true"
       className={`rounded-lg bg-slate-200 dark:bg-slate-800 ${className}`}
-      style={{ animation: "pulso 1.5s ease-in-out infinite" }}
+      style={{ animation: "pulse-opacity 1.5s ease-in-out infinite" }}
     />
   );
 }

@@ -33,7 +33,7 @@ export default function SavedReports({ loaderData, actionData }: Route.Component
       <Section
         title="Relatórios salvos"
         actions={
-          <Link to="/relatorios" reloadDocument className="botao-primario">
+          <Link to="/relatorios" reloadDocument className="btn-primary">
             Novo relatório
           </Link>
         }
@@ -41,7 +41,7 @@ export default function SavedReports({ loaderData, actionData }: Route.Component
         {reports == null ? (
           <AccountMessage tone="erro">Não foi possível carregar os relatórios agora. Tente de novo em instantes.</AccountMessage>
         ) : reports.length === 0 ? (
-          <p className="suave text-sm">Nenhum relatório salvo.</p>
+          <p className="muted text-sm">Nenhum relatório salvo.</p>
         ) : (
           <ul className="divide-y divide-slate-200 dark:divide-slate-700">
             {reports.map((r) => (
@@ -50,7 +50,7 @@ export default function SavedReports({ loaderData, actionData }: Route.Component
                   <Link to={`/conta/relatorios/${r.id}`} className="link line-clamp-2 font-medium">
                     {r.titulo}
                   </Link>
-                  <div className="suave mt-0.5 text-xs tabular-nums">
+                  <div className="muted mt-0.5 text-xs tabular-nums">
                     {instant(r.criadoEm)} · {r.modelo}
                   </div>
                 </div>

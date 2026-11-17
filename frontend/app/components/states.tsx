@@ -27,19 +27,19 @@ export function Empty({
 
   return (
     <div className="my-2 flex flex-col items-center rounded-xl border border-dashed border-slate-300 px-4 py-10 text-center dark:border-slate-700">
-      <span className="mb-3 grid size-11 place-items-center rounded-full bg-destaque-50 text-destaque-700 dark:bg-destaque-950 dark:text-destaque-300">
+      <span className="mb-3 grid size-11 place-items-center rounded-full bg-accent-50 text-accent-700 dark:bg-accent-950 dark:text-accent-300">
         {fromFilters ? <IconClearFilters className="size-5" /> : <IconSearch className="size-5" />}
       </span>
       <p className="font-medium">{title}</p>
       {(fromFilters || suggestion) && (
-        <p className="suave mt-1 max-w-md text-sm">
+        <p className="muted mt-1 max-w-md text-sm">
           {fromFilters ? "Tente remover algum filtro ou ampliar o período." : suggestion}
         </p>
       )}
       {(children || (fromFilters && hasFilters)) && (
         <div className="mt-4">
           {children ?? (
-            <Link to={pathname + (kept.size ? `?${kept}` : "")} preventScrollReset className="botao">
+            <Link to={pathname + (kept.size ? `?${kept}` : "")} preventScrollReset className="btn">
               Limpar filtros
             </Link>
           )}
@@ -57,23 +57,23 @@ export function RouteError({ error }: { error: unknown }) {
   const seconds = useCount(e.rateLimited ? (e.retryInSeconds ?? 10) : 0);
 
   return (
-    <div className="cartao mx-auto my-8 max-w-xl p-6 text-center" role={e.rateLimited ? "status" : "alert"}>
+    <div className="card mx-auto my-8 max-w-xl p-6 text-center" role={e.rateLimited ? "status" : "alert"}>
       {e.rateLimited ? (
-        <IconClock className="mx-auto mb-3 size-8 text-destaque-600" />
+        <IconClock className="mx-auto mb-3 size-8 text-accent-600" />
       ) : (
         <IconAlert className="mx-auto mb-3 size-8 text-amber-600" />
       )}
-      {!e.rateLimited && <p className="rotulo">Erro {e.status}</p>}
+      {!e.rateLimited && <p className="label">Erro {e.status}</p>}
       <h1 className="mt-1 text-xl font-semibold">{e.title}</h1>
-      <p className="suave mt-2">{e.detail}</p>
-      {e.note && <p className="suave mt-2 text-xs">{e.note}</p>}
+      <p className="muted mt-2">{e.detail}</p>
+      {e.note && <p className="muted mt-2 text-xs">{e.note}</p>}
 
       {e.errors.length > 0 && (
         <ul className="mt-4 space-y-1 text-left text-sm">
           {e.errors.map((x) => (
             <li key={x.campo} className="rounded-lg bg-slate-100 px-3 py-2 dark:bg-slate-800">
               <span className="font-medium">{x.campo}</span>
-              {x.valor && <span className="suave"> = “{x.valor}”</span>}: {x.mensagem}
+              {x.valor && <span className="muted"> = “{x.valor}”</span>}: {x.mensagem}
             </li>
           ))}
         </ul>
@@ -81,21 +81,21 @@ export function RouteError({ error }: { error: unknown }) {
 
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         {e.status === 400 && (
-          <Link to={pathname} className="botao-primario">
+          <Link to={pathname} className="btn-primary">
             Limpar filtros
           </Link>
         )}
         {(e.rateLimited || e.status >= 500) && (
           <button
             type="button"
-            className="botao-primario"
+            className="btn-primary"
             disabled={seconds > 0 || revalidation.state !== "idle"}
             onClick={() => revalidation.revalidate()}
           >
             {seconds > 0 ? `Tentar de novo em ${seconds} s` : "Tentar de novo"}
           </button>
         )}
-        <Link to="/" className="botao">
+        <Link to="/" className="btn">
           Ir para o início
         </Link>
       </div>
@@ -123,10 +123,10 @@ export function AwaitingChamber({ seconds: seconds, message: message }: { second
   }, [remaining]);
 
   return (
-    <div className="cartao mx-auto my-8 max-w-xl p-6 text-center" role="status">
-      <IconClock className="mx-auto mb-3 size-8 text-destaque-600" />
+    <div className="card mx-auto my-8 max-w-xl p-6 text-center" role="status">
+      <IconClock className="mx-auto mb-3 size-8 text-accent-600" />
       <h1 className="text-xl font-semibold">Buscando na Câmara</h1>
-      <p className="suave mt-2">{message}</p>
+      <p className="muted mt-2">{message}</p>
       <p className="mt-4 text-sm tabular-nums">
         {revalidation.state !== "idle" ? "Verificando…" : `Nova tentativa em ${remaining} s`}
       </p>

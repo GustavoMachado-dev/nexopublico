@@ -26,19 +26,19 @@ export function EmbeddedFrame({
   const root = useRouteLoaderData<typeof rootLoader>("root");
   const site = root?.siteUrl ?? "";
   return (
-    <figure className="cartao m-0 p-4">
+    <figure className="card m-0 p-4">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-base font-semibold text-balance">{title}</h1>
-          <p className="suave text-xs">{period}</p>
+          <p className="muted text-xs">{period}</p>
         </div>
-        <a href={`${site}/`} target="_blank" rel="noopener" className="shrink-0 text-xs font-semibold text-destaque-700 dark:text-destaque-300">
+        <a href={`${site}/`} target="_blank" rel="noopener" className="shrink-0 text-xs font-semibold text-accent-700 dark:text-accent-300">
           NexoPúblico
         </a>
       </div>
       {children}
-      {caveat && <p className="suave mt-3 text-xs">{caveat}</p>}
-      <figcaption className="suave mt-3 border-t border-slate-200 pt-2 text-xs dark:border-slate-700">
+      {caveat && <p className="muted mt-3 text-xs">{caveat}</p>}
+      <figcaption className="muted mt-3 border-t border-slate-200 pt-2 text-xs dark:border-slate-700">
         Fonte: Câmara dos Deputados · NexoPúblico · dados de {instant(root?.updatedAt)} ·{" "}
         <a href={`${site}${page}`} target="_blank" rel="noopener" className="link">
           Ver página completa
@@ -68,15 +68,15 @@ export function Embed({ path: path, effective: effective, title: title, height: 
     <details className="mt-3 text-sm">
       <summary className="cursor-pointer text-xs font-medium">Incorporar este gráfico</summary>
       <div className="mt-2 space-y-2">
-        <p className="suave text-xs">
+        <p className="muted text-xs">
           Cole o código numa página: o gráfico mostra os dados atuais, a fonte e um link para esta página. A segunda linha (opcional)
           ajusta a altura ao conteúdo. O tema segue o do leitor; para fixá-lo, acrescente ?tema=claro ou ?tema=escuro ao endereço
           (escuro só em páginas de fundo escuro). Licença CC BY 4.0, com atribuição ao NexoPúblico e à Câmara dos Deputados.
         </p>
-        <textarea readOnly rows={4} value={code} className="campo w-full font-mono text-xs" aria-label="Código para incorporar" />
+        <textarea readOnly rows={4} value={code} className="field w-full font-mono text-xs" aria-label="Código para incorporar" />
         <div className="flex flex-wrap gap-2">
-          <CopyText value={code} text="Copiar código" copied="Copiado" className="botao text-xs" />
-          <a href={url} target="_blank" rel="noopener" className="botao text-xs">
+          <CopyText value={code} text="Copiar código" copied="Copiado" className="btn text-xs" />
+          <a href={url} target="_blank" rel="noopener" className="btn text-xs">
             Ver o gráfico incorporado
           </a>
         </div>

@@ -40,7 +40,7 @@ const columns: Column<Party>[] = [
         <Link to={`/partidos/${p.id}`} className="link">
           {p.sigla}
         </Link>
-        <div className="suave text-xs">{p.nome}</div>
+        <div className="muted text-xs">{p.nome}</div>
       </div>
     ),
     csv: (p) => p.sigla,
