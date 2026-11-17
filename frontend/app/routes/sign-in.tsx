@@ -63,8 +63,8 @@ export default function SignIn({ actionData }: Route.ComponentProps) {
         }
       >
         <Form method="post" className="flex flex-col gap-4">
-          {warning && !actionData && <AccountMessage tone="aviso">{warning}</AccountMessage>}
-          {actionData?.error && <AccountMessage tone="erro">{actionData.error}</AccountMessage>}
+          {warning && !actionData && <AccountMessage tone="warning">{warning}</AccountMessage>}
+          {actionData?.error && <AccountMessage tone="error">{actionData.error}</AccountMessage>}
           <input type="hidden" name="volta" value={search.get("volta") ?? ""} />
           <EmailField value={actionData?.email} />
           <PasswordField />

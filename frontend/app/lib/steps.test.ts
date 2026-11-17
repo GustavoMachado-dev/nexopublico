@@ -6,25 +6,25 @@ const states = (e: ReturnType<typeof proposalSteps>) => e?.map((x) => `${x.name}
 describe("proposalSteps", () => {
   it("Chamber bill in committees", () => {
     expect(states(proposalSteps("PL", "Aguardando Parecer", "CCJC", false))).toBe(
-      "Apresentação:c Comissões:a Plenário:f Senado:f Sanção:f",
+      "Apresentação:d Comissões:c Plenário:u Senado:u Sanção:u",
     );
   });
 
   it("ready for the agenda: committee or Plenary, by body", () => {
-    expect(proposalSteps("PL", "Pronta para Pauta", "CFT", false)?.find((e) => e.state === "atual")?.name).toBe("Comissões");
-    expect(proposalSteps("PL", "Pronta para Pauta", "PLEN", false)?.find((e) => e.state === "atual")?.name).toBe("Plenário");
+    expect(proposalSteps("PL", "Pronta para Pauta", "CFT", false)?.find((e) => e.state === "current")?.name).toBe("Comissões");
+    expect(proposalSteps("PL", "Pronta para Pauta", "PLEN", false)?.find((e) => e.state === "current")?.name).toBe("Plenário");
   });
 
   it("Senate bill awaiting dispatch in the Chamber", () => {
     expect(states(proposalSteps("PL", "Aguardando Despacho do Presidente da Câmara dos Deputados (Chancela)", "SECAP(SGM)", true))).toBe(
-      "Senado (origem):c Chegada à Câmara:a Comissões:f Plenário:f Sanção:f",
+      "Senado (origem):d Chegada à Câmara:c Comissões:u Plenário:u Sanção:u",
     );
   });
 
   it("PEC ends at promulgation; an enacted law completes everything", () => {
     const e = proposalSteps("PEC", "Transformado em Norma Jurídica", null, false);
-    expect(e?.at(-1)).toEqual({ name: "Promulgação", state: "concluida" });
-    expect(e?.every((x) => x.state === "concluida")).toBe(true);
+    expect(e?.at(-1)).toEqual({ name: "Promulgação", state: "done" });
+    expect(e?.every((x) => x.state === "done")).toBe(true);
   });
 
   it("no step: archived, attached, kind outside the regular procedure, back to the Senate", () => {

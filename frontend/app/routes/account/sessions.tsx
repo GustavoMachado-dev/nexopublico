@@ -30,9 +30,9 @@ export default function Sessions({ loaderData, actionData }: Route.ComponentProp
   return (
     <>
       <PageMeta title="Minha conta" index={false} />
-      {search.get("aviso") === "bem-vindo" && !actionData && <AccountMessage tone="aviso">Conta criada.</AccountMessage>}
-      {actionData?.notice && <AccountMessage tone="aviso">{actionData.notice}</AccountMessage>}
-      {actionData?.error && <AccountMessage tone="erro">{actionData.error}</AccountMessage>}
+      {search.get("aviso") === "bem-vindo" && !actionData && <AccountMessage tone="warning">Conta criada.</AccountMessage>}
+      {actionData?.notice && <AccountMessage tone="warning">{actionData.notice}</AccountMessage>}
+      {actionData?.error && <AccountMessage tone="error">{actionData.error}</AccountMessage>}
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Section title="Conta">
@@ -77,7 +77,7 @@ export default function Sessions({ loaderData, actionData }: Route.ComponentProp
         }
       >
         {sessions == null ? (
-          <AccountMessage tone="erro">Não foi possível listar as sessões agora. Tente de novo em instantes.</AccountMessage>
+          <AccountMessage tone="error">Não foi possível listar as sessões agora. Tente de novo em instantes.</AccountMessage>
         ) : (
           <ul className="divide-y divide-slate-200 dark:divide-slate-700">
             {sessions.map((s) => (
@@ -85,7 +85,7 @@ export default function Sessions({ loaderData, actionData }: Route.ComponentProp
                 <div className="min-w-0 text-sm">
                   <div className="flex items-center gap-2 font-medium">
                     {s.descricao ?? "Navegador não identificado"}
-                    {s.atual && <Badge tone="destaque">Este dispositivo</Badge>}
+                    {s.atual && <Badge tone="accent">Este dispositivo</Badge>}
                   </div>
                   <div className="muted mt-0.5 text-xs tabular-nums">
                     Conectado desde {instant(s.criadaEm)}

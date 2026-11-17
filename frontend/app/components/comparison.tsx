@@ -38,7 +38,7 @@ export function MetricComparison({
   chamberMedian: number | null;
   partyMedian: number | null;
   partyAcronym: string;
-  scale: "percentual" | "quantidade";
+  scale: "percentage" | "count";
   format: (v: number) => string;
   distribution?: readonly number[];
 }) {
@@ -47,7 +47,7 @@ export function MetricComparison({
     ...(chamberMedian != null ? [{ label: "Mediana da Câmara", value: chamberMedian, highlight: false }] : []),
     ...(partyMedian != null ? [{ label: `Mediana do ${partyAcronym}`, value: partyMedian, highlight: false }] : []),
   ];
-  const max = scale === "percentual" ? 100 : Math.max(...items.map((i) => i.value), 0) || 1;
+  const max = scale === "percentage" ? 100 : Math.max(...items.map((i) => i.value), 0) || 1;
 
   const sentences: string[] = [];
   if (distribution && distribution.length > 0) {
@@ -55,7 +55,7 @@ export function MetricComparison({
     sentences.push(`Maior que ${percentage((smaller / distribution.length) * 100, 0)} dos ${number(distribution.length)} deputados`);
   }
   if (chamberMedian != null) {
-    if (scale === "percentual") {
+    if (scale === "percentage") {
       const d = value - chamberMedian;
       sentences.push(
         Math.abs(d) < 0.05

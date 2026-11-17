@@ -53,7 +53,7 @@ const columns: Column<DeputyVote>[] = [
     cell: (v) => (
       <div className="flex flex-col items-start gap-1">
         <VoteMark vote={v.voto} />
-        {v.divergiuDoPartido && <Badge tone="aviso">divergiu do partido</Badge>}
+        {v.divergiuDoPartido && <Badge tone="warning">divergiu do partido</Badge>}
       </div>
     ),
     csv: (v) => v.voto,

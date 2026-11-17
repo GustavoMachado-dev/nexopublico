@@ -33,7 +33,7 @@ const columns: Column<Member>[] = [
   { title: "Deputado", principal: true, cell: (m) => <DeputyLink deputy={m.deputado} /> },
   {
     title: "Cargo",
-    cell: (m) => (m.cargo ? <Badge tone={WEIGHT(m.cargo) <= 2 ? "destaque" : "neutro"}>{m.cargo}</Badge> : "—"),
+    cell: (m) => (m.cargo ? <Badge tone={WEIGHT(m.cargo) <= 2 ? "accent" : "neutral"}>{m.cargo}</Badge> : "—"),
   },
   { title: "Desde", cell: (m) => <span className="tabular-nums">{data(m.desde)}</span> },
 ];

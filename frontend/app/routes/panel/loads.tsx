@@ -121,13 +121,13 @@ export default function LoadsPanel({ loaderData, actionData }: Route.ComponentPr
           </div>
           {active && (
             <span className="chip">
-              <Point tone="exec" pulse /> {revalidator.state !== "idle" ? "atualizando…" : "ao vivo"}
+              <Point tone="running" pulse /> {revalidator.state !== "idle" ? "atualizando…" : "ao vivo"}
             </span>
           )}
         </div>
 
-        {!backendOk && <Notice tone="erro">Não foi possível falar com o backend. Confira se a API está no ar.</Notice>}
-        {actionData?.error && <Notice tone="erro">{actionData.error}</Notice>}
+        {!backendOk && <Notice tone="error">Não foi possível falar com o backend. Confira se a API está no ar.</Notice>}
+        {actionData?.error && <Notice tone="error">{actionData.error}</Notice>}
         {actionData?.ok && <Notice tone="ok">{actionData.ok}</Notice>}
 
         <Enqueue currentYear={currentYear} />
@@ -198,14 +198,14 @@ function Enqueue({ currentYear: currentYear }: { currentYear: number }) {
 
 function Execution({ task: task }: { task: Task }) {
   const steps = levelSteps(task);
-  const finished = steps.filter((e) => e.state === "feito").length;
+  const finished = steps.filter((e) => e.state === "done").length;
   const total = steps.length;
   const pct = total ? Math.round((finished / total) * 100) : 0;
   return (
     <section className="card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-5 dark:border-slate-800">
         <div className="flex items-center gap-2.5">
-          <Point tone="exec" pulse />
+          <Point tone="running" pulse />
           <span className="font-semibold">{task.descricao}</span>
           <StatusChip situation={task.situacao} />
         </div>
@@ -227,7 +227,7 @@ function Execution({ task: task }: { task: Task }) {
                 <StepStatusTag situation={e.step.situacao} />
               </>
             ) : (
-              <span className="text-xs muted">{e.state === "executando" ? "em andamento…" : "na fila"}</span>
+              <span className="text-xs muted">{e.state === "running" ? "em andamento…" : "na fila"}</span>
             )}
           </li>
         ))}
@@ -317,7 +317,7 @@ function History({ tasks: tasks }: { tasks: Task[] }) {
 
 // ---- Visual pieces ----
 
-type StepState = { resource: string; step: Step | null; state: "feito" | "executando" | "pendente" };
+type StepState = { resource: string; step: Step | null; state: "done" | "running" | "pending" };
 
 /** Matches the type's expected steps with the ones already completed, for a live checklist. */
 function levelSteps(t: Task): StepState[] {
@@ -328,18 +328,18 @@ function levelSteps(t: Task): StepState[] {
   let markedRunning = false;
   return order.map((resource): StepState => {
     const step = finishedItems.get(resource) ?? null;
-    if (step) return { resource: resource, step: step, state: "feito" };
+    if (step) return { resource: resource, step: step, state: "done" };
     if (t.situacao === "EXECUTANDO" && !markedRunning) {
       markedRunning = true;
-      return { resource: resource, step: null, state: "executando" };
+      return { resource: resource, step: null, state: "running" };
     }
-    return { resource: resource, step: null, state: "pendente" };
+    return { resource: resource, step: null, state: "pending" };
   });
 }
 
-function StepIcon({ state: state, situation: situation }: { state: "feito" | "executando" | "pendente"; situation?: StepStatus }) {
-  if (state === "executando") return <Point tone="exec" pulse />;
-  if (state === "pendente") return <Point tone="pendente" />;
+function StepIcon({ state: state, situation: situation }: { state: "done" | "running" | "pending"; situation?: StepStatus }) {
+  if (state === "running") return <Point tone="running" pulse />;
+  if (state === "pending") return <Point tone="pending" />;
   return <Point tone={stepTone(situation)} />;
 }
 
@@ -356,7 +356,7 @@ function StatusChip({ situation: situation }: { situation: Task["situacao"] }) {
   return <span className={`chip ${TEXT_COLOR[tone]}`}>{TASK_LABEL[situation]}</span>;
 }
 
-function Notice({ tone: tone, children }: { tone: "ok" | "erro"; children: React.ReactNode }) {
+function Notice({ tone: tone, children }: { tone: "ok" | "error"; children: React.ReactNode }) {
   const color =
     tone === "ok"
       ? "bg-brand-50 text-brand-800 dark:bg-brand-950/60 dark:text-brand-200"
@@ -366,44 +366,44 @@ function Notice({ tone: tone, children }: { tone: "ok" | "erro"; children: React
 
 // ---- Tones, labels, formatting ----
 
-type Tone = "ok" | "neutro" | "aviso" | "erro" | "exec" | "pendente";
+type Tone = "ok" | "neutral" | "warning" | "error" | "running" | "pending";
 
 const DOT_COLOR: Record<Tone, string> = {
   ok: "bg-brand-600 dark:bg-brand-400",
-  neutro: "bg-slate-400",
-  aviso: "bg-gold-500",
-  erro: "bg-red-500",
-  exec: "bg-accent-500",
-  pendente: "bg-slate-300 dark:bg-slate-600",
+  neutral: "bg-slate-400",
+  warning: "bg-gold-500",
+  error: "bg-red-500",
+  running: "bg-accent-500",
+  pending: "bg-slate-300 dark:bg-slate-600",
 };
 
 const TEXT_COLOR: Record<Tone, string> = {
   ok: "text-brand-700 dark:text-brand-300",
-  neutro: "muted",
-  aviso: "text-gold-700 dark:text-gold-300",
-  erro: "text-red-700 dark:text-red-300",
-  exec: "text-accent-700 dark:text-accent-300",
-  pendente: "muted",
+  neutral: "muted",
+  warning: "text-gold-700 dark:text-gold-300",
+  error: "text-red-700 dark:text-red-300",
+  running: "text-accent-700 dark:text-accent-300",
+  pending: "muted",
 };
 
 function stepTone(s?: StepStatus): Tone {
   switch (s) {
     case "CONCLUIDA": return "ok";
-    case "SEM_MUDANCAS": return "neutro";
-    case "INDISPONIVEL": return "aviso";
+    case "SEM_MUDANCAS": return "neutral";
+    case "INDISPONIVEL": return "warning";
     case "FALHOU":
-    case "RECUSADA": return "erro";
-    default: return "pendente";
+    case "RECUSADA": return "error";
+    default: return "pending";
   }
 }
 
 function taskTone(s: Task["situacao"]): Tone {
   switch (s) {
     case "CONCLUIDA": return "ok";
-    case "EXECUTANDO": return "exec";
-    case "FALHOU": return "erro";
-    case "CANCELADA": return "neutro";
-    default: return "pendente";
+    case "EXECUTANDO": return "running";
+    case "FALHOU": return "error";
+    case "CANCELADA": return "neutral";
+    default: return "pending";
   }
 }
 

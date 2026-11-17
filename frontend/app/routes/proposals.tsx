@@ -81,7 +81,7 @@ const columns: Column<LegislativeProposal>[] = [
   { title: "Órgão atual", cell: () => null, csvOnly: true, csv: (p) => p.orgaoAtual },
   {
     title: "Parada há",
-    align: "direita",
+    align: "right",
     cell: (p) =>
       p.diasSemMovimentacao == null ? (
         "—"

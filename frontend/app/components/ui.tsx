@@ -21,7 +21,7 @@ export function PageBar({ goBack: goBack, actions: actions }: { goBack?: { href:
       <div className="min-w-0 flex-1">
         {goBack && (
           <Link to={goBack.href} className="muted inline-flex items-center gap-1 text-sm whitespace-nowrap hover:underline">
-            <IconChevron side="esquerda" className="size-4" />
+            <IconChevron side="left" className="size-4" />
             {goBack.text}
           </Link>
         )}
@@ -272,11 +272,11 @@ export function Caveat({ children, className = "" }: { children: ReactNode; clas
 
 // ---------------------------------------------------------------- small elements
 
-export function Badge({ children, tone: tone = "neutro" }: { children: ReactNode; tone?: "neutro" | "destaque" | "aviso" }) {
+export function Badge({ children, tone: tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "accent" | "warning" }) {
   const colors = {
-    neutro: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
-    destaque: "bg-accent-50 text-accent-800 dark:bg-accent-950 dark:text-accent-200",
-    aviso: "bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200",
+    neutral: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+    accent: "bg-accent-50 text-accent-800 dark:bg-accent-950 dark:text-accent-200",
+    warning: "bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200",
   };
   return (
     <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${colors[tone]}`}>
@@ -288,7 +288,7 @@ export function Badge({ children, tone: tone = "neutro" }: { children: ReactNode
 /** Voting outcome, without red/green. With no known outcome, no badge. */
 export function ResultBadge({ result: result }: { result: VotingOutcome | null }) {
   if (result == null) return null;
-  return <Badge tone={result === "APROVADA" ? "destaque" : "neutro"}>{RESULT_LABEL[result]}</Badge>;
+  return <Badge tone={result === "APROVADA" ? "accent" : "neutral"}>{RESULT_LABEL[result]}</Badge>;
 }
 
 /** Copies a text; without clipboard access, shows the text to be copied by hand. */

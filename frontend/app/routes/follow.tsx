@@ -32,7 +32,7 @@ export default function Follow({ actionData }: Route.ComponentProps) {
     <>
       <PageMeta title="Seguir" index={false} />
       <AccountCard title="Não foi possível seguir">
-        <AccountMessage tone="erro">{actionData?.error ?? "Tente de novo."}</AccountMessage>
+        <AccountMessage tone="error">{actionData?.error ?? "Tente de novo."}</AccountMessage>
         <div className="mt-4 flex flex-wrap gap-3 text-sm">
           <Link to={actionData?.returnTo ?? "/"} className="link">
             Voltar

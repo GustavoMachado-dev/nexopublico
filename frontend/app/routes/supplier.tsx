@@ -32,8 +32,8 @@ const columns: Column<DeputySpending>[] = [
   { title: "Deputado", principal: true, cell: (g) => <DeputyLink deputy={g.deputado} />, csv: (g) => g.deputado.nome },
   { title: "Partido", cell: () => null, csvOnly: true, csv: (g) => g.deputado.partido },
   { title: "UF", cell: () => null, csvOnly: true, csv: (g) => g.deputado.uf },
-  { title: "Lançamentos", align: "direita", cell: (g) => number(g.lancamentos), csv: (g) => g.lancamentos },
-  { title: "Total pago", align: "direita", cell: (g) => currency(g.total), csv: (g) => g.total },
+  { title: "Lançamentos", align: "right", cell: (g) => number(g.lancamentos), csv: (g) => g.lancamentos },
+  { title: "Total pago", align: "right", cell: (g) => currency(g.total), csv: (g) => g.total },
 ];
 
 export default function SupplierPage({ loaderData }: Route.ComponentProps) {

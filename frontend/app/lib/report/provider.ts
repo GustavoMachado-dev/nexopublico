@@ -18,7 +18,7 @@ export type ProviderRequest = {
   request: string;
 };
 
-export type Result = { text: string; model: string; usage: TokenUsage; stalled: "fim" | "limite" | "recusa"; rejectionReason?: string | null };
+export type Result = { text: string; model: string; usage: TokenUsage; stalled: "end" | "limit" | "refusal"; rejectionReason?: string | null };
 
 /** Error with a message for the page; never contains the key. */
 export class ProviderError extends Error {}
@@ -77,7 +77,7 @@ async function generateClaude(p: ProviderRequest, toText: (accumulated: string) 
   try {
     const m = await flow.finalMessage();
     const text = m.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-    const stalled = m.stop_reason === "refusal" ? "recusa" : m.stop_reason === "max_tokens" ? "limite" : "fim";
+    const stalled = m.stop_reason === "refusal" ? "refusal" : m.stop_reason === "max_tokens" ? "limit" : "end";
     return {
       text: text,
       model: m.model,
@@ -212,7 +212,7 @@ async function generateCompatible(p: ProviderRequest, toText: (accumulated: stri
           cache_creation_input_tokens: 0,
         }
       : { input_tokens: 0, output_tokens: 0 },
-    stalled: end === "length" ? "limite" : end === "content_filter" ? "recusa" : "fim",
+    stalled: end === "length" ? "limit" : end === "content_filter" ? "refusal" : "end",
     rejectionReason: null,
   };
 }

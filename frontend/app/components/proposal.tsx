@@ -14,26 +14,26 @@ export function Timeline({ steps: steps, stalledDays: stalledDays }: { steps: re
           <div className="flex items-center sm:w-full" aria-hidden="true">
             <span
               className={`flex size-6 shrink-0 items-center justify-center rounded-full ${
-                e.state === "concluida"
+                e.state === "done"
                   ? "bg-series-1 text-white dark:text-slate-950"
-                  : e.state === "atual"
+                  : e.state === "current"
                     ? "border-2 border-series-1 bg-white dark:bg-slate-900"
                     : "border-2 border-slate-300 dark:border-slate-600"
               }`}
             >
-              {e.state === "concluida" && <IconOk className="size-3.5" />}
-              {e.state === "atual" && <span className="size-2 rounded-full bg-series-1" />}
+              {e.state === "done" && <IconOk className="size-3.5" />}
+              {e.state === "current" && <span className="size-2 rounded-full bg-series-1" />}
             </span>
             {i < steps.length - 1 && (
-              <span className={`mx-2 hidden h-0.5 flex-1 sm:block ${e.state === "concluida" ? "bg-series-1" : "bg-slate-200 dark:bg-slate-700"}`} />
+              <span className={`mx-2 hidden h-0.5 flex-1 sm:block ${e.state === "done" ? "bg-series-1" : "bg-slate-200 dark:bg-slate-700"}`} />
             )}
           </div>
           <div className="flex min-w-0 flex-col sm:pr-3">
-            <span className={`text-sm font-medium ${e.state === "futura" ? "muted" : ""}`}>
+            <span className={`text-sm font-medium ${e.state === "upcoming" ? "muted" : ""}`}>
               {e.name}
-              <span className="sr-only">: {e.state === "concluida" ? "concluída" : e.state === "atual" ? "etapa atual" : "ainda não"}</span>
+              <span className="sr-only">: {e.state === "done" ? "concluída" : e.state === "current" ? "etapa atual" : "ainda não"}</span>
             </span>
-            {e.state === "atual" && stalledDays != null && (
+            {e.state === "current" && stalledDays != null && (
               <span className="muted text-xs tabular-nums">parada há {number(stalledDays)} dias</span>
             )}
           </div>

@@ -169,7 +169,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
 
       <div className="grid-12">
         <div className="col-span-12 space-y-9 xl:col-span-9">
-          <PageSummary groups={groups} shape="linha" />
+          <PageSummary groups={groups} shape="row" />
 
           {/* ---------------------------------------------------------------- project */}
           <section id="projeto" className="card scroll-mt-20 overflow-hidden">
@@ -498,7 +498,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
         </div>
 
         <aside className="hidden xl:col-span-3 xl:block">
-          <PageSummary groups={groups} shape="coluna" />
+          <PageSummary groups={groups} shape="column" />
         </aside>
       </div>
     </>

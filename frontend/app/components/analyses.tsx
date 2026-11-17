@@ -13,9 +13,9 @@ type ScreenPoint = MapPoint & { px: number; py: number };
 
 /** Up to 3 groups: beyond that, colors stop being distinguishable in a scatter plot (validated for every pair). */
 export const GROUPS = [
-  { name: "Grupo 1", shape: "circulo", fill: "fill-cluster-1", background: "bg-cluster-1" },
-  { name: "Grupo 2", shape: "quadrado", fill: "fill-cluster-2", background: "bg-cluster-2" },
-  { name: "Grupo 3", shape: "triangulo", fill: "fill-cluster-3", background: "bg-cluster-3" },
+  { name: "Grupo 1", shape: "circle", fill: "fill-cluster-1", background: "bg-cluster-1" },
+  { name: "Grupo 2", shape: "square", fill: "fill-cluster-2", background: "bg-cluster-2" },
+  { name: "Grupo 3", shape: "triangle", fill: "fill-cluster-3", background: "bg-cluster-3" },
 ] as const;
 
 const L = 1000;
@@ -90,7 +90,7 @@ export function ScatterMap({
         return (
           <Mark
             key={p.deputado.id}
-            shape={g == null ? "circulo" : GROUPS[g].shape}
+            shape={g == null ? "circle" : GROUPS[g].shape}
             x={p.px}
             y={p.py}
             r={highlighted && active ? 6.5 : 5}
@@ -111,7 +111,7 @@ export function ScatterMap({
         : g == null
           ? "fill-slate-500 dark:fill-slate-400"
           : GROUPS[g].fill;
-      return <Mark shape={g == null ? "circulo" : GROUPS[g].shape} x={focus.px} y={focus.py} r={8} className={`${color} stroke-slate-50 dark:stroke-slate-950`} />;
+      return <Mark shape={g == null ? "circle" : GROUPS[g].shape} x={focus.px} y={focus.py} r={8} className={`${color} stroke-slate-50 dark:stroke-slate-950`} />;
     })();
 
   const description =
@@ -245,11 +245,11 @@ function Mark({
   r: number;
   className: string;
 }) {
-  if (shape === "quadrado") {
+  if (shape === "square") {
     const side = r * 1.7;
     return <rect x={x - side / 2} y={y - side / 2} width={side} height={side} rx={1} className={className} strokeWidth={1.5} />;
   }
-  if (shape === "triangulo") {
+  if (shape === "triangle") {
     const h = r * 2.1;
     const points = `${x},${y - h * 0.6} ${x + h * 0.55},${y + h * 0.4} ${x - h * 0.55},${y + h * 0.4}`;
     return <polygon points={points} className={className} strokeWidth={1.5} strokeLinejoin="round" />;

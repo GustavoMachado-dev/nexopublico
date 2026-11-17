@@ -37,12 +37,12 @@ export default function Keys({ loaderData, actionData }: Route.ComponentProps) {
   return (
     <>
       <PageMeta title="Chaves de API" index={false} />
-      {actionData && "notice" in actionData && <AccountMessage tone="aviso">{actionData.notice}</AccountMessage>}
-      {actionData && "error" in actionData && <AccountMessage tone="erro">{actionData.error}</AccountMessage>}
+      {actionData && "notice" in actionData && <AccountMessage tone="warning">{actionData.notice}</AccountMessage>}
+      {actionData && "error" in actionData && <AccountMessage tone="error">{actionData.error}</AccountMessage>}
 
       {newOne && (
         <Section title="Chave criada">
-          <AccountMessage tone="aviso">Copie a chave agora. Ela não será mostrada de novo.</AccountMessage>
+          <AccountMessage tone="warning">Copie a chave agora. Ela não será mostrada de novo.</AccountMessage>
           <input readOnly value={newOne} onFocus={(e) => e.currentTarget.select()} className="field mt-3 w-full font-mono text-xs" aria-label="Chave de API" />
           <p className="muted mt-3 text-sm">
             Envie a chave no cabeçalho <code>X-Nexo-Chave</code>:
@@ -55,7 +55,7 @@ export default function Keys({ loaderData, actionData }: Route.ComponentProps) {
 
       <Section title="Chaves de API" description="Com uma chave, as consultas à API contam num limite próprio, e não no limite do endereço IP.">
         {keys == null ? (
-          <AccountMessage tone="erro">Não foi possível carregar as chaves agora. Tente de novo em instantes.</AccountMessage>
+          <AccountMessage tone="error">Não foi possível carregar as chaves agora. Tente de novo em instantes.</AccountMessage>
         ) : (
           <>
             {keys.length === 0 ? (

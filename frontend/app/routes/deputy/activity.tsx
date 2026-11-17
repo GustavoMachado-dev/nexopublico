@@ -71,7 +71,7 @@ export default function DeputyActivity({ loaderData }: Route.ComponentProps) {
                   <Link to={`/frentes/${f.frente.id}`} className="link">
                     {f.frente.titulo}
                   </Link>
-                  {f.cargo && !/membro/i.test(f.cargo) && <Badge tone="destaque">{f.cargo}</Badge>}
+                  {f.cargo && !/membro/i.test(f.cargo) && <Badge tone="accent">{f.cargo}</Badge>}
                 </li>
               ))}
             </ul>
@@ -95,7 +95,7 @@ function BodyList({ items: items }: { items: Activity["orgaos"] }) {
             <p className="muted line-clamp-2 text-xs">{o.orgao.nome}</p>
           </div>
           <div className="shrink-0 text-right">
-            {o.cargo && <Badge tone={/presidente|relator|coordenador/i.test(o.cargo) ? "destaque" : "neutro"}>{o.cargo}</Badge>}
+            {o.cargo && <Badge tone={/presidente|relator|coordenador/i.test(o.cargo) ? "accent" : "neutral"}>{o.cargo}</Badge>}
             <div className="muted mt-0.5 text-xs tabular-nums">
               {data(o.inicio)} – {o.fim ? data(o.fim) : "atual"}
             </div>

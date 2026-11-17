@@ -35,7 +35,7 @@ describe("OpenAI-compatible API", () => {
     expect(r.text).toBe("Olá, mundo.");
     expect(partials.at(-1)).toBe("Olá, mundo.");
     expect(r.model).toBe("qwen-plus-2026");
-    expect(r.stalled).toBe("limite");
+    expect(r.stalled).toBe("limit");
     expect(r.usage).toMatchObject({ input_tokens: 100, cache_read_input_tokens: 20, output_tokens: 30 });
 
     const [url, init] = call.mock.calls[0];
