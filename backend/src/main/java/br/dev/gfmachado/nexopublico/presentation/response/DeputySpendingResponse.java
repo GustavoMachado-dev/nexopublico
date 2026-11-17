@@ -45,7 +45,7 @@ public record DeputySpendingResponse(
             @JsonProperty("categoria") String     category,
             @JsonProperty("fornecedor") String     supplier,
             String     cnpjCpf,
-            String     numDocumento,
+            @JsonProperty("numDocumento") String     documentNumber,
             @JsonProperty("valorDocumento") BigDecimal documentAmount,
             @JsonProperty("valorGlosa") BigDecimal disallowedAmount,
             @JsonProperty("valorLiquido") BigDecimal netAmount,

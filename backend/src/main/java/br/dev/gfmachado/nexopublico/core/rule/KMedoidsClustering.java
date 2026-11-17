@@ -30,7 +30,7 @@ public final class KMedoidsClustering {
         int[] medoids = build(d, k);
         double cost = cost(d, medoids);
         for (int t = 0; t < MAX_SWAPS; t++) {
-            int bestPosition = -1, melhorPonto = -1;
+            int bestPosition = -1, bestPoint = -1;
             double bestCost = cost;
             for (int pos = 0; pos < k; pos++) {
                 int original = medoids[pos];
@@ -41,13 +41,13 @@ public final class KMedoidsClustering {
                     if (c < bestCost - 1e-12) {
                         bestCost = c;
                         bestPosition = pos;
-                        melhorPonto = p;
+                        bestPoint = p;
                     }
                 }
                 medoids[pos] = original;
             }
             if (bestPosition < 0) break;
-            medoids[bestPosition] = melhorPonto;
+            medoids[bestPosition] = bestPoint;
             cost = bestCost;
         }
         return sortBySize(d, medoids);

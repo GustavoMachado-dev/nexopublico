@@ -43,13 +43,13 @@ public class LegislativeBodiesClient {
     }
 
     /** GET /referencias/orgaos/codSituacao */
-    public OrgaosRaw.CodSituacao.ServerResponseRaw codSituacao(OrgaosRaw.CodSituacao.ClientRequestRaw request) {
+    public OrgaosRaw.CodSituacao.ServerResponseRaw situationCode(OrgaosRaw.CodSituacao.ClientRequestRaw request) {
         return http.get(request, OrgaosRaw.CodSituacao.ServerResponseRaw.class);
     }
 
     /** GET /referencias/orgaos/codSituacao */
-    public OrgaosRaw.CodSituacao.ServerResponseRaw codSituacao() {
-        return codSituacao(new OrgaosRaw.CodSituacao.ClientRequestRaw());
+    public OrgaosRaw.CodSituacao.ServerResponseRaw situationCode() {
+        return situationCode(new OrgaosRaw.CodSituacao.ClientRequestRaw());
     }
 
     /** GET /referencias/situacoesOrgao */

@@ -18,7 +18,7 @@ public record AllowanceEntry(
         String    supplier,
         String    cnpjCpf,
         LocalDate documentDate,
-        String    numDocumento,
+        String    documentNumber,
         long      documentAmount,
         long      disallowedAmount,
         long      netAmount,

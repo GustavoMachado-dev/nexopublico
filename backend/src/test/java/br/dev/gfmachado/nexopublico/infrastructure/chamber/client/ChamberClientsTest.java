@@ -62,7 +62,7 @@ class ChamberClientsTest {
 
     @Test
     void endpointsWithoutParameters() {
-        assertThat(deputies.codSituacao().dados()).isNotEmpty();
+        assertThat(deputies.situationCode().dados()).isNotEmpty();
         assertThat(events.eventKinds().dados()).isNotEmpty();
     }
 

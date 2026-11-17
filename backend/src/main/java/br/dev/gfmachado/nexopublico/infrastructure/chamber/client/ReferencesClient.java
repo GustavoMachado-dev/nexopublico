@@ -58,13 +58,13 @@ public class ReferencesClient {
     }
 
     /** GET /referencias/deputados/codTipoProfissao */
-    public ReferenciasRaw.CodTipoProfissao.ServerResponseRaw codTipoProfissao(ReferenciasRaw.CodTipoProfissao.ClientRequestRaw request) {
+    public ReferenciasRaw.CodTipoProfissao.ServerResponseRaw professionKindCode(ReferenciasRaw.CodTipoProfissao.ClientRequestRaw request) {
         return http.get(request, ReferenciasRaw.CodTipoProfissao.ServerResponseRaw.class);
     }
 
     /** GET /referencias/deputados/codTipoProfissao */
-    public ReferenciasRaw.CodTipoProfissao.ServerResponseRaw codTipoProfissao() {
-        return codTipoProfissao(new ReferenciasRaw.CodTipoProfissao.ClientRequestRaw());
+    public ReferenciasRaw.CodTipoProfissao.ServerResponseRaw professionKindCode() {
+        return professionKindCode(new ReferenciasRaw.CodTipoProfissao.ClientRequestRaw());
     }
 
     /** GET /referencias/deputados/siglaUF */
@@ -98,13 +98,13 @@ public class ReferencesClient {
     }
 
     /** GET /referencias/orgaos/codTipoOrgao */
-    public ReferenciasRaw.CodTipoOrgao.ServerResponseRaw codTipoOrgao(ReferenciasRaw.CodTipoOrgao.ClientRequestRaw request) {
+    public ReferenciasRaw.CodTipoOrgao.ServerResponseRaw bodyKindCode(ReferenciasRaw.CodTipoOrgao.ClientRequestRaw request) {
         return http.get(request, ReferenciasRaw.CodTipoOrgao.ServerResponseRaw.class);
     }
 
     /** GET /referencias/orgaos/codTipoOrgao */
-    public ReferenciasRaw.CodTipoOrgao.ServerResponseRaw codTipoOrgao() {
-        return codTipoOrgao(new ReferenciasRaw.CodTipoOrgao.ClientRequestRaw());
+    public ReferenciasRaw.CodTipoOrgao.ServerResponseRaw bodyKindCode() {
+        return bodyKindCode(new ReferenciasRaw.CodTipoOrgao.ClientRequestRaw());
     }
 
     /** GET /referencias/tiposOrgao */

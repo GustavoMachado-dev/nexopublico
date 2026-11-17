@@ -53,13 +53,13 @@ public class LegislativeProposalsClient {
     }
 
     /** GET /referencias/proposicoes/codSituacao */
-    public ProposicoesRaw.CodSituacao.ServerResponseRaw codSituacao(ProposicoesRaw.CodSituacao.ClientRequestRaw request) {
+    public ProposicoesRaw.CodSituacao.ServerResponseRaw situationCode(ProposicoesRaw.CodSituacao.ClientRequestRaw request) {
         return http.get(request, ProposicoesRaw.CodSituacao.ServerResponseRaw.class);
     }
 
     /** GET /referencias/proposicoes/codSituacao */
-    public ProposicoesRaw.CodSituacao.ServerResponseRaw codSituacao() {
-        return codSituacao(new ProposicoesRaw.CodSituacao.ClientRequestRaw());
+    public ProposicoesRaw.CodSituacao.ServerResponseRaw situationCode() {
+        return situationCode(new ProposicoesRaw.CodSituacao.ClientRequestRaw());
     }
 
     /** GET /referencias/situacoesProposicao */
@@ -73,23 +73,23 @@ public class LegislativeProposalsClient {
     }
 
     /** GET /referencias/proposicoes/codTema */
-    public ProposicoesRaw.CodTema.ServerResponseRaw codTema(ProposicoesRaw.CodTema.ClientRequestRaw request) {
+    public ProposicoesRaw.CodTema.ServerResponseRaw themeCode(ProposicoesRaw.CodTema.ClientRequestRaw request) {
         return http.get(request, ProposicoesRaw.CodTema.ServerResponseRaw.class);
     }
 
     /** GET /referencias/proposicoes/codTema */
-    public ProposicoesRaw.CodTema.ServerResponseRaw codTema() {
-        return codTema(new ProposicoesRaw.CodTema.ClientRequestRaw());
+    public ProposicoesRaw.CodTema.ServerResponseRaw themeCode() {
+        return themeCode(new ProposicoesRaw.CodTema.ClientRequestRaw());
     }
 
     /** GET /referencias/proposicoes/codTipoAutor */
-    public ProposicoesRaw.CodTipoAutor.ServerResponseRaw codTipoAutor(ProposicoesRaw.CodTipoAutor.ClientRequestRaw request) {
+    public ProposicoesRaw.CodTipoAutor.ServerResponseRaw authorKindCode(ProposicoesRaw.CodTipoAutor.ClientRequestRaw request) {
         return http.get(request, ProposicoesRaw.CodTipoAutor.ServerResponseRaw.class);
     }
 
     /** GET /referencias/proposicoes/codTipoAutor */
-    public ProposicoesRaw.CodTipoAutor.ServerResponseRaw codTipoAutor() {
-        return codTipoAutor(new ProposicoesRaw.CodTipoAutor.ClientRequestRaw());
+    public ProposicoesRaw.CodTipoAutor.ServerResponseRaw authorKindCode() {
+        return authorKindCode(new ProposicoesRaw.CodTipoAutor.ClientRequestRaw());
     }
 
     /** GET /referencias/tiposAutor */
@@ -103,13 +103,13 @@ public class LegislativeProposalsClient {
     }
 
     /** GET /referencias/proposicoes/codTipoTramitacao */
-    public ProposicoesRaw.CodTipoTramitacao.ServerResponseRaw codTipoTramitacao(ProposicoesRaw.CodTipoTramitacao.ClientRequestRaw request) {
+    public ProposicoesRaw.CodTipoTramitacao.ServerResponseRaw proceedingKindCode(ProposicoesRaw.CodTipoTramitacao.ClientRequestRaw request) {
         return http.get(request, ProposicoesRaw.CodTipoTramitacao.ServerResponseRaw.class);
     }
 
     /** GET /referencias/proposicoes/codTipoTramitacao */
-    public ProposicoesRaw.CodTipoTramitacao.ServerResponseRaw codTipoTramitacao() {
-        return codTipoTramitacao(new ProposicoesRaw.CodTipoTramitacao.ClientRequestRaw());
+    public ProposicoesRaw.CodTipoTramitacao.ServerResponseRaw proceedingKindCode() {
+        return proceedingKindCode(new ProposicoesRaw.CodTipoTramitacao.ClientRequestRaw());
     }
 
     /** GET /referencias/tiposTramitacao */

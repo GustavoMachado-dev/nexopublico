@@ -45,8 +45,8 @@ public final class CaucusResolution {
         }
         for (String b : caucuses) {
             if (b.startsWith("Fdr ")) {
-                for (String membro : b.substring(4).split("-")) {
-                    if (normalize(membro).equals(party)) return Optional.of(b);
+                for (String member : b.substring(4).split("-")) {
+                    if (normalize(member).equals(party)) return Optional.of(b);
                 }
             }
         }

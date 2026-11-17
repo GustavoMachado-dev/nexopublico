@@ -28,10 +28,10 @@ final class DataLoadSteps {
     static List<DataLoadResultDTO> execute(List<Supplier<DataLoadResultDTO>> steps,
                                             Consumer<DataLoadResultDTO> onStepCompleted) {
         List<DataLoadResultDTO> results = new ArrayList<>();
-        for (Supplier<DataLoadResultDTO> etapa : steps) {
+        for (Supplier<DataLoadResultDTO> step : steps) {
             DataLoadResultDTO r;
             try {
-                r = etapa.get();
+                r = step.get();
             } catch (RuntimeException e) {
                 log.error("Data load step failed; the following ones were not executed", e);
                 r = DataLoadResultDTO.failed(null, "etapa " + (results.size() + 1), null, Duration.ZERO, e.toString());

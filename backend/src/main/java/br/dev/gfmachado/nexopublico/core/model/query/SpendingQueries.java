@@ -44,7 +44,7 @@ public final class SpendingQueries {
     /** @param limit The category's limit under the chosen criterion; {@code median}, its median (cents). */
     public record UnusualEntry(int deputyId, String deputy, String party, String stateCode, int categoryId,
                                     String category, Integer supplierId, String supplier, String cnpjCpf,
-                                    LocalDate date, String numDocumento, long value, long limit, long median,
+                                    LocalDate date, String documentNumber, long value, long limit, long median,
                                     String documentUrl) {}
 
     public record SupplierFilter(int year, String search, Integer category, int page, int size) {

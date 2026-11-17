@@ -356,7 +356,7 @@ public final class QueriesMapper {
 
     public static QueriesResponse.UnusualEntry unusualEntry(SpendingQueries.UnusualEntry l) {
         return new QueriesResponse.UnusualEntry(new Common.DeputyRef(l.deputyId(), l.deputy(), l.party(), l.stateCode()),
-                l.categoryId(), l.category(), l.supplierId(), l.supplier(), l.cnpjCpf(), l.date(), l.numDocumento(),
+                l.categoryId(), l.category(), l.supplierId(), l.supplier(), l.cnpjCpf(), l.date(), l.documentNumber(),
                 brl(l.value()), brl(l.limit()), brl(l.median()), ratio(l.value(), l.limit()),
                 ratio(l.value(), l.median()), l.documentUrl());
     }

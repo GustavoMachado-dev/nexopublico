@@ -52,7 +52,7 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
             COALESCE(met.og, 0) AS og, COALESCE(met.al, 0) AS al, COALESCE(met.reu, 0) AS reu,
             COALESCE(met.preu, 0) AS preu, COALESCE(met.pa, 0) AS pa, COALESCE(met.pt, 0) AS pt""";
 
-    private static final Map<DeputyQueries.SortOrder, String> ORDEM = Map.of(
+    private static final Map<DeputyQueries.SortOrder, String> SORT_EXPRESSIONS = Map.of(
             DeputyQueries.SortOrder.NOME, "core.normalizar(d.nome_parlamentar)",
             DeputyQueries.SortOrder.GASTO, "COALESCE(met.gasto, 0)",
             DeputyQueries.SortOrder.PRESENCA, "met.vreg::float8 / NULLIF(met.vex, 0)",
@@ -94,7 +94,7 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
                 """ + LIST_FILTER;
 
         long total = jdbc.sql(ctes + " SELECT count(*) " + fromWhere).params(p).query(Long.class).single();
-        String order = ORDEM.getOrDefault(f.order(), ORDEM.get(DeputyQueries.SortOrder.NOME))
+        String order = SORT_EXPRESSIONS.getOrDefault(f.order(), SORT_EXPRESSIONS.get(DeputyQueries.SortOrder.NOME))
                 + (f.descending() ? " DESC" : " ASC") + " NULLS LAST, d.nome_parlamentar";
         p.put("limite", f.size());
         p.put("deslocamento", f.offset());
