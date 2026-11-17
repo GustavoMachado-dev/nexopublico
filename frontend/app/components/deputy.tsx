@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useRouteLoaderData } from "react-router";
-import type { loader as deputadoLoader } from "~/routes/deputy/layout";
+import type { loader as deputyLoader } from "~/routes/deputy/layout";
 import { termYears, SOURCES } from "~/lib/citation";
 import { compactCurrency, deputyName, partyState } from "~/lib/format";
 import type { Effective } from "~/lib/permalink";
@@ -152,7 +152,7 @@ export function HowToCiteDeputy({
   years?: readonly number[] | null;
   effective?: Effective;
 }) {
-  const profile = useRouteLoaderData<typeof deputadoLoader>("routes/deputy/layout")?.profile;
+  const profile = useRouteLoaderData<typeof deputyLoader>("routes/deputy/layout")?.profile;
   const { legislaturas: terms } = useReferences();
   if (!profile) return null;
   return (
