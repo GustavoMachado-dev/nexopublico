@@ -1,5 +1,5 @@
 import { Link, useRouteLoaderData } from "react-router";
-import type { loader as deputadoLoader } from "./layout";
+import type { loader as deputyLoader } from "./layout";
 import type { Route } from "./+types/proposals";
 import { FilterBar, CheckboxField, SelectField, type FilterDefinition } from "~/components/filters";
 import { ListingSection, type Column } from "~/components/table";
@@ -67,7 +67,7 @@ const columns: Column<Authorship>[] = [
 
 export default function DeputyProposals({ loaderData, params }: Route.ComponentProps) {
   const { authorships: authorships } = loaderData;
-  const profile = useRouteLoaderData<typeof deputadoLoader>("routes/deputy/layout")?.profile;
+  const profile = useRouteLoaderData<typeof deputyLoader>("routes/deputy/layout")?.profile;
   const m = profile?.metricas;
   const filters: FilterDefinition[] = [
     { param: "tipo", label: "Tipo" },

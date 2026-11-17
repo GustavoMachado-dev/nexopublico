@@ -1,6 +1,6 @@
 import { Form, redirect, useRouteLoaderData, useSearchParams } from "react-router";
 import type { Route } from "./+types/profile";
-import type { loader as contaLoader } from "./layout";
+import type { loader as accountLoader } from "./layout";
 import { SubmitButton, AcceptanceField, ProfileFields, AccountMessage } from "~/components/account";
 import { PageMeta } from "~/components/sharing";
 import { Section } from "~/components/ui";
@@ -42,7 +42,7 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionReply
 }
 
 export default function Profile({ actionData }: Route.ComponentProps) {
-  const user = useRouteLoaderData<typeof contaLoader>("routes/account/layout")?.user;
+  const user = useRouteLoaderData<typeof accountLoader>("routes/account/layout")?.user;
   const [search] = useSearchParams();
   const r = actionData as ActionReply | undefined;
   const errors: Record<string, string> = r?.field && r.error ? { [r.field]: r.error } : {};

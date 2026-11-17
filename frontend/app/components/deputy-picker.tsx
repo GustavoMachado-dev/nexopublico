@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { useFetcher } from "react-router";
-import type { loader as buscaLoader } from "~/routes/search";
+import type { loader as searchLoader } from "~/routes/search";
 import { IconSearch } from "./icons";
 
 /** Field for picking a deputy by name (uses the global search, deputies group only). */
@@ -13,7 +13,7 @@ export function DeputyPicker({
   remove?: readonly number[];
   label?: string;
 }) {
-  const fetcher = useFetcher<typeof buscaLoader>();
+  const fetcher = useFetcher<typeof searchLoader>();
   const id = useId();
   const [text, setText] = useState("");
   const query = text.trim();

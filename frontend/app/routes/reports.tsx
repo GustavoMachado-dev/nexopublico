@@ -12,9 +12,9 @@ import { Section, PageTitle } from "~/components/ui";
 import { field, callAccount, requireSameOrigin, readForm, problemMessage, sessionToken, requestUser } from "~/lib/account.server";
 import { config } from "~/lib/config.server";
 import { appendix, header, doc, buildData, aiPackage, approximateTokens, type DataSlice } from "~/lib/report/context";
-import { cost, maxCost, dollars, EFFORTS, model as dadosModelo, DEFAULT_MODEL, MODELS, PRICE_REVIEW, DEFAULT_OUTPUT, OUTPUTS, INPUT_CAP, type Effort } from "~/lib/report/models";
+import { cost, maxCost, dollars, EFFORTS, model as modelInfo, DEFAULT_MODEL, MODELS, PRICE_REVIEW, DEFAULT_OUTPUT, OUTPUTS, INPUT_CAP, type Effort } from "~/lib/report/models";
 import { countTokens, generate, listModels, type Result } from "~/lib/report/provider";
-import { toProvider, fromProvider, registeredModel, atProvider, provider as dadosProvedor, DEFAULT_PROVIDER, PROVIDERS, type ProviderId } from "~/lib/report/providers";
+import { toProvider, fromProvider, registeredModel, atProvider, provider as providerInfo, DEFAULT_PROVIDER, PROVIDERS, type ProviderId } from "~/lib/report/providers";
 import { readKey, buildKey, SLICE_KINDS, type SliceKind } from "~/lib/report/slices";
 import { REPORT_SYSTEM, SYSTEM_VERSION } from "~/lib/report/system";
 import { useReferences } from "~/lib/use-references";
@@ -254,8 +254,8 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
 
   const data = useMemo(() => buildData(slices), [slices]);
   const dataPackage = useMemo(() => aiPackage(REPORT_SYSTEM, slices, input), [slices, input]);
-  const m = dadosModelo(modelId);
-  const pv = dadosProvedor(providerId);
+  const m = modelInfo(modelId);
+  const pv = providerInfo(providerId);
   const claude = providerId === "anthropic";
   const chosenModel = claude ? modelId : freeModel.trim();
   const providerRequest = { provider: providerId, apiKey: key.trim(), model: chosenModel, effort, maxTokens, data, request: input.trim() };
@@ -889,7 +889,7 @@ function Result({
               <ReportText markdown={appendix(appendixData)} />
               {usage && providerId === "anthropic" && (
                 <p className="suave mt-2 text-xs">
-                  Respondido por {usedModel}; custo aproximado {dollars(cost(dadosModelo(usedModel), usage))}.
+                  Respondido por {usedModel}; custo aproximado {dollars(cost(modelInfo(usedModel), usage))}.
                 </p>
               )}
             </>

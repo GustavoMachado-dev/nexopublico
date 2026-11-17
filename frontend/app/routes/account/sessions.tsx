@@ -1,6 +1,6 @@
 import { Form, useRouteLoaderData, useSearchParams } from "react-router";
 import type { Route } from "./+types/sessions";
-import type { loader as contaLoader } from "./layout";
+import type { loader as accountLoader } from "./layout";
 import { SubmitButton, TextSizeChoice, AccountMessage } from "~/components/account";
 import { PageMeta } from "~/components/sharing";
 import { Section, Badge } from "~/components/ui";
@@ -24,7 +24,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function Sessions({ loaderData, actionData }: Route.ComponentProps) {
-  const user = useRouteLoaderData<typeof contaLoader>("routes/account/layout")?.user;
+  const user = useRouteLoaderData<typeof accountLoader>("routes/account/layout")?.user;
   const [search] = useSearchParams();
   const { sessions: sessions } = loaderData;
   return (

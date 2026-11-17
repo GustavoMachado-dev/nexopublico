@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Form, Link, useFetcher, useNavigate } from "react-router";
 import { searchResults } from "~/lib/search";
-import type { loader as buscaLoader } from "~/routes/search";
+import type { loader as searchLoader } from "~/routes/search";
 import { IconSearch } from "./icons";
 
 /**
@@ -9,7 +9,7 @@ import { IconSearch } from "./icons";
  * fronts and suppliers while typing; Enter with no suggestion selected opens the results page.
  */
 export function GlobalSearch({ large: large = false, autoFocus = false }: { large?: boolean; autoFocus?: boolean }) {
-  const fetcher = useFetcher<typeof buscaLoader>();
+  const fetcher = useFetcher<typeof searchLoader>();
   const navigate = useNavigate();
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
