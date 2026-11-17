@@ -16,17 +16,17 @@ const CITATION: Citation = {
   loads: selectLoads(LOADS, ["deputados", "despesas"], [2025]),
 };
 
-describe("selecionarCargas", () => {
-  it("filtra recursos e anos, mantém cadastros e ordena pela ordem dos recursos", () => {
+describe("selectLoads", () => {
+  it("filters resources and years, keeps registries and sorts by resource order", () => {
     expect(CITATION.loads.map((c) => `${c.recurso}:${c.ano}`)).toEqual(["deputados:null", "despesas:2025"]);
   });
 
-  it("sem anos, inclui todos", () => {
+  it("without years, includes all", () => {
     expect(selectLoads(LOADS, ["despesas"]).map((c) => c.ano)).toEqual([2024, 2025]);
   });
 });
 
-describe("formatos", () => {
+describe("formats", () => {
   it("ABNT", () => {
     expect(abnt(CITATION)).toBe(
       "NEXOPÚBLICO. Fulano (PL-SP): gastos da cota parlamentar em 2025. Responsável: Gustavo Machado. [S. l.], 2026. " +
@@ -43,7 +43,7 @@ describe("formatos", () => {
     );
   });
 
-  it("BibTeX com escape e hashes", () => {
+  it("BibTeX with escaping and hashes", () => {
     const b = bibtex({ ...CITATION, title: "Gastos de 100% & mais_um {x}" });
     expect(b).toContain("@misc{nexopublico-deputados-220593-ano-2025-legislatura-57,");
     expect(b).toContain("title = {{Gastos de 100\\% \\& mais\\_um \\{x\\}}},");
@@ -54,17 +54,17 @@ describe("formatos", () => {
   });
 });
 
-describe("auxiliares", () => {
-  it("resume anos em intervalo", () => {
+describe("helpers", () => {
+  it("summarizes years as a range", () => {
     expect(datasetsSummary(LOADS)).toBe("Despesas da cota 2024–2025; Deputados; Votações 2025");
   });
 
-  it("intervalo de cargas em dias diferentes", () => {
+  it("range of data loads on different days", () => {
     const c = { ...CITATION, loads: selectLoads(LOADS, ["despesas"]) };
     expect(abnt(c)).toContain("Dados da Câmara dos Deputados (Despesas da cota 2024–2025), cargas de 18 out. 2026 a 19 out. 2026.");
   });
 
-  it("anos de uma legislatura, limitados ao ano corrente", () => {
+  it("years of a legislative term, capped at the current year", () => {
     const terms = [
       { id: 56, inicio: "2019-02-01", fim: "2023-01-31" },
       { id: 57, inicio: "2023-02-01", fim: "2027-01-31" },
@@ -76,7 +76,7 @@ describe("auxiliares", () => {
     expect(termYears(terms, 40, 2026)).toBeUndefined();
   });
 
-  it("chave do BibTeX sem acentos", () => {
+  it("BibTeX key without accents", () => {
     expect(bibtexKey("https://x.dev/votações/2589598-15")).toBe("nexopublico-votacoes-2589598-15");
   });
 });

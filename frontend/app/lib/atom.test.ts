@@ -14,7 +14,7 @@ const FEED = {
 };
 
 describe("atom", () => {
-  it("ids tag: estáveis e datas RFC 3339", () => {
+  it("tag ids: stable, and RFC 3339 dates", () => {
     expect(idTag("x.dev", "votacao/1")).toBe("tag:x.dev,2026-10-21:votacao/1");
     expect(rfc3339Instant("2025-01-02")).toBe("2025-01-02T00:00:00-03:00");
     expect(rfc3339Instant("2025-01-02T12:00:00Z")).toBe("2025-01-02T12:00:00.000Z");
@@ -22,7 +22,7 @@ describe("atom", () => {
     expect(rfc3339Instant("2026-08-24T19:32")).toBe("2026-08-24T19:32:00-03:00");
   });
 
-  it("entradas da mais recente para a mais antiga, feed/updated igual à mais recente, texto escapado", () => {
+  it("entries from newest to oldest, feed updated equal to the newest, escaped text", () => {
     const xml = generateAtom(FEED, "x.dev");
     expect(xml.indexOf("votacao/2")).toBeLessThan(xml.indexOf("votacao/1"));
     expect(xml).toContain("<updated>2025-03-04T00:00:00-03:00</updated>\n  <author>");
