@@ -14,7 +14,7 @@ import java.util.Map;
 /** Dataset catalog and data package (Frictionless Data Package v2, with the fields used here). */
 public final class DataMapper {
 
-    static final DataResponse.License LICENCA =
+    static final DataResponse.License LICENSE =
             new DataResponse.License("CC-BY-4.0", "https://creativecommons.org/licenses/by/4.0/");
     static final String SOURCE = "https://dadosabertos.camara.leg.br";
 
@@ -25,7 +25,7 @@ public final class DataMapper {
     }
 
     public static DataResponse.Catalog catalog(List<DownloadBaseResultDTO> datasets) {
-        return new DataResponse.Catalog(LICENCA, SOURCE, datasets.stream().map(DataMapper::dataset).toList());
+        return new DataResponse.Catalog(LICENSE, SOURCE, datasets.stream().map(DataMapper::dataset).toList());
     }
 
     private static DataResponse.Dataset dataset(DownloadBaseResultDTO c) {
@@ -62,7 +62,7 @@ public final class DataMapper {
         dataPackage.put("description", c.dictionary().description() + " " + String.join(" ", c.dictionary().notes()));
         dataPackage.put("version", c.files().stream().map(DatasetExport::generatedAt).max(Comparator.naturalOrder())
                 .map(OffsetDateTime::toString).orElse(null));
-        dataPackage.put("licenses", List.of(Map.of("name", LICENCA.name(), "path", LICENCA.url(),
+        dataPackage.put("licenses", List.of(Map.of("name", LICENSE.name(), "path", LICENSE.url(),
                 "title", "Creative Commons Atribuição 4.0 Internacional")));
         dataPackage.put("contributors", List.of(Map.of("title", "NexoPúblico", "roles", List.of("publisher")),
                 Map.of("title", "Gustavo Machado", "roles", List.of("maintainer"))));

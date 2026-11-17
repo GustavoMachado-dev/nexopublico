@@ -6,14 +6,14 @@ import java.util.List;
 public interface OnDemandQueuePort {
 
     enum QueueRequest {
-        ENFILEIRADO,
-        JA_NA_FILA,
+        QUEUED,
+        ALREADY_QUEUED,
         /** Failed in the last 24 h (e.g. it does not exist at the Chamber); it is not enqueued again. */
-        FALHOU_RECENTEMENTE,
+        FAILED_RECENTLY,
         /** There are already {@code maxPending} requests waiting; it is not enqueued. */
-        FILA_CHEIA,
+        QUEUE_FULL,
         /** Would be enqueued, but {@code canEnqueue} was false (the requester used up their own quota). */
-        SEM_COTA
+        NO_QUOTA
     }
 
     record Input(long id, String resource, String externalId, int attempts) {}

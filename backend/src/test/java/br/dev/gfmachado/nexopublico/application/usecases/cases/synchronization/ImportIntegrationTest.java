@@ -73,9 +73,9 @@ class ImportIntegrationTest extends IntegrationTest {
     void unchangedFileIsNotReloaded() {
         int before = loadCount();
 
-        assertThat(synchronization.loadExpenses(YEAR).situation()).isEqualTo(Situation.SEM_MUDANCAS);
-        assertThat(files.execute(new LoadFileUsecase.Input(ChamberFile.FRENTES, null, false)).situation())
-                .isEqualTo(Situation.SEM_MUDANCAS);
+        assertThat(synchronization.loadExpenses(YEAR).situation()).isEqualTo(Situation.NO_CHANGES);
+        assertThat(files.execute(new LoadFileUsecase.Input(ChamberFile.FRONTS, null, false)).situation())
+                .isEqualTo(Situation.NO_CHANGES);
 
         assertThat(loadCount()).isEqualTo(before);
     }
@@ -84,7 +84,7 @@ class ImportIntegrationTest extends IntegrationTest {
     void yearWithoutFileIsUnavailable() {
         int before = loadCount();
 
-        assertThat(synchronization.loadExpenses(2023).situation()).isEqualTo(Situation.INDISPONIVEL);
+        assertThat(synchronization.loadExpenses(2023).situation()).isEqualTo(Situation.UNAVAILABLE);
 
         assertThat(loadCount()).isEqualTo(before);
     }

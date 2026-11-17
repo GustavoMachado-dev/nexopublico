@@ -38,13 +38,13 @@ class OutlierDetectionTest {
     void limitsOfEachMethod() {
         long[] v = LongStream.rangeClosed(1, 100).map(i -> i * 100).toArray(); // 100, 200, ..., 10,000
 
-        OutlierDetection.Summary iqr = OutlierDetection.summarize(v, new Criterion(DetectionMethod.IQR, 1.5, Scale.VALOR));
+        OutlierDetection.Summary iqr = OutlierDetection.summarize(v, new Criterion(DetectionMethod.IQR, 1.5, Scale.VALUE));
         assertThat(iqr.q1()).isEqualTo(2_500);
         assertThat(iqr.q3()).isEqualTo(7_500);
         assertThat(iqr.limit()).isEqualTo(15_000); // 7,500 + 1.5 × 5,000
         assertThat(iqr.above()).isZero();
 
-        OutlierDetection.Summary p95 = OutlierDetection.summarize(v, new Criterion(DetectionMethod.PERCENTIL, 95, Scale.VALOR));
+        OutlierDetection.Summary p95 = OutlierDetection.summarize(v, new Criterion(DetectionMethod.PERCENTILE, 95, Scale.VALUE));
         assertThat(p95.limit()).isEqualTo(9_500);
         assertThat(p95.above()).isEqualTo(5);
         assertThat(p95.valueAbove()).isEqualTo(9_600 + 9_700 + 9_800 + 9_900 + 10_000);
@@ -59,7 +59,7 @@ class OutlierDetectionTest {
         // Log-normal values, like the allowance's: many small, few large, with no actual extreme.
         Random random = new Random(11);
         long[] v = LongStream.range(0, 5_000).map(i -> Math.round(Math.exp(9 + 1.2 * random.nextGaussian()))).toArray();
-        OutlierDetection.Summary value = OutlierDetection.summarize(v, new Criterion(DetectionMethod.IQR, 1.5, Scale.VALOR));
+        OutlierDetection.Summary value = OutlierDetection.summarize(v, new Criterion(DetectionMethod.IQR, 1.5, Scale.VALUE));
         OutlierDetection.Summary log = OutlierDetection.summarize(v, new Criterion(DetectionMethod.IQR, 1.5, Scale.LOG));
         // On the linear scale, Tukey's fence flags about 10% of the group; on the log scale, only the truly rare
         // tail (< 1%).
@@ -71,7 +71,7 @@ class OutlierDetectionTest {
     void smallGroupIsNotEvaluated() {
         OutlierDetection.Summary r = OutlierDetection.summarize(LongStream.rangeClosed(1, 29).toArray(), Criterion.DEFAULT);
         assertThat(r.limit()).isNull();
-        assertThat(r.note()).isEqualTo(Note.AMOSTRA_PEQUENA);
+        assertThat(r.note()).isEqualTo(Note.SMALL_SAMPLE);
         assertThat(r.quantity()).isEqualTo(29);
     }
 
@@ -79,7 +79,7 @@ class OutlierDetectionTest {
     void zeroMadUsesPercentile90() {
         long[] v = LongStream.concat(LongStream.generate(() -> 5_000).limit(90), LongStream.rangeClosed(1, 10).map(i -> 10_000 * i)).toArray();
         OutlierDetection.Summary r = OutlierDetection.summarize(v, Criterion.DEFAULT);
-        assertThat(r.note()).isEqualTo(Note.MAD_ZERO_USOU_P90);
+        assertThat(r.note()).isEqualTo(Note.MAD_ZERO_USED_P90);
         assertThat(r.limit()).isEqualTo(5_000);
         assertThat(r.above()).isEqualTo(10);
     }

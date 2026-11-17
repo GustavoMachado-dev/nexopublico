@@ -29,7 +29,7 @@ public class FollowUsecase implements Usecase<FollowUsecase.Input, Void> {
         FollowedItem item = FollowedItem.from(p.kind(), p.target());
         if (follows.find(p.userId(), item.kind(), item.target()).isPresent()) return null;
         if (!follows.targetExists(item.kind(), item.target())) {
-            throw new ResourceNotFoundException(item.kind().name().toLowerCase(), item.target());
+            throw new ResourceNotFoundException(item.kind().code().toLowerCase(), item.target());
         }
         if (follows.count(p.userId()) >= MAX) {
             throw new InvalidDataException("alvo", "Você já segue o número máximo de itens. Deixe de seguir algum para continuar.");

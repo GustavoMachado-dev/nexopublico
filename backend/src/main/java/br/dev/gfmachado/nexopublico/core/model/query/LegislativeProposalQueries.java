@@ -9,7 +9,7 @@ public final class LegislativeProposalQueries {
 
     private LegislativeProposalQueries() {}
 
-    public enum SortOrder { RELEVANCIA, APRESENTACAO, ULTIMA_TRAMITACAO }
+    public enum SortOrder { RELEVANCE, PRESENTATION_DATE, LAST_PROCESSING_STEP }
 
     /**
      * @param text         Text search in the synopsis and keywords (Portuguese, accent-insensitive).

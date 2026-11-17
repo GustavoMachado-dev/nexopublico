@@ -49,7 +49,7 @@ public final class ProfilePolicy {
 
         UsageProfile p;
         try {
-            p = UsageProfile.valueOf(profile == null ? "" : profile.strip());
+            p = UsageProfile.fromCode(profile == null ? "" : profile.strip());
         } catch (IllegalArgumentException e) {
             throw new InvalidDataException("perfil", "Selecione o perfil de uso.");
         }

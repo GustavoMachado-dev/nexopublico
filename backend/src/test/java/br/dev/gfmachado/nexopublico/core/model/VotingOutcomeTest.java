@@ -9,16 +9,16 @@ class VotingOutcomeTest {
 
     @Test
     void providedApprovalOverridesDescription() {
-        assertThat(from(true, "Mantido o texto.")).isEqualTo(APROVADA);
-        assertThat(from(false, "Aprovado o requerimento.")).isEqualTo(REJEITADA);
+        assertThat(from(true, "Mantido o texto.")).isEqualTo(APPROVED);
+        assertThat(from(false, "Aprovado o requerimento.")).isEqualTo(REJECTED);
     }
 
     @Test
     void withoutApprovalUsesDescription() {
-        assertThat(from(null, "Mantido o texto. Sim: 286; Não: 116; Total: 402.")).isEqualTo(TEXTO_MANTIDO);
-        assertThat(from(null, "Suprimido o texto. Sim: 120; Não: 300.")).isEqualTo(TEXTO_SUPRIMIDO);
-        assertThat(from(null, "  Aprovada a Subemenda Substitutiva Global")).isEqualTo(APROVADA);
-        assertThat(from(null, "Rejeitado o Requerimento.")).isEqualTo(REJEITADA);
+        assertThat(from(null, "Mantido o texto. Sim: 286; Não: 116; Total: 402.")).isEqualTo(TEXT_KEPT);
+        assertThat(from(null, "Suprimido o texto. Sim: 120; Não: 300.")).isEqualTo(TEXT_REMOVED);
+        assertThat(from(null, "  Aprovada a Subemenda Substitutiva Global")).isEqualTo(APPROVED);
+        assertThat(from(null, "Rejeitado o Requerimento.")).isEqualTo(REJECTED);
     }
 
     @Test
@@ -30,8 +30,8 @@ class VotingOutcomeTest {
 
     @Test
     void filterParameter() {
-        assertThat(fromParameter("texto-mantido")).isEqualTo(TEXTO_MANTIDO);
-        assertThat(fromParameter("aprovada")).isEqualTo(APROVADA);
+        assertThat(fromParameter("texto-mantido")).isEqualTo(TEXT_KEPT);
+        assertThat(fromParameter("aprovada")).isEqualTo(APPROVED);
         assertThat(fromParameter(null)).isNull();
     }
 }

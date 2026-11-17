@@ -28,7 +28,7 @@ import java.util.Optional;
 
 /**
  * Loads a bulk file (ELT):
- *   1. downloads and calculates the SHA-256; if the file matches the last completed load's, stops (SEM_MUDANCAS)
+ *   1. downloads and calculates the SHA-256; if the file matches the last completed load's, stops (NO_CHANGES)
  *   2. opens the data load in {@code controle.carga}
  *   3. imports: COPY into the staging area + the resource's SQL script, in one transaction, with format
  *      and sanity validation against the last completed load of the same file
@@ -38,7 +38,7 @@ import java.util.Optional;
 public class LoadFileUsecase implements Usecase<LoadFileUsecase.Input, DataLoadResultDTO> {
 
     /**
-     * @param reference Year (Scope.ANO), legislative term (Scope.LEGISLATURA) or null (Scope.UNICO).
+     * @param reference Year (Scope.YEAR), legislative term (Scope.TERM) or null (Scope.SINGLE).
      * @param force     Reloads even if the file has not changed (e.g. after changing a script).
      */
     public record Input(ChamberFile file, Integer reference, boolean force) {}
@@ -78,16 +78,16 @@ public class LoadFileUsecase implements Usecase<LoadFileUsecase.Input, DataLoadR
 
         // 2. opens the data load
         int loadId = loads.start(new NewDataLoad(
-                NewDataLoad.LoadSource.ARQUIVO_ANUAL, file.resource(), url, ChamberFile.SCRIPTS_VERSION,
-                file.scope() == ChamberFile.Scope.ANO ? LocalDate.of(ref, 1, 1) : null,
-                file.scope() == ChamberFile.Scope.ANO ? LocalDate.of(ref, 12, 31) : null,
+                NewDataLoad.LoadSource.ANNUAL_FILE, file.resource(), url, ChamberFile.SCRIPTS_VERSION,
+                file.scope() == ChamberFile.Scope.YEAR ? LocalDate.of(ref, 1, 1) : null,
+                file.scope() == ChamberFile.Scope.YEAR ? LocalDate.of(ref, 12, 31) : null,
                 downloaded.sha256(), downloaded.path().toString()));
 
         // 3. import
         try (InputStream csv = Files.newInputStream(downloaded.path())) {
             Map<String, Object> parameters = new HashMap<>();
-            parameters.put("ano", file.scope() == ChamberFile.Scope.ANO ? ref : null);
-            parameters.put("legislatura", file.scope() == ChamberFile.Scope.LEGISLATURA ? ref : null);
+            parameters.put("ano", file.scope() == ChamberFile.Scope.YEAR ? ref : null);
+            parameters.put("legislatura", file.scope() == ChamberFile.Scope.TERM ? ref : null);
             ImportResult r = fileImport.importFile(file.resource(), csv, parameters, loadId,
                     previous.flatMap(a -> a.forValidation(ChamberFile.SCRIPTS_VERSION)));
 

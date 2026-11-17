@@ -41,22 +41,22 @@ public class IndexQueryAdapter implements IndexQueryPort {
     private record Query(String before, String from, String id, String load) {}
 
     private static final Map<IndexKind, Query> QUERIES = Map.of(
-            IndexKind.DEPUTADOS, new Query("",
+            IndexKind.DEPUTIES, new Query("",
                     "core.deputado x WHERE EXISTS (SELECT 1 FROM leitura.resumo_deputado r WHERE r.deputado_id = x.id)",
                     "x.id_camara", "x.carga_id"),
-            IndexKind.PROPOSICOES, new Query("", "core.proposicao x", "x.id_camara", "x.carga_id"),
-            IndexKind.VOTACOES, new Query("", "core.votacao x", "x.id_camara", "x.carga_id"),
-            IndexKind.PARTIDOS, new Query("",
+            IndexKind.PROPOSALS, new Query("", "core.proposicao x", "x.id_camara", "x.carga_id"),
+            IndexKind.VOTING_EVENTS, new Query("", "core.votacao x", "x.id_camara", "x.carga_id"),
+            IndexKind.PARTIES, new Query("",
                     "core.partido x WHERE EXISTS (SELECT 1 FROM core.deputado_mandato m WHERE m.partido_id = x.id"
                             + " AND m.legislatura_id IN " + DATABASE_TERMS + ")",
                     "x.id_camara", "x.carga_id"),
-            IndexKind.FRENTES, new Query("", "core.frente x WHERE x.legislatura_id IN " + DATABASE_TERMS,
+            IndexKind.FRONTS, new Query("", "core.frente x WHERE x.legislatura_id IN " + DATABASE_TERMS,
                     "x.id_camara", "x.carga_id"),
-            IndexKind.ORGAOS, new Query("",
+            IndexKind.BODIES, new Query("",
                     "core.orgao x WHERE EXISTS (SELECT 1 FROM core.membro_orgao m WHERE m.orgao_id = x.id)"
                             + " OR EXISTS (SELECT 1 FROM core.evento_orgao e WHERE e.orgao_id = x.id)",
                     "x.id_camara", "x.carga_id"),
-            IndexKind.FORNECEDORES, new Query(
+            IndexKind.SUPPLIERS, new Query(
                     "WITH ultima AS (SELECT fornecedor_id, max(carga_id) AS carga_id FROM core.despesa GROUP BY fornecedor_id) ",
                     "core.fornecedor x JOIN ultima u ON u.fornecedor_id = x.id WHERE length(x.cnpj_cpf) = 14",
                     "x.id", "u.carga_id"));

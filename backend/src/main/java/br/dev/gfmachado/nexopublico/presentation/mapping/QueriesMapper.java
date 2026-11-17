@@ -5,6 +5,7 @@ import br.dev.gfmachado.nexopublico.core.rule.PublishedGroups;
 import br.dev.gfmachado.nexopublico.application.dto.query.AnalyzedVotingEventDTO;
 import br.dev.gfmachado.nexopublico.application.dto.VisitsResultDTO;
 import br.dev.gfmachado.nexopublico.core.model.CategorySpending;
+import br.dev.gfmachado.nexopublico.core.model.CodedEnum;
 import br.dev.gfmachado.nexopublico.core.model.OriginsAndAccesses;
 import br.dev.gfmachado.nexopublico.core.model.VotingOutcome;
 import br.dev.gfmachado.nexopublico.core.model.Visits;
@@ -147,11 +148,11 @@ public final class QueriesMapper {
             throw new InvalidParameterException("apresentacaoFim", "deve ser igual ou posterior a apresentacaoInicio");
         }
         LegislativeProposalQueries.SortOrder order = switch (r.sortBy() == null ? "" : r.sortBy()) {
-            case "relevancia" -> LegislativeProposalQueries.SortOrder.RELEVANCIA;
-            case "apresentacao" -> LegislativeProposalQueries.SortOrder.APRESENTACAO;
-            case "ultimaTramitacao" -> LegislativeProposalQueries.SortOrder.ULTIMA_TRAMITACAO;
-            default -> r.q() == null || r.q().isBlank() ? LegislativeProposalQueries.SortOrder.APRESENTACAO
-                    : LegislativeProposalQueries.SortOrder.RELEVANCIA;
+            case "relevancia" -> LegislativeProposalQueries.SortOrder.RELEVANCE;
+            case "apresentacao" -> LegislativeProposalQueries.SortOrder.PRESENTATION_DATE;
+            case "ultimaTramitacao" -> LegislativeProposalQueries.SortOrder.LAST_PROCESSING_STEP;
+            default -> r.q() == null || r.q().isBlank() ? LegislativeProposalQueries.SortOrder.PRESENTATION_DATE
+                    : LegislativeProposalQueries.SortOrder.RELEVANCE;
         };
         return new LegislativeProposalQueries.Filter(r.q(), r.kind(), r.year(), r.number(), r.author(), r.authorParty(),
                 r.theme(), r.situation(), r.body(), r.stalledForDays(), r.submissionStart(), r.submissionEnd(), order,
@@ -313,26 +314,26 @@ public final class QueriesMapper {
     }
 
     /** Parameters accepted per method: fixed lists, so the lab's cache does not grow without bound. */
-    static final Map<OutlierDetection.DetectionMethod, List<Double>> PARAMETROS_OUTLIERS = Map.of(
+    static final Map<OutlierDetection.DetectionMethod, List<Double>> OUTLIER_PARAMETERS = Map.of(
             OutlierDetection.DetectionMethod.MAD, List.of(2.5, 3.0, 3.5, 5.0),
             OutlierDetection.DetectionMethod.IQR, List.of(1.5, 3.0),
-            OutlierDetection.DetectionMethod.PERCENTIL, List.of(95.0, 99.0, 99.5, 99.9));
-    private static final Map<OutlierDetection.DetectionMethod, Double> PARAMETRO_PADRAO = Map.of(
-            OutlierDetection.DetectionMethod.MAD, 3.5, OutlierDetection.DetectionMethod.IQR, 1.5, OutlierDetection.DetectionMethod.PERCENTIL, 99.0);
+            OutlierDetection.DetectionMethod.PERCENTILE, List.of(95.0, 99.0, 99.5, 99.9));
+    private static final Map<OutlierDetection.DetectionMethod, Double> DEFAULT_PARAMETER = Map.of(
+            OutlierDetection.DetectionMethod.MAD, 3.5, OutlierDetection.DetectionMethod.IQR, 1.5, OutlierDetection.DetectionMethod.PERCENTILE, 99.0);
 
     public static OutlierDetection.Criterion criterion(String method, Double parameter, String scale) {
         OutlierDetection.DetectionMethod m = enumOrError(OutlierDetection.DetectionMethod.class, "metodo", method);
         OutlierDetection.Scale e = enumOrError(OutlierDetection.Scale.class, "escala", scale);
-        double p = parameter != null ? parameter : PARAMETRO_PADRAO.get(m);
-        if (!PARAMETROS_OUTLIERS.get(m).contains(p)) {
-            throw new InvalidParameterException("parametro", "para " + m + ", use um de " + PARAMETROS_OUTLIERS.get(m));
+        double p = parameter != null ? parameter : DEFAULT_PARAMETER.get(m);
+        if (!OUTLIER_PARAMETERS.get(m).contains(p)) {
+            throw new InvalidParameterException("parametro", "para " + m + ", use um de " + OUTLIER_PARAMETERS.get(m));
         }
         return new OutlierDetection.Criterion(m, p, e);
     }
 
-    private static <E extends Enum<E>> E enumOrError(Class<E> kind, String field, String value) {
+    private static <E extends Enum<E> & CodedEnum> E enumOrError(Class<E> kind, String field, String value) {
         try {
-            return Enum.valueOf(kind, value.toUpperCase(java.util.Locale.ROOT));
+            return CodedEnum.fromCode(kind, value.toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new InvalidParameterException(field, "use um de " + Arrays.toString(kind.getEnumConstants()));
         }
@@ -340,15 +341,15 @@ public final class QueriesMapper {
 
     public static QueriesResponse.OutlierLab outliers(AnalysisQueries.OutlierLab l) {
         return new QueriesResponse.OutlierLab(l.year(),
-                new QueriesResponse.OutlierCriterion(l.criterion().method().name(), l.criterion().parameter(),
-                        l.criterion().scale().name()),
+                new QueriesResponse.OutlierCriterion(l.criterion().method().code(), l.criterion().parameter(),
+                        l.criterion().scale().code()),
                 l.category(), l.entries(), l.evaluatedCount(), l.above(), brl(l.valueAbove()),
                 l.categories().stream().map(c -> {
                     OutlierDetection.Summary r = c.summary();
                     return new QueriesResponse.CategoryOutliers(c.id(), c.name(), r.quantity(), brl(r.min()),
                             brl(r.q1()), brl(r.median()), brl(r.q3()), brl(r.max()), brl(r.mad()),
                             brl(r.limit()), r.above(), brl(r.valueAbove()),
-                            r.note() == null ? null : r.note().name());
+                            r.note() == null ? null : r.note().code());
                 }).toList(),
                 l.histogram().stream().map(f -> new QueriesResponse.HistogramBin(brl(f.start()), brl(f.end()),
                         f.total(), f.above())).toList());
@@ -423,7 +424,7 @@ public final class QueriesMapper {
 
     public static QueriesResponse.PublicStats publicUsage(QueryPublicUsageUsecase.PublicStats p) {
         return new QueriesResponse.PublicStats(p.total(), groups(p.byState()), groups(p.byBin()), groups(p.byProfile()),
-                p.usage().stream().map(u -> new QueriesResponse.PublicUsage(u.action().name(), u.accounts(), groups(u.byState()),
+                p.usage().stream().map(u -> new QueriesResponse.PublicUsage(u.action().code(), u.accounts(), groups(u.byState()),
                         groups(u.byBin()), groups(u.byProfile()))).toList());
     }
 

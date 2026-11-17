@@ -48,7 +48,7 @@ class DatasetExportIntegrationTest extends IntegrationTest {
 
     @Test
     void fileMissingFromDiskIsHiddenAndRegenerated() throws Exception {
-        String file = registryEntry.current(ExportDataset.DESPESAS, YEAR).orElseThrow().file();
+        String file = registryEntry.current(ExportDataset.EXPENSES, YEAR).orElseThrow().file();
         Files.delete(storage.path(file));
 
         mvc.perform(get("/api/dados"))
@@ -57,7 +57,7 @@ class DatasetExportIntegrationTest extends IntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(header().string("Cache-Control", "no-store"));
 
-        assertThat(synchronization.repairExports()).extracting(e -> e.dataset()).containsExactly(ExportDataset.DESPESAS);
+        assertThat(synchronization.repairExports()).extracting(e -> e.dataset()).containsExactly(ExportDataset.EXPENSES);
         assertThat(storage.exists(file)).isTrue();
         mvc.perform(get(EXPENSES).requestAttr(RateLimitFilter.CLIENT_ATTRIBUTE, "198.51.100.44")).andExpect(status().isOk());
         assertThat(synchronization.repairExports()).isEmpty();

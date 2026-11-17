@@ -46,7 +46,7 @@ public class VotingEventQueryAdapter implements VotingEventQueryPort {
         p.put("inicio", f.start());
         p.put("fim", f.end());
         p.put("orgao", emptyToNull(f.body()));
-        p.put("resultado", f.result() == null ? null : f.result().name());
+        p.put("resultado", f.result() == null ? null : f.result().code());
         p.put("nominal", f.nominal());
         p.put("apertadas", f.narrow());
         p.put("proposicao", f.proposal());

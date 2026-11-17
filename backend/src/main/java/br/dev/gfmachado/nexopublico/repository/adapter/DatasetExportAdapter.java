@@ -46,7 +46,7 @@ public class DatasetExportAdapter implements DatasetExportPort {
 
     @Override
     public List<Integer> years(ExportDataset dataset) {
-        if (dataset == ExportDataset.METRICAS_DEPUTADOS) {
+        if (dataset == ExportDataset.DEPUTY_METRICS) {
             return jdbc.sql("SELECT DISTINCT ano FROM leitura.resumo_deputado ORDER BY 1").query(Integer.class).list();
         }
         // Years with a completed data load of the dataset's main file.

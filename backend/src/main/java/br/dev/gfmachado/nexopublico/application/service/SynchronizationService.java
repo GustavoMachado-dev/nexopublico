@@ -83,17 +83,17 @@ public class SynchronizationService {
 
     /** Only the year's proposals (proposals, authors, topics, processing steps) and the summaries, if changed. */
     public List<DataLoadResultDTO> loadProposals(int year, boolean force, Consumer<DataLoadResultDTO> progress) {
-        return loadGroup(year, LoadYearUsecase.Group.PROPOSICOES, force, progress);
+        return loadGroup(year, LoadYearUsecase.Group.PROPOSALS, force, progress);
     }
 
     /** Only the year's events (events, bodies, attendance) and the summaries, if changed. */
     public List<DataLoadResultDTO> loadEvents(int year, boolean force, Consumer<DataLoadResultDTO> progress) {
-        return loadGroup(year, LoadYearUsecase.Group.EVENTOS, force, progress);
+        return loadGroup(year, LoadYearUsecase.Group.EVENTS, force, progress);
     }
 
     /** Only the year's voting events (votes, guidance, objects, proposals) and the summaries, if changed. */
     public List<DataLoadResultDTO> loadVotingEvents(int year, boolean force, Consumer<DataLoadResultDTO> progress) {
-        return loadGroup(year, LoadYearUsecase.Group.VOTACOES, force, progress);
+        return loadGroup(year, LoadYearUsecase.Group.VOTING_EVENTS, force, progress);
     }
 
     private List<DataLoadResultDTO> loadGroup(int year, LoadYearUsecase.Group group, boolean force,
@@ -108,7 +108,7 @@ public class SynchronizationService {
     public DataLoadResultDTO loadExpenses(int year) {
         return exclusive(() -> {
             DataLoadResultDTO r = expenses.execute(year);
-            if (completed(r)) exports.generate(year, EnumSet.of(ExportDataset.DESPESAS, ExportDataset.METRICAS_DEPUTADOS));
+            if (completed(r)) exports.generate(year, EnumSet.of(ExportDataset.EXPENSES, ExportDataset.DEPUTY_METRICS));
             return r;
         });
     }
@@ -116,7 +116,7 @@ public class SynchronizationService {
     public DataLoadResultDTO recalculateSummaries(int year) {
         return exclusive(() -> {
             DataLoadResultDTO r = summaries.execute(year);
-            if (completed(r)) exports.generate(year, EnumSet.of(ExportDataset.METRICAS_DEPUTADOS));
+            if (completed(r)) exports.generate(year, EnumSet.of(ExportDataset.DEPUTY_METRICS));
             return r;
         });
     }
@@ -135,7 +135,7 @@ public class SynchronizationService {
     }
 
     private static boolean completed(DataLoadResultDTO r) {
-        return r.situation() == DataLoadResultDTO.Situation.CONCLUIDA;
+        return r.situation() == DataLoadResultDTO.Situation.COMPLETED;
     }
 
     /**

@@ -25,13 +25,13 @@ class FindLegislativeProposalUsecaseTest {
             null, null, null, null, null, 0, List.of(), List.of(), List.of(), List.of());
 
     private final List<String> requested = new ArrayList<>();
-    private OnDemandQueuePort.QueueRequest queueReply = OnDemandQueuePort.QueueRequest.ENFILEIRADO;
+    private OnDemandQueuePort.QueueRequest queueReply = OnDemandQueuePort.QueueRequest.QUEUED;
 
     private final OnDemandQueuePort queue = new OnDemandQueuePort() {
         // Like the adapter: without quota, only the request that would be inserted is refused.
         @Override public QueueRequest ask(String resource, String externalId, int maxPending, boolean canEnqueue) {
-            if (queueReply == QueueRequest.ENFILEIRADO && !canEnqueue) return QueueRequest.SEM_COTA;
-            if (queueReply == QueueRequest.ENFILEIRADO) requested.add(resource + ":" + externalId);
+            if (queueReply == QueueRequest.QUEUED && !canEnqueue) return QueueRequest.NO_QUOTA;
+            if (queueReply == QueueRequest.QUEUED) requested.add(resource + ":" + externalId);
             return queueReply;
         }
         @Override public List<Input> reserve(int limit) { throw new UnsupportedOperationException(); }
@@ -66,14 +66,14 @@ class FindLegislativeProposalUsecaseTest {
 
     @Test
     void alreadyQueuedAlsoRespondsLoading() {
-        queueReply = OnDemandQueuePort.QueueRequest.JA_NA_FILA;
+        queueReply = OnDemandQueuePort.QueueRequest.ALREADY_QUEUED;
         assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(123, "203.0.113.1")))
                 .isInstanceOf(DataBeingLoadedException.class);
     }
 
     @Test
     void fullQueueReturns503() {
-        queueReply = OnDemandQueuePort.QueueRequest.FILA_CHEIA;
+        queueReply = OnDemandQueuePort.QueueRequest.QUEUE_FULL;
         assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(123, "203.0.113.1")))
                 .isInstanceOf(ServiceBusyException.class);
     }
@@ -97,7 +97,7 @@ class FindLegislativeProposalUsecaseTest {
 
     @Test
     void alreadyQueuedRequestDoesNotCountForClient() {
-        queueReply = OnDemandQueuePort.QueueRequest.JA_NA_FILA;
+        queueReply = OnDemandQueuePort.QueueRequest.ALREADY_QUEUED;
         for (int i = 0; i < RequestsPerClient.MAX_PER_HOUR + 5; i++) {
             assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(123, "203.0.113.4")))
                     .isInstanceOf(DataBeingLoadedException.class);
@@ -114,17 +114,17 @@ class FindLegislativeProposalUsecaseTest {
         assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(3999, "203.0.113.5")))
                 .isInstanceOf(LimitExceededException.class);
 
-        queueReply = OnDemandQueuePort.QueueRequest.JA_NA_FILA;
+        queueReply = OnDemandQueuePort.QueueRequest.ALREADY_QUEUED;
         assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(3000, "203.0.113.5")))
                 .isInstanceOf(DataBeingLoadedException.class);
-        queueReply = OnDemandQueuePort.QueueRequest.FALHOU_RECENTEMENTE;
+        queueReply = OnDemandQueuePort.QueueRequest.FAILED_RECENTLY;
         assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(3001, "203.0.113.5")))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
     void recentFailureBecomesNotFound() {
-        queueReply = OnDemandQueuePort.QueueRequest.FALHOU_RECENTEMENTE;
+        queueReply = OnDemandQueuePort.QueueRequest.FAILED_RECENTLY;
         assertThatThrownBy(() -> usecase.execute(new FindLegislativeProposalUsecase.Input(123, "203.0.113.1")))
                 .isInstanceOf(ResourceNotFoundException.class);
     }

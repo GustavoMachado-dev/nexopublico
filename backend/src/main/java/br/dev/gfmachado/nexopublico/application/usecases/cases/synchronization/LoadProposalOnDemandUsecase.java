@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Fetches a legislative proposal from the Chamber API (data, authors, topics, processing steps) and stores it,
- * recording the data load as SOB_DEMANDA. Used by the queue when someone opens a proposal that did not come in the
+ * recording the data load as ON_DEMAND. Used by the queue when someone opens a proposal that did not come in the
  * bulk data loads.
  *
  * @return id of the data load in {@code controle.carga}.
@@ -34,7 +34,7 @@ public class LoadProposalOnDemandUsecase implements Usecase<Integer, Integer> {
     @Override
     public Integer execute(Integer id) {
         long chamberId = id;
-        int loadId = loads.start(new NewDataLoad(NewDataLoad.LoadSource.SOB_DEMANDA, "proposicao",
+        int loadId = loads.start(new NewDataLoad(NewDataLoad.LoadSource.ON_DEMAND, "proposicao",
                 "/proposicoes/" + id, LegislativeProposalApiMapper.VERSION, null, null, null, null));
         try {
             var detail = client.findById(new ProposicoesRaw.BuscarPorId.ClientRequestRaw(chamberId)).dados();

@@ -21,7 +21,7 @@ class DataLoadValidationTest {
         assertThatThrownBy(() -> DataLoadValidation.verifyFormat(List.of("id", "valor"), List.of("id", "nome"), PREVIOUS))
                 .isInstanceOf(DataLoadRejectedException.class)
                 .hasMessageContaining("Colunas ausentes no arquivo: valor")
-                .extracting(e -> ((DataLoadRejectedException) e).reason()).isEqualTo(Reason.FORMATO);
+                .extracting(e -> ((DataLoadRejectedException) e).reason()).isEqualTo(Reason.FORMAT);
     }
 
     @Test
@@ -60,6 +60,6 @@ class DataLoadValidationTest {
         assertThatThrownBy(call)
                 .isInstanceOf(DataLoadRejectedException.class)
                 .hasMessageContaining(segment)
-                .extracting(e -> ((DataLoadRejectedException) e).reason()).isEqualTo(Reason.SANIDADE);
+                .extracting(e -> ((DataLoadRejectedException) e).reason()).isEqualTo(Reason.SANITY);
     }
 }

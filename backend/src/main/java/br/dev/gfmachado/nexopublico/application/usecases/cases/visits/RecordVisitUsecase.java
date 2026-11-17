@@ -34,7 +34,7 @@ public class RecordVisitUsecase implements Usecase<RecordVisitUsecase.Input, Rec
     /** Distinct origins per day and kind; above this, the visit counts under "outras" (see V7). */
     static final int ORIGINS_CAP_PER_DAY = 500;
 
-    public enum Situation { VISITA_NOVA, PAGINA_VISTA, IGNORADA_AUTOMATIZADA }
+    public enum Situation { NEW_VISIT, PAGE_VIEW, IGNORED_AUTOMATED }
 
     private final DailySalt salt;
     private final VisitPort visits;
@@ -46,14 +46,14 @@ public class RecordVisitUsecase implements Usecase<RecordVisitUsecase.Input, Rec
 
     @Override
     public Situation execute(Input input) {
-        if (AutomatedAccess.is(input.userAgent())) return Situation.IGNORADA_AUTOMATIZADA;
+        if (AutomatedAccess.is(input.userAgent())) return Situation.IGNORED_AUTOMATED;
         DailySalt.Result id = salt.identify(input.day(), input.ip() == null ? "" : input.ip(), input.userAgent());
         if (id.newSalt()) visits.deleteHashesBefore(input.day());
         boolean created = visits.register(input.day(), id.hash(), salt.belowCap(id.ipKey()));
-        if (!created) return Situation.PAGINA_VISTA;
+        if (!created) return Situation.PAGE_VIEW;
         salt.countBrowser(id.ipKey());
         String kind = "incorporado".equals(input.kind()) ? "incorporado" : "pagina";
         visits.recordOrigin(input.day(), kind, VisitOrigin.from(input.referer()), ORIGINS_CAP_PER_DAY);
-        return Situation.VISITA_NOVA;
+        return Situation.NEW_VISIT;
     }
 }

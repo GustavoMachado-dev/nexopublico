@@ -43,7 +43,7 @@ public class LoadYearUsecase implements Usecase<LoadYearUsecase.Input, List<Data
     public List<DataLoadResultDTO> execute(Input input, Consumer<DataLoadResultDTO> onStepCompleted) {
         List<Supplier<DataLoadResultDTO>> steps = new ArrayList<>();
         Arrays.stream(ChamberFile.values())
-                .filter(a -> a.scope() == ChamberFile.Scope.ANO)
+                .filter(a -> a.scope() == ChamberFile.Scope.YEAR)
                 .forEach(a -> steps.add(() -> file.execute(
                         new LoadFileUsecase.Input(a, input.year(), input.force()))));
         steps.add(() -> expenses.execute(input.year()));
@@ -55,14 +55,14 @@ public class LoadYearUsecase implements Usecase<LoadYearUsecase.Input, List<Data
      * updated together by the Chamber. Each one corresponds to a prefix of {@link ChamberFile}.
      */
     public enum Group {
-        PROPOSICOES, EVENTOS, VOTACOES;
+        PROPOSALS, EVENTS, VOTING_EVENTS;
     }
 
     /** Loads only the annual files of a group (and recalculates the summaries if anything changed). */
     public List<DataLoadResultDTO> executeGroup(int year, Group group, boolean force,
                                                  Consumer<DataLoadResultDTO> onStepCompleted) {
         List<Supplier<DataLoadResultDTO>> steps = Arrays.stream(ChamberFile.values())
-                .filter(a -> a.scope() == ChamberFile.Scope.ANO && a.name().startsWith(group.name()))
+                .filter(a -> a.scope() == ChamberFile.Scope.YEAR && a.name().startsWith(group.name()))
                 .<Supplier<DataLoadResultDTO>>map(a -> () -> file.execute(new LoadFileUsecase.Input(a, year, force)))
                 .toList();
         return withSummaries(year, force, new ArrayList<>(steps), onStepCompleted);
@@ -71,8 +71,8 @@ public class LoadYearUsecase implements Usecase<LoadYearUsecase.Input, List<Data
     private List<DataLoadResultDTO> withSummaries(int year, boolean force, List<Supplier<DataLoadResultDTO>> steps,
                                                Consumer<DataLoadResultDTO> onStepCompleted) {
         List<DataLoadResultDTO> results = new ArrayList<>(DataLoadSteps.execute(steps, onStepCompleted));
-        boolean failed = results.stream().anyMatch(r -> r.situation() == Situation.FALHOU || r.situation() == Situation.RECUSADA);
-        boolean changed = results.stream().anyMatch(r -> r.situation() == Situation.CONCLUIDA);
+        boolean failed = results.stream().anyMatch(r -> r.situation() == Situation.FAILED || r.situation() == Situation.REJECTED);
+        boolean changed = results.stream().anyMatch(r -> r.situation() == Situation.COMPLETED);
         if (!failed && (changed || force)) {
             results.addAll(DataLoadSteps.execute(List.of(() -> summaries.execute(year)), onStepCompleted));
         }

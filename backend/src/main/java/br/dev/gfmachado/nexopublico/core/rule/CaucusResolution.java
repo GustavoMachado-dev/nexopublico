@@ -32,7 +32,7 @@ public final class CaucusResolution {
     private static final int MIN_CHUNK = 2;
     private static final int SHORT_ACRONYM = 4;
     private static final int MIN_TRUNCATION = 6;
-    private static final java.util.Set<String> LIDERANCAS = java.util.Set.of("GOVERNO", "MAIORIA", "MINORIA", "OPOSICAO");
+    private static final java.util.Set<String> LEADERSHIPS = java.util.Set.of("GOVERNO", "MAIORIA", "MINORIA", "OPOSICAO");
 
     private CaucusResolution() {}
 
@@ -75,7 +75,7 @@ public final class CaucusResolution {
     static boolean isOwnParty(String caucus, String party) {
         if (caucus.equals(party)) return true;
         if (caucus.length() >= MIN_TRUNCATION && party.startsWith(caucus)) return true;
-        return party.length() >= SHORT_ACRONYM && caucus.startsWith(party) && !LIDERANCAS.contains(caucus);
+        return party.length() >= SHORT_ACRONYM && caucus.startsWith(party) && !LEADERSHIPS.contains(caucus);
     }
 
     /** Short acronym: only the exact chunk. Long acronym: the chunk may be its prefix (abbreviated names). */

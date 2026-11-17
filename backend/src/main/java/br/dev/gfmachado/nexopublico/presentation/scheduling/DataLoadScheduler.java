@@ -71,8 +71,8 @@ public class DataLoadScheduler {
     private void execute(String jobName, java.util.function.Supplier<List<DataLoadResultDTO>> load) {
         try {
             List<DataLoadResultDTO> results = load.get();
-            long failures = results.stream().filter(r -> r.situation() == DataLoadResultDTO.Situation.FALHOU).count();
-            long completedCount = results.stream().filter(r -> r.situation() == DataLoadResultDTO.Situation.CONCLUIDA).count();
+            long failures = results.stream().filter(r -> r.situation() == DataLoadResultDTO.Situation.FAILED).count();
+            long completedCount = results.stream().filter(r -> r.situation() == DataLoadResultDTO.Situation.COMPLETED).count();
             log.info("Scheduled data load ({}): {} steps, {} with new data, {} failures", jobName, results.size(),
                     completedCount, failures);
         } catch (SynchronizationService.DataLoadInProgressException e) {

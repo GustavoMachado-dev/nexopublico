@@ -37,10 +37,10 @@ public final class Conversions {
         return PHOTO_URL.formatted(deputyId);
     }
 
-    /** Voting outcome ({@link VotingOutcome}) by name, or null. */
+    /** Voting outcome ({@link VotingOutcome}) by code, or null. */
     public static String result(Boolean approved, String description) {
         VotingOutcome r = VotingOutcome.from(approved, description);
-        return r == null ? null : r.name();
+        return r == null ? null : r.code();
     }
 
     public static Long daysSince(LocalDateTime moment) {

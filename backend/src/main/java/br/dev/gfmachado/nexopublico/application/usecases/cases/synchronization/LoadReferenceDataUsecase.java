@@ -40,12 +40,12 @@ public class LoadReferenceDataUsecase implements Usecase<LoadReferenceDataUsecas
         List<Supplier<DataLoadResultDTO>> steps = List.of(
                 () -> terms.execute(null),
                 () -> parties.execute(List.of(l - 2, l - 1, l)),
-                () -> file(ChamberFile.DEPUTADOS, null, input.force()),
-                () -> file(ChamberFile.DEPUTADOS_HISTORICO, null, input.force()),
-                () -> file(ChamberFile.ORGAOS, null, input.force()),
-                () -> file(ChamberFile.ORGAOS_DEPUTADOS, l, input.force()),
-                () -> file(ChamberFile.FRENTES, null, input.force()),
-                () -> file(ChamberFile.FRENTES_DEPUTADOS, null, input.force()));
+                () -> file(ChamberFile.DEPUTIES, null, input.force()),
+                () -> file(ChamberFile.DEPUTIES_HISTORY, null, input.force()),
+                () -> file(ChamberFile.BODIES, null, input.force()),
+                () -> file(ChamberFile.BODIES_DEPUTIES, l, input.force()),
+                () -> file(ChamberFile.FRONTS, null, input.force()),
+                () -> file(ChamberFile.FRONTS_DEPUTIES, null, input.force()));
         return DataLoadSteps.execute(steps, onStepCompleted);
     }
 

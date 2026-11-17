@@ -34,7 +34,7 @@ class ChamberProbeTest {
 
     @Test
     void withoutNetworkFailureBecomesResult() {
-        var v = probe.runProbe(br.dev.gfmachado.nexopublico.core.model.SourceCheck.Target.ARQUIVOS);
+        var v = probe.runProbe(br.dev.gfmachado.nexopublico.core.model.SourceCheck.Target.FILES);
         assertThat(v.ok()).isFalse();
         assertThat(v.detail()).startsWith("Sem conexão");
     }

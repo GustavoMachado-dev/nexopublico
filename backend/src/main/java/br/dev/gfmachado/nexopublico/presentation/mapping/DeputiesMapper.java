@@ -22,14 +22,14 @@ public final class DeputiesMapper {
 
     public static DeputyQueries.Filter filter(QueriesRequest.Deputies r, int defaultTerm) {
         DeputyQueries.SortOrder order = switch (r.sortBy() == null ? "nome" : r.sortBy()) {
-            case "gasto" -> DeputyQueries.SortOrder.GASTO;
-            case "presenca" -> DeputyQueries.SortOrder.PRESENCA;
-            case "fidelidade" -> DeputyQueries.SortOrder.FIDELIDADE;
-            case "alinhamentoGoverno" -> DeputyQueries.SortOrder.ALINHAMENTO_GOVERNO;
-            case "proposicoes" -> DeputyQueries.SortOrder.PROPOSICOES;
-            default -> DeputyQueries.SortOrder.NOME;
+            case "gasto" -> DeputyQueries.SortOrder.SPENDING;
+            case "presenca" -> DeputyQueries.SortOrder.ATTENDANCE;
+            case "fidelidade" -> DeputyQueries.SortOrder.PARTY_LOYALTY;
+            case "alinhamentoGoverno" -> DeputyQueries.SortOrder.GOVERNMENT_ALIGNMENT;
+            case "proposicoes" -> DeputyQueries.SortOrder.PROPOSALS;
+            default -> DeputyQueries.SortOrder.NAME;
         };
-        boolean descending = r.order() == null ? order != DeputyQueries.SortOrder.NOME : r.order().equals("desc");
+        boolean descending = r.order() == null ? order != DeputyQueries.SortOrder.NAME : r.order().equals("desc");
         return new DeputyQueries.Filter(r.term() != null ? r.term() : defaultTerm, r.name(),
                 r.party(), r.stateCode(), r.sex(), r.inOffice(), order, descending, Pagination.page(r.page()),
                 Pagination.items(r.items()));

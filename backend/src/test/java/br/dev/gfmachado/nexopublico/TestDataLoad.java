@@ -30,15 +30,15 @@ class TestDataLoad {
             sql.setSqlScriptEncoding("UTF-8");
             sql.execute(dataSource);
 
-            completed(files.execute(new LoadFileUsecase.Input(ChamberFile.FRENTES, null, false)));
-            completed(files.execute(new LoadFileUsecase.Input(ChamberFile.FRENTES_DEPUTADOS, null, false)));
+            completed(files.execute(new LoadFileUsecase.Input(ChamberFile.FRONTS, null, false)));
+            completed(files.execute(new LoadFileUsecase.Input(ChamberFile.FRONTS_DEPUTIES, null, false)));
             completed(synchronization.loadExpenses(IntegrationTest.YEAR));
             completed(synchronization.recalculateSummaries(IntegrationTest.YEAR));
         };
     }
 
     private static void completed(DataLoadResultDTO result) {
-        if (result.situation() != DataLoadResultDTO.Situation.CONCLUIDA) {
+        if (result.situation() != DataLoadResultDTO.Situation.COMPLETED) {
             throw new IllegalStateException("Carga da base de teste não concluiu: " + result);
         }
     }

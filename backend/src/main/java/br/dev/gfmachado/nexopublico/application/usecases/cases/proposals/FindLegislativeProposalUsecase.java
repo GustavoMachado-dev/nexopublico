@@ -50,15 +50,15 @@ public class FindLegislativeProposalUsecase implements Usecase<FindLegislativePr
     private RuntimeException requestFromChamber(Input input) {
         boolean canRequest = byClient.canRequest(input.client());
         return switch (queue.ask(RESOURCE, String.valueOf(input.id()), MAX_PENDING, canRequest)) {
-            case FALHOU_RECENTEMENTE -> new ResourceNotFoundException("proposição", input.id());
-            case FILA_CHEIA -> new ServiceBusyException(
+            case FAILED_RECENTLY -> new ResourceNotFoundException("proposição", input.id());
+            case QUEUE_FULL -> new ServiceBusyException(
                     "Há muitas proposições sendo pedidas à Câmara agora. Tente de novo em alguns minutos.", 120);
-            case ENFILEIRADO -> {
+            case QUEUED -> {
                 byClient.register(input.client());
                 yield new DataBeingLoadedException("proposição", input.id());
             }
-            case JA_NA_FILA -> new DataBeingLoadedException("proposição", input.id());
-            case SEM_COTA -> new LimitExceededException("Este endereço IP atingiu o máximo de "
+            case ALREADY_QUEUED -> new DataBeingLoadedException("proposição", input.id());
+            case NO_QUOTA -> new LimitExceededException("Este endereço IP atingiu o máximo de "
                     + RequestsPerClient.MAX_PER_HOUR + " proposições pedidas à Câmara por hora. Tente de novo mais tarde.", 600);
         };
     }

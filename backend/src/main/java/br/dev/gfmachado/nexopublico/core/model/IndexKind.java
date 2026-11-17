@@ -5,13 +5,13 @@ import java.util.Optional;
 
 /** Kinds of detail page listed in the site index (sitemap). The path is the one in the pages' URL. */
 public enum IndexKind {
-    DEPUTADOS("deputados"),
-    PROPOSICOES("proposicoes"),
-    VOTACOES("votacoes"),
-    PARTIDOS("partidos"),
-    FRENTES("frentes"),
-    ORGAOS("orgaos"),
-    FORNECEDORES("fornecedores");
+    DEPUTIES("deputados"),
+    PROPOSALS("proposicoes"),
+    VOTING_EVENTS("votacoes"),
+    PARTIES("partidos"),
+    FRONTS("frentes"),
+    BODIES("orgaos"),
+    SUPPLIERS("fornecedores");
 
     private final String path;
 

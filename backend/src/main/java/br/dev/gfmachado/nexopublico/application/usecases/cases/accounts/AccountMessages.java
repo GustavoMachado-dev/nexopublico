@@ -14,14 +14,14 @@ import java.util.List;
  */
 final class AccountMessages {
 
-    private static final List<Message.ParliamentaryBloc> RODAPE = List.of(
+    private static final List<Message.ParliamentaryBloc> FOOTER = List.of(
             new Paragraph("NexoPúblico: dados abertos da Câmara dos Deputados."),
             new Paragraph("Este e-mail foi enviado porque alguém usou este endereço no site. Se não foi você, ignore-o: nada muda na sua conta sem o código."));
 
     private AccountMessages() {}
 
     private static Message message(String subject, Message.ParliamentaryBloc... blocks) {
-        return new Message(subject, List.of(blocks), RODAPE);
+        return new Message(subject, List.of(blocks), FOOTER);
     }
 
     static Message registrationCode(String code) {

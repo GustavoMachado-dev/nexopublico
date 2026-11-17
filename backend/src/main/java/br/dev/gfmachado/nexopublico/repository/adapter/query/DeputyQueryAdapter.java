@@ -53,12 +53,12 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
             COALESCE(met.preu, 0) AS preu, COALESCE(met.pa, 0) AS pa, COALESCE(met.pt, 0) AS pt""";
 
     private static final Map<DeputyQueries.SortOrder, String> SORT_EXPRESSIONS = Map.of(
-            DeputyQueries.SortOrder.NOME, "core.normalizar(d.nome_parlamentar)",
-            DeputyQueries.SortOrder.GASTO, "COALESCE(met.gasto, 0)",
-            DeputyQueries.SortOrder.PRESENCA, "met.vreg::float8 / NULLIF(met.vex, 0)",
-            DeputyQueries.SortOrder.FIDELIDADE, "met.fi::float8 / NULLIF(met.op, 0)",
-            DeputyQueries.SortOrder.ALINHAMENTO_GOVERNO, "met.al::float8 / NULLIF(met.og, 0)",
-            DeputyQueries.SortOrder.PROPOSICOES, "COALESCE(met.pa, 0)");
+            DeputyQueries.SortOrder.NAME, "core.normalizar(d.nome_parlamentar)",
+            DeputyQueries.SortOrder.SPENDING, "COALESCE(met.gasto, 0)",
+            DeputyQueries.SortOrder.ATTENDANCE, "met.vreg::float8 / NULLIF(met.vex, 0)",
+            DeputyQueries.SortOrder.PARTY_LOYALTY, "met.fi::float8 / NULLIF(met.op, 0)",
+            DeputyQueries.SortOrder.GOVERNMENT_ALIGNMENT, "met.al::float8 / NULLIF(met.og, 0)",
+            DeputyQueries.SortOrder.PROPOSALS, "COALESCE(met.pa, 0)");
 
     private static final String LIST_FILTER = """
              WHERE (CAST(:nome AS text) IS NULL
@@ -94,7 +94,7 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
                 """ + LIST_FILTER;
 
         long total = jdbc.sql(ctes + " SELECT count(*) " + fromWhere).params(p).query(Long.class).single();
-        String order = SORT_EXPRESSIONS.getOrDefault(f.order(), SORT_EXPRESSIONS.get(DeputyQueries.SortOrder.NOME))
+        String order = SORT_EXPRESSIONS.getOrDefault(f.order(), SORT_EXPRESSIONS.get(DeputyQueries.SortOrder.NAME))
                 + (f.descending() ? " DESC" : " ASC") + " NULLS LAST, d.nome_parlamentar";
         p.put("limite", f.size());
         p.put("deslocamento", f.offset());

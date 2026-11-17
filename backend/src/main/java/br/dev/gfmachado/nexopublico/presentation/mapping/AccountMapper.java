@@ -21,7 +21,7 @@ public final class AccountMapper {
     public static AccountResponse.User user(User u) {
         var p = u.profile();
         return new AccountResponse.User(u.id(), u.email(), u.createdOn(),
-                p == null ? null : new AccountResponse.Profile(p.name(), p.birth(), p.stateCode(), p.profile().name()),
+                p == null ? null : new AccountResponse.Profile(p.name(), p.birth(), p.stateCode(), p.profile().code()),
                 !PrivacyPolicy.currentAcceptance(u.acceptanceVersion()), u.acceptanceVersion(), u.acceptedAt());
     }
 
@@ -34,8 +34,8 @@ public final class AccountMapper {
     }
 
     public static AccountResponse.Following following(ListFollowsUsecase.Following s) {
-        return new AccountResponse.Following(s.frequency().name(),
-                s.items().stream().map(i -> new AccountResponse.FollowedItem(i.kind().name(), i.target(), i.name(), i.createdOn())).toList(),
+        return new AccountResponse.Following(s.frequency().code(),
+                s.items().stream().map(i -> new AccountResponse.FollowedItem(i.kind().code(), i.target(), i.name(), i.createdOn())).toList(),
                 s.max());
     }
 

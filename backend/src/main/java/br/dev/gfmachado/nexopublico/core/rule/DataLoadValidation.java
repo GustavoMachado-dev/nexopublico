@@ -39,7 +39,7 @@ public final class DataLoadValidation {
         Set<String> missing = new TreeSet<>(required);
         received.forEach(missing::remove);
         if (!missing.isEmpty()) {
-            throw new DataLoadRejectedException(Reason.FORMATO,
+            throw new DataLoadRejectedException(Reason.FORMAT,
                     "Colunas ausentes no arquivo: " + String.join(", ", missing) + ". Recebidas: "
                             + String.join(", ", received));
         }
@@ -56,24 +56,24 @@ public final class DataLoadValidation {
     }
 
     public static void checkSanity(int readRows, int writtenRows, Optional<Previous> previous) {
-        if (readRows == 0) throw new DataLoadRejectedException(Reason.SANIDADE, "O arquivo não tem linhas de dados.");
+        if (readRows == 0) throw new DataLoadRejectedException(Reason.SANITY, "O arquivo não tem linhas de dados.");
         if (previous.isEmpty() || previous.get().rowsRead() < MIN_TO_COMPARE) {
             if (writtenRows == 0 && readRows >= MIN_TO_COMPARE) {
-                throw new DataLoadRejectedException(Reason.SANIDADE,
+                throw new DataLoadRejectedException(Reason.SANITY,
                         "Nenhuma das " + readRows + " linhas lidas foi gravada.");
             }
             return;
         }
         Previous a = previous.get();
         if (readRows < a.rowsRead() * MAX_DROP) {
-            throw new DataLoadRejectedException(Reason.SANIDADE, String.format(Locale.ROOT,
+            throw new DataLoadRejectedException(Reason.SANITY, String.format(Locale.ROOT,
                     "O arquivo tem %d linhas, menos da metade das %d da carga anterior.", readRows, a.rowsRead()));
         }
         if (!a.sameVersion() || a.rowsWritten() == 0) return;
         double current = (double) writtenRows / readRows;
         double before = (double) a.rowsWritten() / a.rowsRead();
         if (current < before * MAX_DROP) {
-            throw new DataLoadRejectedException(Reason.SANIDADE, String.format(Locale.ROOT,
+            throw new DataLoadRejectedException(Reason.SANITY, String.format(Locale.ROOT,
                     "Só %.1f%% das linhas foram gravadas (%d de %d); na carga anterior, %.1f%%. Algum valor do "
                             + "arquivo pode ter mudado de formato.", current * 100, writtenRows, readRows, before * 100));
         }

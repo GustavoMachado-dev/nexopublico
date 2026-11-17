@@ -1,5 +1,7 @@
 package br.dev.gfmachado.nexopublico.core.model;
 
+import com.fasterxml.jackson.annotation.JsonValue;
+
 import java.time.LocalDate;
 
 /**
@@ -21,5 +23,16 @@ public record NewDataLoad(
         String     rawFile
 ) {
 
-    public enum LoadSource { ARQUIVO_ANUAL, API, SOB_DEMANDA }
+    public enum LoadSource implements CodedEnum {
+        ANNUAL_FILE("ARQUIVO_ANUAL"), API("API"), ON_DEMAND("SOB_DEMANDA");
+
+        private final String code;
+
+        LoadSource(String code) { this.code = code; }
+
+        /** Stored or published code: part of the contract, independent of the constant's name. */
+        @JsonValue @Override public String code() { return code; }
+        @Override public String toString() { return code; }
+        public static LoadSource fromCode(String code) { return CodedEnum.fromCode(LoadSource.class, code); }
+    }
 }
