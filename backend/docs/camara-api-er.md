@@ -1,86 +1,86 @@
-# API de Dados Abertos da Câmara — modelo entidade-relacionamento
+# Chamber Open Data API — entity-relationship model
 
-Mapa de como a API v2 (`https://dadosabertos.camara.leg.br/api/v2`) organiza os dados, montado a partir
-dos 79 endpoints, dos DTOs `infrastructure/camara/dto/*Raw.java` (que espelham o JSON real) e de chamadas
-à API em 2026-10-09.
+Map of how API v2 (`https://dadosabertos.camara.leg.br/api/v2`) organizes its data, built from
+the 79 endpoints, the `infrastructure/chamber/dto/*Raw.java` DTOs (which mirror the real JSON) and calls
+to the API on 2026-10-09.
 
-Os nomes de entidades e atributos são os **da API**, sem tradução nem normalização: este documento é o
-ponto de partida para o modelo interno, não o modelo interno.
+Entity and attribute names are **the API's**, with no translation or normalization: this document is the
+starting point for the internal model, not the internal model itself.
 
-Convenções dos diagramas:
+Diagram conventions:
 
-- `PK` = identificador próprio na API; `FK` = referência a outra entidade.
-- O comentário de cada FK diz **como** a API expressa a ligação: `id`, `uri` (precisa extrair o id do fim
-  da URL) ou `sigla` (sem id — ligação fraca, ver [Achados](#achados-que-importam-para-a-modelagem)).
-- Entidades com nome em maiúsculas e sem endpoint próprio (ex.: `GABINETE`, `FORNECEDOR`) estão
-  embutidas no JSON de outra entidade.
-- Uma entidade que aparece sem atributos num diagrama está detalhada em outro.
+- `PK` = the entity's own identifier in the API; `FK` = reference to another entity.
+- The comment on each FK says **how** the API expresses the link: `id`, `uri` (the id has to be extracted from the
+  end of the URL) or `sigla` (acronym, no id — a weak link, see [Findings](#findings-that-matter-for-modeling)).
+- Entities with an uppercase name and no endpoint of their own (e.g. `GABINETE`, `FORNECEDOR`) are
+  embedded in another entity's JSON.
+- An entity that appears without attributes in one diagram is detailed in another.
 
 ---
 
-## 1. Visão geral
+## 1. Overview
 
-Só as entidades que têm endpoint próprio (`/recurso/{id}`) e as ligações entre elas.
+Only the entities that have their own endpoint (`/resource/{id}`) and the links between them.
 
 ```mermaid
 erDiagram
-    LEGISLATURA ||--o{ DEPUTADO      : "mandatos (historico)"
-    LEGISLATURA ||--o{ BLOCO         : "vigora em"
-    LEGISLATURA ||--o{ FRENTE        : "criada em"
-    LEGISLATURA ||--o{ GRUPO         : "status por legislatura"
-    LEGISLATURA ||--o{ DEPUTADO      : "mesa diretora"
-    LEGISLATURA ||--o{ DEPUTADO      : "liderancas"
+    LEGISLATURA ||--o{ DEPUTADO      : "mandates (historico)"
+    LEGISLATURA ||--o{ BLOCO         : "in force in"
+    LEGISLATURA ||--o{ FRENTE        : "created in"
+    LEGISLATURA ||--o{ GRUPO         : "status per term"
+    LEGISLATURA ||--o{ DEPUTADO      : "mesa diretora (board)"
+    LEGISLATURA ||--o{ DEPUTADO      : "leaderships"
 
-    PARTIDO     |o--o{ DEPUTADO      : "filiacao (sigla)"
-    BLOCO       }o--o{ PARTIDO       : "compoe"
-    PARTIDO     |o--o{ DEPUTADO      : "lider / vice-lider"
+    PARTIDO     |o--o{ DEPUTADO      : "affiliation (sigla)"
+    BLOCO       }o--o{ PARTIDO       : "made up of"
+    PARTIDO     |o--o{ DEPUTADO      : "leader / vice-leader"
 
-    FRENTE      }o--o{ DEPUTADO      : "membros"
-    GRUPO       }o--o{ DEPUTADO      : "membros"
-    ORGAO       }o--o{ DEPUTADO      : "membros"
+    FRENTE      }o--o{ DEPUTADO      : "members"
+    GRUPO       }o--o{ DEPUTADO      : "members"
+    ORGAO       }o--o{ DEPUTADO      : "members"
 
-    ORGAO       }o--o{ EVENTO        : "realiza"
-    EVENTO      }o--o{ DEPUTADO      : "presenca"
-    EVENTO      }o--o{ PROPOSICAO    : "pauta"
-    EVENTO      |o--o{ VOTACAO       : "ocorre em"
-    ORGAO       ||--o{ VOTACAO       : "vota"
+    ORGAO       }o--o{ EVENTO        : "holds"
+    EVENTO      }o--o{ DEPUTADO      : "attendance"
+    EVENTO      }o--o{ PROPOSICAO    : "agenda (pauta)"
+    EVENTO      |o--o{ VOTACAO       : "takes place in"
+    ORGAO       ||--o{ VOTACAO       : "votes"
 
-    PROPOSICAO  }o--o{ DEPUTADO      : "autoria"
-    PROPOSICAO  }o--o{ ORGAO         : "autoria / tramitacao"
-    PROPOSICAO  }o--o{ PROPOSICAO    : "relacionadas"
-    PROPOSICAO  |o--o{ VOTACAO       : "objeto"
-    VOTACAO     }o--o{ PROPOSICAO    : "afetadas"
-    VOTACAO     }o--o{ DEPUTADO      : "votos"
-    VOTACAO     }o--o{ PARTIDO       : "orientacoes"
+    PROPOSICAO  }o--o{ DEPUTADO      : "authorship"
+    PROPOSICAO  }o--o{ ORGAO         : "authorship / proceedings"
+    PROPOSICAO  }o--o{ PROPOSICAO    : "related"
+    PROPOSICAO  |o--o{ VOTACAO       : "subject"
+    VOTACAO     }o--o{ PROPOSICAO    : "affected"
+    VOTACAO     }o--o{ DEPUTADO      : "votes"
+    VOTACAO     }o--o{ PARTIDO       : "guidance"
 ```
 
-| Entidade | Endpoints de origem | Chave na API |
+| Entity | Source endpoints | Key in the API |
 |---|---|---|
-| LEGISLATURA | `/legislaturas`, `/legislaturas/{id}` | `id` int (ex.: 57) |
-| DEPUTADO | `/deputados`, `/deputados/{id}`, + resumo em ~10 outros endpoints | `id` long |
+| LEGISLATURA | `/legislaturas`, `/legislaturas/{id}` | `id` int (e.g. 57) |
+| DEPUTADO | `/deputados`, `/deputados/{id}`, + summary in ~10 other endpoints | `id` long |
 | PARTIDO | `/partidos`, `/partidos/{id}` | `id` long |
-| BLOCO | `/blocos`, `/blocos/{id}` | `id` **string** (ex.: "584") |
+| BLOCO | `/blocos`, `/blocos/{id}` | `id` **string** (e.g. "584") |
 | FRENTE | `/frentes`, `/frentes/{id}`, `/deputados/{id}/frentes` | `id` long |
 | GRUPO | `/grupos`, `/grupos/{id}` | `id` long |
-| ORGAO | `/orgaos`, `/orgaos/{id}`, + resumo em eventos | `id` long |
+| ORGAO | `/orgaos`, `/orgaos/{id}`, + summary in events | `id` long |
 | EVENTO | `/eventos`, `/eventos/{id}`, `/deputados/{id}/eventos`, `/orgaos/{id}/eventos` | `id` long |
-| PROPOSICAO | `/proposicoes`, `/proposicoes/{id}`, + resumo em pauta e votações | `id` long |
-| VOTACAO | `/votacoes`, `/votacoes/{id}`, `/proposicoes/{id}/votacoes`, `/orgaos/{id}/votacoes`, `/eventos/{id}/votacoes` | `id` **string** `"{idProposicao}-{seq}"` (ex.: "2313792-92") |
+| PROPOSICAO | `/proposicoes`, `/proposicoes/{id}`, + summary in agendas and voting events | `id` long |
+| VOTACAO | `/votacoes`, `/votacoes/{id}`, `/proposicoes/{id}/votacoes`, `/orgaos/{id}/votacoes`, `/eventos/{id}/votacoes` | `id` **string** `"{idProposicao}-{seq}"` (e.g. "2313792-92") |
 
 ---
 
-## 2. Deputados
+## 2. Deputies
 
-`/deputados/{id}` traz os dados pessoais (estáveis); a "situação" do deputado em cada legislatura
-(partido, UF, nome eleitoral, gabinete) vem em `ultimoStatus` e, ao longo do tempo, em
+`/deputados/{id}` returns the personal data (stable); the deputy's "situation" in each legislative term
+(party, state (UF), electoral name, office) comes in `ultimoStatus` and, over time, in
 `/deputados/{id}/historico`.
 
 ```mermaid
 erDiagram
-    DEPUTADO ||--o{ DEPUTADO_STATUS : "historico (ultimoStatus = mais recente)"
+    DEPUTADO ||--o{ DEPUTADO_STATUS : "historico (ultimoStatus = most recent)"
     LEGISLATURA ||--o{ DEPUTADO_STATUS : "idLegislatura"
     PARTIDO |o--o{ DEPUTADO_STATUS : "siglaPartido / uriPartido"
-    DEPUTADO_STATUS ||--o| GABINETE : "so no ultimoStatus"
+    DEPUTADO_STATUS ||--o| GABINETE : "only in ultimoStatus"
     DEPUTADO ||--o{ DESPESA : "/deputados/{id}/despesas"
     FORNECEDOR ||--o{ DESPESA : "cnpjCpfFornecedor"
     DEPUTADO ||--o{ DISCURSO : "/deputados/{id}/discursos"
@@ -97,24 +97,24 @@ erDiagram
         string cpf
         string sexo
         date dataNascimento
-        date dataFalecimento "null se vivo"
+        date dataFalecimento "null if alive"
         string ufNascimento
         string municipioNascimento
         string escolaridade
         string urlWebsite
-        string redeSocial "lista de URLs"
+        string redeSocial "list of URLs"
     }
     DEPUTADO_STATUS {
-        long id FK "id do deputado"
+        long id FK "deputy id"
         int idLegislatura FK "id"
-        string nome "nome parlamentar"
+        string nome "parliamentary name"
         string nomeEleitoral
-        string siglaPartido FK "sigla; uriPartido costuma vir null no ultimoStatus"
+        string siglaPartido FK "sigla; uriPartido is usually null in ultimoStatus"
         string siglaUf
-        string situacao "ex.: Exercicio, Licenca"
+        string situacao "e.g. Exercicio, Licenca"
         string condicaoEleitoral "Titular, Suplente"
         string descricaoStatus
-        datetime dataHora "data no ultimoStatus"
+        datetime dataHora "date in ultimoStatus"
         string urlFoto
         string email
     }
@@ -124,13 +124,13 @@ erDiagram
         string sala
         string andar
         string telefone
-        string email "email real do deputado"
+        string email "the deputy's actual email"
     }
     DESPESA {
         int ano
         int mes
-        string tipoDespesa "texto (ref tipoDespesa)"
-        string codDocumento "unico por documento"
+        string tipoDespesa "text (ref tipoDespesa)"
+        string codDocumento "unique per document"
         string tipoDocumento
         long codTipoDocumento
         string dataDocumento
@@ -144,17 +144,17 @@ erDiagram
         int parcela
     }
     FORNECEDOR {
-        string cnpjCpfFornecedor PK "sem endpoint proprio"
+        string cnpjCpfFornecedor PK "no endpoint of its own"
         string nomeFornecedor
     }
     DISCURSO {
         datetime dataHoraInicio
         datetime dataHoraFim
         string uriEvento FK "uri"
-        string faseEvento "objeto: titulo, inicio, fim"
+        string faseEvento "object: titulo, inicio, fim"
         string tipoDiscurso
         string keywords
-        string sumario "pode ter entidades HTML"
+        string sumario "may contain HTML entities"
         string transcricao
         string urlTexto
         string urlAudio
@@ -186,19 +186,19 @@ erDiagram
 
 ---
 
-## 3. Partidos, blocos, lideranças e Mesa
+## 3. Parties, blocs, leaderships and the Mesa (governing board)
 
 ```mermaid
 erDiagram
-    PARTIDO ||--o{ PARTIDO_STATUS : "status atual"
+    PARTIDO ||--o{ PARTIDO_STATUS : "current status"
     LEGISLATURA ||--o{ PARTIDO_STATUS : "idLegislatura (string)"
     DEPUTADO |o--o{ PARTIDO_STATUS : "lider (uri)"
     PARTIDO ||--o{ DEPUTADO : "/partidos/{id}/membros"
     LEGISLATURA ||--o{ BLOCO : "idLegislatura (string)"
     BLOCO ||--|{ BLOCO_PARTIDO : "/blocos/{id}/partidos"
-    PARTIDO ||--o{ BLOCO_PARTIDO : "so pela sigla (bug de id)"
+    PARTIDO ||--o{ BLOCO_PARTIDO : "only by sigla (id bug)"
     LEGISLATURA ||--o{ LIDERANCA : "/legislaturas/{id}/lideres"
-    PARTIDO |o--o{ LIDERANCA : "/partidos/{id}/lideres ou bancada.uri"
+    PARTIDO |o--o{ LIDERANCA : "/partidos/{id}/lideres or bancada.uri"
     BLOCO |o--o{ LIDERANCA : "bancada.uri"
     DEPUTADO ||--o{ LIDERANCA : "parlamentar"
     LEGISLATURA ||--o{ MESA_MEMBRO : "/legislaturas/{id}/mesa"
@@ -213,7 +213,7 @@ erDiagram
     PARTIDO {
         long id PK
         string uri
-        string sigla "nao unica entre legislaturas"
+        string sigla "not unique across terms"
         string nome
         int numeroEleitoral
         string urlLogo
@@ -224,10 +224,10 @@ erDiagram
         datetime data
         string idLegislatura FK "string"
         string situacao "Ativo, Extinto..."
-        string totalPosse "numero como string"
-        string totalMembros "numero como string"
+        string totalPosse "number as string"
+        string totalMembros "number as string"
         string uriMembros
-        string lider "objeto: uri, nome, uf, urlFoto"
+        string lider "object: uri, nome, uf, urlFoto"
     }
     BLOCO {
         string id PK "string"
@@ -238,46 +238,46 @@ erDiagram
     }
     BLOCO_PARTIDO {
         string idBloco FK "path param"
-        long id "BUG: vem o id do bloco"
-        string sigla FK "unica ligacao confiavel"
+        long id "BUG: carries the bloc id"
+        string sigla FK "only reliable link"
         string nome
     }
     LIDERANCA {
         long idDeputado FK "parlamentar.id"
         int idLegislatura FK "id"
         string titulo "Lider, Vice-Lider, Representante..."
-        int codTitulo "so em /partidos/{id}/lideres"
+        int codTitulo "only in /partidos/{id}/lideres"
         string bancadaTipo "Partido Politico, Bloco Parlamentar, Governo na CD..."
         string bancadaNome
-        string bancadaUri FK "uri de partido ou bloco; vazio p/ Governo/Maioria"
+        string bancadaUri FK "party or bloc uri; empty for Governo/Maioria"
         date dataInicio
-        date dataFim "null = vigente"
+        date dataFim "null = current"
     }
     MESA_MEMBRO {
-        long id FK "deputado"
+        long id FK "deputy"
         int idLegislatura FK "path param"
         string titulo "Presidente, 1o Secretario..."
-        string codTitulo "numero como string"
+        string codTitulo "number as string"
         date dataInicio
-        date dataFim "null = vigente"
+        date dataFim "null = current"
     }
 ```
 
 ---
 
-## 4. Frentes e grupos
+## 4. Parliamentary fronts and groups
 
 ```mermaid
 erDiagram
     LEGISLATURA ||--o{ FRENTE : "idLegislatura"
     FRENTE ||--|{ FRENTE_MEMBRO : "/frentes/{id}/membros"
-    DEPUTADO ||--o{ FRENTE_MEMBRO : "id (so deputados; senadores nao aparecem)"
+    DEPUTADO ||--o{ FRENTE_MEMBRO : "id (deputies only; senators do not appear)"
     DEPUTADO |o--o{ FRENTE : "coordenador"
     GRUPO ||--o{ GRUPO_STATUS : "/grupos/{id}/historico"
     LEGISLATURA ||--o{ GRUPO_STATUS : "idLegislatura (string)"
     DEPUTADO |o--o{ GRUPO_STATUS : "presidenteUri"
     GRUPO ||--o{ GRUPO_MEMBRO : "/grupos/{id}/membros"
-    DEPUTADO |o--o{ GRUPO_MEMBRO : "uri (deputado ou senador)"
+    DEPUTADO |o--o{ GRUPO_MEMBRO : "uri (deputy or senator)"
 
     FRENTE {
         long id PK
@@ -286,39 +286,39 @@ erDiagram
         int idLegislatura FK "id"
         string telefone
         string email
-        string situacao "texto livre"
+        string situacao "free text"
         string urlDocumento
         string urlWebsite
         string keywords
-        long idCoordenador FK "coordenador.id; pode vir so o nome"
+        long idCoordenador FK "coordenador.id; may come with only the name"
     }
     FRENTE_MEMBRO {
         long idFrente FK "path param"
-        long id FK "deputado"
+        long id FK "deputy"
         int idLegislatura
         string titulo "Coordenador, Membro..."
         int codTitulo
-        string dataInicio "sempre null nas respostas"
-        string dataFim "sempre null nas respostas"
+        string dataInicio "always null in responses"
+        string dataFim "always null in responses"
     }
     GRUPO {
         long id PK
         string uri
-        string nome "ex.: Brasil/Alemanha"
+        string nome "e.g. Brasil/Alemanha"
         string anoCriacao "string"
         string resolucaoTitulo
         string resolucaoUri
         string projetoTitulo
         string projetoUri
-        string subvencionado "0 ou 1"
-        string grupoMisto "0 ou 1"
-        string ativo "0 ou 1"
+        string subvencionado "0 or 1"
+        string grupoMisto "0 or 1"
+        string ativo "0 or 1"
         string observacoes
     }
     GRUPO_STATUS {
         string idLegislatura FK "string"
         datetime dataStatus
-        string presidente "nome"
+        string presidente "name"
         string presidenteUri FK "uri"
         string oficioTitulo
         string oficioAutorTipo
@@ -343,7 +343,7 @@ erDiagram
 
 ---
 
-## 5. Órgãos e eventos
+## 5. Legislative bodies and events
 
 ```mermaid
 erDiagram
@@ -369,7 +369,7 @@ erDiagram
         string nome
         string apelido
         long codTipoOrgao FK "ref tipoOrgao"
-        string tipoOrgao "descricao do tipo"
+        string tipoOrgao "type description"
         string nomePublicacao
         string nomeResumido
         datetime dataInicio
@@ -381,19 +381,19 @@ erDiagram
     }
     ORGAO_MEMBRO {
         long idOrgao FK "path param / idOrgao"
-        long id FK "deputado"
+        long id FK "deputy"
         string titulo "Presidente, Titular, Suplente..."
-        int codTitulo "string em /deputados/{id}/orgaos"
+        int codTitulo "string in /deputados/{id}/orgaos"
         date dataInicio
-        date dataFim "null = vigente"
+        date dataFim "null = current"
     }
     EVENTO {
         long id PK
         string uri
         datetime dataHoraInicio
         datetime dataHoraFim
-        string situacao "texto; sem codigo na resposta"
-        string descricaoTipo "texto; sem codigo na resposta"
+        string situacao "text; no code in the response"
+        string descricaoTipo "text; no code in the response"
         string descricao
         string localExterno
         string urlRegistro
@@ -401,11 +401,11 @@ erDiagram
     }
     EVENTO_ORGAO {
         long idEvento FK
-        long idOrgao FK "id (orgao resumido)"
+        long idOrgao FK "id (summarized orgao)"
     }
     EVENTO_DEPUTADO {
         long idEvento FK
-        long id FK "deputado (resumo)"
+        long id FK "deputy (summary)"
     }
     LOCAL_CAMARA {
         string nome
@@ -414,7 +414,7 @@ erDiagram
         string andar
     }
     EVENTO_REQUERIMENTO {
-        string titulo "ex.: REQ 12/2024"
+        string titulo "e.g. REQ 12/2024"
         string uri FK "uri"
     }
     PAUTA_ITEM {
@@ -424,21 +424,21 @@ erDiagram
         string regime
         int codRegime
         string titulo
-        long proposicao_ FK "objeto proposicao resumido"
-        long relator FK "objeto deputado resumido"
+        long proposicao_ FK "summarized proposicao object"
+        long relator FK "summarized deputado object"
         string textoParecer
-        long proposicaoRelacionada_ FK "objeto; ano/numero como string"
-        string uriVotacao FK "uri com barra no final"
+        long proposicaoRelacionada_ FK "object; ano/numero as string"
+        string uriVotacao FK "uri with a trailing slash"
         string situacaoItem
     }
 ```
 
 ---
 
-## 6. Proposições
+## 6. Legislative proposals
 
-`/proposicoes/{id}` traz em `statusProposicao` exatamente o último item (maior `sequencia`) de
-`/proposicoes/{id}/tramitacoes` (conferido na API).
+`/proposicoes/{id}` returns in `statusProposicao` exactly the last item (highest `sequencia`) of
+`/proposicoes/{id}/tramitacoes` (checked against the API).
 
 ```mermaid
 erDiagram
@@ -446,8 +446,8 @@ erDiagram
     ORGAO ||--o{ TRAMITACAO : "siglaOrgao / uriOrgao"
     DEPUTADO |o--o{ TRAMITACAO : "uriUltimoRelator"
     PROPOSICAO ||--|{ PROPOSICAO_AUTOR : "/proposicoes/{id}/autores"
-    DEPUTADO |o--o{ PROPOSICAO_AUTOR : "uri (se deputado)"
-    ORGAO |o--o{ PROPOSICAO_AUTOR : "uri (se orgao)"
+    DEPUTADO |o--o{ PROPOSICAO_AUTOR : "uri (if a deputy)"
+    ORGAO |o--o{ PROPOSICAO_AUTOR : "uri (if a body)"
     PROPOSICAO ||--o{ PROPOSICAO_TEMA : "/proposicoes/{id}/temas"
     TEMA ||--o{ PROPOSICAO_TEMA : "codTema"
     PROPOSICAO ||--o{ PROPOSICAO_RELACIONADA : "/proposicoes/{id}/relacionadas"
@@ -464,7 +464,7 @@ erDiagram
         int ano
         string ementa
         string ementaDetalhada
-        string keywords "lista separada por virgula"
+        string keywords "comma-separated list"
         datetime dataApresentacao
         string descricaoTipo
         string uriOrgaoNumerador FK "uri"
@@ -479,7 +479,7 @@ erDiagram
     }
     TRAMITACAO {
         long idProposicao FK "path param"
-        int sequencia "ordem dentro da proposicao"
+        int sequencia "order within the proposal"
         datetime dataHora
         string siglaOrgao FK "sigla"
         string uriOrgao FK "uri"
@@ -496,12 +496,12 @@ erDiagram
     }
     PROPOSICAO_AUTOR {
         long idProposicao FK "path param"
-        string uri FK "deputado ou orgao"
+        string uri FK "deputy or body"
         string nome
         long codTipo FK "ref tipoAutor"
         string tipo
         int ordemAssinatura
-        int proponente "0 ou 1"
+        int proponente "0 or 1"
     }
     PROPOSICAO_TEMA {
         long idProposicao FK "path param"
@@ -514,13 +514,13 @@ erDiagram
     }
     PROPOSICAO_RELACIONADA {
         long idProposicao FK "path param"
-        long id FK "relacionada; codTipo/numero/ano vem como string"
+        long id FK "related; codTipo/numero/ano come as strings"
     }
 ```
 
 ---
 
-## 7. Votações
+## 7. Voting events
 
 ```mermaid
 erDiagram
@@ -534,29 +534,29 @@ erDiagram
     VOTACAO ||--o{ VOTO : "/votacoes/{id}/votos"
     DEPUTADO ||--o{ VOTO : "deputado_.id"
     VOTACAO ||--o{ ORIENTACAO : "/votacoes/{id}/orientacoes"
-    PARTIDO |o--o{ ORIENTACAO : "codPartidoBloco (so tipo P)"
-    BLOCO |o--o{ ORIENTACAO : "so siglaPartidoBloco (tipo B)"
+    PARTIDO |o--o{ ORIENTACAO : "codPartidoBloco (type P only)"
+    BLOCO |o--o{ ORIENTACAO : "siglaPartidoBloco only (type B)"
 
     VOTACAO {
         string id PK "idProposicao-seq"
         string uri
         date data
         datetime dataHoraRegistro
-        long idOrgao FK "id so no detalhe; lista traz uri/sigla"
+        long idOrgao FK "id only in the detail; the list has uri/sigla"
         string siglaOrgao
-        long idEvento FK "id so no detalhe; lista traz uri"
-        string proposicaoObjeto "ex.: PL 1234/2024"
-        string uriProposicaoObjeto FK "uri; pode ser null"
+        long idEvento FK "id only in the detail; the list has uri"
+        string proposicaoObjeto "e.g. PL 1234/2024"
+        string uriProposicaoObjeto FK "uri; may be null"
         string descricao
-        int aprovacao "1, 0 ou null"
+        int aprovacao "1, 0 or null"
         string descUltimaAberturaVotacao
         datetime dataHoraUltimaAberturaVotacao
-        string ultimaApresentacaoProposicao "objeto: data, descricao, uri citada"
+        string ultimaApresentacaoProposicao "object: data, descricao, cited uri"
     }
     VOTACAO_PROPOSICAO {
         string idVotacao FK
         long idProposicao FK
-        string papel "afetada ou objetoPossivel"
+        string papel "afetada or objetoPossivel"
     }
     EFEITO_REGISTRADO {
         string uriProposicao FK "uri"
@@ -568,91 +568,91 @@ erDiagram
     }
     VOTO {
         string idVotacao FK "path param"
-        long idDeputado FK "deputado_ resumido"
+        long idDeputado FK "summarized deputado_"
         string tipoVoto "Sim, Nao, Abstencao, Obstrucao, Artigo 17"
         datetime dataRegistroVoto
     }
     ORIENTACAO {
         string idVotacao FK "path param"
-        string codTipoLideranca "P = partido, B = bloco/governo"
-        string siglaPartidoBloco "unica ligacao quando B"
-        long codPartidoBloco FK "id do partido; null quando B"
-        string uriPartidoBloco FK "uri; null quando B"
+        string codTipoLideranca "P = party, B = bloc/government"
+        string siglaPartidoBloco "only link when B"
+        long codPartidoBloco FK "party id; null when B"
+        string uriPartidoBloco FK "uri; null when B"
         string orientacaoVoto "Sim, Nao, Liberado..."
     }
 ```
 
 ---
 
-## 8. Referências (tabelas de domínio)
+## 8. References (lookup tables)
 
-Todos os `/referencias/**` devolvem o mesmo formato `{cod, sigla, nome, descricao}` (`cod` e
-`descricao` podem vir vazios). Na prática são ~13 tabelas de código → descrição:
+All `/referencias/**` endpoints return the same `{cod, sigla, nome, descricao}` format (`cod` and
+`descricao` may be empty). In practice they are ~13 code → description tables:
 
 ```mermaid
 erDiagram
     REFERENCIA {
-        string dominio PK "qual lista (ver tabela)"
-        string cod PK "pode vir vazio"
+        string dominio PK "which list (see table)"
+        string cod PK "may be empty"
         string sigla
         string nome
         string descricao
     }
 ```
 
-| Domínio | Endpoint(s) | Usado por (campo) |
+| Domain | Endpoint(s) | Used by (field) |
 |---|---|---|
 | siglaTipo / tiposProposicao | `/referencias/proposicoes/siglaTipo`, `/referencias/tiposProposicao` | PROPOSICAO.siglaTipo, codTipo |
 | situacaoProposicao | `/referencias/proposicoes/codSituacao`, `/referencias/situacoesProposicao` | TRAMITACAO.codSituacao |
 | tipoTramitacao | `/referencias/proposicoes/codTipoTramitacao`, `/referencias/tiposTramitacao` | TRAMITACAO.codTipoTramitacao |
 | tema | `/referencias/proposicoes/codTema` | PROPOSICAO_TEMA.codTema |
 | tipoAutor | `/referencias/proposicoes/codTipoAutor`, `/referencias/tiposAutor` | PROPOSICAO_AUTOR.codTipo |
-| tipoEvento | `/referencias/eventos/codTipoEvento`, `/referencias/tiposEvento` | filtro de `/eventos` (a resposta só tem `descricaoTipo`) |
-| situacaoEvento | `/referencias/eventos/codSituacaoEvento`, `/referencias/situacoesEvento` | filtro de `/eventos` (a resposta só tem `situacao`) |
+| tipoEvento | `/referencias/eventos/codTipoEvento`, `/referencias/tiposEvento` | `/eventos` filter (the response only has `descricaoTipo`) |
+| situacaoEvento | `/referencias/eventos/codSituacaoEvento`, `/referencias/situacoesEvento` | `/eventos` filter (the response only has `situacao`) |
 | tipoOrgao | `/referencias/orgaos/codTipoOrgao`, `/referencias/tiposOrgao` | ORGAO.codTipoOrgao |
-| situacaoOrgao | `/referencias/orgaos/codSituacao`, `/referencias/situacoesOrgao` | — (só referência) |
-| situacaoDeputado | `/referencias/deputados/codSituacao`, `/referencias/situacoesDeputado` | DEPUTADO_STATUS.situacao (por texto) |
+| situacaoOrgao | `/referencias/orgaos/codSituacao`, `/referencias/situacoesOrgao` | — (reference only) |
+| situacaoDeputado | `/referencias/deputados/codSituacao`, `/referencias/situacoesDeputado` | DEPUTADO_STATUS.situacao (by text) |
 | tipoProfissao | `/referencias/deputados/codTipoProfissao` | PROFISSAO.codTipoProfissao |
-| tipoDespesa | `/referencias/deputados/tipoDespesa` | DESPESA.tipoDespesa (por texto) |
-| uf | `/referencias/deputados/siglaUF`, `/referencias/uf` | siglaUf em vários |
+| tipoDespesa | `/referencias/deputados/tipoDespesa` | DESPESA.tipoDespesa (by text) |
+| uf | `/referencias/deputados/siglaUF`, `/referencias/uf` | siglaUf in several |
 
-Os agregadores `/referencias/deputados`, `/referencias/eventos`, `/referencias/orgaos` e
-`/referencias/proposicoes` só reúnem as listas acima num objeto.
+The aggregators `/referencias/deputados`, `/referencias/eventos`, `/referencias/orgaos` and
+`/referencias/proposicoes` merely gather the lists above into one object.
 
 ---
 
-## Achados que importam para a modelagem
+## Findings that matter for modeling
 
-1. **Ligações quase sempre por URI, não por id.** Exceto `idLegislatura` e o detalhe de votação
-   (`idOrgao`, `idEvento`), a API referencia outras entidades com `uri*` (ex.: `uriOrgao`,
-   `uriEvento`, `uriProposicaoObjeto`). Na ingestão é preciso extrair o id do fim da URL.
-2. **Algumas ligações só por sigla.** `DEPUTADO_STATUS.siglaPartido` (a `uriPartido` vem null no
-   `ultimoStatus`), orientação de bloco (`tipo B`) e `BLOCO_PARTIDO`. Sigla de partido **não é única no tempo**: precisa ser resolvida junto com a
-   legislatura/data.
-3. **Bug em `/blocos/{id}/partidos`:** `id` e `uri` dos partidos vêm com o id do bloco
-   (ex.: PT aparece como 584 em vez de 36844).
-4. **Tipos inconsistentes para o mesmo conceito.** `idLegislatura` é int em quase tudo e string em
-   blocos, grupos e status de partido; `codTitulo` é int em órgãos/frentes e string na Mesa e em
-   `/deputados/{id}/orgaos`; `ano`/`numero`/`codTipo` são string em proposições relacionadas;
-   booleanos de grupos vêm como `"0"`/`"1"`.
-5. **A mesma entidade aparece em vários formatos resumidos.** O "deputado resumido"
-   (`id, nome, siglaPartido, siglaUf, idLegislatura, urlFoto...`) aparece em ~10 endpoints com
-   pequenas variações; o mesmo vale para proposição, órgão e votação. No banco, guardar uma vez e
-   referenciar.
-6. **Entidades implícitas, sem endpoint próprio:** FORNECEDOR (CNPJ/CPF das despesas), TEMA,
-   GABINETE, LOCAL_CAMARA, fase de evento. Fornecedor e tema são bons candidatos a tabelas
-   próprias para busca.
-7. **Associações com vigência.** Membros de órgão, Mesa, liderança, frente e grupo têm
-   `dataInicio`/`dataFim` (null = vigente); o status do deputado e do partido muda por legislatura.
-   Um modelo com histórico (vigência) responde "quem era X em tal data".
-8. **Padrões de janela de tempo.** Sem filtros, `/eventos` traz ±5 dias, `/proposicoes` e
-   `/votacoes` só os últimos 30 dias, e `/votacoes` exige `dataInicio`/`dataFim` no mesmo ano.
-   Uma carga completa precisa iterar por janelas.
-9. **Paginação** por `links[]` (`self`, `next`, `first`, `last`), com `?pagina=` e `?itens=`
-   (votações: máx. 100). `/votacoes/{id}/votos` não é paginado.
-10. **Respostas especiais.** `/proposicoes/{id}/votacoes` responde **404** quando não há votações
-    (não lista vazia); ocupações/profissões sem dados vêm como um item com tudo null;
-    `/eventos/{id}/pauta` e `/eventos/{id}/votacoes` só têm dados em eventos deliberativos;
-    orientações só existem em votações do Plenário.
-11. **Duplicatas na própria API:** `historico` vs `historico-old`, pares de `/referencias`
-    com o mesmo conteúdo, e `/eventos/{id}/orgaos` igual ao campo `orgaos` do evento.
+1. **Links almost always by URI, not by id.** Except for `idLegislatura` and the voting-event detail
+   (`idOrgao`, `idEvento`), the API references other entities with `uri*` (e.g. `uriOrgao`,
+   `uriEvento`, `uriProposicaoObjeto`). During ingestion the id has to be extracted from the end of the URL.
+2. **Some links only by acronym (`sigla`).** `DEPUTADO_STATUS.siglaPartido` (`uriPartido` comes null in
+   `ultimoStatus`), bloc guidance (`tipo B`) and `BLOCO_PARTIDO`. A party acronym is **not unique over time**: it has to be resolved together with the
+   legislative term/date.
+3. **Bug in `/blocos/{id}/partidos`:** the parties' `id` and `uri` carry the bloc's id
+   (e.g. PT appears as 584 instead of 36844).
+4. **Inconsistent types for the same concept.** `idLegislatura` is an int almost everywhere and a string in
+   blocs, groups and party status; `codTitulo` is an int in bodies/fronts and a string in the Mesa and in
+   `/deputados/{id}/orgaos`; `ano`/`numero`/`codTipo` are strings in related proposals;
+   group booleans come as `"0"`/`"1"`.
+5. **The same entity appears in several summarized formats.** The "summarized deputy"
+   (`id, nome, siglaPartido, siglaUf, idLegislatura, urlFoto...`) appears in ~10 endpoints with
+   small variations; the same goes for proposal, body and voting event. In the database, store it once and
+   reference it.
+6. **Implicit entities, with no endpoint of their own:** FORNECEDOR (CNPJ/CPF of the expenses), TEMA,
+   GABINETE, LOCAL_CAMARA, event phase. Supplier and topic are good candidates for tables
+   of their own, for search.
+7. **Associations with validity periods.** Body, Mesa, leadership, front and group memberships have
+   `dataInicio`/`dataFim` (null = current); the deputy's and the party's status change per legislative term.
+   A model with history (validity periods) answers "who was X on a given date".
+8. **Time-window defaults.** Without filters, `/eventos` returns ±5 days, `/proposicoes` and
+   `/votacoes` only the last 30 days, and `/votacoes` requires `dataInicio`/`dataFim` in the same year.
+   A full data load has to iterate over windows.
+9. **Pagination** through `links[]` (`self`, `next`, `first`, `last`), with `?pagina=` and `?itens=`
+   (voting events: max. 100). `/votacoes/{id}/votos` is not paginated.
+10. **Special responses.** `/proposicoes/{id}/votacoes` responds **404** when there are no voting events
+    (not an empty list); occupations/professions without data come as one item with everything null;
+    `/eventos/{id}/pauta` and `/eventos/{id}/votacoes` only have data for deliberative events;
+    guidance only exists in Plenary voting events.
+11. **Duplicates within the API itself:** `historico` vs `historico-old`, pairs of `/referencias`
+    endpoints with the same content, and `/eventos/{id}/orgaos` identical to the event's `orgaos` field.
