@@ -1,5 +1,5 @@
--- Lançamentos da cota parlamentar no ano de competência. CPF de fornecedor pessoa física sai mascarado
--- (decisão D-4 da especificação de circulação). Valores em reais.
+-- Parliamentary allowance (CEAP) expense entries in the accrual year. Individual suppliers' CPF is masked
+-- (decision D-4 of the circulation specification). Amounts in reais.
 SELECT d.ano,
        d.mes,
        d.data_documento,

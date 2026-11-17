@@ -1,8 +1,8 @@
--- orgaosDeputados/csv/orgaosDeputados-L{legislatura}.csv — composição dos órgãos na legislatura.
--- Parâmetro :legislatura. Substitui os vínculos iniciados dentro da legislatura.
--- Colunas: uriOrgao, siglaOrgao, nomeOrgao, nomePublicacaoOrgao, uriDeputado, nomeDeputado, siglaPartido,
+-- orgaosDeputados/csv/orgaosDeputados-L{legislatura}.csv — membership of the bodies in the legislative term.
+-- Parameter :legislatura. Replaces the links that started within the term.
+-- Columns: uriOrgao, siglaOrgao, nomeOrgao, nomePublicacaoOrgao, uriDeputado, nomeDeputado, siglaPartido,
 --          siglaUF, cargo, dataInicio, dataFim
--- O arquivo repete algumas linhas (mesmo órgão, deputado, início e cargo): DISTINCT ON.
+-- The file repeats some rows (same body, deputy, start and role): DISTINCT ON.
 
 DELETE FROM core.membro_orgao m
  USING core.legislatura l

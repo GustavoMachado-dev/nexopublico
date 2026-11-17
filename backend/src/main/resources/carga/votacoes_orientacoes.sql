@@ -1,7 +1,7 @@
--- votacoesOrientacoes/csv/votacoesOrientacoes-{ano}.csv — orientação de partidos, blocos, federações e
--- lideranças (Governo, Maioria, Minoria, Oposição). Substitui as orientações das votações do arquivo.
--- Colunas: idVotacao, uriVotacao, siglaOrgao, descricao, siglaBancada ("PL", "Fdr PT-PCdoB-PV",
---          "Bl MdbPsdRepPode", "Governo"...), uriBancada (só partidos), orientacao (vazia em ~6%)
+-- votacoesOrientacoes/csv/votacoesOrientacoes-{ano}.csv — guidance from parties, blocs, federations and
+-- leaderships (Governo, Maioria, Minoria, Oposição). Replaces the guidance of the voting events in the file.
+-- Columns: idVotacao, uriVotacao, siglaOrgao, descricao, siglaBancada ("PL", "Fdr PT-PCdoB-PV",
+--          "Bl MdbPsdRepPode", "Governo"...), uriBancada (parties only), orientacao (empty in ~6%)
 
 INSERT INTO core.partido (id_camara, sigla, nome, carga_id)
 SELECT DISTINCT ON (core.id_da_uri(s."uriBancada")) core.id_da_uri(s."uriBancada"), s."siglaBancada",

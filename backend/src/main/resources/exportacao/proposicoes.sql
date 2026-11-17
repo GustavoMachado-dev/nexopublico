@@ -1,4 +1,4 @@
--- Proposições do ano (ano da proposição, o do número), com temas e deputados autores.
+-- Legislative proposals of the year (the proposal's year, the one in its number), with themes and authoring deputies.
 SELECT p.id_camara                            AS proposicao_id,
        tp.sigla                               AS tipo,
        p.numero,

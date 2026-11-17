@@ -1,4 +1,4 @@
--- Votações do ano (data da votação), com o placar registrado pela Câmara.
+-- Voting events of the year (voting date), with the tally recorded by the Chamber.
 SELECT v.id_camara                            AS votacao_id,
        v.data,
        v.data_hora_registro,

@@ -1,5 +1,5 @@
--- Métricas de cada deputado no ano (leitura.resumo_deputado), com numeradores e denominadores, para que as
--- porcentagens do site possam ser refeitas ou recalculadas com outro critério. {ano} é um inteiro validado.
+-- Each deputy's metrics in the year (leitura.resumo_deputado), with numerators and denominators, so the site's
+-- percentages can be reproduced or recalculated with another criterion. {ano} is a validated integer.
 SELECT r.ano,
        r.legislatura_id                       AS legislatura,
        d.id_camara                            AS deputado_id,

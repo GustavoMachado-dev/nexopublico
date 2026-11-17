@@ -1,5 +1,5 @@
--- votacoesProposicoes/csv/votacoesProposicoes-{ano}.csv — proposições afetadas por cada votação (papel 1).
--- Colunas: idVotacao, uriVotacao, data, descricao, proposicao_id, proposicao_uri, proposicao_titulo,
+-- votacoesProposicoes/csv/votacoesProposicoes-{ano}.csv — proposals affected by each voting event (role 1).
+-- Columns: idVotacao, uriVotacao, data, descricao, proposicao_id, proposicao_uri, proposicao_titulo,
 --          proposicao_ementa, proposicao_codTipo, proposicao_siglaTipo, proposicao_numero, proposicao_ano
 
 DELETE FROM core.votacao_proposicao vp
@@ -14,7 +14,7 @@ SELECT DISTINCT vt.id, p.id, 1
   JOIN core.proposicao p ON p.id_camara = s.proposicao_id::integer
  WHERE s.proposicao_id ~ '^[0-9]+$'
 -- @@
--- Votação sem objeto definido: usa a proposição afetada.
+-- Voting event without a defined object: uses the affected proposal.
 UPDATE core.votacao vt SET proposicao_objeto_id = x.proposicao_id
   FROM (SELECT DISTINCT ON (s."idVotacao") s."idVotacao" AS id_votacao, p.id AS proposicao_id
           FROM stg s JOIN core.proposicao p ON p.id_camara = s.proposicao_id::integer

@@ -1,9 +1,9 @@
--- votacoesVotos/csv/votacoesVotos-{ano}.csv — votos individuais das votações nominais (~116 mil em 2024).
--- Substitui os votos das votações presentes no arquivo e as marca como nominais.
--- Colunas: idVotacao, uriVotacao, dataHoraVoto, voto ("Sim", "Não", "Abstenção", "Obstrução", "Artigo 17"),
+-- votacoesVotos/csv/votacoesVotos-{ano}.csv — individual votes of the roll-call voting events (~116 thousand in 2024).
+-- Replaces the votes of the voting events in the file and flags them as roll-call.
+-- Columns: idVotacao, uriVotacao, dataHoraVoto, voto ("Sim", "Não", "Abstenção", "Obstrução", "Artigo 17"),
 --          deputado_id, deputado_uri, deputado_nome, deputado_siglaPartido, deputado_uriPartido,
 --          deputado_siglaUf, deputado_idLegislatura, deputado_urlFoto
--- O partido do voto é o do deputado NA DATA da votação (vem do próprio arquivo).
+-- The vote's party is the deputy's party ON THE DATE of the voting event (it comes from the file itself).
 
 INSERT INTO core.partido (id_camara, sigla, nome, carga_id)
 SELECT DISTINCT ON (core.id_da_uri(s."deputado_uriPartido")) core.id_da_uri(s."deputado_uriPartido"),

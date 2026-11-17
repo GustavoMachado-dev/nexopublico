@@ -1,7 +1,7 @@
--- votacoes/csv/votacoes-{ano}.csv — todas as votações do ano, nominais e simbólicas (~10 mil em 2024).
--- Upsert por id_camara. A marcação "nominal" e a proposição objeto vêm das cargas de votos e de objetos.
--- Colunas: id ("2355879-47"), uri, data, dataHoraRegistro, idOrgao, uriOrgao, siglaOrgao, idEvento ("0" = sem),
---          uriEvento, aprovacao ("1"/"0"/vazio), votosSim, votosNao, votosOutros, descricao, ...
+-- votacoes/csv/votacoes-{ano}.csv — every voting event of the year, roll-call and symbolic (~10 thousand in 2024).
+-- Upsert by id_camara. The "nominal" flag and the voted proposal come from the votes and objects loads.
+-- Columns: id ("2355879-47"), uri, data, dataHoraRegistro, idOrgao, uriOrgao, siglaOrgao, idEvento ("0" = none),
+--          uriEvento, aprovacao ("1"/"0"/empty), votosSim, votosNao, votosOutros, descricao, ...
 
 -- @@ gravadas
 INSERT INTO core.votacao (id_camara, legislatura_id, data, data_hora_registro, orgao_id, evento_id, descricao,

@@ -1,6 +1,6 @@
--- eventosOrgaos/csv/eventosOrgaos-{ano}.csv — órgãos responsáveis por cada evento. Substitui os vínculos
--- dos eventos presentes no arquivo.
--- Colunas: idEvento, uriEvento, idOrgao, uriOrgao, siglaOrgao
+-- eventosOrgaos/csv/eventosOrgaos-{ano}.csv — legislative bodies responsible for each event. Replaces the links
+-- of the events in the file.
+-- Columns: idEvento, uriEvento, idOrgao, uriOrgao, siglaOrgao
 
 DELETE FROM core.evento_orgao eo
  USING core.evento e

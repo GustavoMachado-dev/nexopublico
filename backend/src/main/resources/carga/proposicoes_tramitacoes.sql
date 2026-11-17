@@ -1,15 +1,15 @@
--- proposicoesTramitacoes/csv/proposicoesTramitacoes-{ano}.csv — tramitações ocorridas no ano (~103 mil em
--- 2024). Upsert por (proposição, sequência). Só entram tramitações de proposições já carregadas.
--- Colunas: idTramitacao, dataHora, sequencia, uriProposicao, siglaTipo (sempre vazio), numero, ano,
---          siglaOrgao, uriOrgao, regime, descricaoTramitacao (sem código), codSituacao (sem descrição),
+-- proposicoesTramitacoes/csv/proposicoesTramitacoes-{ano}.csv — proceedings that took place in the year (~103 thousand in
+-- 2024). Upsert by (proposal, sequence). Only proceedings of proposals already loaded are inserted.
+-- Columns: idTramitacao, dataHora, sequencia, uriProposicao, siglaTipo (always empty), numero, ano,
+--          siglaOrgao, uriOrgao, regime, descricaoTramitacao (no code), codSituacao (no description),
 --          despacho, url
--- O arquivo repete ~0,1% das sequências: fica a mais recente.
+-- The file repeats ~0.1% of the sequences: the most recent one is kept.
 
 INSERT INTO core.tipo_tramitacao (nome)
 SELECT DISTINCT s."descricaoTramitacao" FROM stg s WHERE s."descricaoTramitacao" <> ''
 ON CONFLICT DO NOTHING
 -- @@
--- Situações sem descrição ainda: o nome definitivo vem do último status, na carga de proposições.
+-- Situations without a description yet: the final name comes from the latest status, in the proposals load.
 INSERT INTO core.situacao_proposicao (cod_camara, nome)
 SELECT DISTINCT s."codSituacao"::integer, 'Situação ' || s."codSituacao"
   FROM stg s WHERE s."codSituacao" ~ '^[0-9]+$'

@@ -1,6 +1,6 @@
--- proposicoesTemas/csv/proposicoesTemas-{ano}.csv — temas das proposições. Não há coluna de id: ele vem
--- da uriProposicao. Substitui os temas das proposições presentes no arquivo.
--- Colunas: uriProposicao, siglaTipo, numero, ano, codTema, tema, relevancia
+-- proposicoesTemas/csv/proposicoesTemas-{ano}.csv — themes of the proposals. There is no id column: it comes
+-- from uriProposicao. Replaces the themes of the proposals in the file.
+-- Columns: uriProposicao, siglaTipo, numero, ano, codTema, tema, relevancia
 
 INSERT INTO core.tema (cod_camara, nome)
 SELECT DISTINCT ON (s."codTema"::integer) s."codTema"::integer, s.tema

@@ -1,4 +1,4 @@
--- Orientações de bancada como a Câmara publica: partidos, blocos e lideranças (Governo, Maioria, Minoria...).
+-- Caucus guidance as the Chamber publishes it: parties, blocs and leaderships (Governo, Maioria, Minoria...).
 SELECT v.id_camara                            AS votacao_id,
        v.data,
        o.sigla                                AS bancada,

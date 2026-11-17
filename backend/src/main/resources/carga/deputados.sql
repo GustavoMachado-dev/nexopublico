@@ -1,6 +1,6 @@
--- deputados/csv/deputados.csv — todos os deputados desde 1826 (~7.900). Upsert por id_camara.
--- Colunas: uri, nome, idLegislaturaInicial, idLegislaturaFinal, nomeCivil, cpf (sempre vazio), siglaSexo,
---          urlRedeSocial (lista separada por vírgula), urlWebsite, dataNascimento, dataFalecimento,
+-- deputados/csv/deputados.csv — every deputy since 1826 (~7,900). Upsert by id_camara.
+-- Columns: uri, nome, idLegislaturaInicial, idLegislaturaFinal, nomeCivil, cpf (always empty), siglaSexo,
+--          urlRedeSocial (comma-separated list), urlWebsite, dataNascimento, dataFalecimento,
 --          ufNascimento, municipioNascimento
 
 -- @@ gravadas

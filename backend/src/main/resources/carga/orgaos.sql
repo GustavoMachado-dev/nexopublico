@@ -1,5 +1,5 @@
--- orgaos/csv/orgaos.csv — todos os órgãos (~3.900). Upsert por id_camara.
--- Colunas: uri, sigla, apelido, nome, nomePublicacao, codTipoOrgao, tipoOrgao, dataInicio, dataInstalacao,
+-- orgaos/csv/orgaos.csv — every legislative body (~3,900). Upsert by id_camara.
+-- Columns: uri, sigla, apelido, nome, nomePublicacao, codTipoOrgao, tipoOrgao, dataInicio, dataInstalacao,
 --          dataFim, dataFimOriginal, codSituacao, descricaoSituacao, casa, sala, urlWebsite
 
 INSERT INTO core.tipo_orgao (cod_camara, nome)

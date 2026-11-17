@@ -1,4 +1,4 @@
--- Votos nominais do ano, um por deputado e votação, com a orientação do Governo (quando houve).
+-- Roll-call votes of the year, one per deputy and voting event, with the Government's guidance (when there was one).
 SELECT v.id_camara                            AS votacao_id,
        v.data,
        d.id_camara                            AS deputado_id,
