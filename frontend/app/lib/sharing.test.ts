@@ -17,19 +17,19 @@ const PROFILE = {
 // Words that judge people or conduct must not appear in the previews.
 const EVALUATIVE = /suspeit|irregular|escândalo|abus|excess|gastão|ruim|bom|melhor|pior/i;
 
-describe("cortar", () => {
-  it("corta em fronteira de palavra e acrescenta reticências", () => {
+describe("truncate", () => {
+  it("cuts at a word boundary and adds an ellipsis", () => {
     expect(truncate("Institui o Mapa de Vulnerabilidade Educacional como instrumento", 40)).toBe("Institui o Mapa de Vulnerabilidade…");
   });
-  it("mantém texto curto e normaliza espaços", () => {
+  it("keeps short text and normalizes spaces", () => {
     expect(truncate("  a   b ", 10)).toBe("a b");
   });
 });
 
-describe("previaDeputado", () => {
+describe("deputyPreview", () => {
   const p = deputyPreview(PROFILE);
 
-  it("traz período, unidade e a mediana como referência", () => {
+  it("includes period, unit and the median as reference", () => {
     expect(p.overline).toBe("Câmara dos Deputados · PL-SP · 57ª legislatura");
     expect(p.rows[0]).toEqual({
       label: "Gasto da cota na legislatura",
@@ -39,15 +39,15 @@ describe("previaDeputado", () => {
     expect(p.rows[1].value).toBe("90,0% (450 de 500)");
   });
 
-  it("descrição até 160 caracteres e texto alternativo sem adjetivos avaliativos", () => {
+  it("description up to 160 characters and alt text without evaluative adjectives", () => {
     expect(previewDescription(p).length).toBeLessThanOrEqual(160);
     expect(altText(p)).not.toMatch(EVALUATIVE);
     expect(altText(p)).toContain("Fulano de Tal");
   });
 });
 
-describe("previaVotacao", () => {
-  it("resultado como registrado e placar", () => {
+describe("votingPreview", () => {
+  it("outcome as recorded, and tally", () => {
     const v = {
       data: "2025-12-23",
       orgao: { sigla: "PLEN" },
@@ -64,8 +64,8 @@ describe("previaVotacao", () => {
   });
 });
 
-describe("previaSecao", () => {
-  it("só seções conhecidas", () => {
+describe("sectionPreview", () => {
+  it("only known sections", () => {
     expect(sectionPreview("gastos")?.title).toBe("Gastos da cota parlamentar");
     expect(sectionPreview("inexistente")).toBeNull();
   });
