@@ -54,11 +54,11 @@ const columns: Column<Entry>[] = [
   { title: "Categoria", cell: (l) => category(l.categoria), className: "hidden lg:table-cell", csv: (l) => l.categoria },
   {
     title: "Valor",
-    align: "direita",
+    align: "right",
     cell: (l) => (
       <div>
         <div className="font-medium">{currency(l.valorLiquido)}</div>
-        {l.acimaDoPadrao && <Badge tone="aviso">acima do padrão</Badge>}
+        {l.acimaDoPadrao && <Badge tone="warning">acima do padrão</Badge>}
         {!!l.valorGlosa && l.valorGlosa > 0 && <div className="muted text-xs">glosa {currency(l.valorGlosa)}</div>}
       </div>
     ),

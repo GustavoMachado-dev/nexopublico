@@ -4,9 +4,9 @@
  * indicate a stage (archived, attached, withdrawn...) return null: the page shows only the status, with no timeline.
  */
 
-export type Step = { name: string; state: "concluida" | "atual" | "futura" };
+export type Step = { name: string; state: "done" | "current" | "upcoming" };
 
-type Phase = "apresentacao" | "comissoes" | "plenario" | "posPlenario" | "senado" | "sancao" | "norma";
+type Phase = "presentation" | "committees" | "plenary" | "postPlenary" | "senate" | "sanction" | "law";
 
 const KINDS = new Set(["PL", "PLP", "PEC", "PDL"]);
 
@@ -32,14 +32,14 @@ const SANCTION = [/^Aguardando Sanção$/, /^Aguardando Envio ao Executivo$/];
 const house = (situation: string, defaultValues: RegExp[]) => defaultValues.some((p) => p.test(situation));
 
 function phase(situation: string, body: string | null): Phase | null {
-  if (situation === "Transformado em Norma Jurídica") return "norma";
-  if (house(situation, SANCTION)) return "sancao";
-  if (house(situation, SENATE)) return "senado";
-  if (house(situation, POST_PLENARY)) return "posPlenario";
-  if (house(situation, PLENARY)) return "plenario";
-  if (situation === "Pronta para Pauta" || situation === "Aguardando Deliberação") return body === "PLEN" ? "plenario" : "comissoes";
-  if (house(situation, COMMITTEES)) return "comissoes";
-  if (house(situation, SUBMISSION)) return "apresentacao";
+  if (situation === "Transformado em Norma Jurídica") return "law";
+  if (house(situation, SANCTION)) return "sanction";
+  if (house(situation, SENATE)) return "senate";
+  if (house(situation, POST_PLENARY)) return "postPlenary";
+  if (house(situation, PLENARY)) return "plenary";
+  if (situation === "Pronta para Pauta" || situation === "Aguardando Deliberação") return body === "PLEN" ? "plenary" : "committees";
+  if (house(situation, COMMITTEES)) return "committees";
+  if (house(situation, SUBMISSION)) return "presentation";
   return null;
 }
 
@@ -54,18 +54,18 @@ export function proposalSteps(kindAcronym: string, situation: string | null, bod
   const f = phase(situation.trim(), body);
   if (f == null) return null;
   // The return to the Senate of a bill that came from there (Chamber amendments) does not fit this line: no timeline.
-  if (fromSenate && f === "senado") return null;
+  if (fromSenate && f === "senate") return null;
 
   const final = kindAcronym === "PEC" ? "Promulgação" : "Sanção";
   const names = fromSenate
     ? ["Senado (origem)", "Chegada à Câmara", "Comissões", "Plenário", final]
     : ["Apresentação", "Comissões", "Plenário", "Senado", final];
-  // Index of the current stage in each sequence; "norma" completes all of them.
+  // Index of the current stage in each sequence; "law" completes all of them.
   const index: Record<Phase, number> = fromSenate
-    ? { apresentacao: 1, comissoes: 2, plenario: 3, posPlenario: 4, senado: -1, sancao: 4, norma: 5 }
-    : { apresentacao: 0, comissoes: 1, plenario: 2, posPlenario: 3, senado: 3, sancao: 4, norma: 5 };
+    ? { presentation: 1, committees: 2, plenary: 3, postPlenary: 4, senate: -1, sanction: 4, law: 5 }
+    : { presentation: 0, committees: 1, plenary: 2, postPlenary: 3, senate: 3, sanction: 4, law: 5 };
   const current = index[f];
-  return names.map((name, i) => ({ name, state: i < current ? "concluida" : i === current ? "atual" : "futura" }));
+  return names.map((name, i) => ({ name, state: i < current ? "done" : i === current ? "current" : "upcoming" }));
 }
 
 /** The first author is the Federal Senate (e.g. "Senado Federal - Rogério Carvalho"). */

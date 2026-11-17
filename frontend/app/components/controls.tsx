@@ -25,7 +25,7 @@ import { IconAgenda, IconSearch, IconChevron, IconPlus, IconOk } from "./icons";
 // ---------------------------------------------------------------- dropdown panel
 
 /** Opens and closes a panel anchored to its trigger: below it (or above, when out of room); closes on outside click. */
-export function usePanel<G extends HTMLElement = HTMLButtonElement>({ align: align = "inicio" }: { align?: "inicio" | "fim" } = {}) {
+export function usePanel<G extends HTMLElement = HTMLButtonElement>({ align: align = "start" }: { align?: "start" | "end" } = {}) {
   const [isOpen, setIsOpen] = useState(false);
   const trigger = useRef<G>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -41,7 +41,7 @@ export function usePanel<G extends HTMLElement = HTMLButtonElement>({ align: ali
     p.style.top = `${upward ? Math.max(8, g.top - height - 6) : g.bottom + 6}px`;
     // Usable width, excluding the scrollbar. Without room on the right, aligns to the trigger's right edge.
     const util = document.documentElement.clientWidth;
-    let left = align === "fim" ? g.right - width : g.left;
+    let left = align === "end" ? g.right - width : g.left;
     if (left + width > util - 8) left = g.right - width;
     p.style.left = `${Math.max(8, Math.min(left, util - width - 8))}px`;
   }, [align]);
@@ -129,7 +129,7 @@ export function Selection({
   all: all = "Todos",
   search: search = options.length > 12,
   columns: columns,
-  arrangement: arrangement = "coluna",
+  arrangement: arrangement = "column",
   visibleLabel: visibleLabel = true,
   required: required = false,
   className = "",
@@ -143,8 +143,8 @@ export function Selection({
   all?: string | null;
   search?: boolean;
   columns?: number;
-  /** "linha": label beside the control, for standalone filters at the top of the page. */
-  arrangement?: "coluna" | "linha";
+  /** "row": label beside the control, for standalone filters at the top of the page. */
+  arrangement?: "column" | "row";
   visibleLabel?: boolean;
   /** Without JavaScript, requires a choice before submitting (the `todos` option becomes a prompt). */
   required?: boolean;
@@ -159,13 +159,13 @@ export function Selection({
   const allItems: Option[] = all != null ? [{ value: "", text: all }, ...options] : [...options];
   const chosen = allItems.find((o) => o.value === current);
   const labelClass = visibleLabel ? "font-medium text-slate-700 dark:text-slate-300" : "sr-only";
-  const rootClass = `flex text-sm ${arrangement === "linha" ? "items-center gap-2" : "min-w-0 flex-col gap-1"} ${className}`;
-  const fieldClass = arrangement === "linha" ? "py-1.5" : "";
+  const rootClass = `flex text-sm ${arrangement === "row" ? "items-center gap-2" : "min-w-0 flex-col gap-1"} ${className}`;
+  const fieldClass = arrangement === "row" ? "py-1.5" : "";
 
   if (isNative) {
     return (
       <div className={rootClass}>
-        <label htmlFor={id} className={arrangement === "linha" && visibleLabel ? "muted" : labelClass}>
+        <label htmlFor={id} className={arrangement === "row" && visibleLabel ? "muted" : labelClass}>
           {label}
         </label>
         <select
@@ -201,7 +201,7 @@ export function Selection({
       columns={columns}
       empty={current === "" && all != null}
       rootClass={rootClass}
-      labelClass={arrangement === "linha" && visibleLabel ? "muted" : labelClass}
+      labelClass={arrangement === "row" && visibleLabel ? "muted" : labelClass}
       fieldClass={fieldClass}
       choose={(v, form) => {
         setCurrent(v);
@@ -471,18 +471,18 @@ export type MenuItem =
       onSelect: () => void | string | Promise<void | string>;
       disabled?: boolean;
     }
-  | "separador";
+  | "separator";
 
 /** "Mais" (more) button with the page's actions. Keyboard: arrows, Home/End, Enter and Esc. */
 export function Menu({ label: label = "Mais", items: items }: { label?: string; items: readonly MenuItem[] }) {
   const id = useId();
-  const { isOpen: isOpen, open: open, close: close, toggle: toggle, trigger: trigger, panel: panel } = usePanel({ align: "fim" });
+  const { isOpen: isOpen, open: open, close: close, toggle: toggle, trigger: trigger, panel: panel } = usePanel({ align: "end" });
   const [warning, setWarning] = useState("");
-  const focus = useRef<"primeiro" | "ultimo">("primeiro");
+  const focus = useRef<"first" | "last">("first");
   const options = () => [...(panel.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled)") ?? [])];
 
   useLayoutEffect(() => {
-    if (isOpen) (focus.current === "primeiro" ? options()[0] : options().at(-1))?.focus();
+    if (isOpen) (focus.current === "first" ? options()[0] : options().at(-1))?.focus();
   }, [isOpen]);
 
   useEffect(() => {
@@ -491,7 +491,7 @@ export function Menu({ label: label = "Mais", items: items }: { label?: string; 
     return () => clearTimeout(t);
   }, [warning]);
 
-  async function choose(item: Exclude<MenuItem, "separador">) {
+  async function choose(item: Exclude<MenuItem, "separator">) {
     close();
     const reply = await item.onSelect();
     if (reply) setWarning(reply);
@@ -526,7 +526,7 @@ export function Menu({ label: label = "Mais", items: items }: { label?: string; 
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
-            focus.current = e.key === "ArrowDown" ? "primeiro" : "ultimo";
+            focus.current = e.key === "ArrowDown" ? "first" : "last";
             open();
           }
         }}
@@ -537,7 +537,7 @@ export function Menu({ label: label = "Mais", items: items }: { label?: string; 
       <div ref={panel} {...panelAttributes} className="dropdown-panel">
         <div id={id} role="menu" aria-label={label} onKeyDown={keys} className="min-w-56">
           {items.map((item, i) =>
-            item === "separador" ? (
+            item === "separator" ? (
               <div key={i} role="separator" className="mx-1.5 my-1 h-px bg-slate-100 dark:bg-slate-800" />
             ) : (
               <button
@@ -798,7 +798,7 @@ function Month({
       <div className="mb-1.5 flex h-8 items-center justify-between font-semibold">
         {previous ? (
           <button type="button" onClick={previous} className={arrow} aria-label="Mês anterior">
-            <IconChevron side="esquerda" />
+            <IconChevron side="left" />
           </button>
         ) : (
           <span className="size-7" />
@@ -808,7 +808,7 @@ function Month({
         </span>
         {nextItem ? (
           <button type="button" onClick={nextItem} className={arrow} aria-label="Próximo mês">
-            <IconChevron side="direita" />
+            <IconChevron side="right" />
           </button>
         ) : (
           <span className="size-7" />

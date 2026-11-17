@@ -34,7 +34,7 @@ const columns: Column<ParliamentaryFront>[] = [
     csv: (f) => f.titulo,
   },
   { title: "Coordenação", cell: (f) => f.coordenador ?? "—", csv: (f) => f.coordenador },
-  { title: "Deputados", align: "direita", cell: (f) => number(f.membros), csv: (f) => f.membros },
+  { title: "Deputados", align: "right", cell: (f) => number(f.membros), csv: (f) => f.membros },
 ];
 
 export default function ParliamentaryFronts({ loaderData }: Route.ComponentProps) {

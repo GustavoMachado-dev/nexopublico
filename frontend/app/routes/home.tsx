@@ -80,7 +80,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <Selection
             name="uf"
             label="Deputados por UF:"
-            arrangement="linha"
+            arrangement="row"
             all="Escolha a UF"
             required
             value=""
@@ -186,7 +186,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                         <Link to={`/proposicoes/${x.id}`} className="font-semibold hover:underline">
                           {x.titulo}
                         </Link>
-                        {shortStatus(x.situacao) && <Badge tone="destaque">{shortStatus(x.situacao)}</Badge>}
+                        {shortStatus(x.situacao) && <Badge tone="accent">{shortStatus(x.situacao)}</Badge>}
                         {x.orgaoAtual && <Badge>{x.orgaoAtual}</Badge>}
                         <span className="muted ml-auto text-xs tabular-nums">{data(x.ultimaTramitacao)}</span>
                       </div>

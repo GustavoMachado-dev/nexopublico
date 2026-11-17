@@ -3,13 +3,13 @@ import { useEffect, useState } from "react";
 export type SummaryGroup = { title: string; items: { id: string; title: string }[] };
 
 /**
- * Table of contents for a long page ("Nesta página"). "coluna": sticky beside the content, with the visible section
- * highlighted; "linha": shortcuts side by side at the top, for narrow screens (only below xl). Without JavaScript,
+ * Table of contents for a long page ("Nesta página"). "column": sticky beside the content, with the visible section
+ * highlighted; "row": shortcuts side by side at the top, for narrow screens (only below xl). Without JavaScript,
  * the anchors still work.
  */
-export function PageSummary({ groups: groups, shape: shape }: { groups: SummaryGroup[]; shape: "linha" | "coluna" }) {
-  const active = useVisibleSection(shape === "coluna" ? groups.flatMap((g) => g.items.map((i) => i.id)) : []);
-  if (shape === "linha") {
+export function PageSummary({ groups: groups, shape: shape }: { groups: SummaryGroup[]; shape: "row" | "column" }) {
+  const active = useVisibleSection(shape === "column" ? groups.flatMap((g) => g.items.map((i) => i.id)) : []);
+  if (shape === "row") {
     return (
       <nav aria-label="Nesta página" className="-mx-3 overflow-x-auto px-3 xl:hidden">
         <ul className="flex gap-2 pb-1">

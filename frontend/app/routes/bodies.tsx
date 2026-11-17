@@ -37,7 +37,7 @@ const columns: Column<LegislativeBody>[] = [
   },
   { title: "Tipo", cell: (o) => o.tipo ?? "—" },
   { title: "Situação", cell: (o) => o.situacao ?? "—", className: "hidden lg:table-cell" },
-  { title: "Membros", align: "direita", cell: (o) => number(o.membrosAtuais) },
+  { title: "Membros", align: "right", cell: (o) => number(o.membrosAtuais) },
 ];
 
 export default function LegislativeBodies({ loaderData }: Route.ComponentProps) {

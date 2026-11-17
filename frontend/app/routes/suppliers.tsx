@@ -54,9 +54,9 @@ export default function Suppliers({ loaderData }: Route.ComponentProps) {
       csv: (f) => f.nome,
     },
     { title: "CNPJ/CPF", cell: (f) => <span className="tabular-nums">{cnpjCpf(f.cnpjCpf)}</span>, csv: (f) => f.cnpjCpf },
-    { title: "Total recebido", align: "direita", cell: (f) => currency(f.total), csv: (f) => f.total },
-    { title: "Lançamentos", align: "direita", cell: (f) => number(f.lancamentos), csv: (f) => f.lancamentos },
-    { title: "Deputados", align: "direita", cell: (f) => number(f.deputados), csv: (f) => f.deputados },
+    { title: "Total recebido", align: "right", cell: (f) => currency(f.total), csv: (f) => f.total },
+    { title: "Lançamentos", align: "right", cell: (f) => number(f.lancamentos), csv: (f) => f.lancamentos },
+    { title: "Deputados", align: "right", cell: (f) => number(f.deputados), csv: (f) => f.deputados },
   ];
 
   return (

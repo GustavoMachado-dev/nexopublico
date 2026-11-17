@@ -254,7 +254,7 @@ function VoteGrid({ votes: votes }: { votes: IndividualVote[] }) {
             <Selection
               label="Filtrar por partido"
               visibleLabel={false}
-              arrangement="linha"
+              arrangement="row"
               all="Todos os partidos"
               value={party}
               onValueChange={setParty}

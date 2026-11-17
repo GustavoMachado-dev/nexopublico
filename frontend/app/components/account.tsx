@@ -267,8 +267,8 @@ export function CodeField() {
   );
 }
 
-export function AccountMessage({ tone: tone, children }: { tone: "erro" | "aviso"; children: ReactNode }) {
-  const error = tone === "erro";
+export function AccountMessage({ tone: tone, children }: { tone: "error" | "warning"; children: ReactNode }) {
+  const error = tone === "error";
   return (
     <div
       role={error ? "alert" : "status"}

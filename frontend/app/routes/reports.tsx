@@ -118,11 +118,11 @@ const READY_REQUESTS: readonly { group: string; items: readonly string[] }[] = [
 ];
 
 /*
- * Two usage modes. "levar": the bundle (instructions, data and request) is assembled here and copied or downloaded, to
- * paste into the AI chat the person already uses — no API key. "gerar": the model call goes out from the browser with
+ * Two usage modes. "copy": the bundle (instructions, data and request) is assembled here and copied or downloaded, to
+ * paste into the AI chat the person already uses — no API key. "generate": the model call goes out from the browser with
  * the user's own key (the original flow). The mode is remembered for the next visit.
  */
-type Mode = "levar" | "gerar";
+type Mode = "copy" | "generate";
 const STORED_MODE = "nexo:relatorio-modo";
 
 /** Chat interfaces where the bundle can be pasted. Opening one is a plain navigation; no data leaves this page. */
@@ -136,10 +136,10 @@ const AI_CHATS: readonly { name: string; url: string }[] = [
 ];
 
 type Generation =
-  | { state: "ocioso" }
-  | { state: "gerando"; text: string; start: string }
-  | { state: "pronto"; result: Result; start: string }
-  | { state: "erro"; message: string; text?: string };
+  | { state: "idle" }
+  | { state: "generating"; text: string; start: string }
+  | { state: "ready"; result: Result; start: string }
+  | { state: "error"; message: string; text?: string };
 
 function readStoredKey(id: ProviderId): { key: string; remember: boolean } {
   try {
@@ -164,7 +164,7 @@ function storeKey(id: ProviderId, key: string, remember: boolean) {
 export default function Reports({ loaderData }: Route.ComponentProps) {
   const { initialSlices: initials, years: years, loggedIn: loggedIn, accounts: accounts, site } = loaderData;
   const [hydrated, setHydrated] = useState(false);
-  const [mode, setMode] = useState<Mode>("levar");
+  const [mode, setMode] = useState<Mode>("copy");
   const [providerId, setProviderId] = useState<ProviderId>(DEFAULT_PROVIDER);
   const [freeModel, setFreeModel] = useState("");
   const [modelList, setModelList] = useState<{ provider: ProviderId; models: string[] } | null>(null);
@@ -182,14 +182,14 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
   const [maxTokens, setMaxTokens] = useState<number>(DEFAULT_OUTPUT);
   const [count, setCount] = useState<{ tokens: number; base: string } | null>(null);
   const [counting, setCounting] = useState(false);
-  const [generation, setGeneration] = useState<Generation>({ state: "ocioso" });
+  const [generation, setGeneration] = useState<Generation>({ state: "idle" });
   const cancel = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const saved = readLocal(STORED_PROVIDER);
     const id = PROVIDERS.some((p) => p.id === saved) ? (saved as ProviderId) : DEFAULT_PROVIDER;
     switchProvider(id);
-    if (readLocal(STORED_MODE) === "gerar") setMode("gerar");
+    if (readLocal(STORED_MODE) === "gerar") setMode("generate");
     setHydrated(true);
     initials.forEach((c) => add(c));
     // Only when the page opens.
@@ -198,7 +198,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
   /** Switches mode: remembered for the next visit (empty for the default, so as not to clutter storage). */
   function switchMode(m: Mode) {
     setMode(m);
-    writeLocal(STORED_MODE, m === "levar" ? "" : m);
+    writeLocal(STORED_MODE, m === "copy" ? "" : "gerar"); // stored value kept as it was
   }
 
   useEffect(() => {
@@ -263,7 +263,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
   const currentCount = count?.base === countBase ? count.tokens : null;
   const approximate = approximateTokens(data + input);
   const aboveCap = (currentCount ?? approximate) > INPUT_CAP;
-  const generating = generation.state === "gerando";
+  const generating = generation.state === "generating";
   const canSubmit = hydrated && !!key.trim() && !!chosenModel && slices.length > 0 && !!input.trim() && !generating && !aboveCap;
 
   async function estimate() {
@@ -272,7 +272,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
       const tokens = await countTokens(providerRequest);
       if (tokens != null) setCount({ tokens, base: countBase });
     } catch (e) {
-      setGeneration({ state: "erro", message: (e as Error).message });
+      setGeneration({ state: "error", message: (e as Error).message });
     } finally {
       setCounting(false);
     }
@@ -282,19 +282,19 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
     const start = new Date().toISOString();
     const control = new AbortController();
     cancel.current = control;
-    setGeneration({ state: "gerando", text: "", start: start });
+    setGeneration({ state: "generating", text: "", start: start });
     try {
       const counted = currentCount ?? (await countTokens(providerRequest));
       if (counted != null) setCount({ tokens: counted, base: countBase });
       const tokens = counted ?? approximate;
       if (tokens > INPUT_CAP) {
-        setGeneration({ state: "erro", message: "Os dados escolhidos são grandes demais para um relatório. Remova algum recorte." });
+        setGeneration({ state: "error", message: "Os dados escolhidos são grandes demais para um relatório. Remova algum recorte." });
         return;
       }
-      const result = await generate(providerRequest, (text) => setGeneration({ state: "gerando", text: text, start: start }), control.signal);
-      setGeneration({ state: "pronto", result: result, start: start });
+      const result = await generate(providerRequest, (text) => setGeneration({ state: "generating", text: text, start: start }), control.signal);
+      setGeneration({ state: "ready", result: result, start: start });
     } catch (e) {
-      setGeneration((g) => ({ state: "erro", message: (e as Error).message, text: g.state === "gerando" ? g.text : undefined }));
+      setGeneration((g) => ({ state: "error", message: (e as Error).message, text: g.state === "generating" ? g.text : undefined }));
     } finally {
       cancel.current = null;
     }
@@ -315,7 +315,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
         }
       />
       <noscript>
-        <AccountMessage tone="erro">Esta página precisa de JavaScript: o conjunto é montado e o texto é gerado no seu navegador.</AccountMessage>
+        <AccountMessage tone="error">Esta página precisa de JavaScript: o conjunto é montado e o texto é gerado no seu navegador.</AccountMessage>
       </noscript>
 
       <ModePicker mode={mode} onValueChange={switchMode} />
@@ -326,7 +326,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
             <SliceChoice years={years} onAdd={add} />
             {sliceError && (
               <div className="mt-3">
-                <AccountMessage tone="erro">{sliceError}</AccountMessage>
+                <AccountMessage tone="error">{sliceError}</AccountMessage>
               </div>
             )}
             {(slices.length > 0 || loading.length > 0) && (
@@ -388,7 +388,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
             </div>
           </Section>
 
-          {mode === "gerar" && (
+          {mode === "generate" && (
             <Result
               generation={generation}
               providerId={providerId}
@@ -405,7 +405,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
         </div>
 
         <aside className="flex flex-col gap-6">
-          {mode === "levar" ? (
+          {mode === "copy" ? (
             <TakeawayPanel dataPackage={dataPackage} hasData={slices.length > 0} hasRequest={!!input.trim()} />
           ) : (
           <>
@@ -566,8 +566,8 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
  */
 function ModePicker({ mode: mode, onValueChange: onValueChange }: { mode: Mode; onValueChange: (m: Mode) => void }) {
   const options: { value: Mode; title: string; detail: string }[] = [
-    { value: "levar", title: "Levar para outra IA", detail: "Copie ou baixe o conjunto pronto e cole no chat de IA que você já usa. Não precisa de chave de API." },
-    { value: "gerar", title: "Gerar aqui", detail: "Gere o relatório nesta página com a sua própria chave de API, no provedor que escolher." },
+    { value: "copy", title: "Levar para outra IA", detail: "Copie ou baixe o conjunto pronto e cole no chat de IA que você já usa. Não precisa de chave de API." },
+    { value: "generate", title: "Gerar aqui", detail: "Gere o relatório nesta página com a sua própria chave de API, no provedor que escolher." },
   ];
   const current = options.find((o) => o.value === mode)!;
   return (
@@ -793,12 +793,12 @@ function Result({
   const save = useFetcher<typeof action>();
   const [copied, setCopied] = useState(false);
   const root = useRouteLoaderData<typeof rootLoader>("root");
-  if (generation.state === "ocioso") return null;
+  if (generation.state === "idle") return null;
 
-  const text = generation.state === "gerando" ? generation.text : generation.state === "pronto" ? generation.result.text : (generation.text ?? "");
-  const start = generation.state === "erro" ? new Date().toISOString() : generation.start;
-  const usedModel = generation.state === "pronto" ? generation.result.model : modelId;
-  const usage = generation.state === "pronto" ? generation.result.usage : null;
+  const text = generation.state === "generating" ? generation.text : generation.state === "ready" ? generation.result.text : (generation.text ?? "");
+  const start = generation.state === "error" ? new Date().toISOString() : generation.start;
+  const usedModel = generation.state === "ready" ? generation.result.model : modelId;
+  const usage = generation.state === "ready" ? generation.result.usage : null;
   const identification = { model: usedModel, effort, data: start, provider: providerId };
   const appendixData = { request: input, systemVersion: SYSTEM_VERSION, slices, usage, modelId: usedModel, site, provider: providerId };
   const md = doc(identification, text, appendixData);
@@ -840,7 +840,7 @@ function Result({
     <Section
       title="Relatório"
       actions={
-        generation.state === "gerando" ? (
+        generation.state === "generating" ? (
           <button type="button" onClick={onCancel} className="btn text-xs">
             Cancelar
           </button>
@@ -855,7 +855,7 @@ function Result({
             <button type="button" onClick={() => window.print()} className="btn text-xs">
               Imprimir ou PDF
             </button>
-            {accounts && generation.state === "pronto" && (loggedIn || root?.user) ? (
+            {accounts && generation.state === "ready" && (loggedIn || root?.user) ? (
               <button type="button" onClick={store} disabled={save.state !== "idle" || save.data?.saved != null} className="btn-primary text-xs disabled:opacity-60">
                 {save.data?.saved != null ? "Salvo" : save.state !== "idle" ? "Salvando…" : "Salvar na conta"}
               </button>
@@ -864,16 +864,16 @@ function Result({
         ) : undefined
       }
     >
-      {generation.state === "erro" && <AccountMessage tone="erro">{generation.message}</AccountMessage>}
-      {generation.state === "pronto" && generation.result.stalled === "recusa" && (
-        <AccountMessage tone="erro">O modelo recusou o pedido.{generation.result.rejectionReason ? ` ${generation.result.rejectionReason}` : ""}</AccountMessage>
+      {generation.state === "error" && <AccountMessage tone="error">{generation.message}</AccountMessage>}
+      {generation.state === "ready" && generation.result.stalled === "refusal" && (
+        <AccountMessage tone="error">O modelo recusou o pedido.{generation.result.rejectionReason ? ` ${generation.result.rejectionReason}` : ""}</AccountMessage>
       )}
-      {generation.state === "pronto" && generation.result.stalled === "limite" && (
-        <AccountMessage tone="erro">A resposta atingiu o tamanho máximo e foi cortada. Aumente o tamanho máximo e gere de novo.</AccountMessage>
+      {generation.state === "ready" && generation.result.stalled === "limit" && (
+        <AccountMessage tone="error">A resposta atingiu o tamanho máximo e foi cortada. Aumente o tamanho máximo e gere de novo.</AccountMessage>
       )}
-      {save.data?.error && <AccountMessage tone="erro">{save.data.error}</AccountMessage>}
+      {save.data?.error && <AccountMessage tone="error">{save.data.error}</AccountMessage>}
       {save.data?.saved != null && (
-        <AccountMessage tone="aviso">
+        <AccountMessage tone="warning">
           Salvo em{" "}
           <Link to={`/conta/relatorios/${save.data.saved}`} className="link">
             Relatórios salvos
@@ -881,10 +881,10 @@ function Result({
           .
         </AccountMessage>
       )}
-      {(text || generation.state === "gerando") && (
-        <article className="mt-3" aria-live="polite" aria-busy={generation.state === "gerando"}>
-          <ReportText markdown={`${header(identification)}\n\n${text}${generation.state === "gerando" ? " ▍" : ""}`} />
-          {generation.state === "pronto" && (
+      {(text || generation.state === "generating") && (
+        <article className="mt-3" aria-live="polite" aria-busy={generation.state === "generating"}>
+          <ReportText markdown={`${header(identification)}\n\n${text}${generation.state === "generating" ? " ▍" : ""}`} />
+          {generation.state === "ready" && (
             <>
               <ReportText markdown={appendix(appendixData)} />
               {usage && providerId === "anthropic" && (

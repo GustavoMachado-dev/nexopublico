@@ -60,7 +60,7 @@ const columns: Column<VotingEvent>[] = [
   { title: "Resultado", cell: (v) => <ResultBadge result={v.resultado} />, csv: (v) => (v.resultado ? RESULT_LABEL[v.resultado].toLowerCase() : "") },
   {
     title: "Placar",
-    align: "direita",
+    align: "right",
     cell: (v) =>
       v.nominal && v.placar ? (
         <span className="whitespace-nowrap">

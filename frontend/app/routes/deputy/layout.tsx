@@ -68,7 +68,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
     value: number | null,
     chamberM: number | null,
     partyM: number | null | undefined,
-    scale: "percentual" | "quantidade",
+    scale: "percentage" | "count",
     format: (v: number) => string,
     distribution: number[] | undefined,
     total = 99,
@@ -130,7 +130,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
                   {mandate.partido ?? "Sem partido"} · {mandate.uf}
                 </span>
               )}
-              {mandate?.situacao && <Badge tone={mandate.situacao === "Exercício" ? "destaque" : "neutro"}>{mandate.situacao}</Badge>}
+              {mandate?.situacao && <Badge tone={mandate.situacao === "Exercício" ? "accent" : "neutral"}>{mandate.situacao}</Badge>}
               {mandate?.condicao && <Badge>{mandate.condicao}</Badge>}
               {p.falecimento && <Badge>Falecido em {data(p.falecimento)}</Badge>}
             </div>
@@ -207,7 +207,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
                     />
                   ),
                 }
-              : comparison(m.gasto, chamber.gasto, party?.gasto, "quantidade", compactCurrency, dist?.gasto))}
+              : comparison(m.gasto, chamber.gasto, party?.gasto, "count", compactCurrency, dist?.gasto))}
             metric="gasto"
             period={period}
           />
@@ -216,7 +216,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
             label="Presença em votações"
             value={<IndicatorValue indicator={m.presencaVotacoes} />}
             detail={indicatorBase(m.presencaVotacoes)}
-            {...comparison(m.presencaVotacoes.percentual, chamber.presencaVotacoes, party?.presencaVotacoes, "percentual", (v) => percentage(v), dist?.presencaVotacoes, m.presencaVotacoes.total)}
+            {...comparison(m.presencaVotacoes.percentual, chamber.presencaVotacoes, party?.presencaVotacoes, "percentage", (v) => percentage(v), dist?.presencaVotacoes, m.presencaVotacoes.total)}
             metric="presencaVotacoes"
             period={period}
           />
@@ -225,7 +225,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
             label="Fidelidade partidária"
             value={<IndicatorValue indicator={m.fidelidadePartidaria} />}
             detail={indicatorBase(m.fidelidadePartidaria)}
-            {...comparison(m.fidelidadePartidaria.percentual, chamber.fidelidadePartidaria, party?.fidelidadePartidaria, "percentual", (v) => percentage(v), dist?.fidelidadePartidaria, m.fidelidadePartidaria.total)}
+            {...comparison(m.fidelidadePartidaria.percentual, chamber.fidelidadePartidaria, party?.fidelidadePartidaria, "percentage", (v) => percentage(v), dist?.fidelidadePartidaria, m.fidelidadePartidaria.total)}
             metric="fidelidadePartidaria"
             period={period}
           />
@@ -234,7 +234,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
             label="Alinhamento com o governo"
             value={<IndicatorValue indicator={m.alinhamentoGoverno} />}
             detail={indicatorBase(m.alinhamentoGoverno)}
-            {...comparison(m.alinhamentoGoverno.percentual, chamber.alinhamentoGoverno, party?.alinhamentoGoverno, "percentual", (v) => percentage(v), dist?.alinhamentoGoverno, m.alinhamentoGoverno.total)}
+            {...comparison(m.alinhamentoGoverno.percentual, chamber.alinhamentoGoverno, party?.alinhamentoGoverno, "percentage", (v) => percentage(v), dist?.alinhamentoGoverno, m.alinhamentoGoverno.total)}
             metric="alinhamentoGoverno"
             period={period}
           />
@@ -243,7 +243,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
             label="Presença em reuniões"
             value={<IndicatorValue indicator={m.presencaReunioes} />}
             detail={indicatorBase(m.presencaReunioes)}
-            {...comparison(m.presencaReunioes.percentual, chamber.presencaReunioes, party?.presencaReunioes, "percentual", (v) => percentage(v), dist?.presencaReunioes, m.presencaReunioes.total)}
+            {...comparison(m.presencaReunioes.percentual, chamber.presencaReunioes, party?.presencaReunioes, "percentage", (v) => percentage(v), dist?.presencaReunioes, m.presencaReunioes.total)}
             metric="presencaReunioes"
             period={period}
           />
@@ -252,7 +252,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
             label="Proposições apresentadas"
             value={number(m.proposicoesApresentadas)}
             detail={`${number(m.proposicoesTransformadas)} viraram lei${lawRate != null ? ` (${percentage(lawRate)})` : ""}`}
-            {...comparison(m.proposicoesApresentadas, chamber.proposicoesApresentadas, party?.proposicoesApresentadas, "quantidade", number, dist?.proposicoesApresentadas)}
+            {...comparison(m.proposicoesApresentadas, chamber.proposicoesApresentadas, party?.proposicoesApresentadas, "count", number, dist?.proposicoesApresentadas)}
             metric="proposicoesApresentadas"
             period={period}
           />

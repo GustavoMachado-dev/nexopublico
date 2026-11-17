@@ -69,7 +69,7 @@ export default function ParliamentaryFrontPage({ loaderData }: Route.ComponentPr
               {members.map((m) => (
                 <li key={m.deputado.id} className="flex items-center justify-between gap-2">
                   <DeputyLink deputy={m.deputado} />
-                  {m.cargo && !/membro/i.test(m.cargo) && <Badge tone="destaque">{m.cargo}</Badge>}
+                  {m.cargo && !/membro/i.test(m.cargo) && <Badge tone="accent">{m.cargo}</Badge>}
                 </li>
               ))}
             </ul>

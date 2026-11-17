@@ -14,7 +14,7 @@ export type Column<T> = {
   cell: (item: T) => ReactNode;
   /** Value of `ordenarPor` in the API; without it, the column is not sortable. */
   sortKey?: string;
-  align?: "direita";
+  align?: "right";
   /** Extra classes for the cell and the header (e.g. to hide on medium screens). */
   className?: string;
   /** On mobile, the main column becomes the card's title. */
@@ -59,7 +59,7 @@ export function Table<T>({ items: items, columns: columns, rowKey: key, sorting:
                   scope="col"
                   aria-sort={ariaSort(c, sorting)}
                   className={`px-3 py-2 font-medium text-slate-600 dark:text-slate-400 ${
-                    c.align === "direita" ? "text-right" : ""
+                    c.align === "right" ? "text-right" : ""
                   } ${c.className ?? ""}`}
                 >
                   {c.sortKey && sorting ? <SortLink column={c} sorting={sorting} /> : c.title}
@@ -78,7 +78,7 @@ export function Table<T>({ items: items, columns: columns, rowKey: key, sorting:
                 {visibleItems.map((c) => (
                   <td
                     key={c.title}
-                    className={`px-3 py-2.5 align-top ${c.align === "direita" ? "text-right tabular-nums" : ""} ${
+                    className={`px-3 py-2.5 align-top ${c.align === "right" ? "text-right tabular-nums" : ""} ${
                       c.className ?? ""
                     }`}
                   >
@@ -125,7 +125,7 @@ function SortLink<T>({ column: column, sorting: sorting }: { column: Column<T>; 
   const { pathname } = useLocation();
   const active = sorting.field === column.sortKey;
   // First click: metrics from largest to smallest; text in alphabetical order.
-  const first = column.align === "direita" ? "desc" : "asc";
+  const first = column.align === "right" ? "desc" : "asc";
   const nextOne = active ? (sorting.order === "asc" ? "desc" : "asc") : first;
   return (
     <Link
@@ -166,11 +166,11 @@ export function Pagination({ page: page }: { page: Pick<Page<unknown>, "pagina" 
           <li>
             {current > 1 ? (
               <Link to={href(current - 1)} className="btn" rel="prev">
-                <IconChevron side="esquerda" /> Anterior
+                <IconChevron side="left" /> Anterior
               </Link>
             ) : (
               <span className="btn opacity-40" aria-disabled="true">
-                <IconChevron side="esquerda" /> Anterior
+                <IconChevron side="left" /> Anterior
               </span>
             )}
           </li>
@@ -193,11 +193,11 @@ export function Pagination({ page: page }: { page: Pick<Page<unknown>, "pagina" 
           <li>
             {current < page.totalPaginas ? (
               <Link to={href(current + 1)} className="btn" rel="next">
-                Próxima <IconChevron side="direita" />
+                Próxima <IconChevron side="right" />
               </Link>
             ) : (
               <span className="btn opacity-40" aria-disabled="true">
-                Próxima <IconChevron side="direita" />
+                Próxima <IconChevron side="right" />
               </span>
             )}
           </li>

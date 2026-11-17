@@ -54,7 +54,7 @@ function Sparkline({ series: series, days: days, max }: { series: KeyUsage["seri
 export default function Usage({ loaderData }: Route.ComponentProps) {
   const { usage: usage, days: days } = loaderData;
 
-  if (usage == null) return <AccountMessage tone="erro">Não foi possível carregar o uso agora. Tente de novo em instantes.</AccountMessage>;
+  if (usage == null) return <AccountMessage tone="error">Não foi possível carregar o uso agora. Tente de novo em instantes.</AccountMessage>;
 
   if (usage.chaves.length === 0)
     return (

@@ -12,7 +12,7 @@ import { field, readForm, callAccount, clearedSessionCookie, requireSameOrigin, 
  * (`intencao`).
  */
 
-type ActionReply = { section: "email" | "exclusao"; step: "inicio" | "codigo" | "feito"; error?: string; newEmail?: string };
+type ActionReply = { section: "email" | "deletion"; step: "start" | "code" | "done"; error?: string; newEmail?: string };
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireUser(request);
@@ -29,43 +29,43 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionReply
     case "trocar-email": {
       const newEmail = field(f, "novoEmail");
       const r = await callAccount("/email/trocar", { sessao: token, senha: field(f, "senha"), novoEmail: newEmail, ip });
-      return r.ok ? { section: "email", step: "codigo", newEmail: newEmail } : { section: "email", step: "inicio", newEmail: newEmail, error: problemMessage(r.problem) };
+      return r.ok ? { section: "email", step: "code", newEmail: newEmail } : { section: "email", step: "start", newEmail: newEmail, error: problemMessage(r.problem) };
     }
     case "confirmar-email": {
       const newEmail = field(f, "novoEmail");
       const r = await callAccount("/email/trocar/confirmar", { sessao: token, codigo: code });
-      return r.ok ? { section: "email", step: "feito", newEmail: newEmail } : { section: "email", step: "codigo", newEmail: newEmail, error: problemMessage(r.problem) };
+      return r.ok ? { section: "email", step: "done", newEmail: newEmail } : { section: "email", step: "code", newEmail: newEmail, error: problemMessage(r.problem) };
     }
     case "excluir": {
       const r = await callAccount("/excluir", { sessao: token, senha: field(f, "senha"), ip });
-      return r.ok ? { section: "exclusao", step: "codigo" } : { section: "exclusao", step: "inicio", error: problemMessage(r.problem) };
+      return r.ok ? { section: "deletion", step: "code" } : { section: "deletion", step: "start", error: problemMessage(r.problem) };
     }
     case "confirmar-exclusao": {
       const r = await callAccount("/excluir/confirmar", { sessao: token, codigo: code });
-      if (!r.ok) return { section: "exclusao", step: "codigo", error: problemMessage(r.problem) };
+      if (!r.ok) return { section: "deletion", step: "code", error: problemMessage(r.problem) };
       return redirect("/entrar?aviso=conta-excluida", { headers: { "Set-Cookie": clearedSessionCookie() } });
     }
     default:
-      return { section: "email", step: "inicio", error: "Pedido não reconhecido." };
+      return { section: "email", step: "start", error: "Pedido não reconhecido." };
   }
 }
 
 export default function AccountData({ actionData }: Route.ComponentProps) {
   const r = actionData as ActionReply | undefined;
   const email = r?.section === "email" ? r : undefined;
-  const deletion = r?.section === "exclusao" ? r : undefined;
+  const deletion = r?.section === "deletion" ? r : undefined;
   return (
     <>
       <PageMeta title="Dados e privacidade" index={false} />
 
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <Section title="Alterar e-mail">
-          {email?.step === "feito" ? (
-            <AccountMessage tone="aviso">E-mail alterado para {email.newEmail}.</AccountMessage>
-          ) : email?.step === "codigo" ? (
+          {email?.step === "done" ? (
+            <AccountMessage tone="warning">E-mail alterado para {email.newEmail}.</AccountMessage>
+          ) : email?.step === "code" ? (
             <Form method="post" className="flex max-w-md flex-col gap-4">
-              <AccountMessage tone="aviso">Código de verificação enviado para {email.newEmail}.</AccountMessage>
-              {email.error && <AccountMessage tone="erro">{email.error}</AccountMessage>}
+              <AccountMessage tone="warning">Código de verificação enviado para {email.newEmail}.</AccountMessage>
+              {email.error && <AccountMessage tone="error">{email.error}</AccountMessage>}
               <input type="hidden" name="intencao" value="confirmar-email" />
               <input type="hidden" name="novoEmail" value={email.newEmail} />
               <CodeField />
@@ -75,7 +75,7 @@ export default function AccountData({ actionData }: Route.ComponentProps) {
             </Form>
           ) : (
             <Form method="post" className="flex max-w-md flex-col gap-4">
-              {email?.error && <AccountMessage tone="erro">{email.error}</AccountMessage>}
+              {email?.error && <AccountMessage tone="error">{email.error}</AccountMessage>}
               <input type="hidden" name="intencao" value="trocar-email" />
               <EmailField name="novoEmail" label="Novo e-mail" value={email?.newEmail} />
               <PasswordField label="Senha atual" />
@@ -96,10 +96,10 @@ export default function AccountData({ actionData }: Route.ComponentProps) {
           title="Excluir conta"
           description="Exclui permanentemente a conta e os dados associados."
         >
-          {deletion?.step === "codigo" ? (
+          {deletion?.step === "code" ? (
             <Form method="post" className="flex max-w-md flex-col gap-4">
-              <AccountMessage tone="aviso">Código de verificação enviado para o e-mail da conta.</AccountMessage>
-              {deletion.error && <AccountMessage tone="erro">{deletion.error}</AccountMessage>}
+              <AccountMessage tone="warning">Código de verificação enviado para o e-mail da conta.</AccountMessage>
+              {deletion.error && <AccountMessage tone="error">{deletion.error}</AccountMessage>}
               <input type="hidden" name="intencao" value="confirmar-exclusao" />
               <CodeField />
               <div>
@@ -108,7 +108,7 @@ export default function AccountData({ actionData }: Route.ComponentProps) {
             </Form>
           ) : (
             <Form method="post" className="flex max-w-md flex-col gap-4">
-              {deletion?.error && <AccountMessage tone="erro">{deletion.error}</AccountMessage>}
+              {deletion?.error && <AccountMessage tone="error">{deletion.error}</AccountMessage>}
               <input type="hidden" name="intencao" value="excluir" />
               <PasswordField label="Senha atual" />
               <div>

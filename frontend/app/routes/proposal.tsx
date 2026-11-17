@@ -156,7 +156,7 @@ function Detail({ p, following: following }: { p: LegislativeProposalDetail; fol
             {p.temas.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {p.temas.map((t) => (
-                  <Badge key={t} tone="destaque">
+                  <Badge key={t} tone="accent">
                     {t}
                   </Badge>
                 ))}

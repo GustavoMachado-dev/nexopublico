@@ -28,8 +28,8 @@ export default function SavedReports({ loaderData, actionData }: Route.Component
   return (
     <>
       <PageMeta title="Relatórios salvos" index={false} />
-      {actionData?.notice && <AccountMessage tone="aviso">{actionData.notice}</AccountMessage>}
-      {actionData?.error && <AccountMessage tone="erro">{actionData.error}</AccountMessage>}
+      {actionData?.notice && <AccountMessage tone="warning">{actionData.notice}</AccountMessage>}
+      {actionData?.error && <AccountMessage tone="error">{actionData.error}</AccountMessage>}
       <Section
         title="Relatórios salvos"
         actions={
@@ -39,7 +39,7 @@ export default function SavedReports({ loaderData, actionData }: Route.Component
         }
       >
         {reports == null ? (
-          <AccountMessage tone="erro">Não foi possível carregar os relatórios agora. Tente de novo em instantes.</AccountMessage>
+          <AccountMessage tone="error">Não foi possível carregar os relatórios agora. Tente de novo em instantes.</AccountMessage>
         ) : reports.length === 0 ? (
           <p className="muted text-sm">Nenhum relatório salvo.</p>
         ) : (

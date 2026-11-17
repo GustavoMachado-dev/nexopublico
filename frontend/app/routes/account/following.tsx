@@ -53,11 +53,11 @@ export default function FollowingPage({ loaderData, actionData }: Route.Componen
   return (
     <>
       <PageMeta title="Seguindo" index={false} />
-      {actionData?.notice && <AccountMessage tone="aviso">{actionData.notice}</AccountMessage>}
-      {actionData?.error && <AccountMessage tone="erro">{actionData.error}</AccountMessage>}
+      {actionData?.notice && <AccountMessage tone="warning">{actionData.notice}</AccountMessage>}
+      {actionData?.error && <AccountMessage tone="error">{actionData.error}</AccountMessage>}
 
       {following == null ? (
-        <AccountMessage tone="erro">Não foi possível carregar os itens seguidos agora. Tente de novo em instantes.</AccountMessage>
+        <AccountMessage tone="error">Não foi possível carregar os itens seguidos agora. Tente de novo em instantes.</AccountMessage>
       ) : (
         <>
           <Section title="E-mails de novidades">

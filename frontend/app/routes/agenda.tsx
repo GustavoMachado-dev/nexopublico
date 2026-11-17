@@ -115,7 +115,7 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
               <h2 id={`dia-${day}`} className="mb-2 flex items-baseline gap-2 font-semibold">
                 <span className="capitalize">{day === "sem data" ? day : dayOfWeek(day)}</span>
                 <span className="muted text-sm font-normal tabular-nums">{day !== "sem data" && data(day)}</span>
-                {day === today && <Badge tone="destaque">hoje</Badge>}
+                {day === today && <Badge tone="accent">hoje</Badge>}
               </h2>
               <ul className="space-y-2">
                 {items.map((e) => (
@@ -128,11 +128,11 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
                       <div className="flex flex-wrap items-center gap-2 text-sm">
                         <span className="font-medium">{e.tipo ?? "Evento"}</span>
                         {e.orgaos.map((o) => (
-                          <Badge key={o} tone="destaque">
+                          <Badge key={o} tone="accent">
                             {o}
                           </Badge>
                         ))}
-                        {e.situacao && <Badge tone={/cancelad/i.test(e.situacao) ? "aviso" : "neutro"}>{e.situacao}</Badge>}
+                        {e.situacao && <Badge tone={/cancelad/i.test(e.situacao) ? "warning" : "neutral"}>{e.situacao}</Badge>}
                       </div>
                       {e.descricao && (
                         <div className="mt-1.5">

@@ -239,7 +239,7 @@ export function QuickFilter({
         value={value}
         all={null}
         columns={columns}
-        arrangement="linha"
+        arrangement="row"
         visibleLabel={visibleLabel}
         onValueChange={submitForm}
       />

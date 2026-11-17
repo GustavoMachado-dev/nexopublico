@@ -253,9 +253,9 @@ export const IconHourglass = (p: P) => (
 
 // ---------------------------------------------------------------- controls
 
-export const IconChevron = (p: P & { side?: "baixo" | "esquerda" | "direita" }) => {
-  const { side: side = "baixo", ...rest } = p;
-  const d = { baixo: "m6 9 6 6 6-6", esquerda: "m15 18-6-6 6-6", direita: "m9 18 6-6-6-6" }[side];
+export const IconChevron = (p: P & { side?: "down" | "left" | "right" }) => {
+  const { side: side = "down", ...rest } = p;
+  const d = { down: "m6 9 6 6 6-6", left: "m15 18-6-6 6-6", right: "m9 18 6-6-6-6" }[side];
   return (
     <Icon {...rest}>
       <path d={d} />

@@ -70,7 +70,7 @@ export default function Trajectory({ loaderData }: Route.ComponentProps) {
                     {p.situacao && <Badge>{p.situacao}</Badge>}
                     {p.condicao && p.condicao !== "Titular" && <Badge>{p.condicao}</Badge>}
                     {p.changedParty && (
-                      <Badge tone="aviso">
+                      <Badge tone="warning">
                         trocou {p.changedParty} → {p.partido}
                       </Badge>
                     )}

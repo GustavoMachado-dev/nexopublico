@@ -118,7 +118,7 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
           </div>
           <Selection
             label="Destacar partido"
-            arrangement="coluna"
+            arrangement="column"
             all="Nenhum"
             value={party}
             onValueChange={setParty}
