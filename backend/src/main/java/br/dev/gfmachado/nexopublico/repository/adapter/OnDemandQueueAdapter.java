@@ -29,14 +29,14 @@ public class OnDemandQueueAdapter implements OnDemandQueuePort {
                                           AND processado_em > now() - interval '24 hours')
                         """)
                 .param("r", resource).param("id", externalId).query(Boolean.class).single();
-        if (failedRecently) return QueueRequest.FALHOU_RECENTEMENTE;
+        if (failedRecently) return QueueRequest.FAILED_RECENTLY;
         boolean queued = jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM controle.fila_sob_demanda
                                         WHERE recurso = :r AND id_externo = :id AND status IN ('PENDENTE', 'PROCESSANDO'))
                         """)
                 .param("r", resource).param("id", externalId).query(Boolean.class).single();
-        if (queued) return QueueRequest.JA_NA_FILA;
-        if (!canEnqueue) return QueueRequest.SEM_COTA;
+        if (queued) return QueueRequest.ALREADY_QUEUED;
+        if (!canEnqueue) return QueueRequest.NO_QUOTA;
         // The cap is checked in the INSERT itself; two concurrent requests may exceed it by one, which does not matter.
         int inserted = jdbc.sql("""
                         INSERT INTO controle.fila_sob_demanda (recurso, id_externo)
@@ -45,7 +45,7 @@ public class OnDemandQueueAdapter implements OnDemandQueuePort {
                         ON CONFLICT (recurso, id_externo) WHERE status IN ('PENDENTE', 'PROCESSANDO') DO NOTHING
                         """)
                 .param("r", resource).param("id", externalId).param("maximo", maxPending).update();
-        return inserted == 1 ? QueueRequest.ENFILEIRADO : QueueRequest.FILA_CHEIA;
+        return inserted == 1 ? QueueRequest.QUEUED : QueueRequest.QUEUE_FULL;
     }
 
     @Override

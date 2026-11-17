@@ -34,7 +34,7 @@ class ImportValidationIntegrationTest extends IntegrationTest {
         assertThatThrownBy(() -> importFile(csv, Optional.empty()))
                 .isInstanceOf(DataLoadRejectedException.class)
                 .hasMessageContaining("Colunas ausentes no arquivo: titulo")
-                .extracting(e -> ((DataLoadRejectedException) e).reason()).isEqualTo(Reason.FORMATO);
+                .extracting(e -> ((DataLoadRejectedException) e).reason()).isEqualTo(Reason.FORMAT);
     }
 
     @Test
@@ -49,7 +49,7 @@ class ImportValidationIntegrationTest extends IntegrationTest {
         assertThatThrownBy(() -> importFile(csv.toString(), previous))
                 .isInstanceOf(DataLoadRejectedException.class)
                 .hasMessageContaining("Só 0.7% das linhas foram gravadas (1 de 151)")
-                .extracting(e -> ((DataLoadRejectedException) e).reason()).isEqualTo(Reason.SANIDADE);
+                .extracting(e -> ((DataLoadRejectedException) e).reason()).isEqualTo(Reason.SANITY);
         assertThat(frontTitle(80001)).isEqualTo(original);
     }
 

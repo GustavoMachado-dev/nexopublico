@@ -88,11 +88,11 @@ public class LegislativeProposalQueryAdapter implements LegislativeProposalQuery
         long total = jdbc.sql("SELECT count(*) " + fromWhere).params(p).query(Long.class).single();
 
         String order = switch (f.order()) {
-            case RELEVANCIA -> text != null
+            case RELEVANCE -> text != null
                     ? "ts_rank(pr.busca, websearch_to_tsquery('core.portugues', :texto)) DESC, pr.data_apresentacao DESC"
                     : "pr.data_apresentacao DESC";
-            case APRESENTACAO -> "pr.data_apresentacao DESC";
-            case ULTIMA_TRAMITACAO -> "pr.ultima_tramitacao_em DESC NULLS LAST";
+            case PRESENTATION_DATE -> "pr.data_apresentacao DESC";
+            case LAST_PROCESSING_STEP -> "pr.ultima_tramitacao_em DESC NULLS LAST";
         };
         p.put("limite", f.size());
         p.put("deslocamento", f.offset());

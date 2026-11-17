@@ -29,7 +29,7 @@ public class DataLoadAdapter implements DataLoadPort {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public int start(NewDataLoad created) {
         DataLoadEntity c = new DataLoadEntity();
-        c.setSource(created.source().name());
+        c.setSource(created.source().code());
         c.setResource(created.resource());
         c.setOrigin(created.origin());
         c.setApiVersion("v2");
@@ -75,7 +75,7 @@ public class DataLoadAdapter implements DataLoadPort {
     public void reject(int loadId, DataLoadRejectedException.Reason reason, String message) {
         DataLoadEntity c = jpa.getReferenceById(loadId);
         c.setStatus("RECUSADA");
-        c.setReason(reason.name());
+        c.setReason(reason.code());
         c.setCompletedAt(OffsetDateTime.now());
         c.setError(clamp(message));
     }

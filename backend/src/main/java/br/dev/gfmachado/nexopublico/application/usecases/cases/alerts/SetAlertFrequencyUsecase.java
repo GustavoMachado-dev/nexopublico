@@ -21,7 +21,7 @@ public class SetAlertFrequencyUsecase implements Usecase<SetAlertFrequencyUsecas
     public Void execute(Input p) {
         AlertFrequency f;
         try {
-            f = AlertFrequency.valueOf(p.frequency() == null ? "" : p.frequency().strip().toUpperCase());
+            f = AlertFrequency.fromCode(p.frequency() == null ? "" : p.frequency().strip().toUpperCase());
         } catch (IllegalArgumentException e) {
             throw new InvalidDataException("frequencia", "Selecione a frequência.");
         }

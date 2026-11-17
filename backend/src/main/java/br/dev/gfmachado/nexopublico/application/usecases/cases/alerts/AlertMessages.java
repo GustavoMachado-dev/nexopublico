@@ -45,10 +45,10 @@ final class AlertMessages {
     private static String title(Follow s) {
         String name = s.name() == null ? s.target() : s.name();
         return switch (s.kind()) {
-            case DEPUTADO -> name + " (deputado)";
-            case PROPOSICAO -> name + " (proposição)";
-            case TEMA -> "Tema: " + name;
-            case PLENARIO -> name;
+            case DEPUTY -> name + " (deputado)";
+            case PROPOSAL -> name + " (proposição)";
+            case THEME -> "Tema: " + name;
+            case PLENARY -> name;
         };
     }
 

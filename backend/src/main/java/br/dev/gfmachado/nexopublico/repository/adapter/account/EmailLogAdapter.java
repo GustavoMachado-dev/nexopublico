@@ -22,7 +22,7 @@ public class EmailLogAdapter implements EmailLogPort {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void register(Long userId, String kind, Situation situation) {
         jdbc.sql("INSERT INTO conta.envio_email (usuario_id, tipo, situacao) VALUES (:u, :t, :s)")
-                .param("u", userId).param("t", kind).param("s", situation.name()).update();
+                .param("u", userId).param("t", kind).param("s", situation.code()).update();
     }
 
     @Override

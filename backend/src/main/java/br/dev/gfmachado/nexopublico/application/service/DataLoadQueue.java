@@ -1,6 +1,8 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
 import br.dev.gfmachado.nexopublico.application.dto.DataLoadResultDTO;
+import br.dev.gfmachado.nexopublico.core.model.CodedEnum;
+import com.fasterxml.jackson.annotation.JsonValue;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -26,9 +28,31 @@ import java.util.concurrent.atomic.AtomicLong;
 @Service
 public class DataLoadQueue {
 
-    public enum Kind { CADASTROS, ANO, PROPOSICOES, EVENTOS, VOTACOES, DESPESAS, RESUMOS }
+    public enum Kind implements CodedEnum {
+        REFERENCE_DATA("CADASTROS"), YEAR("ANO"), PROPOSALS("PROPOSICOES"), EVENTS("EVENTOS"), VOTING_EVENTS("VOTACOES"), EXPENSES("DESPESAS"), SUMMARIES("RESUMOS");
 
-    public enum Situation { PENDENTE, EXECUTANDO, CONCLUIDA, FALHOU, CANCELADA }
+        private final String code;
+
+        Kind(String code) { this.code = code; }
+
+        /** Stored or published code: part of the contract, independent of the constant's name. */
+        @JsonValue @Override public String code() { return code; }
+        @Override public String toString() { return code; }
+        public static Kind fromCode(String code) { return CodedEnum.fromCode(Kind.class, code); }
+    }
+
+    public enum Situation implements CodedEnum {
+        PENDING("PENDENTE"), RUNNING("EXECUTANDO"), COMPLETED("CONCLUIDA"), FAILED("FALHOU"), CANCELLED("CANCELADA");
+
+        private final String code;
+
+        Situation(String code) { this.code = code; }
+
+        /** Stored or published code: part of the contract, independent of the constant's name. */
+        @JsonValue @Override public String code() { return code; }
+        @Override public String toString() { return code; }
+        public static Situation fromCode(String code) { return CodedEnum.fromCode(Situation.class, code); }
+    }
 
     private static final int MAX_HISTORY = 30;
 
@@ -58,7 +82,7 @@ public class DataLoadQueue {
         private final int value;      // legislative term (CADASTROS) or year (the others)
         private final boolean force;
         private final Instant queuedAt;
-        private volatile Situation situation = Situation.PENDENTE;
+        private volatile Situation situation = Situation.PENDING;
         private volatile Instant startedAt;
         private volatile Instant completedAt;
         private volatile String error;
@@ -100,7 +124,7 @@ public class DataLoadQueue {
     /** Cancels a task that is still pending (not the one running). */
     public synchronized State cancel(long id) {
         pendingCount.removeIf(t -> {
-            if (t.id == id) { t.situation = Situation.CANCELADA; t.completedAt = Instant.now(); return true; }
+            if (t.id == id) { t.situation = Situation.CANCELLED; t.completedAt = Instant.now(); return true; }
             return false;
         });
         return photo();
@@ -141,7 +165,7 @@ public class DataLoadQueue {
     private synchronized Task nextTask() {
         Task t = pendingCount.pollFirst();
         if (t != null) {
-            t.situation = Situation.EXECUTANDO;
+            t.situation = Situation.RUNNING;
             t.startedAt = Instant.now();
             running = t;
         }
@@ -156,22 +180,22 @@ public class DataLoadQueue {
                 synchronized (this) { t.steps.add(r); }
             };
             switch (t.kind) {
-                case CADASTROS -> synchronization.loadRegistries(t.value, t.force, progress);
-                case ANO -> synchronization.loadYear(t.value, t.force, progress);
-                case PROPOSICOES -> synchronization.loadProposals(t.value, t.force, progress);
-                case EVENTOS -> synchronization.loadEvents(t.value, t.force, progress);
-                case VOTACOES -> synchronization.loadVotingEvents(t.value, t.force, progress);
-                case DESPESAS -> progress.accept(synchronization.loadExpenses(t.value));
-                case RESUMOS -> progress.accept(synchronization.recalculateSummaries(t.value));
+                case REFERENCE_DATA -> synchronization.loadRegistries(t.value, t.force, progress);
+                case YEAR -> synchronization.loadYear(t.value, t.force, progress);
+                case PROPOSALS -> synchronization.loadProposals(t.value, t.force, progress);
+                case EVENTS -> synchronization.loadEvents(t.value, t.force, progress);
+                case VOTING_EVENTS -> synchronization.loadVotingEvents(t.value, t.force, progress);
+                case EXPENSES -> progress.accept(synchronization.loadExpenses(t.value));
+                case SUMMARIES -> progress.accept(synchronization.recalculateSummaries(t.value));
             }
             boolean failed;
             synchronized (this) {
                 failed = t.steps.stream().anyMatch(r ->
-                        r.situation() == DataLoadResultDTO.Situation.FALHOU || r.situation() == DataLoadResultDTO.Situation.RECUSADA);
+                        r.situation() == DataLoadResultDTO.Situation.FAILED || r.situation() == DataLoadResultDTO.Situation.REJECTED);
             }
-            t.situation = failed ? Situation.FALHOU : Situation.CONCLUIDA;
+            t.situation = failed ? Situation.FAILED : Situation.COMPLETED;
         } catch (RuntimeException e) {
-            t.situation = Situation.FALHOU;
+            t.situation = Situation.FAILED;
             t.error = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
         } finally {
             t.completedAt = Instant.now();
@@ -189,20 +213,20 @@ public class DataLoadQueue {
 
     public static String descriptionOf(Kind kind, int value, boolean force) {
         String base = switch (kind) {
-            case CADASTROS -> "Cadastros · legislatura " + value;
-            case ANO -> "Ano " + value;
-            case PROPOSICOES -> "Proposições " + value;
-            case EVENTOS -> "Eventos " + value;
-            case VOTACOES -> "Votações " + value;
-            case DESPESAS -> "Despesas " + value;
-            case RESUMOS -> "Resumos " + value;
+            case REFERENCE_DATA -> "Cadastros · legislatura " + value;
+            case YEAR -> "Ano " + value;
+            case PROPOSALS -> "Proposições " + value;
+            case EVENTS -> "Eventos " + value;
+            case VOTING_EVENTS -> "Votações " + value;
+            case EXPENSES -> "Despesas " + value;
+            case SUMMARIES -> "Resumos " + value;
         };
         return force ? base + " (forçado)" : base;
     }
 
     public static Optional<Kind> kind(String name) {
         try {
-            return Optional.of(Kind.valueOf(name.toUpperCase()));
+            return Optional.of(Kind.fromCode(name.toUpperCase()));
         } catch (RuntimeException e) {
             return Optional.empty();
         }

@@ -44,7 +44,7 @@ class SourceStatusIntegrationTest extends IntegrationTest {
         for (int i = 3; i >= 1; i--) {
             verifications.register(new SourceCheck(Target.API, now.minusMinutes(5L * i - 5), false, 503, 80, null, "HTTP 503"));
         }
-        verifications.register(new SourceCheck(Target.ARQUIVOS, now, true, 200, 120, published, null));
+        verifications.register(new SourceCheck(Target.FILES, now, true, 200, 120, published, null));
 
         mvc.perform(get("/api/sobre/fonte"))
                 .andExpect(jsonPath("$.api.estado").value("FORA"))

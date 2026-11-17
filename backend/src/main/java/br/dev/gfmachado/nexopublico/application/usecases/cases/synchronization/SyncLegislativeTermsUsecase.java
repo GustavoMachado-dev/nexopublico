@@ -42,7 +42,7 @@ public class SyncLegislativeTermsUsecase implements Usecase<Void, DataLoadResult
         } while (reply.temProximaPagina());
 
         int writtenRows = registrations.saveTerms(everyOne);
-        return new DataLoadResultDTO(null, "legislaturas", null, DataLoadResultDTO.Situation.CONCLUIDA, everyOne.size(),
+        return new DataLoadResultDTO(null, "legislaturas", null, DataLoadResultDTO.Situation.COMPLETED, everyOne.size(),
                 writtenRows, 0, Duration.between(start, Instant.now()), null);
     }
 }

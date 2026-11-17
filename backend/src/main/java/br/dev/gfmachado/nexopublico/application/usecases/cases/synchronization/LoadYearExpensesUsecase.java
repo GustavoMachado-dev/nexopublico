@@ -40,7 +40,7 @@ import java.util.stream.Stream;
  *   5. recalculates the year's summaries in the {@code leitura} schema
  *   6. completes the data load (or records the failure)
  *
- * Each write step is atomic; the data load only becomes CONCLUIDA after all of them.
+ * Each write step is atomic; the data load only becomes COMPLETED after all of them.
  */
 @Component
 public class LoadYearExpensesUsecase implements Usecase<Integer, DataLoadResultDTO> {
@@ -82,7 +82,7 @@ public class LoadYearExpensesUsecase implements Usecase<Integer, DataLoadResultD
 
         // 2. opens the data load
         int loadId = loads.start(new NewDataLoad(
-                NewDataLoad.LoadSource.ARQUIVO_ANUAL, RESOURCE, downloaded.url(), AllowanceRawMapper.VERSION,
+                NewDataLoad.LoadSource.ANNUAL_FILE, RESOURCE, downloaded.url(), AllowanceRawMapper.VERSION,
                 referenceStart, LocalDate.of(year, 12, 31), downloaded.sha256(), downloaded.path().toString()));
 
         try {

@@ -36,7 +36,7 @@ public interface FollowPort {
 
     void setFrequency(long userId, AlertFrequency frequency);
 
-    /** Accounts with a frequency other than {@code NENHUMA} and at least one followed item. */
+    /** Accounts with a frequency other than {@code NONE} and at least one followed item. */
     List<Recipient> recipients();
 
     /** Advances the item's marks up to what was sent. */

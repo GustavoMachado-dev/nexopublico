@@ -21,7 +21,7 @@ class ProfilePolicyTest {
         var p = ProfilePolicy.validate("  João   D’Ávila-Neto  ", ADULT, " ba", "ESTUDANTE", TODAY);
         assertThat(p.name()).isEqualTo("João D’Ávila-Neto");
         assertThat(p.stateCode()).isEqualTo("BA");
-        assertThat(p.profile()).isEqualTo(UsageProfile.ESTUDANTE);
+        assertThat(p.profile()).isEqualTo(UsageProfile.STUDENT);
     }
 
     @ParameterizedTest(name = "nome \"{0}\" recusado")

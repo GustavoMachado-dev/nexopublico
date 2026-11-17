@@ -15,7 +15,7 @@ public final class DataLoadResultMapper {
     private DataLoadResultMapper() {}
 
     public static DataLoadResultResponse toResponse(DataLoadResultDTO r) {
-        return new DataLoadResultResponse(r.loadId(), r.resource(), r.reference(), r.situation().name(),
+        return new DataLoadResultResponse(r.loadId(), r.resource(), r.reference(), r.situation().code(),
                 r.rowsRead(), r.rowsWritten(), r.rowsIgnored(), r.duration().toMillis(), r.error());
     }
 
@@ -28,7 +28,7 @@ public final class DataLoadResultMapper {
 
     public static DataLoadTaskResponse toResponse(DataLoadQueue.Task t) {
         return new DataLoadTaskResponse(
-                t.id(), t.kind().name().toLowerCase(), t.value(), t.force(), t.description(), t.situation().name(),
+                t.id(), t.kind().code().toLowerCase(), t.value(), t.force(), t.description(), t.situation().code(),
                 toDateTime(t.queuedAt()), toDateTime(t.startedAt()), toDateTime(t.completedAt()), t.error(),
                 t.steps().stream().map(DataLoadResultMapper::toResponse).toList());
     }

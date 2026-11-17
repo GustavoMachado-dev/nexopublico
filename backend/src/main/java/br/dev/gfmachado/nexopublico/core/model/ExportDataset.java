@@ -11,13 +11,13 @@ import java.util.Optional;
  * @param resources {@code controle.carga} resources the data comes from (to record the source data loads).
  */
 public enum ExportDataset {
-    METRICAS_DEPUTADOS("metricas-deputados", List.of("despesas", "votacoes", "votacoes_votos", "votacoes_orientacoes",
+    DEPUTY_METRICS("metricas-deputados", List.of("despesas", "votacoes", "votacoes_votos", "votacoes_orientacoes",
             "eventos_presenca", "proposicoes_autores", "deputados", "deputados_historico")),
-    DESPESAS("despesas", List.of("despesas", "deputados")),
-    VOTACOES("votacoes", List.of("votacoes", "votacoes_objetos", "votacoes_proposicoes")),
-    VOTOS("votos", List.of("votacoes_votos", "votacoes_orientacoes", "deputados")),
-    ORIENTACOES("orientacoes", List.of("votacoes_orientacoes")),
-    PROPOSICOES("proposicoes", List.of("proposicoes", "proposicoes_temas", "proposicoes_autores"));
+    EXPENSES("despesas", List.of("despesas", "deputados")),
+    VOTING_EVENTS("votacoes", List.of("votacoes", "votacoes_objetos", "votacoes_proposicoes")),
+    VOTES("votos", List.of("votacoes_votos", "votacoes_orientacoes", "deputados")),
+    GUIDANCE("orientacoes", List.of("votacoes_orientacoes")),
+    PROPOSALS("proposicoes", List.of("proposicoes", "proposicoes_temas", "proposicoes_autores"));
 
     private final String code;
     private final List<String> resources;

@@ -33,22 +33,22 @@ public class NewsAdapter implements NewsPort {
     @Override
     public Result find(Follow s, LocalDate since, int limit) {
         return switch (s.kind()) {
-            case DEPUTADO -> {
+            case DEPUTY -> {
                 List<Row> votes = deputyVotes(s, since, limit);
                 List<Row> authorships = deputyAuthorships(s, since, limit);
                 yield new Result(join(votes, authorships), mark(votes, s.votingMark()), mark(authorships, s.proposalMark()), s.proceedingMark());
             }
-            case PROPOSICAO -> {
+            case PROPOSAL -> {
                 List<Row> proceedings = proceedings(s, since, limit);
                 List<Row> votingEvents = proposalVotingEvents(s, since, limit);
                 yield new Result(join(proceedings, votingEvents), mark(votingEvents, s.votingMark()), s.proposalMark(),
                         mark(proceedings, s.proceedingMark()));
             }
-            case TEMA -> {
+            case THEME -> {
                 List<Row> proposals = themeProposals(s, since, limit);
                 yield new Result(join(proposals), s.votingMark(), mark(proposals, s.proposalMark()), s.proceedingMark());
             }
-            case PLENARIO -> {
+            case PLENARY -> {
                 List<Row> votingEvents = plenaryVotingEvents(s, since, limit);
                 yield new Result(join(votingEvents), mark(votingEvents, s.votingMark()), s.proposalMark(), s.proceedingMark());
             }

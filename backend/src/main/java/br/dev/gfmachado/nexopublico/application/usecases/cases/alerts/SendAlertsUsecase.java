@@ -89,9 +89,9 @@ public class SendAlertsUsecase implements Usecase<LocalDate, SendAlertsUsecase.S
         LocalDate last = d.checkedAt() == null ? null : d.checkedAt().atZoneSameInstant(BRASILIA).toLocalDate();
         if (last != null && !last.isBefore(today)) return false;
         return switch (d.frequency()) {
-            case DIARIA -> true;
-            case SEMANAL -> today.getDayOfWeek() == DayOfWeek.MONDAY || (last != null && last.isBefore(today.minusDays(7)));
-            case NENHUMA -> false;
+            case DAILY -> true;
+            case WEEKLY -> today.getDayOfWeek() == DayOfWeek.MONDAY || (last != null && last.isBefore(today.minusDays(7)));
+            case NONE -> false;
         };
     }
 }

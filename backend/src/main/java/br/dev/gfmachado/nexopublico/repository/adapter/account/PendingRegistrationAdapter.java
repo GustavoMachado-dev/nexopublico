@@ -34,7 +34,7 @@ public class PendingRegistrationAdapter implements PendingRegistrationPort {
                             expira_em = EXCLUDED.expira_em
                         """)
                 .param("c", emailKey).param("e", email).param("s", passwordHash)
-                .param("n", profile.name()).param("d", profile.birth()).param("u", profile.stateCode()).param("p", profile.profile().name())
+                .param("n", profile.name()).param("d", profile.birth()).param("u", profile.stateCode()).param("p", profile.profile().code())
                 .param("v", acceptanceVersion).param("h", codeHash).param("x", expiresAt)
                 .update();
     }
@@ -48,7 +48,7 @@ public class PendingRegistrationAdapter implements PendingRegistrationPort {
                         """)
                 .param("c", emailKey)
                 .query((rs, i) -> new Pending(rs.getString(1), rs.getString(2), rs.getString(3),
-                        new UserProfile(rs.getString(4), rs.getObject(5, LocalDate.class), rs.getString(6), UsageProfile.valueOf(rs.getString(7))),
+                        new UserProfile(rs.getString(4), rs.getObject(5, LocalDate.class), rs.getString(6), UsageProfile.fromCode(rs.getString(7))),
                         rs.getString(8), rs.getObject(9, OffsetDateTime.class),
                         rs.getBytes(10), rs.getInt(11), rs.getObject(12, OffsetDateTime.class)))
                 .optional();

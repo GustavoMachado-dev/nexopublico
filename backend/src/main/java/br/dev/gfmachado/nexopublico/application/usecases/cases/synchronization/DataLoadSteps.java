@@ -41,7 +41,7 @@ final class DataLoadSteps {
             }
             results.add(r);
             onStepCompleted.accept(r);
-            if (r.situation() == DataLoadResultDTO.Situation.RECUSADA) {
+            if (r.situation() == DataLoadResultDTO.Situation.REJECTED) {
                 log.warn("Data load of {} ({}) rejected; the following ones were not executed: {}", r.resource(),
                         r.reference(), r.error());
                 break;

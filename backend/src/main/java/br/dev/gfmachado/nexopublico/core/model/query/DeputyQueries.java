@@ -9,7 +9,7 @@ public final class DeputyQueries {
 
     private DeputyQueries() {}
 
-    public enum SortOrder { NOME, GASTO, PRESENCA, FIDELIDADE, ALINHAMENTO_GOVERNO, PROPOSICOES }
+    public enum SortOrder { NAME, SPENDING, ATTENDANCE, PARTY_LOYALTY, GOVERNMENT_ALIGNMENT, PROPOSALS }
 
     /**
      * @param inOffice Only those in office in the latest record of the legislative term.

@@ -30,7 +30,7 @@ public class UnsubscribeUsecase implements Usecase<UnsubscribeUsecase.Input, Voi
         if (!UnsubscribeToken.matches(parameters.codesSecret(), p.userId(), p.token())) {
             throw new InvalidDataException("token", "Link inválido.");
         }
-        follows.setFrequency(p.userId(), AlertFrequency.NENHUMA);
+        follows.setFrequency(p.userId(), AlertFrequency.NONE);
         return null;
     }
 }

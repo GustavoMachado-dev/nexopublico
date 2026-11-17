@@ -29,7 +29,7 @@ public class FollowAdapter implements FollowPort {
                    s.criado_em, s.marca_votacao, s.marca_proposicao, s.marca_tramitacao
               FROM conta.seguimento s
             """;
-    private static final RowMapper<Follow> LINE = (rs, i) -> new Follow(rs.getLong(1), FollowTargetType.valueOf(rs.getString(2)),
+    private static final RowMapper<Follow> LINE = (rs, i) -> new Follow(rs.getLong(1), FollowTargetType.fromCode(rs.getString(2)),
             rs.getString(3), rs.getString(4), rs.getObject(5, OffsetDateTime.class), rs.getInt(6), rs.getInt(7), rs.getInt(8));
 
     private final JdbcClient jdbc;
@@ -41,10 +41,10 @@ public class FollowAdapter implements FollowPort {
     @Override
     public boolean targetExists(FollowTargetType kind, String target) {
         String sql = switch (kind) {
-            case DEPUTADO -> "SELECT EXISTS (SELECT 1 FROM core.deputado WHERE id_camara = :a)";
-            case PROPOSICAO -> "SELECT EXISTS (SELECT 1 FROM core.proposicao WHERE id_camara = :a)";
-            case TEMA -> "SELECT EXISTS (SELECT 1 FROM core.tema WHERE cod_camara = :a)";
-            case PLENARIO -> null;
+            case DEPUTY -> "SELECT EXISTS (SELECT 1 FROM core.deputado WHERE id_camara = :a)";
+            case PROPOSAL -> "SELECT EXISTS (SELECT 1 FROM core.proposicao WHERE id_camara = :a)";
+            case THEME -> "SELECT EXISTS (SELECT 1 FROM core.tema WHERE cod_camara = :a)";
+            case PLENARY -> null;
         };
         if (sql == null) return true;
         return jdbc.sql(sql).param("a", Integer.parseInt(target)).query(Boolean.class).single();
@@ -64,13 +64,13 @@ public class FollowAdapter implements FollowPort {
                                ELSE 0 END
                         ON CONFLICT DO NOTHING
                         """)
-                .param("u", userId).param("t", kind.name()).param("a", target).update();
+                .param("u", userId).param("t", kind.code()).param("a", target).update();
     }
 
     @Override
     public void unfollow(long userId, FollowTargetType kind, String target) {
         jdbc.sql("DELETE FROM conta.seguimento WHERE usuario_id = :u AND tipo = :t AND alvo = :a")
-                .param("u", userId).param("t", kind.name()).param("a", target).update();
+                .param("u", userId).param("t", kind.code()).param("a", target).update();
     }
 
     @Override
@@ -86,18 +86,18 @@ public class FollowAdapter implements FollowPort {
     @Override
     public Optional<Follow> find(long userId, FollowTargetType kind, String target) {
         return jdbc.sql(SELECT + " WHERE s.usuario_id = :u AND s.tipo = :t AND s.alvo = :a")
-                .param("u", userId).param("t", kind.name()).param("a", target).query(LINE).optional();
+                .param("u", userId).param("t", kind.code()).param("a", target).query(LINE).optional();
     }
 
     @Override
     public AlertFrequency frequency(long userId) {
-        return AlertFrequency.valueOf(jdbc.sql("SELECT frequencia_alertas FROM conta.usuario WHERE id = :u")
+        return AlertFrequency.fromCode(jdbc.sql("SELECT frequencia_alertas FROM conta.usuario WHERE id = :u")
                 .param("u", userId).query(String.class).single());
     }
 
     @Override
     public void setFrequency(long userId, AlertFrequency frequency) {
-        jdbc.sql("UPDATE conta.usuario SET frequencia_alertas = :f WHERE id = :u").param("f", frequency.name()).param("u", userId).update();
+        jdbc.sql("UPDATE conta.usuario SET frequencia_alertas = :f WHERE id = :u").param("f", frequency.code()).param("u", userId).update();
     }
 
     @Override
@@ -109,7 +109,7 @@ public class FollowAdapter implements FollowPort {
                            AND EXISTS (SELECT 1 FROM conta.seguimento s WHERE s.usuario_id = u.id)
                          ORDER BY u.id
                         """)
-                .query((rs, i) -> new Recipient(rs.getLong(1), rs.getString(2), AlertFrequency.valueOf(rs.getString(3)),
+                .query((rs, i) -> new Recipient(rs.getLong(1), rs.getString(2), AlertFrequency.fromCode(rs.getString(3)),
                         rs.getObject(4, OffsetDateTime.class)))
                 .list();
     }
@@ -123,7 +123,7 @@ public class FollowAdapter implements FollowPort {
                          WHERE usuario_id = :u AND tipo = :t AND alvo = :a
                         """)
                 .param("v", votingMark).param("p", proposalMark).param("tr", proceedingMark)
-                .param("u", userId).param("t", kind.name()).param("a", target).update();
+                .param("u", userId).param("t", kind.code()).param("a", target).update();
     }
 
     @Override

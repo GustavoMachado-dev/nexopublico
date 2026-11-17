@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * E-mail over SMTP (spring.mail.*, filled from NEXO_SMTP_*). Without a configured SMTP server, sending fails with
- * an exception: the record is marked {@code FALHOU}, and whoever requested the code gets the service-unavailable
+ * an exception: the record is marked {@code FAILED}, and whoever requested the code gets the service-unavailable
  * message.
  */
 @Component

@@ -1,5 +1,8 @@
 package br.dev.gfmachado.nexopublico.core.rule;
 
+import br.dev.gfmachado.nexopublico.core.model.CodedEnum;
+import com.fasterxml.jackson.annotation.JsonValue;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -11,11 +14,11 @@ import java.util.List;
  *              With a zero MAD the z does not exist and the 90th percentile applies, as in the site's
  *              "acima do padrão" (above the category baseline) rule.
  *   IQR        Tukey fence: unusual if x > Q3 + k × (Q3 − Q1).
- *   PERCENTIL  unusual if x exceeds the p-th percentile (always flags about 100 − p % of the group).
+ *   PERCENTILE unusual if x exceeds the p-th percentile (always flags about 100 − p % of the group).
  *
  * On the LOG scale, MAD and IQR are applied to the logarithm of the values: amounts in reais are highly skewed
  * (many small, few huge), and in log space the long tail does not inflate the threshold. The percentile does not
- * change with the scale. The default criterion (MAD, 3.5, VALOR scale) is exactly the "acima do padrão" rule
+ * change with the scale. The default criterion (MAD, 3.5, VALUE scale) is exactly the "acima do padrão" rule
  * ({@link SpendingAssessment}).
  *
  * Only positive values are considered (negatives are reversals). Groups with fewer than {@link #MIN_SAMPLE} values
@@ -23,21 +26,52 @@ import java.util.List;
  */
 public final class OutlierDetection {
 
-    public enum DetectionMethod { MAD, IQR, PERCENTIL }
+    public enum DetectionMethod implements CodedEnum {
+        MAD("MAD"), IQR("IQR"), PERCENTILE("PERCENTIL");
 
-    public enum Scale { VALOR, LOG }
+        private final String code;
+
+        DetectionMethod(String code) { this.code = code; }
+
+        /** Stored or published code: part of the contract, independent of the constant's name. */
+        @JsonValue @Override public String code() { return code; }
+        @Override public String toString() { return code; }
+        public static DetectionMethod fromCode(String code) { return CodedEnum.fromCode(DetectionMethod.class, code); }
+    }
+
+    public enum Scale implements CodedEnum {
+        VALUE("VALOR"), LOG("LOG");
+
+        private final String code;
+
+        Scale(String code) { this.code = code; }
+
+        /** Stored or published code: part of the contract, independent of the constant's name. */
+        @JsonValue @Override public String code() { return code; }
+        @Override public String toString() { return code; }
+        public static Scale fromCode(String code) { return CodedEnum.fromCode(Scale.class, code); }
+    }
 
     public record Criterion(DetectionMethod method, double parameter, Scale scale) {
         /** The site's "acima do padrão" (above the category baseline) rule. */
-        public static final Criterion DEFAULT = new Criterion(DetectionMethod.MAD, 3.5, Scale.VALOR);
+        public static final Criterion DEFAULT = new Criterion(DetectionMethod.MAD, 3.5, Scale.VALUE);
     }
 
     /** Why a group had no threshold calculated, or how the threshold was obtained. */
-    public enum Note {
+    public enum Note implements CodedEnum {
         /** Fewer than {@link #MIN_SAMPLE} positive values. */
-        AMOSTRA_PEQUENA,
+        SMALL_SAMPLE("AMOSTRA_PEQUENA"),
         /** Zero MAD: the threshold is the 90th percentile (and above the median). */
-        MAD_ZERO_USOU_P90
+        MAD_ZERO_USED_P90("MAD_ZERO_USOU_P90");
+
+        private final String code;
+
+        Note(String code) { this.code = code; }
+
+        /** Stored or published code: part of the contract, independent of the constant's name. */
+        @JsonValue @Override public String code() { return code; }
+        @Override public String toString() { return code; }
+        public static Note fromCode(String code) { return CodedEnum.fromCode(Note.class, code); }
     }
 
     /**
@@ -58,27 +92,27 @@ public final class OutlierDetection {
 
     public static Summary summarize(long[] values, Criterion criterion) {
         long[] v = Arrays.stream(values).filter(x -> x > 0).sorted().toArray();
-        if (v.length == 0) return new Summary(0, 0, 0, 0, 0, 0, 0, null, 0, 0, Note.AMOSTRA_PEQUENA);
+        if (v.length == 0) return new Summary(0, 0, 0, 0, 0, 0, 0, null, 0, 0, Note.SMALL_SAMPLE);
         long median = Statistics.median(v);
         long q1 = Statistics.percentile(v, 25);
         long q3 = Statistics.percentile(v, 75);
         long mad = Statistics.mad(v, median);
         long min = v[0], max = v[v.length - 1];
         if (v.length < MIN_SAMPLE) {
-            return new Summary(v.length, min, q1, median, q3, max, mad, null, 0, 0, Note.AMOSTRA_PEQUENA);
+            return new Summary(v.length, min, q1, median, q3, max, mad, null, 0, 0, Note.SMALL_SAMPLE);
         }
 
         Note obs = null;
         long limit;
         switch (criterion.method()) {
-            case PERCENTIL -> limit = percentile(v, criterion.parameter());
+            case PERCENTILE -> limit = percentile(v, criterion.parameter());
             case IQR -> limit = criterion.scale() == Scale.LOG
                     ? floor(q3 * Math.pow((double) q3 / q1, criterion.parameter()))
                     : floor(q3 + criterion.parameter() * (q3 - q1));
             default -> {
                 double madScale = criterion.scale() == Scale.LOG ? madLog(v) : mad;
                 if (madScale == 0) {
-                    obs = Note.MAD_ZERO_USOU_P90;
+                    obs = Note.MAD_ZERO_USED_P90;
                     limit = Math.max(Statistics.percentile(v, 90), median);
                 } else if (criterion.scale() == Scale.LOG) {
                     limit = floor(Math.exp(Math.log(median) + criterion.parameter() * madScale / NORMAL_CONSTANT));

@@ -34,7 +34,7 @@ public class FindSourceStatusUsecase implements Usecase<Void, ReferenceQueries.S
         OffsetDateTime now = OffsetDateTime.now();
         ReferenceQueries.DataLoadsStatus loads = references.loadsStatus();
         return new ReferenceQueries.SourceStatus(state(SourceCheck.Target.API, now),
-                state(SourceCheck.Target.ARQUIVOS, now), loads.dataUpdatedAt(), loads.rejections(),
+                state(SourceCheck.Target.FILES, now), loads.dataUpdatedAt(), loads.rejections(),
                 loads.warnings());
     }
 
@@ -44,7 +44,7 @@ public class FindSourceStatusUsecase implements Usecase<Void, ReferenceQueries.S
         // The last good response may be older than the window (e.g. down for hours).
         SourceCheck ok = r.lastOk() != null ? r.lastOk() : verifications.lastOk(target).orElse(null);
         SourceCheck last = r.last();
-        return new ReferenceQueries.TargetState(r.state().name(), r.since(),
+        return new ReferenceQueries.TargetState(r.state().code(), r.since(),
                 last == null ? null : last.verifiedAt(), last == null ? null : last.latencyMs(),
                 last == null ? null : last.detail(), ok == null ? null : ok.verifiedAt(),
                 ok == null ? null : ok.publishedAt());

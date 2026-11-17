@@ -41,15 +41,15 @@ public class AccountMail {
     /** E-mail with a code: 503 if it does not fit under the cap or if sending fails. */
     public void code(String kind, Long userId, String to, Message m) {
         if (sentToday() >= parameters.emailDailyCap()) {
-            registryEntry.register(userId, kind, EmailLogPort.Situation.RECUSADO_TETO);
+            registryEntry.register(userId, kind, EmailLogPort.Situation.CAP_REACHED);
             throw unavailable();
         }
         try {
             sending.send(email(to, m, null));
-            registryEntry.register(userId, kind, EmailLogPort.Situation.ENVIADO);
+            registryEntry.register(userId, kind, EmailLogPort.Situation.SENT);
         } catch (RuntimeException e) {
             log.error("Failed to send e-mail {}: {}", kind, e.toString());
-            registryEntry.register(userId, kind, EmailLogPort.Situation.FALHOU);
+            registryEntry.register(userId, kind, EmailLogPort.Situation.FAILED);
             throw unavailable();
         }
     }
@@ -62,16 +62,16 @@ public class AccountMail {
     /** Notice with the complete e-mail (alerts, with the unsubscribe address). */
     public boolean warning(String kind, Long userId, EmailSendingPort.Email email) {
         if (sentToday() >= parameters.emailDailyCap() - parameters.codesFallbackEmail()) {
-            registryEntry.register(userId, kind, EmailLogPort.Situation.RECUSADO_TETO);
+            registryEntry.register(userId, kind, EmailLogPort.Situation.CAP_REACHED);
             return false;
         }
         try {
             sending.send(email);
-            registryEntry.register(userId, kind, EmailLogPort.Situation.ENVIADO);
+            registryEntry.register(userId, kind, EmailLogPort.Situation.SENT);
             return true;
         } catch (RuntimeException e) {
             log.error("Failed to send e-mail {}: {}", kind, e.toString());
-            registryEntry.register(userId, kind, EmailLogPort.Situation.FALHOU);
+            registryEntry.register(userId, kind, EmailLogPort.Situation.FAILED);
             return false;
         }
     }
