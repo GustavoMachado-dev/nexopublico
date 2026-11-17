@@ -15,7 +15,7 @@ public record Expense(
         String    category,
         String    supplier,
         String    cnpjCpf,
-        String    numDocumento,
+        String    documentNumber,
         long      documentAmount,
         long      disallowedAmount,
         long      netAmount,

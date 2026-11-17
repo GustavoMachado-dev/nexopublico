@@ -194,7 +194,7 @@ public final class QueriesResponse {
 
     /** @param timesLimit Amount ÷ category limit; {@code vezesMediana}, amount ÷ median. */
     public record UnusualEntry(@JsonProperty("deputado") Common.DeputyRef deputy, @JsonProperty("categoriaId") int categoryId, @JsonProperty("categoria") String category, @JsonProperty("fornecedorId") Integer supplierId,
-                                    @JsonProperty("fornecedor") String supplier, String cnpjCpf, @JsonProperty("data") LocalDate date, String numDocumento,
+                                    @JsonProperty("fornecedor") String supplier, String cnpjCpf, @JsonProperty("data") LocalDate date, @JsonProperty("numDocumento") String documentNumber,
                                     @JsonProperty("valor") BigDecimal value, @JsonProperty("limite") BigDecimal limit, @JsonProperty("mediana") BigDecimal median, @JsonProperty("vezesLimite") double timesLimit,
                                     @JsonProperty("vezesMediana") double timesMedian, @JsonProperty("urlDocumento") String documentUrl) {}
 

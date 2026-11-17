@@ -239,7 +239,7 @@ public class ExpenseAdapter implements ExpensePort {
                     text(line, l.cnpjCpf()).append(',');
                     if (l.documentDate() != null) line.append(l.documentDate());
                     line.append(',');
-                    text(line, l.numDocumento()).append(',');
+                    text(line, l.documentNumber()).append(',');
                     line.append(l.documentAmount()).append(',')
                          .append(l.disallowedAmount()).append(',')
                          .append(l.netAmount()).append(',')

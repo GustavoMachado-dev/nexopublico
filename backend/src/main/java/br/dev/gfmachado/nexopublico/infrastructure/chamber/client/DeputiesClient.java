@@ -83,13 +83,13 @@ public class DeputiesClient {
     }
 
     /** GET /referencias/deputados/codSituacao */
-    public DeputadosRaw.CodSituacao.ServerResponseRaw codSituacao(DeputadosRaw.CodSituacao.ClientRequestRaw request) {
+    public DeputadosRaw.CodSituacao.ServerResponseRaw situationCode(DeputadosRaw.CodSituacao.ClientRequestRaw request) {
         return http.get(request, DeputadosRaw.CodSituacao.ServerResponseRaw.class);
     }
 
     /** GET /referencias/deputados/codSituacao */
-    public DeputadosRaw.CodSituacao.ServerResponseRaw codSituacao() {
-        return codSituacao(new DeputadosRaw.CodSituacao.ClientRequestRaw());
+    public DeputadosRaw.CodSituacao.ServerResponseRaw situationCode() {
+        return situationCode(new DeputadosRaw.CodSituacao.ClientRequestRaw());
     }
 
     /** GET /referencias/situacoesDeputado */

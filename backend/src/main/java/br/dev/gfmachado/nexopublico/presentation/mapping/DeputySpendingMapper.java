@@ -60,7 +60,7 @@ public class DeputySpendingMapper {
         Expense d = a.expense();
         return new DeputySpendingResponse.Entry(
                 d.documentDate(), d.month(), d.expenseKindId(), d.category(), d.supplier(), d.cnpjCpf(),
-                d.numDocumento(), brl(d.documentAmount()), brl(d.disallowedAmount()), brl(d.netAmount()),
+                d.documentNumber(), brl(d.documentAmount()), brl(d.disallowedAmount()), brl(d.netAmount()),
                 d.documentUrl(), a.aboveNormal());
     }
 

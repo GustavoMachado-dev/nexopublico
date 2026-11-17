@@ -68,13 +68,13 @@ public class LegislativeEventsClient {
     }
 
     /** GET /referencias/eventos/codTipoEvento */
-    public EventosRaw.CodTipoEvento.ServerResponseRaw codTipoEvento(EventosRaw.CodTipoEvento.ClientRequestRaw request) {
+    public EventosRaw.CodTipoEvento.ServerResponseRaw eventKindCode(EventosRaw.CodTipoEvento.ClientRequestRaw request) {
         return http.get(request, EventosRaw.CodTipoEvento.ServerResponseRaw.class);
     }
 
     /** GET /referencias/eventos/codTipoEvento */
-    public EventosRaw.CodTipoEvento.ServerResponseRaw codTipoEvento() {
-        return codTipoEvento(new EventosRaw.CodTipoEvento.ClientRequestRaw());
+    public EventosRaw.CodTipoEvento.ServerResponseRaw eventKindCode() {
+        return eventKindCode(new EventosRaw.CodTipoEvento.ClientRequestRaw());
     }
 
     /** GET /referencias/tiposEvento */

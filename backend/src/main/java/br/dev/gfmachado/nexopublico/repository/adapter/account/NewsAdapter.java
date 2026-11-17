@@ -180,9 +180,9 @@ public class NewsAdapter implements NewsPort {
     }
 
     @SafeVarargs
-    private static List<NewsItem> join(List<Row>... listas) {
+    private static List<NewsItem> join(List<Row>... lists) {
         List<NewsItem> everyOne = new ArrayList<>();
-        for (List<Row> l : listas) l.forEach(x -> everyOne.add(x.newsItem()));
+        for (List<Row> l : lists) l.forEach(x -> everyOne.add(x.newsItem()));
         everyOne.sort(Comparator.comparing(NewsItem::date));
         return everyOne;
     }
