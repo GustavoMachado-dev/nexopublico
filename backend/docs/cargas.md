@@ -1,122 +1,122 @@
-# Carga de dados (admin)
+# Data loading (admin)
 
-Guia operacional de como o administrador carrega e atualiza os dados da Câmara. A
-arquitetura por trás disso está em [`arquitetura.md`](arquitetura.md); os passos de
-produção, em [`../implantacao/README.md`](../implantacao/README.md), seção 6.
+Operational guide to how the administrator loads and updates the Chamber's data. The
+architecture behind it is in [`arquitetura.md`](arquitetura.md); the production
+steps, in [`../implantacao/README.md`](../implantacao/README.md), section 6.
 
-## Como funciona (o essencial)
+## How it works (the essentials)
 
-- **O banco é a fonte, não um cache.** A API da Câmara só **alimenta o banco**. Uma
-  pesquisa de visitante nunca chama a Câmara — lê só o que já foi carregado.
-- **Duas famílias de carga:** os **cadastros** (deputados, partidos, órgãos, frentes —
-  valem para toda a legislatura) e os **anos** (proposições, eventos, votações e despesas
-  de um ano, mais os resumos).
-- **Idempotente por hash.** Cada arquivo baixado é comparado por **SHA-256** com a última
-  carga; se não mudou, a carga é pulada (`SEM_MUDANCAS`) e nada é regravado.
-- **Uma carga por vez.** Se já houver uma em andamento, a nova recebe **409**
-  (`CargaEmAndamentoException`). As chamadas são **síncronas**: respondem quando terminam.
-- **Tudo fica registrado** em `controle.carga` (ver `GET /admin/cargas`).
+- **The database is the source, not a cache.** The Chamber API only **feeds the database**. A
+  visitor's search never calls the Chamber — it reads only what has already been loaded.
+- **Two families of data loads:** **reference data** (`cadastros`: deputies, parties, legislative bodies,
+  parliamentary fronts — valid for the whole legislative term) and **years** (legislative proposals, events,
+  voting events and expenses of one year, plus the summaries).
+- **Idempotent by hash.** Each downloaded file is compared by **SHA-256** with the last
+  data load; if it has not changed, the load is skipped (`SEM_MUDANCAS`) and nothing is rewritten.
+- **One data load at a time.** If one is already running, the new one gets **409**
+  (`DataLoadInProgressException`). The calls are **synchronous**: they respond when they finish.
+- **Everything is recorded** in `controle.carga` (see `GET /admin/cargas`).
 
-## Jeito rápido: os scripts `carga`
+## Quick way: the `carga` scripts
 
-Em [`../implantacao/`](../implantacao) há dois atalhos que leem a credencial do admin do
-**próprio ambiente** (`NEXO_ADMIN_USER`, `NEXO_ADMIN_PASSWORD`, `NEXO_API_URL`) e disparam
-carga, review e update sem montar requisições à mão:
+In [`../implantacao/`](../implantacao) there are two shortcuts that read the admin credential from the
+**environment itself** (`NEXO_ADMIN_USER`, `NEXO_ADMIN_PASSWORD`, `NEXO_API_URL`) and trigger
+loads, reviews and updates without building requests by hand:
 
-| Ação | PowerShell (Windows/local) | Bash (servidor) |
+| Action | PowerShell (Windows/local) | Bash (server) |
 |---|---|---|
-| Revisar situação | `.\carga.ps1 status` | `./carga.sh status` |
-| Carregar cadastros | `.\carga.ps1 cadastros 57` | `./carga.sh cadastros 57` |
-| Carregar um ano | `.\carga.ps1 ano 2025` | `./carga.sh ano 2025` |
-| Atualizar (forçar) | `.\carga.ps1 ano 2025 -Forcar` | `./carga.sh ano 2025 --forcar` |
-| Recalcular resumos | `.\carga.ps1 resumos 2025` | `./carga.sh resumos 2025` |
+| Review status | `.\carga.ps1 status` | `./carga.sh status` |
+| Load reference data | `.\carga.ps1 cadastros 57` | `./carga.sh cadastros 57` |
+| Load a year | `.\carga.ps1 ano 2025` | `./carga.sh ano 2025` |
+| Update (force) | `.\carga.ps1 ano 2025 -Forcar` | `./carga.sh ano 2025 --forcar` |
+| Recalculate summaries | `.\carga.ps1 resumos 2025` | `./carga.sh resumos 2025` |
 
 ```powershell
-$env:NEXO_ADMIN_PASSWORD = 'uma-senha-local'   # a mesma com que o backend subiu
+$env:NEXO_ADMIN_PASSWORD = 'a-local-password'   # the same one the backend was started with
 cd nexopublico-backend\implantacao
 .\carga.ps1 cadastros 57
 .\carga.ps1 ano 2025
 .\carga.ps1 status
 ```
 
-O restante deste guia detalha os endpoints por trás desses scripts, para quem prefere
-chamá-los direto ou automatizar.
+The rest of this guide details the endpoints behind these scripts, for those who prefer to
+call them directly or automate.
 
-## Pelo site: painel `/painel`
+## From the site: the `/painel` panel
 
-O jeito sem terminal. O frontend tem uma área isolada em **`/painel`** (só o admin, com
-senha própria) por onde se **enfileiram várias cargas** e se acompanha **cada etapa ao
-vivo**. As cargas rodam uma de cada vez no servidor; o site usa a fila do backend
-(`/admin/cargas/fila`, abaixo). Liga com `NEXO_PAINEL_SENHA` no frontend; detalhes em
+The no-terminal way. The frontend has an isolated area at **`/painel`** (admin only, with its
+own password) where you can **queue several data loads** and follow **each step
+live**. The loads run one at a time on the server; the site uses the backend's queue
+(`/admin/cargas/fila`, below). It is enabled with `NEXO_PAINEL_SENHA` in the frontend; details in
 `../../nexopublico-frontend/README.md`.
 
-## 1. Ligar o `/admin`
+## 1. Enable `/admin`
 
-Os endpoints de carga ficam sob `/admin`, protegidos por **HTTP Basic**. Sem senha,
-**nenhum usuário é criado e `/admin` fica inacessível**. Defina a senha antes de subir o
+The data load endpoints live under `/admin`, protected by **HTTP Basic**. Without a password,
+**no user is created and `/admin` is unreachable**. Set the password before starting the
 backend:
 
-| Variável | Papel | Padrão |
+| Variable | Role | Default |
 |---|---|---|
-| `NEXO_ADMIN_USER` | usuário do Basic | `admin` |
-| `NEXO_ADMIN_PASSWORD` | senha do Basic; **vazia = `/admin` desligado** | — |
+| `NEXO_ADMIN_USER` | Basic user | `admin` |
+| `NEXO_ADMIN_PASSWORD` | Basic password; **empty = `/admin` disabled** | — |
 
 ```powershell
-# desenvolvimento local (PowerShell), antes do ./mvnw spring-boot:run
-$env:NEXO_ADMIN_PASSWORD = 'uma-senha-local'
+# local development (PowerShell), before ./mvnw spring-boot:run
+$env:NEXO_ADMIN_PASSWORD = 'a-local-password'
 .\mvnw spring-boot:run
 ```
 
-Em produção, a senha vai no `.env` (ver implantação). O `/admin` **não** é exposto pelo
-Caddy: só se alcança pelo próprio servidor (seção 5).
+In production, the password goes in `.env` (see deployment). `/admin` is **not** exposed by
+Caddy: it can only be reached from the server itself (section 5).
 
 ## 2. Endpoints
 
-Todos sob `/admin/cargas`, todos exigem o Basic. `forcar=true` recarrega mesmo que o
-arquivo não tenha mudado (ignora o SHA-256).
+All under `/admin/cargas`, all require Basic auth. `forcar=true` reloads even if the
+file has not changed (ignores the SHA-256).
 
-| Método e rota | O que carrega |
+| Method and route | What it loads |
 |---|---|
-| `POST /admin/cargas/cadastros?legislatura={n}&forcar=false` | legislaturas, partidos, deputados (+histórico), órgãos (+composição), frentes (+membros) |
-| `POST /admin/cargas/anos/{ano}?forcar=false` | proposições, eventos, votações e despesas do ano, e os resumos |
-| `POST /admin/cargas/despesas/{ano}` | só as despesas da cota do ano |
-| `POST /admin/cargas/resumos/{ano}` | recalcula só os resumos (presença, fidelidade, alinhamento, produção) |
-| `POST /admin/cargas/exportacoes/{ano}` | regenera a base para download do ano (sem baixar dados) |
-| `GET  /admin/cargas?limite=50` | situação das cargas recentes (de `controle.carga`) |
+| `POST /admin/cargas/cadastros?legislatura={n}&forcar=false` | legislative terms, parties, deputies (+history), legislative bodies (+membership), parliamentary fronts (+members) |
+| `POST /admin/cargas/anos/{ano}?forcar=false` | the year's legislative proposals, events, voting events and expenses, and the summaries |
+| `POST /admin/cargas/despesas/{ano}` | only the year's allowance (CEAP) expenses |
+| `POST /admin/cargas/resumos/{ano}` | recalculates only the summaries (attendance, party loyalty, government alignment, legislative output) |
+| `POST /admin/cargas/exportacoes/{ano}` | regenerates the year's downloadable dataset (without downloading data) |
+| `GET  /admin/cargas?limite=50` | status of recent data loads (from `controle.carga`) |
 
-Para o painel, há uma **fila** em segundo plano: enfileira várias cargas, que rodam
-**uma de cada vez**, cada uma acompanhando as suas **etapas ao vivo** (cada recurso).
+For the panel, there is a background **queue**: it queues several data loads, which run
+**one at a time**, each one reporting its **steps live** (each resource).
 
-| Método e rota | O que faz |
+| Method and route | What it does |
 |---|---|
-| `POST /admin/cargas/fila?tipo={cadastros\|ano\|proposicoes\|eventos\|votacoes\|despesas\|resumos}&valor={n}&forcar=false` | enfileira uma carga (**202**); `valor` é a legislatura (cadastros) ou o ano (demais). Os grupos `proposicoes`/`eventos`/`votacoes` carregam só aquele conjunto do ano (e recalculam os resumos) |
-| `GET  /admin/cargas/fila` | estado da fila: em execução (com etapas), pendentes e terminadas |
-| `DELETE /admin/cargas/fila/{id}` | cancela uma tarefa ainda **pendente** |
-| `POST /admin/cargas/fila/limpar-historico` | limpa o histórico das terminadas (em memória) |
+| `POST /admin/cargas/fila?tipo={cadastros\|ano\|proposicoes\|eventos\|votacoes\|despesas\|resumos}&valor={n}&forcar=false` | queues a data load (**202**); `valor` is the legislative term (`cadastros`) or the year (the others). The `proposicoes`/`eventos`/`votacoes` groups load only that set for the year (and recalculate the summaries) |
+| `GET  /admin/cargas/fila` | queue state: running (with steps), pending and finished |
+| `DELETE /admin/cargas/fila/{id}` | cancels a task that is still **pending** |
+| `POST /admin/cargas/fila/limpar-historico` | clears the history of finished tasks (in memory) |
 
-## 3. Primeira carga (banco vazio)
+## 3. First load (empty database)
 
-Ordem obrigatória: **cadastros primeiro, depois os anos** (do mais recente para o mais
-antigo). As legislaturas em aberto hoje são **57, 56, 55**.
+Mandatory order: **reference data first, then the years** (from the most recent to the
+oldest). The legislative terms currently open are **57, 56, 55**.
 
-### PowerShell (Windows, desenvolvimento local)
+### PowerShell (Windows, local development)
 
 ```powershell
-$cred = @{ Authorization = 'Basic ' + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes('admin:uma-senha-local')) }
+$cred = @{ Authorization = 'Basic ' + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes('admin:a-local-password')) }
 
-# 1) Cadastros da legislatura atual (rápido, ~30 s)
+# 1) Reference data for the current legislative term (fast, ~30 s)
 Invoke-RestMethod -Method Post -Headers $cred -TimeoutSec 600 `
   'http://localhost:8080/admin/cargas/cadastros?legislatura=57'
 
-# 2) Um ano de cada vez (o mais recente primeiro). Baixa bastante coisa; dê tempo.
+# 2) One year at a time (most recent first). It downloads a lot; give it time.
 Invoke-RestMethod -Method Post -Headers $cred -TimeoutSec 1800 `
   'http://localhost:8080/admin/cargas/anos/2025'
 
-# Situação das cargas
+# Status of the data loads
 Invoke-RestMethod -Headers $cred 'http://localhost:8080/admin/cargas'
 ```
 
-### curl (Git Bash, Linux, servidor)
+### curl (Git Bash, Linux, server)
 
 ```sh
 curl -u admin -X POST 'http://localhost:8080/admin/cargas/cadastros?legislatura=57' -m 600
@@ -124,17 +124,17 @@ curl -u admin -X POST  http://localhost:8080/admin/cargas/anos/2025 -m 1800
 curl -u admin          http://localhost:8080/admin/cargas
 ```
 
-> `curl -u admin` (sem a senha na linha) faz o curl **perguntar** a senha, sem deixá-la no
-> histórico do shell. No PowerShell, o `curl` é apelido de `Invoke-WebRequest` e não aceita
-> `-u`; use o `Invoke-RestMethod` acima.
+> `curl -u admin` (without the password on the command line) makes curl **prompt** for the password, without
+> leaving it in the shell history. In PowerShell, `curl` is an alias for `Invoke-WebRequest` and does not accept
+> `-u`; use the `Invoke-RestMethod` above.
 
-Para um site utilizável bastam os **cadastros** (preenchem as listas de deputados, órgãos
-e frentes) e **um ano** (preenche votações, proposições e gastos). Carregue mais anos
-depois, um a um.
+For a usable site, the **reference data** (fills the lists of deputies, legislative bodies
+and parliamentary fronts) and **one year** (fills voting events, proposals and spending) are enough. Load more years
+later, one by one.
 
-## 4. Ler o resultado
+## 4. Reading the result
 
-Cada carga devolve uma lista, um item por recurso:
+Each data load returns a list, one item per resource:
 
 ```json
 [
@@ -144,44 +144,44 @@ Cada carga devolve uma lista, um item por recurso:
 ]
 ```
 
-| Situação | Significa |
+| Status (`situacao`) | Meaning |
 |---|---|
-| `CONCLUIDA` | importado com sucesso |
-| `SEM_MUDANCAS` | arquivo idêntico ao da última carga; nada foi regravado |
-| `INDISPONIVEL` | o arquivo ainda não existe na Câmara (ex.: ano sem dados) |
-| `RECUSADA` | não passou na validação (formato/sanidade); a carga foi **desfeita** e o banco não mudou — motivo em `erro` |
-| `FALHOU` | erro inesperado durante a carga — motivo em `erro` |
+| `CONCLUIDA` | imported successfully |
+| `SEM_MUDANCAS` | file identical to the one in the last data load; nothing was rewritten |
+| `INDISPONIVEL` | the file does not exist at the Chamber yet (e.g. a year without data) |
+| `RECUSADA` | failed validation (format/sanity); the data load was **rolled back** and the database did not change — reason in `erro` |
+| `FALHOU` | unexpected error during the data load — reason in `erro` |
 
-Uma diferença entre `linhasLidas` e `linhasGravadas` é normal: linhas repetidas ou fora de
-escopo são ignoradas.
+A difference between `linhasLidas` and `linhasGravadas` is normal: repeated or out-of-scope
+rows are ignored.
 
-## 5. Em produção (túnel SSH)
+## 5. In production (SSH tunnel)
 
-O `/admin` só responde a quem está no próprio servidor. Da sua máquina, abra um túnel e
-dispare pelo `localhost`:
+`/admin` only responds to requests from the server itself. From your machine, open a tunnel and
+trigger through `localhost`:
 
 ```sh
-ssh -N -L 8080:localhost:8080 usuario@servidor      # deixe rodando num terminal
-# noutro terminal, os mesmos comandos curl da seção 3
+ssh -N -L 8080:localhost:8080 user@server      # leave it running in a terminal
+# in another terminal, the same curl commands from section 3
 ```
 
-## 6. Atualização e manutenção
+## 6. Updates and maintenance
 
-- **Recarregar um ano que não mudou de hash:** acrescente `?forcar=true`.
-- **Só as despesas** (sem reprocessar votações/proposições): `POST /admin/cargas/despesas/{ano}`.
-- **Recalcular resumos** após mudança de regra de cálculo: `POST /admin/cargas/resumos/{ano}`.
-- **Cargas automáticas** (`NEXO_AGENDAMENTO=true`, horário de Brasília): todo dia às
-  **05:30** o ano corrente; todo domingo às **04:00** os cadastros da legislatura atual.
-  Desligadas por padrão em desenvolvimento.
+- **Reload a year whose hash has not changed:** add `?forcar=true`.
+- **Only the expenses** (without reprocessing voting events/proposals): `POST /admin/cargas/despesas/{ano}`.
+- **Recalculate summaries** after a change to a calculation rule: `POST /admin/cargas/resumos/{ano}`.
+- **Automatic data loads** (`NEXO_AGENDAMENTO=true`, Brasília time): every day at
+  **05:30** the current year; every Sunday at **04:00** the reference data for the current legislative term.
+  Disabled by default in development.
 
-## 7. Onde os arquivos ficam
+## 7. Where the files live
 
-Os arquivos baixados da Câmara (`bruto`, ~430 MB por ano) e a base para download
-(`exportacao`) ficam **fora do banco**, para reprocessar sem baixar de novo:
+The files downloaded from the Chamber (`bruto`, i.e. raw, ~430 MB per year) and the downloadable dataset
+(`exportacao`) live **outside the database**, so they can be reprocessed without downloading again:
 
-| Ambiente | Variáveis | Padrão |
+| Environment | Variables | Default |
 |---|---|---|
-| Fora do Docker (Maven) | `NEXO_DIRETORIO_BRUTO`, `NEXO_DIRETORIO_EXPORTACAO` | `~/nexopublico-dados/{bruto,exportacao}` |
-| Docker / produção | `NEXO_PASTA_BRUTO`, `NEXO_PASTA_EXPORTACAO` | volumes do Docker |
+| Outside Docker (Maven) | `NEXO_DIRETORIO_BRUTO`, `NEXO_DIRETORIO_EXPORTACAO` | `~/nexopublico-dados/{bruto,exportacao}` |
+| Docker / production | `NEXO_PASTA_BRUTO`, `NEXO_PASTA_EXPORTACAO` | Docker volumes |
 
-Apagar essas pastas não apaga o banco; só obriga a baixar de novo na próxima carga.
+Deleting these folders does not delete the database; it only forces a new download on the next data load.

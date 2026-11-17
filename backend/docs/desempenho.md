@@ -1,291 +1,291 @@
-# Desempenho: gargalos, otimizações e paralelização
+# Performance: bottlenecks, optimizations and parallelization
 
-Análise dos dois sintomas relatados — **travamentos no frontend** e **demora no backend** — com as
-causas localizadas no código, as mudanças propostas (priorizadas por impacto × esforço) e como medir o
-antes/depois. As referências são `arquivo:linha` no estado atual do repositório.
+Analysis of the two reported symptoms — **freezes in the frontend** and **slowness in the backend** — with the
+causes located in the code, the proposed changes (prioritized by impact × effort) and how to measure the
+before/after. References are `file:line` in the state of the repository when this analysis was written.
 
-> **Método e ressalva.** Esta análise é por inspeção de código, não por profiling em produção. As causas
-> apontadas são determinísticas (re-render por evento, conexão presa durante CPU, cache frio); os ganhos
-> estimados são ordens de grandeza, a confirmar com as medições da última seção.
+> **Method and caveat.** This analysis is based on code inspection, not on production profiling. The causes
+> identified are deterministic (re-render per event, connection held during CPU work, cold cache); the estimated
+> gains are orders of magnitude, to be confirmed with the measurements in the last section.
 
 ---
 
-## Resumo (TL;DR)
+## Summary (TL;DR)
 
-| # | Onde | Sintoma | Causa | Esforço | Impacto |
+| # | Where | Symptom | Cause | Effort | Impact |
 |---|------|---------|-------|---------|---------|
-| **F1** | Frontend | Trava ao passar o mouse no mapa de proximidade | `setFoco` a cada `pointermove` re-renderiza ~500 nós SVG | Baixo | **Alto** |
-| **F2** | Frontend | Digitação travada nos filtros de análise | Derivações recalculadas a cada tecla, sem `useMemo`/`useDeferredValue` | Baixo | Médio |
-| **B1** | Backend | Primeira abertura lenta / 503 | Cache frio: a 1ª chamada de cada análise calcula sob o semáforo de 2 vagas | Médio | **Alto** |
-| **B2** | Backend | Poucas análises simultâneas, pool saturado | Conexão do pool presa durante o cálculo de CPU (proximidade, gargalos, sobreposição, incomuns) | Médio | Alto |
-| **B3** | Backend | — | Afinar relação pool Hikari (10) × vagas pesadas (2) × CPU | Baixo | Médio |
+| **F1** | Frontend | Freezes when hovering over the proximity map | `setFocus` on every `pointermove` re-renders ~500 SVG nodes | Low | **High** |
+| **F2** | Frontend | Laggy typing in the analysis filters | Derived values recomputed on every keystroke, without `useMemo`/`useDeferredValue` | Low | Medium |
+| **B1** | Backend | Slow first load / 503 | Cold cache: the 1st call of each analysis computes under the 2-slot semaphore | Medium | **High** |
+| **B2** | Backend | Few concurrent analyses, saturated pool | Pool connection held during the CPU computation (proximity, bottlenecks, overlap, unusual entries) | Medium | High |
+| **B3** | Backend | — | Tune the ratio of Hikari pool (10) × heavy slots (2) × CPU | Low | Medium |
 
-O que **já está bom** e não deve ser mexido: Caffeine com teto por cache e limpeza pós-carga
-(`CacheConfig.java`), `@Cacheable(sync = true)` deduplicando cálculos iguais, transações *read-only* com
-timeout de 30 s e semáforo protegendo o pool (`ConsultasPesadas.java`), tabelas paginadas em 50 linhas
-(`tabela.tsx`), `clientLoader` com cache de cliente nas análises, e compressão `zstd`/`gzip` na borda
-(`implantacao/Caddyfile`). A arquitetura está madura; os ganhos abaixo são pontuais.
+What **is already good** and should not be touched: Caffeine with a per-cache cap and post-load eviction
+(`CacheConfig.java`), `@Cacheable(sync = true)` deduplicating identical computations, *read-only* transactions with a
+30 s timeout and a semaphore protecting the pool (`HeavyQueries.java`), tables paginated at 50 rows
+(`table.tsx`), `clientLoader` with a client cache in the analyses, and `zstd`/`gzip` compression at the edge
+(`implantacao/Caddyfile`). The architecture is mature; the gains below are targeted.
 
 ---
 
-## Frontend — travamentos
+## Frontend — freezes
 
-### F1. Mapa de proximidade re-renderiza ~500 pontos a cada movimento do mouse  ⟶ *prioridade 1*
+### F1. Proximity map re-renders ~500 points on every mouse move  ⟶ *priority 1*
 
-**Arquivo:** `app/components/analises.tsx`, `MapaDispersao` (linhas 59–117).
+**File:** `app/components/analyses.tsx`, `ScatterMap` (lines 59–117).
 
-`onPointerMove={aoMover}` dispara a cada pixel de movimento. `aoMover` acha o ponto mais próximo
-(O(n), barato) e chama `setFoco(melhor)` (linha 73). Cada `setFoco` re-renderiza o `pontos.map(...)`
-(linha 98), reconciliando **todos os ~500 `<Marca>`** do SVG — a cada evento de mouse. É a causa direta
-do travamento na página de proximidade.
+`onPointerMove={onMove}` fires on every pixel of movement. `onMove` finds the nearest point
+(O(n), cheap) and calls `setFocus(best)` (line 73). Each `setFocus` re-renders the `points.map(...)`
+(line 98), reconciling **all ~500 `<Brand>`** elements of the SVG — on every mouse event. It is the direct cause
+of the freeze on the proximity page.
 
-**Mudanças (da mais barata à mais completa):**
+**Changes (from the cheapest to the most complete):**
 
-1. **Só atualizar quando o ponto em foco muda** (1 linha, elimina a maioria dos re-renders — ao passar
-   por espaço vazio ou pelo mesmo ponto, nada muda):
+1. **Only update when the focused point changes** (1 line, eliminates most re-renders — when moving
+   over empty space or over the same point, nothing changes):
    ```ts
-   // em aoMover, no lugar de setFoco(melhor):
-   if ((melhor?.deputado.id ?? null) !== (foco?.deputado.id ?? null)) setFoco(melhor);
+   // in onMove, instead of setFocus(best):
+   if ((best?.deputado.id ?? null) !== (focus?.deputado.id ?? null)) setFocus(best);
    ```
-2. **Separar a camada-base do ponto em foco.** A base (todos os pontos) só depende de
-   `agrupamento/ocultos/destacado/siglas`, não de `foco`. Extrair `<CamadaPontos>` memoizada com
-   `React.memo` e desenhar o ponto focado como **uma** `<Marca>` sobreposta. Assim `pointermove` atualiza
-   1 nó, não 500. Hoje o raio do ponto focado (linha 101) força a base a depender de `foco`; a sobreposição
-   remove essa dependência.
-3. **Limitar a frequência com `requestAnimationFrame`**: guardar a última posição e processar no máximo um
-   `aoMover` por frame. Combinado com (1) e (2), o hover fica sem jank mesmo em máquinas modestas.
+2. **Separate the base layer from the focused point.** The base (all points) only depends on
+   `grouping/hiddenItems/highlighted/acronyms`, not on `focus`. Extract a `<PointsLayer>` memoized with
+   `React.memo` and draw the focused point as **one** overlaid `<Brand>`. That way `pointermove` updates
+   1 node, not 500. Today the radius of the focused point (line 101) forces the base to depend on `focus`; the overlay
+   removes that dependency.
+3. **Throttle with `requestAnimationFrame`**: keep the last position and process at most one
+   `onMove` per frame. Combined with (1) and (2), hovering is jank-free even on modest machines.
 
-**Ganho esperado:** de ~500 reconciliações SVG por evento para ~1. Deve eliminar o travamento.
+**Expected gain:** from ~500 SVG reconciliations per event to ~1. Should eliminate the freeze.
 
-### F2. Derivações recalculadas a cada tecla nos filtros
+### F2. Derived values recomputed on every keystroke in the filters
 
-**Arquivos:** `app/routes/analises/proximidade.tsx` (linhas 53–62) e componentes de análise irmãos.
+**Files:** `app/routes/analyses/proximity.tsx` (lines 53–62) and sibling analysis components.
 
-Ao digitar em "Destacar deputado", cada tecla re-renderiza a página inteira e recalcula `partidos`
-(`Set` + `sort`) e os *closures* de `destacado`. Para ~500 pontos é barato, mas somado ao F1 (o mapa
-re-renderiza junto) a digitação engasga.
+When typing in "Destacar deputado" (Highlight deputy), each keystroke re-renders the whole page and recomputes `parties`
+(`Set` + `sort`) and the `highlighted` *closures*. For ~500 points it is cheap, but added to F1 (the map
+re-renders along with it) typing stutters.
 
-**Mudanças:**
-- `const partidos = useMemo(() => [...new Set(...)].sort(...), [mapa.pontos]);` — não depende do texto.
-- Envolver o termo de busca em `useDeferredValue` para desacoplar a filtragem do mapa da resposta ao
-  teclado (React prioriza a tecla, recalcula o destaque logo depois).
-- Depois do F1, o custo de F2 some quase por completo; aplicar só se a digitação ainda não estiver fluida.
+**Changes:**
+- `const parties = useMemo(() => [...new Set(...)].sort(...), [map.pontos]);` — does not depend on the text.
+- Wrap the search term in `useDeferredValue` to decouple the map filtering from the keyboard response
+  (React prioritizes the keystroke and recomputes the highlight right after).
+- After F1, the cost of F2 almost entirely disappears; apply it only if typing is still not smooth.
 
-### Memoização em geral
+### Memoization in general
 
-Há **11 usos** de `useMemo/useCallback/memo` em todo o `app/`. Não é preciso memoizar tudo (a maioria das
-páginas é SSR com dados paginados), mas os **componentes de visualização interativa** (mapa, dispersões,
-gráficos com hover) são exatamente onde a memoização paga — é onde concentrar o esforço, não espalhar.
-
----
-
-## Backend — demora
-
-> **APLICADO (B1 e B2).** Implementados e verificados com a suíte de testes verde (ConsultasPesadas,
-> AnalisesRegras, Consultas/Outliers/ServicoOcupado de integração: 0 falhas) e ao vivo. Medição ao vivo
-> depois de aquecer: proximidade **0,02 s**, outliers **0,01 s** (de ~16 s e ~11 s a frio). Detalhe de cada
-> um abaixo, com a marca **✅ Aplicado**.
-
-### B1. Cache frio: a primeira chamada de cada análise paga o cálculo inteiro  ⟶ *prioridade 1*  ✅ Aplicado
-
-As análises ficam em Caffeine e são limpas ao fim de **cada carga** (`CacheConfig.java` + o serviço de
-sincronização). Isso é correto, mas tem um efeito: **logo após uma carga (ou um restart), a primeira
-pessoa a abrir cada página de análise paga o cálculo completo** — sob o semáforo de 2 vagas com espera de
-2 s (`application.properties:55-56`). Se duas dessas primeiras chamadas coincidirem, uma leva 503
-(`ServicoOcupadoException`) — foi o 503 observado na home recém-subida.
-
-**Mudança — pré-aquecimento (cache warming):** depois de cada carga (e no boot, se os caches estiverem
-vazios), recalcular em segundo plano as views padrão mais acessadas, de forma que o visitante nunca pague
-o cálculo frio:
-- `mapaProximidade(legislaturaAtual)`
-- `outliers(anoCorrente, …)` e `gargalos(anoCorrente, …)` com os parâmetros padrão
-- o panorama de gastos da home
-
-**Implementação (feita):** `presentation/agendamento/AquecimentoCaches.java` —
-`@EventListener(ApplicationReadyEvent)` que, num thread daemon, recalcula as views padrão (mapa de
-proximidade da legislatura atual, laboratório de outliers e gargalos do ano corrente, com os mesmos defaults
-dos endpoints). Passa pelos `@Cacheable`, então o resultado fica quente para todos; cada aquecimento é
-isolado (base vazia ou falha não impede o boot). Desligável por `nexopublico.aquecimento.habilitado`
-(env `NEXO_AQUECIMENTO_CACHES`), **desligado nos testes** para não concorrer pela vaga do semáforo.
-
-**Ressalva observada:** enquanto o aquecedor roda (segundos, no boot), ocupa uma vaga do semáforo; uma
-requisição concorrente de outra análise ainda fria pode pegar 503 nessa janela curta. Depois do aquecimento,
-tudo fica quente e sem 503. Com B2 a janela é menor (a vaga segura só a leitura, não o cálculo).
-
-**Ganho medido:** depois de aquecido, proximidade **0,02 s** e outliers **0,01 s** (a frio eram ~16 s e ~11 s).
-
-### B2. Conexão do pool presa durante o cálculo de CPU  ⟶ *prioridade 2*  ✅ Aplicado
-
-Dois padrões convivem hoje:
-
-- **Bom (outliers):** `ValoresPorCategoria.doAno()` embrulha **só a leitura** do banco em
-  `pesadas.executar(...)`; o cálculo pesado (`DeteccaoOutliers.resumir`, histograma) roda **fora** da
-  transação, em `AnalisarOutliersUsecase.executar` (`ValoresPorCategoria.java:29`,
-  `AnalisarOutliersUsecase.java:40-66`). A conexão é devolvida ao pool assim que a leitura termina.
-
-- **A melhorar (proximidade, gargalos, sobreposição, incomuns):** `AnalisesService` embrulha o **caso de
-  uso inteiro** em `pesadas.executar(() -> …)` (`AnalisesService.java:54-66`), e `ConsultasPesadas.executar`
-  roda tudo dentro de `transacao.execute(...)` (`ConsultasPesadas.java:54`). Ou seja, a leitura **e** o
-  cálculo de CPU (PCA, clusterização, silhueta) acontecem com a conexão retida. Com o pool em 10
-  (`application.properties:52`) e 2 vagas pesadas, uma conexão fica ociosa — "presa" — durante todo o
-  processamento, que é o trecho mais longo.
-
-**Mudança — separar leitura de cálculo**, adotando o padrão do outliers nas demais análises:
-1. Dentro de cada usecase pesado, buscar do banco via `pesadas.executar(() -> porta.ler(...))` (semáforo +
-   transação curtos, só I/O).
-2. Fazer o cálculo de CPU **fora** desse bloco, já sem conexão.
-3. Opcional: introduzir um **segundo semáforo, de CPU**, dimensionado por núcleos
-   (`Runtime.getRuntime().availableProcessors()`), para o trecho de cálculo — desacoplando "quantas
-   leituras ao banco" de "quantos cálculos de CPU" ao mesmo tempo.
-
-**Aplicado:** o `ConsultasPesadas` ganhou `executar(Supplier leitura, Function calculo)` — adquire a vaga,
-abre a transação **só** na leitura (libera a conexão) e roda o cálculo fora dela, ainda sob a vaga. O
-`AnalisesService` usa essa forma em **proximidade** e **sobreposição** (os dois casos ler-depois-CPU; os
-usecases ganharam `carregar/calcular` e `ler/calcular`, mantendo `executar` para chamadas diretas).
-**gargalos** e **lançamentos incomuns** continuam como estavam: são DB-bound (a conexão é o trabalho), B2
-não se aplica. Não introduzi o segundo semáforo de CPU (item 3): manteve-se o limite de 2 para não thrashar;
-fica como melhoria futura.
-
-**Ganho:** conexões liberadas mais cedo (menos risco de saturar o pool) e menor janela de 503 no boot.
-Verificado pela suíte (incl. `ServicoOcupadoIntegracaoTest`, `ConsultasIntegracaoTest`) e ao vivo.
-
-### B3. Afinar pool × vagas pesadas × CPU
-
-Hoje: `spring.datasource.hikari.maximum-pool-size=10`, `nexopublico.pesadas.simultaneas=2`,
-`nexopublico.pesadas.espera=2s` (`application.properties:52-56`). A relação é conservadora e **correta como
-proteção** — o semáforo garante que as análises nunca tomem o pool inteiro, deixando conexões para as
-consultas leves do site. Recomendações:
-- **Manter** a ideia (semáforo < pool). Não aumentar o pool sem necessidade: num Postgres local/pequeno,
-  pool grande demais só muda o gargalo de lugar.
-- Depois de B2 (cálculo fora da transação), as 2 vagas passam a limitar só I/O curto; aí dá para subir
-  `simultaneas` com segurança e deixar um semáforo de CPU separado cuidar do processamento.
-- Tornar `espera` observável: logar quando um 503 por `ServicoOcupadoException` acontecer, para saber se o
-  limite está realmente sendo tocado em uso real (hoje o 503 é silencioso do ponto de vista de métrica).
+There are **11 uses** of `useMemo/useCallback/memo` in the whole of `app/`. There is no need to memoize everything (most
+pages are SSR with paginated data), but the **interactive visualization components** (map, scatter plots,
+charts with hover) are exactly where memoization pays off — that is where to concentrate the effort, not spread it.
 
 ---
 
-## Paralelização e distribuição dos serviços
+## Backend — slowness
 
-- **Já paralelo:** o `loader` raiz do frontend dispara situação de dados, referências, situação da fonte e
-  usuário em `Promise.allSettled` (`app/root.tsx`); as consultas compartilhadas do site ficam em cache de
-  processo (`app/lib/api.server.ts`, `obterComCache`); a borda comprime as respostas.
-- **Oportunidade principal (B2):** as análises são *CPU-bound*. Separar "ler do banco" de "calcular" permite
-  paralelizar o cálculo de verdade (semáforo de CPU por núcleos) sem pressionar o banco — o maior ganho de
-  vazão disponível sem trocar a infraestrutura.
-- **Pré-aquecimento paralelo (B1):** recalcular as views padrão em paralelo (limitado pelo semáforo de CPU)
-  logo após a carga, em vez de sob demanda no primeiro acesso.
-- **Escala horizontal — nota, não recomendação agora.** O cache Caffeine e os baldes de *rate limit*
-  (`LimiteRequisicoesFilter`) e os contadores de código (`LimitesConta`) são **em memória, por instância**,
-  e já estão documentados assim. Rodar 2+ instâncias do backend exigiria mover esses três estados para um
-  store compartilhado (ex.: Redis) e usar um *sticky* ou cache distribuído — complexidade que **não se
-  justifica** para a carga de um portfólio de instância única. Fica registrado como pré-condição, caso um
-  dia a escala horizontal seja necessária. O caminho barato antes disso é B1 + B2 numa instância só.
+> **APPLIED (B1 and B2).** Implemented and verified with a green test suite (HeavyQueries,
+> AnalysisRules, Queries/Outliers/ServiceBusy integration tests: 0 failures) and live. Live measurement
+> after warm-up: proximity **0.02 s**, outliers **0.01 s** (from ~16 s and ~11 s cold). Details of each
+> one below, marked **✅ Applied**.
+
+### B1. Cold cache: the first call of each analysis pays for the whole computation  ⟶ *priority 1*  ✅ Applied
+
+The analyses live in Caffeine and are evicted at the end of **every data load** (`CacheConfig.java` + the
+synchronization service). This is correct, but it has a side effect: **right after a data load (or a restart), the first
+person to open each analysis page pays for the full computation** — under the 2-slot semaphore with a
+2 s wait (`application.properties:55-56`). If two of these first calls coincide, one gets a 503
+(`ServiceBusyException`) — that was the 503 observed on the freshly started home page.
+
+**Change — pre-warming (cache warming):** after each data load (and at boot, if the caches are
+empty), recompute in the background the most accessed default views, so that the visitor never pays for
+the cold computation:
+- `proximityMap(currentTerm)`
+- `outliers(currentYear, …)` and `bottlenecks(currentYear, …)` with the default parameters
+- the home page's spending overview
+
+**Implementation (done):** `presentation/scheduling/CacheWarmUp.java` —
+an `@EventListener(ApplicationReadyEvent)` that, on a daemon thread, recomputes the default views (proximity map of
+the current legislative term, outlier lab and bottlenecks of the current year, with the same defaults
+as the endpoints). It goes through the `@Cacheable` methods, so the result stays warm for everyone; each warm-up is
+isolated (an empty database or a failure does not prevent the boot). Can be turned off with `nexopublico.aquecimento.habilitado`
+(env `NEXO_AQUECIMENTO_CACHES`), **off in tests** so as not to compete for the semaphore slot.
+
+**Observed caveat:** while the warmer runs (seconds, at boot), it takes a semaphore slot; a
+concurrent request for another analysis that is still cold may get a 503 in that short window. After the warm-up,
+everything is warm and there are no 503s. With B2 the window is smaller (the slot holds only the read, not the computation).
+
+**Measured gain:** after warm-up, proximity **0.02 s** and outliers **0.01 s** (cold they were ~16 s and ~11 s).
+
+### B2. Pool connection held during the CPU computation  ⟶ *priority 2*  ✅ Applied
+
+Two patterns coexist today:
+
+- **Good (outliers):** `ValuesByCategory.ofYear()` wraps **only the database read** in
+  `heavy.execute(...)`; the heavy computation (`OutlierDetection.summarize`, histogram) runs **outside** the
+  transaction, in `AnalyzeOutliersUsecase.execute` (`ValuesByCategory.java:29`,
+  `AnalyzeOutliersUsecase.java:40-66`). The connection is returned to the pool as soon as the read finishes.
+
+- **To improve (proximity, bottlenecks, overlap, unusual entries):** `AnalysisService` wraps the **entire
+  use case** in `heavy.execute(() -> …)` (`AnalysisService.java:54-66`), and `HeavyQueries.execute`
+  runs everything inside `tx.execute(...)` (`HeavyQueries.java:54`). In other words, the read **and** the
+  CPU computation (PCA, clustering, silhouette) happen with the connection held. With the pool at 10
+  (`application.properties:52`) and 2 heavy slots, one connection sits idle — "stuck" — during the whole
+  processing, which is the longest stretch.
+
+**Change — separate reading from computation**, adopting the outliers pattern in the other analyses:
+1. Inside each heavy use case, fetch from the database via `heavy.execute(() -> port.read(...))` (short semaphore +
+   transaction, I/O only).
+2. Do the CPU computation **outside** that block, already without a connection.
+3. Optional: introduce a **second semaphore, for CPU**, sized by cores
+   (`Runtime.getRuntime().availableProcessors()`), for the computation stretch — decoupling "how many
+   database reads" from "how many CPU computations" at the same time.
+
+**Applied:** `HeavyQueries` gained `execute(Supplier reading, Function calculation)` — it acquires the slot,
+opens the transaction **only** for the read (releasing the connection) and runs the computation outside it, still holding the slot. The
+`AnalysisService` uses this form for **proximity** and **overlap** (the two read-then-CPU cases; the
+use cases gained `load/calculate` and `read/calculate`, keeping `execute` for direct calls).
+**bottlenecks** and **unusual entries** stay as they were: they are DB-bound (the connection is the work), so B2
+does not apply. I did not introduce the second CPU semaphore (item 3): the limit of 2 was kept to avoid thrashing;
+it remains a future improvement.
+
+**Gain:** connections released earlier (less risk of saturating the pool) and a smaller 503 window at boot.
+Verified by the suite (incl. `ServiceBusyIntegrationTest`, `QueriesIntegrationTest`) and live.
+
+### B3. Tune pool × heavy slots × CPU
+
+Today: `spring.datasource.hikari.maximum-pool-size=10`, `nexopublico.pesadas.simultaneas=2`,
+`nexopublico.pesadas.espera=2s` (`application.properties:52-56`). The ratio is conservative and **correct as
+protection** — the semaphore guarantees that the analyses never take the whole pool, leaving connections for the
+site's light queries. Recommendations:
+- **Keep** the idea (semaphore < pool). Do not enlarge the pool without need: on a local/small Postgres,
+  an oversized pool only moves the bottleneck elsewhere.
+- After B2 (computation outside the transaction), the 2 slots only limit short I/O; then
+  `simultaneas` can be raised safely and a separate CPU semaphore can take care of the processing.
+- Make `espera` observable: log when a 503 caused by `ServiceBusyException` happens, to know whether the
+  limit is really being hit in real use (today the 503 is silent from a metrics point of view).
 
 ---
 
-## Priorização sugerida
+## Parallelization and distribution of the services
 
-1. **F1** — guard de `setFoco` + camada de pontos memoizada. Baixo esforço, resolve o travamento visível.
-2. **B1** — pré-aquecimento das views padrão. Acaba com os 503 e a lentidão da primeira abertura.
-3. **B2** — tirar o cálculo de dentro da transação nas análises que ainda o fazem. Destrava vazão e barateia B1.
-4. **F2 / B3** — ajustes finos, aplicar se a medição ainda apontar folga.
+- **Already parallel:** the frontend's root `loader` fires data status, references, source status and
+  user in `Promise.allSettled` (`app/root.tsx`); the site's shared queries are kept in a process
+  cache (`app/lib/api.server.ts`, `getWithCache`); the edge compresses the responses.
+- **Main opportunity (B2):** the analyses are *CPU-bound*. Separating "read from the database" from "compute" makes it possible
+  to truly parallelize the computation (CPU semaphore by cores) without pressuring the database — the largest
+  throughput gain available without changing the infrastructure.
+- **Parallel pre-warming (B1):** recompute the default views in parallel (bounded by the CPU semaphore)
+  right after the data load, instead of on demand at the first access.
+- **Horizontal scaling — a note, not a recommendation for now.** The Caffeine cache, the *rate limit* buckets
+  (`RateLimitFilter`) and the code counters (`AccountLimits`) are **in memory, per instance**,
+  and are already documented as such. Running 2+ backend instances would require moving these three states to a
+  shared store (e.g. Redis) and using *sticky* sessions or a distributed cache — complexity that **is not
+  justified** for the load of a single-instance portfolio. It is recorded as a precondition, should
+  horizontal scaling ever be needed. The cheap path before that is B1 + B2 on a single instance.
 
-## Como medir (antes/depois)
+---
 
-- **Frontend:** DevTools → *Performance*, gravar um hover de ~3 s sobre o mapa de proximidade; comparar o
-  número de *commits* do React e o tempo em *Scripting*. Alvo: hover sem *long tasks* (>50 ms).
-- **Backend:** com os caches frios (logo após restart), medir `curl -w "%{time_total}"` nas rotas de análise
-  padrão, concorrente (ex.: `xargs -P`), e contar 503. Alvo pós-B1: 0 × 503 e primeira resposta já quente.
-- **Pool:** expor/observar `hikaricp_connections_active` e os `availablePermits` do semáforo sob carga, para
-  confirmar que B2 libera conexões mais cedo.
+## Suggested prioritization
+
+1. **F1** — `setFocus` guard + memoized points layer. Low effort, fixes the visible freeze.
+2. **B1** — pre-warming of the default views. Ends the 503s and the slowness of the first load.
+3. **B2** — take the computation out of the transaction in the analyses that still do it. Unlocks throughput and makes B1 cheaper.
+4. **F2 / B3** — fine-tuning, apply if the measurements still show room.
+
+## How to measure (before/after)
+
+- **Frontend:** DevTools → *Performance*, record a ~3 s hover over the proximity map; compare the
+  number of React *commits* and the time spent in *Scripting*. Target: hover without *long tasks* (>50 ms).
+- **Backend:** with cold caches (right after a restart), measure `curl -w "%{time_total}"` on the default analysis
+  routes, concurrently (e.g. `xargs -P`), and count the 503s. Post-B1 target: 0 × 503 and the first response already warm.
+- **Pool:** expose/observe `hikaricp_connections_active` and the semaphore's `availablePermits` under load, to
+  confirm that B2 releases connections earlier.
 
 ---
 
 ---
 
-## Login e cadastro: demora e erros (diagnóstico e correção)
+## Sign-in and sign-up: slowness and errors (diagnosis and fix)
 
-Sintoma: login/cadastro lentos e, às vezes, erro. Medido no backend (`curl -w time_total`).
+Symptom: slow sign-in/sign-up and, sometimes, an error. Measured on the backend (`curl -w time_total`).
 
-| Operação | Antes | Depois | Causa |
+| Operation | Before | After | Cause |
 |----------|-------|--------|-------|
-| Login (`/entrada`) | ~0,2 s | ~0,2 s | Argon2id (proposital; não é defeito) |
-| Cadastro (`/cadastro`) | **8–19 s** | **~0,23 s** | ver abaixo |
+| Sign-in (`/entrada`) | ~0.2 s | ~0.2 s | Argon2id (intentional; not a defect) |
+| Sign-up (`/cadastro`) | **8–19 s** | **~0.23 s** | see below |
 
-**Causas da demora do cadastro (ambas no caminho síncrono da requisição):**
+**Causes of the sign-up slowness (both in the synchronous request path):**
 
-1. **Pwned Passwords** (`PwnedPasswordsCliente`): consulta externa a `api.pwnedpasswords.com` para checar senha
-   vazada. Dessa máquina a API responde em ~11 s, então o timeout de 3 s estourava **sempre**, somando até 3 s
-   por cadastro/troca de senha. **Fix:** a verificação virou configurável
-   (`nexopublico.contas.verificar-senha-vazada`, env `NEXO_VERIFICAR_SENHA_VAZADA`) e está **desligada no dev**
-   (`dev.ps1`). Produção segue com ela ligada (`true`).
-2. **Envio SMTP travando ~10 s** — a conexão ao Mailpit ficava presa. Isolado com `netstat` (só uma conexão, a
-   `127.0.0.1:1025`; **nenhuma** externa — o que confirmou que o Pwned já estava desligado) e com um envio de
-   teste via Python (também ~10 s, logo **não era o JavaMail**). Duas origens de *reverse-DNS* lento:
-   - **JavaMail** chamava `InetAddress.getLocalHost()` para o EHLO. **Fix:**
-     `spring.mail.properties.mail.smtp.localhost` (env `NEXO_SMTP_LOCALHOST`), padrão `localhost`.
-   - **Mailpit** fazia reverse-DNS do IP do cliente (gateway do Docker) a cada conexão. **Fix:**
-     `MP_SMTP_DISABLE_RDNS=true` no serviço `mailpit` do `compose.yaml`.
+1. **Pwned Passwords** (`PwnedPasswordsClient`): external query to `api.pwnedpasswords.com` to check for a leaked
+   password. From this machine the API responds in ~11 s, so the 3 s timeout expired **every time**, adding up to 3 s
+   per sign-up/password change. **Fix:** the check became configurable
+   (`nexopublico.contas.verificar-senha-vazada`, env `NEXO_VERIFICAR_SENHA_VAZADA`) and is **off in dev**
+   (`dev.ps1`). Production keeps it on (`true`).
+2. **SMTP sending hanging for ~10 s** — the connection to Mailpit got stuck. Isolated with `netstat` (only one connection, the one
+   to `127.0.0.1:1025`; **no** external one — which confirmed that Pwned was already off) and with a
+   test send via Python (also ~10 s, so it **was not JavaMail**). Two sources of slow *reverse DNS*:
+   - **JavaMail** called `InetAddress.getLocalHost()` for the EHLO. **Fix:**
+     `spring.mail.properties.mail.smtp.localhost` (env `NEXO_SMTP_LOCALHOST`), default `localhost`.
+   - **Mailpit** did a reverse DNS lookup of the client IP (the Docker gateway) on every connection. **Fix:**
+     `MP_SMTP_DISABLE_RDNS=true` in the `mailpit` service of `compose.yaml`.
 
-**Sobre os "erros":** o `400` visto nos testes era validação legítima (`"Informe nome e sobrenome."` — a política
-exige nome completo), **não** um defeito. Os `503` do cadastro vêm de falha real de envio de e-mail
-(`CorreioConta`: sem código entregue, pede para tentar depois) — comportamento proposital; com o Mailpit de pé
-não ocorrem.
+**About the "errors":** the `400` seen in the tests was legitimate validation (`"Informe nome e sobrenome."` — "Enter
+first and last name."; the policy requires a full name), **not** a defect. The sign-up `503`s come from an actual
+email-sending failure (`AccountMail`: no code delivered, asks the user to try again later) — intentional behavior; with
+Mailpit up they do not occur.
 
-> Observação: a demora do SMTP é um problema **de ambiente de dev** (DNS lento no Windows). Em produção (Linux,
-> DNS/relay normais) não aparece. Os fixes acima são seguros em produção e removem o problema no dev.
+> Note: the SMTP slowness is a **dev environment** problem (slow DNS on Windows). In production (Linux,
+> normal DNS/relay) it does not appear. The fixes above are safe in production and remove the problem in dev.
 
 ---
 
-## Plano de memória, comunicação e armazenamento (frontend)
+## Memory, communication and storage plan (frontend)
 
-Levantamento do estado atual e o que foi aplicado.
+Survey of the current state and of what was applied.
 
-### Estado atual (o que já está bom)
+### Current state (what is already good)
 
-- **Armazenamento no cliente** (`app/lib/cache-cliente.ts`): cache dos `clientLoader` com **TTL de 2 min**,
-  **teto de 60 entradas**, descarte LRU e espelho em `sessionStorage` com limpeza do que venceu ao abrir a
-  aba. Memória do cliente **já limitada**; não precisa mudar.
-- **Cache de processo no servidor do site** (`app/lib/api.server.ts`, `obterComCache`): teto de 1000
-  entradas, remove expiradas e as mais antigas, e **deduplica** consultas compartilhadas (uma ida à API por
-  chave). As sessões usam `WeakMap` por `Request` (coletado pelo GC). Sem vazamento.
-- **Comunicação**: compressão `zstd`/`gzip` na borda; `Cache-Control` correto nos recursos (feed, sitemap,
-  robots, imagens — `app/arquivos/*`); respostas com cookie de sessão marcadas `private, no-store`
-  (`conta.server.ts`).
+- **Client-side storage** (`app/lib/client-cache.ts`): cache for the `clientLoader`s with a **2 min TTL**,
+  a **cap of 60 entries**, LRU eviction and a `sessionStorage` mirror that clears expired entries when the
+  tab opens. Client memory is **already bounded**; no change needed.
+- **Process cache on the site server** (`app/lib/api.server.ts`, `getWithCache`): cap of 1000
+  entries, removes the expired and the oldest ones, and **deduplicates** shared queries (one API round trip per
+  key). Sessions use a `WeakMap` per `Request` (garbage-collected). No leak.
+- **Communication**: `zstd`/`gzip` compression at the edge; correct `Cache-Control` on resources (feed, sitemap,
+  robots, images — `app/resources/*`); responses with a session cookie marked `private, no-store`
+  (`account.server.ts`).
 
-### Aplicado (memória + velocidade de render)
+### Applied (memory + render speed)
 
-**Mapa de proximidade — fim do re-render de ~500 nós por evento de mouse.**
-Arquivos: `app/components/analises.tsx` (`MapaDispersao`) e `app/routes/analises/proximidade.tsx`.
+**Proximity map — end of the ~500-node re-render per mouse event.**
+Files: `app/components/analyses.tsx` (`ScatterMap`) and `app/routes/analyses/proximity.tsx`.
 
-- Camada-base dos pontos extraída para um `useMemo` que depende só dos filtros
-  (`pontos/agrupamento/ocultos/destacado`), **não do foco**. Como o hover não muda esses, a lista de ~500
-  `<Marca>` deixa de ser reconciliada a cada `pointermove` (React faz *bailout* pela identidade do array).
-- O ponto em foco virou **uma única marca sobreposta**; mover o mouse atualiza **1 nó**, não 500.
-- Guarda no `setFoco`: só atualiza o estado quando o ponto mais próximo **muda** (parado ou sobre espaço
-  vazio não dispara render).
-- `destacado` e `partidos` memoizados em `proximidade.tsx` (identidade estável no hover; não recalcula o
-  `Set`+`sort` a cada tecla).
+- Base layer of the points extracted into a `useMemo` that depends only on the filters
+  (`points/grouping/hiddenItems/highlighted`), **not on the focus**. Since hovering does not change these, the list of ~500
+  `<Brand>` elements is no longer reconciled on every `pointermove` (React *bails out* on the array identity).
+- The focused point became **a single overlaid mark**; moving the mouse updates **1 node**, not 500.
+- Guard on `setFocus`: it only updates the state when the nearest point **changes** (standing still or over empty
+  space does not trigger a render).
+- `highlighted` and `parties` memoized in `proximity.tsx` (stable identity on hover; the
+  `Set`+`sort` is not recomputed on every keystroke).
 
-Efeito: de ~500 criações de elemento React por evento de mouse (churn de GC + jank) para ~1. Verificado:
-`typecheck` limpo e `/analises` responde 200. **Medir** com DevTools → Performance (hover de ~3 s; alvo: sem
+Effect: from ~500 React element creations per mouse event (GC churn + jank) to ~1. Verified:
+clean `typecheck` and `/analises` responds 200. **Measure** with DevTools → Performance (~3 s hover; target: no
 *long tasks* > 50 ms).
 
-### Recomendado — **não aplicado** (risco ou troca de comportamento)
+### Recommended — **not applied** (risk or behavior change)
 
-- **Cache de borda das páginas públicas anônimas** (maior lever de comunicação). Hoje as páginas de dados
-  não mandam `Cache-Control` público; um `s-maxage` curto + `stale-while-revalidate` para visitantes **sem
-  cookie** deixaria a Cloudflare/navegador reaproveitá-las. **Risco:** sem a *cache key por cookie* na borda,
-  um usuário logado poderia receber uma página cacheada anônima. Exige configurar na Cloudflare
-  *"Bypass Cache on Cookie"* (ou `Vary`/cache-key por cookie de sessão) **antes** de emitir o header — não é
-  seguro aplicar só no código. Fazer como passo coordenado com a borda.
-- **`prefetch="intent"` na navegação** (`app/components/layout.tsx`): deixa a navegação instantânea ao
-  passar o mouse, mas **aumenta** chamadas à API (contra a economia de banda/limite). Ativar por rota se a
-  navegação parecer lenta na medição; não é um ganho líquido óbvio.
+- **Edge cache for anonymous public pages** (the biggest communication lever). Today the data pages
+  do not send a public `Cache-Control`; a short `s-maxage` + `stale-while-revalidate` for visitors **without a
+  cookie** would let Cloudflare/the browser reuse them. **Risk:** without a *cache key per cookie* at the edge,
+  a signed-in user could receive a cached anonymous page. It requires configuring
+  *"Bypass Cache on Cookie"* in Cloudflare (or `Vary`/a cache key per session cookie) **before** emitting the header — it is not
+  safe to apply it in code alone. Do it as a step coordinated with the edge.
+- **`prefetch="intent"` on navigation** (`app/components/layout.tsx`): makes navigation instant on
+  hover, but **increases** API calls (against the bandwidth/limit savings). Enable it per route if
+  navigation feels slow when measured; it is not an obvious net gain.
 
 ---
 
-*Aplicado e verificado: frontend (F1/F2 do mapa, prefetch) e backend (B1 pré-aquecimento, B2 separação
-leitura/cálculo em proximidade e sobreposição, B3 log de 503, e os fixes de login/cadastro). Seguem como
-recomendação (não aplicadas): o cache de borda das páginas públicas (precisa de config na Cloudflare) e o
-segundo semáforo de CPU do B2.*
+*Applied and verified: frontend (F1/F2 of the map, prefetch) and backend (B1 pre-warming, B2 read/compute
+separation in proximity and overlap, B3 503 logging, and the sign-in/sign-up fixes). Still
+recommendations (not applied): the edge cache for public pages (needs Cloudflare configuration) and the
+second CPU semaphore of B2.*
