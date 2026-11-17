@@ -22,42 +22,42 @@ app/
 ## Convenções
 
 - **Estrutura da página:** barra lateral (a partir de lg) e cabeçalho com menu abaixo disso (`components/layout.tsx`);
-  cada página abre com a barra da página, trilha e ações (`BarraPagina`, gerada por `TituloPagina`). O conteúdo usa a
-  grade de 12 colunas com blocos de 3, 6, 9 ou 12 (`grade-12`, `s3`, `s6`, `s9`, `s12` em `app.css`) e espaçamento de
+  cada página abre com a barra da página, trilha e ações (`PageBar`, gerada por `PageTitle`). O conteúdo usa a
+  grade de 12 colunas com blocos de 3, 6, 9 ou 12 (`grid-12`, `s3`, `s6`, `s9`, `s12` em `app.css`) e espaçamento de
   12, 24 e 36 px (3, 6 e 9 na escala do Tailwind): 12 dentro dos componentes, 24 entre blocos e dentro dos cartões, 36
   nas margens. Linhas de três cartões são 3 + 3 + 6; filtros ao lado dos resultados, 3 + 9.
-- **Gráficos de comparação:** `components/comparacao.tsx` (régua, pontos por grupo, distribuição, mapa por UF,
-  minigráfico). Paleta validada em `app.css` (`--color-serie-*`, `--color-voto-*`); mapas de calor e mapa por UF com a
-  escala verde → amarelo → vermelho de `lib/cores.ts`, sempre com o valor escrito; escala que não começa em zero é dita
+- **Gráficos de comparação:** `components/comparison.tsx` (régua, pontos por grupo, distribuição, mapa por UF,
+  minigráfico). Paleta validada em `app.css` (`--color-series-*`, `--color-vote-*`); mapas de calor e mapa por UF com a
+  escala verde → amarelo → vermelho de `lib/colors.ts`, sempre com o valor escrito; escala que não começa em zero é dita
   no subtítulo; toda marca tem dica com o valor.
 
-- **Metadados da página:** toda página usa `MetaPagina` (`components/compartilhamento.tsx`) em vez de
+- **Metadados da página:** toda página usa `PageMeta` (`components/sharing.tsx`) em vez de
   `<title>` e `<meta>` soltos. Ele acrescenta "— NexoPúblico", a descrição, o endereço canônico (sem
   parâmetros) ou `noindex`, a prévia de compartilhamento (Open Graph) e o feed da página.
-- **Citação:** páginas com dados terminam com `ComoCitar` (`components/citacao.tsx`), que recebe os conjuntos
-  da Câmara usados (`FONTES`, `lib/citacao.ts`) e os valores efetivos dos parâmetros.
-- **Exports comuns das rotas:** `export { ErrorBoundary, shouldRevalidate } from "~/lib/rota";`.
-- **Listagens e filtros:** `SecaoListagem`/`TabelaPaginada` (`components/tabela.tsx`) e os campos de
-  `components/filtros.tsx`. Os filtros são formulários GET e funcionam sem JavaScript.
-- **Link permanente:** `linkPermanente` (`lib/link-permanente.ts`) junta os parâmetros da URL aos valores
+- **Citação:** páginas com dados terminam com `HowToCite` (`components/citation.tsx`), que recebe os conjuntos
+  da Câmara usados (`SOURCES`, `lib/citation.ts`) e os valores efetivos dos parâmetros.
+- **Exports comuns das rotas:** `export { ErrorBoundary, shouldRevalidate } from "~/lib/route";`.
+- **Listagens e filtros:** `ListingSection`/`PaginatedTable` (`components/table.tsx`) e os campos de
+  `components/filters.tsx`. Os filtros são formulários GET e funcionam sem JavaScript.
+- **Link permanente:** `permalink` (`lib/permalink.ts`) junta os parâmetros da URL aos valores
   efetivos que a página usou no lugar dos ausentes (legislatura atual, ano mais recente).
-- **Contas:** `lib/conta.server.ts`. O token da sessão fica no cookie `__Host-nexo_sessao` (HttpOnly, Secure,
+- **Contas:** `lib/account.server.ts`. O token da sessão fica no cookie `__Host-nexo_sessao` (HttpOnly, Secure,
   SameSite=Lax) e só o servidor do site o envia ao backend (`/interno/conta/*`). Toda action de conta chama
-  `exigirMesmaOrigem` (Origin contra `NEXO_SITE_URL`); páginas com sessão saem com `Cache-Control: private, no-store`.
+  `requireSameOrigin` (Origin contra `NEXO_SITE_URL`); páginas com sessão saem com `Cache-Control: private, no-store`.
   Os formulários são `<Form method="post">` e funcionam sem JavaScript: a action devolve a próxima etapa ou o erro.
-- **Seguir (alertas):** `BotaoSeguir` (`components/conta.tsx`) posta em `/seguir` e volta à página. Em páginas
-  sem cache no navegador, o loader passa o estado com `estaSeguindo`; nas que usam `comCache`, o botão consulta
+- **Seguir (alertas):** `FollowButton` (`components/account.tsx`) posta em `/seguir` e volta à página. Em páginas
+  sem cache no navegador, o loader passa o estado com `isFollowing`; nas que usam `withCache`, o botão consulta
   `/conta/seguimentos` (o estado é pessoal e não pode ir para o cache da aba). `/descadastro` atende o link dos
   e-mails e o descadastro de um clique dos provedores (sem conferência de origem; o token é a autorização).
-- **Relatórios com IA:** `routes/relatorios.tsx` e `lib/relatorio/` (modelos e preços, prompt de sistema
+- **Relatórios com IA:** `routes/reports.tsx` e `lib/report/` (modelos e preços, prompt de sistema
   versionado, montagem do contexto, chamada ao provedor). A chave da Anthropic fica só no navegador e a chamada sai
   dele, com o SDK carregado por import dinâmico. Só `/relatorios` tem `api.anthropic.com` na CSP (Caddyfile): todo
-  link para lá usa `reloadDocument` (`LinkRelatorio`, menu). O texto gerado passa por `TextoRelatorio`, que não
-  renderiza HTML nem imagens. Ao mudar o prompt, mudar `VERSAO_SISTEMA`; ao mudar preços, `REVISAO_PRECOS`.
-- **Termos de uso e Política de privacidade:** `routes/termos.tsx` e `routes/privacidade.tsx`, montados com
-  `components/documento-legal.tsx`. Ao mudar o texto, mudar a versão em `lib/termos.ts` e em
-  `PoliticaPrivacidade.VERSAO` no backend; fundamentação e procedimento em `nexopublico-backend/docs/conformidade-legal.md`.
-- **Chamadas à API:** `obter` (em nome do visitante, sujeita ao limite por IP da API) ou `obterComCache`
+  link para lá usa `reloadDocument` (`ReportLink`, menu). O texto gerado passa por `ReportText`, que não
+  renderiza HTML nem imagens. Ao mudar o prompt, mudar `SYSTEM_VERSION`; ao mudar preços, `PRICE_REVIEW`.
+- **Termos de uso e Política de privacidade:** `routes/terms.tsx` e `routes/privacy.tsx`, montados com
+  `components/legal-document.tsx`. Ao mudar o texto, mudar a versão em `lib/terms.ts` e em
+  `PrivacyPolicy.VERSION` no backend; fundamentação e procedimento em `nexopublico-backend/docs/conformidade-legal.md`.
+- **Chamadas à API:** `get` (em nome do visitante, sujeita ao limite por IP da API) ou `getWithCache`
   (compartilhada entre visitantes, em memória por alguns minutos).
 
 ## Comandos
