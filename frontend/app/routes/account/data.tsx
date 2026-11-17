@@ -87,7 +87,7 @@ export default function AccountData({ actionData }: Route.ComponentProps) {
         </Section>
 
         <Section title="Exportar dados" description="Cópia dos dados da conta em formato JSON.">
-          <a href="/conta/exportar" download className="botao">
+          <a href="/conta/exportar" download className="btn">
             <IconDownload /> Baixar JSON
           </a>
         </Section>

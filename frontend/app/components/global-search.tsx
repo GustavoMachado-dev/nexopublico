@@ -101,7 +101,7 @@ export function GlobalSearch({ large: large = false, autoFocus = false }: { larg
             }}
             onFocus={() => setIsOpen(true)}
             onKeyDown={keyboard}
-            className={`campo w-full ${large ? "py-3.5 pl-11 text-base" : "py-1.5 pl-9"}`}
+            className={`field w-full ${large ? "py-3.5 pl-11 text-base" : "py-1.5 pl-9"}`}
           />
         </div>
       </Form>
@@ -114,7 +114,7 @@ export function GlobalSearch({ large: large = false, autoFocus = false }: { larg
               previousGroup = r.group;
               return (
                 <li key={r.href} role="presentation">
-                  {header && <div className="rotulo px-3 pt-2 pb-1">{r.group}</div>}
+                  {header && <div className="label px-3 pt-2 pb-1">{r.group}</div>}
                   <Link
                     id={optionId(i)}
                     role="option"
@@ -126,17 +126,17 @@ export function GlobalSearch({ large: large = false, autoFocus = false }: { larg
                       go(r.href);
                     }}
                     onMouseEnter={() => setActive(i)}
-                    className={`block px-3 py-1.5 text-sm ${i === active ? "bg-destaque-50 dark:bg-destaque-950" : ""}`}
+                    className={`block px-3 py-1.5 text-sm ${i === active ? "bg-accent-50 dark:bg-accent-950" : ""}`}
                   >
                     <span className="font-medium">{r.title}</span>
-                    {r.detail && <span className="suave line-clamp-1 text-xs">{r.detail}</span>}
+                    {r.detail && <span className="muted line-clamp-1 text-xs">{r.detail}</span>}
                   </Link>
                 </li>
               );
             })}
           </ul>
           {results.length === 0 && (
-            <p className="suave px-3 py-2 text-sm" role="status">
+            <p className="muted px-3 py-2 text-sm" role="status">
               {fetcher.state !== "idle" || search?.texto !== query ? "Buscando…" : "Nada encontrado."}
             </p>
           )}

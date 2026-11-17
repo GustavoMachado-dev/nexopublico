@@ -28,7 +28,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <PageTitle title="Minha conta" description={loaderData.user.email} />
-      <div className="grade-12 items-start">
+      <div className="grid-12 items-start">
         <div className="col-span-12 lg:hidden">
           <Tabs tabs={tabs} />
         </div>

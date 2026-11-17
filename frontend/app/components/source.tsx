@@ -113,7 +113,7 @@ export function SourceCard({ source: source }: { source: SourceStatus }) {
         />
       )}
       {source.recusas.length === 0 && source.avisos.length === 0 && (
-        <p className="suave text-sm">Nenhuma atualização recusada e nenhuma mudança de formato nas últimas cargas.</p>
+        <p className="muted text-sm">Nenhuma atualização recusada e nenhuma mudança de formato nas últimas cargas.</p>
       )}
     </div>
   );
@@ -126,34 +126,34 @@ function Target({ title: title, description: description, target: target }: { ti
         <h3 className="text-sm font-semibold">{title}</h3>
         <State state={target.estado} className="text-sm" />
       </div>
-      <p className="suave text-xs">{description}</p>
+      <p className="muted text-xs">{description}</p>
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         {target.desde && (
           <>
-            <dt className="suave">Nesta situação desde</dt>
+            <dt className="muted">Nesta situação desde</dt>
             <dd className="tabular-nums">{instant(target.desde)}</dd>
           </>
         )}
-        <dt className="suave">Última verificação</dt>
+        <dt className="muted">Última verificação</dt>
         <dd className="tabular-nums">
           {instant(target.verificadoEm)}
-          {target.latenciaMs != null && <span className="suave"> · {number(target.latenciaMs)} ms</span>}
+          {target.latenciaMs != null && <span className="muted"> · {number(target.latenciaMs)} ms</span>}
         </dd>
         {target.estado !== "ONLINE" && (
           <>
-            <dt className="suave">Última resposta válida</dt>
+            <dt className="muted">Última resposta válida</dt>
             <dd className="tabular-nums">{instant(target.respondeuEm)}</dd>
           </>
         )}
         {target.detalhe && (
           <>
-            <dt className="suave">Problema</dt>
+            <dt className="muted">Problema</dt>
             <dd>{target.detalhe}</dd>
           </>
         )}
         {target.publicadoEm && (
           <>
-            <dt className="suave">Publicação pela Câmara</dt>
+            <dt className="muted">Publicação pela Câmara</dt>
             <dd className="tabular-nums">{instant(target.publicadoEm)}</dd>
           </>
         )}
@@ -166,16 +166,16 @@ function PendingList({ title: title, description: description, items: items }: {
   return (
     <div>
       <h3 className="text-sm font-semibold">{title}</h3>
-      <p className="suave mb-2 text-xs">{description}</p>
+      <p className="muted mb-2 text-xs">{description}</p>
       <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-700">
         {items.map((p) => (
           <li key={`${p.recurso}-${p.ano}-${p.quando}`} className="py-2">
             <div className="font-medium">
               {resourceName(p.recurso)}
               {p.ano && ` ${p.ano}`}
-              {p.motivo && <span className="suave font-normal"> · {p.motivo === "FORMATO" ? "formato" : "volume ou conteúdo"}</span>}
+              {p.motivo && <span className="muted font-normal"> · {p.motivo === "FORMATO" ? "formato" : "volume ou conteúdo"}</span>}
             </div>
-            <div className="suave text-xs tabular-nums">
+            <div className="muted text-xs tabular-nums">
               em {instant(p.quando)}
               {p.motivo && ` · dados válidos até ${instant(p.ultimaBoaEm)}`}
             </div>

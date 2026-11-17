@@ -102,7 +102,7 @@ export function PageMeta({
 }
 
 /** Visible link to the Atom feed, with an explanation of what a feed is. */
-export function FeedLink({ path: path, description: description, className = "botao text-xs" }: { path: string; description: string; className?: string }) {
+export function FeedLink({ path: path, description: description, className = "btn text-xs" }: { path: string; description: string; className?: string }) {
   return (
     <a
       href={path}

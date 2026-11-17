@@ -31,7 +31,7 @@ const columns: Column<LegislativeBody>[] = [
         <Link to={`/orgaos/${o.id}`} className="link">
           {o.sigla}
         </Link>
-        <p className="suave line-clamp-2 text-xs">{o.nome}</p>
+        <p className="muted line-clamp-2 text-xs">{o.nome}</p>
       </div>
     ),
   },

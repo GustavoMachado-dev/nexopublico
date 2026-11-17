@@ -73,10 +73,10 @@ export function MetricComparison({
       <dl className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1.5 text-xs">
         {items.map((i) => (
           <div key={i.label} className="contents">
-            <dt className={i.highlight ? "font-medium" : "suave"}>{i.label}</dt>
+            <dt className={i.highlight ? "font-medium" : "muted"}>{i.label}</dt>
             <span className="h-2 rounded-sm bg-slate-200 dark:bg-slate-700" aria-hidden="true">
               <span
-                className={`block h-full rounded-sm ${i.highlight ? "bg-serie-1" : "bg-slate-400 dark:bg-slate-500"}`}
+                className={`block h-full rounded-sm ${i.highlight ? "bg-series-1" : "bg-slate-400 dark:bg-slate-500"}`}
                 style={{ width: `${Math.max(0.5, Math.min(100, (i.value / max) * 100))}%` }}
               />
             </span>
@@ -141,7 +141,7 @@ export function DistributionCurve({
   return (
     <figure className="mt-3 flex flex-col gap-1">
       {/* Deputy label above the chart, aligned so it does not overflow the card at either end. */}
-      <div className="relative h-5 text-xs font-semibold text-serie-1">
+      <div className="relative h-5 text-xs font-semibold text-series-1">
         <span
           className={`absolute whitespace-nowrap tabular-nums ${valuePos > 70 ? "-translate-x-full" : valuePos < 30 ? "" : "-translate-x-1/2"}`}
           style={{ left: `${valuePos}%` }}
@@ -152,26 +152,26 @@ export function DistributionCurve({
       <div className="relative h-24" role="img" aria-label={`Distribuição dos ${number(sorted.length)} ${unit}; este deputado em ${format(value)}, maior que ${percentage(below * 100, 0)} deles.`}>
         <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">
           <path d={path(lo, hi)} className="fill-slate-300/60 dark:fill-slate-600/50" />
-          <path d={path(q1, q3)} className="fill-serie-1/30" />
+          <path d={path(q1, q3)} className="fill-series-1/30" />
           <path d={line} fill="none" className="stroke-slate-500 dark:stroke-slate-400" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
         </svg>
         <span className="absolute inset-y-0 border-l-2 border-dashed border-slate-700 dark:border-slate-200" style={{ left: `${X(med)}%` }} aria-hidden="true" />
-        <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-serie-1" style={{ left: `${valuePos}%` }} aria-hidden="true" />
+        <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-series-1" style={{ left: `${valuePos}%` }} aria-hidden="true" />
       </div>
       <div className="relative h-4 border-t border-slate-300 dark:border-slate-600" aria-hidden="true">
         {ticks.map((t, i) => (
           <span
             key={t}
-            className={`suave absolute pt-0.5 text-[10px] whitespace-nowrap tabular-nums ${i === 0 ? "" : X(t) > 95 ? "-translate-x-full" : "-translate-x-1/2"}`}
+            className={`muted absolute pt-0.5 text-[10px] whitespace-nowrap tabular-nums ${i === 0 ? "" : X(t) > 95 ? "-translate-x-full" : "-translate-x-1/2"}`}
             style={{ left: `${X(t)}%` }}
           >
             {formatAxis(t)}
           </span>
         ))}
       </div>
-      <ul className="suave mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+      <ul className="muted mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
         <li className="flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-3 rounded-sm bg-serie-1/30" aria-hidden="true" /> metade central: {format(q1)} a {format(q3)}
+          <span className="inline-block h-2.5 w-3 rounded-sm bg-series-1/30" aria-hidden="true" /> metade central: {format(q1)} a {format(q3)}
         </li>
         <li className="flex items-center gap-1.5">
           <span className="inline-block h-3 border-l-2 border-dashed border-slate-700 dark:border-slate-200" aria-hidden="true" /> mediana: {format(med)}
@@ -182,7 +182,7 @@ export function DistributionCurve({
           Maior que {percentage(below * 100, 0)} dos {number(sorted.length)} {unit}. A metade central vai de {format(q1)} a{" "}
           {format(q3)}; este deputado está {situation}.{extraComparison ? ` ${extraComparison}` : ""}
         </p>
-        <p className="suave text-[11px] leading-relaxed">
+        <p className="muted text-[11px] leading-relaxed">
           A curva é a densidade estimada a partir dos valores de todos os {unit} (não uma curva normal: os valores são
           assimétricos e têm teto).
         </p>
@@ -229,7 +229,7 @@ export function DotChart({
             const size = 6 + Math.round(((p.weight ?? 1) / maxWeight) * 8);
             const label = (
               <>
-                {p.label} {p.detail && <span className="suave text-xs">{p.detail}</span>}
+                {p.label} {p.detail && <span className="muted text-xs">{p.detail}</span>}
               </>
             );
             return (
@@ -237,7 +237,7 @@ export function DotChart({
                 <span className="truncate pr-3">{p.href ? <Link to={p.href} className="hover:underline">{label}</Link> : label}</span>
                 <span className="relative h-6 border-b border-slate-200 dark:border-slate-700">
                   <span
-                    className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-serie-1 ring-2 ring-white dark:ring-slate-900"
+                    className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-series-1 ring-2 ring-white dark:ring-slate-900"
                     style={{ left: `${pos(p.value, lo, hi)}%`, width: size, height: size }}
                     title={`${p.label}: ${format(p.value)}${p.detail ? ` (${p.detail})` : ""}`}
                   />
@@ -252,7 +252,7 @@ export function DotChart({
         {ticks.map((t, i) => (
           <span
             key={t}
-            className={`suave absolute text-[11px] whitespace-nowrap tabular-nums ${i === 0 ? "" : i === ticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2"}`}
+            className={`muted absolute text-[11px] whitespace-nowrap tabular-nums ${i === 0 ? "" : i === ticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2"}`}
             style={{ left: `${pos(t, lo, hi)}%` }}
           >
             {formatAxis(t)}
@@ -260,7 +260,7 @@ export function DotChart({
         ))}
       </div>
       {reference && (
-        <figcaption className="suave mt-1 text-xs">
+        <figcaption className="muted mt-1 text-xs">
           ┆ {reference.label}: <span className="font-medium tabular-nums">{format(reference.value)}</span>
         </figcaption>
       )}
@@ -319,18 +319,18 @@ export function Histogram({
             title={`${formatRange(i * width)} a ${formatRange((i + 1) * width)}: ${number(c)} ${unit}`}
           >
             {c > 0 && <span className="text-[10px] font-medium tabular-nums">{number(c)}</span>}
-            <span className="w-full rounded-t-sm bg-serie-1/70" style={{ height: `${(c / largest) * 100}%` }} />
+            <span className="w-full rounded-t-sm bg-series-1/70" style={{ height: `${(c / largest) * 100}%` }} />
           </div>
         ))}
       </div>
       <div className="flex gap-0.5" aria-hidden="true">
         {counts.map((_, i) => (
-          <span key={i} className="suave flex-1 text-center text-[10px] whitespace-nowrap tabular-nums">
+          <span key={i} className="muted flex-1 text-center text-[10px] whitespace-nowrap tabular-nums">
             {i % 2 === 0 ? formatRange(i * width) : ""}
           </span>
         ))}
       </div>
-      <figcaption className="suave text-[11px]">
+      <figcaption className="muted text-[11px]">
         Cada coluna é uma faixa de {formatRange(width)}; o número em cima é a quantidade de {unit} na faixa. O eixo
         mostra o início das faixas.
       </figcaption>
@@ -406,14 +406,14 @@ export function StateMap({
           ))}
         </ul>
         <dl className="flex flex-col gap-1 border-t border-slate-200 pt-3 text-xs dark:border-slate-700">
-          <dt className="rotulo text-[11px]">Maiores médias</dt>
+          <dt className="label text-[11px]">Maiores médias</dt>
           {order.slice(0, 3).map((u) => (
             <dd key={u.uf} className="flex justify-between gap-3">
               <span>{u.uf}</span>
               <span className="font-medium tabular-nums">{format(u.valor)}</span>
             </dd>
           ))}
-          <dt className="rotulo mt-2 text-[11px]">Menores médias</dt>
+          <dt className="label mt-2 text-[11px]">Menores médias</dt>
           {order.slice(-3).reverse().map((u) => (
             <dd key={u.uf} className="flex justify-between gap-3">
               <span>{u.uf}</span>
@@ -444,7 +444,7 @@ export function SpendingByMonth({ values: values, year: year, format: format }: 
     <figure className="flex flex-col gap-1.5">
       <figcaption className="flex flex-wrap justify-between gap-x-3 text-[11px]">
         <span className="font-medium">Gasto por mês em {year}</span>
-        <span className="suave tabular-nums">
+        <span className="muted tabular-nums">
           média {format(mean)} · maior {FULL_MONTHS[largest].slice(0, 3).toLowerCase()}, {format(max)}
         </span>
       </figcaption>
@@ -456,7 +456,7 @@ export function SpendingByMonth({ values: values, year: year, format: format }: 
         {values.map((v, i) => (
           <span
             key={i}
-            className={`flex-1 rounded-t-sm ${i === largest ? "bg-serie-1" : "bg-serie-1/55"}`}
+            className={`flex-1 rounded-t-sm ${i === largest ? "bg-series-1" : "bg-series-1/55"}`}
             style={{ height: `${(v / max) * 100}%` }}
             title={`${FULL_MONTHS[i]} de ${year}: ${format(v)}`}
           />
@@ -464,7 +464,7 @@ export function SpendingByMonth({ values: values, year: year, format: format }: 
       </div>
       <div className="flex gap-0.5" aria-hidden="true">
         {MONTH_INITIALS.map((l, i) => (
-          <span key={i} className="suave flex-1 text-center text-[10px]">
+          <span key={i} className="muted flex-1 text-center text-[10px]">
             {l}
           </span>
         ))}

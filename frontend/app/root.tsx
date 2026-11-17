@@ -104,7 +104,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const account = data?.accounts ? { email: data.user?.email ?? null } : null;
   if (embedded) {
     return (
-      <html lang="pt-BR" className={theme === "escuro" ? "incorporado dark" : "incorporado"} suppressHydrationWarning>
+      <html lang="pt-BR" className={theme === "escuro" ? "embedded dark" : "embedded"} suppressHydrationWarning>
         <head>
           <meta charSet="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -138,7 +138,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <ProgressBar />
-        <a href="#conteudo" className="sr-only-focavel">
+        <a href="#conteudo" className="sr-only-focusable">
           Pular para o conteúdo
         </a>
         {/* Sidebar (14.5 rem, 232 px at the default text size, from lg up) and the content column, which clips
@@ -146,7 +146,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             left-aligned; margins of 12 and 24 px. */}
         <div className="min-h-dvh lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">
           <Sidebar account={account} />
-          <div className="flex min-h-dvh min-w-0 flex-col overflow-x-clip pad-inferior">
+          <div className="flex min-h-dvh min-w-0 flex-col overflow-x-clip bottom-nav-pad">
             <MobileHeader account={account} />
             {data?.source && hasProblem(data.source) && (
               <div className="px-3 pt-3 lg:px-6">

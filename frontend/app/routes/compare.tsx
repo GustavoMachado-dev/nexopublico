@@ -20,7 +20,7 @@ import { SOURCES } from "~/lib/citation";
 
 const MAX = 4;
 /** Series colors (one per deputy, never a party's). */
-const SERIES = ["bg-serie-1", "bg-serie-2", "bg-serie-3", "bg-serie-4"];
+const SERIES = ["bg-series-1", "bg-series-2", "bg-series-3", "bg-series-4"];
 
 export async function loader({ request }: Route.LoaderArgs) {
   const search = new URL(request.url).searchParams;
@@ -133,7 +133,7 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
       <div className="mb-6 flex flex-wrap items-end gap-4">
         {ids.length < MAX && <DeputyPicker onChoose={add} remove={ids} />}
         {ids.length < 2 && (
-          <p className="suave text-sm">
+          <p className="muted text-sm">
             {ids.length === 0 ? "Escolha o primeiro deputado." : "Escolha mais um deputado para comparar."}
           </p>
         )}
@@ -155,19 +155,19 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
                             <Link to={`/deputados/${d.id}`} className="link block">
                               {d.nome}
                             </Link>
-                            <span className="suave text-xs">
+                            <span className="muted text-xs">
                               {d.mandatoAtual?.partido}-{d.mandatoAtual?.uf}
                             </span>
                             <span className={`ml-2 inline-block size-2.5 rounded-sm ${SERIES[i]}`} aria-hidden="true" />
                           </div>
-                          <Link to={remove(d.id)} preventScrollReset className="suave ml-auto rounded p-0.5 hover:bg-slate-100 dark:hover:bg-slate-800" title="Remover da comparação">
+                          <Link to={remove(d.id)} preventScrollReset className="muted ml-auto rounded p-0.5 hover:bg-slate-100 dark:hover:bg-slate-800" title="Remover da comparação">
                             <IconClose className="size-3.5" />
                             <span className="sr-only">Remover {d.nome}</span>
                           </Link>
                         </div>
                       </th>
                     ))}
-                    <th scope="col" className="suave px-3 pb-3 text-left align-bottom text-xs font-medium">
+                    <th scope="col" className="muted px-3 pb-3 text-left align-bottom text-xs font-medium">
                       Mediana da Câmara
                     </th>
                   </tr>
@@ -188,19 +188,19 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
                             <td key={d.id} className="px-3 py-2.5 tabular-nums">
                               <span className="font-medium">{l.text(d)}</span>
                               {all && all.length > 0 && v != null && (
-                                <span className="suave block text-xs">maior que {percentage(fractionBelow(all, v) * 100, 0)} dos deputados</span>
+                                <span className="muted block text-xs">maior que {percentage(fractionBelow(all, v) * 100, 0)} dos deputados</span>
                               )}
                             </td>
                           );
                         })}
-                        <td className="suave px-3 py-2.5 tabular-nums">{l.median?.(deputies[0]) ?? "—"}</td>
+                        <td className="muted px-3 py-2.5 tabular-nums">{l.median?.(deputies[0]) ?? "—"}</td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
             </div>
-            <p className="suave mt-3 text-xs">
+            <p className="muted mt-3 text-xs">
               Abaixo de cada valor, a posição entre os deputados da legislatura (a mesma base da mediana da Câmara):
               diferenças pequenas entre os comparados podem não mudar quase nada nessa posição.
             </p>
@@ -227,17 +227,17 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
                       <>
                         <div className="mt-1 flex items-baseline gap-2">
                           <span className="text-2xl font-semibold tabular-nums">{percentage(c.concordancia)}</span>
-                          <span className="suave text-xs">
+                          <span className="muted text-xs">
                             votaram igual em {number(Math.round((c.concordancia / 100) * c.votacoesEmComum))} de {number(c.votacoesEmComum)}{" "}
                             votações em comum
                           </span>
                         </div>
                         <div className="mt-2 h-2 rounded-full bg-slate-100 dark:bg-slate-800" aria-hidden="true">
-                          <div className="h-full rounded-full bg-destaque-500" style={{ width: `${c.concordancia}%` }} />
+                          <div className="h-full rounded-full bg-accent-500" style={{ width: `${c.concordancia}%` }} />
                         </div>
                       </>
                     ) : (
-                      <p className="suave mt-1 text-sm">Sem votações em comum no período.</p>
+                      <p className="muted mt-1 text-sm">Sem votações em comum no período.</p>
                     )}
                   </li>
                 );
@@ -289,7 +289,7 @@ function GroupedSpending({ deputies: deputies, spending: spending, year: year }:
         ))}
       </div>
       {categories.length === 0 ? (
-        <p className="suave text-sm">Nenhum gasto em {year}.</p>
+        <p className="muted text-sm">Nenhum gasto em {year}.</p>
       ) : (
         <ul className="space-y-4">
           {categories.map(([id, c]) => (
@@ -306,7 +306,7 @@ function GroupedSpending({ deputies: deputies, spending: spending, year: year }:
                       <span className="w-40 shrink-0 text-right text-xs whitespace-nowrap tabular-nums">
                         <span className="sr-only">{d.nome}: </span>
                         <span className="font-medium">{compactCurrency(value)}</span>
-                        {totalOf(d.id) > 0 && <span className="suave"> · {percentage((value / totalOf(d.id)) * 100, 0)}</span>}
+                        {totalOf(d.id) > 0 && <span className="muted"> · {percentage((value / totalOf(d.id)) * 100, 0)}</span>}
                       </span>
                     </div>
                   );

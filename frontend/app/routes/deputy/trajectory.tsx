@@ -56,12 +56,12 @@ export default function Trajectory({ loaderData }: Route.ComponentProps) {
         <ol className="relative ml-2 border-l border-slate-200 dark:border-slate-700">
           {groups.map((g) => (
             <li key={g.term} className="mb-6 ml-5 last:mb-0">
-              <span className="absolute -left-[7px] mt-1.5 size-3 rounded-full border-2 border-white bg-destaque-600 dark:border-slate-900 dark:bg-destaque-400" />
+              <span className="absolute -left-[7px] mt-1.5 size-3 rounded-full border-2 border-white bg-accent-600 dark:border-slate-900 dark:bg-accent-400" />
               <h3 className="font-semibold">{g.term}ª legislatura</h3>
               <ul className="mt-1 space-y-1.5 text-sm">
                 {g.periods.map((p, i) => (
                   <li key={i} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="suave tabular-nums">
+                    <span className="muted tabular-nums">
                       {data(p.inicio)} – {data(p.fim)}
                     </span>
                     <span className="font-medium">

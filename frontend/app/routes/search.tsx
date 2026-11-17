@@ -35,22 +35,22 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
         <GlobalSearch large autoFocus={!q} />
       </div>
 
-      {q.length > 0 && q.length < 2 && <p className="suave">Digite ao menos 2 letras.</p>}
+      {q.length > 0 && q.length < 2 && <p className="muted">Digite ao menos 2 letras.</p>}
       {search && groups.length === 0 && (
         <Empty title={`Nada encontrado para “${q}”`} suggestion="Confira a grafia ou tente um termo mais curto." />
       )}
 
       <div className="grid gap-6 md:grid-cols-2">
         {groups.map((g) => (
-          <section key={g.key} className="cartao p-3 sm:p-6">
-            <h2 className="rotulo mb-3">{g.title}</h2>
+          <section key={g.key} className="card p-3 sm:p-6">
+            <h2 className="label mb-3">{g.title}</h2>
             <ul className="space-y-2">
               {search![g.key].map((i) => (
                 <li key={i.id}>
                   <Link to={g.href(i)} className="link">
                     {g.key === "deputados" ? i.nome : (i.sigla ?? i.nome)}
                   </Link>
-                  {g.key !== "deputados" && i.sigla && <p className="suave line-clamp-2 text-sm">{i.nome}</p>}
+                  {g.key !== "deputados" && i.sigla && <p className="muted line-clamp-2 text-sm">{i.nome}</p>}
                 </li>
               ))}
             </ul>

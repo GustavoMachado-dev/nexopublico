@@ -57,7 +57,7 @@ export default function Unsubscribe({ loaderData, actionData }: Route.ComponentP
             </div>
           </Form>
         )}
-        <p className="suave mt-4 text-sm">
+        <p className="muted mt-4 text-sm">
           <Link to="/conta/seguindo" className="link">
             Itens seguidos e frequência
           </Link>

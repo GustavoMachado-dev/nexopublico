@@ -45,7 +45,7 @@ const columns: Column<Entry>[] = [
     cell: (l) => (
       <div>
         <div className="font-medium">{l.fornecedor ?? "—"}</div>
-        <div className="suave text-xs tabular-nums">{cnpjCpf(l.cnpjCpf)}</div>
+        <div className="muted text-xs tabular-nums">{cnpjCpf(l.cnpjCpf)}</div>
       </div>
     ),
     csv: (l) => l.fornecedor,
@@ -59,7 +59,7 @@ const columns: Column<Entry>[] = [
       <div>
         <div className="font-medium">{currency(l.valorLiquido)}</div>
         {l.acimaDoPadrao && <Badge tone="aviso">acima do padrão</Badge>}
-        {!!l.valorGlosa && l.valorGlosa > 0 && <div className="suave text-xs">glosa {currency(l.valorGlosa)}</div>}
+        {!!l.valorGlosa && l.valorGlosa > 0 && <div className="muted text-xs">glosa {currency(l.valorGlosa)}</div>}
       </div>
     ),
     csv: (l) => l.valorLiquido,
@@ -73,7 +73,7 @@ const columns: Column<Entry>[] = [
           <IconDocument className="size-3.5" /> {l.numDocumento ? `nº ${l.numDocumento}` : "ver nota"}
         </a>
       ) : (
-        <span className="suave text-xs">{l.numDocumento ? `nº ${l.numDocumento}` : "—"}</span>
+        <span className="muted text-xs">{l.numDocumento ? `nº ${l.numDocumento}` : "—"}</span>
       ),
     csv: (l) => l.urlDocumento,
   },
@@ -97,7 +97,7 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
 
   return (
     // Filters 3 + results 9 (the three figures in 3 + 3 + 3).
-    <div className="grade-12">
+    <div className="grid-12">
       <div className="col-span-12 xl:col-span-3">
         <div className="xl:sticky xl:top-20">
           <FilterBar filters={filters} keep={["legislatura", "categoria"]} vertical>
@@ -173,7 +173,7 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
                     <Link
                       to={linkWith({ categoria: currentCategory === c.id ? null : c.id })}
                       preventScrollReset
-                      className={`hover:underline ${currentCategory === c.id ? "font-semibold text-destaque-700 dark:text-destaque-300" : ""}`}
+                      className={`hover:underline ${currentCategory === c.id ? "font-semibold text-accent-700 dark:text-accent-300" : ""}`}
                     >
                       {category(c.nome)}
                     </Link>

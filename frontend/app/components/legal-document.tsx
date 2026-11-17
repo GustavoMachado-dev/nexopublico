@@ -17,14 +17,14 @@ export function LegalDocument({ title: title, version: version, preamble: preamb
     <article className="max-w-4xl">
       <header className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
-        <p className="suave mt-1.5 text-sm">Versão vigente a partir de {data(version)}.</p>
+        <p className="muted mt-1.5 text-sm">Versão vigente a partir de {data(version)}.</p>
       </header>
 
-      <div className="cartao p-3 sm:p-9">
+      <div className="card p-3 sm:p-9">
         <div className="space-y-3 font-serif text-sm leading-relaxed text-pretty">{preamble}</div>
 
         <nav aria-label="Sumário" className="mt-6 border-y border-slate-200 py-4 dark:border-slate-700">
-          <h2 className="rotulo mb-2">Sumário</h2>
+          <h2 className="label mb-2">Sumário</h2>
           <ol className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
             {clauses.map((c, i) => (
               <li key={c.id}>
@@ -97,7 +97,7 @@ export function LegalTable({ columns: columns, rows: rows }: { columns: string[]
           {rows.map((l, i) => (
             <tr key={i} className="align-top">
               {l.map((cell, j) => (
-                <td key={j} className={`py-2 pr-4 ${j > 0 ? "suave" : ""}`}>
+                <td key={j} className={`py-2 pr-4 ${j > 0 ? "muted" : ""}`}>
                   {cell}
                 </td>
               ))}

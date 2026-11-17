@@ -167,26 +167,26 @@ export default function About({ loaderData }: Route.ComponentProps) {
         description="Origem dos dados, regras de cálculo, limitações conhecidas e arquitetura do NexoPúblico."
       />
 
-      <div className="grade-12">
+      <div className="grid-12">
         <div className="col-span-12 space-y-9 xl:col-span-9">
           <PageSummary groups={groups} shape="linha" />
 
           {/* ---------------------------------------------------------------- project */}
-          <section id="projeto" className="cartao scroll-mt-20 overflow-hidden">
+          <section id="projeto" className="card scroll-mt-20 overflow-hidden">
             <div className="grid gap-6 p-6 lg:grid-cols-2 lg:p-9">
               <div>
-                <h2 className="rotulo">Objetivo</h2>
+                <h2 className="label">Objetivo</h2>
                 <p className="mt-2 text-lg leading-relaxed text-pretty">
                   Reunir numa base consultável os dados que a Câmara dos Deputados já publica: despesas da cota parlamentar, votos,
                   proposições, tramitações e presenças.
                 </p>
-                <p className="suave mt-3 text-sm leading-relaxed">
+                <p className="muted mt-3 text-sm leading-relaxed">
                   Na origem, esses dados ficam distribuídos em dezenas de endpoints e arquivos anuais, com identificadores diferentes
                   entre si, o que dificulta cruzá-los.
                 </p>
               </div>
               <div>
-                <h2 className="rotulo">Critérios</h2>
+                <h2 className="label">Critérios</h2>
                 <ul className="mt-2 space-y-2 text-sm leading-relaxed">
                   {[
                     "Cada métrica segue uma regra descrita nesta página.",
@@ -196,7 +196,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
                     "O projeto não tem vínculo com a Câmara dos Deputados.",
                   ].map((c) => (
                     <li key={c} className="flex gap-2">
-                      <IconOk className="mt-0.5 size-4 shrink-0 text-marca-600 dark:text-marca-400" />
+                      <IconOk className="mt-0.5 size-4 shrink-0 text-brand-600 dark:text-brand-400" />
                       {c}
                     </li>
                   ))}
@@ -216,7 +216,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
                   ] as const
                 ).map(([label, value]) => (
                   <div key={label} className="px-6 py-4">
-                    <dt className="suave text-xs">{label}</dt>
+                    <dt className="muted text-xs">{label}</dt>
                     <dd className="text-xl font-semibold tracking-tight tabular-nums">{number(value)}</dd>
                   </div>
                 ))}
@@ -224,21 +224,21 @@ export default function About({ loaderData }: Route.ComponentProps) {
             )}
           </section>
 
-          <section id="autoria" className="cartao flex scroll-mt-20 flex-col gap-6 p-6 sm:flex-row sm:items-center lg:px-9">
-            <img src={AUTHOR.photo} alt="" width={96} height={96} className="size-20 shrink-0 rounded-full object-cover ring-4 ring-marca-100 dark:ring-marca-900/60" />
+          <section id="autoria" className="card flex scroll-mt-20 flex-col gap-6 p-6 sm:flex-row sm:items-center lg:px-9">
+            <img src={AUTHOR.photo} alt="" width={96} height={96} className="size-20 shrink-0 rounded-full object-cover ring-4 ring-brand-100 dark:ring-brand-900/60" />
             <div className="min-w-0 flex-1">
-              <h2 className="rotulo">Autoria</h2>
+              <h2 className="label">Autoria</h2>
               <p className="mt-1 text-xl font-semibold tracking-tight">{AUTHOR.name}</p>
-              <p className="suave mt-0.5 text-sm">
+              <p className="muted mt-0.5 text-sm">
                 Desenvolvimento e manutenção do NexoPúblico · {AUTHOR.local}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <a href={AUTHOR.github} target="_blank" rel="noreferrer me" className="botao">
+              <a href={AUTHOR.github} target="_blank" rel="noreferrer me" className="btn">
                 <IconGithub /> GitHub
               </a>
               {AUTHOR.linkedin && (
-                <a href={AUTHOR.linkedin} target="_blank" rel="noreferrer me" className="botao">
+                <a href={AUTHOR.linkedin} target="_blank" rel="noreferrer me" className="btn">
                   <IconLinkedin /> LinkedIn
                 </a>
               )}
@@ -249,14 +249,14 @@ export default function About({ loaderData }: Route.ComponentProps) {
           <Chapter number={1} title="Métricas" />
           <section id="metodologia" className="scroll-mt-20">
             <h3 className="mb-1 text-base font-semibold">Metodologia</h3>
-            <p className="suave mb-4 text-sm">Como cada métrica é calculada.</p>
+            <p className="muted mb-4 text-sm">Como cada métrica é calculada.</p>
             <ul className="grid gap-3 md:grid-cols-2">
               {Object.entries(DEFINITIONS).map(([key, d]) => (
-                <li key={key} className="cartao flex flex-col p-4">
+                <li key={key} className="card flex flex-col p-4">
                   <h4 className="font-semibold">{d.title}</h4>
                   <p className="mt-1.5 text-sm leading-relaxed text-pretty">{d.definition}</p>
                   {"caveats" in d && d.caveats && (d.caveats as string[]).length > 0 && (
-                    <p className="suave mt-3 border-t border-slate-200 pt-3 text-xs leading-relaxed dark:border-slate-700">
+                    <p className="muted mt-3 border-t border-slate-200 pt-3 text-xs leading-relaxed dark:border-slate-700">
                       {(d.caveats as string[]).join(" ")}
                     </p>
                   )}
@@ -306,7 +306,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="suave border-b border-slate-200 text-left dark:border-slate-700">
+                    <tr className="muted border-b border-slate-200 text-left dark:border-slate-700">
                       <th className="py-2 pr-3 font-medium">Conjunto</th>
                       <th className="py-2 pr-3 font-medium">Anos na base</th>
                       <th className="py-2 text-right font-medium">Última atualização</th>
@@ -320,7 +320,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
                           {u.years.length ? (
                             <span className="chip tabular-nums">{`${Math.min(...u.years)}–${Math.max(...u.years)}`}</span>
                           ) : (
-                            <span className="suave">cadastro</span>
+                            <span className="muted">cadastro</span>
                           )}
                         </td>
                         <td className="py-2 text-right tabular-nums">{instant(u.completedAt)}</td>
@@ -330,9 +330,9 @@ export default function About({ loaderData }: Route.ComponentProps) {
                 </table>
               </div>
             ) : (
-              <p className="suave text-sm">A situação das cargas está indisponível agora.</p>
+              <p className="muted text-sm">A situação das cargas está indisponível agora.</p>
             )}
-            <p className="suave mt-4 text-xs">
+            <p className="muted mt-4 text-xs">
               Fora do escopo: Senado, dados eleitorais (TSE) e emendas orçamentárias. Um dado corrigido pela Câmara aparece aqui na
               próxima carga.
             </p>
@@ -367,17 +367,17 @@ export default function About({ loaderData }: Route.ComponentProps) {
                   site. Os logotipos acima identificam a fonte e pertencem à Câmara dos Deputados.
                 </p>
                 <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-900/40">
-                  <h3 className="rotulo mb-1">Como citar a fonte</h3>
+                  <h3 className="label mb-1">Como citar a fonte</h3>
                   <p className="font-serif">
                     CÂMARA DOS DEPUTADOS. <i>Dados Abertos da Câmara dos Deputados</i>. Brasília, DF. Disponível em:
                     https://dadosabertos.camara.leg.br/. Dados obtidos em {lastLoad ? data(lastLoad) : "—"}.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <a href="https://dadosabertos.camara.leg.br/swagger/api.html" target="_blank" rel="noreferrer" className="botao">
+                  <a href="https://dadosabertos.camara.leg.br/swagger/api.html" target="_blank" rel="noreferrer" className="btn">
                     Documentação da API da Câmara <IconExternal className="size-3" />
                   </a>
-                  <a href="https://dadosabertos.camara.leg.br/swagger/arquivos.html" target="_blank" rel="noreferrer" className="botao">
+                  <a href="https://dadosabertos.camara.leg.br/swagger/arquivos.html" target="_blank" rel="noreferrer" className="btn">
                     Arquivos em massa <IconExternal className="size-3" />
                   </a>
                 </div>
@@ -386,7 +386,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
           </Section>
 
           <Section id="fonte" className="scroll-mt-20" title="Situação da fonte" description="Disponibilidade da fonte e situação das atualizações.">
-            {source ? <SourceCard source={source} /> : <p className="suave text-sm">A situação da fonte está indisponível agora.</p>}
+            {source ? <SourceCard source={source} /> : <p className="muted text-sm">A situação da fonte está indisponível agora.</p>}
           </Section>
 
           {/* ---------------------------------------------------------------- site usage */}
@@ -405,7 +405,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
               </>
             }
           >
-            {count ? <VisitsBoard visits={count} /> : <p className="suave text-sm">A contagem de visitas está indisponível agora.</p>}
+            {count ? <VisitsBoard visits={count} /> : <p className="muted text-sm">A contagem de visitas está indisponível agora.</p>}
           </Section>
 
           {loaderData.publicStats && (
@@ -432,13 +432,13 @@ export default function About({ loaderData }: Route.ComponentProps) {
               {FLOW.map((f, i) => (
                 <li key={f.title} className="relative rounded-lg border border-slate-200 bg-white/60 p-4 dark:border-slate-700 dark:bg-slate-900/40">
                   <div className="flex items-center justify-between">
-                    <span className="grid size-10 place-items-center rounded-lg bg-marca-100 text-marca-700 dark:bg-marca-900/60 dark:text-marca-300">
+                    <span className="grid size-10 place-items-center rounded-lg bg-brand-100 text-brand-700 dark:bg-brand-900/60 dark:text-brand-300">
                       <f.icon className="size-5" />
                     </span>
-                    <span className="suave font-mono text-xs tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="muted font-mono text-xs tabular-nums">{String(i + 1).padStart(2, "0")}</span>
                   </div>
                   <div className="mt-3 text-sm font-semibold">{f.title}</div>
-                  <p className="suave mt-1 text-xs leading-snug">{f.text}</p>
+                  <p className="muted mt-1 text-xs leading-snug">{f.text}</p>
                 </li>
               ))}
             </ol>
@@ -453,12 +453,12 @@ export default function About({ loaderData }: Route.ComponentProps) {
                 ] as const
               ).map(([group, items]) => (
                 <div key={group}>
-                  <h3 className="rotulo mb-2">{group}</h3>
+                  <h3 className="label mb-2">{group}</h3>
                   <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-slate-700 dark:border-slate-700">
                     {items.map(([name, role]) => (
                       <li key={name} className="flex items-baseline justify-between gap-3 px-3 py-2">
                         <span className="text-sm font-semibold">{name}</span>
-                        <span className="suave text-right text-xs">{role}</span>
+                        <span className="muted text-right text-xs">{role}</span>
                       </li>
                     ))}
                   </ul>
@@ -468,16 +468,16 @@ export default function About({ loaderData }: Route.ComponentProps) {
             <div className="mt-6 flex flex-wrap gap-2">
               {publicApi && (
                 <>
-                  <a href={`${publicApi}/swagger-ui.html`} target="_blank" rel="noreferrer" className="botao">
+                  <a href={`${publicApi}/swagger-ui.html`} target="_blank" rel="noreferrer" className="btn">
                     Documentação da API (Swagger) <IconExternal className="size-3" />
                   </a>
-                  <a href={`${publicApi}/v3/api-docs`} target="_blank" rel="noreferrer" className="botao">
+                  <a href={`${publicApi}/v3/api-docs`} target="_blank" rel="noreferrer" className="btn">
                     Especificação OpenAPI <IconExternal className="size-3" />
                   </a>
                 </>
               )}
               {root?.repository && (
-                <a href={root.repository} target="_blank" rel="noreferrer" className="botao">
+                <a href={root.repository} target="_blank" rel="noreferrer" className="btn">
                   <IconGithub /> Código-fonte
                 </a>
               )}
@@ -488,9 +488,9 @@ export default function About({ loaderData }: Route.ComponentProps) {
             <ol className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
               {DECISIONS.map((d, i) => (
                 <li key={d.title} className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
-                  <div className="suave font-mono text-xs tabular-nums">{String(i + 1).padStart(2, "0")}</div>
+                  <div className="muted font-mono text-xs tabular-nums">{String(i + 1).padStart(2, "0")}</div>
                   <h3 className="mt-1 text-sm font-semibold">{d.title}</h3>
-                  <p className="suave mt-1 text-sm leading-snug">{d.text}</p>
+                  <p className="muted mt-1 text-sm leading-snug">{d.text}</p>
                 </li>
               ))}
             </ol>
@@ -509,7 +509,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
 function Chapter({ number: n, title: title }: { number: number; title: string }) {
   return (
     <div className="flex items-center gap-3 pt-3" aria-hidden="true">
-      <span className="font-mono text-xs text-marca-700 tabular-nums dark:text-marca-400">{String(n).padStart(2, "0")}</span>
+      <span className="font-mono text-xs text-brand-700 tabular-nums dark:text-brand-400">{String(n).padStart(2, "0")}</span>
       <span className="text-xs font-semibold tracking-widest text-slate-900 uppercase dark:text-slate-100">{title}</span>
       <span className="h-px flex-1 bg-slate-300 dark:bg-slate-700" />
     </div>

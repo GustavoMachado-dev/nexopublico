@@ -71,7 +71,7 @@ export function DeputyLink({ deputy: deputy, showParty: showParty = true }: { de
       <Link to={`/deputados/${deputy.id}`} className="link">
         {deputyName(deputy)}
       </Link>
-      {showParty && acronym && <span className="suave ml-1 text-xs whitespace-nowrap">{acronym}</span>}
+      {showParty && acronym && <span className="muted ml-1 text-xs whitespace-nowrap">{acronym}</span>}
     </span>
   );
 }
@@ -85,12 +85,12 @@ export function outOfOffice(d: DeputyListing) {
 export function DeputyCard({ d }: { d: DeputyListing }) {
   const m = d.metricas;
   return (
-    <Link to={`/deputados/${d.id}`} className="cartao flex h-full flex-col p-3 transition hover:border-destaque-300 sm:p-6 dark:hover:border-destaque-700">
+    <Link to={`/deputados/${d.id}`} className="card flex h-full flex-col p-3 transition hover:border-accent-300 sm:p-6 dark:hover:border-accent-700">
       <div className="flex items-center gap-3">
         <Avatar name={d.nome} photoUrl={d.urlFoto} />
         <div className="min-w-0">
           <div className="truncate font-semibold">{d.nome}</div>
-          <div className="suave text-sm">
+          <div className="muted text-sm">
             {[d.partido, d.uf].filter(Boolean).join(" · ")}
             {d.situacao && d.situacao !== "Exercício" && (
               <span className="ml-1.5">
@@ -101,24 +101,24 @@ export function DeputyCard({ d }: { d: DeputyListing }) {
         </div>
       </div>
       {outOfOffice(d) ? (
-        <p className="suave mt-6 flex items-center gap-1.5 border-t border-slate-200 pt-3 text-sm dark:border-slate-700">
+        <p className="muted mt-6 flex items-center gap-1.5 border-t border-slate-200 pt-3 text-sm dark:border-slate-700">
           <IconClock className="size-3.5" /> Fora de exercício no período
         </p>
       ) : (
         // One row per metric (label on the left, value on the right): values never compete for the card's width.
         <dl className="mt-6 flex flex-col gap-1.5 border-t border-slate-200 pt-3 text-sm dark:border-slate-700">
           <div className="flex items-baseline justify-between gap-3">
-            <dt className="suave">Gasto</dt>
+            <dt className="muted">Gasto</dt>
             <dd className="font-semibold whitespace-nowrap tabular-nums">{compactCurrency(m.gasto)}</dd>
           </div>
           <div className="flex items-baseline justify-between gap-3">
-            <dt className="suave">Presença</dt>
+            <dt className="muted">Presença</dt>
             <dd className="font-semibold tabular-nums">
               <IndicatorValue indicator={m.presencaVotacoes} />
             </dd>
           </div>
           <div className="flex items-baseline justify-between gap-3">
-            <dt className="suave">Fidelidade</dt>
+            <dt className="muted">Fidelidade</dt>
             <dd className="font-semibold tabular-nums">
               <IndicatorValue indicator={m.fidelidadePartidaria} />
             </dd>

@@ -73,8 +73,8 @@ export default function Bottlenecks({ loaderData }: Route.ComponentProps) {
             <Legend
               className="mb-3"
               items={[
-                { color: "bg-destaque-600 dark:bg-destaque-400", label: "Mediana: metade das passagens durou até aqui" },
-                { color: "bg-destaque-200 dark:bg-destaque-900", label: "Percentil 90: 90% das passagens duraram até aqui" },
+                { color: "bg-accent-600 dark:bg-accent-400", label: "Mediana: metade das passagens durou até aqui" },
+                { color: "bg-accent-200 dark:bg-accent-900", label: "Percentil 90: 90% das passagens duraram até aqui" },
               ]}
             />
             <ol className="space-y-3">
@@ -84,16 +84,16 @@ export default function Bottlenecks({ loaderData }: Route.ComponentProps) {
                     <Link to={`/orgaos/${g.orgao.id}`} className="link">
                       {g.orgao.sigla}
                     </Link>
-                    <p className="suave truncate text-xs" title={g.orgao.nome}>
+                    <p className="muted truncate text-xs" title={g.orgao.nome}>
                       {g.orgao.nome}
                     </p>
                   </div>
                   <div>
                     <div className="relative h-4 rounded-sm bg-slate-100 dark:bg-slate-800" aria-hidden="true">
-                      <div className="absolute inset-y-0 left-0 rounded-sm bg-destaque-200 dark:bg-destaque-900" style={{ width: `${(g.p90Dias / max) * 100}%` }} />
-                      <div className="absolute inset-y-0 left-0 rounded-sm bg-destaque-600 dark:bg-destaque-400" style={{ width: `${(g.medianaDias / max) * 100}%` }} />
+                      <div className="absolute inset-y-0 left-0 rounded-sm bg-accent-200 dark:bg-accent-900" style={{ width: `${(g.p90Dias / max) * 100}%` }} />
+                      <div className="absolute inset-y-0 left-0 rounded-sm bg-accent-600 dark:bg-accent-400" style={{ width: `${(g.medianaDias / max) * 100}%` }} />
                     </div>
-                    <p className="suave mt-0.5 text-xs tabular-nums">
+                    <p className="muted mt-0.5 text-xs tabular-nums">
                       <span className="font-medium text-slate-900 dark:text-slate-100">mediana {number(Math.round(g.medianaDias))} dias</span> · 90% até{" "}
                       {number(Math.round(g.p90Dias))} dias · {number(g.passagens)} passagens · {number(g.paradasAgora)} paradas agora
                     </p>
@@ -101,7 +101,7 @@ export default function Bottlenecks({ loaderData }: Route.ComponentProps) {
                 </li>
               ))}
             </ol>
-            <p className="suave mt-3 text-xs">
+            <p className="muted mt-3 text-xs">
               Escala comum a todos os órgãos: a barra mais longa é o maior percentil 90 ({number(Math.round(max))} dias). “Paradas
               agora” conta as proposições cuja última movimentação foi para o órgão.
             </p>

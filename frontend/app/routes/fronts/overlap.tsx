@@ -106,7 +106,7 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
         <div className="grid gap-4 text-sm leading-relaxed md:grid-cols-2">
           <div>
             <h3 className="font-semibold">O que a análise mostra</h3>
-            <p className="suave mt-1">
+            <p className="muted mt-1">
               Uma frente parlamentar é uma associação registrada na Câmara em torno de um tema ou setor, e cada deputado pode aderir a
               várias. Quando duas frentes têm quase os mesmos membros, elas têm a mesma base de apoio. Isso costuma acontecer com
               frentes do mesmo setor, ou quando uma trata de um recorte do tema da outra. A análise ajuda a identificar esses blocos e
@@ -115,7 +115,7 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
           </div>
           <div>
             <h3 className="font-semibold">Como ler os números</h3>
-            <ul className="suave mt-1 list-disc space-y-1 pl-5">
+            <ul className="muted mt-1 list-disc space-y-1 pl-5">
               <li>
                 <span className="font-medium text-slate-800 dark:text-slate-200">Índice de Jaccard</span> (0 a 1): membros em comum ÷
                 membros das duas frentes juntas. Fica alto só quando as duas frentes são parecidas no total.
@@ -148,7 +148,7 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Ex.: agropecuária, saúde"
-            className="campo w-64 py-1.5"
+            className="field w-64 py-1.5"
           />
         </label>
         <div className="flex flex-col gap-1 text-sm">
@@ -174,7 +174,7 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
           />
         </div>
         {filter.length >= 2 && (
-          <p className="suave pb-1.5 text-sm">
+          <p className="muted pb-1.5 text-sm">
             {number(filteredItems.length)} de {number(pairs.length)} pares envolvem frentes com “{searchTerm.trim()}” no nome.
           </p>
         )}
@@ -227,7 +227,7 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
                                 : `Abaixo de ${index(min)}`
                             }
                           >
-                            {pair ? index(pair.jaccard) : <span className="suave">·</span>}
+                            {pair ? index(pair.jaccard) : <span className="muted">·</span>}
                           </td>
                         );
                       })}
@@ -236,7 +236,7 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
                 </tbody>
               </table>
             </div>
-            <p className="suave mt-3 text-xs">
+            <p className="muted mt-3 text-xs">
               Células com “·”: índice abaixo de {index(min)}, fora dos {number(pairs.length)} pares mais sobrepostos. Passe o mouse
               sobre uma célula para ver os membros em comum.
             </p>
@@ -255,11 +255,11 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
                     <Link to={`/frentes/${p.frenteA.id}`} className="hover:underline">
                       {frontTitle(p.frenteA.titulo)}
                     </Link>{" "}
-                    <span className="suave text-xs tabular-nums">({number(p.membrosA)})</span> <span className="suave">×</span>{" "}
+                    <span className="muted text-xs tabular-nums">({number(p.membrosA)})</span> <span className="muted">×</span>{" "}
                     <Link to={`/frentes/${p.frenteB.id}`} className="hover:underline">
                       {frontTitle(p.frenteB.titulo)}
                     </Link>{" "}
-                    <span className="suave text-xs tabular-nums">({number(p.membrosB)})</span>
+                    <span className="muted text-xs tabular-nums">({number(p.membrosB)})</span>
                   </span>
                 ),
                 detail: byContainment

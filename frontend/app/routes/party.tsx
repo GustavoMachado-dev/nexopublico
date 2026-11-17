@@ -87,7 +87,7 @@ export default function PartyPage({ loaderData }: Route.ComponentProps) {
             {inOffice.map((m) => (
               <li key={m.deputado.id}>
                 <DeputyLink deputy={m.deputado} showParty={false} />
-                <span className="suave ml-1 text-xs">{m.deputado.uf}</span>
+                <span className="muted ml-1 text-xs">{m.deputado.uf}</span>
               </li>
             ))}
           </ul>
@@ -119,18 +119,18 @@ function MigrationList({ title: title, description: description, items: items, p
   return (
     <Section title={`${title} (${number(items.length)})`} description={description}>
       {items.length === 0 ? (
-        <p className="suave text-sm">Nenhuma nesta legislatura.</p>
+        <p className="muted text-sm">Nenhuma nesta legislatura.</p>
       ) : (
         <ul className="space-y-1.5 text-sm">
           {items.map((m, i) => (
             <li key={`${m.deputado.id}-${i}`} className="flex flex-wrap items-center justify-between gap-2">
               <span>
                 <DeputyLink deputy={m.deputado} showParty={false} />
-                <span className="suave ml-1 text-xs">
+                <span className="muted ml-1 text-xs">
                   {prefix} {m.outroPartido ?? "sem partido"}
                 </span>
               </span>
-              <span className="suave text-xs tabular-nums">{data(m.data)}</span>
+              <span className="muted text-xs tabular-nums">{data(m.data)}</span>
             </li>
           ))}
         </ul>

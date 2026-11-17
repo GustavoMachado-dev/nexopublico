@@ -115,7 +115,7 @@ export default function LoadsPanel({ loaderData, actionData }: Route.ComponentPr
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold">Cargas de dados</h1>
-            <p className="mt-1 text-sm suave">
+            <p className="mt-1 text-sm muted">
               Enfileire cargas da Câmara; elas rodam uma de cada vez, com o progresso de cada etapa ao vivo.
             </p>
           </div>
@@ -135,7 +135,7 @@ export default function LoadsPanel({ loaderData, actionData }: Route.ComponentPr
         {queue?.executando ? (
           <Execution task={queue.executando} />
         ) : (
-          <section className="cartao p-5 text-sm suave">Nenhuma carga em execução.</section>
+          <section className="card p-5 text-sm muted">Nenhuma carga em execução.</section>
         )}
 
         {queue && queue.pendentes.length > 0 && <Pending tasks={queue.pendentes} />}
@@ -150,13 +150,13 @@ export default function LoadsPanel({ loaderData, actionData }: Route.ComponentPr
 
 function Enqueue({ currentYear: currentYear }: { currentYear: number }) {
   return (
-    <section className="cartao p-5">
-      <h2 className="rotulo">Enfileirar carga</h2>
+    <section className="card p-5">
+      <h2 className="label">Enfileirar carga</h2>
       <Form method="post" className="mt-3 flex flex-wrap items-end gap-3">
         <input type="hidden" name="intent" value="enfileirar" />
         <label className="flex min-w-44 flex-col gap-1.5">
           <span className="text-sm font-medium">Tipo de dado</span>
-          <select name="tipo" defaultValue="ano" className="campo">
+          <select name="tipo" defaultValue="ano" className="field">
             <option value="cadastros">Cadastros (deputados, partidos, órgãos, frentes)</option>
             <option value="ano">Ano completo (tudo do ano)</option>
             <option value="proposicoes">Proposições (ano)</option>
@@ -168,23 +168,23 @@ function Enqueue({ currentYear: currentYear }: { currentYear: number }) {
         </label>
         <label className="flex w-24 flex-col gap-1.5">
           <span className="text-sm font-medium">De</span>
-          <input type="number" name="de" defaultValue={currentYear} required className="campo" />
+          <input type="number" name="de" defaultValue={currentYear} required className="field" />
         </label>
         <label className="flex w-24 flex-col gap-1.5">
           <span className="text-sm font-medium">
-            Até <span className="font-normal suave">(opc.)</span>
+            Até <span className="font-normal muted">(opc.)</span>
           </span>
-          <input type="number" name="ate" placeholder="—" className="campo" />
+          <input type="number" name="ate" placeholder="—" className="field" />
         </label>
         <label className="flex items-center gap-2 py-2 text-sm">
-          <input type="checkbox" name="forcar" className="chave" />
+          <input type="checkbox" name="forcar" className="switch" />
           Forçar
         </label>
-        <button type="submit" className="botao-primario">
+        <button type="submit" className="btn-primary">
           Adicionar à fila
         </button>
       </Form>
-      <p className="mt-2 text-xs suave">
+      <p className="mt-2 text-xs muted">
         O número é o <strong>ano</strong> (ou a <strong>legislatura</strong>, para cadastros). Preencha <strong>Até</strong>
         para um intervalo (ex.: de 2019 a {currentYear}) — uma tarefa por ano. Para um banco vazio: carregue os{" "}
         <strong>cadastros</strong> (legislatura 57) e depois os <strong>anos</strong>. “Forçar” recarrega mesmo sem
@@ -202,19 +202,19 @@ function Execution({ task: task }: { task: Task }) {
   const total = steps.length;
   const pct = total ? Math.round((finished / total) * 100) : 0;
   return (
-    <section className="cartao overflow-hidden">
+    <section className="card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-5 dark:border-slate-800">
         <div className="flex items-center gap-2.5">
           <Point tone="exec" pulse />
           <span className="font-semibold">{task.descricao}</span>
           <StatusChip situation={task.situacao} />
         </div>
-        <span className="text-sm suave tabular-nums">
+        <span className="text-sm muted tabular-nums">
           {finished} de {total} etapas · {pct}%
         </span>
       </div>
       <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800">
-        <div className="h-full bg-marca-600 transition-all dark:bg-marca-400" style={{ width: `${pct}%` }} />
+        <div className="h-full bg-brand-600 transition-all dark:bg-brand-400" style={{ width: `${pct}%` }} />
       </div>
       <ol className="divide-y divide-slate-100 dark:divide-slate-800">
         {steps.map((e) => (
@@ -223,11 +223,11 @@ function Execution({ task: task }: { task: Task }) {
             <span className="flex-1 text-sm">{resourceLabel(e.resource)}</span>
             {e.step ? (
               <>
-                <span className="text-xs suave tabular-nums">{number(e.step.linhasGravadas)} gravadas</span>
+                <span className="text-xs muted tabular-nums">{number(e.step.linhasGravadas)} gravadas</span>
                 <StepStatusTag situation={e.step.situacao} />
               </>
             ) : (
-              <span className="text-xs suave">{e.state === "executando" ? "em andamento…" : "na fila"}</span>
+              <span className="text-xs muted">{e.state === "executando" ? "em andamento…" : "na fila"}</span>
             )}
           </li>
         ))}
@@ -241,18 +241,18 @@ function Execution({ task: task }: { task: Task }) {
 function Pending({ tasks: tasks }: { tasks: Task[] }) {
   return (
     <section>
-      <h2 className="rotulo mb-2">Na fila ({tasks.length})</h2>
+      <h2 className="label mb-2">Na fila ({tasks.length})</h2>
       <ul className="flex flex-col gap-2">
         {tasks.map((t, i) => (
-          <li key={t.id} className="flex items-center gap-3 cartao px-4 py-2.5">
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-semibold suave dark:bg-slate-800">
+          <li key={t.id} className="flex items-center gap-3 card px-4 py-2.5">
+            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-semibold muted dark:bg-slate-800">
               {i + 1}
             </span>
             <span className="flex-1 text-sm">{t.descricao}</span>
             <Form method="post">
               <input type="hidden" name="intent" value="cancelar" />
               <input type="hidden" name="id" value={t.id} />
-              <button type="submit" className="botao text-xs">
+              <button type="submit" className="btn text-xs">
                 Cancelar
               </button>
             </Form>
@@ -269,7 +269,7 @@ function History({ tasks: tasks }: { tasks: Task[] }) {
   return (
     <section>
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="rotulo">Histórico</h2>
+        <h2 className="label">Histórico</h2>
         {tasks.length > 0 && (
           <Form method="post">
             <input type="hidden" name="intent" value="limpar" />
@@ -280,17 +280,17 @@ function History({ tasks: tasks }: { tasks: Task[] }) {
         )}
       </div>
       {tasks.length === 0 ? (
-        <p className="text-sm suave">Nenhuma tarefa terminada nesta sessão.</p>
+        <p className="text-sm muted">Nenhuma tarefa terminada nesta sessão.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {tasks.map((t) => (
-            <li key={t.id} className="cartao">
+            <li key={t.id} className="card">
               <details>
                 <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3">
                   <Point tone={taskTone(t.situacao)} />
                   <span className="flex-1 text-sm font-medium">{t.descricao}</span>
                   <StatusChip situation={t.situacao} />
-                  <span className="text-xs suave">{t.etapas.length} etapas</span>
+                  <span className="text-xs muted">{t.etapas.length} etapas</span>
                 </summary>
                 <div className="border-t border-slate-100 px-4 py-2 dark:border-slate-800">
                   {t.erro && <p className="py-1 text-sm text-red-700 dark:text-red-300">Erro: {t.erro}</p>}
@@ -299,7 +299,7 @@ function History({ tasks: tasks }: { tasks: Task[] }) {
                       <li key={e.recurso} className="flex items-center gap-3 py-1.5 text-sm">
                         <StepStatusTag situation={e.situacao} />
                         <span className="flex-1">{resourceLabel(e.recurso)}</span>
-                        <span className="text-xs suave tabular-nums">
+                        <span className="text-xs muted tabular-nums">
                           {number(e.linhasGravadas)} / {number(e.linhasLidas)}
                         </span>
                       </li>
@@ -359,7 +359,7 @@ function StatusChip({ situation: situation }: { situation: Task["situacao"] }) {
 function Notice({ tone: tone, children }: { tone: "ok" | "erro"; children: React.ReactNode }) {
   const color =
     tone === "ok"
-      ? "bg-marca-50 text-marca-800 dark:bg-marca-950/60 dark:text-marca-200"
+      ? "bg-brand-50 text-brand-800 dark:bg-brand-950/60 dark:text-brand-200"
       : "bg-red-50 text-red-800 dark:bg-red-950/60 dark:text-red-200";
   return <p className={`rounded-lg px-3 py-2 text-sm ${color}`}>{children}</p>;
 }
@@ -369,21 +369,21 @@ function Notice({ tone: tone, children }: { tone: "ok" | "erro"; children: React
 type Tone = "ok" | "neutro" | "aviso" | "erro" | "exec" | "pendente";
 
 const DOT_COLOR: Record<Tone, string> = {
-  ok: "bg-marca-600 dark:bg-marca-400",
+  ok: "bg-brand-600 dark:bg-brand-400",
   neutro: "bg-slate-400",
-  aviso: "bg-ouro-500",
+  aviso: "bg-gold-500",
   erro: "bg-red-500",
-  exec: "bg-destaque-500",
+  exec: "bg-accent-500",
   pendente: "bg-slate-300 dark:bg-slate-600",
 };
 
 const TEXT_COLOR: Record<Tone, string> = {
-  ok: "text-marca-700 dark:text-marca-300",
-  neutro: "suave",
-  aviso: "text-ouro-700 dark:text-ouro-300",
+  ok: "text-brand-700 dark:text-brand-300",
+  neutro: "muted",
+  aviso: "text-gold-700 dark:text-gold-300",
   erro: "text-red-700 dark:text-red-300",
-  exec: "text-destaque-700 dark:text-destaque-300",
-  pendente: "suave",
+  exec: "text-accent-700 dark:text-accent-300",
+  pendente: "muted",
 };
 
 function stepTone(s?: StepStatus): Tone {

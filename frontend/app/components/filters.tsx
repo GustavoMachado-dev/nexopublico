@@ -55,7 +55,7 @@ export function FilterBar({
     <div className={vertical ? "" : "mb-6"}>
       <button
         type="button"
-        className="botao mb-3 md:hidden"
+        className="btn mb-3 md:hidden"
         aria-expanded={isOpen}
         aria-controls="barra-filtros"
         onClick={() => setIsOpen((a) => !a)}
@@ -66,14 +66,14 @@ export function FilterBar({
         id="barra-filtros"
         method="get"
         onSubmit={send}
-        className={`${isOpen ? "grid" : "hidden"} cartao grid-cols-1 gap-3 p-3 sm:p-6 md:grid ${
+        className={`${isOpen ? "grid" : "hidden"} card grid-cols-1 gap-3 p-3 sm:p-6 md:grid ${
           vertical ? "sm:grid-cols-2 xl:grid-cols-1" : "sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6"
         }`}
       >
         {keep.flatMap((p) => search.getAll(p).map((v) => <input key={p + v} type="hidden" name={p} value={v} />))}
         {children}
         <noscript>
-          <button type="submit" className="botao-primario">
+          <button type="submit" className="btn-primary">
             Filtrar
           </button>
         </noscript>
@@ -81,7 +81,7 @@ export function FilterBar({
 
       {activeOnes.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="suave text-xs">Filtros ativos:</span>
+          <span className="muted text-xs">Filtros ativos:</span>
           {activeOnes.map((a) => {
             const remainingItems = search.getAll(a.param).filter((v) => v !== a.value);
             return (
@@ -244,7 +244,7 @@ export function QuickFilter({
         onValueChange={submitForm}
       />
       <noscript>
-        <button className="botao">Ver</button>
+        <button className="btn">Ver</button>
       </noscript>
     </Form>
   );
@@ -285,7 +285,7 @@ export function TextField({
         onBlur={(e) => {
           if (kind !== "date" && e.currentTarget.value !== current) e.currentTarget.form?.requestSubmit();
         }}
-        className="campo"
+        className="field"
       />
     </Label>
   );
@@ -305,7 +305,7 @@ export function CheckboxField({ name: name, label: label, value: value = "true" 
         value={value}
         defaultChecked={current === value}
         onChange={submitOnChange}
-        className="chave"
+        className="switch"
       />
       {label}
     </label>
@@ -325,7 +325,7 @@ export function Alternation({
 }) {
   const linkWith = useLinkWithParameters();
   return (
-    <div className="trilho-segmentos" role="group" aria-label={label}>
+    <div className="segment-track" role="group" aria-label={label}>
       {options.map((o) => (
         <Link
           key={o.paramKey}
@@ -333,7 +333,7 @@ export function Alternation({
           preventScrollReset
           aria-current={o.active ? "true" : undefined}
           title={o.title}
-          className="segmento"
+          className="segment"
         >
           {o.text}
         </Link>
@@ -372,9 +372,9 @@ export function SegmentedField({
   return (
     <fieldset ref={ref} className={`flex min-w-0 flex-col gap-1 text-sm ${allItems.length >= 3 ? "md:col-span-2" : ""} ${className}`}>
       <legend className="mb-1 font-medium text-slate-700 dark:text-slate-300">{label}</legend>
-      <div className="trilho-segmentos min-h-[38px] w-full min-w-max">
+      <div className="segment-track min-h-[38px] w-full min-w-max">
         {allItems.map((o) => (
-          <label key={o.value} className="segmento">
+          <label key={o.value} className="segment">
             <input
               type="radio"
               name={name}
@@ -418,7 +418,7 @@ export function SortField({
         type="submit"
         name={name}
         value={current === "asc" ? "desc" : "asc"}
-        className="botao min-h-[38px] justify-start"
+        className="btn min-h-[38px] justify-start"
         title="Inverter a ordem"
       >
         <IconDirection sortDirection={current} />

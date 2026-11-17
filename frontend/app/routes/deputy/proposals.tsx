@@ -54,7 +54,7 @@ const columns: Column<Authorship>[] = [
             <Badge>primeiro autor</Badge>
           </span>
         )}
-        {a.ementa && <p className="suave line-clamp-2 text-xs">{a.ementa}</p>}
+        {a.ementa && <p className="muted line-clamp-2 text-xs">{a.ementa}</p>}
       </div>
     ),
     csv: (a) => a.titulo,
@@ -77,7 +77,7 @@ export default function DeputyProposals({ loaderData, params }: Route.ComponentP
   return (
     <div className="space-y-6">
       {m && (
-        <div className="grade-12">
+        <div className="grid-12">
           <MetricCard
             className="s3"
             label="Podem virar lei"

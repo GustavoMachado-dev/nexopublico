@@ -94,7 +94,7 @@ export default function LegislativeBodyPage({ loaderData }: Route.ComponentProps
             }
           >
             {o.maisTempoParadas.length === 0 ? (
-              <p className="suave text-sm">Nenhuma proposição aguardando.</p>
+              <p className="muted text-sm">Nenhuma proposição aguardando.</p>
             ) : (
               <ol className="divide-y divide-slate-200 text-sm dark:divide-slate-700">
                 {o.maisTempoParadas.map((p) => (
@@ -103,11 +103,11 @@ export default function LegislativeBodyPage({ loaderData }: Route.ComponentProps
                       <Link to={`/proposicoes/${p.proposicao.id}`} className="link">
                         {p.proposicao.titulo}
                       </Link>
-                      {p.proposicao.ementa && <p className="suave line-clamp-2 text-xs">{p.proposicao.ementa}</p>}
+                      {p.proposicao.ementa && <p className="muted line-clamp-2 text-xs">{p.proposicao.ementa}</p>}
                     </div>
                     <div className="shrink-0 text-right">
                       <div className="font-semibold tabular-nums">{number(p.dias)} dias</div>
-                      <div className="suave text-xs tabular-nums">desde {data(p.desde)}</div>
+                      <div className="muted text-xs tabular-nums">desde {data(p.desde)}</div>
                     </div>
                   </li>
                 ))}

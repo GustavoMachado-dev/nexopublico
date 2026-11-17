@@ -44,7 +44,7 @@ const columns: Column<DeputyListing>[] = [
         <Avatar name={d.nome} photoUrl={d.urlFoto} size="p" />
         <span>
           {d.nome}
-          {d.situacao && d.situacao !== "Exercício" && <span className="suave ml-1.5 text-xs font-normal">({d.situacao})</span>}
+          {d.situacao && d.situacao !== "Exercício" && <span className="muted ml-1.5 text-xs font-normal">({d.situacao})</span>}
         </span>
       </Link>
     ),
@@ -161,7 +161,7 @@ export default function Deputies({ loaderData }: Route.ComponentProps) {
       {page.itens.length === 0 ? (
         <Empty />
       ) : view === "tabela" ? (
-        <div className="cartao p-2">
+        <div className="card p-2">
           <Table items={page.itens} columns={columns} rowKey={(d) => d.id} sorting={{ field: sortBy ?? "nome", order: order }} caption="Deputados" />
         </div>
       ) : (
@@ -176,7 +176,7 @@ export default function Deputies({ loaderData }: Route.ComponentProps) {
 
       <Pagination page={page} />
 
-      <div className="suave mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+      <div className="muted mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
         <span>Métricas da {term}ª legislatura. Gasto: total da cota na legislatura.</span>
         <span className="inline-flex items-center gap-1">
           Presença <HowWeCalculate metric="presencaVotacoes" />

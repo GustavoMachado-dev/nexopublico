@@ -70,7 +70,7 @@ export default function SupplierPage({ loaderData }: Route.ComponentProps) {
         </Section>
       ) : (
         <div className="space-y-6">
-          <div className="grade-12">
+          <div className="grid-12">
             <MetricCard className="s3" label={`Recebido em ${f.ano}`} value={compactCurrency(f.total)} detail={currency(f.total)} metric="gasto" period={String(f.ano)} />
             <MetricCard className="s3" label="Lançamentos" value={number(f.lancamentos)} detail={`média de ${currency(f.total / f.lancamentos)}`} />
             <MetricCard

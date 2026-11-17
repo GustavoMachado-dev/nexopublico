@@ -69,7 +69,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-5xl">
           Dados abertos da Câmara dos Deputados
         </h1>
-        <p className="suave mx-auto mt-4 max-w-2xl text-lg text-pretty">
+        <p className="muted mx-auto mt-4 max-w-2xl text-lg text-pretty">
           Despesas da cota parlamentar, votações nominais, proposições e tramitações, carregadas dos arquivos
           públicos da Câmara. Cada métrica informa a regra de cálculo, as ressalvas e a fonte.
         </p>
@@ -89,7 +89,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             options={states.map((u) => ({ value: u.id, text: u.nome }))}
           />
           <input type="hidden" name="emExercicio" value="true" />
-          <button type="submit" className="botao-primario py-1.5">
+          <button type="submit" className="btn-primary py-1.5">
             Ver deputados
           </button>
         </Form>
@@ -130,7 +130,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="cartao p-3 sm:p-6">
+        <section className="card p-3 sm:p-6">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-semibold">Votações em Plenário</h2>
             <Link to="/votacoes?orgao=PLEN&nominal=true" className="link text-sm">
@@ -138,10 +138,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </Link>
           </div>
           <Suspense fallback={<LoadingList />}>
-            <Await resolve={loaderData.plenaryVotingEvents} errorElement={<p className="suave text-sm">Não foi possível carregar.</p>}>
+            <Await resolve={loaderData.plenaryVotingEvents} errorElement={<p className="muted text-sm">Não foi possível carregar.</p>}>
               {(v) =>
                 v.itens.length === 0 ? (
-                  <p className="suave text-sm">Nenhuma votação nominal no Plenário nos últimos 90 dias.</p>
+                  <p className="muted text-sm">Nenhuma votação nominal no Plenário nos últimos 90 dias.</p>
                 ) : (
                   <ul className="divide-y divide-slate-200 dark:divide-slate-700">
                     {v.itens.map((x) => {
@@ -152,13 +152,13 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                             <Link to={`/votacoes/${x.id}`} className="font-semibold hover:underline">
                               {name.principal ?? "Votação"}
                             </Link>
-                            {name.detail && <span className="suave">{name.detail}</span>}
+                            {name.detail && <span className="muted">{name.detail}</span>}
                             <span className="ml-auto">
                               <ResultBadge result={x.resultado} />
                             </span>
                           </div>
                           {x.placar && <MiniScoreboard yes={x.placar.sim ?? 0} no={x.placar.nao ?? 0} others={x.placar.outros ?? 0} />}
-                          <span className="suave text-xs tabular-nums">{data(x.data)}</span>
+                          <span className="muted text-xs tabular-nums">{data(x.data)}</span>
                         </li>
                       );
                     })}
@@ -169,7 +169,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </Suspense>
         </section>
 
-        <section className="cartao p-3 sm:p-6">
+        <section className="card p-3 sm:p-6">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-semibold">Proposições com tramitação recente</h2>
             <Link to="/proposicoes?ordenarPor=ultimaTramitacao" className="link text-sm">
@@ -177,7 +177,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </Link>
           </div>
           <Suspense fallback={<LoadingList />}>
-            <Await resolve={loaderData.moved} errorElement={<p className="suave text-sm">Não foi possível carregar.</p>}>
+            <Await resolve={loaderData.moved} errorElement={<p className="muted text-sm">Não foi possível carregar.</p>}>
               {(p) => (
                 <ul className="divide-y divide-slate-200 dark:divide-slate-700">
                   {p.itens.map((x) => (
@@ -188,9 +188,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                         </Link>
                         {shortStatus(x.situacao) && <Badge tone="destaque">{shortStatus(x.situacao)}</Badge>}
                         {x.orgaoAtual && <Badge>{x.orgaoAtual}</Badge>}
-                        <span className="suave ml-auto text-xs tabular-nums">{data(x.ultimaTramitacao)}</span>
+                        <span className="muted ml-auto text-xs tabular-nums">{data(x.ultimaTramitacao)}</span>
                       </div>
-                      <p className="suave line-clamp-2 text-sm">{x.ementa}</p>
+                      <p className="muted line-clamp-2 text-sm">{x.ementa}</p>
                     </li>
                   ))}
                 </ul>
@@ -202,15 +202,15 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
       <Link
         to="/sobre"
-        className="group mt-9 flex items-center justify-between gap-4 rounded-xl border border-dashed border-destaque-300 bg-destaque-50/60 px-5 py-4 text-sm dark:border-destaque-800 dark:bg-destaque-950/40"
+        className="group mt-9 flex items-center justify-between gap-4 rounded-xl border border-dashed border-accent-300 bg-accent-50/60 px-5 py-4 text-sm dark:border-accent-800 dark:bg-accent-950/40"
       >
         <span>
           <span className="font-semibold">Projeto independente, sem vínculo com a Câmara dos Deputados.</span>{" "}
-          <span className="suave">
+          <span className="muted">
             Fontes, frequência de atualização, regras de cálculo e limitações dos dados. Código-fonte aberto.
           </span>
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1 font-medium text-destaque-700 group-hover:underline dark:text-destaque-300">
+        <span className="inline-flex shrink-0 items-center gap-1 font-medium text-accent-700 group-hover:underline dark:text-accent-300">
           Metodologia e fontes <IconArrow />
         </span>
       </Link>
@@ -220,9 +220,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
 function LoadingCard({ label: label, error: error = false }: { label: string; error?: boolean }) {
   return (
-    <div className="cartao p-4">
+    <div className="card p-4">
       <span className="text-sm font-medium text-slate-600 dark:text-slate-300">{label}</span>
-      {error ? <p className="suave mt-2 text-sm">Indisponível agora.</p> : <Skeleton className="mt-2 h-8 w-24" />}
+      {error ? <p className="muted mt-2 text-sm">Indisponível agora.</p> : <Skeleton className="mt-2 h-8 w-24" />}
     </div>
   );
 }

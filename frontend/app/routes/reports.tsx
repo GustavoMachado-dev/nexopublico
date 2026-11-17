@@ -308,7 +308,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
         description="Escolha os dados, descreva o relatório e leve o conjunto para a IA da sua preferência. Copie o texto pronto para colar em qualquer chat (ChatGPT, Claude, Gemini e outros), sem chave, ou gere o relatório aqui mesmo com a sua chave de API."
         actions={
           loggedIn ? (
-            <Link to="/conta/relatorios" className="botao">
+            <Link to="/conta/relatorios" className="btn">
               Relatórios salvos
             </Link>
           ) : undefined
@@ -335,22 +335,22 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
                   <li key={r.chave} className="flex items-start justify-between gap-3 px-3 py-2.5 text-sm">
                     <div className="min-w-0">
                       <div className="font-medium">{r.rotulo}</div>
-                      <div className="suave truncate text-xs">
+                      <div className="muted truncate text-xs">
                         {r.fonte}
                         {r.carga && ` · carga de ${r.carga.split("-").reverse().join("/")}`}
                       </div>
                       <details className="mt-1">
-                        <summary className="suave cursor-pointer text-xs">Ver o que será enviado</summary>
+                        <summary className="muted cursor-pointer text-xs">Ver o que será enviado</summary>
                         <pre className="mt-1 max-h-60 overflow-auto rounded bg-slate-100 p-2 text-[11px] dark:bg-slate-800">{JSON.stringify(r.dados, null, 1)}</pre>
                       </details>
                     </div>
-                    <button type="button" onClick={() => setSlices((rs) => rs.filter((x) => x.chave !== r.chave))} className="suave shrink-0 p-1 hover:text-red-700" aria-label={`Remover ${r.rotulo}`}>
+                    <button type="button" onClick={() => setSlices((rs) => rs.filter((x) => x.chave !== r.chave))} className="muted shrink-0 p-1 hover:text-red-700" aria-label={`Remover ${r.rotulo}`}>
                       <IconClose />
                     </button>
                   </li>
                 ))}
                 {loading.map((c) => (
-                  <li key={c} className="suave px-3 py-2.5 text-sm">
+                  <li key={c} className="muted px-3 py-2.5 text-sm">
                     Carregando…
                   </li>
                 ))}
@@ -369,13 +369,13 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
               rows={4}
               maxLength={4000}
               placeholder="Ex.: Compare os gastos destes deputados em 2025 por categoria e aponte as maiores diferenças."
-              className="campo w-full"
+              className="field w-full"
             />
-            <p className="suave mt-3 text-xs">Sugestões para interpretar os dados — clique para usar como ponto de partida:</p>
+            <p className="muted mt-3 text-xs">Sugestões para interpretar os dados — clique para usar como ponto de partida:</p>
             <div className="mt-2 flex flex-col gap-3">
               {READY_REQUESTS.map((g) => (
                 <div key={g.group}>
-                  <div className="rotulo mb-1.5">{g.group}</div>
+                  <div className="label mb-1.5">{g.group}</div>
                   <div className="flex flex-wrap gap-1.5">
                     {g.items.map((p) => (
                       <button key={p} type="button" onClick={() => setRequest(p)} className="chip text-left text-xs">
@@ -430,17 +430,17 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
                   value={key}
                   onChange={(e) => setKey(e.target.value)}
                   placeholder={pv.keyExample}
-                  className="campo w-full min-w-0 font-mono text-xs"
+                  className="field w-full min-w-0 font-mono text-xs"
                 />
-                <button type="button" onClick={() => setShowKey((v) => !v)} className="botao shrink-0 text-xs">
+                <button type="button" onClick={() => setShowKey((v) => !v)} className="btn shrink-0 text-xs">
                   {showKey ? "Ocultar" : "Mostrar"}
                 </button>
               </div>
               <label className="flex items-start gap-2">
-                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="mt-0.5 accent-destaque-700" />
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="mt-0.5 accent-accent-700" />
                 <span>Lembrar neste navegador</span>
               </label>
-              <p className="suave text-xs">
+              <p className="muted text-xs">
                 A chave fica só no seu navegador e é enviada apenas {toProvider(pv)}.
                 {remember
                   ? " Guardada neste navegador: extensões e quem usar este computador podem lê-la."
@@ -489,7 +489,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
                     value={freeModel}
                     onChange={(e) => setFreeModel(e.target.value)}
                     placeholder="Nome do modelo"
-                    className="campo w-full font-mono text-xs"
+                    className="field w-full font-mono text-xs"
                   />
                   <datalist id="modelos-provedor">
                     {modelList?.provider === providerId && modelList.models.map((x) => <option key={x} value={x} />)}
@@ -511,7 +511,7 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
                 onValueChange={(v) => setMaxTokens(Number(v))}
                 options={OUTPUTS.map((x) => ({ value: String(x), text: `${x.toLocaleString("pt-BR")} tokens` }))}
               />
-              {claude && <p className="suave text-xs">Mais esforço tende a produzir respostas mais cuidadosas e consome mais tokens de saída.</p>}
+              {claude && <p className="muted text-xs">Mais esforço tende a produzir respostas mais cuidadosas e consome mais tokens de saída.</p>}
 
               <div className="rounded-lg bg-slate-100 p-3 text-xs dark:bg-slate-800">
                 <div className="flex justify-between gap-2">
@@ -526,30 +526,30 @@ export default function Reports({ loaderData }: Route.ComponentProps) {
                       <span>Custo máximo</span>
                       <span className="tabular-nums">{dollars(maxCost(m, currentCount ?? approximate, maxTokens))}</span>
                     </div>
-                    <p className="suave mt-2">
+                    <p className="muted mt-2">
                       US$ {m.entry.toLocaleString("pt-BR")} por milhão de tokens de entrada e US$ {m.output.toLocaleString("pt-BR")} de saída
                       {m.above && ` (até ${m.above.range.toLocaleString("pt-BR")} tokens de entrada)`}; preços de {PRICE_REVIEW.split("-").reverse().join("/")}. A
                       cobrança é feita pela Anthropic, na sua conta.
                     </p>
                   </>
                 ) : (
-                  <p className="suave mt-2">O custo segue a tabela de preços {fromProvider(pv)} para o modelo escolhido e é cobrado na sua conta.</p>
+                  <p className="muted mt-2">O custo segue a tabela de preços {fromProvider(pv)} para o modelo escolhido e é cobrado na sua conta.</p>
                 )}
                 {aboveCap && <p className="mt-2 font-medium text-red-700 dark:text-red-300">Dados grandes demais para um relatório. Remova algum recorte.</p>}
               </div>
 
               <div className="flex flex-wrap gap-2">
                 {claude && (
-                  <button type="button" onClick={estimate} disabled={!key.trim() || slices.length === 0 || counting || generating} className="botao disabled:opacity-60">
+                  <button type="button" onClick={estimate} disabled={!key.trim() || slices.length === 0 || counting || generating} className="btn disabled:opacity-60">
                     {counting ? "Contando…" : "Contar tokens"}
                   </button>
                 )}
-                <button type="button" onClick={send} disabled={!canSubmit} className="botao-primario disabled:opacity-60">
+                <button type="button" onClick={send} disabled={!canSubmit} className="btn-primary disabled:opacity-60">
                   {generating ? "Gerando…" : "Gerar relatório"}
                 </button>
               </div>
-              {hydrated && !key.trim() && <p className="suave text-xs">Informe a chave de API para gerar.</p>}
-              {hydrated && key.trim() && !chosenModel && <p className="suave text-xs">Informe o modelo para gerar.</p>}
+              {hydrated && !key.trim() && <p className="muted text-xs">Informe a chave de API para gerar.</p>}
+              {hydrated && key.trim() && !chosenModel && <p className="muted text-xs">Informe o modelo para gerar.</p>}
             </div>
           </Section>
           </>
@@ -572,15 +572,15 @@ function ModePicker({ mode: mode, onValueChange: onValueChange }: { mode: Mode; 
   const current = options.find((o) => o.value === mode)!;
   return (
     <Section title="Como você quer usar os dados?">
-      <div role="radiogroup" aria-label="Como você quer usar os dados?" className="trilho-segmentos max-w-lg">
+      <div role="radiogroup" aria-label="Como você quer usar os dados?" className="segment-track max-w-lg">
         {options.map((o) => (
-          <label key={o.value} className="segmento">
+          <label key={o.value} className="segment">
             <input type="radio" name="modo-relatorio" className="sr-only" checked={mode === o.value} onChange={() => onValueChange(o.value)} />
             {o.title}
           </label>
         ))}
       </div>
-      <p className="suave mt-3 text-sm text-pretty">{current.detail}</p>
+      <p className="muted mt-3 text-sm text-pretty">{current.detail}</p>
     </Section>
   );
 }
@@ -618,25 +618,25 @@ function TakeawayPanel({ dataPackage: dataPackage, hasData: hasData, hasRequest:
   return (
     <Section title="Conjunto para enviar">
       {!hasData ? (
-        <p className="suave text-sm">Escolha ao menos um conjunto de dados em “1. Dados” para montar o texto.</p>
+        <p className="muted text-sm">Escolha ao menos um conjunto de dados em “1. Dados” para montar o texto.</p>
       ) : (
         <div className="flex flex-col gap-3 text-sm">
-          <p className="suave">
+          <p className="muted">
             Instruções do NexoPúblico, os dados escolhidos e o seu pedido, num texto só. Copie e cole no chat da IA que
             preferir.
           </p>
 
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={copy} className="botao-primario">
+            <button type="button" onClick={copy} className="btn-primary">
               <IconCopy /> {copied ? "Copiado" : "Copiar conjunto"}
             </button>
-            <button type="button" onClick={download} className="botao">
+            <button type="button" onClick={download} className="btn">
               <IconDownload /> Baixar .md
             </button>
           </div>
 
           <div>
-            <div className="rotulo mb-1.5">Abrir um chat e colar</div>
+            <div className="label mb-1.5">Abrir um chat e colar</div>
             <div className="flex flex-wrap gap-1.5">
               {AI_CHATS.map((c) => (
                 <a key={c.name} href={c.url} target="_blank" rel="noopener noreferrer" onClick={() => copy()} className="chip" title={`Copiar o conjunto e abrir o ${c.name} em outra aba`}>
@@ -644,17 +644,17 @@ function TakeawayPanel({ dataPackage: dataPackage, hasData: hasData, hasRequest:
                 </a>
               ))}
             </div>
-            <p className="suave mt-1.5 text-xs">Ao abrir, o conjunto já fica copiado: cole no chat com Ctrl + V (⌘ + V no Mac).</p>
+            <p className="muted mt-1.5 text-xs">Ao abrir, o conjunto já fica copiado: cole no chat com Ctrl + V (⌘ + V no Mac).</p>
           </div>
 
-          {!hasRequest && <p className="suave text-xs">Sem um pedido, o conjunto leva um lembrete no lugar; você pode descrever o relatório aqui ou direto no chat.</p>}
+          {!hasRequest && <p className="muted text-xs">Sem um pedido, o conjunto leva um lembrete no lugar; você pode descrever o relatório aqui ou direto no chat.</p>}
 
           <div className="rounded-lg bg-slate-100 p-3 text-xs dark:bg-slate-800">
             <div className="flex justify-between gap-2">
               <span>Tamanho aproximado</span>
               <span className="tabular-nums">cerca de {tokens.toLocaleString("pt-BR")} tokens</span>
             </div>
-            <p className="suave mt-2">Modelos de chat têm um limite próprio de texto por mensagem; conjuntos muito grandes podem precisar de menos dados.</p>
+            <p className="muted mt-2">Modelos de chat têm um limite próprio de texto por mensagem; conjuntos muito grandes podem precisar de menos dados.</p>
           </div>
 
           <details>
@@ -716,9 +716,9 @@ function SliceChoice({ years: years, onAdd: onAdd }: { years: number[]; onAdd: (
       {kind === "comparacao" && (
         <div className="flex flex-col gap-2">
           <DeputyPicker label="Deputados" remove={ids} onChoose={(id) => setIds((x) => (x.length < 4 ? [...x, id] : x))} />
-          {ids.length > 0 && <p className="suave text-xs">{ids.length} escolhido(s). Ids: {ids.join(", ")}</p>}
+          {ids.length > 0 && <p className="muted text-xs">{ids.length} escolhido(s). Ids: {ids.join(", ")}</p>}
           <div>
-            <button type="button" onClick={() => add()} disabled={ids.length < 2} className="botao disabled:opacity-60">
+            <button type="button" onClick={() => add()} disabled={ids.length < 2} className="btn disabled:opacity-60">
               Adicionar comparação
             </button>
           </div>
@@ -735,7 +735,7 @@ function SliceChoice({ years: years, onAdd: onAdd }: { years: number[]; onAdd: (
             onValueChange={setTarget}
             options={refs.partidos.map((p) => ({ value: String(p.id), text: p.sigla ?? p.nome }))}
           />
-          <button type="button" onClick={() => add()} disabled={!target} className="botao disabled:opacity-60">
+          <button type="button" onClick={() => add()} disabled={!target} className="btn disabled:opacity-60">
             Adicionar
           </button>
         </div>
@@ -747,8 +747,8 @@ function SliceChoice({ years: years, onAdd: onAdd }: { years: number[]; onAdd: (
             {def.field}
           </label>
           <div className="flex flex-wrap gap-2">
-            <input id="alvo-recorte" value={target} onChange={(e) => setTarget(e.target.value)} placeholder={def.help} className="campo w-64 max-w-full" />
-            <button type="button" onClick={() => add()} disabled={!readKey(buildKey(kind, target.trim()))} className="botao disabled:opacity-60">
+            <input id="alvo-recorte" value={target} onChange={(e) => setTarget(e.target.value)} placeholder={def.help} className="field w-64 max-w-full" />
+            <button type="button" onClick={() => add()} disabled={!readKey(buildKey(kind, target.trim()))} className="btn disabled:opacity-60">
               Adicionar
             </button>
           </div>
@@ -757,7 +757,7 @@ function SliceChoice({ years: years, onAdd: onAdd }: { years: number[]; onAdd: (
 
       {kind === "gastos" && (
         <div>
-          <button type="button" onClick={() => add("")} className="botao">
+          <button type="button" onClick={() => add("")} className="btn">
             Adicionar
           </button>
         </div>
@@ -841,22 +841,22 @@ function Result({
       title="Relatório"
       actions={
         generation.state === "gerando" ? (
-          <button type="button" onClick={onCancel} className="botao text-xs">
+          <button type="button" onClick={onCancel} className="btn text-xs">
             Cancelar
           </button>
         ) : text ? (
           <div className="flex flex-wrap gap-2 print:hidden">
-            <button type="button" onClick={copy} className="botao text-xs">
+            <button type="button" onClick={copy} className="btn text-xs">
               <IconCopy /> {copied ? "Copiado" : "Copiar"}
             </button>
-            <button type="button" onClick={download} className="botao text-xs">
+            <button type="button" onClick={download} className="btn text-xs">
               <IconDownload /> Markdown
             </button>
-            <button type="button" onClick={() => window.print()} className="botao text-xs">
+            <button type="button" onClick={() => window.print()} className="btn text-xs">
               Imprimir ou PDF
             </button>
             {accounts && generation.state === "pronto" && (loggedIn || root?.user) ? (
-              <button type="button" onClick={store} disabled={save.state !== "idle" || save.data?.saved != null} className="botao-primario text-xs disabled:opacity-60">
+              <button type="button" onClick={store} disabled={save.state !== "idle" || save.data?.saved != null} className="btn-primary text-xs disabled:opacity-60">
                 {save.data?.saved != null ? "Salvo" : save.state !== "idle" ? "Salvando…" : "Salvar na conta"}
               </button>
             ) : null}
@@ -888,7 +888,7 @@ function Result({
             <>
               <ReportText markdown={appendix(appendixData)} />
               {usage && providerId === "anthropic" && (
-                <p className="suave mt-2 text-xs">
+                <p className="muted mt-2 text-xs">
                   Respondido por {usedModel}; custo aproximado {dollars(cost(modelInfo(usedModel), usage))}.
                 </p>
               )}

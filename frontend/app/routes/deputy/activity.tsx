@@ -32,7 +32,7 @@ export default function DeputyActivity({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="space-y-6">
-      <div className="grade-12">
+      <div className="grid-12">
         <MetricCard className="s3" label="Comissões e órgãos atuais" value={number(current.length)} detail={`${number(ended.length)} participações encerradas`} />
         <MetricCard className="s3" label="Frentes parlamentares" value={number(a.frentes.length)} detail={`${a.legislatura}ª legislatura`} />
         <MetricCard className="s6" label="Relatorias" value={number(a.relatorias)} detail="proposições em que foi designado relator" />
@@ -92,11 +92,11 @@ function BodyList({ items: items }: { items: Activity["orgaos"] }) {
             <Link to={`/orgaos/${o.orgao.id}`} className="link">
               {o.orgao.sigla}
             </Link>
-            <p className="suave line-clamp-2 text-xs">{o.orgao.nome}</p>
+            <p className="muted line-clamp-2 text-xs">{o.orgao.nome}</p>
           </div>
           <div className="shrink-0 text-right">
             {o.cargo && <Badge tone={/presidente|relator|coordenador/i.test(o.cargo) ? "destaque" : "neutro"}>{o.cargo}</Badge>}
-            <div className="suave mt-0.5 text-xs tabular-nums">
+            <div className="muted mt-0.5 text-xs tabular-nums">
               {data(o.inicio)} – {o.fim ? data(o.fim) : "atual"}
             </div>
           </div>

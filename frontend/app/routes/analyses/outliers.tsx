@@ -76,7 +76,7 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
           <Link to={`/deputados/${l.deputado.id}?ano=${lab.ano}`} className="link">
             {deputyName(l.deputado)}
           </Link>{" "}
-          <span className="suave text-xs">{partyState(l.deputado)}</span>
+          <span className="muted text-xs">{partyState(l.deputado)}</span>
         </span>
       ),
       csv: (l) => deputyName(l.deputado),
@@ -265,7 +265,7 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
           />
 
           <Section title="Limitações">
-            <ul className="suave list-disc space-y-1 pl-5 text-sm">
+            <ul className="muted list-disc space-y-1 pl-5 text-sm">
               <li>
                 O grupo de comparação é a categoria no ano inteiro. Uma despesa legítima e rara (um evento, uma compra anual) aparece como
                 incomum do mesmo jeito.

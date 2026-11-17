@@ -131,11 +131,11 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Nome"
-              className="campo w-44 py-1.5"
+              className="field w-44 py-1.5"
             />
           </label>
           <label className="flex items-center gap-2 pb-1.5 text-sm">
-            <input type="checkbox" className="chave" checked={acronyms} onChange={(e) => setAcronyms(e.target.checked)} />
+            <input type="checkbox" className="switch" checked={acronyms} onChange={(e) => setAcronyms(e.target.checked)} />
             Siglas dos partidos
           </label>
         </div>
@@ -143,7 +143,7 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
         {current && (
           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
             <GroupLegend grouping={current} hiddenItems={hiddenItems} toggle={toggle} />
-            <span className="suave text-xs">
+            <span className="muted text-xs">
               Clique num grupo para escondê-lo. Os grupos saem só dos votos; as cores não representam partidos.
             </span>
           </div>
@@ -167,7 +167,7 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
         <div className="mt-5 grid gap-4 border-t border-slate-200 pt-4 text-sm leading-relaxed md:grid-cols-2 dark:border-slate-700">
           <div>
             <h3 className="font-semibold">Como ler</h3>
-            <ul className="suave mt-1 list-disc space-y-1 pl-5">
+            <ul className="muted mt-1 list-disc space-y-1 pl-5">
               <li>
                 Dois pontos próximos votaram igual na maior parte das votações em comum. Os eixos têm a mesma escala: 0,1 no gráfico
                 equivale a cerca de 10 pontos percentuais de discordância.
@@ -183,7 +183,7 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
           </div>
           <div>
             <h3 className="font-semibold">Limitações</h3>
-            <ul className="suave mt-1 list-disc space-y-1 pl-5">
+            <ul className="muted mt-1 list-disc space-y-1 pl-5">
               <li>
                 O plano mostra {fraction(map.varianciaExplicada)} da variação. Os outros {fraction(1 - map.varianciaExplicada)} não
                 aparecem: deputados próximos no plano podem divergir em votações que ele não representa.
@@ -208,7 +208,7 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
             <h3 className="flex flex-wrap items-center gap-1 font-semibold">
               Quantos grupos? <HowWeCalculate metric="silhueta" period={period} />
             </h3>
-            <p className="suave mt-0.5 mb-3 text-sm">
+            <p className="muted mt-0.5 mb-3 text-sm">
               Silhueta média para cada número de grupos testado: quanto maior, mais separados os grupos. O mapa mostra só 2 ou 3 grupos
               e sugere o de maior silhueta ({map.kSugerido}).
             </p>
@@ -232,14 +232,14 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
                 Os {current.k} grupos <HowWeCalculate metric="agrupamento" period={period} />
                 <HowWeCalculate metric="concordanciaInterna" period={period} />
               </h3>
-              <p className="suave mt-0.5 mb-3 text-sm">
+              <p className="muted mt-0.5 mb-3 text-sm">
                 Concordância média entre pares de deputados: dentro do grupo (interna) e com cada um dos outros grupos. O deputado
                 central é o que tem a menor distância média até os demais membros do grupo.
               </p>
               <GroupsTable map={map} grouping={grouping} />
             </div>
           ) : (
-            <p className="suave text-sm">
+            <p className="muted text-sm">
               Escolha 2 ou 3 em <span className="font-medium">Grupos de voto</span> para ver a tabela dos grupos.
             </p>
           )}
@@ -248,7 +248,7 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
             <h3 className="flex flex-wrap items-center gap-1 font-semibold">
               Partidos <HowWeCalculate metric="concordanciaInterna" period={period} />
             </h3>
-            <p className="suave mt-0.5 mb-3 text-sm">
+            <p className="muted mt-0.5 mb-3 text-sm">
               Partidos com pelo menos 2 deputados no mapa, do maior para o menor. A média em cada eixo é a posição da sigla no mapa
               {current && <>; a última coluna mostra como os deputados do partido se dividem entre os grupos</>}.
             </p>
@@ -266,18 +266,18 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
               if (members.length === 0) return null;
               return (
                 <div key={acronym ?? "-"}>
-                  <div className="rotulo mb-1">{acronym ?? "Partido não informado"}</div>
+                  <div className="label mb-1">{acronym ?? "Partido não informado"}</div>
                   <ul className="space-y-0.5">
                     {members.map((p) => (
                       <li key={p.deputado.id}>
                         <Link to={`/deputados/${p.deputado.id}`} className="link">
                           {deputyName(p.deputado)}
                         </Link>{" "}
-                        <span className="suave text-xs tabular-nums">
+                        <span className="muted text-xs tabular-nums">
                           ({decimal(p.x, 2)}; {decimal(p.y, 2)})
                         </span>
                         {grouping != null && (
-                          <span className="suave ml-1 text-xs">
+                          <span className="muted ml-1 text-xs">
                             <GroupMark group={p.grupos[grouping]} />
                           </span>
                         )}

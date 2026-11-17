@@ -56,7 +56,7 @@ export function BottomNav({ account: account }: { account: { email: string | nul
   return (
     <nav
       aria-label="Navegação principal"
-      className="nav-inferior fixed inset-x-0 bottom-0 z-40 items-stretch justify-around border-t border-(--barra-borda) bg-(--barra-fundo) pb-[env(safe-area-inset-bottom)] backdrop-blur"
+      className="bottom-nav fixed inset-x-0 bottom-0 z-40 items-stretch justify-around border-t border-(--bar-border) bg-(--bar-bg) pb-[env(safe-area-inset-bottom)] backdrop-blur"
     >
       {items.map(({ to, title: title, Icon: Icon }) => (
         <NavLink
@@ -65,7 +65,7 @@ export function BottomNav({ account: account }: { account: { email: string | nul
           end={to === "/conta"}
           className={({ isActive }) =>
             `flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${
-              isActive ? "text-marca-700 dark:text-marca-200" : "text-slate-600 dark:text-slate-400"
+              isActive ? "text-brand-700 dark:text-brand-200" : "text-slate-600 dark:text-slate-400"
             }`
           }
         >
@@ -129,11 +129,11 @@ export function ProgressBar() {
       role="progressbar"
       aria-label="Carregando"
       className="fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden opacity-0"
-      style={{ animation: "aparecer 0s 150ms forwards" }}
+      style={{ animation: "appear 0s 150ms forwards" }}
     >
       <div
-        className="h-full w-2/5 bg-destaque-500"
-        style={{ animation: "progresso 1.1s ease-in-out infinite" }}
+        className="h-full w-2/5 bg-accent-500"
+        style={{ animation: "progress-slide 1.1s ease-in-out infinite" }}
       />
     </div>
   );
@@ -142,7 +142,7 @@ export function ProgressBar() {
 const itemClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium ${
     isActive
-      ? "bg-marca-50 text-marca-800 shadow-[inset_3px_0_0_var(--color-ouro-400)] dark:bg-marca-950 dark:text-marca-200"
+      ? "bg-brand-50 text-brand-800 shadow-[inset_3px_0_0_var(--color-gold-400)] dark:bg-brand-950 dark:text-brand-200"
       : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
   }`;
 
@@ -151,7 +151,7 @@ function SectionNav() {
     <nav aria-label="Seções" className="flex flex-col gap-6">
       {GROUPS.map((g) => (
         <div key={g.title} className="flex flex-col gap-0.5">
-          <span className="rotulo px-3 pb-1 text-[11px]">{g.title}</span>
+          <span className="label px-3 pb-1 text-[11px]">{g.title}</span>
           {g.items.map((s) => (
             <NavLink
               key={s.href}
@@ -176,8 +176,8 @@ function Brand() {
     <Link to="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
       <img src="/marca/emblema.webp" alt="" width={32} height={32} className="size-8" />
       <span>
-        <span className="text-marca-800 dark:text-marca-200">Nexo</span>
-        <span className="text-ouro-500 dark:text-ouro-400">Público</span>
+        <span className="text-brand-800 dark:text-brand-200">Nexo</span>
+        <span className="text-gold-500 dark:text-gold-400">Público</span>
       </span>
     </Link>
   );
@@ -191,7 +191,7 @@ function AccountLink({ account: account }: { account: { email: string | null } }
       <IconAccount className="size-5" />
       <span className="min-w-0">
         <span className="block">{signedIn ? "Minha conta" : "Entrar"}</span>
-        {account.email && <span className="suave block truncate text-xs font-normal">{account.email}</span>}
+        {account.email && <span className="muted block truncate text-xs font-normal">{account.email}</span>}
       </span>
     </NavLink>
   );
@@ -216,13 +216,13 @@ function SignOutButton({ withText: withText = false }: { withText?: boolean }) {
 /** Left column, from lg up: search, navigation and, at the bottom, account, sign out and theme. */
 export function Sidebar({ account: account }: { account: { email: string | null } | null }) {
   return (
-    <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto border-r border-(--barra-borda) bg-(--barra-fundo) px-3 py-6 lg:flex">
+    <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto border-r border-(--bar-border) bg-(--bar-bg) px-3 py-6 lg:flex">
       <div className="px-3">
         <Brand />
       </div>
       <GlobalSearch />
       <SectionNav />
-      <div className="mt-auto flex items-center gap-1 border-t border-(--barra-borda) pt-3">
+      <div className="mt-auto flex items-center gap-1 border-t border-(--bar-border) pt-3">
         {account ? <AccountLink account={account} /> : <span className="flex-1" />}
         {account?.email && <SignOutButton />}
         <ThemeToggle />
@@ -240,7 +240,7 @@ export function MobileHeader({ account: account }: { account: { email: string | 
   }, [local.pathname, local.search]);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-(--barra-borda) bg-(--barra-fundo) px-3 lg:hidden">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-(--bar-border) bg-(--bar-bg) px-3 lg:hidden">
       <details ref={menu} className="group">
         <summary className="list-none rounded-lg p-2 text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 [&::-webkit-details-marker]:hidden">
           <span className="sr-only">Menu</span>
@@ -249,12 +249,12 @@ export function MobileHeader({ account: account }: { account: { email: string | 
         </summary>
         <div
           id="menu-movel"
-          className="fixed inset-x-0 top-14 bottom-0 flex flex-col gap-6 overflow-y-auto border-t border-(--barra-borda) bg-(--barra-fundo) px-3 py-6"
+          className="fixed inset-x-0 top-14 bottom-0 flex flex-col gap-6 overflow-y-auto border-t border-(--bar-border) bg-(--bar-bg) px-3 py-6"
         >
           <GlobalSearch />
           <SectionNav />
           {account?.email && (
-            <div className="mt-auto flex flex-col gap-0.5 border-t border-(--barra-borda) pt-3">
+            <div className="mt-auto flex flex-col gap-0.5 border-t border-(--bar-border) pt-3">
               <AccountLink account={account} />
               <SignOutButton withText />
             </div>
@@ -280,8 +280,8 @@ export function MobileHeader({ account: account }: { account: { email: string | 
 
 export function Footer({ updatedAt: updatedAt, repository: repository, source: source }: { updatedAt: string | null; repository: string | null; source: SourceStatus | null }) {
   return (
-    <footer className="mt-9 border-t border-(--barra-borda) text-sm">
-      <div className="suave flex flex-col gap-3 px-3 py-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 lg:px-6">
+    <footer className="mt-9 border-t border-(--bar-border) text-sm">
+      <div className="muted flex flex-col gap-3 px-3 py-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 lg:px-6">
         <span>
           Dados atualizados em{" "}
           <span className="font-medium text-slate-800 tabular-nums dark:text-slate-200">

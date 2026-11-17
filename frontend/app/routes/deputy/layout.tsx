@@ -103,14 +103,14 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
         actions={
           <>
             <FollowButton kind="DEPUTADO" target={p.id} following={following} principal description={`Receber por e-mail os votos e as proposições de ${p.nome}.`} />
-            <Link to={`/deputados/comparar?ids=${p.id}`} className="botao">
+            <Link to={`/deputados/comparar?ids=${p.id}`} className="btn">
               <IconCompare /> Comparar
             </Link>
             <ReportLink slices={[`deputado:${p.id}`, `gastos-deputado:${p.id}`]} />
             <ActionsMenu>
-              <FeedLink path={`/feeds/deputados/${p.id}.xml`} description={`Os votos e as proposições mais recentes de ${p.nome}.`} className="item-menu" />
-              <CopyText text="Copiar link do perfil" className="item-menu" />
-              <a href={`https://www.camara.leg.br/deputados/${p.id}`} target="_blank" rel="noreferrer" className="item-menu">
+              <FeedLink path={`/feeds/deputados/${p.id}.xml`} description={`Os votos e as proposições mais recentes de ${p.nome}.`} className="menu-item" />
+              <CopyText text="Copiar link do perfil" className="menu-item" />
+              <a href={`https://www.camara.leg.br/deputados/${p.id}`} target="_blank" rel="noreferrer" className="menu-item">
                 <IconExternal /> Página na Câmara
               </a>
             </ActionsMenu>
@@ -119,8 +119,8 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
       />
 
       {/* 3:6:9 grid: identification 9 + mandate 3; metrics 6 + 3 + 3 and 3 + 3 + 6, mirrored. */}
-      <div className="grade-12 mb-6">
-        <div className="cartao s9 flex flex-col gap-6 p-3 sm:flex-row sm:items-center sm:p-6">
+      <div className="grid-12 mb-6">
+        <div className="card s9 flex flex-col gap-6 p-3 sm:flex-row sm:items-center sm:p-6">
           <Avatar name={p.nome} photoUrl={p.urlFoto} size="g" />
           <div className="flex min-w-0 flex-col gap-1.5">
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{p.nome}</h1>
@@ -134,7 +134,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
               {mandate?.condicao && <Badge>{mandate.condicao}</Badge>}
               {p.falecimento && <Badge>Falecido em {data(p.falecimento)}</Badge>}
             </div>
-            <p className="suave text-sm">
+            <p className="muted text-sm">
               {p.nomeCivil && <>Nome civil: {p.nomeCivil}. </>}
               {p.naturalidade?.municipio && (
                 <>
@@ -160,8 +160,8 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
         </div>
 
         {/* Below xl, the full row: in half a row there would be an empty gap beside it. */}
-        <div className="cartao col-span-12 flex flex-col gap-3 p-3 sm:p-6 xl:col-span-3">
-          <span className="rotulo text-[11px]">Legislatura</span>
+        <div className="card col-span-12 flex flex-col gap-3 p-3 sm:p-6 xl:col-span-3">
+          <span className="label text-[11px]">Legislatura</span>
           {terms.length > 1 ? (
             <QuickFilter
               name="legislatura"
@@ -176,12 +176,12 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
           )}
           <dl className="flex flex-col gap-1 border-t border-slate-200 pt-3 text-sm dark:border-slate-700">
             <div className="flex flex-wrap justify-between gap-x-3">
-              <dt className="suave">Na Câmara desde</dt>
+              <dt className="muted">Na Câmara desde</dt>
               <dd className="font-medium tabular-nums">{p.legislaturaInicial ?? p.legislatura}ª legislatura</dd>
             </div>
             {updatedAt && (
               <div className="flex flex-wrap justify-between gap-x-3">
-                <dt className="suave">Dados até</dt>
+                <dt className="muted">Dados até</dt>
                 <dd className="font-medium tabular-nums">{data(updatedAt)}</dd>
               </div>
             )}
@@ -272,16 +272,16 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
         <Outlet />
       </div>
 
-      <section className="cartao mt-6 p-3 sm:p-6" aria-labelledby="semelhantes">
+      <section className="card mt-6 p-3 sm:p-6" aria-labelledby="semelhantes">
         <h2 id="semelhantes" className="font-semibold">
           Deputados que mais votam parecido
         </h2>
-        <p className="suave mb-4 text-sm">Concordância nas votações nominais do Plenário em que os dois votaram Sim ou Não.</p>
+        <p className="muted mb-4 text-sm">Concordância nas votações nominais do Plenário em que os dois votaram Sim ou Não.</p>
         <Suspense fallback={<Skeleton className="h-24" />}>
-          <Await resolve={similarItems} errorElement={<p className="suave text-sm">Não foi possível calcular agora.</p>}>
+          <Await resolve={similarItems} errorElement={<p className="muted text-sm">Não foi possível calcular agora.</p>}>
             {(items) =>
               items.length === 0 ? (
-                <p className="suave text-sm">Sem votações suficientes em comum para comparar.</p>
+                <p className="muted text-sm">Sem votações suficientes em comum para comparar.</p>
               ) : (
                 <ul className="grid gap-3 sm:grid-cols-2">
                   {items.map((s) => (
@@ -290,13 +290,13 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
                         <Link to={`/deputados/${s.deputado.id}`} className="link block truncate">
                           {deputyName(s.deputado)}
                         </Link>
-                        <span className="suave text-xs">
+                        <span className="muted text-xs">
                           {partyState(s.deputado) || "—"} · {number(s.votacoesEmComum)} votações em comum
                         </span>
                       </div>
                       <div className="text-right">
                         <div className="font-semibold tabular-nums">
-                          {s.concordancia == null ? <span className="suave text-sm font-normal">sem dados</span> : percentage(s.concordancia)}
+                          {s.concordancia == null ? <span className="muted text-sm font-normal">sem dados</span> : percentage(s.concordancia)}
                         </div>
                         <Link to={`/deputados/comparar?ids=${p.id}&ids=${s.deputado.id}`} className="link text-xs">
                           comparar
