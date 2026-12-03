@@ -16,19 +16,25 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Component
 public class DownloadsPerClient {
 
-    static final int MAX_PER_HOUR = 30;
+    /** New downloads a client can make in one window. */
+    static final int MAX_PER_HOUR = 15;
 
-    private final Cache<String, AtomicInteger> counts = Caffeine.newBuilder()
-            .expireAfterWrite(Duration.ofHours(1))
-            .maximumSize(100_000)
-            .build();
+    /** Downloads per client key in the current window; an entry expires one hour after it is created. */
+    private final Cache<String, AtomicInteger> counts = (Caffeine.newBuilder()
+        .expireAfterWrite(Duration.ofHours(1))
+        .maximumSize(100_000)
+        .build()
+    );
 
     /**
      * Counts a download; false if the client already reached the hourly maximum. An unknown client
      * is not limited.
      */
     public boolean count(String client) {
-        if (client == null) return true;
+        if (client == null) {
+            return true;
+        }
+
         return counts.get(client, k -> new AtomicInteger()).incrementAndGet() <= MAX_PER_HOUR;
     }
 }

@@ -19,6 +19,7 @@ import java.util.regex.Pattern;
 public final class IpAddress {
 
     private static final Pattern IPV6_LITERAL = Pattern.compile("[0-9A-Fa-f:.]+(%[0-9A-Za-z]+)?");
+    private static final Pattern PREFIX_64_KEY = Pattern.compile("[0-9a-f]{16}::/64");
 
     private IpAddress() {}
 
@@ -40,5 +41,17 @@ public final class IpAddress {
         } catch (UnknownHostException e) {
             return ip;
         }
+    }
+
+    /**
+     * Key of the /48 network of an IPv6 /64 key, for limits that must also hold across the /64 prefixes of one
+     * network (the account e-mail limits): whoever holds a /48 has 65,536 of them. Null for IPv4 and any other value.
+     */
+    public static String networkKey(String key) {
+        /** Only the keys made by key(): the 16 hex digits of the /64 prefix. */
+        if (key == null || !PREFIX_64_KEY.matcher(key).matches()) return null;
+
+        /** The first 6 bytes (12 hex digits): the /48 prefix. */
+        return key.substring(0, 12) + "::/48";
     }
 }

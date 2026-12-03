@@ -586,7 +586,7 @@ GET /api/dados/{conjunto}/datapackage.json
 1. `CacheHttpFilter` keeps the whole body in memory (`ContentCachingResponseWrapper`) to compute the
    ETag. A file of tens of MB cannot go through it: `/api/dados/*/*.csv.gz` is excluded from the filter, and the
    controller sets `ETag` (the SHA-256, already known) and `Cache-Control`.
-2. Download quota: `DownloadsPerClient` (same design as `RequestsPerClient`), 30 files per IP per
+2. Download quota: `DownloadsPerClient` (same design as `RequestsPerClient`), 15 files per IP per
    hour, 429 with `limite: "cota"`. Without it, the general limit (120 req/min) would let a single IP transfer
    gigabytes per minute. Cloudflare caches the files (stable URL, `ETag`), which reduces the transfers
    that reach the server; check at deployment whether the `.gz` extension is among those it caches by

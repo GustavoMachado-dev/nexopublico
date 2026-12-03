@@ -51,14 +51,31 @@ public class ConfirmPasswordRecoveryUsecase implements Usecase<ConfirmPasswordRe
      */
     @Override
     public Void execute(Input p) {
+        long id = requireUserId(p.email());
+
+        var code = codes.check(
+            id,
+            VerificationPurpose.RECUPERACAO,
+            p.code()
+        );
+
         String passwordHash = newPassword.validateAndHash(p.newPasswordValue());
-        long id = NormalizedEmail.from(p.email()).map(NormalizedEmail::key).flatMap(users::byEmail)
-                .map(c -> c.user().id()).orElseThrow(InvalidCodeException::new);
-        codes.consume(id, VerificationPurpose.RECUPERACAO, p.code());
+        codes.use(code);
+
         users.changePassword(id, passwordHash);
         sessions.closeAll(id);
         attempts.clearForUser(id);
 
         return null;
+    }
+
+    /* Resolves the account through its normalized email and raises an invalid code error if absent. */
+    private long requireUserId(String email) {
+        return (NormalizedEmail.from(email)
+            .map(NormalizedEmail::key)
+            .flatMap(users::byEmail)
+            .map(c -> c.user().id())
+            .orElseThrow(InvalidCodeException::new)
+        );
     }
 }

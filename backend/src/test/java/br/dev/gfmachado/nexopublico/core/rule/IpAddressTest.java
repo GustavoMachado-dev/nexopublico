@@ -20,6 +20,20 @@ class IpAddressTest {
     }
 
     @Test
+    void ipv6PrefixKeyGroupsByNetwork48() {
+        assertThat(IpAddress.networkKey(IpAddress.key("2001:db8:1:2::1"))).isEqualTo("20010db80001::/48");
+        assertThat(IpAddress.networkKey(IpAddress.key("2001:db8:1:ff::1"))).isEqualTo("20010db80001::/48");
+        assertThat(IpAddress.networkKey(IpAddress.key("2001:db8:2:2::1"))).isEqualTo("20010db80002::/48");
+    }
+
+    @Test
+    void networkKeyIsNullForIpv4AndOtherValues() {
+        assertThat(IpAddress.networkKey("203.0.113.7")).isNull();
+        assertThat(IpAddress.networkKey("a:b:exemplo")).isNull();
+        assertThat(IpAddress.networkKey(null)).isNull();
+    }
+
+    @Test
     void ipv4MappedInIpv6ReturnsToIpv4() {
         assertThat(IpAddress.key("::ffff:203.0.113.7")).isEqualTo("203.0.113.7");
     }

@@ -142,7 +142,7 @@ class DatasetExportIntegrationTest extends IntegrationTest {
 
     @Test
     void downloadQuotaPerIp() throws Exception {
-        for (int i = 0; i < 30; i++) {
+        for (int i = 0; i < 15; i++) {
             mvc.perform(get(EXPENSES).requestAttr(RateLimitFilter.CLIENT_ATTRIBUTE, "198.51.100.43")).andExpect(status().isOk());
         }
         mvc.perform(get(EXPENSES).requestAttr(RateLimitFilter.CLIENT_ATTRIBUTE, "198.51.100.43"))

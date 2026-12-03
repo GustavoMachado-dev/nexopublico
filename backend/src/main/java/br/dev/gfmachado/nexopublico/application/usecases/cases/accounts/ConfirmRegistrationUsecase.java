@@ -50,12 +50,21 @@ public class ConfirmRegistrationUsecase implements Usecase<ConfirmRegistrationUs
     /* Counts a code mismatch and creates the account after a successful match. */
     @Override
     public AccountSessions.OpenSession execute(Input p) {
-        String key = NormalizedEmail.from(p.email()).map(NormalizedEmail::key).orElseThrow(InvalidCodeException::new);
-        PendingRegistrationPort.Pending pending = pendingCount.find(key)
-                .filter(x -> x.expiresAt().isAfter(OffsetDateTime.now(ZoneOffset.UTC)))
-                .orElseThrow(InvalidCodeException::new);
-        if (pending.attempts() >= AccountCodes.ATTEMPTS) throw new InvalidCodeException();
-        if (!VerificationCode.matches(pending.codeHash(), parameters.codesSecret(), VerificationPurpose.CADASTRO, key, p.code())) {
+        String key = (NormalizedEmail.from(p.email())
+            .map(NormalizedEmail::key)
+            .orElseThrow(InvalidCodeException::new)
+        );
+            
+        PendingRegistrationPort.Pending pending = requireActivePending(key);
+
+        boolean matches = VerificationCode.matches(
+            pending.codeHash(),
+            parameters.codesSecret(),
+            VerificationPurpose.CADASTRO,
+            key,
+            p.code()
+        );
+        if (!matches) {
             pendingCount.countAttempt(key);
             throw new InvalidCodeException();
         }
@@ -74,5 +83,20 @@ public class ConfirmRegistrationUsecase implements Usecase<ConfirmRegistrationUs
             .orElseThrow()
             .user();
         return sessions.open(user, p.userAgent());
+    }
+
+    /* Requires a pending registration whose expiration and attempt limit allow verification. */
+    private PendingRegistrationPort.Pending requireActivePending(String key) {
+        PendingRegistrationPort.Pending pending = pendingCount.find(key)
+            .filter(
+                x -> x.expiresAt().isAfter(
+                    OffsetDateTime.now(ZoneOffset.UTC)
+                )
+            ).orElseThrow(InvalidCodeException::new);
+
+        if (pending.attempts() >= AccountCodes.ATTEMPTS) {
+            throw new InvalidCodeException();
+        }
+        return pending;
     }
 }

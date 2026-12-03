@@ -45,9 +45,24 @@ public class StartAccountDeletionUsecase implements Usecase<StartAccountDeletion
     @Override
     public Void execute(Input p) {
         User u = currentPassword.check(p.userId(), p.password());
-        limits.codeSending(NormalizedEmail.key(u.email()), p.ipKey());
-        var m = AccountMessages.deletionCode(codes.issue(u.id(), VerificationPurpose.EXCLUSAO, null));
-        mail.code("CODIGO_EXCLUSAO", u.id(), u.email(), m);
+        String key = NormalizedEmail.key(u.email());
+        limits.codeSending(key, p.ipKey());
+
+        var code = codes.issue(
+            u.id(),
+            VerificationPurpose.EXCLUSAO,
+            null
+        );
+
+        var m = AccountMessages.deletionCode(code);
+
+        mail.code(
+            "CODIGO_EXCLUSAO",
+            u.id(),
+            u.email(),
+            m
+        );
+
         return null;
     }
 }

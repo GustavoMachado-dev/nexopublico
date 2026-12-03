@@ -25,11 +25,15 @@ public class ValidateApiKeyUsecase implements Usecase<String, Optional<Long>> {
     static final Duration CACHE_VALIDITY = Duration.ofMinutes(1);
 
     private final ApiKeyPort keys;
-    private final Cache<String, Optional<Long>> cache = Caffeine.newBuilder()
-            .expireAfterWrite(CACHE_VALIDITY)
-            .maximumSize(10_000)
-            .build();
 
+    /** Active key id by hex hash. Empty results are cached too, so an unknown key reaches the database at most once a minute. */
+    private final Cache<String, Optional<Long>> cache = (Caffeine.newBuilder()
+        .expireAfterWrite(CACHE_VALIDITY)
+        .maximumSize(10_000)
+        .build()
+    );
+
+    /** Uses the key port to look up keys and record their use. */
     public ValidateApiKeyUsecase(ApiKeyPort keys) {
         this.keys = keys;
     }
@@ -41,9 +45,13 @@ public class ValidateApiKeyUsecase implements Usecase<String, Optional<Long>> {
      */
     @Override
     public Optional<Long> execute(String key) {
-        if (!GeneratedApiKey.validFormat(key)) return Optional.empty();
+        if (!GeneratedApiKey.validFormat(key)) {
+            return Optional.empty();
+        }
+
         byte[] hash = VerificationCode.hashToken(key);
-        return cache.get(HexFormat.of().formatHex(hash), k -> {
+        String cacheKey = HexFormat.of().formatHex(hash);
+        return cache.get(cacheKey, k -> {
             Optional<Long> id = keys.activeByHash(hash);
             id.ifPresent(keys::recordUsage);
             return id;
