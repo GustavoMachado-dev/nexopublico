@@ -91,10 +91,17 @@ public class NewsAdapter implements NewsPort {
                           LEFT JOIN core.proposicao pr      ON pr.id = vt.proposicao_objeto_id
                           LEFT JOIN core.tipo_proposicao tp ON tp.id = pr.tipo_proposicao_id
                          WHERE d.id_camara = CAST(:alvo AS integer) AND vt.id > :marca AND vt.data >= :desde
-                         ORDER BY vt.id LIMIT :limite
-                        """.formatted(TITLE, RESULT))
-                .param("alvo", s.target()).param("marca", s.votingMark()).param("desde", since).param("limite", limit)
-                .query((rs, i) -> new Row(rs.getInt(1), new NewsItem(rs.getObject(2, LocalDate.class),
+                         ORDER BY vt.id DESC LIMIT :limite
+                        """
+                        .formatted(TITLE, RESULT))
+                .param("alvo", s.target())
+                .param("marca", s.votingMark())
+                .param("desde", since)
+                .param("limite", limit)
+                .query((rs, i) -> new Row(
+                    rs.getInt(1), 
+                    new NewsItem(
+                        rs.getObject(2, LocalDate.class),
                         "Votou " + rs.getString(4) + ": " + rs.getString(5) + result(rs.getString(6)) + " (" + rs.getString(7) + ")",
                         "/votacoes/" + rs.getString(3)
                     )
@@ -111,7 +118,7 @@ public class NewsAdapter implements NewsPort {
                           JOIN core.tipo_proposicao tp ON tp.id = pr.tipo_proposicao_id
                          WHERE d.id_camara = CAST(:alvo AS integer) AND pr.id > :marca AND pr.data_apresentacao >= :desde
                          GROUP BY pr.id, tp.sigla
-                         ORDER BY pr.id LIMIT :limite
+                         ORDER BY pr.id DESC LIMIT :limite
                         """.formatted(TITLE))
                 .param("alvo", s.target())
                 .param("marca", s.proposalMark())
@@ -136,7 +143,7 @@ public class NewsAdapter implements NewsPort {
                           LEFT JOIN core.tipo_tramitacao tt ON tt.id = tr.tipo_tramitacao_id
                           LEFT JOIN core.orgao o ON o.id = tr.orgao_id
                          WHERE pr.id_camara = CAST(:alvo AS integer) AND tr.sequencia > :marca AND tr.data_hora >= :desde
-                         ORDER BY tr.sequencia LIMIT :limite
+                         ORDER BY tr.sequencia DESC LIMIT :limite
                         """)
                 .param("alvo", s.target())
                 .param("marca", s.proceedingMark())
@@ -163,7 +170,7 @@ public class NewsAdapter implements NewsPort {
                                                           WHERE vp.votacao_id = vt.id AND vp.proposicao_id = pr.id)
                           JOIN core.orgao o    ON o.id = vt.orgao_id
                          WHERE pr.id_camara = CAST(:alvo AS integer) AND vt.id > :marca AND vt.data >= :desde
-                         ORDER BY vt.id LIMIT :limite
+                         ORDER BY vt.id DESC LIMIT :limite
                         """.formatted(RESULT))
                 .param("alvo", s.target())
                 .param("marca", s.votingMark())
@@ -188,7 +195,7 @@ public class NewsAdapter implements NewsPort {
                           JOIN core.proposicao pr      ON pr.id = pt.proposicao_id
                           JOIN core.tipo_proposicao tp ON tp.id = pr.tipo_proposicao_id
                          WHERE t.cod_camara = CAST(:alvo AS integer) AND pr.id > :marca AND pr.data_apresentacao >= :desde
-                         ORDER BY pr.id LIMIT :limite
+                         ORDER BY pr.id DESC LIMIT :limite
                         """.formatted(TITLE))
                     .param("alvo", s.target())
                     .param("marca", s.proposalMark())
@@ -213,7 +220,7 @@ public class NewsAdapter implements NewsPort {
                           LEFT JOIN core.proposicao pr      ON pr.id = vt.proposicao_objeto_id
                           LEFT JOIN core.tipo_proposicao tp ON tp.id = pr.tipo_proposicao_id
                          WHERE o.id_camara = 180 AND vt.nominal AND vt.id > :marca AND vt.data >= :desde
-                         ORDER BY vt.id LIMIT :limite
+                         ORDER BY vt.id DESC LIMIT :limite
                         """.formatted(TITLE, RESULT))
                 .param("marca", s.votingMark())
                 .param("desde", since)
@@ -250,7 +257,7 @@ public class NewsAdapter implements NewsPort {
     private static List<NewsItem> join(List<Row>... lists) {
         List<NewsItem> everyOne = new ArrayList<>();
         for (List<Row> l : lists) l.forEach(x -> everyOne.add(x.newsItem()));
-        everyOne.sort(Comparator.comparing(NewsItem::date));
+        everyOne.sort(Comparator.comparing(NewsItem::date).reversed());
         return everyOne;
     }
 }

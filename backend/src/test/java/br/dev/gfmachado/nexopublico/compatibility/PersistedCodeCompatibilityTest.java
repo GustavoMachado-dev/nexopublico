@@ -2,7 +2,6 @@ package br.dev.gfmachado.nexopublico.compatibility;
 
 import br.dev.gfmachado.nexopublico.IntegrationTest;
 import br.dev.gfmachado.nexopublico.core.model.VerificationPurpose;
-import br.dev.gfmachado.nexopublico.core.model.AlertFrequency;
 import br.dev.gfmachado.nexopublico.core.model.UsageProfile;
 import br.dev.gfmachado.nexopublico.core.model.UserProfile;
 import br.dev.gfmachado.nexopublico.core.model.Follow;
@@ -65,15 +64,9 @@ class PersistedCodeCompatibilityTest extends IntegrationTest {
         assertThat(subscriptions.list(userId)).extracting(Follow::kind)
                 .containsExactlyInAnyOrder(FollowTargetType.DEPUTY, FollowTargetType.PROPOSAL,
                         FollowTargetType.THEME, FollowTargetType.PLENARY);
-        assertThat(subscriptions.frequency(userId)).isEqualTo(AlertFrequency.DAILY);
-
-        subscriptions.setFrequency(userId, AlertFrequency.WEEKLY);
-        assertThat(jdbc.sql("SELECT frequencia_alertas FROM conta.usuario WHERE id = :id").param("id", userId)
-                .query(String.class).single()).isEqualTo("SEMANAL");
-        assertThat(subscriptions.frequency(userId)).isEqualTo(AlertFrequency.WEEKLY);
 
         subscriptions.unfollow(userId, FollowTargetType.THEME, "900001");
-        subscriptions.follow(userId, FollowTargetType.THEME, "900001");
+        assertThat(subscriptions.follow(userId, FollowTargetType.THEME, "900001", 50)).isTrue();
         assertThat(jdbc.sql("SELECT tipo FROM conta.seguimento WHERE usuario_id = :id AND alvo = '900001' AND tipo = 'TEMA'")
                 .param("id", userId).query(String.class).single()).isEqualTo("TEMA");
         assertThat(subscriptions.find(userId, FollowTargetType.THEME, "900001").orElseThrow().kind())
@@ -119,9 +112,9 @@ class PersistedCodeCompatibilityTest extends IntegrationTest {
     private long insertLegacyUser() {
         return jdbc.sql("""
                         INSERT INTO conta.usuario
-                            (email, senha_hash, nome, nascimento, uf, perfil, frequencia_alertas)
+                            (email, senha_hash, nome, nascimento, uf, perfil)
                         VALUES (:email, 'non-authenticating-fixture', 'Compatibility fixture', '1990-01-01',
-                                'SP', 'PESQUISADOR', 'DIARIA')
+                                'SP', 'PESQUISADOR')
                         RETURNING id
                         """)
                 .param("email", "persisted-codes-" + UUID.randomUUID() + "@compatibility.invalid")

@@ -66,28 +66,9 @@ public interface InternalAccountApi {
     /** @param kind DEPUTADO, PROPOSICAO, TEMA or PLENARIO. @param target Chamber id; empty for the Plenary. */
     record Item(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @JsonProperty("tipo") @Size(max = 16) String kind, @JsonProperty("alvo") @Size(max = 16) String target) {}
 
-    /** @param frequency DIARIA, SEMANAL or NENHUMA. */
-    record Frequency(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @JsonProperty("frequencia") @Size(max = 16) String frequency) {}
-
-    /** Unsubscribe link from the alerts e-mail, without a session. */
-    record Unsubscribe(@JsonProperty("usuario") long user, @NotBlank @Size(max = 64) String token) {}
-
-    /** @param source API address of the data sent to the model. @param load Date of the data load of that data. */
-    record DataSlice(@JsonProperty("fonte") @NotBlank @Size(max = 300) String source, @JsonProperty("carga") @Size(max = 40) String load) {}
-
-    /**
-     * Report generated in the browser, to be saved. It carries neither the API key nor the data sent to the model,
-     * only their origin.
-     */
-    record NewReport(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @JsonProperty("titulo") @Size(max = 200) String title, @JsonProperty("pedido") @Size(max = 8000) String input,
-                         @JsonProperty("recortes") @Size(max = 20) List<@Valid DataSlice> slices, @JsonProperty("modelo") @Size(max = 64) String model, @JsonProperty("esforco") @Size(max = 16) String effort,
-                         @JsonProperty("versaoSistema") @Size(max = 40) String systemVersion, @JsonProperty("texto") @Size(max = 400_000) String text, @JsonProperty("uso") java.util.Map<String, Long> usage) {}
-
     record NewApiKey(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, @JsonProperty("nome") @Size(max = 100) String name) {}
 
     record KeyId(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, long id) {}
-
-    record ReportId(@JsonProperty("sessao") @NotBlank @Size(max = 100) String session, long id) {}
 
     @PostMapping("/cadastro")
     ResponseEntity<Void> registration(@Valid @RequestBody Registration c);
@@ -142,26 +123,6 @@ public interface InternalAccountApi {
 
     @PostMapping("/deixar-de-seguir")
     ResponseEntity<Void> unfollow(@Valid @RequestBody Item i);
-
-    @PostMapping("/frequencia")
-    ResponseEntity<Void> frequency(@Valid @RequestBody Frequency f);
-
-    /** Turns off the alerts of the link's account; 400 if the link does not match. */
-    @PostMapping("/descadastro")
-    ResponseEntity<Void> unsubscription(@Valid @RequestBody Unsubscribe d);
-
-    /** Saved reports, without the text. */
-    @PostMapping("/relatorios")
-    List<AccountResponse.ReportSummary> reports(@Valid @RequestBody Session s);
-
-    @PostMapping("/relatorios/salvar")
-    AccountResponse.ReportSummary saveReport(@Valid @RequestBody NewReport r);
-
-    @PostMapping("/relatorios/abrir")
-    AccountResponse.SavedReport openReport(@Valid @RequestBody ReportId r);
-
-    @PostMapping("/relatorios/excluir")
-    ResponseEntity<Void> deleteReport(@Valid @RequestBody ReportId r);
 
     /** Active API keys, without the secret. */
     @PostMapping("/chaves")

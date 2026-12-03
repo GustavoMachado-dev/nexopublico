@@ -1,13 +1,9 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
-import br.dev.gfmachado.nexopublico.application.usecases.cases.alerts.SetAlertFrequencyUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.alerts.UnfollowUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.alerts.UnsubscribeUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.alerts.SendAlertsUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.alerts.ListFollowsUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.alerts.FollowUsecase;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
@@ -20,18 +16,12 @@ public class AlertsService {
     private final FollowUsecase follow;
     private final UnfollowUsecase unfollow;
     private final ListFollowsUsecase list;
-    private final SetAlertFrequencyUsecase frequency;
-    private final UnsubscribeUsecase unsubscribe;
-    private final SendAlertsUsecase send;
 
-    public AlertsService(FollowUsecase follow, UnfollowUsecase unfollow, ListFollowsUsecase list,
-                          SetAlertFrequencyUsecase frequency, UnsubscribeUsecase unsubscribe, SendAlertsUsecase send) {
+    /** Receives the follow use cases. */
+    public AlertsService(FollowUsecase follow, UnfollowUsecase unfollow, ListFollowsUsecase list) {
         this.follow = follow;
         this.unfollow = unfollow;
         this.list = list;
-        this.frequency = frequency;
-        this.unsubscribe = unsubscribe;
-        this.send = send;
     }
 
     /** Starts following an item. */
@@ -46,13 +36,7 @@ public class AlertsService {
 
     /** Items the account follows, each with its recent news up to {@code today}, read-only. */
     @Transactional(readOnly = true, timeout = 10)
-    public ListFollowsUsecase.Following follows(long userId) { return list.execute(userId); }
-
-    public void setFrequency(SetAlertFrequencyUsecase.Input p) { frequency.execute(p); }
-
-    public void unsubscribe(UnsubscribeUsecase.Input p) { unsubscribe.execute(p); }
-
-    /** No transaction: each send is final, and each account's markers are written right after it. */
-    @Transactional(propagation = Propagation.NEVER)
-    public SendAlertsUsecase.Summary send(LocalDate today) { return send.execute(today); }
+    public ListFollowsUsecase.Following follows(long userId, LocalDate today) {
+        return list.execute(new ListFollowsUsecase.Input(userId, today));
+    }
 }

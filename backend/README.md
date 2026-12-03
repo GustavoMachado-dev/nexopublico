@@ -102,7 +102,7 @@ Single VPS with Docker Compose behind Cloudflare; only Caddy has a public port. 
 | [`docs/desempenho.md`](docs/desempenho.md) | Performance analysis and the optimizations applied |
 | [`docs/cargas.md`](docs/cargas.md) | Data loading from the Chamber |
 | [`docs/conformidade-legal.md`](docs/conformidade-legal.md) | LGPD (Brazilian data-protection law) compliance |
-| [`docs/spec-contas-ia-infra.md`](docs/spec-contas-ia-infra.md) | Accounts, AI reports and API keys |
+| [`docs/spec-contas-ia-infra.md`](docs/spec-contas-ia-infra.md) | Accounts and API keys (the AI reports were removed on 2026-11-29) |
 
 ## Language
 

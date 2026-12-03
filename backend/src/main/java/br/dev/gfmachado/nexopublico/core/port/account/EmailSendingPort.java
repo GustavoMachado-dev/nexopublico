@@ -7,9 +7,9 @@ public interface EmailSendingPort {
      * @param text       Plain-text version (always sent).
      * @param html        HTML version, sent along with the text (multipart/alternative); null: text only.
      */
-    record Email(String to, String subject, String text, String html, String unsubscription) {
+    record Email(String to, String subject, String text, String html) {
         public Email(String to, String subject, String text) {
-            this(to, subject, text, null, null);
+            this(to, subject, text, null);
         }
     }
 

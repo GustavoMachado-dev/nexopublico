@@ -5,14 +5,7 @@ import br.dev.gfmachado.nexopublico.application.service.ApiKeysService;
 import br.dev.gfmachado.nexopublico.application.service.AccountsService;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.apikeys.CreateApiKeyUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.apikeys.RevokeApiKeyUsecase;
-import br.dev.gfmachado.nexopublico.application.service.ReportsService;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.reports.OpenReportUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.reports.DeleteReportUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.reports.SaveReportUsecase;
-import br.dev.gfmachado.nexopublico.core.model.Report;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.alerts.SetAlertFrequencyUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.alerts.UnfollowUsecase;
-import br.dev.gfmachado.nexopublico.application.usecases.cases.alerts.UnsubscribeUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.alerts.FollowUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.accounts.UpdateProfileUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.accounts.ConfirmRegistrationUsecase;
@@ -52,13 +45,12 @@ public class InternalAccountController implements InternalAccountApi {
 
     private final AccountsService accounts;
     private final AlertsService alerts;
-    private final ReportsService reports;
     private final ApiKeysService keys;
 
-    public InternalAccountController(AccountsService accounts, AlertsService alerts, ReportsService reports, ApiKeysService keys) {
+    /* Stores the application services injected by Spring for the internal routes. */
+    public InternalAccountController(AccountsService accounts, AlertsService alerts, ApiKeysService keys) {
         this.accounts = accounts;
         this.alerts = alerts;
-        this.reports = reports;
         this.keys = keys;
     }
 
@@ -265,7 +257,12 @@ public class InternalAccountController implements InternalAccountApi {
     /* Returns the items followed by the signed-in account, each with its recent news. */
     @Override
     public AccountResponse.Following follows(Session s) {
-        return AccountMapper.following(alerts.follows(accounts.requireSession(s.session()).id()));
+        return AccountMapper.following(
+            alerts.follows(
+                accounts.requireSession(s.session()).id(),
+                Dates.today()
+            )
+        );
     }
 
     /* Adds the item identified by its kind and target to the signed-in account's follows. */
@@ -298,64 +295,44 @@ public class InternalAccountController implements InternalAccountApi {
 
     /* Lists the API keys registered to the signed-in account. */
     @Override
-    public ResponseEntity<Void> frequency(Frequency f) {
-        long id = accounts.requireSession(f.session()).id();
-        alerts.setFrequency(new SetAlertFrequencyUsecase.Input(id, f.frequency()));
-        return ResponseEntity.noContent().build();
-    }
-
-    @Override
-    public ResponseEntity<Void> unsubscription(Unsubscribe d) {
-        alerts.unsubscribe(new UnsubscribeUsecase.Input(d.user(), d.token()));
-        return ResponseEntity.noContent().build();
-    }
-
-    @Override
-    public List<AccountResponse.ReportSummary> reports(Session s) {
-        return reports.list(accounts.requireSession(s.session()).id()).stream().map(AccountMapper::report).toList();
-    }
-
-    @Override
-    public AccountResponse.ReportSummary saveReport(NewReport r) {
-        long user = accounts.requireSession(r.session()).id();
-        List<Report.DataSlice> slices = r.slices() == null ? List.of()
-                : r.slices().stream().map(x -> new Report.DataSlice(x.source(), x.load())).toList();
-        long id = reports.save(new SaveReportUsecase.Input(user, r.title(), r.input(), slices, r.model(), r.effort(),
-                r.systemVersion(), r.text(), r.usage()));
-        return AccountMapper.report(new Report.Summary(id, null, r.model(), null));
-    }
-
-    @Override
-    public AccountResponse.SavedReport openReport(ReportId r) {
-        long user = accounts.requireSession(r.session()).id();
-        return AccountMapper.report(reports.open(new OpenReportUsecase.Input(user, r.id())));
-    }
-
-    @Override
-    public ResponseEntity<Void> deleteReport(ReportId r) {
-        long user = accounts.requireSession(r.session()).id();
-        reports.remove(new DeleteReportUsecase.Input(user, r.id()));
-        return ResponseEntity.noContent().build();
-    }
-
-    @Override
     public List<AccountResponse.ApiKey> keys(Session s) {
-        return keys.list(accounts.requireSession(s.session()).id()).stream().map(AccountMapper::key).toList();
+        return keys.list(
+            accounts.requireSession(s.session()).id()
+        )
+            .stream()
+            .map(AccountMapper::key)
+            .toList();
     }
 
+    /* Creates an API key for the current account and returns the generated key, its ID and prefix. */
     @Override
     public AccountResponse.CreatedKey createKey(NewApiKey c) {
-        var created = keys.create(new CreateApiKeyUsecase.Input(accounts.requireSession(c.session()).id(), c.name()));
-        return new AccountResponse.CreatedKey(created.id(), created.key(), created.prefix());
+        var created = keys.create(
+            new CreateApiKeyUsecase.Input(
+                accounts.requireSession(c.session()).id(),
+                c.name()
+            )
+        );
+        return new AccountResponse.CreatedKey(
+            created.id(),
+            created.key(),
+            created.prefix()
+        );
     }
 
+    /* Revokes the requested API key for the current account. */
     @Override
     public ResponseEntity<Void> revokeKey(KeyId c) {
-        keys.revoke(new RevokeApiKeyUsecase.Input(accounts.requireSession(c.session()).id(), c.id()));
+        keys.revoke(
+            new RevokeApiKeyUsecase.Input(
+                accounts.requireSession(c.session()).id(),
+                c.id()
+            )
+        );
         return ResponseEntity.noContent().build();
     }
 
-    /** API key usage over a window of {@value #USAGE_WINDOW_DAYS} days (account usage page). */
+    /* Combines API key details and recent usage for the account's usage page. */
     @Override
     public AccountResponse.AccountUsage usage(Session s) {
         long id = accounts.requireSession(s.session()).id();
@@ -373,9 +350,11 @@ public class InternalAccountController implements InternalAccountApi {
     @Override
     public AccountResponse.Data export(Session s) {
         long id = accounts.requireSession(s.session()).id();
-        List<Report> saved = reports.list(id).stream()
-                .map(r -> reports.open(new OpenReportUsecase.Input(id, r.id()))).toList();
-        return AccountMapper.data(accounts.export(id), alerts.follows(id), saved, keys.list(id));
+        return AccountMapper.data(
+            accounts.export(id),
+            alerts.follows(id, Dates.today()),
+            keys.list(id)
+        );
     }
 
     /*

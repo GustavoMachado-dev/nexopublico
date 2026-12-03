@@ -37,10 +37,6 @@ public class SmtpEmailSender implements EmailSendingPort {
             m.setSubject(email.subject());
             if (email.html() != null) m.setText(email.text(), email.html());
             else m.setText(email.text());
-            if (email.unsubscription() != null) {
-                message.setHeader("List-Unsubscribe", "<" + email.unsubscription() + ">");
-                message.setHeader("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
-            }
         } catch (MessagingException e) {
             throw new MailPreparationException(e);
         }

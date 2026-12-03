@@ -53,7 +53,7 @@ class ApiKeysIntegrationTest extends AccountIntegrationTest {
         java.util.List<Integer> keys = JsonPath.read(body, "$.uso[?(@.acao == 'CHAVES')].contas");
         org.assertj.core.api.Assertions.assertThat(keys).singleElement().satisfies(n -> org.assertj.core.api.Assertions.assertThat(n).isGreaterThanOrEqualTo(5));
         java.util.List<String> actions = JsonPath.read(body, "$.uso[*].acao");
-        org.assertj.core.api.Assertions.assertThat(actions).containsExactly("ALERTAS", "RELATORIOS", "CHAVES");
+        org.assertj.core.api.Assertions.assertThat(actions).containsExactly("ALERTAS", "CHAVES");
         // All test accounts are from PE: the group shows up with the feature's total.
         java.util.List<Integer> pe = JsonPath.read(body, "$.uso[?(@.acao == 'CHAVES')].porUf[?(@.grupo == 'PE')].contas");
         org.assertj.core.api.Assertions.assertThat(pe).containsExactly(keys.get(0));

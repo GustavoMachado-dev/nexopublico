@@ -5,7 +5,6 @@ import br.dev.gfmachado.nexopublico.application.usecases.cases.accounts.ExportAc
 import br.dev.gfmachado.nexopublico.application.usecases.cases.accounts.ListSessionsUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.accounts.AccountSessions;
 import br.dev.gfmachado.nexopublico.core.model.ApiKey;
-import br.dev.gfmachado.nexopublico.core.model.Report;
 import br.dev.gfmachado.nexopublico.core.model.User;
 import br.dev.gfmachado.nexopublico.core.port.account.ApiKeyUsagePort;
 import br.dev.gfmachado.nexopublico.core.rule.PrivacyPolicy;
@@ -67,26 +66,45 @@ public final class AccountMapper {
 
     /* Followed items, each with its recent news, and the maximum allowed. */
     public static AccountResponse.Following following(ListFollowsUsecase.Following s) {
-        return new AccountResponse.Following(s.frequency().code(),
-                s.items().stream().map(i -> new AccountResponse.FollowedItem(i.kind().code(), i.target(), i.name(), i.createdOn())).toList(),
-                s.max());
+        return new AccountResponse.Following(
+            s.items()
+                .stream()
+                .map(
+                    i -> new AccountResponse.FollowedItem(
+                        i.follow().kind().code(),
+                        i.follow().target(),
+                        i.follow().name(),
+                        i.follow().sex(),
+                        i.follow().createdOn(),
+                        i.news()
+                            .stream()
+                            .map(
+                                n -> new AccountResponse.News(
+                                    n.date(),
+                                    n.text(),
+                                    n.path()
+                                )
+                            )
+                        .toList()
+                    )
+                )
+                .toList(),
+            s.max()
+        );
     }
 
-    public static AccountResponse.ReportSummary report(Report.Summary r) {
-        return new AccountResponse.ReportSummary(r.id(), r.title(), r.model(), r.createdOn());
-    }
-
-    public static AccountResponse.SavedReport report(Report r) {
-        return new AccountResponse.SavedReport(r.id(), r.title(), r.input(),
-                r.slices().stream().map(x -> new AccountResponse.DataSlice(x.source(), x.load())).toList(), r.model(), r.effort(),
-                r.systemVersion(), r.text(), r.usage(), r.createdOn());
-    }
-
+    /* API key: id, name, prefix, creation and last use. */
     public static AccountResponse.ApiKey key(ApiKey c) {
-        return new AccountResponse.ApiKey(c.id(), c.name(), c.prefix(), c.createdAt(), c.lastUsed());
+        return new AccountResponse.ApiKey(
+            c.id(),
+            c.name(),
+            c.prefix(),
+            c.createdAt(),
+            c.lastUsed()
+        );
     }
 
-    /** Usage panel: each active key with its total and daily series (within the window); the account total is their sum. */
+    /* Usage panel: each active key with its total and daily series (within the window); the account total is their sum. */
     public static AccountResponse.AccountUsage usage(java.util.List<ApiKey> keys,
                                              java.util.List<ApiKeyUsagePort.KeyDay> days, int window) {
         /* Daily usage grouped by key id, in the order of the supplied days. */
@@ -135,11 +153,23 @@ public final class AccountMapper {
 
     /* Account data export: account details, sessions, follows, API keys and a note on what is not exported. */
     public static AccountResponse.Data data(ExportAccountDataUsecase.Data d, ListFollowsUsecase.Following alerts,
-                                            java.util.List<Report> reports, java.util.List<ApiKey> keys) {
-        return new AccountResponse.Data(OffsetDateTime.now(ZoneOffset.UTC), user(d.user()), d.user().lastSignIn(),
-                d.sessions().stream().map(AccountMapper::session).toList(), following(alerts),
-                reports.stream().map(AccountMapper::report).toList(), keys.stream().map(AccountMapper::key).toList(),
-                "Dados pessoais guardados pelo NexoPúblico para esta conta. A senha é guardada só como hash (Argon2id) e não "
-                        + "pode ser exportada; os tokens de sessão, só como SHA-256.");
+                                            java.util.List<ApiKey> keys) {
+        /* The export is stamped with the current UTC time. */
+        return new AccountResponse.Data(
+            OffsetDateTime.now(ZoneOffset.UTC),
+            user(d.user()),
+            d.user().lastSignIn(),
+            d.sessions()
+                .stream()
+                .map(AccountMapper::session)
+                .toList(),
+            following(alerts),
+            keys
+                .stream()
+                .map(AccountMapper::key)
+                .toList(),
+            "Dados pessoais guardados pelo NexoPúblico para esta conta. A senha é guardada só como hash (Argon2id) e não "
+                + "pode ser exportada; os tokens de sessão, só como SHA-256."
+        );
     }
 }
