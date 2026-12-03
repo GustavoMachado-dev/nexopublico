@@ -10,9 +10,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.LongAdder;
 
 /*
  * Counts requests by API key and UTC day for the account usage page.
@@ -31,7 +29,7 @@ public class ApiKeyUsageCounter {
     ) {}
 
     private final ApiKeyUsagePort port;
-    private final ConcurrentHashMap<Bucket, LongAdder> accumulated = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Bucket, Long> accumulated = new ConcurrentHashMap<>();
 
     /* Uses the supplied port to persist request counts. */
     public ApiKeyUsageCounter(ApiKeyUsagePort port) {
@@ -40,7 +38,11 @@ public class ApiKeyUsageCounter {
 
     /* Records one authenticated request for the current UTC day in memory. */
     public void register(long keyId) {
-        accumulated.computeIfAbsent(new Bucket(keyId, LocalDate.now(ZoneOffset.UTC)), k -> new LongAdder()).increment();
+        Bucket bucket = new Bucket(
+            keyId,
+            LocalDate.now(ZoneOffset.UTC)
+        );
+        accumulated.merge(bucket, 1L, Long::sum);
     }
 
     /* Persists pending counts in a batch and requeues them after a failed write. */
@@ -49,24 +51,57 @@ public class ApiKeyUsageCounter {
         initialDelayString = "60s"
     )
     public void flush() {
-        if (accumulated.isEmpty()) return;
-        List<ApiKeyUsagePort.Increment> batch = new ArrayList<>();
-        for (Map.Entry<Bucket, LongAdder> e : accumulated.entrySet()) {
-            long n = e.getValue().sumThenReset();
-            if (n > 0) batch.add(new ApiKeyUsagePort.Increment(e.getKey().keyId(), e.getKey().day(), n));
-            // Removes the reset bucket; if an increment arrived between sumThenReset and here, it is counted again
-            // on the next flush.
-            accumulated.remove(e.getKey(), e.getValue());
+        if (accumulated.isEmpty()) {
+            return;
         }
-        if (batch.isEmpty()) return;
+
+        List<ApiKeyUsagePort.Increment> batch = drainBatch();
+        if (batch.isEmpty()) {
+            return;
+        }
+
         try {
             port.accumulate(batch);
         } catch (RuntimeException ex) {
-            // Write failed: returns the counts for the next attempt, without bringing down the scheduler.
-            for (ApiKeyUsagePort.Increment i : batch) {
-                accumulated.computeIfAbsent(new Bucket(i.keyId(), i.day()), k -> new LongAdder()).add(i.requestCount());
+            restoreBatch(batch);
+            log.warn(
+                "Could not write key usage now ({} batches returned): {}",
+                batch.size(),
+                ex.toString()
+            );
+        }
+    }
+
+    /*
+     * Removes each bucket's total atomically. A merge after the removal starts
+     * a new total for a later flush.
+     */
+    private List<ApiKeyUsagePort.Increment> drainBatch() {
+        List<ApiKeyUsagePort.Increment> batch = new ArrayList<>();
+        for (Bucket bucket : accumulated.keySet()) {
+            Long n = accumulated.remove(bucket);
+            if (n != null && n > 0) {
+                batch.add(
+                    new ApiKeyUsagePort.Increment(
+                        bucket.keyId(),
+                        bucket.day(),
+                        n.longValue()
+                    )
+                );
             }
-            log.warn("Could not write key usage now ({} batches returned): {}", batch.size(), ex.toString());
+        }
+        return batch;
+    }
+
+    /* Merges the failed batch with any counts registered since the drain. */
+    private void restoreBatch(List<ApiKeyUsagePort.Increment> batch) {
+        for (ApiKeyUsagePort.Increment i : batch) {
+            Bucket bucket = new Bucket(
+                i.keyId(),
+                i.day()
+            );
+            long n = i.requestCount();
+            accumulated.merge(bucket, n, Long::sum);
         }
     }
 }

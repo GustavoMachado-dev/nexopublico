@@ -25,19 +25,40 @@ public class RequestsPerClient {
     /** Length of the window, counted from the client's first reservation. */
     static final Duration WINDOW = Duration.ofHours(1);
 
-    private final Cache<String, AtomicInteger> counts = Caffeine.newBuilder()
-            .expireAfterWrite(WINDOW)
-            .maximumSize(100_000)
-            .build();
+    /** Requests per client key in the current window; an entry expires one window after it is created. */
+    private final Cache<String, AtomicInteger> counts = (Caffeine.newBuilder()
+        .expireAfterWrite(WINDOW)
+        .maximumSize(100_000)
+        .build()
+    );
 
-    public boolean canRequest(String client) {
-        if (client == null) return true;
-        AtomicInteger n = counts.getIfPresent(client);
-        return n == null || n.get() < MAX_PER_HOUR;
+    /**
+     * Reserves one of the client's requests in its window. The check and the increment are a
+     * single atomic step, so concurrent requests of the same client cannot go past the quota.
+     * An unknown client (null) is not counted.
+     *
+     * @return false when the client already used up its quota
+     */
+    public boolean reserve(String client) {
+        if (client == null) {
+            return true;
+        }
+
+        AtomicInteger n = counts.get(client, k -> new AtomicInteger());
+        int before = n.getAndUpdate(c -> c < MAX_PER_HOUR ? c + 1 : c);
+        return before < MAX_PER_HOUR;
     }
 
-    public void register(String client) {
-        if (client == null) return;
-        counts.get(client, k -> new AtomicInteger()).incrementAndGet();
+    /** Gives back a reservation that did not become a new request; an unknown client (null) is ignored. */
+    public void release(String client) {
+        if (client == null) {
+            return;
+        }
+
+        AtomicInteger n = counts.getIfPresent(client);
+
+        if (n != null) {
+            n.updateAndGet(c -> c > 0 ? c - 1 : 0);
+        }
     }
 }

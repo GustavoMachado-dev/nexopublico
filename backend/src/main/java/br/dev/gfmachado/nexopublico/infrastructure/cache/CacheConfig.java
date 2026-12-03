@@ -1,5 +1,6 @@
 package br.dev.gfmachado.nexopublico.infrastructure.cache;
 
+import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
@@ -50,8 +51,17 @@ public class CacheConfig {
 
         // Enter static mode with an empty registry before adding the custom caches.
         manager.setCacheNames(Set.of());
-        CAPS.forEach((name, cap) -> manager.registerCustomCache(name,
-                Caffeine.newBuilder().maximumSize(cap).expireAfterWrite(VALIDITY).build()));
+        CAPS.forEach((name, maximumEntries) ->
+                manager.registerCustomCache(name, createCaffeineCache(maximumEntries))
+        );
+
         return manager;
+    }
+
+    private static Cache<Object, Object> createCaffeineCache(int maximumEntries) {
+        return Caffeine.newBuilder()
+                .maximumSize(maximumEntries)
+                .expireAfterWrite(VALIDITY)
+                .build();
     }
 }

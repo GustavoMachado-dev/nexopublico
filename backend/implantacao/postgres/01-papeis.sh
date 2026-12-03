@@ -21,4 +21,7 @@ REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 ALTER DEFAULT PRIVILEGES FOR ROLE nexopublico GRANT USAGE ON SCHEMAS TO nexopublico_app;
 ALTER DEFAULT PRIVILEGES FOR ROLE nexopublico GRANT SELECT, INSERT, UPDATE, DELETE, TRUNCATE ON TABLES TO nexopublico_app;
 ALTER DEFAULT PRIVILEGES FOR ROLE nexopublico GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO nexopublico_app;
+
+-- Custo de cada consulta (compose.yaml carrega a biblioteca). Não é "trusted": só o superusuário cria a extensão.
+CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
 SQL
