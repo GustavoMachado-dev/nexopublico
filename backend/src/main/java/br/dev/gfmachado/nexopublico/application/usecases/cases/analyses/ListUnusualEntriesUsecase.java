@@ -42,13 +42,42 @@ public class ListUnusualEntriesUsecase implements Usecase<ListUnusualEntriesUsec
     public Page<SpendingQueries.UnusualEntry> execute(Input input) {
         // The thresholds come from the whole-year lab (cached); they do not depend on the filtered category.
         AnalysisQueries.OutlierLab lab = laboratory.execute(
-                new AnalyzeOutliersUsecase.Input(input.year(), null, input.criterion()));
+            new AnalyzeOutliersUsecase.Input(
+                input.year(),
+                null,
+                input.criterion()
+            )
+        );
+
+        Map<Integer, long[]> limits = limits(lab);
+
+        return spending.unusualEntries(
+            new SpendingQueries.UnusualEntriesFilter(
+                input.year(),
+                limits,
+                input.category(),
+                input.order(),
+                input.page(),
+                input.items()
+            )
+        );
+    }
+
+    /** Threshold and median, in this order, of each category that has a threshold, by category id. */
+    private static Map<Integer, long[]> limits(AnalysisQueries.OutlierLab lab) {
         Map<Integer, long[]> limits = new HashMap<>();
 
         for (AnalysisQueries.CategoryOutliers c : lab.categories()) {
-            if (c.summary().limit() != null) limits.put(c.id(), new long[]{c.summary().limit(), c.summary().median()});
+            if (c.summary().limit() != null) {
+                limits.put(
+                    c.id(),
+                    new long[]{
+                        c.summary().limit(),
+                        c.summary().median()
+                    }
+                );
+            }
         }
-        return spending.unusualEntries(new SpendingQueries.UnusualEntriesFilter(input.year(), limits, input.category(),
-                input.order(), input.page(), input.items()));
+        return limits;
     }
 }

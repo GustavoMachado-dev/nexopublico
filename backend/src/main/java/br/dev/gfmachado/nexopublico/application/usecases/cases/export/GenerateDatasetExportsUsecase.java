@@ -73,8 +73,17 @@ public class GenerateDatasetExportsUsecase implements Usecase<GenerateDatasetExp
     @Override
     public List<DatasetExport> execute(Input input) {
         List<DatasetExport> generatedExports = new ArrayList<>();
-        for (ExportDataset dataset : Arrays.stream(ExportDataset.values()).filter(input.datasets()::contains).toList()) {
-            if (!export.years(dataset).contains(input.year())) continue;
+
+        List<ExportDataset> datasets = (Arrays.stream(ExportDataset.values())
+            .filter(input.datasets()::contains)
+            .toList()
+        );
+
+        for (ExportDataset dataset : datasets) {
+            if (!export.years(dataset).contains(input.year())) {
+                continue;
+            }
+
             try {
                 generatedExports.add(generate(dataset, input.year()));
             } catch (RuntimeException e) {
@@ -110,7 +119,11 @@ public class GenerateDatasetExportsUsecase implements Usecase<GenerateDatasetExp
             rows = export.write(dataset, year, output);
         } catch (IOException | RuntimeException e) {
             storage.discard(writing);
-            if (e instanceof RuntimeException r) throw r;
+
+            if (e instanceof RuntimeException r) {
+                throw r;
+            }
+
             throw new UncheckedIOException((IOException) e);
         }
 

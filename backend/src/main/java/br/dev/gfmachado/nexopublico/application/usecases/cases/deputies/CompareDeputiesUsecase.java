@@ -58,22 +58,54 @@ public class CompareDeputiesUsecase implements Usecase<CompareDeputiesUsecase.In
      */
     @Override
     public DeputyComparisonDTO execute(Input input) {
-        List<DeputyQueries.ComparedProfile> items = input.ids().stream()
-                .map(id -> profiles.execute(new FindDeputyProfileUsecase.Input(id, input.term())))
-                .toList();
+        List<DeputyQueries.ComparedProfile> items = (input.ids()
+            .stream()
+            .map(id -> profiles.execute(new FindDeputyProfileUsecase.Input(id, input.term())))
+            .toList()
+        );
 
         AgreementMatrix matrix = matrices.load(input.term()).matrix();
+        List<DeputyComparisonDTO.Pair> pairs = pairs(matrix, input.ids());
+
+        return new DeputyComparisonDTO(
+            input.term(),
+            items,
+            pairs,
+            input.year(),
+            spending(input)
+        );
+    }
+
+    /**
+     * Agreement of each pair, in the order of the ids: the share of the voting events in common
+     * where both voted alike, rounded to 3 decimal places. The agreement is null when the pair
+     * shares no voting event, which includes a deputy without votes in the term.
+     */
+    private static List<DeputyComparisonDTO.Pair> pairs(AgreementMatrix matrix, List<Integer> ids) {
         List<DeputyComparisonDTO.Pair> pairs = new ArrayList<>();
-        for (int i = 0; i < input.ids().size(); i++) {
-            for (int j = i + 1; j < input.ids().size(); j++) {
-                Integer a = matrix.indexOf(input.ids().get(i));
-                Integer b = matrix.indexOf(input.ids().get(j));
+
+        for (int i = 0; i < ids.size(); i++) {
+            for (int j = i + 1; j < ids.size(); j++) {
+                Integer a = matrix.indexOf(ids.get(i));
+                Integer b = matrix.indexOf(ids.get(j));
                 int common = a == null || b == null ? 0 : matrix.inCommon(a, b);
-                Double agreement = common == 0 ? null : Math.round(1000.0 * matrix.agreed(a, b) / common) / 1000.0;
-                pairs.add(new DeputyComparisonDTO.Pair(input.ids().get(i), input.ids().get(j), agreement, common));
+
+                Double agreement = (common == 0
+                    ? null
+                    : Math.round(1000.0 * matrix.agreed(a, b) / common) / 1000.0
+                );
+
+                pairs.add(
+                    new DeputyComparisonDTO.Pair(
+                        ids.get(i),
+                        ids.get(j),
+                        agreement,
+                        common
+                    )
+                );
             }
         }
-        return new DeputyComparisonDTO(input.term(), items, pairs, input.year(), spending(input));
+        return pairs;
     }
 
     /**
@@ -81,11 +113,23 @@ public class CompareDeputiesUsecase implements Usecase<CompareDeputiesUsecase.In
      * deputy, in the order of the ids. Empty without a year; a deputy not found gets no totals.
      */
     private List<DeputyComparisonDTO.Spending> spending(Input input) {
-        if (input.year() == null) return List.of();
-        return input.ids().stream()
-                .map(id -> new DeputyComparisonDTO.Spending(id, deputies.findByChamberId(id)
+        if (input.year() == null) {
+            return List.of();
+        }
+
+        return (
+            input.ids()
+            .stream()
+            .map(
+                id -> new DeputyComparisonDTO.Spending(
+                    id,
+                    (deputies.findByChamberId(id)
                         .map(d -> expenses.totalsByCategory(d.id(), input.year(), null))
-                        .orElse(List.of())))
-                .toList();
+                        .orElse(List.of())
+                    )
+                )
+            )
+            .toList()
+        );
     }
 }

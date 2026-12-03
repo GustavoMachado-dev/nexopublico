@@ -1,12 +1,13 @@
 package br.dev.gfmachado.nexopublico.core.rule;
 
 import java.text.Normalizer;
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.regex.Matcher;
+import java.util.Set;
+import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
 /**
@@ -32,7 +33,7 @@ public final class CaucusResolution {
     private static final int MIN_CHUNK = 2;
     private static final int SHORT_ACRONYM = 4;
     private static final int MIN_TRUNCATION = 6;
-    private static final java.util.Set<String> LEADERSHIPS = java.util.Set.of("GOVERNO", "MAIORIA", "MINORIA", "OPOSICAO");
+    private static final Set<String> LEADERSHIPS = Set.of("GOVERNO", "MAIORIA", "MINORIA", "OPOSICAO");
 
     private CaucusResolution() {}
 
@@ -42,17 +43,25 @@ public final class CaucusResolution {
 
         String party = normalize(partyAcronym);
 
-        for (String b : caucuses) {
-            if (isOwnParty(normalize(b), party)) return Optional.of(b);
-        }
-        for (String b : caucuses) {
-            if (b.startsWith("Fdr ")) {
-                for (String member : b.substring(4).split("-")) {
-                    if (normalize(member).equals(party)) return Optional.of(b);
-                }
-            }
-        }
+        /** 1. The party itself: same acronym, name truncated to 10 letters or full name. */
+        Optional<String> own = caucuses.stream()
+            .filter(b -> isOwnParty(normalize(b), party))
+        .findFirst();
 
+        if (own.isPresent()) return own;
+
+        /** 2. A federation that lists the party ("Fdr PSOL-REDE"). */
+        Optional<String> federation = caucuses.stream()
+            .filter(b -> b.startsWith("Fdr "))
+            .filter(
+                b -> Arrays.stream(b.substring(4).split("-"))
+                .anyMatch(member -> normalize(member).equals(party))
+            )
+        .findFirst();
+
+        if (federation.isPresent()) return federation;
+
+        /** 3. A bloc chunk matching the party: the longest chunk wins; a tie between different blocs does not resolve. */
         String best = null;
         int bestSize = 0;
         boolean tie = false;
@@ -89,10 +98,10 @@ public final class CaucusResolution {
 
     /** Chunks of a bloc abbreviation, each starting with an uppercase letter: "MdbPsdRepPode" → Mdb, Psd, Rep, Pode. */
     static List<String> chunks(String abbreviation) {
-        List<String> parts = new ArrayList<>();
-        Matcher m = CHUNK.matcher(abbreviation.replace("...", ""));
-        while (m.find()) parts.add(m.group());
-        return parts;
+        return CHUNK.matcher(abbreviation.replace("...", ""))
+            .results()
+            .map(MatchResult::group)
+        .toList();
     }
 
     /** No accents, uppercase, letters and digits only: "União" → "UNIAO", "PCdoB" → "PCDOB". */

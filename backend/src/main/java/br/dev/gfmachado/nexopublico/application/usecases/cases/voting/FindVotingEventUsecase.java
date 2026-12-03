@@ -41,27 +41,38 @@ public class FindVotingEventUsecase implements Usecase<String, AnalyzedVotingEve
      */
     @Override
     public AnalyzedVotingEventDTO execute(String id) {
-        VotingEventQueries.Detail d = port.detail(id)
-                .orElseThrow(() -> new ResourceNotFoundException("votação", id));
+        VotingEventQueries.Detail d = (port.detail(id)
+            .orElseThrow(() -> new ResourceNotFoundException("votação", id))
+        );
 
         Map<String, Double> cohesion = new LinkedHashMap<>();
         Map<String, String> partyGuidance = new LinkedHashMap<>();
 
         for (VotingEventQueries.PartyVoteTally p : d.parties()) {
             Double rice = VotingCohesion.rice(p.yes(), p.no());
-            if (rice != null) cohesion.put(p.acronym(), rice);
+
+            if (rice != null) {
+                cohesion.put(p.acronym(), rice);
+            }
+
             if ("Sim".equals(p.guidance()) || "Não".equals(p.guidance())) {
                 partyGuidance.put(p.acronym(), p.guidance());
             }
         }
 
-        List<VotingEventQueries.IndividualVote> dissenters = d.votes().stream()
-                .filter(v -> COUNTED_VOTES.contains(v.vote()))
-                .filter(v -> {
-                    String guidance = partyGuidance.get(v.party());
-                    return guidance != null && !guidance.equals(v.vote());
-                })
-                .toList();
+        List<VotingEventQueries.IndividualVote> dissenters = (d.votes()
+            .stream()
+            .filter(v -> COUNTED_VOTES.contains(v.vote()))
+            .filter(v -> dissents(v, partyGuidance))
+            .toList()
+        );
+
         return new AnalyzedVotingEventDTO(d, cohesion, dissenters);
+    }
+
+    /** Checks whether the vote differs from the Sim/Não guidance of the voter's own party. */
+    private static boolean dissents(VotingEventQueries.IndividualVote v, Map<String, String> partyGuidance) {
+        String guidance = partyGuidance.get(v.party());
+        return guidance != null && !guidance.equals(v.vote());
     }
 }

@@ -37,13 +37,31 @@ public class FindDeputyProfileUsecase implements Usecase<FindDeputyProfileUsecas
      */
     @Override
     public DeputyQueries.ComparedProfile execute(Input input) {
-        DeputyQueries.Profile profile = port.profile(input.id(), input.term())
-                .orElseThrow(() -> new ResourceNotFoundException("deputado", input.id()));
+        DeputyQueries.Profile profile = (port.profile(input.id(), input.term())
+            .orElseThrow(() -> new ResourceNotFoundException("deputado", input.id()))
+        );
+
         DeputyQueries.Medians chamber = port.medians(profile.term(), null);
-        DeputyQueries.Mandate mandate = profile.currentMandate();
-        DeputyQueries.Medians party = mandate != null && mandate.party() != null
-                && mandate.term() == profile.term()
-                ? port.medians(profile.term(), mandate.party()) : null;
+        DeputyQueries.Medians party = partyMedians(profile);
+
         return new DeputyQueries.ComparedProfile(profile, chamber, party);
+    }
+
+    /**
+     * Medians of the deputy's current party in the profile's term; null when the current mandate
+     * is missing, has no party or belongs to another term.
+     */
+    private DeputyQueries.Medians partyMedians(DeputyQueries.Profile profile) {
+        DeputyQueries.Mandate mandate = profile.currentMandate();
+        
+        boolean currentParty = (mandate != null
+            && mandate.party() != null
+            && mandate.term() == profile.term()
+        );
+
+        return (currentParty
+            ? port.medians(profile.term(), mandate.party())
+            : null
+        );
     }
 }

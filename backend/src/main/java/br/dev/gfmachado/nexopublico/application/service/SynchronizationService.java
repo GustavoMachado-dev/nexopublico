@@ -93,8 +93,14 @@ public class SynchronizationService {
     /* Reports progress during the annual load and generates exports after a completed step. */
     public List<DataLoadResultDTO> loadYear(int year, boolean force, Consumer<DataLoadResultDTO> progress) {
         return exclusive(() -> {
-            List<DataLoadResultDTO> results = this.year.execute(new LoadYearUsecase.Input(year, force), progress);
-            if (results.stream().anyMatch(SynchronizationService::completed)) exports.generate(year, EnumSet.allOf(ExportDataset.class));
+            List<DataLoadResultDTO> results = this.year.execute(
+                new LoadYearUsecase.Input(
+                    year,
+                    force
+                ),
+                progress
+            );
+            generateExportsIfCompleted(year, results);
             return results;
         });
     }
@@ -122,16 +128,40 @@ public class SynchronizationService {
         Consumer<DataLoadResultDTO> progress
     ) {
         return exclusive(() -> {
-            List<DataLoadResultDTO> results = this.year.executeGroup(year, group, force, progress);
-            if (results.stream().anyMatch(SynchronizationService::completed)) exports.generate(year, EnumSet.allOf(ExportDataset.class));
+            List<DataLoadResultDTO> results = this.year.executeGroup(
+                year,
+                group,
+                force,
+                progress
+            );
+            generateExportsIfCompleted(year, results);
             return results;
         });
     }
 
+    /* Rebuilds all exports for the year when at least one step reports completion. */
+    private void generateExportsIfCompleted(int year, List<DataLoadResultDTO> results) {
+        if (results.stream().anyMatch(SynchronizationService::completed)) {
+            exports.generate(
+                year,
+                EnumSet.allOf(ExportDataset.class)
+            );
+        }
+    }
+
+    /* Loads the year's expenses and rebuilds expense and deputy metrics exports on completion. */
     public DataLoadResultDTO loadExpenses(int year) {
         return exclusive(() -> {
             DataLoadResultDTO r = expenses.execute(year);
-            if (completed(r)) exports.generate(year, EnumSet.of(ExportDataset.EXPENSES, ExportDataset.DEPUTY_METRICS));
+            if (completed(r)) {
+                exports.generate(
+                    year,
+                    EnumSet.of(
+                        ExportDataset.EXPENSES,
+                        ExportDataset.DEPUTY_METRICS
+                    )
+                );
+            }
             return r;
         });
     }
@@ -140,7 +170,12 @@ public class SynchronizationService {
     public DataLoadResultDTO recalculateSummaries(int year) {
         return exclusive(() -> {
             DataLoadResultDTO r = summaries.execute(year);
-            if (completed(r)) exports.generate(year, EnumSet.of(ExportDataset.DEPUTY_METRICS));
+            if (completed(r)) {
+                exports.generate(
+                    year,
+                    EnumSet.of(ExportDataset.DEPUTY_METRICS)
+                );
+            }
             return r;
         });
     }
@@ -174,7 +209,9 @@ public class SynchronizationService {
      */
     public int processQueue(int limit) {
         int finished = queue.execute(limit);
-        if (finished > 0) clearCaches(QUEUE_CACHES);
+        if (finished > 0) {
+            clearCaches(QUEUE_CACHES);
+        }
         return finished;
     }
 
@@ -193,12 +230,29 @@ public class SynchronizationService {
      * A cache failure is suppressed when the load has already failed.
      */
     private <T> T exclusive(Supplier<T> load) {
-        if (!loading.tryLock()) throw new DataLoadInProgressException();
+        if (!loading.tryLock()) {
+            throw new DataLoadInProgressException();
+        }
+
+        Throwable loadFailure = null;
         try {
             return load.get();
+        } catch (RuntimeException | Error ex) {
+            loadFailure = ex;
+            throw ex;
         } finally {
-            clearCaches();
-            loading.unlock();
+            try {
+                clearCaches();
+            } catch (RuntimeException | Error cacheFailure) {
+                if (loadFailure == null) {
+                    throw cacheFailure;
+                }
+                if (loadFailure != cacheFailure) {
+                    loadFailure.addSuppressed(cacheFailure);
+                }
+            } finally {
+                loading.unlock();
+            }
         }
     }
 
@@ -211,7 +265,9 @@ public class SynchronizationService {
     private void clearCaches(Collection<String> names) {
         names.forEach(name -> {
             var cache = caches.getCache(name);
-            if (cache != null) cache.clear();
+            if (cache != null) {
+                cache.clear();
+            }
         });
     }
 

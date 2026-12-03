@@ -57,21 +57,72 @@ public class QueryPublicUsageUsecase implements Usecase<LocalDate, QueryPublicUs
     @Override
     public PublicStats execute(LocalDate today) {
         Map<String, Long> stateCode = users.countBy("uf", today);
-        long total = stateCode.values().stream().mapToLong(Long::longValue).sum();
-        if (total < MIN) return new PublicStats(null, List.of(), List.of(), List.of(), List.of());
-        List<Usage> usage = Arrays.stream(AccountFeatureUsage.values()).map(a -> usage(a, today)).toList();
-        return new PublicStats(total, PublishedGroups.publish(stateCode, MIN),
-                PublishedGroups.publish(users.countBy("faixa", today), MIN),
-                PublishedGroups.publish(users.countBy("perfil", today), MIN), usage);
+        long total = sumCounts(stateCode);
+
+        if (total < MIN) {
+            return new PublicStats(
+                null,
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of()
+            );
+        }
+
+        List<Usage> usage = Arrays.stream(AccountFeatureUsage.values())
+            .map(a -> usage(a, today))
+            .toList();
+
+        return new PublicStats(
+            total,
+            PublishedGroups.publish(stateCode, MIN),
+            PublishedGroups.publish(
+                users.countBy("faixa", today),
+                MIN
+            ),
+            PublishedGroups.publish(
+                users.countBy("perfil", today),
+                MIN
+            ),
+            usage
+        );
     }
 
     /* Checks the feature total before querying the age and profile breakdowns. */
     private Usage usage(AccountFeatureUsage action, LocalDate today) {
         Map<String, Long> stateCode = users.countBy("uf", today, action);
-        long accounts = stateCode.values().stream().mapToLong(Long::longValue).sum();
-        if (accounts < MIN) return new Usage(action, null, List.of(), List.of(), List.of());
-        return new Usage(action, accounts, PublishedGroups.publish(stateCode, MIN),
-                PublishedGroups.publish(users.countBy("faixa", today, action), MIN),
-                PublishedGroups.publish(users.countBy("perfil", today, action), MIN));
+        long accounts = sumCounts(stateCode);
+
+        if (accounts < MIN) {
+            return new Usage(
+                action,
+                null,
+                List.of(),
+                List.of(),
+                List.of()
+            );
+        }
+
+        return new Usage(
+            action,
+            accounts,
+            PublishedGroups.publish(stateCode, MIN),
+            PublishedGroups.publish(
+                users.countBy("faixa", today, action),
+                MIN
+            ),
+            PublishedGroups.publish(
+                users.countBy("perfil", today, action),
+                MIN
+            )
+        );
+    }
+
+    /* Sums the raw counts before applying the publication threshold. */
+    private static long sumCounts(Map<String, Long> counts) {
+        return counts.values()
+            .stream()
+            .mapToLong(Long::longValue)
+            .sum();
     }
 }
