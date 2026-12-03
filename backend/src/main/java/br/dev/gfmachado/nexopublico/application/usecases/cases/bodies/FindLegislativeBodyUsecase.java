@@ -10,16 +10,29 @@ import org.springframework.stereotype.Component;
 @Component
 public class FindLegislativeBodyUsecase implements Usecase<FindLegislativeBodyUsecase.Input, LegislativeBodyQueries.Detail> {
 
-    public record Input(int id, int year) {}
+    /** Carries the body's id and the year of the meetings and attendance. */
+    public record Input(
+        int id,
+        int year
+    ) {}
 
     private final LegislativeBodyQueryPort port;
 
+    /** Uses the legislative body queries to read the detail. */
     public FindLegislativeBodyUsecase(LegislativeBodyQueryPort port) {
         this.port = port;
     }
 
+    /**
+     * Reads the body's detail in the year.
+     *
+     * @throws ResourceNotFoundException (404) when the body does not exist
+     */
     @Override
     public LegislativeBodyQueries.Detail execute(Input input) {
-        return port.detail(input.id(), input.year()).orElseThrow(() -> new ResourceNotFoundException("órgão", input.id()));
+        return (
+            port.detail(input.id(), input.year())
+            .orElseThrow(() -> new ResourceNotFoundException("órgão", input.id()))
+        );
     }
 }

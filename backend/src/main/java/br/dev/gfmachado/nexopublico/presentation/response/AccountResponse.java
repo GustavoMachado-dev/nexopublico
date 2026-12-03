@@ -31,6 +31,8 @@ public final class AccountResponse {
      * @param kind   DEPUTADO, PROPOSICAO, TEMA or PLENARIO.
      * @param target Chamber id; empty for the Plenary.
      * @param name   Display name; null if the item no longer exists in the database.
+     * @param sex    The deputy's sex ("M" or "F"), for the title on the site; null for the other kinds.
+     * @param news   Recent news of the item, the most recent first.
      */
     public record FollowedItem(@JsonProperty("tipo") String kind, @JsonProperty("alvo") String target, @JsonProperty("nome") String name, @JsonProperty("desde") OffsetDateTime since) {}
 

@@ -12,10 +12,12 @@ public class ListLegislativeProposalsUsecase implements Usecase<LegislativePropo
 
     private final LegislativeProposalQueryPort port;
 
+    /** Uses the legislative proposal queries to read the page. */
     public ListLegislativeProposalsUsecase(LegislativeProposalQueryPort port) {
         this.port = port;
     }
 
+    /** Reads the page of proposals that matches the filter. */
     @Override
     public Page<LegislativeProposalQueries.Listing> execute(LegislativeProposalQueries.Filter entry) {
         return port.list(entry);

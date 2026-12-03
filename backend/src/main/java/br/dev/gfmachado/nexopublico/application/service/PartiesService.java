@@ -17,16 +17,19 @@ public class PartiesService {
     private final ListPartiesUsecase list;
     private final FindPartyUsecase detail;
 
+    /** Receives the list and detail use cases of the parties. */
     public PartiesService(ListPartiesUsecase list, FindPartyUsecase detail) {
         this.list = list;
         this.detail = detail;
     }
 
+    /** Parties of the legislative term, cached. */
     @Cacheable("partidos")
     public List<PartyQueries.Listing> list(int term) {
         return list.execute(term);
     }
 
+    /** Detail of a party in the legislative term. */
     public PartyQueries.Detail detail(int id, int term) {
         return detail.execute(new FindPartyUsecase.Input(id, term));
     }

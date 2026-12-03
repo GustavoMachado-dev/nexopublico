@@ -11,10 +11,12 @@ public class FindDataStatusUsecase implements Usecase<Void, ReferenceQueries.Dat
 
     private final ReferencesQueryPort port;
 
+    /** Uses the reference queries to read the status. */
     public FindDataStatusUsecase(ReferencesQueryPort port) {
         this.port = port;
     }
 
+    /** Reads the status of each dataset. */
     @Override
     public ReferenceQueries.DataStatus execute(Void entry) {
         return port.dataStatus();

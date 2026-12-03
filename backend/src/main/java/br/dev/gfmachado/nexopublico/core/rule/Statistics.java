@@ -36,6 +36,7 @@ public final class Statistics {
         return sorted[Math.max(rank, 1) - 1];
     }
 
+    /** Rejects an empty array: there is no median or percentile of nothing. */
     private static void requireNonEmpty(long[] values) {
         if (values.length == 0) throw new IllegalArgumentException("Sem valores");
     }

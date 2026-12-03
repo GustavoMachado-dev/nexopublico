@@ -16,10 +16,10 @@ import java.time.Duration;
 import java.util.HexFormat;
 import java.util.Locale;
 
-/**
- * Pwned Passwords via k-anonymity: only the first 5 characters of the password's SHA-1 leave the server, and the
- * response carries every suffix with that prefix (with padding, so the response size reveals nothing). If the
- * service does not respond within {@value #MAX_TIME_S} s, the password is accepted and the failure is logged.
+/*
+ * Checks a password against Pwned Passwords using a SHA-1 hash prefix.
+ * Sends five hexadecimal characters and compares the remaining characters
+ * locally. An unavailable check follows the existing fail-open policy.
  */
 @Component
 public class PwnedPasswordsClient implements LeakedPasswordPort {
@@ -30,10 +30,15 @@ public class PwnedPasswordsClient implements LeakedPasswordPort {
     private final AccountsProperties props;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(MAX_TIME_S)).build();
 
+    /* Uses the account settings to determine whether the leak check is enabled. */
     public PwnedPasswordsClient(AccountsProperties props) {
         this.props = props;
     }
 
+    /*
+     * Confirms exposure when a successful response contains the suffix with a
+     * positive count. Bounds the wait for the complete response body.
+     */
     @Override
     public boolean leaked(String password) {
         if (!props.checkLeakedPassword()) return false;

@@ -217,12 +217,14 @@ public class ExpenseAdapter implements ExpensePort {
                 .param("carga", loadId)
                 .param("ano", year)
                 .update();
-        beforeConfirming.accept(writtenRows); // may reject: the exception rolls back the year replacement
+        // may reject: the exception rolls back the year replacement
+        beforeConfirming.accept(writtenRows);
         return writtenRows;
     }
 
     private void copyToStaging(Stream<AllowanceEntry> entries) {
-        Connection connection = DataSourceUtils.getConnection(dataSource); // the current transaction's connection
+        // the current transaction's connection
+        Connection connection = DataSourceUtils.getConnection(dataSource);
         try {
             CopyIn copy = connection.unwrap(PGConnection.class).getCopyAPI()
                     .copyIn("COPY stg_cota FROM STDIN (FORMAT csv)");

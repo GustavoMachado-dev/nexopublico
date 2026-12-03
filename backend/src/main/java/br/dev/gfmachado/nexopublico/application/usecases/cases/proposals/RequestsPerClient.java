@@ -8,17 +8,21 @@ import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * New requests to the on-demand queue per client (IP, or /64 prefix for IPv6) in a one-hour window. Without
- * this limit, a single client could fill the global queue with made-up ids, and other visitors' requests
- * would wait behind theirs.
+ * New requests to the on-demand queue per client (IP, or /64 prefix for IPv6) in a one-hour
+ * window. Without this limit, a single client could fill the global queue with made-up ids,
+ * and other visitors' requests would wait behind theirs.
  *
- * In memory only, like the other per-IP counters: the key is not stored, and the count restarts when the
- * backend restarts. The window starts at the client's first request (it expires one hour after it).
+ * In memory only, like the other per-IP counters: the key is not stored, and the count restarts
+ * when the backend restarts. The window starts at the client's first reservation (it expires
+ * one hour after it).
  */
 @Component
 public class RequestsPerClient {
 
+    /** New requests a client can make in one window. */
     static final int MAX_PER_HOUR = 10;
+
+    /** Length of the window, counted from the client's first reservation. */
     static final Duration WINDOW = Duration.ofHours(1);
 
     private final Cache<String, AtomicInteger> counts = Caffeine.newBuilder()

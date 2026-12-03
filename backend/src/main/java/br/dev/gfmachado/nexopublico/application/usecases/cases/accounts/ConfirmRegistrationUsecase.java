@@ -14,28 +14,40 @@ import org.springframework.stereotype.Component;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
-/**
- * Second registration step: checks the pending registration's code, creates the account and opens the session. Wrong
- * code, expired or with {@value AccountCodes#ATTEMPTS} attempts: 400, always with the same message.
+/*
+ * Confirms a pending registration, creates the account and opens a session.
+ * Invalid codes, expired registrations and exhausted attempts use the same
+ * InvalidCodeException.
  */
 @Component
 public class ConfirmRegistrationUsecase implements Usecase<ConfirmRegistrationUsecase.Input, AccountSessions.OpenSession> {
 
-    public record Input(String email, String code, String userAgent) {}
+    /* Carries the email, confirmation code and user agent for the new session. */
+    public record Input(
+        String email,
+        String code,
+        String userAgent
+    ) {}
 
     private final PendingRegistrationPort pendingCount;
     private final UserPort users;
     private final AccountSessions sessions;
     private final AccountParameters parameters;
 
-    public ConfirmRegistrationUsecase(PendingRegistrationPort pendingCount, UserPort users, AccountSessions sessions,
-                                    AccountParameters parameters) {
+    /* Receives the registration store, user store, session opener and account settings. */
+    public ConfirmRegistrationUsecase(
+        PendingRegistrationPort pendingCount,
+        UserPort users,
+        AccountSessions sessions,
+        AccountParameters parameters
+    ) {
         this.pendingCount = pendingCount;
         this.users = users;
         this.sessions = sessions;
         this.parameters = parameters;
     }
 
+    /* Counts a code mismatch and creates the account after a successful match. */
     @Override
     public AccountSessions.OpenSession execute(Input p) {
         String key = NormalizedEmail.from(p.email()).map(NormalizedEmail::key).orElseThrow(InvalidCodeException::new);
@@ -47,10 +59,20 @@ public class ConfirmRegistrationUsecase implements Usecase<ConfirmRegistrationUs
             pendingCount.countAttempt(key);
             throw new InvalidCodeException();
         }
+
         pendingCount.delete(key);
-        long id = users.create(pending.email(), pending.passwordHash(), pending.profile(), pending.acceptanceVersion(),
-                pending.acceptedAt()).orElseThrow(InvalidCodeException::new);
-        User user = users.byId(id).orElseThrow().user();
+        
+        long id = users.create(
+            pending.email(),
+            pending.passwordHash(),
+            pending.profile(),
+            pending.acceptanceVersion(),
+            pending.acceptedAt()
+        ).orElseThrow(InvalidCodeException::new);
+
+        User user = users.byId(id)
+            .orElseThrow()
+            .user();
         return sessions.open(user, p.userAgent());
     }
 }

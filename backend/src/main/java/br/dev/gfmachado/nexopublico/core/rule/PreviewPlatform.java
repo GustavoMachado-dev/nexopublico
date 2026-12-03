@@ -15,7 +15,7 @@ public final class PreviewPlatform {
 
     private record Default(String platform, Pattern pattern) {}
 
-    // Order matters: WhatsApp presents itself as "WhatsApp/…" and some bots mention others in their User-Agent.
+    /** Order matters: WhatsApp presents itself as "WhatsApp/…" and some bots mention others in their User-Agent. */
     private static final List<Default> PATTERNS = List.of(
             new Default("whatsapp", Pattern.compile("whatsapp", Pattern.CASE_INSENSITIVE)),
             new Default("telegram", Pattern.compile("telegrambot", Pattern.CASE_INSENSITIVE)),
@@ -29,14 +29,23 @@ public final class PreviewPlatform {
             new Default("bing", Pattern.compile("bingbot|bingpreview", Pattern.CASE_INSENSITIVE)));
 
     /** Possible codes, in search order, plus {@link #OTHER}. */
-    public static final List<String> CODES =
-            Stream.concat(PATTERNS.stream().map(Default::platform), Stream.of(OTHER)).toList();
+    public static final List<String> CODES = Stream.concat(
+        PATTERNS.stream()
+        .map(Default::platform),
+        Stream.of(OTHER)
+    )
+    .toList();
 
     private PreviewPlatform() {}
 
+    /** Platform of the first pattern the User-Agent matches, or {@link #OTHER}. */
     public static String from(String userAgent) {
         if (userAgent == null || userAgent.isBlank()) return OTHER;
-        return PATTERNS.stream().filter(p -> p.pattern().matcher(userAgent).find()).map(Default::platform)
-                .findFirst().orElse(OTHER);
+
+        return PATTERNS.stream()
+            .filter(p -> p.pattern().matcher(userAgent).find())
+            .map(Default::platform)
+            .findFirst()
+        .orElse(OTHER);
     }
 }

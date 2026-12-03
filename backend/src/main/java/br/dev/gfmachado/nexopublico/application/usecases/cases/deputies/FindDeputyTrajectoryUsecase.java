@@ -13,10 +13,12 @@ public class FindDeputyTrajectoryUsecase implements Usecase<Integer, List<Deputy
 
     private final DeputyQueryPort port;
 
+    /** Uses the deputy queries to read the mandates. */
     public FindDeputyTrajectoryUsecase(DeputyQueryPort port) {
         this.port = port;
     }
 
+    /** Reads the mandates of the deputy with this Chamber id. */
     @Override
     public List<DeputyQueries.Mandate> execute(Integer entry) {
         return port.trajectory(entry);

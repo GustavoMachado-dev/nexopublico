@@ -15,9 +15,9 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Catalog of the downloadable database: each dataset with its dictionary, current files and source data loads.
- * Only files that are on disk are included: a record with no file (lost or wiped volume) does not become a broken
- * link; RepairDatasetExportsUsecase regenerates it.
+ * Catalog of the downloadable database: each dataset with its dictionary, current files and
+ * source data loads. Only files that are on disk are included: a record with no file (lost or
+ * wiped volume) does not become a broken link; RepairDatasetExportsUsecase regenerates it.
  */
 @Component
 public class ListDatasetExportsUsecase implements Usecase<Void, List<DownloadBaseResultDTO>> {
@@ -26,24 +26,47 @@ public class ListDatasetExportsUsecase implements Usecase<Void, List<DownloadBas
     private final DatasetExportPort export;
     private final ExportStoragePort storage;
 
-    public ListDatasetExportsUsecase(DatasetExportRecordPort registryEntry, DatasetExportPort export,
-                                    ExportStoragePort storage) {
+    /** Receives the export records, the dataset export queries and the file storage. */
+    public ListDatasetExportsUsecase(
+        DatasetExportRecordPort registryEntry,
+        DatasetExportPort export,
+        ExportStoragePort storage
+    ) {
         this.registryEntry = registryEntry;
         this.export = export;
         this.storage = storage;
     }
 
+    /** Lists every dataset, in the order of {@link ExportDataset}, even the ones with no file. */
     @Override
     public List<DownloadBaseResultDTO> execute(Void entry) {
-        Map<ExportDataset, List<DatasetExport>> byDataset =
-                registryEntry.allCurrent().stream().filter(e -> storage.exists(e.file()))
-                        .collect(Collectors.groupingBy(DatasetExport::dataset));
-        return Arrays.stream(ExportDataset.values())
-                .map(c -> {
-                    List<DatasetExport> files = byDataset.getOrDefault(c, List.of());
-                    List<Integer> loads = files.stream().flatMap(a -> a.loads().stream()).distinct().sorted().toList();
-                    return new DownloadBaseResultDTO(c, export.dictionary(c), files, export.origins(loads));
-                })
-                .toList();
+        Map<ExportDataset, List<DatasetExport>> byDataset = (registryEntry.allCurrent()
+            .stream()
+            .filter(e -> storage.exists(e.file()))
+            .collect(Collectors.groupingBy(DatasetExport::dataset))
+        );
+
+        return (
+            Arrays.stream(ExportDataset.values())
+            .map(c -> {
+                List<DatasetExport> files = byDataset.getOrDefault(c, List.of());
+
+                List<Integer> loads = (files
+                    .stream()
+                    .flatMap(a -> a.loads().stream())
+                    .distinct()
+                    .sorted()
+                    .toList()
+                );
+
+                return new DownloadBaseResultDTO(
+                    c,
+                    export.dictionary(c),
+                    files,
+                    export.origins(loads)
+                );
+            })
+            .toList()
+        );
     }
 }

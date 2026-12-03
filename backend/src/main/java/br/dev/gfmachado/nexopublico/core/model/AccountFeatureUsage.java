@@ -4,10 +4,10 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 /**
  * Usage of account features, for the aggregate public statistics (usage metrics): accounts that, at query time,
- * receive alerts, have saved AI reports or have an active API key.
+ * follow at least one item or have an active API key.
  */
 public enum AccountFeatureUsage implements CodedEnum {
-    /** Follows at least one item and receives the e-mails (frequency other than {@code NONE}). */
+    /** Follows at least one item (the code stays ALERTAS: it is published). */
     ALERTS("ALERTAS"),
     /** Has at least one saved AI report. */
     REPORTS("RELATORIOS"),

@@ -17,10 +17,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/** Implements the user port: accounts, terms acceptance and the aggregated public statistics. */
 @Component
 public class UserAdapter implements UserPort {
 
     private static final String COLUMNS = "id, email, criado_em, ultima_entrada, senha_hash, nome, nascimento, uf, perfil, aceite_versao, aceite_em";
+    
     private static final RowMapper<WithPassword> LINE = (rs, i) -> new WithPassword(
             new User(rs.getLong(1), rs.getString(2), rs.getObject(3, OffsetDateTime.class),
                     rs.getObject(4, OffsetDateTime.class),
@@ -37,13 +39,18 @@ public class UserAdapter implements UserPort {
 
     @Override
     public Optional<WithPassword> byEmail(String emailKey) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM conta.usuario WHERE lower(email) = :e").param("e", emailKey)
-                .query(LINE).optional();
+        return jdbc.sql("SELECT " + COLUMNS + " FROM conta.usuario WHERE lower(email) = :e")
+                    .param("e", emailKey)
+                    .query(LINE)
+        .optional();
     }
 
     @Override
     public Optional<WithPassword> byId(long id) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM conta.usuario WHERE id = :id").param("id", id).query(LINE).optional();
+        return jdbc.sql("SELECT " + COLUMNS + " FROM conta.usuario WHERE id = :id")
+                    .param("id", id)
+                    .query(LINE)
+        .optional();
     }
 
     @Override
@@ -53,14 +60,24 @@ public class UserAdapter implements UserPort {
                         VALUES (:e, :s, :n, :d, :u, :p, :v, :a)
                         ON CONFLICT DO NOTHING RETURNING id
                         """)
-                .param("e", email).param("s", passwordHash).param("n", profile.name()).param("d", profile.birth())
-                .param("u", profile.stateCode()).param("p", profile.profile().code()).param("v", acceptanceVersion).param("a", acceptedAt)
-                .query(Long.class).optional();
+                .param("e", email)
+                .param("s", passwordHash)
+                .param("n", profile.name())
+                .param("d", profile.birth())
+                .param("u", profile.stateCode())
+                .param("p", profile.profile().code())
+                .param("v", acceptanceVersion)
+                .param("a", acceptedAt)
+                .query(Long.class)
+        .optional();
     }
 
     @Override
     public void registerAcceptance(long id, String version) {
-        jdbc.sql("UPDATE conta.usuario SET aceite_versao = :v, aceite_em = now() WHERE id = :id").param("v", version).param("id", id).update();
+        jdbc.sql("UPDATE conta.usuario SET aceite_versao = :v, aceite_em = now() WHERE id = :id")
+            .param("v", version)
+            .param("id", id)
+        .update();
     }
 
     @Override
@@ -75,49 +92,68 @@ public class UserAdapter implements UserPort {
             case REPORTS -> "EXISTS (SELECT 1 FROM conta.relatorio r WHERE r.usuario_id = u.id)";
             case API_KEYS -> "EXISTS (SELECT 1 FROM conta.chave_api k WHERE k.usuario_id = u.id AND k.revogada_em IS NULL)";
         };
+
         String group = switch (grouping) {
-            case "uf" -> "uf";
-            case "perfil" -> "perfil";
-            case "faixa" -> """
+            case "uf"       -> "uf";
+            case "perfil"   -> "perfil";
+            case "faixa"    -> """
                     CASE WHEN idade < 25 THEN '18-24' WHEN idade < 35 THEN '25-34' WHEN idade < 45 THEN '35-44'
                          WHEN idade < 60 THEN '45-59' ELSE '60+' END""";
+
             default -> throw new IllegalArgumentException(grouping);
         };
+
         Map<String, Long> counted = new LinkedHashMap<>();
+
         jdbc.sql("""
                         SELECT %s AS grupo, count(*) FROM (
                             SELECT u.uf, u.perfil, date_part('year', age(:hoje, u.nascimento))::int AS idade
                               FROM conta.usuario u WHERE u.perfil IS NOT NULL AND %s) c
                          GROUP BY 1 ORDER BY 2 DESC, 1
-                        """.formatted(group, filter))
-                .param("hoje", today)
-                .query((rs, i) -> counted.put(rs.getString(1), rs.getLong(2))).list();
+                """.formatted(group, filter))
+            .param("hoje", today)
+            .query(
+                (rs, i) -> counted.put(
+                    rs.getString(1), 
+                    rs.getLong(2)
+                )
+            ).list();
         return counted;
     }
 
     @Override
     public void updateProfile(long id, UserProfile profile) {
         jdbc.sql("UPDATE conta.usuario SET nome = :n, nascimento = :d, uf = :u, perfil = :p WHERE id = :id")
-                .param("n", profile.name()).param("d", profile.birth()).param("u", profile.stateCode()).param("p", profile.profile().code())
-                .param("id", id).update();
+                .param("n", profile.name())
+                .param("d", profile.birth())
+                .param("u", profile.stateCode())
+                .param("p", profile.profile().code())
+                .param("id", id)
+        .update();
     }
 
     @Override
     public void recordSignIn(long id) {
         jdbc.sql("UPDATE conta.usuario SET ultima_entrada = now(), aviso_inatividade_em = NULL WHERE id = :id")
-                .param("id", id).update();
+                .param("id", id)
+        .update();
     }
 
     @Override
     public void changePassword(long id, String passwordHash) {
         jdbc.sql("UPDATE conta.usuario SET senha_hash = :s, senha_trocada_em = now() WHERE id = :id")
-                .param("s", passwordHash).param("id", id).update();
+                .param("s", passwordHash)
+                .param("id", id)
+        .update();
     }
 
     @Override
     public boolean changeEmail(long id, String email) {
         try {
-            return jdbc.sql("UPDATE conta.usuario SET email = :e WHERE id = :id").param("e", email).param("id", id).update() == 1;
+            return jdbc.sql("UPDATE conta.usuario SET email = :e WHERE id = :id")
+                        .param("e", email)
+                        .param("id", id)
+            .update() == 1;
         } catch (DuplicateKeyException e) {
             return false;
         }
@@ -131,12 +167,19 @@ public class UserAdapter implements UserPort {
     @Override
     public List<User> unnotifiedAndInactiveSince(OffsetDateTime limit) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM conta.usuario WHERE ultima_entrada < :l AND aviso_inatividade_em IS NULL")
-                .param("l", limit).query(LINE).list().stream().map(WithPassword::user).toList();
+                .param("l", limit)
+                .query(LINE)
+                .list()
+                .stream()
+                .map(WithPassword::user)
+        .toList();
     }
 
     @Override
     public void markInactivityNotice(long id) {
-        jdbc.sql("UPDATE conta.usuario SET aviso_inatividade_em = now() WHERE id = :id").param("id", id).update();
+        jdbc.sql("UPDATE conta.usuario SET aviso_inatividade_em = now() WHERE id = :id")
+            .param("id", id)
+        .update();
     }
 
     @Override
@@ -145,6 +188,7 @@ public class UserAdapter implements UserPort {
                         DELETE FROM conta.usuario
                          WHERE aviso_inatividade_em < :a AND ultima_entrada < aviso_inatividade_em
                         """)
-                .param("a", noticeBefore).update();
+                .param("a", noticeBefore)
+        .update();
     }
 }

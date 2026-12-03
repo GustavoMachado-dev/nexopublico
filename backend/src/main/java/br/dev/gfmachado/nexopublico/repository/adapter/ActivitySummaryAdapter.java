@@ -10,6 +10,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/**
+ * Implements {@link br.dev.gfmachado.nexopublico.core.port.ActivitySummaryPort}: reads roll-call votes and
+ * guidance and writes the yearly attendance, loyalty and output summaries.
+ */
 @Component
 public class ActivitySummaryAdapter implements ActivitySummaryPort {
 

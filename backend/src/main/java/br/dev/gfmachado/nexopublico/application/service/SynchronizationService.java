@@ -19,15 +19,15 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/**
- * Facade of the data loads. No @Transactional here: each data load use case defines transactions per step.
- * One data load at a time, so that two never write the same data. When finished, clears the read
- * caches, which would otherwise show stale data.
+/*
+ * Coordinates bulk data loads and export generation. Each use case defines
+ * the transactions for its steps. An instance-level lock protects bulk work
+ * and the subsequent invalidation of read caches.
  */
 @Service
 public class SynchronizationService {
 
-    /** Caches that read proposals, processing steps or the data load log: the ones affected by the on-demand queue. */
+    /* Read caches affected by changes to proposals, processing steps or the load log. */
     static final List<String> QUEUE_CACHES = List.of("gargalos", "situacao-dados");
 
     private final LoadReferenceDataUsecase registrations;
@@ -40,10 +40,17 @@ public class SynchronizationService {
     private final CacheManager caches;
     private final ReentrantLock loading = new ReentrantLock();
 
-    public SynchronizationService(LoadReferenceDataUsecase registrations, LoadYearUsecase year,
-                                LoadYearExpensesUsecase expenses, RecalculateYearSummariesUsecase summaries,
-                                ProcessOnDemandQueueUsecase queue, CleanUpOnDemandQueueUsecase clearQueue,
-                                DatasetExportService exports, CacheManager caches) {
+    /* Receives the use cases, export service and cache manager. */
+    public SynchronizationService(
+        LoadReferenceDataUsecase registrations,
+        LoadYearUsecase year,
+        LoadYearExpensesUsecase expenses,
+        RecalculateYearSummariesUsecase summaries,
+        ProcessOnDemandQueueUsecase queue,
+        CleanUpOnDemandQueueUsecase clearQueue,
+        DatasetExportService exports,
+        CacheManager caches
+    ) {
         this.exports = exports;
         this.queue = queue;
         this.clearQueue = clearQueue;
@@ -54,25 +61,36 @@ public class SynchronizationService {
         this.caches = caches;
     }
 
-    /** Legislative terms, parties, deputies, history, bodies and fronts. Prerequisite of the annual data loads. */
+    /*
+     * Loads the terms, parties, deputies, history, bodies and fronts required
+     * by the annual data loads.
+     */
     public List<DataLoadResultDTO> loadRegistries(int term, boolean force) {
         return loadRegistries(term, force, r -> {});
     }
 
-    /** Like {@link #loadRegistries(int, boolean)}, notifying {@code progress} at each step (live tracking). */
+    /* Loads reference data and reports progress at each step. */
     public List<DataLoadResultDTO> loadRegistries(int term, boolean force, Consumer<DataLoadResultDTO> progress) {
-        return exclusive(() -> registrations.execute(new LoadReferenceDataUsecase.Input(term, force), progress));
+        return exclusive(
+            () -> registrations.execute(
+                new LoadReferenceDataUsecase.Input(
+                    term,
+                    force
+                ),
+                progress
+            )
+        );
     }
 
-    /**
-     * Proposals, events, voting events and expenses of the year, and the summaries if anything changed. If any data
-     * load wrote data, regenerates the year's files of the downloadable database.
+    /*
+     * Loads annual proposals, events, voting events and expenses. The use case
+     * recalculates summaries if data changed. A completed step triggers exports.
      */
     public List<DataLoadResultDTO> loadYear(int year, boolean force) {
         return loadYear(year, force, r -> {});
     }
 
-    /** Like {@link #loadYear(int, boolean)}, notifying {@code progress} at each step (live tracking). */
+    /* Reports progress during the annual load and generates exports after a completed step. */
     public List<DataLoadResultDTO> loadYear(int year, boolean force, Consumer<DataLoadResultDTO> progress) {
         return exclusive(() -> {
             List<DataLoadResultDTO> results = this.year.execute(new LoadYearUsecase.Input(year, force), progress);
@@ -81,23 +99,28 @@ public class SynchronizationService {
         });
     }
 
-    /** Only the year's proposals (proposals, authors, topics, processing steps) and the summaries, if changed. */
+    /* Loads the year's proposals, authors, topics and processing steps, with summary updates if needed. */
     public List<DataLoadResultDTO> loadProposals(int year, boolean force, Consumer<DataLoadResultDTO> progress) {
         return loadGroup(year, LoadYearUsecase.Group.PROPOSALS, force, progress);
     }
 
-    /** Only the year's events (events, bodies, attendance) and the summaries, if changed. */
+    /* Loads the year's events, bodies and attendance, with summary updates if needed. */
     public List<DataLoadResultDTO> loadEvents(int year, boolean force, Consumer<DataLoadResultDTO> progress) {
         return loadGroup(year, LoadYearUsecase.Group.EVENTS, force, progress);
     }
 
-    /** Only the year's voting events (votes, guidance, objects, proposals) and the summaries, if changed. */
+    /* Loads the year's voting events, votes, guidance, objects and proposals, with summary updates if needed. */
     public List<DataLoadResultDTO> loadVotingEvents(int year, boolean force, Consumer<DataLoadResultDTO> progress) {
         return loadGroup(year, LoadYearUsecase.Group.VOTING_EVENTS, force, progress);
     }
 
-    private List<DataLoadResultDTO> loadGroup(int year, LoadYearUsecase.Group group, boolean force,
-                                                  Consumer<DataLoadResultDTO> progress) {
+    /* Runs the selected annual group and generates exports after a completed step. */
+    private List<DataLoadResultDTO> loadGroup(
+        int year,
+        LoadYearUsecase.Group group,
+        boolean force,
+        Consumer<DataLoadResultDTO> progress
+    ) {
         return exclusive(() -> {
             List<DataLoadResultDTO> results = this.year.executeGroup(year, group, force, progress);
             if (results.stream().anyMatch(SynchronizationService::completed)) exports.generate(year, EnumSet.allOf(ExportDataset.class));
@@ -113,6 +136,7 @@ public class SynchronizationService {
         });
     }
 
+    /* Recalculates the year's summaries and rebuilds the deputy metrics export on completion. */
     public DataLoadResultDTO recalculateSummaries(int year) {
         return exclusive(() -> {
             DataLoadResultDTO r = summaries.execute(year);
@@ -121,27 +145,32 @@ public class SynchronizationService {
         });
     }
 
-    /** Regenerates all the year's files of the downloadable database, without loading anything. */
+    /* Regenerates all downloadable database files for the year from existing data. */
     public List<DatasetExport> generateExports(int year) {
-        return exclusive(() -> exports.generate(year, EnumSet.allOf(ExportDataset.class)));
+        return exclusive(
+            () -> exports.generate(
+                year,
+                EnumSet.allOf(ExportDataset.class)
+            )
+        );
     }
 
-    /**
-     * Regenerates the registered database files that are missing from disk. Under the data load lock: with a data
-     * load in progress, DataLoadInProgressException, and the scheduler retries on the next cycle.
+    /*
+     * Recreates registered export files that are missing from disk.
+     * If the load lock is busy, the scheduler can retry on its next cycle.
      */
     public List<DatasetExport> repairExports() {
         return exclusive(exports::repair);
     }
 
+    /* Checks whether a load result reports completion. */
     private static boolean completed(DataLoadResultDTO r) {
         return r.situation() == DataLoadResultDTO.Situation.COMPLETED;
     }
 
-    /**
-     * Processes a batch of the on-demand queue. Does not use the bulk data load lock: it writes individual items,
-     * which do not compete with them. If anything was written, clears only the caches that read what the on-demand
-     * load writes (proposal, authors, topics, processing steps and the data load log): the others remain valid.
+    /*
+     * Processes the on-demand queue independently of the bulk load lock.
+     * When the queue writes data, invalidates the caches for those changes.
      */
     public int processQueue(int limit) {
         int finished = queue.execute(limit);
@@ -149,15 +178,20 @@ public class SynchronizationService {
         return finished;
     }
 
-    /** Deletes the queue requests resolved more than {@code days} ago. */
+    /* Deletes queue requests resolved more than the given number of days ago. */
     public int clearQueue(int days) {
         return clearQueue.execute(days);
     }
 
+    /* Reports whether the bulk load lock is currently held. */
     public boolean inProgress() {
         return loading.isLocked();
     }
 
+    /*
+     * Holds the load lock through cache invalidation and always releases it.
+     * A cache failure is suppressed when the load has already failed.
+     */
     private <T> T exclusive(Supplier<T> load) {
         if (!loading.tryLock()) throw new DataLoadInProgressException();
         try {
@@ -168,10 +202,12 @@ public class SynchronizationService {
         }
     }
 
+    /* Invalidates the read caches registered with the cache manager. */
     private void clearCaches() {
         clearCaches(caches.getCacheNames());
     }
 
+    /* Invalidates the named caches that are available. */
     private void clearCaches(Collection<String> names) {
         names.forEach(name -> {
             var cache = caches.getCache(name);
@@ -179,7 +215,10 @@ public class SynchronizationService {
         });
     }
 
+    /* Signals that the bulk load lock is already held by another thread. */
     public static class DataLoadInProgressException extends RuntimeException {
+
+        /* Supplies the message shown when a new load cannot start. */
         public DataLoadInProgressException() {
             super("Já existe uma carga em andamento");
         }

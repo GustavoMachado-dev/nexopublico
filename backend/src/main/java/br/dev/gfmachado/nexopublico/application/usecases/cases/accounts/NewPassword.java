@@ -6,27 +6,40 @@ import br.dev.gfmachado.nexopublico.core.port.account.LeakedPasswordPort;
 import br.dev.gfmachado.nexopublico.core.rule.PasswordPolicy;
 import org.springframework.stereotype.Component;
 
-/** Validation and hashing of a chosen password (registration, recovery): length policy and known breaches. */
+/**
+ * Validates and hashes a password chosen at registration or recovery, against the length
+ * policy and the known breaches.
+ */
 @Component
 public class NewPassword {
 
     private final LeakedPasswordPort leakedItems;
     private final PasswordHashPort hash;
 
+    /** Receives the breached password lookup and the password hasher. */
     public NewPassword(LeakedPasswordPort leakedItems, PasswordHashPort hash) {
         this.leakedItems = leakedItems;
         this.hash = hash;
     }
 
-    /** Password hash; 400 if it does not meet the policy or appears in breaches. */
+    /**
+     * Checks the policy before the breach lookup and hashes the accepted password.
+     *
+     * @return the password hash
+     * @throws InvalidDataException (400) when the password breaks the policy or appears in breaches
+     */
     String validateAndHash(String password) {
         PasswordPolicy.problem(password).ifPresent(p -> {
             throw new InvalidDataException("senha", p);
         });
+
         if (leakedItems.leaked(password)) {
-            throw new InvalidDataException("senha",
-                    "Senha muito comum. Escolha outra senha.");
+            throw new InvalidDataException(
+                "senha",
+                "Senha muito comum. Escolha outra senha."
+            );
         }
+
         return hash.generate(password);
     }
 }

@@ -8,23 +8,40 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** All the account's personal data (LGPD, portability): the registration and the open sessions. */
+/** Gathers all of the account's personal data for LGPD portability: the registration and the open sessions. */
 @Component
 public class ExportAccountDataUsecase implements Usecase<Long, ExportAccountDataUsecase.Data> {
 
-    public record Data(User user, List<ListSessionsUsecase.Session> sessions) {}
+    /** Holds the account registration and its open sessions, none of them marked as current. */
+    public record Data(
+        User user,
+        List<ListSessionsUsecase.Session> sessions
+    ) {}
 
     private final UserPort users;
     private final ListSessionsUsecase sessions;
 
+    /** Receives the account store and the session listing. */
     public ExportAccountDataUsecase(UserPort users, ListSessionsUsecase sessions) {
         this.users = users;
         this.sessions = sessions;
     }
 
+    /**
+     * Loads the account before listing its open sessions without a current token.
+     *
+     * @throws InvalidCredentialsException (401) when the account no longer exists
+     */
     @Override
     public Data execute(Long userId) {
-        User u = users.byId(userId).orElseThrow(InvalidCredentialsException::new).user();
-        return new Data(u, sessions.execute(new ListSessionsUsecase.Input(userId, null)));
+        User u = (users.byId(userId)
+            .orElseThrow(InvalidCredentialsException::new)
+            .user()
+        );
+
+        return new Data(
+            u,
+            sessions.execute(new ListSessionsUsecase.Input(userId, null))
+        );
     }
 }

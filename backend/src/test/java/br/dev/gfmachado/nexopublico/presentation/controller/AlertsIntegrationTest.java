@@ -16,8 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * E-mail alerts (C2) end to end: follow, build and send, advance the marks, unsubscribe. The test dataset does not
- * change: the "news" is produced by rewinding the followed item's marks to before the latest voting events.
+ * Following (C2) end to end: follow, list with the recent news on the site, unfollow. There are no alert e-mails.
  */
 class AlertsIntegrationTest extends AccountIntegrationTest {
 

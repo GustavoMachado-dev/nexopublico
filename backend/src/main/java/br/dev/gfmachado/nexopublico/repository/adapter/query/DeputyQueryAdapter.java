@@ -19,6 +19,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * Implements {@link br.dev.gfmachado.nexopublico.core.port.query.DeputyQueryPort} with projections
+ * ({@code JdbcClient}): only the columns each read needs.
+ */
 @Component
 public class DeputyQueryAdapter implements DeputyQueryPort {
 
@@ -58,7 +62,8 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
             DeputyQueries.SortOrder.ATTENDANCE, "met.vreg::float8 / NULLIF(met.vex, 0)",
             DeputyQueries.SortOrder.PARTY_LOYALTY, "met.fi::float8 / NULLIF(met.op, 0)",
             DeputyQueries.SortOrder.GOVERNMENT_ALIGNMENT, "met.al::float8 / NULLIF(met.og, 0)",
-            DeputyQueries.SortOrder.PROPOSALS, "COALESCE(met.pa, 0)");
+            DeputyQueries.SortOrder.PROPOSALS, "COALESCE(met.pa, 0)"
+    );
 
     private static final String LIST_FILTER = """
              WHERE (CAST(:nome AS text) IS NULL
@@ -79,13 +84,16 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
     @Override
     public Page<DeputyQueries.Listing> list(DeputyQueries.Filter f) {
         Map<String, Object> p = new HashMap<>();
+
         p.put("leg", f.term());
         p.put("nome", emptyToNull(f.name()));
         p.put("partido", emptyToNull(f.party()));
         p.put("uf", emptyToNull(f.stateCode()));
         p.put("sexo", emptyToNull(f.sex()));
         p.put("exercicio", f.inOffice());
+
         String ctes = "WITH " + CURRENT_CTE + ", " + METRICS_CTE;
+
         String fromWhere = """
                  FROM atual a
                  JOIN core.deputado d ON d.id = a.deputado_id
@@ -93,11 +101,19 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
                  LEFT JOIN met ON met.deputado_id = a.deputado_id
                 """ + LIST_FILTER;
 
-        long total = jdbc.sql(ctes + " SELECT count(*) " + fromWhere).params(p).query(Long.class).single();
-        String order = SORT_EXPRESSIONS.getOrDefault(f.order(), SORT_EXPRESSIONS.get(DeputyQueries.SortOrder.NAME))
-                + (f.descending() ? " DESC" : " ASC") + " NULLS LAST, d.nome_parlamentar";
+        long total = jdbc.sql(ctes + " SELECT count(*) " + fromWhere)
+                        .params(p)
+                        .query(Long.class)
+        .single();
+
+        String order = SORT_EXPRESSIONS.getOrDefault(
+                f.order(),
+                SORT_EXPRESSIONS.get(DeputyQueries.SortOrder.NAME)
+        ) + (f.descending() ? " DESC" : " ASC") + " NULLS LAST, d.nome_parlamentar";
+
         p.put("limite", f.size());
         p.put("deslocamento", f.offset());
+
         List<DeputyQueries.Listing> items = jdbc.sql(ctes + """
                          SELECT d.id_camara, d.nome_parlamentar, p.sigla, a.uf, a.situacao,
                         """ + METRIC_COLUMNS + fromWhere + " ORDER BY " + order + " LIMIT :limite OFFSET :deslocamento")
@@ -114,27 +130,45 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
      */
     private List<DeputyQueries.Listing> withMonthlySpending(List<DeputyQueries.Listing> items, int term) {
         if (items.isEmpty()) return items;
+
         Integer year = jdbc.sql("""
                         SELECT max(g.ano) FROM leitura.gasto_mensal g, core.legislatura l
                          WHERE l.id = :leg AND g.ano BETWEEN extract(year FROM l.data_inicio) AND extract(year FROM l.data_fim)
                         """).param("leg", term).query(Integer.class).optional().orElse(null);
         if (year == null) return items;
+
         Map<Integer, long[]> byDeputy = new HashMap<>();
+
         jdbc.sql("""
                         SELECT d.id_camara, g.mes, sum(g.total_liquido)
                           FROM leitura.gasto_mensal g JOIN core.deputado d ON d.id = g.deputado_id
                          WHERE g.ano = :ano AND d.id_camara IN (:ids)
                          GROUP BY d.id_camara, g.mes
                         """)
-                .param("ano", year).param("ids", items.stream().map(DeputyQueries.Listing::id).toList())
-                .query(rs -> {
-                    byDeputy.computeIfAbsent(rs.getInt(1), k -> new long[12])[rs.getInt(2) - 1] = rs.getLong(3);
-                });
-        return items.stream().map(l -> {
-            long[] months = byDeputy.get(l.id());
-            return months == null ? l : l.withMonthlySpending(new DeputyQueries.MonthlySpending(year,
-                    Arrays.stream(months).boxed().toList()));
-        }).toList();
+                .param("ano", year)
+                .param(
+                        "ids",
+                        items.stream()
+                                .map(DeputyQueries.Listing::id)
+                        .toList()
+                )
+        .query(rs -> {byDeputy.computeIfAbsent(rs.getInt(1), k -> new long[12])[rs.getInt(2) - 1] = rs.getLong(3);});
+
+        return items.stream()
+                .map(l -> {
+                    long[] months = byDeputy.get(l.id());
+
+                    return months == null ? l
+                            : l.withMonthlySpending(
+                                    new DeputyQueries.MonthlySpending(
+                                            year,
+                                            Arrays.stream(months)
+                                                    .boxed()
+                                            .toList()
+                                    )
+                            );
+                })
+        .toList();
     }
 
     @Override
@@ -151,27 +185,45 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
                           FROM base
                         """)
                 .param("leg", term)
-                .query((rs, i) -> new DeputyQueries.Distribution(term, longs(rs.getArray(1)),
-                        doubles(rs.getArray(2)), doubles(rs.getArray(3)), doubles(rs.getArray(4)),
-                        doubles(rs.getArray(5)), doubles(rs.getArray(6))))
-                .single();
+                .query(
+                        (rs, i) -> new DeputyQueries.Distribution(
+                                term,
+                                longs(rs.getArray(1)),
+                                doubles(rs.getArray(2)),
+                                doubles(rs.getArray(3)),
+                                doubles(rs.getArray(4)),
+                                doubles(rs.getArray(5)),
+                                doubles(rs.getArray(6))
+                        )
+                )
+        .single();
     }
 
     private static List<Long> longs(Array a) throws SQLException {
         if (a == null) return List.of();
-        return Arrays.stream((Object[]) a.getArray()).map(o -> ((Number) o).longValue()).toList();
+
+        return Arrays.stream((Object[]) a.getArray())
+                .map(o -> ((Number) o).longValue())
+        .toList();
     }
 
     private static List<Double> doubles(Array a) throws SQLException {
         if (a == null) return List.of();
-        return Arrays.stream((Object[]) a.getArray()).map(o -> ((Number) o).doubleValue()).toList();
+
+        return Arrays.stream((Object[]) a.getArray())
+                .map(o -> ((Number) o).doubleValue())
+        .toList();
     }
 
     @Override
     public Optional<DeputyQueries.Profile> profile(int id, Integer requestedTerm) {
-        Optional<Integer> internal = jdbc.sql("SELECT id FROM core.deputado WHERE id_camara = :id").param("id", id)
-                .query(Integer.class).optional();
+        Optional<Integer> internal = jdbc.sql("SELECT id FROM core.deputado WHERE id_camara = :id")
+                        .param("id", id)
+                        .query(Integer.class)
+        .optional();
+
         if (internal.isEmpty()) return Optional.empty();
+
         int dep = internal.get();
 
         DeputyQueries.Mandate current = jdbc.sql("""
@@ -180,15 +232,23 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
                          WHERE m.deputado_id = :dep
                          ORDER BY m.inicio DESC, m.id DESC LIMIT 1
                         """)
-                .param("dep", dep).query(DeputyQueryAdapter::mandate).optional().orElse(null);
+                        .param("dep", dep)
+                        .query(DeputyQueryAdapter::mandate)
+                        .optional()
+        .orElse(null);
+
         int term = requestedTerm != null ? requestedTerm
-                : current != null ? current.term()
-                : jdbc.sql("SELECT max(id) FROM core.legislatura").query(Integer.class).single();
+                        : current != null ? current.term()
+                        : jdbc.sql("SELECT max(id) FROM core.legislatura")
+                                .query(Integer.class)
+                        .single();
 
         Metrics metrics = jdbc.sql("WITH " + METRICS_CTE + " SELECT " + METRIC_COLUMNS
                         + " FROM (SELECT :dep AS deputado_id) x LEFT JOIN met ON met.deputado_id = x.deputado_id")
-                .param("leg", term).param("dep", dep)
-                .query((rs, i) -> metrics(rs)).single();
+                        .param("leg", term)
+                        .param("dep", dep)
+                        .query((rs, i) -> metrics(rs))
+        .single();
 
         int fronts = jdbc.sql("""
                         SELECT count(*) FROM core.membro_frente mf JOIN core.frente f ON f.id = mf.frente_id
@@ -199,9 +259,12 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
                          WHERE deputado_id = :dep AND COALESCE(fim, 'infinity'::date) >= current_date
                         """).param("dep", dep).query(Integer.class).single();
         int rapporteurships = jdbc.sql("SELECT count(*) FROM core.proposicao WHERE relator_atual_id = :dep")
-                .param("dep", dep).query(Integer.class).single();
+                        .param("dep", dep)
+                        .query(Integer.class)
+        .single();
 
         final DeputyQueries.Mandate mandate = current;
+
         return jdbc.sql("""
                         SELECT id_camara, nome_parlamentar, nome_civil, sexo, data_nascimento, data_falecimento,
                                uf_nascimento, municipio_nascimento, email, url_website, redes_sociais,
@@ -209,13 +272,30 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
                           FROM core.deputado WHERE id = :dep
                         """)
                 .param("dep", dep)
-                .query((rs, i) -> new DeputyQueries.Profile(
-                        rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4),
-                        rs.getObject(5, LocalDate.class), rs.getObject(6, LocalDate.class), rs.getString(7),
-                        rs.getString(8), rs.getString(9), rs.getString(10), items(rs.getArray(11)),
-                        integerOrNull(rs, 12), integerOrNull(rs, 13),
-                        mandate, term, metrics, fronts, committees, rapporteurships))
-                .optional();
+                .query(
+                        (rs, i) -> new DeputyQueries.Profile(
+                                rs.getInt(1),
+                                rs.getString(2),
+                                rs.getString(3),
+                                rs.getString(4),
+                                rs.getObject(5, LocalDate.class),
+                                rs.getObject(6, LocalDate.class),
+                                rs.getString(7),
+                                rs.getString(8),
+                                rs.getString(9),
+                                rs.getString(10),
+                                items(rs.getArray(11)),
+                                integerOrNull(rs, 12),
+                                integerOrNull(rs, 13),
+                                mandate,
+                                term,
+                                metrics,
+                                fronts,
+                                committees,
+                                rapporteurships
+                        )
+                )
+        .optional();
     }
 
     @Override
@@ -237,20 +317,32 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
                         """)
                 .param("leg", term)
                 .param("partido", emptyToNull(party))
-                .query((rs, i) -> new DeputyQueries.Medians(
-                        rs.getObject(1) == null ? null : Math.round(rs.getDouble(1)),
-                        oneDecimal(rs, 2), oneDecimal(rs, 3), oneDecimal(rs, 4), oneDecimal(rs, 5), oneDecimal(rs, 6)))
-                .single();
+                .query(
+                        (rs, i) -> new DeputyQueries.Medians(
+                                rs.getObject(1) == null ? null
+                                        : Math.round(rs.getDouble(1)),
+                                oneDecimal(rs, 2),
+                                oneDecimal(rs, 3),
+                                oneDecimal(rs, 4),
+                                oneDecimal(rs, 5),
+                                oneDecimal(rs, 6)
+                        )
+                )
+        .single();
     }
 
     @Override
     public Page<DeputyQueries.Vote> votes(DeputyQueries.VoteFilter f) {
         Optional<Integer> internal = internalId(f.deputyId());
+
         if (internal.isEmpty()) return new Page<>(List.of(), f.page(), f.size(), 0);
+
         Map<String, Object> p = new HashMap<>();
+
         p.put("dep", internal.get());
         p.put("ano", f.year());
         p.put("divergencias", f.divergencesOnly());
+
         // The deputy's votes first (MATERIALIZED): with ORDER BY data + LIMIT, the planner would tend to scan
         // every voting event by date looking for the deputy's.
         String fromWhere = """
@@ -268,34 +360,57 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
                         OR (vt.data >= make_date(:ano, 1, 1) AND vt.data < make_date(:ano + 1, 1, 1)))
                    AND (NOT :divergencias OR (ovp.nome IN ('Sim', 'Não') AND ov.nome <> ovp.nome))
                 """;
+
         String mine = "WITH meus AS MATERIALIZED (SELECT * FROM core.voto WHERE deputado_id = :dep) ";
-        long total = jdbc.sql(mine + "SELECT count(*) " + fromWhere).params(p).query(Long.class).single();
+
+        long total = jdbc.sql(mine + "SELECT count(*) " + fromWhere)
+                        .params(p)
+                        .query(Long.class)
+        .single();
+
         p.put("limite", f.size());
         p.put("deslocamento", f.offset());
+
         List<DeputyQueries.Vote> items = jdbc.sql(mine + """
                         SELECT vt.id_camara, vt.data, o.sigla, vt.descricao, pr.id_camara,
                                tp.sigla || ' ' || pr.numero || '/' || pr.ano, pr.ementa,
                                ov.nome, ovp.nome, ovg.nome, vt.aprovacao
                         """ + fromWhere + " ORDER BY vt.data DESC, vt.data_hora_registro DESC NULLS LAST, vt.id DESC"
                         + " LIMIT :limite OFFSET :deslocamento")
-                .params(p)
-                .query((rs, i) -> new DeputyQueries.Vote(rs.getString(1), rs.getObject(2, LocalDate.class),
-                        rs.getString(3), rs.getString(4), proposalRef(rs, 5, 6, 7), rs.getString(8),
-                        rs.getString(9), rs.getString(10), (Boolean) rs.getObject(11)))
-                .list();
+                        .params(p)
+                        .query(
+                                (rs, i) -> new DeputyQueries.Vote(
+                                        rs.getString(1),
+                                        rs.getObject(2, LocalDate.class),
+                                        rs.getString(3),
+                                        rs.getString(4),
+                                        proposalRef(rs, 5, 6, 7),
+                                        rs.getString(8),
+                                        rs.getString(9),
+                                        rs.getString(10),
+                                        (Boolean) rs.getObject(11)
+                                )
+                        )
+        .list();
+
         return new Page<>(items, f.page(), f.size(), total);
     }
 
     @Override
     public Page<DeputyQueries.Authorship> authorships(DeputyQueries.AuthorshipFilter f) {
         Optional<Integer> internal = internalId(f.deputyId());
+
         if (internal.isEmpty()) return new Page<>(List.of(), f.page(), f.size(), 0);
+
         Map<String, Object> p = new HashMap<>();
+
         p.put("dep", internal.get());
         p.put("tipo", emptyToNull(f.kind()));
         p.put("proponente", f.proponentOnly());
+
         // The deputy's authorships first (MATERIALIZED), for the same reason as the vote list.
         String own = "WITH minhas AS MATERIALIZED (SELECT * FROM core.autoria WHERE deputado_id = :dep) ";
+
         String fromWhere = """
                   FROM minhas a
                   JOIN core.proposicao pr     ON pr.id = a.proposicao_id
@@ -304,9 +419,15 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
                  WHERE (CAST(:tipo AS text) IS NULL OR tp.sigla = upper(:tipo))
                    AND (CAST(:proponente AS boolean) IS NULL OR a.proponente = :proponente)
                 """;
-        long total = jdbc.sql(own + "SELECT count(*) " + fromWhere).params(p).query(Long.class).single();
+
+        long total = jdbc.sql(own + "SELECT count(*) " + fromWhere)
+                        .params(p)
+                        .query(Long.class)
+        .single();
+
         p.put("limite", f.size());
         p.put("deslocamento", f.offset());
+
         List<DeputyQueries.Authorship> items = jdbc.sql(own + """
                         SELECT pr.id_camara, tp.sigla || ' ' || pr.numero || '/' || pr.ano, pr.ementa,
                                pr.data_apresentacao, sp.nome, a.proponente, a.ordem
@@ -329,10 +450,20 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
                            AND m.inicio <= l.data_fim AND COALESCE(m.fim, 'infinity'::date) >= l.data_inicio
                          ORDER BY m.fim IS NULL DESC, m.fim DESC, m.inicio DESC
                         """)
-                .param("id", id).param("leg", term)
-                .query((rs, i) -> new DeputyQueries.BodyRole(rs.getInt(1), rs.getString(2), rs.getString(3),
-                        rs.getString(4), rs.getObject(5, LocalDate.class), rs.getObject(6, LocalDate.class)))
-                .list();
+                        .param("id", id)
+                        .param("leg", term)
+                        .query(
+                                (rs, i) -> new DeputyQueries.BodyRole(
+                                        rs.getInt(1),
+                                        rs.getString(2),
+                                        rs.getString(3),
+                                        rs.getString(4),
+                                        rs.getObject(5, LocalDate.class),
+                                        rs.getObject(6, LocalDate.class)
+                                )
+                        )
+        .list();
+
         List<DeputyQueries.FrontMember> fronts = jdbc.sql("""
                         SELECT f.id_camara, f.titulo, mf.titulo, f.legislatura_id
                           FROM core.membro_frente mf JOIN core.frente f ON f.id = mf.frente_id
@@ -340,10 +471,18 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
                            AND f.legislatura_id = :leg
                          ORDER BY mf.titulo = 'Coordenador' DESC, f.titulo
                         """)
-                .param("id", id).param("leg", term)
-                .query((rs, i) -> new DeputyQueries.FrontMember(rs.getInt(1), rs.getString(2),
-                        rs.getString(3), rs.getInt(4)))
-                .list();
+                        .param("id", id)
+                        .param("leg", term)
+                        .query(
+                                (rs, i) -> new DeputyQueries.FrontMember(
+                                        rs.getInt(1),
+                                        rs.getString(2),
+                                        rs.getString(3),
+                                        rs.getInt(4)
+                                )
+                        )
+        .list();
+
         int rapporteurships = jdbc.sql("""
                         SELECT count(*) FROM core.proposicao
                          WHERE relator_atual_id = (SELECT id FROM core.deputado WHERE id_camara = :id)
@@ -359,41 +498,72 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
                          WHERE m.deputado_id = (SELECT id FROM core.deputado WHERE id_camara = :id)
                          ORDER BY m.inicio, m.id
                         """)
-                .param("id", id).query(DeputyQueryAdapter::mandate).list();
+                .param("id", id)
+                .query(DeputyQueryAdapter::mandate)
+        .list();
     }
 
     private Optional<Integer> internalId(int chamberId) {
-        return jdbc.sql("SELECT id FROM core.deputado WHERE id_camara = :id").param("id", chamberId)
-                .query(Integer.class).optional();
+        return jdbc.sql("SELECT id FROM core.deputado WHERE id_camara = :id")
+                .param("id", chamberId)
+                .query(Integer.class)
+        .optional();
     }
 
     @Override
     public boolean exists(int id) {
-        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM core.deputado WHERE id_camara = :id)").param("id", id)
-                .query(Boolean.class).single();
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM core.deputado WHERE id_camara = :id)")
+                .param("id", id)
+                .query(Boolean.class)
+        .single();
     }
 
     // ------------------------------------------------------------------------------------------------
 
     static Metrics metrics(ResultSet rs) throws SQLException {
-        return new Metrics(rs.getLong("gasto"), rs.getInt("lanc"), rs.getInt("vex"), rs.getInt("vreg"),
-                rs.getInt("op"), rs.getInt("fi"), rs.getInt("og"), rs.getInt("al"), rs.getInt("reu"),
-                rs.getInt("preu"), rs.getInt("pa"), rs.getInt("pt"));
+        return new Metrics(
+                rs.getLong("gasto"),
+                rs.getInt("lanc"),
+                rs.getInt("vex"),
+                rs.getInt("vreg"),
+                rs.getInt("op"),
+                rs.getInt("fi"),
+                rs.getInt("og"),
+                rs.getInt("al"),
+                rs.getInt("reu"),
+                rs.getInt("preu"),
+                rs.getInt("pa"),
+                rs.getInt("pt")
+        );
     }
 
     private static DeputyQueries.Mandate mandate(ResultSet rs, int i) throws SQLException {
-        return new DeputyQueries.Mandate(rs.getInt(1), rs.getString(2), integerOrNull(rs, 3),
-                rs.getString(4), rs.getString(5), rs.getString(6), rs.getObject(7, LocalDate.class),
-                rs.getObject(8, LocalDate.class));
+        return new DeputyQueries.Mandate(
+                rs.getInt(1),
+                rs.getString(2),
+                integerOrNull(rs, 3),
+                rs.getString(4),
+                rs.getString(5),
+                rs.getString(6),
+                rs.getObject(7, LocalDate.class),
+                rs.getObject(8, LocalDate.class)
+        );
     }
 
     static Refs.LegislativeProposalRef proposalRef(ResultSet rs, int id, int title, int synopsis) throws SQLException {
         Object value = rs.getObject(id);
-        return value == null ? null : new Refs.LegislativeProposalRef(rs.getInt(id), rs.getString(title), rs.getString(synopsis));
+
+        return value == null ? null
+                : new Refs.LegislativeProposalRef(
+                        rs.getInt(id),
+                        rs.getString(title),
+                        rs.getString(synopsis)
+                );
     }
 
     private static Double oneDecimal(ResultSet rs, int column) throws SQLException {
         Object v = rs.getObject(column);
+
         return v == null ? null : Math.round(rs.getDouble(column) * 10) / 10.0;
     }
 
@@ -404,6 +574,7 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
     /** getObject returns Short for smallint: converts any number (or null) to Integer. */
     static Integer integerOrNull(ResultSet rs, int column) throws SQLException {
         Object v = rs.getObject(column);
+
         return v == null ? null : ((Number) v).intValue();
     }
 

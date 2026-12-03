@@ -10,16 +10,29 @@ import org.springframework.stereotype.Component;
 @Component
 public class FindSupplierUsecase implements Usecase<FindSupplierUsecase.Input, SpendingQueries.SupplierDetail> {
 
-    public record Input(int id, int year) {}
+    /** Carries the supplier's id and the year. */
+    public record Input(
+        int id,
+        int year
+    ) {}
 
     private final SpendingQueryPort port;
 
+    /** Uses the spending queries to read the supplier. */
     public FindSupplierUsecase(SpendingQueryPort port) {
         this.port = port;
     }
 
+    /**
+     * Reads the supplier's detail in the year.
+     *
+     * @throws ResourceNotFoundException (404) when the supplier has no detail for the year
+     */
     @Override
     public SpendingQueries.SupplierDetail execute(Input input) {
-        return port.supplier(input.id(), input.year()).orElseThrow(() -> new ResourceNotFoundException("fornecedor", input.id()));
+        return (
+            port.supplier(input.id(), input.year())
+            .orElseThrow(() -> new ResourceNotFoundException("fornecedor", input.id()))
+        );
     }
 }

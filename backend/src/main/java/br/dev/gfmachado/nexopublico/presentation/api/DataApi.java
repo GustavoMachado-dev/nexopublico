@@ -18,6 +18,7 @@ import java.util.Map;
 @Tag(name = "Base para download",
         description = "Conjuntos completos em CSV comprimido (gzip), um arquivo por ano, com dicionário de dados. "
                 + "Licença CC BY 4.0; fonte: Câmara dos Deputados.")
+/** Downloadable data endpoints: catalog, data package (Frictionless) and the dataset files. */
 @RequestMapping("/api/dados")
 public interface DataApi {
 

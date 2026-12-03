@@ -7,8 +7,9 @@ import java.time.Duration;
  *
  * @param codesSecret     HMAC secret for verification codes.
  * @param codesInterval   Minimum interval between two codes for the same e-mail.
- * @param emailDailyCap    Sends per day; codes may use up to this cap.
- * @param codesFallbackEmail Share of the cap reserved for codes only.
+ * @param emailDailyCap    Sends per day; codes for existing accounts may use up to this cap.
+ * @param codesFallbackEmail Share of the cap reserved for the codes of existing accounts, out of reach of
+ *                           registration codes and notices.
  * @param siteUrl            Public site address, for the links in e-mails.
  * @param privacyEmail   Contact channel for data subjects (LGPD), cited in the e-mails.
  */

@@ -19,26 +19,37 @@ public class VisitsService {
     private final QueryVisitsUsecase runQuery;
     private final QueryOriginsUsecase origins;
 
-    public VisitsService(RecordVisitUsecase register, RecordFileAccessUsecase recordAccess,
-                          QueryVisitsUsecase runQuery, QueryOriginsUsecase origins) {
+    /** Receives the recording and query use cases of visits and file accesses. */
+    public VisitsService(
+        RecordVisitUsecase register,
+        RecordFileAccessUsecase recordAccess,
+        QueryVisitsUsecase runQuery,
+        QueryOriginsUsecase origins
+    ) {
         this.register = register;
         this.recordAccess = recordAccess;
         this.runQuery = runQuery;
         this.origins = origins;
     }
 
+    /** Records a page view and, if it is the browser's first of the day, a visit. */
     @Transactional(timeout = 5)
     public RecordVisitUsecase.Situation register(RecordVisitUsecase.Input input) {
         return register.execute(input);
     }
 
+    /** Counts a file request reported by the site's server; false when it was ignored. */
     @Transactional(timeout = 5)
     public boolean recordAccess(RecordFileAccessUsecase.Input input) {
         return recordAccess.execute(input);
     }
 
+    /** Visit counts (today, week, month, year and total) and the recent origins, read-only. */
     @Transactional(readOnly = true, timeout = 5)
     public VisitsResultDTO runQuery(LocalDate today) {
-        return new VisitsResultDTO(runQuery.execute(today), origins.execute(today));
+        return new VisitsResultDTO(
+            runQuery.execute(today),
+            origins.execute(today)
+        );
     }
 }

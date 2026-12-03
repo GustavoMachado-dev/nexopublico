@@ -14,34 +14,40 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.LongAdder;
 
-/**
- * Counts the requests of each API key per day (UTC), for the account usage page. {@link #register} runs on the
- * hot path (ApiKeyFilter), only incrementing an in-memory counter; {@link #flush} adds the accumulated counts
- * to the database in a batch, from time to time. A lost flush (process crash) costs, at most, the counts of the
- * last interval — acceptable for a usage panel.
+/*
+ * Counts requests by API key and UTC day for the account usage page.
+ * Registration updates memory. A scheduled flush persists counts in batches.
+ * Unpersisted counts can be lost if the process stops.
  */
 @Component
 public class ApiKeyUsageCounter {
 
     private static final Logger log = LoggerFactory.getLogger(ApiKeyUsageCounter.class);
 
-    /** Accumulator key: the API key and the day (UTC) on which the request happened. */
-    private record Bucket(long keyId, LocalDate day) {}
+    /* Identifies an API key and the UTC day when its requests occurred. */
+    private record Bucket(
+        long keyId,
+        LocalDate day
+    ) {}
 
     private final ApiKeyUsagePort port;
     private final ConcurrentHashMap<Bucket, LongAdder> accumulated = new ConcurrentHashMap<>();
 
+    /* Uses the supplied port to persist request counts. */
     public ApiKeyUsageCounter(ApiKeyUsagePort port) {
         this.port = port;
     }
 
-    /** One request authenticated by key: only increments in memory (no database). */
+    /* Records one authenticated request for the current UTC day in memory. */
     public void register(long keyId) {
         accumulated.computeIfAbsent(new Bucket(keyId, LocalDate.now(ZoneOffset.UTC)), k -> new LongAdder()).increment();
     }
 
-    /** Adds the accumulated counters to the database and resets them. Scheduled; also callable directly (tests). */
-    @Scheduled(fixedDelayString = "${nexopublico.uso.flush-intervalo:60s}", initialDelayString = "60s")
+    /* Persists pending counts in a batch and requeues them after a failed write. */
+    @Scheduled(
+        fixedDelayString = "${nexopublico.uso.flush-intervalo:60s}",
+        initialDelayString = "60s"
+    )
     public void flush() {
         if (accumulated.isEmpty()) return;
         List<ApiKeyUsagePort.Increment> batch = new ArrayList<>();

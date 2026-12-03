@@ -14,7 +14,8 @@ final class CsvReader {
 
     private final Reader reader;
     private final char separator;
-    private int pushedBack = -2; // -2 = not read yet
+    /** -2 = not read yet. */
+    private int pushedBack = -2;
 
     CsvReader(Reader reader, char separator) {
         this.reader = reader;

@@ -13,13 +13,15 @@ import java.util.HexFormat;
 import java.util.Optional;
 
 /**
- * Id of the active API key sent in {@code X-Nexo-Chave}, or empty. 1-minute cache (hash → id), so as not to query the
- * database on every request (spec C3); the last use is recorded when the key is read from the database, that is, at
- * most once a minute. Revoking clears the cache (see ApiKeysService).
+ * Resolves the API key sent in {@code X-Nexo-Chave} to the id of the active key. A 1-minute
+ * cache (hash → id) avoids a database query on every request (spec C3). The last use is
+ * recorded when the key is read from the database, so at most once a minute. Revoking a key
+ * clears the cache (see ApiKeysService).
  */
 @Component
 public class ValidateApiKeyUsecase implements Usecase<String, Optional<Long>> {
 
+    /** How long a lookup stays cached, which also spaces the last-use records. */
     static final Duration CACHE_VALIDITY = Duration.ofMinutes(1);
 
     private final ApiKeyPort keys;
@@ -32,6 +34,11 @@ public class ValidateApiKeyUsecase implements Usecase<String, Optional<Long>> {
         this.keys = keys;
     }
 
+    /**
+     * Checks the key format before the cached lookup by the key's hash.
+     *
+     * @return the id of the active key, or empty for a malformed, unknown or revoked key
+     */
     @Override
     public Optional<Long> execute(String key) {
         if (!GeneratedApiKey.validFormat(key)) return Optional.empty();
@@ -43,6 +50,7 @@ public class ValidateApiKeyUsecase implements Usecase<String, Optional<Long>> {
         });
     }
 
+    /** Clears the cache, so a revoked key stops being accepted at once. */
     public void forget() {
         cache.invalidateAll();
     }

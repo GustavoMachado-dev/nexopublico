@@ -13,6 +13,10 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 
+/**
+ * JPA entity of {@code controle.carga}: one row per data load, with source, resource, versions, hash, counts and
+ * status.
+ */
 @Entity
 @Table(schema = "controle", name = "carga")
 public class DataLoadEntity {

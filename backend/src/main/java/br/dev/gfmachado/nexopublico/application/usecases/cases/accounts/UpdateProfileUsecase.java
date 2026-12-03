@@ -12,22 +12,33 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 
-/**
- * Changes the account profile (name, birth date, state, usage profile), with the same rules as registration. An
- * account that has not accepted the current version of the terms only saves the profile together with the acceptance.
+/*
+ * Updates the profile using the same validation rules as registration.
+ * Requires explicit acceptance when the account lacks acceptance for the
+ * current version of the terms.
  */
 @Component
 public class UpdateProfileUsecase implements Usecase<UpdateProfileUsecase.Input, Void> {
 
-    /** @param today Today's date in Brasília, for the age. */
-    public record Input(long userId, String name, LocalDate birth, String stateCode, String profile, boolean acceptance, LocalDate today) {}
+    /* Carries the profile fields and the Brasília date used to validate age. */
+    public record Input(
+        long userId,
+        String name,
+        LocalDate birth,
+        String stateCode,
+        String profile,
+        boolean acceptance,
+        LocalDate today
+    ) {}
 
     private final UserPort users;
 
+    /* Uses the account port for profile and acceptance updates. */
     public UpdateProfileUsecase(UserPort users) {
         this.users = users;
     }
 
+    /* Validates the profile and any required acceptance before making updates. */
     @Override
     public Void execute(Input p) {
         User u = users.byId(p.userId()).orElseThrow(InvalidCredentialsException::new).user();

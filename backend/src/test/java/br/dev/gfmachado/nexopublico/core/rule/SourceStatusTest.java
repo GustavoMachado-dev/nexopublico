@@ -24,7 +24,8 @@ class SourceStatusTest {
     void threeConsecutiveFailuresIsDown() {
         SourceStatus.Result r = SourceStatus.evaluate(sequence(false, false, false, true), NOW);
         assertThat(r.state()).isEqualTo(State.DOWN);
-        assertThat(r.since()).isEqualTo(NOW.minusMinutes(10)); // the oldest of the three failures
+        // the oldest of the three failures
+        assertThat(r.since()).isEqualTo(NOW.minusMinutes(10));
         assertThat(r.lastOk().verifiedAt()).isEqualTo(NOW.minusMinutes(15));
     }
 

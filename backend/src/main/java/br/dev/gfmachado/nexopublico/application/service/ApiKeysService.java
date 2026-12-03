@@ -27,8 +27,14 @@ public class ApiKeysService {
     private final ValidateApiKeyUsecase validate;
     private final ApiKeyUsagePort usage;
 
-    public ApiKeysService(CreateApiKeyUsecase create, ListApiKeysUsecase list, RevokeApiKeyUsecase revoke,
-                            ValidateApiKeyUsecase validate, ApiKeyUsagePort usage) {
+    /** Receives the API key use cases and the key usage store. */
+    public ApiKeysService(
+        CreateApiKeyUsecase create,
+        ListApiKeysUsecase list,
+        RevokeApiKeyUsecase revoke,
+        ValidateApiKeyUsecase validate,
+        ApiKeyUsagePort usage
+    ) {
         this.create = create;
         this.list = list;
         this.revoke = revoke;
@@ -36,19 +42,30 @@ public class ApiKeysService {
         this.usage = usage;
     }
 
-    public CreateApiKeyUsecase.Created create(CreateApiKeyUsecase.Input p) { return create.execute(p); }
+    /** Creates a key; the key itself is returned only here. */
+    public CreateApiKeyUsecase.Created create(CreateApiKeyUsecase.Input p) {
+        return create.execute(p);
+    }
 
+    /** Keys of the account, read-only. */
     @Transactional(readOnly = true, timeout = 10)
-    public List<ApiKey> list(long userId) { return list.execute(userId); }
+    public List<ApiKey> list(long userId) {
+        return list.execute(userId);
+    }
 
     /** Daily usage of the account's keys, from {@code since} onwards (usage page). */
     @Transactional(readOnly = true, timeout = 10)
-    public List<ApiKeyUsagePort.KeyDay> usage(long userId, LocalDate since) { return usage.usage(userId, since); }
+    public List<ApiKeyUsagePort.KeyDay> usage(long userId, LocalDate since) {
+        return usage.usage(userId, since);
+    }
 
     /** Revokes and, after the commit, forgets the cached validations: the key stops working immediately. */
     public void revoke(RevokeApiKeyUsecase.Input p) {
         revoke.execute(p);
+
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+
+            /** Forgets the cached validations once the revocation is committed. */
             @Override
             public void afterCommit() {
                 validate.forget();
@@ -58,5 +75,7 @@ public class ApiKeysService {
 
     /** Called on every keyed request: no transaction, so a connection is only used when the key is not cached. */
     @Transactional(propagation = Propagation.SUPPORTS)
-    public Optional<Long> validate(String key) { return validate.execute(key); }
+    public Optional<Long> validate(String key) {
+        return validate.execute(key);
+    }
 }

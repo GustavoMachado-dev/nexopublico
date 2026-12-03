@@ -7,27 +7,26 @@ import br.dev.gfmachado.nexopublico.core.model.Page;
 
 import java.util.List;
 
-/**
+/*
  * Output of FindDeputySpendingUsecase. Amounts in cents.
  *
- * @param netTotal            Total for the period (all categories), even with a category filter.
- * 
- * @param annualChamberMedian Median annual spending of the deputies; null when
- *                            there is a month filter
- *                            (not comparable) or not yet calculated.
+ * month is null when there is no month filter. netTotal is the total for the
+ * period across all categories, even with a category filter.
+ * annualChamberMedian is the deputies' median annual spending, or null when
+ * there is a month filter (not comparable) or it has not yet been calculated.
  *
- * @param byMonth             Spending for each month of the year (12 values), without
- *                            the month filter: the chart shows the whole
- *                            year and highlights the chosen month.
+ * byMonth contains 12 spending values in month order, from January to December,
+ * without the month filter: the chart shows the whole year and highlights the
+ * chosen month.
  */
 public record DeputySpendingResultDTO(
-                DeputySummary deputy,
-                int year,
-                Integer month,
-                long netTotal,
-                int entries,
-                Long annualChamberMedian,
-                List<CategorySpending> byCategory,
-                List<Long> byMonth,
-                Page<AssessedExpense> entriesPage) {
-}
+    DeputySummary deputy,
+    int year,
+    Integer month,
+    long netTotal,
+    int entries,
+    Long annualChamberMedian,
+    List<CategorySpending> byCategory,
+    List<Long> byMonth,
+    Page<AssessedExpense> entriesPage
+) {}

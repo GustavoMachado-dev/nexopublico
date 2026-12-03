@@ -15,16 +15,25 @@ public class LegislativeProposalsService {
     private final ListLegislativeProposalsUsecase list;
     private final FindLegislativeProposalUsecase detail;
 
-    public LegislativeProposalsService(ListLegislativeProposalsUsecase list, FindLegislativeProposalUsecase detail) {
+    /** Receives the search and detail use cases of the proposals. */
+    public LegislativeProposalsService(
+        ListLegislativeProposalsUsecase list,
+        FindLegislativeProposalUsecase detail
+    ) {
         this.list = list;
         this.detail = detail;
     }
 
+    /** One page of proposals matching the filter. */
     public Page<LegislativeProposalQueries.Listing> list(LegislativeProposalQueries.Filter filter) {
         return list.execute(filter);
     }
 
-    /** @param client Key of the requester's IP, for the limit of requests to the Chamber; null if unknown. */
+    /**
+     * Detail of a proposal.
+     *
+     * @param client key of the requester's IP, for the limit of requests to the Chamber; null if unknown
+     */
     public LegislativeProposalQueries.Detail detail(int id, String client) {
         return detail.execute(new FindLegislativeProposalUsecase.Input(id, client));
     }

@@ -9,6 +9,7 @@ import jakarta.persistence.Table;
 
 import java.time.OffsetDateTime;
 
+/** JPA entity of {@code core.partido}. */
 @Entity
 @Table(schema = "core", name = "partido")
 public class PartyEntity {

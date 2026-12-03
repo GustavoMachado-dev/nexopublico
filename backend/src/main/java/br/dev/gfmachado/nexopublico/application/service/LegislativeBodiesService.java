@@ -17,20 +17,28 @@ public class LegislativeBodiesService {
     private final FindLegislativeBodyUsecase detail;
     private final ListLegislativeEventsUsecase events;
 
-    public LegislativeBodiesService(ListLegislativeBodiesUsecase list, FindLegislativeBodyUsecase detail, ListLegislativeEventsUsecase events) {
+    /** Receives the list and detail use cases of the bodies and the event agenda. */
+    public LegislativeBodiesService(
+        ListLegislativeBodiesUsecase list,
+        FindLegislativeBodyUsecase detail,
+        ListLegislativeEventsUsecase events
+    ) {
         this.list = list;
         this.detail = detail;
         this.events = events;
     }
 
+    /** One page of legislative bodies matching the filter. */
     public Page<LegislativeBodyQueries.Listing> list(LegislativeBodyQueries.Filter filter) {
         return list.execute(filter);
     }
 
+    /** Detail of a legislative body in the year. */
     public LegislativeBodyQueries.Detail detail(int id, int year) {
         return detail.execute(new FindLegislativeBodyUsecase.Input(id, year));
     }
 
+    /** One page of the event agenda matching the filter. */
     public Page<LegislativeBodyQueries.LegislativeEvent> events(LegislativeBodyQueries.LegislativeEventFilter filter) {
         return events.execute(filter);
     }

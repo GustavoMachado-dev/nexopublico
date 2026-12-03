@@ -10,16 +10,29 @@ import org.springframework.stereotype.Component;
 @Component
 public class FindPartyUsecase implements Usecase<FindPartyUsecase.Input, PartyQueries.Detail> {
 
-    public record Input(int id, int term) {}
+    /** Carries the party's id and the legislative term. */
+    public record Input(
+        int id,
+        int term
+    ) {}
 
     private final PartyQueryPort port;
 
+    /** Uses the party queries to read the detail. */
     public FindPartyUsecase(PartyQueryPort port) {
         this.port = port;
     }
 
+    /**
+     * Reads the party's detail in the term.
+     *
+     * @throws ResourceNotFoundException (404) when the party does not exist
+     */
     @Override
     public PartyQueries.Detail execute(Input input) {
-        return port.detail(input.id(), input.term()).orElseThrow(() -> new ResourceNotFoundException("partido", input.id()));
+        return (
+            port.detail(input.id(), input.term())
+            .orElseThrow(() -> new ResourceNotFoundException("partido", input.id()))
+        );
     }
 }

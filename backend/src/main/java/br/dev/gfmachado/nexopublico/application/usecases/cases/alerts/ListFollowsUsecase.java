@@ -8,7 +8,10 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** What the account follows and the alert frequency. */
+/**
+ * Lists what the account follows, each item with its recent news, shown on the site (there are no alert
+ * e-mails).
+ */
 @Component
 public class ListFollowsUsecase implements Usecase<Long, ListFollowsUsecase.Following> {
 
@@ -20,6 +23,7 @@ public class ListFollowsUsecase implements Usecase<Long, ListFollowsUsecase.Foll
         this.follows = follows;
     }
 
+    /** Reads the account's followed items and the news of each one, with the cap from FollowUsecase. */
     @Override
     public Following execute(Long userId) {
         return new Following(follows.frequency(userId), follows.list(userId), FollowUsecase.MAX);

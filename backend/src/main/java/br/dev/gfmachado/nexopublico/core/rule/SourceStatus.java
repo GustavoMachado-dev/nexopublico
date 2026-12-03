@@ -43,10 +43,19 @@ public final class SourceStatus {
 
     private SourceStatus() {}
 
+    /** Status of the target from its most recent checks (newest first), as of {@code now}. */
     public static Result evaluate(List<SourceCheck> recent, OffsetDateTime now) {
-        SourceCheck lastOk = recent.stream().filter(SourceCheck::ok).findFirst().orElse(null);
+        /** Most recent successful check, if any. */
+        SourceCheck lastOk = recent.stream()
+            .filter(SourceCheck::ok)
+            .findFirst()
+        .orElse(null);
+
         if (recent.isEmpty()) return new Result(State.NO_DATA, null, null, null);
+
         SourceCheck last = recent.getFirst();
+
+        /** Last check too old: the job stopped and the status is unknown. */
         if (last.verifiedAt().isBefore(now.minus(VALIDITY))) {
             return new Result(State.NO_DATA, last.verifiedAt(), last, lastOk);
         }
@@ -62,10 +71,15 @@ public final class SourceStatus {
         if (!last.ok()) {
             return new Result(equal >= FAILURES_UNTIL_DOWN ? State.DOWN : State.UNSTABLE, since, last, lastOk);
         }
+
+        /** Responding, but with failures among the recent checks. */
         if (recent.stream().anyMatch(v -> !v.ok())) return new Result(State.UNSTABLE, since, last, lastOk);
+
+        /** Responding, but the last check took too long. */
         if (last.latencyMs() != null && last.latencyMs() > SLOWNESS.toMillis()) {
             return new Result(State.SLOW, since, last, lastOk);
         }
+
         return new Result(State.ONLINE, since, last, lastOk);
     }
 }

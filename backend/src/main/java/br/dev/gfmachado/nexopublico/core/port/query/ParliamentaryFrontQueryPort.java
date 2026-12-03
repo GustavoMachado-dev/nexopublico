@@ -5,6 +5,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.ParliamentaryFrontQueries;
 
 import java.util.Optional;
 
+/** Read port of the parliamentary fronts: list and detail with members. */
 public interface ParliamentaryFrontQueryPort {
 
     Page<ParliamentaryFrontQueries.Listing> list(ParliamentaryFrontQueries.Filter filter);

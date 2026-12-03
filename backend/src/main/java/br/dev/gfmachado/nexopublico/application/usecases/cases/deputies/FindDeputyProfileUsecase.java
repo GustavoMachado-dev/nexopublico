@@ -7,21 +7,34 @@ import br.dev.gfmachado.nexopublico.core.port.query.DeputyQueryPort;
 import org.springframework.stereotype.Component;
 
 /**
- * Deputy profile with the legislative term's metrics and, for context, the medians of the Chamber and of the
- * current party in the same legislative term.
+ * Deputy profile with the legislative term's metrics and, for context, the medians of the
+ * Chamber and of the current party in the same legislative term.
  */
 @Component
 public class FindDeputyProfileUsecase implements Usecase<FindDeputyProfileUsecase.Input, DeputyQueries.ComparedProfile> {
 
-    /** @param term Null = the deputy's latest legislative term. */
-    public record Input(int id, Integer term) {}
+    /**
+     * Carries the deputy's Chamber id and the legislative term.
+     *
+     * @param term legislative term; null for the deputy's latest one
+     */
+    public record Input(
+        int id,
+        Integer term
+    ) {}
 
     private final DeputyQueryPort port;
 
+    /** Uses the deputy queries to read the profile and the medians. */
     public FindDeputyProfileUsecase(DeputyQueryPort port) {
         this.port = port;
     }
 
+    /**
+     * Loads the profile before the Chamber medians and the party medians of its term.
+     *
+     * @throws ResourceNotFoundException (404) when the deputy does not exist
+     */
     @Override
     public DeputyQueries.ComparedProfile execute(Input input) {
         DeputyQueries.Profile profile = port.profile(input.id(), input.term())

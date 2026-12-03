@@ -7,16 +7,18 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** Active keys of the account, without the secret. */
+/** Lists the account's active keys, without the secret. */
 @Component
 public class ListApiKeysUsecase implements Usecase<Long, List<ApiKey>> {
 
     private final ApiKeyPort keys;
 
+    /** Uses the key port to read the active keys. */
     public ListApiKeysUsecase(ApiKeyPort keys) {
         this.keys = keys;
     }
 
+    /** Returns the account's active keys, newest first. */
     @Override
     public List<ApiKey> execute(Long userId) {
         return keys.allActive(userId);

@@ -17,6 +17,7 @@ import java.util.Optional;
 
 import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.emptyToNull;
 
+/** Implements {@link br.dev.gfmachado.nexopublico.core.port.query.LegislativeBodyQueryPort} with projections. */
 @Component
 public class LegislativeBodyQueryAdapter implements LegislativeBodyQueryPort {
 
@@ -29,9 +30,11 @@ public class LegislativeBodyQueryAdapter implements LegislativeBodyQueryPort {
     @Override
     public Page<LegislativeBodyQueries.Listing> list(LegislativeBodyQueries.Filter f) {
         Map<String, Object> p = new HashMap<>();
+
         p.put("busca", emptyToNull(f.search()));
         p.put("tipo", f.kind());
         p.put("ativos", f.activeOnly());
+
         String fromWhere = """
                   FROM core.orgao o
                   LEFT JOIN core.tipo_orgao t ON t.id = o.tipo_orgao_id
@@ -44,30 +47,68 @@ public class LegislativeBodyQueryAdapter implements LegislativeBodyQueryPort {
                    AND (NOT :ativos OR (o.data_fim IS NULL
                         AND COALESCE(o.situacao, '') NOT IN ('Extinta', 'Desconstituida', 'Encerrada') AND mem.n > 0))
                 """;
-        long total = jdbc.sql("SELECT count(*) " + fromWhere).params(p).query(Long.class).single();
+
+        long total = jdbc.sql("SELECT count(*) " + fromWhere)
+                        .params(p)
+                        .query(Long.class)
+        .single();
+
         p.put("limite", f.size());
         p.put("deslocamento", f.offset());
+
         List<LegislativeBodyQueries.Listing> items = jdbc.sql("SELECT o.id_camara, o.sigla, o.nome, t.nome, o.situacao, mem.n "
                         + fromWhere + " ORDER BY mem.n DESC, o.sigla LIMIT :limite OFFSET :deslocamento")
-                .params(p)
-                .query((rs, i) -> new LegislativeBodyQueries.Listing(rs.getInt(1), rs.getString(2), rs.getString(3),
-                        rs.getString(4), rs.getString(5), rs.getInt(6))).list();
+                        .params(p)
+                        .query(
+                                (rs, i) -> new LegislativeBodyQueries.Listing(
+                                        rs.getInt(1),
+                                        rs.getString(2),
+                                        rs.getString(3),
+                                        rs.getString(4),
+                                        rs.getString(5),
+                                        rs.getInt(6)
+                                )
+                        )
+        .list();
+
         return new Page<>(items, f.page(), f.size(), total);
     }
 
     @Override
     public Optional<LegislativeBodyQueries.Detail> detail(int id, int year) {
-        record Cab(int internal, String acronym, String name, String nickname, String kind, String situation, String house,
-                   String room) {}
+        record Cab(
+                int internal,
+                String acronym,
+                String name,
+                String nickname,
+                String kind,
+                String situation,
+                String house,
+                String room
+        ) {}
+
         Optional<Cab> hdr = jdbc.sql("""
                         SELECT o.id, o.sigla, o.nome, o.apelido, t.nome, o.situacao, o.casa, o.sala
                           FROM core.orgao o LEFT JOIN core.tipo_orgao t ON t.id = o.tipo_orgao_id
                          WHERE o.id_camara = :id
                         """)
-                .param("id", id)
-                .query((rs, i) -> new Cab(rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4),
-                        rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8))).optional();
+                        .param("id", id)
+                        .query(
+                                (rs, i) -> new Cab(
+                                        rs.getInt(1),
+                                        rs.getString(2),
+                                        rs.getString(3),
+                                        rs.getString(4),
+                                        rs.getString(5),
+                                        rs.getString(6),
+                                        rs.getString(7),
+                                        rs.getString(8)
+                                )
+                        )
+        .optional();
+
         if (hdr.isEmpty()) return Optional.empty();
+
         Cab c = hdr.get();
 
         List<LegislativeBodyQueries.Member> members = jdbc.sql("""
@@ -82,9 +123,18 @@ public class LegislativeBodyQueryAdapter implements LegislativeBodyQueryPort {
                          ORDER BY CASE WHEN m.titulo ILIKE 'Presidente' THEN 0 WHEN m.titulo ILIKE '%Vice-Presidente' THEN 1
                                        WHEN m.titulo = 'Titular' THEN 2 ELSE 3 END, d.nome_parlamentar
                         """)
-                .param("o", c.internal())
-                .query((rs, i) -> new LegislativeBodyQueries.Member(rs.getInt(1), rs.getString(2), rs.getString(3),
-                        rs.getString(4), rs.getString(5), rs.getObject(6, LocalDate.class))).list();
+                        .param("o", c.internal())
+                        .query(
+                                (rs, i) -> new LegislativeBodyQueries.Member(
+                                        rs.getInt(1),
+                                        rs.getString(2),
+                                        rs.getString(3),
+                                        rs.getString(4),
+                                        rs.getString(5),
+                                        rs.getObject(6, LocalDate.class)
+                                )
+                        )
+        .list();
 
         int[] meetings = jdbc.sql("""
                         SELECT count(*) FILTER (WHERE se.nome LIKE 'Encerrada%'), count(*) FILTER (WHERE se.nome = 'Cancelada')
@@ -93,8 +143,15 @@ public class LegislativeBodyQueryAdapter implements LegislativeBodyQueryPort {
                           JOIN core.situacao_evento se ON se.id = e.situacao_evento_id
                          WHERE e.data_hora_inicio >= make_date(:ano, 1, 1) AND e.data_hora_inicio < make_date(:ano + 1, 1, 1)
                         """)
-                .param("o", c.internal()).param("ano", year)
-                .query((rs, i) -> new int[]{rs.getInt(1), rs.getInt(2)}).single();
+                        .param("o", c.internal())
+                        .param("ano", year)
+                        .query(
+                                (rs, i) -> new int[]{
+                                        rs.getInt(1),
+                                        rs.getInt(2)
+                                }
+                        )
+        .single();
 
         Double attendance = jdbc.sql("""
                         WITH reunioes AS (
@@ -112,11 +169,17 @@ public class LegislativeBodyQueryAdapter implements LegislativeBodyQueryPort {
                           FROM esperadas e
                           LEFT JOIN core.presenca_evento p ON p.evento_id = e.evento_id AND p.deputado_id = e.deputado_id
                         """)
-                .param("o", c.internal()).param("ano", year)
-                .query((rs, i) -> rs.getObject(1) == null ? null : rs.getDouble(1)).list().getFirst();
+                        .param("o", c.internal())
+                        .param("ano", year)
+                        .query((rs, i) -> rs.getObject(1) == null ? null : rs.getDouble(1))
+                        .list()
+        .getFirst();
 
         int waiting = jdbc.sql("SELECT count(*) FROM core.proposicao WHERE orgao_atual_id = :o")
-                .param("o", c.internal()).query(Integer.class).single();
+                        .param("o", c.internal())
+                        .query(Integer.class)
+        .single();
+
         List<LegislativeBodyQueries.StalledProposal> stalled = jdbc.sql("""
                         SELECT pr.id_camara, tp.sigla || ' ' || pr.numero || '/' || pr.ano, pr.ementa, pr.ultima_tramitacao_em,
                                extract(day FROM now() - pr.ultima_tramitacao_em)::bigint
@@ -124,22 +187,49 @@ public class LegislativeBodyQueryAdapter implements LegislativeBodyQueryPort {
                          WHERE pr.orgao_atual_id = :o AND pr.ultima_tramitacao_em IS NOT NULL AND tp.pode_virar_norma
                          ORDER BY pr.ultima_tramitacao_em LIMIT 10
                         """)
-                .param("o", c.internal())
-                .query((rs, i) -> new LegislativeBodyQueries.StalledProposal(rs.getInt(1), rs.getString(2), rs.getString(3),
-                        rs.getObject(4, LocalDateTime.class), rs.getLong(5))).list();
+                        .param("o", c.internal())
+                        .query(
+                                (rs, i) -> new LegislativeBodyQueries.StalledProposal(
+                                        rs.getInt(1),
+                                        rs.getString(2),
+                                        rs.getString(3),
+                                        rs.getObject(4, LocalDateTime.class),
+                                        rs.getLong(5)
+                                )
+                        )
+        .list();
 
-        return Optional.of(new LegislativeBodyQueries.Detail(id, c.acronym(), c.name(), c.nickname(), c.kind(), c.situation(),
-                c.house(), c.room(), year, members, meetings[0], meetings[1], attendance, waiting, stalled));
+        return Optional.of(
+                new LegislativeBodyQueries.Detail(
+                        id,
+                        c.acronym(),
+                        c.name(),
+                        c.nickname(),
+                        c.kind(),
+                        c.situation(),
+                        c.house(),
+                        c.room(),
+                        year,
+                        members,
+                        meetings[0],
+                        meetings[1],
+                        attendance,
+                        waiting,
+                        stalled
+                )
+        );
     }
 
     @Override
     public Page<LegislativeBodyQueries.LegislativeEvent> events(LegislativeBodyQueries.LegislativeEventFilter f) {
         Map<String, Object> p = new HashMap<>();
+
         p.put("inicio", f.start());
         p.put("fim", f.end());
         p.put("orgao", emptyToNull(f.body()));
         p.put("tipo", emptyToNull(f.kind()));
         p.put("situacao", emptyToNull(f.situation()));
+
         String fromWhere = """
                   FROM core.evento e
                   LEFT JOIN core.tipo_evento te     ON te.id = e.tipo_evento_id
@@ -151,19 +241,37 @@ public class LegislativeBodyQueryAdapter implements LegislativeBodyQueryPort {
                    AND (CAST(:tipo AS text) IS NULL OR core.normalizar(te.nome) LIKE '%' || core.normalizar(:tipo) || '%')
                    AND (CAST(:situacao AS text) IS NULL OR core.normalizar(se.nome) LIKE core.normalizar(:situacao) || '%')
                 """;
-        long total = jdbc.sql("SELECT count(*) " + fromWhere).params(p).query(Long.class).single();
+
+        long total = jdbc.sql("SELECT count(*) " + fromWhere)
+                        .params(p)
+                        .query(Long.class)
+        .single();
+
         p.put("limite", f.size());
         p.put("deslocamento", f.offset());
+
         List<LegislativeBodyQueries.LegislativeEvent> items = jdbc.sql("""
                         SELECT e.id_camara, e.data_hora_inicio, e.data_hora_fim, te.nome, se.nome, e.descricao, e.local,
                                ARRAY(SELECT o.sigla FROM core.evento_orgao eo JOIN core.orgao o ON o.id = eo.orgao_id
                                       WHERE eo.evento_id = e.id ORDER BY o.sigla),
                                e.url_documento_pauta
                         """ + fromWhere + " ORDER BY e.data_hora_inicio, e.id LIMIT :limite OFFSET :deslocamento")
-                .params(p)
-                .query((rs, i) -> new LegislativeBodyQueries.LegislativeEvent(rs.getInt(1), rs.getObject(2, LocalDateTime.class),
-                        rs.getObject(3, LocalDateTime.class), rs.getString(4), rs.getString(5), rs.getString(6),
-                        rs.getString(7), acronyms(rs.getArray(8)), rs.getString(9))).list();
+                        .params(p)
+                        .query(
+                                (rs, i) -> new LegislativeBodyQueries.LegislativeEvent(
+                                        rs.getInt(1),
+                                        rs.getObject(2, LocalDateTime.class),
+                                        rs.getObject(3, LocalDateTime.class),
+                                        rs.getString(4),
+                                        rs.getString(5),
+                                        rs.getString(6),
+                                        rs.getString(7),
+                                        acronyms(rs.getArray(8)),
+                                        rs.getString(9)
+                                )
+                        )
+        .list();
+
         return new Page<>(items, f.page(), f.size(), total);
     }
 

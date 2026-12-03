@@ -17,14 +17,17 @@ import java.util.Optional;
 @Component
 public class DataLoadAdapter implements DataLoadPort {
 
+    /** Longest error message stored for a data load. */
     private static final int MAX_ERROR_SIZE = 4000;
 
     private final DataLoadJpaRepository jpa;
 
+    /** Uses the Spring Data repository of the data loads. */
     public DataLoadAdapter(DataLoadJpaRepository jpa) {
         this.jpa = jpa;
     }
 
+    /** Opens a data load in progress and returns its id. */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public int start(NewDataLoad created) {
@@ -43,12 +46,14 @@ public class DataLoadAdapter implements DataLoadPort {
         return jpa.save(c).getId();
     }
 
+    /** Completes the data load without columns or warning. */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void complete(int loadId, int rowsRead, int rowsWritten) {
         complete(loadId, rowsRead, rowsWritten, null, null);
     }
 
+    /** Marks the data load as completed, with its row counts, the file's columns and an optional warning. */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void complete(int loadId, int rowsRead, int rowsWritten, List<String> columns, String warning) {
@@ -61,6 +66,7 @@ public class DataLoadAdapter implements DataLoadPort {
         c.setWarning(warning);
     }
 
+    /** Marks the data load as failed, keeping up to {@value #MAX_ERROR_SIZE} characters of the error. */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markFailed(int loadId, String error) {
@@ -70,6 +76,7 @@ public class DataLoadAdapter implements DataLoadPort {
         c.setError(clamp(error));
     }
 
+    /** Marks the data load as rejected, with the reason and up to {@value #MAX_ERROR_SIZE} characters of the message. */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void reject(int loadId, DataLoadRejectedException.Reason reason, String message) {
@@ -80,14 +87,22 @@ public class DataLoadAdapter implements DataLoadPort {
         c.setError(clamp(message));
     }
 
+    /** Last completed data load of the resource and origin, for the hash comparison and the validation. */
     @Override
     @Transactional(readOnly = true)
     public Optional<LatestDataLoad> lastCompleted(String resource, String origin) {
         return jpa.findFirstByResourceAndOriginAndStatusOrderByIdDesc(resource, origin, "CONCLUIDA")
-                .map(c -> new LatestDataLoad(c.getContentHash(), c.getMappingVersion(), c.getRowsRead(),
-                        c.getRowsWritten(), c.getColumns()));
+                .map(c -> new LatestDataLoad(
+                    c.getContentHash(), 
+                    c.getMappingVersion(), 
+                    c.getRowsRead(),
+                    c.getRowsWritten(), 
+                    c.getColumns()
+                )
+        );
     }
 
+    /** The text cut to {@value #MAX_ERROR_SIZE} characters; null stays null. */
     private static String clamp(String text) {
         return text == null ? null : text.substring(0, Math.min(text.length(), MAX_ERROR_SIZE));
     }

@@ -36,12 +36,14 @@ class OutlierDetectionTest {
 
     @Test
     void limitsOfEachMethod() {
-        long[] v = LongStream.rangeClosed(1, 100).map(i -> i * 100).toArray(); // 100, 200, ..., 10,000
+        // 100, 200, ..., 10,000
+        long[] v = LongStream.rangeClosed(1, 100).map(i -> i * 100).toArray();
 
         OutlierDetection.Summary iqr = OutlierDetection.summarize(v, new Criterion(DetectionMethod.IQR, 1.5, Scale.VALUE));
         assertThat(iqr.q1()).isEqualTo(2_500);
         assertThat(iqr.q3()).isEqualTo(7_500);
-        assertThat(iqr.limit()).isEqualTo(15_000); // 7,500 + 1.5 × 5,000
+        // 7,500 + 1.5 × 5,000
+        assertThat(iqr.limit()).isEqualTo(15_000);
         assertThat(iqr.above()).isZero();
 
         OutlierDetection.Summary p95 = OutlierDetection.summarize(v, new Criterion(DetectionMethod.PERCENTILE, 95, Scale.VALUE));

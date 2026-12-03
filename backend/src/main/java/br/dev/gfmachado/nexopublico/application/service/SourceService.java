@@ -16,6 +16,7 @@ public class SourceService {
     private final CheckSourceUsecase verify;
     private final FindSourceStatusUsecase situation;
 
+    /** Receives the source check and the source status use cases. */
     public SourceService(CheckSourceUsecase verify, FindSourceStatusUsecase situation) {
         this.verify = verify;
         this.situation = situation;
@@ -26,6 +27,7 @@ public class SourceService {
         return verify.execute(null);
     }
 
+    /** Source status for the site notice, read-only. */
     @Transactional(readOnly = true, timeout = 10)
     public ReferenceQueries.SourceStatus situation() {
         return situation.execute(null);

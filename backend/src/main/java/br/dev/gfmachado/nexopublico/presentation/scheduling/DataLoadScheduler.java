@@ -23,8 +23,6 @@ import java.util.List;
  *
  *   daily  (05:30): files for the current year, which the Chamber regenerates overnight; in January, also the
  *                   previous year, which still receives December data. Unchanged files are skipped.
- *                   After it, when accounts are enabled, the e-mail alerts (C2): sent only at the end of the
- *                   data load, so that a voting event does not become an alert before its votes arrive.
  *   weekly (Sunday 04:00): reference data (deputies, history, legislative bodies, parliamentary fronts).
  */
 @Configuration

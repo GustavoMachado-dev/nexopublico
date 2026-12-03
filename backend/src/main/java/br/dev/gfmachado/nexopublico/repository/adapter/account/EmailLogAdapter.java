@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 
+/** Implements the e-mail log port, the basis of the daily sending cap. */
 @Component
 public class EmailLogAdapter implements EmailLogPort {
 
@@ -22,7 +23,10 @@ public class EmailLogAdapter implements EmailLogPort {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void register(Long userId, String kind, Situation situation) {
         jdbc.sql("INSERT INTO conta.envio_email (usuario_id, tipo, situacao) VALUES (:u, :t, :s)")
-                .param("u", userId).param("t", kind).param("s", situation.code()).update();
+            .param("u", userId)
+            .param("t", kind)
+            .param("s", situation.code())
+            .update();
     }
 
     @Override

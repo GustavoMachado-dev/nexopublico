@@ -12,10 +12,12 @@ public class ListVotingEventsUsecase implements Usecase<VotingEventQueries.Filte
 
     private final VotingEventQueryPort port;
 
+    /** Uses the voting event queries to read the page. */
     public ListVotingEventsUsecase(VotingEventQueryPort port) {
         this.port = port;
     }
 
+    /** Reads the page of voting events that matches the filter. */
     @Override
     public Page<VotingEventQueries.Listing> execute(VotingEventQueries.Filter entry) {
         return port.list(entry);

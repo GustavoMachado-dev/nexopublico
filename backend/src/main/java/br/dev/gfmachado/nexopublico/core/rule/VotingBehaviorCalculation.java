@@ -26,25 +26,41 @@ public final class VotingBehaviorCalculation {
 
     private VotingBehaviorCalculation() {}
 
+    /** Loyalty and alignment counts per deputy and the per-party tally of each voting event, in one pass. */
     public static VotingBehavior calculate(List<RollCallVote> votes, List<CaucusVotingGuidance> guidances) {
-        Map<Integer, Map<String, String>> byVotingEvent = guidances.stream().collect(Collectors.groupingBy(
+        /** Guidance of each caucus in each voting event: voting event → (caucus acronym → option). */
+        Map<Integer, Map<String, String>> byVotingEvent = guidances.stream()
+        .collect(
+            Collectors.groupingBy(
                 CaucusVotingGuidance::votingEventId,
-                Collectors.toMap(CaucusVotingGuidance::acronym, CaucusVotingGuidance::option, (a, b) -> a)));
+                Collectors.toMap(CaucusVotingGuidance::acronym, CaucusVotingGuidance::option, (a, b) -> a)
+            )
+        );
 
-        Map<Integer, int[]> deputies = new HashMap<>();          // [partyGuided, loyal, governmentGuided, aligned]
-        Map<Long, int[]> scores = new HashMap<>();              // key (voting event, party) → [yes, no, abst, obstr]
+        /** Per deputy: [partyGuided, loyal, governmentGuided, aligned]. */
+        Map<Integer, int[]> deputies = new HashMap<>();
+
+        /** Per key (voting event, party): [yes, no, abst, obstr]. */
+        Map<Long, int[]> scores = new HashMap<>();
+
+        /** Guidance received by each (voting event, party). */
         Map<Long, String> scoreGuidance = new HashMap<>();
+
+        /** Caucus resolved for each party and set of caucuses: the same combination repeats across many votes. */
         Map<String, Optional<String>> caucusCache = new HashMap<>();
+
         int plenaryVotes = 0;
         int votesWithCaucus = 0;
 
         for (RollCallVote v : votes) {
+            /** Caucus that guided the deputy's party in this voting event, and its guidance. */
             Map<String, String> caucuses = byVotingEvent.getOrDefault(v.votingEventId(), Map.of());
             Optional<String> caucus = caucuses.isEmpty() || v.partyAcronym() == null ? Optional.empty()
                     : caucusCache.computeIfAbsent(v.partyAcronym() + "|" + String.join(",", caucuses.keySet()),
                             k -> CaucusResolution.partyCaucus(v.partyAcronym(), caucuses.keySet()));
             String partyGuidanceVote = caucus.map(caucuses::get).orElse(null);
 
+            /** Per-party tally: every roll-call voting event. */
             if (v.partyId() != null) {
                 long key = ((long) v.votingEventId() << 32) | v.partyId();
                 int[] p = scores.computeIfAbsent(key, k -> new int[4]);
@@ -58,6 +74,7 @@ public final class VotingBehaviorCalculation {
                 if (partyGuidanceVote != null) scoreGuidance.putIfAbsent(key, partyGuidanceVote);
             }
 
+            /** Loyalty and alignment: Plenary only, except "Artigo 17". */
             if (!v.plenary() || "Artigo 17".equals(v.option())) continue;
             plenaryVotes++;
             if (caucus.isPresent()) votesWithCaucus++;
@@ -83,6 +100,7 @@ public final class VotingBehaviorCalculation {
         return new VotingBehavior(deputyList, scoreList, plenaryVotes, votesWithCaucus);
     }
 
+    /** Whether the option is Sim or Não (the only ones that count as guidance). */
     private static boolean yesOrNo(String option) {
         return "Sim".equals(option) || "Não".equals(option);
     }

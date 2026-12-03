@@ -13,10 +13,12 @@ public class QueryVisitsUsecase implements Usecase<LocalDate, Visits> {
 
     private final VisitPort visits;
 
+    /** Uses the visit store to read the counts. */
     public QueryVisitsUsecase(VisitPort visits) {
         this.visits = visits;
     }
 
+    /** Reads the counts of the periods that contain today. */
     @Override
     public Visits execute(LocalDate today) {
         return visits.counts(today);

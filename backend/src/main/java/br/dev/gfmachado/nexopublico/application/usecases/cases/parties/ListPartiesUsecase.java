@@ -13,10 +13,12 @@ public class ListPartiesUsecase implements Usecase<Integer, List<PartyQueries.Li
 
     private final PartyQueryPort port;
 
+    /** Uses the party queries to read the list. */
     public ListPartiesUsecase(PartyQueryPort port) {
         this.port = port;
     }
 
+    /** Reads the parties of the legislative term. */
     @Override
     public List<PartyQueries.Listing> execute(Integer entry) {
         return port.list(entry);

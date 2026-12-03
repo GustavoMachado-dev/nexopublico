@@ -29,6 +29,7 @@ public final class VerificationCode {
         return String.format("%06d", RANDOM.nextInt(1_000_000));
     }
 
+    /** HMAC-SHA-256(secret, purpose + target + code): the value stored for a code. */
     public static byte[] hash(byte[] secret, VerificationPurpose purpose, String target, String code) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
@@ -52,6 +53,7 @@ public final class VerificationCode {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(b);
     }
 
+    /** SHA-256 of a token: the value stored for it. */
     public static byte[] hashToken(String token) {
         try {
             return MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));

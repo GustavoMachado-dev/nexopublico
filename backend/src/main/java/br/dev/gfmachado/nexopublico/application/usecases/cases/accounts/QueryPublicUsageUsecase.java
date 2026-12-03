@@ -11,32 +11,49 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Registered audience, by state (UF), age bracket and usage profile, only in groups of at least {@value #MIN}
- * accounts (PublishedGroups). Counts only accounts with a complete profile.
- *
- * Usage metrics: the same breakdown among the accounts that use each feature (AccountFeatureUsage), with the same
- * threshold. A feature with fewer than {@value #MIN} accounts does not publish even the total.
+/*
+ * Publishes audience and feature usage statistics for accounts with a complete
+ * profile. Totals and groups by state, age bracket and usage profile use the
+ * same minimum account count.
  */
 @Component
 public class QueryPublicUsageUsecase implements Usecase<LocalDate, QueryPublicUsageUsecase.PublicStats> {
 
+    /* Minimum account count required for publication. */
     public static final int MIN = 5;
 
-    /** @param total Null when there are fewer than {@value #MIN} accounts: nothing is published. */
-    public record PublicStats(Long total, List<PublishedGroups.Group> byState, List<PublishedGroups.Group> byBin,
-                          List<PublishedGroups.Group> byProfile, List<Usage> usage) {}
+    /*
+     * Holds the overall audience breakdown.
+     * When the total is below MIN, the total is null and all lists are empty.
+     */
+    public record PublicStats(
+        Long total,
+        List<PublishedGroups.Group> byState,
+        List<PublishedGroups.Group> byBin,
+        List<PublishedGroups.Group> byProfile,
+        List<Usage> usage
+    ) {}
 
-    /** @param accounts Null with fewer than {@value #MIN} accounts using the feature. */
-    public record Usage(AccountFeatureUsage action, Long accounts, List<PublishedGroups.Group> byState, List<PublishedGroups.Group> byBin,
-                      List<PublishedGroups.Group> byProfile) {}
+    /*
+     * Holds the breakdown for one feature.
+     * When fewer than MIN accounts use it, the count is null and all groups are empty.
+     */
+    public record Usage(
+        AccountFeatureUsage action,
+        Long accounts,
+        List<PublishedGroups.Group> byState,
+        List<PublishedGroups.Group> byBin,
+        List<PublishedGroups.Group> byProfile
+    ) {}
 
     private final UserPort users;
 
+    /* Uses the account port to retrieve counts by dimension. */
     public QueryPublicUsageUsecase(UserPort users) {
         this.users = users;
     }
 
+    /* Checks the audience total before querying feature usage and the other breakdowns. */
     @Override
     public PublicStats execute(LocalDate today) {
         Map<String, Long> stateCode = users.countBy("uf", today);
@@ -48,6 +65,7 @@ public class QueryPublicUsageUsecase implements Usecase<LocalDate, QueryPublicUs
                 PublishedGroups.publish(users.countBy("perfil", today), MIN), usage);
     }
 
+    /* Checks the feature total before querying the age and profile breakdowns. */
     private Usage usage(AccountFeatureUsage action, LocalDate today) {
         Map<String, Long> stateCode = users.countBy("uf", today, action);
         long accounts = stateCode.values().stream().mapToLong(Long::longValue).sum();

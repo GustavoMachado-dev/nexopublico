@@ -22,14 +22,23 @@ import java.util.Set;
 @Component
 public class FindVotingEventUsecase implements Usecase<String, AnalyzedVotingEventDTO> {
 
+    /** Votes that can count as dissent; any other vote is never a dissent. */
     private static final Set<String> COUNTED_VOTES = Set.of("Sim", "Não", "Abstenção", "Obstrução");
 
     private final VotingEventQueryPort port;
 
+    /** Uses the voting event queries to read the detail. */
     public FindVotingEventUsecase(VotingEventQueryPort port) {
         this.port = port;
     }
 
+    /**
+     * Reads the voting event before the cohesion of each party and the dissenters. Cohesion and
+     * guidance keep the order of the parties in the detail; a party without a Rice index has no
+     * cohesion.
+     *
+     * @throws ResourceNotFoundException (404) when the voting event does not exist
+     */
     @Override
     public AnalyzedVotingEventDTO execute(String id) {
         VotingEventQueries.Detail d = port.detail(id)
@@ -37,6 +46,7 @@ public class FindVotingEventUsecase implements Usecase<String, AnalyzedVotingEve
 
         Map<String, Double> cohesion = new LinkedHashMap<>();
         Map<String, String> partyGuidance = new LinkedHashMap<>();
+
         for (VotingEventQueries.PartyVoteTally p : d.parties()) {
             Double rice = VotingCohesion.rice(p.yes(), p.no());
             if (rice != null) cohesion.put(p.acronym(), rice);

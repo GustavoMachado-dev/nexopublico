@@ -12,13 +12,11 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * In-memory cache (Caffeine) for expensive reads that are stable between data loads: reference data, analyses.
- * The data only changes during data loads, and SynchronizationService clears every cache at the end of each one.
+ * Configures in-memory caches for reference data and expensive analyses.
+ * SynchronizationService clears the caches after each data load.
  *
- * Each cache has a maximum number of entries: some of the keys come from API parameters, and without a cap a
- * client that varies the parameters would make the cache grow until memory runs out. Above the cap, the
- * least-used entries are evicted. The 24 h expiry is a second safeguard, in case a data load does not clear it.
- * Only the caches listed here exist: a new name in @Cacheable fails on the first call.
+ * Per-cache entry limits bound growth from keys derived from API parameters.
+ * Write-based expiration provides a fallback if invalidation is missed.
  */
 @Configuration
 @EnableCaching
@@ -26,7 +24,7 @@ public class CacheConfig {
 
     static final Duration VALIDITY = Duration.ofHours(24);
 
-    /** Maximum entries per cache. The per-legislative-term analyses hold large objects (vote matrix). */
+    /** Maximum entries per cache. Some analyses store large values such as vote matrices. */
     static final Map<String, Integer> CAPS = Map.ofEntries(
             Map.entry("legislatura-atual", 1),
             Map.entry("situacao-dados", 1),
@@ -49,8 +47,8 @@ public class CacheConfig {
     CacheManager cacheManager() {
         CaffeineCacheManager manager = new CaffeineCacheManager();
         manager.setAllowNullValues(false);
-        // An empty list turns off on-demand cache creation. It comes before the registration: setCacheNames
-        // recreates the caches it names with the default configuration, without a cap.
+
+        // Enter static mode with an empty registry before adding the custom caches.
         manager.setCacheNames(Set.of());
         CAPS.forEach((name, cap) -> manager.registerCustomCache(name,
                 Caffeine.newBuilder().maximumSize(cap).expireAfterWrite(VALIDITY).build()));

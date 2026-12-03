@@ -9,6 +9,7 @@ import java.util.List;
 
 import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.CURRENT_CTE;
 
+/** Implements the analysis read port: votes for the vote matrix, front members and proceeding bottlenecks. */
 @Component
 public class AnalysisQueryAdapter implements AnalysisQueryPort {
 
@@ -31,9 +32,16 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
                           JOIN core.deputado d    ON d.id = v.deputado_id
                          WHERE v.legislatura_id = :leg
                         """)
-                .param("leg", term).param("plenario", PLENARY)
-                .query((rs, i) -> new AnalysisQueries.BinaryVote(rs.getInt(1), rs.getInt(2), rs.getBoolean(3)))
-                .list();
+                .param("leg", term)
+                .param("plenario", PLENARY)
+                .query(
+                        (rs, i) -> new AnalysisQueries.BinaryVote(
+                                rs.getInt(1),
+                                rs.getInt(2),
+                                rs.getBoolean(3)
+                        )
+                )
+        .list();
     }
 
     @Override
@@ -49,8 +57,15 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
                              OR EXISTS (SELECT 1 FROM core.voto v WHERE v.deputado_id = d.id AND v.legislatura_id = :leg)
                         """)
                 .param("leg", term)
-                .query((rs, i) -> new AnalysisQueries.DeputyRef(rs.getInt(1), rs.getString(2), rs.getString(3),
-                        rs.getString(4))).list();
+                .query(
+                        (rs, i) -> new AnalysisQueries.DeputyRef(
+                                rs.getInt(1),
+                                rs.getString(2),
+                                rs.getString(3),
+                                rs.getString(4)
+                        )
+                )
+        .list();
     }
 
     @Override
@@ -64,12 +79,20 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
                          GROUP BY f.id_camara, f.titulo
                         """)
                 .param("leg", term)
-                .query((rs, i) -> {
-                    Integer[] ids = (Integer[]) rs.getArray(3).getArray();
-                    int[] members = new int[ids.length];
-                    for (int k = 0; k < ids.length; k++) members[k] = ids[k];
-                    return new AnalysisQueries.FrontMembers(rs.getInt(1), rs.getString(2), members);
-                }).list();
+                .query(
+                        (rs, i) -> {
+                            Integer[] ids = (Integer[]) rs.getArray(3).getArray();
+                            int[] members = new int[ids.length];
+                            for (int k = 0; k < ids.length; k++) members[k] = ids[k];
+
+                            return new AnalysisQueries.FrontMembers(
+                                    rs.getInt(1),
+                                    rs.getString(2),
+                                    members
+                            );
+                        }
+                )
+        .list();
     }
 
     /**
@@ -79,6 +102,7 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
     @Override
     public List<AnalysisQueries.Bottleneck> bottlenecks(int year, List<String> kinds, int minPassages) {
         boolean withoutKinds = kinds == null || kinds.isEmpty();
+
         return jdbc.sql("""
                         WITH base AS (
                             SELECT tr.proposicao_id, tr.sequencia, tr.data_hora, tr.orgao_id,
@@ -107,11 +131,26 @@ public class AnalysisQueryAdapter implements AnalysisQueryPort {
                          ORDER BY 5 DESC
                         """)
                 .param("semTipos", withoutKinds)
-                .param("tipos", withoutKinds ? List.of("") : kinds.stream().map(String::toUpperCase).toList())
+                .param(
+                        "tipos",
+                        withoutKinds ? List.of("")
+                                : kinds.stream()
+                                        .map(String::toUpperCase)
+                                .toList()
+                )
                 .param("ano", year)
                 .param("minimo", minPassages)
-                .query((rs, i) -> new AnalysisQueries.Bottleneck(rs.getInt(1), rs.getString(2), rs.getString(3),
-                        rs.getInt(4), Math.round(rs.getDouble(5) * 10) / 10.0, Math.round(rs.getDouble(6) * 10) / 10.0,
-                        rs.getInt(7))).list();
+                .query(
+                        (rs, i) -> new AnalysisQueries.Bottleneck(
+                                rs.getInt(1),
+                                rs.getString(2),
+                                rs.getString(3),
+                                rs.getInt(4),
+                                Math.round(rs.getDouble(5) * 10) / 10.0,
+                                Math.round(rs.getDouble(6) * 10) / 10.0,
+                                rs.getInt(7)
+                        )
+                )
+        .list();
     }
 }

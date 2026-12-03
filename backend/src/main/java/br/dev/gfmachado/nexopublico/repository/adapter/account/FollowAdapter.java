@@ -12,6 +12,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
+/** Implements the follow port: followed items of an account and their alert watermarks. */
 @Component
 public class FollowAdapter implements FollowPort {
 
@@ -41,12 +42,13 @@ public class FollowAdapter implements FollowPort {
     @Override
     public boolean targetExists(FollowTargetType kind, String target) {
         String sql = switch (kind) {
-            case DEPUTY -> "SELECT EXISTS (SELECT 1 FROM core.deputado WHERE id_camara = :a)";
-            case PROPOSAL -> "SELECT EXISTS (SELECT 1 FROM core.proposicao WHERE id_camara = :a)";
-            case THEME -> "SELECT EXISTS (SELECT 1 FROM core.tema WHERE cod_camara = :a)";
-            case PLENARY -> null;
+            case DEPUTY     -> "SELECT EXISTS (SELECT 1 FROM core.deputado WHERE id_camara = :a)";
+            case PROPOSAL   -> "SELECT EXISTS (SELECT 1 FROM core.proposicao WHERE id_camara = :a)";
+            case THEME      -> "SELECT EXISTS (SELECT 1 FROM core.tema WHERE cod_camara = :a)";
+            case PLENARY    -> null;
         };
         if (sql == null) return true;
+
         return jdbc.sql(sql).param("a", Integer.parseInt(target)).query(Boolean.class).single();
     }
 
@@ -70,17 +72,26 @@ public class FollowAdapter implements FollowPort {
     @Override
     public void unfollow(long userId, FollowTargetType kind, String target) {
         jdbc.sql("DELETE FROM conta.seguimento WHERE usuario_id = :u AND tipo = :t AND alvo = :a")
-                .param("u", userId).param("t", kind.code()).param("a", target).update();
+            .param("u", userId)
+            .param("t", kind.code())
+            .param("a", target)
+        .update();
     }
 
     @Override
     public int count(long userId) {
-        return jdbc.sql("SELECT count(*) FROM conta.seguimento WHERE usuario_id = :u").param("u", userId).query(Integer.class).single();
+        return jdbc.sql("SELECT count(*) FROM conta.seguimento WHERE usuario_id = :u")
+                    .param("u", userId)
+                    .query(Integer.class)
+        .single();
     }
 
     @Override
     public List<Follow> list(long userId) {
-        return jdbc.sql(SELECT + " WHERE s.usuario_id = :u ORDER BY s.criado_em DESC, s.tipo, s.alvo").param("u", userId).query(LINE).list();
+        return jdbc.sql(SELECT + " WHERE s.usuario_id = :u ORDER BY s.criado_em DESC, s.tipo, s.alvo")
+                    .param("u", userId)
+                    .query(LINE)
+        .list();
     }
 
     @Override

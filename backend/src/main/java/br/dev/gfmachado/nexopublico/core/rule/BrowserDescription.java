@@ -9,6 +9,7 @@ public final class BrowserDescription {
 
     private BrowserDescription() {}
 
+    /** "Browser em System", or only the browser when the system is not recognized. */
     public static String from(String userAgent) {
         if (userAgent == null || userAgent.isBlank()) return "Navegador desconhecido";
         String ua = userAgent.toLowerCase(java.util.Locale.ROOT);
@@ -18,12 +19,15 @@ public final class BrowserDescription {
                 : ua.contains("chrome/") || ua.contains("crios/") ? "Chrome"
                 : ua.contains("safari/") ? "Safari"
                 : "Navegador desconhecido";
+
+        /** System: Android before Linux (its User-Agent also says "linux"), iPhone/iPad before macOS ("like Mac OS X"). */
         String system = ua.contains("android") ? "Android"
                 : ua.contains("iphone") || ua.contains("ipad") ? "iOS"
                 : ua.contains("windows") ? "Windows"
                 : ua.contains("mac os") || ua.contains("macintosh") ? "macOS"
                 : ua.contains("linux") ? "Linux"
                 : null;
+
         return system == null ? browser : browser + " em " + system;
     }
 }

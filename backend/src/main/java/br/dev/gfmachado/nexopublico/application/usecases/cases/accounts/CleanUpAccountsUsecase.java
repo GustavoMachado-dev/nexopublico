@@ -16,20 +16,31 @@ import java.time.OffsetDateTime;
 import java.time.Period;
 import java.time.ZoneOffset;
 
-/**
- * Retention (docs/spec-contas-ia-infra.md, 2.6, decision D-7): registrations and codes expired more than 24 h ago,
- * sessions expired more than 7 days ago, password attempts older than 1 day, e-mail sending records older
- * than 90 days; notice to accounts with no sign-in for
- * {@link #INACTIVITY} and deletion of those notified {@link #DEADLINE_AFTER_NOTICE} ago that did not sign in after
- * the notice.
+/*
+ * Applies the account retention rules in section 2.6 of
+ * docs/spec-contas-ia-infra.md (decision D-7).
+ * Deletion after an inactivity notice requires the notice deadline to pass
+ * without a subsequent sign-in.
  */
 @Component
 public class CleanUpAccountsUsecase implements Usecase<Void, CleanUpAccountsUsecase.Summary> {
 
+    /* Period without a sign-in before an account becomes eligible for a notice. */
     static final Period INACTIVITY = Period.ofMonths(12);
+
+    /* Grace period following an inactivity notice. */
     static final Duration DEADLINE_AFTER_NOTICE = Duration.ofDays(30);
 
-    public record Summary(int registrations, int codes, int sessions, int attempts, int sendings, int notified, int deleted) {}
+    /* Counts records removed and accounts notified during the cleanup. */
+    public record Summary(
+        int registrations,
+        int codes,
+        int sessions,
+        int attempts,
+        int sendings,
+        int notified,
+        int deleted
+    ) {}
 
     private final PendingRegistrationPort pendingCount;
     private final CodePort codes;
@@ -40,9 +51,17 @@ public class CleanUpAccountsUsecase implements Usecase<Void, CleanUpAccountsUsec
     private final AccountMail mail;
     private final AccountParameters parameters;
 
-    public CleanUpAccountsUsecase(PendingRegistrationPort pendingCount, CodePort codes, SessionPort sessions,
-                               PasswordAttemptPort attempts, UserPort users, EmailLogPort sendings,
-                               AccountMail mail, AccountParameters parameters) {
+    /* Receives the account ports, notification sender and account settings. */
+    public CleanUpAccountsUsecase(
+        PendingRegistrationPort pendingCount,
+        CodePort codes,
+        SessionPort sessions,
+        PasswordAttemptPort attempts,
+        UserPort users,
+        EmailLogPort sendings,
+        AccountMail mail,
+        AccountParameters parameters
+    ) {
         this.sendings = sendings;
         this.pendingCount = pendingCount;
         this.codes = codes;
@@ -53,6 +72,7 @@ public class CleanUpAccountsUsecase implements Usecase<Void, CleanUpAccountsUsec
         this.parameters = parameters;
     }
 
+    /* Uses one UTC timestamp for retention, inactivity notices and account deletion. */
     @Override
     public Summary execute(Void entry) {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
@@ -64,8 +84,12 @@ public class CleanUpAccountsUsecase implements Usecase<Void, CleanUpAccountsUsec
         int notified = 0;
         for (User u : users.unnotifiedAndInactiveSince(now.minus(INACTIVITY))) {
             var m = AccountMessages.inactivityNotice(parameters.siteUrl());
-            // Only marks the notice if the e-mail went out: without a notice, the account is not deleted.
-            if (mail.warning("AVISO_INATIVIDADE", u.id(), u.email(), m)) {
+            if (mail.warning(
+                "AVISO_INATIVIDADE",
+                u.id(),
+                u.email(),
+                m
+            )) {
                 users.markInactivityNotice(u.id());
                 notified++;
             }

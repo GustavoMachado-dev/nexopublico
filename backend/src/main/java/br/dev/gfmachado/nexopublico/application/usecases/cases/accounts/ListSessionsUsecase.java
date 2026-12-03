@@ -11,25 +11,40 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 
-/**
- * The user's open sessions, for the account page. Each one is identified by the first 12 characters of the
- * token hash (not by the token), which is enough to end it and does not allow using it.
+/*
+ * Lists the user's open sessions for the account page.
+ * The displayed ID uses a token hash prefix. Identifying the current session
+ * requires comparing the full hashes.
  */
 @Component
 public class ListSessionsUsecase implements Usecase<ListSessionsUsecase.Input, List<ListSessionsUsecase.Session>> {
 
-    public record Input(long userId, String currentToken) {}
+    /* Identifies the user and carries the current token when available. */
+    public record Input(
+        long userId,
+        String currentToken
+    ) {}
 
-    public record Session(String id, String description, OffsetDateTime createdAt, OffsetDateTime expiresAt, boolean current) {}
+    /* Contains the details shown on the account page for an open session. */
+    public record Session(
+        String id,
+        String description,
+        OffsetDateTime createdAt,
+        OffsetDateTime expiresAt,
+        boolean current
+    ) {}
 
+    /* Number of hexadecimal characters used in each displayed session ID. */
     static final int ID_LENGTH = 12;
 
     private final SessionPort sessions;
 
+    /* Uses the supplied port to retrieve open sessions. */
     public ListSessionsUsecase(SessionPort sessions) {
         this.sessions = sessions;
     }
 
+    /* Queries sessions using the current UTC time and maps them in the order returned by the port. */
     @Override
     public List<Session> execute(Input p) {
         byte[] current = p.currentToken() == null ? new byte[0] : VerificationCode.hashToken(p.currentToken());

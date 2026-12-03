@@ -12,10 +12,12 @@ public class ListLegislativeEventsUsecase implements Usecase<LegislativeBodyQuer
 
     private final LegislativeBodyQueryPort port;
 
+    /** Uses the legislative body queries to read the agenda. */
     public ListLegislativeEventsUsecase(LegislativeBodyQueryPort port) {
         this.port = port;
     }
 
+    /** Reads the page of events that matches the filter. */
     @Override
     public Page<LegislativeBodyQueries.LegislativeEvent> execute(LegislativeBodyQueries.LegislativeEventFilter entry) {
         return port.events(entry);

@@ -45,7 +45,9 @@ import java.util.stream.Stream;
 @Component
 public class LoadYearExpensesUsecase implements Usecase<Integer, DataLoadResultDTO> {
 
+    /** Name of the resource in {@code controle.carga}. */
     static final String RESOURCE = "despesas";
+
     private static final Logger log = LoggerFactory.getLogger(LoadYearExpensesUsecase.class);
 
     private final AllowanceFileClient file;
@@ -53,14 +55,24 @@ public class LoadYearExpensesUsecase implements Usecase<Integer, DataLoadResultD
     private final ExpensePort expenses;
     private final SpendingSummaryPort summaries;
 
-    public LoadYearExpensesUsecase(AllowanceFileClient file, DataLoadPort loads, ExpensePort expenses,
-                                      SpendingSummaryPort summaries) {
+    /** Receives the allowance file client, the data loads, the expense store and the spending summaries. */
+    public LoadYearExpensesUsecase(
+        AllowanceFileClient file,
+        DataLoadPort loads,
+        ExpensePort expenses,
+        SpendingSummaryPort summaries
+    ) {
         this.file = file;
         this.loads = loads;
         this.expenses = expenses;
         this.summaries = summaries;
     }
 
+    /**
+     * Runs the pipeline above for the year. An unavailable or unchanged file returns without opening
+     * a data load; a rejected file returns REJECTED, and any other failure marks the data load as
+     * failed and is thrown.
+     */
     @Override
     public DataLoadResultDTO execute(Integer year) {
         Instant start = Instant.now();
@@ -68,60 +80,144 @@ public class LoadYearExpensesUsecase implements Usecase<Integer, DataLoadResultD
 
         // 1. download + hash
         DownloadedFile downloaded;
+
         try {
             downloaded = file.download(year);
         } catch (ChamberFilesClient.FileUnavailableException e) {
-            log.warn("Expenses of {}: file unavailable ({})", year, e.getMessage());
-            return DataLoadResultDTO.unavailable(RESOURCE, year, Duration.between(start, Instant.now()));
+            log.warn(
+                "Expenses of {}: file unavailable ({})",
+                year,
+                e.getMessage()
+            );
+
+            return DataLoadResultDTO.unavailable(
+                RESOURCE,
+                year,
+                Duration.between(start, Instant.now())
+            );
         }
+
         Optional<DataLoadPort.LatestDataLoad> previous = loads.lastCompleted(RESOURCE, downloaded.url());
+
         if (previous.isPresent() && Arrays.equals(previous.get().hash(), downloaded.sha256())) {
             log.info("Expenses of {}: file identical to the last data load, nothing to do", year);
-            return DataLoadResultDTO.unchanged(RESOURCE, year, Duration.between(start, Instant.now()));
+
+            return DataLoadResultDTO.unchanged(
+                RESOURCE,
+                year,
+                Duration.between(start, Instant.now())
+            );
         }
 
         // 2. opens the data load
-        int loadId = loads.start(new NewDataLoad(
-                NewDataLoad.LoadSource.ANNUAL_FILE, RESOURCE, downloaded.url(), AllowanceRawMapper.VERSION,
-                referenceStart, LocalDate.of(year, 12, 31), downloaded.sha256(), downloaded.path().toString()));
+        int loadId = loads.start(
+            new NewDataLoad(
+                NewDataLoad.LoadSource.ANNUAL_FILE,
+                RESOURCE,
+                downloaded.url(),
+                AllowanceRawMapper.VERSION,
+                referenceStart,
+                LocalDate.of(year, 12, 31),
+                downloaded.sha256(),
+                downloaded.path().toString()
+            )
+        );
 
         try {
             // 3. streaming read + conversion + replacement of the year
             AtomicInteger readRows = new AtomicInteger();
             AtomicInteger ignoredItems = new AtomicInteger();
             int writtenRows;
+
             try (Stream<CotaArquivoRaw> rows = file.read(downloaded.path())) {
-                Stream<AllowanceEntry> entries = rows
-                        .peek(l -> readRows.incrementAndGet())
-                        .map(AllowanceRawMapper::toEntry)
-                        .flatMap(o -> {
-                            if (o.isEmpty()) ignoredItems.incrementAndGet();
-                            return o.stream();
-                        });
+                Stream<AllowanceEntry> entries = (rows
+                    .peek(l -> readRows.incrementAndGet())
+                    .map(AllowanceRawMapper::toEntry)
+                    .flatMap(o -> {
+                        if (o.isEmpty()) {
+                            ignoredItems.incrementAndGet();
+                        }
+
+                        return o.stream();
+                    })
+                );
+
                 // Before the commit: if the converter discarded too many entries, the year stays as it was.
-                Optional<DataLoadValidation.Previous> base = previous.flatMap(a -> a.forValidation(AllowanceRawMapper.VERSION));
-                writtenRows = expenses.replaceYear(year, entries, loadId,
-                        n -> DataLoadValidation.checkSanity(readRows.get(), n, base));
+                Optional<DataLoadValidation.Previous> base = previous.flatMap(
+                    a -> a.forValidation(AllowanceRawMapper.VERSION)
+                );
+
+                writtenRows = expenses.replaceYear(
+                    year,
+                    entries,
+                    loadId,
+                    n -> DataLoadValidation.checkSanity(
+                        readRows.get(),
+                        n,
+                        base
+                    )
+                );
             }
 
             // 4. statistics per category, in memory
-            List<CategoryStatistics> statistics = expenses.valuesByCategory(year).entrySet().stream()
-                    .map(e -> SpendingAssessment.calculate(e.getKey(), e.getValue()))
-                    .toList();
+            List<CategoryStatistics> statistics = (expenses.valuesByCategory(year)
+                .entrySet()
+                .stream()
+                .map(e -> SpendingAssessment.calculate(e.getKey(), e.getValue()))
+                .toList()
+            );
 
             // 5. summaries
             summaries.recalculateYear(year, statistics);
 
             // 6. completes
-            loads.complete(loadId, readRows.get(), writtenRows);
+            loads.complete(
+                loadId,
+                readRows.get(),
+                writtenRows
+            );
+
             Duration duration = Duration.between(start, Instant.now());
-            log.info("Expenses of {}: {} read, {} written, {} ignored in {}", year, readRows.get(), writtenRows,
-                    ignoredItems.get(), duration);
-            return DataLoadResultDTO.completed(loadId, RESOURCE, year, readRows.get(), writtenRows, ignoredItems.get(), duration);
+
+            log.info(
+                "Expenses of {}: {} read, {} written, {} ignored in {}",
+                year,
+                readRows.get(),
+                writtenRows,
+                ignoredItems.get(),
+                duration
+            );
+
+            return DataLoadResultDTO.completed(
+                loadId,
+                RESOURCE,
+                year,
+                readRows.get(),
+                writtenRows,
+                ignoredItems.get(),
+                duration
+            );
         } catch (DataLoadRejectedException e) {
-            loads.reject(loadId, e.reason(), e.getMessage());
-            log.warn("Expenses of {}: data load rejected ({}): {}", year, e.reason(), e.getMessage());
-            return DataLoadResultDTO.rejected(loadId, RESOURCE, year, Duration.between(start, Instant.now()), e);
+            loads.reject(
+                loadId,
+                e.reason(),
+                e.getMessage()
+            );
+
+            log.warn(
+                "Expenses of {}: data load rejected ({}): {}",
+                year,
+                e.reason(),
+                e.getMessage()
+            );
+
+            return DataLoadResultDTO.rejected(
+                loadId,
+                RESOURCE,
+                year,
+                Duration.between(start, Instant.now()),
+                e
+            );
         } catch (RuntimeException e) {
             loads.markFailed(loadId, e.toString());
             throw e;

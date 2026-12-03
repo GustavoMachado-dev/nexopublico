@@ -23,6 +23,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/**
+ * Facade of the deputies feature: list, profile and a deputy's spending, votes, authorships and
+ * activity. Read-only transactions with a 10 s timeout.
+ */
 @Service
 @Transactional(readOnly = true, timeout = 10)
 public class DeputiesService {
@@ -38,12 +42,19 @@ public class DeputiesService {
     private final FindSimilarDeputiesUsecase similarItems;
     private final CompareDeputiesUsecase compare;
 
-    public DeputiesService(ListDeputiesUsecase list, FindDeputyProfileUsecase profile,
-                            FindDeputySpendingUsecase spending, ListDeputyVotesUsecase votes,
-                            ListDeputyProposalsUsecase authorships, FindDeputyActivityUsecase activity,
-                            FindDeputyTrajectoryUsecase trajectory, FindDistributionUsecase distribution,
-                            FindSimilarDeputiesUsecase similarItems,
-                            CompareDeputiesUsecase compare) {
+    /** Receives the deputies use cases. */
+    public DeputiesService(
+        ListDeputiesUsecase list,
+        FindDeputyProfileUsecase profile,
+        FindDeputySpendingUsecase spending,
+        ListDeputyVotesUsecase votes,
+        ListDeputyProposalsUsecase authorships,
+        FindDeputyActivityUsecase activity,
+        FindDeputyTrajectoryUsecase trajectory,
+        FindDistributionUsecase distribution,
+        FindSimilarDeputiesUsecase similarItems,
+        CompareDeputiesUsecase compare
+    ) {
         this.list = list;
         this.profile = profile;
         this.spending = spending;
@@ -56,26 +67,32 @@ public class DeputiesService {
         this.compare = compare;
     }
 
+    /** One page of deputies matching the filter. */
     public Page<DeputyQueries.Listing> list(DeputyQueries.Filter filter) {
         return list.execute(filter);
     }
 
+    /** Profile of a deputy; a null term means the deputy's latest one. */
     public DeputyQueries.ComparedProfile profile(int id, Integer term) {
         return profile.execute(new FindDeputyProfileUsecase.Input(id, term));
     }
 
+    /** Spending of a deputy for the filter. */
     public DeputySpendingResultDTO spending(DeputySpendingFilterDTO filter) {
         return spending.execute(filter);
     }
 
+    /** One page of a deputy's votes matching the filter. */
     public Page<DeputyQueries.Vote> votes(DeputyQueries.VoteFilter filter) {
         return votes.execute(filter);
     }
 
+    /** One page of a deputy's authorships matching the filter. */
     public Page<DeputyQueries.Authorship> authorships(DeputyQueries.AuthorshipFilter filter) {
         return authorships.execute(filter);
     }
 
+    /** Activity of a deputy in the legislative term. */
     public DeputyQueries.Activity activity(int id, int term) {
         return activity.execute(new FindDeputyActivityUsecase.Input(id, term));
     }
@@ -86,16 +103,34 @@ public class DeputiesService {
         return distribution.execute(term);
     }
 
+    /**
+     * Mandates of a deputy.
+     *
+     * @throws ResourceNotFoundException (404) when the deputy has no mandate
+     */
     public List<DeputyQueries.Mandate> trajectory(int id) {
         List<DeputyQueries.Mandate> mandates = trajectory.execute(id);
-        if (mandates.isEmpty()) throw new ResourceNotFoundException("deputado", id);
+
+        if (mandates.isEmpty()) {
+            throw new ResourceNotFoundException("deputado", id);
+        }
+
         return mandates;
     }
 
+    /** Deputies who vote most alike, or most differently, in the legislative term. */
     public List<AnalysisQueries.Similarity> similarItems(int id, int term, int limit, boolean mostDifferent) {
-        return similarItems.execute(new FindSimilarDeputiesUsecase.Input(id, term, limit, mostDifferent));
+        return similarItems.execute(
+            new FindSimilarDeputiesUsecase.Input(
+                id,
+                term,
+                limit,
+                mostDifferent
+            )
+        );
     }
 
+    /** Side-by-side comparison of deputies in the legislative term and, optionally, the year. */
     public DeputyComparisonDTO compare(List<Integer> ids, int term, Integer year) {
         return compare.execute(new CompareDeputiesUsecase.Input(ids, term, year));
     }

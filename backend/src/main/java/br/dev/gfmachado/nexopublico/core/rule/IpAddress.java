@@ -22,12 +22,19 @@ public final class IpAddress {
 
     private IpAddress() {}
 
+    /** Count key of the address: IPv4 as it is, IPv6 as its /64 prefix, anything else unchanged. */
     public static String key(String ip) {
+        /** IPv4 or not an IPv6 literal: returned as it came. */
         if (ip == null || ip.indexOf(':') < 0 || !IPV6_LITERAL.matcher(ip).matches()) return ip;
+
         try {
-            // Literal (only hex digits, ':' and '.'): getByName does not query DNS.
+            /** Literal (only hex digits, ':' and '.'): getByName does not query DNS. */
             InetAddress address = InetAddress.getByName(ip);
-            if (!(address instanceof Inet6Address)) return address.getHostAddress(); // ::ffff:a.b.c.d → IPv4
+
+            /** ::ffff:a.b.c.d → IPv4. */
+            if (!(address instanceof Inet6Address)) return address.getHostAddress();
+
+            /** The first 8 bytes: the /64 prefix. */
             byte[] bytes = address.getAddress();
             return HexFormat.of().formatHex(bytes, 0, 8) + "::/64";
         } catch (UnknownHostException e) {

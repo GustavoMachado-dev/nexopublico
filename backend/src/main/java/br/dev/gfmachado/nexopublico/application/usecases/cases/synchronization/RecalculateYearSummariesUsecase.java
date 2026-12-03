@@ -16,7 +16,8 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Recalculates a year's activity summaries (the spending ones are recalculated by the expense data load):
+ * Recalculates a year's activity summaries (the spending ones are recalculated by the expense
+ * data load):
  *   1. reads the roll-call votes and the Plenary guidance
  *   2. calculates loyalty, alignment and per-party tally in memory (VotingBehaviorCalculation)
  *   3. writes the results
@@ -29,10 +30,15 @@ public class RecalculateYearSummariesUsecase implements Usecase<Integer, DataLoa
 
     private final ActivitySummaryPort summaries;
 
+    /** Uses the activity summaries store to read the votes and write the summaries. */
     public RecalculateYearSummariesUsecase(ActivitySummaryPort summaries) {
         this.summaries = summaries;
     }
 
+    /**
+     * Recalculates the year's summaries. The result counts the roll-call votes as rows read, the
+     * deputies as rows written and the Plenary votes without the party's caucus as rows ignored.
+     */
     @Override
     public DataLoadResultDTO execute(Integer year) {
         Instant start = Instant.now();
@@ -44,9 +50,23 @@ public class RecalculateYearSummariesUsecase implements Usecase<Integer, DataLoa
         summaries.recalculateAttendanceAndOutput(year);
 
         int withoutCaucus = behavior.plenaryVotes() - behavior.votesWithCaucus();
-        log.info("Summaries of {}: {} roll-call votes; in the Plenary, {} of {} with the party's caucus identified",
-                year, votes.size(), behavior.votesWithCaucus(), behavior.plenaryVotes());
-        return DataLoadResultDTO.completed(0, "resumos", year, votes.size(), behavior.deputies().size(),
-                withoutCaucus, Duration.between(start, Instant.now()));
+
+        log.info(
+            "Summaries of {}: {} roll-call votes; in the Plenary, {} of {} with the party's caucus identified",
+            year,
+            votes.size(),
+            behavior.votesWithCaucus(),
+            behavior.plenaryVotes()
+        );
+
+        return DataLoadResultDTO.completed(
+            0,
+            "resumos",
+            year,
+            votes.size(),
+            behavior.deputies().size(),
+            withoutCaucus,
+            Duration.between(start, Instant.now())
+        );
     }
 }

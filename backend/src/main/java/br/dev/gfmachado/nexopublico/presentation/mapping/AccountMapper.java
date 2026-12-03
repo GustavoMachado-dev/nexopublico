@@ -14,25 +14,58 @@ import br.dev.gfmachado.nexopublico.presentation.response.AccountResponse;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
+/* HTTP conversions of the account routes: application results to responses. */
 public final class AccountMapper {
 
+    /* Static helpers only; the class is not instantiated. */
     private AccountMapper() {}
 
+    /* Account details with the optional profile and the privacy policy acceptance state. */
     public static AccountResponse.User user(User u) {
         var p = u.profile();
-        return new AccountResponse.User(u.id(), u.email(), u.createdOn(),
-                p == null ? null : new AccountResponse.Profile(p.name(), p.birth(), p.stateCode(), p.profile().code()),
-                !PrivacyPolicy.currentAcceptance(u.acceptanceVersion()), u.acceptanceVersion(), u.acceptedAt());
+        /*
+         * An account without a profile is sent with a null profile. The acceptance is pending when the accepted
+         * version is not the current privacy policy.
+         */
+        return new AccountResponse.User(
+            u.id(),
+            u.email(),
+            u.createdOn(),
+            p == null
+                ? null
+                : new AccountResponse.Profile(
+                    p.name(),
+                    p.birth(),
+                    p.stateCode(),
+                    p.profile().code()
+                ),
+            !PrivacyPolicy.currentAcceptance(u.acceptanceVersion()),
+            u.acceptanceVersion(),
+            u.acceptedAt()
+        );
     }
 
+    /* Opened session: token, expiry and the account details. */
     public static AccountResponse.OpenSession session(AccountSessions.OpenSession s) {
-        return new AccountResponse.OpenSession(s.token(), s.expiresAt(), user(s.user()));
+        return new AccountResponse.OpenSession(
+            s.token(),
+            s.expiresAt(),
+            user(s.user())
+        );
     }
 
+    /* Listed session, with the flag that marks the current session. */
     public static AccountResponse.ListedSession session(ListSessionsUsecase.Session s) {
-        return new AccountResponse.ListedSession(s.id(), s.description(), s.createdAt(), s.expiresAt(), s.current());
+        return new AccountResponse.ListedSession(
+            s.id(),
+            s.description(),
+            s.createdAt(),
+            s.expiresAt(),
+            s.current()
+        );
     }
 
+    /* Followed items, each with its recent news, and the maximum allowed. */
     public static AccountResponse.Following following(ListFollowsUsecase.Following s) {
         return new AccountResponse.Following(s.frequency().code(),
                 s.items().stream().map(i -> new AccountResponse.FollowedItem(i.kind().code(), i.target(), i.name(), i.createdOn())).toList(),
@@ -56,21 +89,51 @@ public final class AccountMapper {
     /** Usage panel: each active key with its total and daily series (within the window); the account total is their sum. */
     public static AccountResponse.AccountUsage usage(java.util.List<ApiKey> keys,
                                              java.util.List<ApiKeyUsagePort.KeyDay> days, int window) {
+        /* Daily usage grouped by key id, in the order of the supplied days. */
         java.util.Map<Long, java.util.List<AccountResponse.DailyUsage>> byKey = new java.util.HashMap<>();
         for (ApiKeyUsagePort.KeyDay d : days) {
-            byKey.computeIfAbsent(d.keyId(), k -> new java.util.ArrayList<>())
-                    .add(new AccountResponse.DailyUsage(d.day().toString(), d.requestCount()));
+            byKey.computeIfAbsent(
+                d.keyId(),
+                k -> new java.util.ArrayList<>()
+            )
+                .add(
+                    new AccountResponse.DailyUsage(
+                        d.day().toString(),
+                        d.requestCount()
+                    )
+                );
         }
+        /* One-element array so the lambda below can add each key's total to the account total. */
         long[] total = {0};
-        java.util.List<AccountResponse.KeyUsage> items = keys.stream().map(c -> {
-            java.util.List<AccountResponse.DailyUsage> series = byKey.getOrDefault(c.id(), java.util.List.of());
-            long t = series.stream().mapToLong(AccountResponse.DailyUsage::requestCount).sum();
-            total[0] += t;
-            return new AccountResponse.KeyUsage(c.id(), c.name(), c.prefix(), t, series);
-        }).toList();
+        
+        /* A key without usage in the window gets an empty series and a zero total. */
+        java.util.List<AccountResponse.KeyUsage> items = keys
+            .stream()
+            .map(
+                c -> {
+                    java.util.List<AccountResponse.DailyUsage> series = byKey.getOrDefault(
+                        c.id(),
+                        java.util.List.of()
+                    );
+                    long t = series
+                        .stream()
+                        .mapToLong(AccountResponse.DailyUsage::requestCount)
+                        .sum();
+                    total[0] += t;
+                    return new AccountResponse.KeyUsage(
+                        c.id(),
+                        c.name(),
+                        c.prefix(),
+                        t,
+                        series
+                    );
+                }
+            )
+            .toList();
         return new AccountResponse.AccountUsage(window, total[0], items);
     }
 
+    /* Account data export: account details, sessions, follows, API keys and a note on what is not exported. */
     public static AccountResponse.Data data(ExportAccountDataUsecase.Data d, ListFollowsUsecase.Following alerts,
                                             java.util.List<Report> reports, java.util.List<ApiKey> keys) {
         return new AccountResponse.Data(OffsetDateTime.now(ZoneOffset.UTC), user(d.user()), d.user().lastSignIn(),

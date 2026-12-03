@@ -13,6 +13,7 @@ public final class GeneratedApiKey {
 
     public record NewEntry(String key, String prefix, byte[] hash) {}
 
+    /** New key, with its identifying prefix and the SHA-256 to store. */
     public static NewEntry generate() {
         String key = START + VerificationCode.token();
         return new NewEntry(key, key.substring(0, PREFIX_LENGTH), VerificationCode.hashToken(key));

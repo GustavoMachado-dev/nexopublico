@@ -8,7 +8,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
-/** Items followed by accounts and the alert frequency ({@code conta.seguimento}, {@code conta.usuario}). */
+/** Items followed by accounts ({@code conta.seguimento}). */
 public interface FollowPort {
 
     /** Account that receives alerts: id, email and the last check. */
@@ -18,8 +18,12 @@ public interface FollowPort {
     boolean targetExists(FollowTargetType kind, String target);
 
     /**
-     * Starts following, with the marks at the current maximum (only what appears afterwards becomes an alert).
-     * Following the same item again changes nothing.
+     * Starts following, with the marks at the current maximum (only what appears afterwards becomes an alert),
+     * while the account follows fewer than {@code limit} items. Following the same item again changes nothing.
+     * The account's row stays locked from the check to the insert, so concurrent requests cannot go past the
+     * limit.
+     *
+     * @return false when the item is new and the account already follows {@code limit} items
      */
     void follow(long userId, FollowTargetType kind, String target);
 

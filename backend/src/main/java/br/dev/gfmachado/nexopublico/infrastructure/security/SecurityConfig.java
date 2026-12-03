@@ -43,6 +43,7 @@ public class SecurityConfig {
                 .build();
     }
 
+    /** SHA-256 instead of bcrypt: see Sha256PasswordEncoder. */
     @Bean
     PasswordEncoder passwordEncoder() {
         return PasswordEncoderFactories.createDelegatingPasswordEncoder();

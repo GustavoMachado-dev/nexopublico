@@ -13,28 +13,49 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Compares 2 to 4 deputies: profiles side by side, the vote agreement between each pair and, with a year, each
- * one's spending per category (which used to cost a full spending query per deputy).
+ * Compares 2 to 4 deputies: profiles side by side, the vote agreement between each pair and,
+ * with a year, each one's spending per category (which used to cost a full spending query per
+ * deputy).
  */
 @Component
 public class CompareDeputiesUsecase implements Usecase<CompareDeputiesUsecase.Input, DeputyComparisonDTO> {
 
-    /** @param year Year of the spending; null to not compare it. */
-    public record Input(List<Integer> ids, int term, Integer year) {}
+    /**
+     * Carries the Chamber ids of the deputies, in the order of the comparison, and the
+     * legislative term.
+     *
+     * @param year year of the spending; null to leave the spending out of the comparison
+     */
+    public record Input(
+        List<Integer> ids,
+        int term,
+        Integer year
+    ) {}
 
     private final FindDeputyProfileUsecase profiles;
     private final TermVoteMatrix matrices;
     private final DeputyPort deputies;
     private final ExpensePort expenses;
 
-    public CompareDeputiesUsecase(FindDeputyProfileUsecase profiles, TermVoteMatrix matrices,
-                                    DeputyPort deputies, ExpensePort expenses) {
+    /** Receives the profile lookup, the term's vote matrix and the deputy and expense stores. */
+    public CompareDeputiesUsecase(
+        FindDeputyProfileUsecase profiles,
+        TermVoteMatrix matrices,
+        DeputyPort deputies,
+        ExpensePort expenses
+    ) {
         this.profiles = profiles;
         this.matrices = matrices;
         this.deputies = deputies;
         this.expenses = expenses;
     }
 
+    /**
+     * Loads each profile, in the order of the ids, before the pair agreements and the spending.
+     *
+     * @throws br.dev.gfmachado.nexopublico.core.exception.ResourceNotFoundException (404) when a
+     *     deputy does not exist
+     */
     @Override
     public DeputyComparisonDTO execute(Input input) {
         List<DeputyQueries.ComparedProfile> items = input.ids().stream()
@@ -55,7 +76,10 @@ public class CompareDeputiesUsecase implements Usecase<CompareDeputiesUsecase.In
         return new DeputyComparisonDTO(input.term(), items, pairs, input.year(), spending(input));
     }
 
-    /** Totals per category, already aggregated in {@code leitura.gasto_mensal}: one light query per deputy. */
+    /**
+     * Totals per category, already aggregated in {@code leitura.gasto_mensal}: one light query per
+     * deputy, in the order of the ids. Empty without a year; a deputy not found gets no totals.
+     */
     private List<DeputyComparisonDTO.Spending> spending(Input input) {
         if (input.year() == null) return List.of();
         return input.ids().stream()

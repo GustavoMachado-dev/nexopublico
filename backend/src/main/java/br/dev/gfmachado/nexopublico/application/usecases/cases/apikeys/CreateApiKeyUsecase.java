@@ -7,12 +7,13 @@ import br.dev.gfmachado.nexopublico.core.rule.GeneratedApiKey;
 import org.springframework.stereotype.Component;
 
 /**
- * Creates a personal API key (spec C3). The key is only returned here: the database stores the hash. Up to 3 active
- * per account.
+ * Creates a personal API key (spec C3). The key is returned only here; the database stores
+ * its hash. An account has at most {@value #MAX_ACTIVE} active keys.
  */
 @Component
 public class CreateApiKeyUsecase implements Usecase<CreateApiKeyUsecase.Input, CreateApiKeyUsecase.Created> {
 
+    /** Maximum number of active keys per account. */
     public static final int MAX_ACTIVE = 3;
 
     public record Input(long userId, String name) {}
@@ -22,10 +23,18 @@ public class CreateApiKeyUsecase implements Usecase<CreateApiKeyUsecase.Input, C
 
     private final ApiKeyPort keys;
 
+    /** Uses the key port to count and store keys. */
     public CreateApiKeyUsecase(ApiKeyPort keys) {
         this.keys = keys;
     }
 
+    /**
+     * Normalizes the name before generating the key. The port checks the active key cap and
+     * stores the key under a lock on the account.
+     *
+     * @throws InvalidDataException (400) when the name is longer than {@value #MAX_NAME_LENGTH}
+     *     characters or the account already has {@value #MAX_ACTIVE} active keys
+     */
     @Override
     public Created execute(Input p) {
         String name = p.name() == null ? "" : p.name().strip().replaceAll("\\s+", " ");
@@ -34,6 +43,7 @@ public class CreateApiKeyUsecase implements Usecase<CreateApiKeyUsecase.Input, C
         if (keys.allActive(p.userId()).size() >= MAX_ACTIVE) {
             throw new InvalidDataException("nome", "Você já tem o número máximo de chaves. Revogue uma para criar outra.");
         }
+
         GeneratedApiKey.NewEntry created = GeneratedApiKey.generate();
         long id = keys.create(p.userId(), name, created.prefix(), created.hash());
         return new Created(id, created.key(), created.prefix());
