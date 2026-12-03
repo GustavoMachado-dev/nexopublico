@@ -17,9 +17,20 @@ public interface CodePort {
     /** The code in effect (unused, not expired at {@code now}). */
     Optional<Code> inEffect(long userId, VerificationPurpose purpose, OffsetDateTime now);
 
-    void countAttempt(long id);
+    /**
+     * Counts one attempt on an unused code while it has fewer than {@code limit} attempts. The check and the
+     * increment are a single statement, so concurrent attempts cannot go past the limit.
+     *
+     * @return false when the code is already used or out of attempts
+     */
+    boolean claimAttempt(long id, int limit);
 
-    void use(long id);
+    /**
+     * Marks an unused code as used. Of several concurrent calls for the same code, only one succeeds.
+     *
+     * @return false when the code was already used
+     */
+    boolean use(long id);
 
     int deleteExpiredCodes(OffsetDateTime beforeTime);
 }

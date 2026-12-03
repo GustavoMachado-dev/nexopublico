@@ -103,12 +103,15 @@ openssl rand -hex 32   # uma vez para cada senha
 
 | Variável | Uso |
 |---|---|
-| `NEXO_DOMINIO` | domínio público, sem `https://` (ex.: `nexopub.gfmachado.dev.br`). Vira também `NEXO_SITE_URL` do frontend: endereço canônico, prévias, sitemap, feeds e citações |
+| `NEXO_DOMINIO` | domínio público, sem `https://` (ex.: `nexopub.gfmachado.dev.br`). Vira também `NEXO_SITE_URL` do frontend: endereço canônico, prévias, sitemap, feeds e citações. Fica gravado na imagem do frontend (origem aceita nos formulários atrás do Caddy): ao mudar o domínio, `docker compose build frontend` |
 | `NEXO_DB_ADMIN_PASSWORD` | superusuário `postgres`: só para manutenção, nunca usado pela aplicação |
 | `NEXO_DB_PASSWORD` | `nexopublico`, dono do banco e dos esquemas: usado só pelas migrações (Flyway) e pelo backup |
 | `NEXO_DB_APP_PASSWORD` | `nexopublico_app`, a conexão da aplicação: lê e grava dados, sem criar nem alterar tabelas |
 | `NEXO_ADMIN_PASSWORD` | senha de `/admin` (usuário `admin`) |
 | `NEXO_INTERNO_SENHA` | credencial entre o frontend e o backend: registro de visitas e limite por visitante |
+| `NEXO_PAINEL_SENHA` | senha do painel `/painel` (opcional; vazio desliga o painel). Mínimo de 20 caracteres: com menos, o frontend não sobe. Após 5 senhas erradas em 15 min, o IP espera o fim da janela |
+| `NEXO_PAINEL_IPS` | IPs ou faixas que podem abrir `/painel`, separados por espaço (opcional). Para os outros, o Caddy responde 404. Vazio: todos |
+| `NEXO_TURNSTILE_CHAVE`, `NEXO_TURNSTILE_SEGREDO` | Cloudflare Turnstile no cadastro e na recuperação de senha (opcional; liga só com as duas). Impede que robôs esgotem o teto diário de e-mails |
 | `NEXO_AGENDAMENTO` | cargas automáticas; `true` por padrão |
 | `NEXO_REPOSITORIO_URL` | link do repositório no rodapé (opcional) |
 | `NEXO_PASTA_BRUTO`, `NEXO_PASTA_EXPORTACAO` | pastas do servidor para os arquivos da Câmara e a base para download (opcional; seção 6, "Pasta dos arquivos"). Sem elas, volumes do Docker |
@@ -128,7 +131,7 @@ docker compose logs -f backend    # migrações do Flyway e início da aplicaç�
 ```
 
 Na primeira subida:
-1. O Postgres roda `postgres/01-papeis.sh`, que cria os papéis `nexopublico` e `nexopublico_app`. Esse script só roda com o volume vazio.
+1. O Postgres roda `postgres/01-papeis.sh`, que cria os papéis `nexopublico` e `nexopublico_app` e a extensão `pg_stat_statements` (custo de cada consulta: `SELECT calls, total_exec_time, shared_blk_read_time, query FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20`, como `postgres`). Esse script só roda com o volume vazio. A memória do Postgres (`shared_buffers`, `work_mem` e afins) fica no `command` do `compose.yaml`, ajustada para a CAX11.
 2. O Flyway cria o esquema no banco, conectado como `nexopublico`.
 
 Os dois papéis usados pelo backend não são superusuários. O da aplicação não consegue criar, alterar ou apagar tabelas, nem executar programas pelo banco (`COPY ... PROGRAM`).

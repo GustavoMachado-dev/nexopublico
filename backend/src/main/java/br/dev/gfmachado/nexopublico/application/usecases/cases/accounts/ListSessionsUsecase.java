@@ -47,10 +47,29 @@ public class ListSessionsUsecase implements Usecase<ListSessionsUsecase.Input, L
     /* Queries sessions using the current UTC time and maps them in the order returned by the port. */
     @Override
     public List<Session> execute(Input p) {
-        byte[] current = p.currentToken() == null ? new byte[0] : VerificationCode.hashToken(p.currentToken());
-        return sessions.ofUser(p.userId(), OffsetDateTime.now(ZoneOffset.UTC)).stream()
-                .map(s -> new Session(HexFormat.of().formatHex(s.tokenHash()).substring(0, ID_LENGTH), s.description(),
-                        s.createdAt(), s.expiresAt(), Arrays.equals(s.tokenHash(), current)))
-                .toList();
+        byte[] current = (p.currentToken() == null
+            ? new byte[0]
+            : VerificationCode.hashToken(p.currentToken())
+        );
+
+        return sessions.ofUser(
+            p.userId(),
+            OffsetDateTime.now(ZoneOffset.UTC)
+        ).stream()
+            .map(s -> {
+                byte[] tokenHash = s.tokenHash();
+                String id = (HexFormat.of()
+                    .formatHex(tokenHash)
+                    .substring(0, ID_LENGTH)
+                );
+
+                return new Session(
+                    id,
+                    s.description(),
+                    s.createdAt(),
+                    s.expiresAt(),
+                    Arrays.equals(tokenHash, current)
+                );
+            }).toList();
     }
 }

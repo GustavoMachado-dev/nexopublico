@@ -14,6 +14,34 @@ services:
   postgres:
     image: postgres:18
     restart: unless-stopped
+    # Memória e custos para a CAX11 (2 vCPU, 4 GB, NVMe), ponto de partida medido no relatório 22:
+    #   shared_buffers 1GB e effective_cache_size 2560MB: o banco (3,2 GB) não cabe todo na memória; manter
+    #     quentes os índices e as páginas mais lidas, e dizer ao planejador quanto cache de disco existe;
+    #   work_mem 16MB: as junções por hash (votos do deputado) deixam de transbordar para o disco;
+    #   random_page_cost 1.1 e effective_io_concurrency 200: em NVMe, leitura fora de ordem custa quase o mesmo;
+    #   pg_stat_statements com track_io_timing: o custo de cada consulta, com o tempo de leitura separado.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=2560MB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - track_io_timing=on
+    # O Docker mata o contêiner 10 s depois do pedido de parada. Com gigabytes de dados, o encerramento do Postgres
+    # (checkpoint final) pode passar disso; morto no meio, ele perde as estatísticas de uso das tabelas, que o
+    # autovacuum usa para decidir quando agir.
+    stop_grace_period: 2m
     # Três papéis (ver postgres/01-papeis.sh): postgres (superusuário, manutenção), nexopublico (dono, só o
     # Flyway) e nexopublico_app (a aplicação). Nenhum dos dois usados pelo backend é superusuário.
     environment:
@@ -82,7 +110,12 @@ services:
     networks: [interna]
 
   frontend:
-    build: ${NEXO_FRONTEND_DIR:-../../nexopublico-frontend}
+    build:
+      context: ${NEXO_FRONTEND_DIR:-../../nexopublico-frontend}
+      # Gravado na imagem: o React Router aceita as actions vindas deste endereço atrás do Caddy. Mudou o
+      # domínio, reconstruir (docker compose build frontend).
+      args:
+        NEXO_SITE_URL: https://${NEXO_DOMINIO:?defina NEXO_DOMINIO no .env}
     restart: unless-stopped
     depends_on:
       backend:
@@ -103,6 +136,9 @@ services:
       # interna. Sem NEXO_PAINEL_SENHA, /painel responde 404.
       NEXO_PAINEL_SENHA: ${NEXO_PAINEL_SENHA:-}
       NEXO_ADMIN_PASSWORD: ${NEXO_ADMIN_PASSWORD}
+      # Cloudflare Turnstile no cadastro e na recuperação de senha: liga só com as duas chaves.
+      NEXO_TURNSTILE_CHAVE: ${NEXO_TURNSTILE_CHAVE:-}
+      NEXO_TURNSTILE_SEGREDO: ${NEXO_TURNSTILE_SEGREDO:-}
     mem_limit: 512m
     networks: [interna]
 
@@ -112,6 +148,8 @@ services:
     depends_on: [frontend]
     environment:
       NEXO_DOMINIO: ${NEXO_DOMINIO}
+      # IPs ou faixas que podem abrir /painel, separados por espaço. Vazio: todos.
+      NEXO_PAINEL_IPS: ${NEXO_PAINEL_IPS:-0.0.0.0/0 ::/0}
     # Só 443: o Cloudflare redireciona HTTP para HTTPS na borda e fala com a origem em HTTPS.
     ports:
       - "443:443"

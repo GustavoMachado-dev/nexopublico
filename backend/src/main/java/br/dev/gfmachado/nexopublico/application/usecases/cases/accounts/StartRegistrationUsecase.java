@@ -72,11 +72,32 @@ public class StartRegistrationUsecase implements Usecase<StartRegistrationUsecas
      */
     @Override
     public Void execute(Input p) {
-        String email = NormalizedEmail.from(p.email())
-                .orElseThrow(() -> new InvalidDataException("email", "Informe um e-mail válido."));
+        String email = (NormalizedEmail.from(p.email())
+            .orElseThrow(
+                () -> new InvalidDataException(
+                    "email",
+                    "Informe um e-mail válido."
+                )
+            )
+        );
+        
         String key = NormalizedEmail.key(email);
-        UserProfile profile = ProfilePolicy.validate(p.name(), p.birth(), p.stateCode(), p.profile(), p.today());
-        if (!p.acceptance()) throw new InvalidDataException("aceite", "Aceite os Termos de uso e a Política de privacidade para continuar.");
+        UserProfile profile = ProfilePolicy.validate(
+            p.name(),
+            p.birth(),
+            p.stateCode(),
+            p.profile(),
+            p.today()
+        );
+
+        if (!p.acceptance()) {
+            throw new InvalidDataException(
+                "aceite",
+                "Aceite os Termos de uso e a Política de privacidade para continuar."
+            );
+        }
+
+        limits.passwordCheck(p.ipKey());
         String passwordHash = newPassword.validateAndHash(p.password());
         limits.codeSending(key, p.ipKey());
 
@@ -94,11 +115,32 @@ public class StartRegistrationUsecase implements Usecase<StartRegistrationUsecas
         limits.registration(p.ipKey());
         
         String code = VerificationCode.generate();
-        pendingCount.save(key, email, passwordHash, profile, PrivacyPolicy.VERSION,
-                VerificationCode.hash(parameters.codesSecret(), VerificationPurpose.CADASTRO, key, code),
-                OffsetDateTime.now(ZoneOffset.UTC).plus(AccountCodes.VALIDITY));
+        var codeHash = VerificationCode.hash(
+            parameters.codesSecret(),
+            VerificationPurpose.CADASTRO,
+            key,
+            code
+        );
+        
+        OffsetDateTime expiresAt = OffsetDateTime.now(ZoneOffset.UTC).plus(AccountCodes.VALIDITY);
+
+        pendingCount.save(
+            key,
+            email,
+            passwordHash,
+            profile,
+            PrivacyPolicy.VERSION,
+            codeHash,
+            expiresAt
+        );
+
         var m = AccountMessages.registrationCode(code);
-        mail.code("CODIGO_CADASTRO", null, email, m);
+        mail.registrationCode(
+            "CODIGO_CADASTRO",
+            email,
+            m
+        );
+
         return null;
     }
 }

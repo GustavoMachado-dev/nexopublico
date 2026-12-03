@@ -5,11 +5,20 @@ import br.dev.gfmachado.nexopublico.core.exception.ResourceNotFoundException;
 import br.dev.gfmachado.nexopublico.core.port.account.SessionPort;
 import org.springframework.stereotype.Component;
 
-/** Ends one of the user's own sessions by the id from the session list (ListSessionsUsecase). */
+import java.util.regex.Pattern;
+
+/** Ends one of the user's own sessions by the id shown in the session list (ListSessionsUsecase). */
 @Component
 public class EndSessionUsecase implements Usecase<EndSessionUsecase.Input, Void> {
 
-    public record Input(long userId, String id) {}
+    /** Format of a displayed session id: {@link ListSessionsUsecase#ID_LENGTH} lowercase hex characters. */
+    private static final Pattern ID_FORMAT = Pattern.compile("[0-9a-f]{" + ListSessionsUsecase.ID_LENGTH + "}");
+
+    /** Identifies the signed-in user and carries the displayed id of the session to end. */
+    public record Input(
+        long userId,
+        String id
+    ) {}
 
     private final SessionPort sessions;
 
@@ -25,11 +34,15 @@ public class EndSessionUsecase implements Usecase<EndSessionUsecase.Input, Void>
      */
     @Override
     public Void execute(Input p) {
-        if (p.id() == null || !p.id().matches("[0-9a-f]{" + ListSessionsUsecase.ID_LENGTH + "}")
-                || !sessions.closeByPrefix(p.userId(), p.id())) {
+        if (!validId(p.id()) || !sessions.closeByPrefix(p.userId(), p.id())) {
             throw new ResourceNotFoundException("sessão", p.id());
         }
 
         return null;
+    }
+
+    /** Checks that the id is present and has the displayed format. */
+    private static boolean validId(String id) {
+        return id != null && ID_FORMAT.matcher(id).matches();
     }
 }

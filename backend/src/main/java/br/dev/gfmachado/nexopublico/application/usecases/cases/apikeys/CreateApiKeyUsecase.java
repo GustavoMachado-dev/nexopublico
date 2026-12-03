@@ -6,6 +6,8 @@ import br.dev.gfmachado.nexopublico.core.port.account.ApiKeyPort;
 import br.dev.gfmachado.nexopublico.core.rule.GeneratedApiKey;
 import org.springframework.stereotype.Component;
 
+import java.util.OptionalLong;
+
 /**
  * Creates a personal API key (spec C3). The key is returned only here; the database stores
  * its hash. An account has at most {@value #MAX_ACTIVE} active keys.
@@ -16,10 +18,28 @@ public class CreateApiKeyUsecase implements Usecase<CreateApiKeyUsecase.Input, C
     /** Maximum number of active keys per account. */
     public static final int MAX_ACTIVE = 3;
 
-    public record Input(long userId, String name) {}
+    /** Longest key name accepted, after the spaces are collapsed. */
+    private static final int MAX_NAME_LENGTH = 60;
 
-    /** @param key The full key, shown only once. */
-    public record Created(long id, String key, String prefix) {}
+    /** Name of a key created without one. */
+    private static final String DEFAULT_NAME = "Chave de API Padrao";
+
+    /** Identifies the signed-in user and carries the typed key name, possibly null or blank. */
+    public record Input(
+        long userId,
+        String name
+    ) {}
+
+    /**
+     * Holds the new key's id, the full key and its displayed prefix.
+     *
+     * @param key the full key, shown only once
+     */
+    public record Created(
+        long id,
+        String key,
+        String prefix
+    ) {}
 
     private final ApiKeyPort keys;
 
@@ -37,15 +57,42 @@ public class CreateApiKeyUsecase implements Usecase<CreateApiKeyUsecase.Input, C
      */
     @Override
     public Created execute(Input p) {
-        String name = p.name() == null ? "" : p.name().strip().replaceAll("\\s+", " ");
-        if (name.isEmpty()) name = "Chave de API";
-        if (name.length() > 60) throw new InvalidDataException("nome", "Use um nome mais curto.");
-        if (keys.allActive(p.userId()).size() >= MAX_ACTIVE) {
-            throw new InvalidDataException("nome", "Você já tem o número máximo de chaves. Revogue uma para criar outra.");
+        String name = normalizedName(p.name());
+
+        if (name.length() > MAX_NAME_LENGTH) {
+            throw new InvalidDataException(
+                "nome",
+                "Use um nome mais curto."
+            );
         }
 
         GeneratedApiKey.NewEntry created = GeneratedApiKey.generate();
-        long id = keys.create(p.userId(), name, created.prefix(), created.hash());
-        return new Created(id, created.key(), created.prefix());
+
+        OptionalLong id = keys.create(
+            p.userId(),
+            name,
+            created.prefix(),
+            created.hash(),
+            MAX_ACTIVE
+        );
+
+        if (id.isEmpty()) {
+            throw new InvalidDataException(
+                "nome",
+                "Você já tem o número máximo de chaves. Revogue uma para criar outra."
+            );
+        }
+
+        return new Created(
+            id.getAsLong(),
+            created.key(),
+            created.prefix()
+        );
+    }
+
+    /** Strips the name and collapses inner whitespace; a missing or blank name becomes {@link #DEFAULT_NAME}. */
+    private static String normalizedName(String name) {
+        String n = name == null ? "" : name.strip().replaceAll("\\s+", " ");
+        return n.isEmpty() ? DEFAULT_NAME : n;
     }
 }

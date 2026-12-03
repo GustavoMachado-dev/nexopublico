@@ -44,8 +44,24 @@ public class AccountCodes {
      */
     String issue(long userId, VerificationPurpose purpose, String datum) {
         String code = VerificationCode.generate();
-        codes.create(userId, purpose, VerificationCode.hash(parameters.codesSecret(), purpose,
-                String.valueOf(userId), code), datum, OffsetDateTime.now(ZoneOffset.UTC).plus(VALIDITY));
+
+        var codeHash = VerificationCode.hash(
+            parameters.codesSecret(),
+            purpose,
+            String.valueOf(userId),
+            code
+        );
+
+        OffsetDateTime expiresAt = OffsetDateTime.now(ZoneOffset.UTC).plus(VALIDITY);
+
+        codes.create(
+            userId,
+            purpose,
+            codeHash,
+            datum,
+            expiresAt
+        );
+
         return code;
     }
 
@@ -59,14 +75,55 @@ public class AccountCodes {
      *     expired, already used or out of attempts
      */
     CodePort.Code consume(long userId, VerificationPurpose purpose, String typed) {
-        CodePort.Code c = codes.inEffect(userId, purpose, OffsetDateTime.now(ZoneOffset.UTC))
-                .orElseThrow(InvalidCodeException::new);
-        if (c.attempts() >= ATTEMPTS) throw new InvalidCodeException();
-        if (!VerificationCode.matches(c.codeHash(), parameters.codesSecret(), purpose, String.valueOf(userId), typed)) {
-            codes.countAttempt(c.id());
+        CodePort.Code c = check(userId, purpose, typed);
+        use(c);
+
+        return c;
+    }
+
+    /**
+     * Checks the user's code for the purpose without consuming it, for a request that still
+     * has to validate other data before it acts. Every check counts one attempt, as in
+     * {@link #consume}; the caller consumes the code with {@link #use} once the rest is valid.
+     *
+     * @param typed code typed by the user
+     * @return the checked code, with the datum bound at issue
+     * @throws InvalidCodeException (400, always with the same message) when the code is wrong,
+     *     expired, already used or out of attempts
+     */
+    CodePort.Code check(long userId, VerificationPurpose purpose, String typed) {
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        CodePort.Code c = codes.inEffect(userId, purpose, now).orElseThrow(InvalidCodeException::new);
+
+        // The attempt is claimed in the database before the check: parallel requests cannot go past the limit.
+        if (!codes.claimAttempt(c.id(), ATTEMPTS)) {
             throw new InvalidCodeException();
         }
-        codes.use(c.id());
+
+        boolean matches = VerificationCode.matches(
+            c.codeHash(),
+            parameters.codesSecret(),
+            purpose,
+            String.valueOf(userId),
+            typed
+        );
+
+        if (!matches) {
+            throw new InvalidCodeException();
+        }
+
         return c;
+    }
+
+    /**
+     * Marks a checked code as used. Only one request marks it, even when the right code
+     * arrives twice at once.
+     *
+     * @throws InvalidCodeException (400) when another request already used the code
+     */
+    void use(CodePort.Code c) {
+        if (!codes.use(c.id())) {
+            throw new InvalidCodeException();
+        }
     }
 }

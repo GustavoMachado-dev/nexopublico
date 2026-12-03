@@ -60,10 +60,20 @@ public class SignInUsecase implements Usecase<SignInUsecase.Input, AccountSessio
     public AccountSessions.OpenSession execute(Input p) {
         String ip = p.ipKey() == null ? "desconhecido" : p.ipKey();
         OffsetDateTime since = OffsetDateTime.now(ZoneOffset.UTC).minus(WINDOW);
-        if (attempts.forIpSince(ip, since) >= PER_IP) throw limit();
 
-        Optional<UserPort.WithPassword> account = NormalizedEmail.from(p.email()).map(NormalizedEmail::key).flatMap(users::byEmail);
-        if (account.isPresent() && attempts.ofUserSince(account.get().user().id(), since) >= PER_ACCOUNT) throw limit();
+        if (attempts.forIpSince(ip, since) >= PER_IP) {
+            throw limit();
+        }
+
+        Optional<UserPort.WithPassword> account = (NormalizedEmail.from(p.email())
+            .map(NormalizedEmail::key)
+            .flatMap(users::byEmail)
+        );
+
+        if (account.isPresent()
+            && attempts.ofUserSince(account.get().user().id(), since) >= PER_ACCOUNT) {
+            throw limit();
+        }
 
         String password = p.password() == null ? "" : p.password();
         boolean matches = account.isPresent()
@@ -77,10 +87,12 @@ public class SignInUsecase implements Usecase<SignInUsecase.Input, AccountSessio
             );
             throw new InvalidCredentialsException();
         }
-        long id = account.get().user().id();
+
+        var user = account.orElseThrow().user();
+        long id = user.id();
         users.recordSignIn(id);
         attempts.clearForUser(id);
-        return sessions.open(account.get().user(), p.userAgent());
+        return sessions.open(user, p.userAgent());
     }
 
     /*
@@ -88,7 +100,14 @@ public class SignInUsecase implements Usecase<SignInUsecase.Input, AccountSessio
      * The lock protects first-time hash generation. The check runs outside it.
      */
     private boolean dummyMatches(String password) {
-        if (dummyHash == null) dummyHash = hash.generate("senha-ficticia-para-igualar-o-tempo");
+        if (dummyHash == null) {
+            synchronized (this) {
+                if (dummyHash == null) {
+                    dummyHash = hash.generate("senha-ficticia-para-igualar-o-tempo");
+                }
+            }
+        }
+
         hash.matches(password, dummyHash);
         return false;
     }

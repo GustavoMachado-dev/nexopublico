@@ -48,8 +48,16 @@ public class StartEmailChangeUsecase implements Usecase<StartEmailChangeUsecase.
     /* Validates the address and applies the request limit before checking availability. */
     @Override
     public Void execute(Input p) {
-        String newValue = NormalizedEmail.from(p.newEmail())
-                .orElseThrow(() -> new InvalidDataException("novoEmail", "Informe um e-mail válido."));
+        String newValue = (NormalizedEmail.from(p.newEmail())
+            .orElseThrow(
+                () -> new InvalidDataException(
+                    "novoEmail",
+                    "Informe um e-mail válido."
+                )
+            )
+        );
+        
+
         User u = currentPassword.check(p.userId(), p.password());
         String key = NormalizedEmail.key(newValue);
 
@@ -72,8 +80,22 @@ public class StartEmailChangeUsecase implements Usecase<StartEmailChangeUsecase.
             );
             return null;
         }
-        var m = AccountMessages.emailChangeCode(codes.issue(u.id(), VerificationPurpose.TROCA_EMAIL, newValue));
-        mail.code("CODIGO_TROCA_EMAIL", u.id(), newValue, m);
+
+        var code = codes.issue(
+            u.id(),
+            VerificationPurpose.TROCA_EMAIL,
+            newValue
+        );
+        
+        var m = AccountMessages.emailChangeCode(code);
+        
+        mail.code(
+            "CODIGO_TROCA_EMAIL",
+            u.id(),
+            newValue,
+            m
+        );
+
         return null;
     }
 }

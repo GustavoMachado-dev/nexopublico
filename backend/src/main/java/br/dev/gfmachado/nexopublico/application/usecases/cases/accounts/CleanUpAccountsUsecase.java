@@ -76,13 +76,35 @@ public class CleanUpAccountsUsecase implements Usecase<Void, CleanUpAccountsUsec
     @Override
     public Summary execute(Void entry) {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-        int registrations = pendingCount.deleteExpiredCodes(now.minusHours(24));
-        int deletedCodes = codes.deleteExpiredCodes(now.minusHours(24));
+        OffsetDateTime expiredCodeCutoff = now.minusHours(24);
+
+        int registrations = pendingCount.deleteExpiredCodes(expiredCodeCutoff);
+        int deletedCodes = codes.deleteExpiredCodes(expiredCodeCutoff);
         int sess = sessions.deleteExpired(now.minusDays(7));
         int att = attempts.deleteBefore(now.minusDays(1));
         int env = sendings.deleteBefore(now.minusDays(90));
+
+        int notified = notifyInactiveAccounts(now.minus(INACTIVITY));
+        int deleted = users.deleteInactiveNotifiedBefore(now.minus(DEADLINE_AFTER_NOTICE));
+
+        return new Summary(
+            registrations,
+            deletedCodes,
+            sess,
+            att,
+            env,
+            notified,
+            deleted
+        );
+    }
+
+    /*
+     * Notifies inactive accounts that have yet to receive a notice.
+     * Records the notice only after the sender reports success.
+     */
+    private int notifyInactiveAccounts(OffsetDateTime inactiveSince) {
         int notified = 0;
-        for (User u : users.unnotifiedAndInactiveSince(now.minus(INACTIVITY))) {
+        for (User u : users.unnotifiedAndInactiveSince(inactiveSince)) {
             var m = AccountMessages.inactivityNotice(parameters.siteUrl());
             if (mail.warning(
                 "AVISO_INATIVIDADE",
@@ -94,7 +116,6 @@ public class CleanUpAccountsUsecase implements Usecase<Void, CleanUpAccountsUsec
                 notified++;
             }
         }
-        int deleted = users.deleteInactiveNotifiedBefore(now.minus(DEADLINE_AFTER_NOTICE));
-        return new Summary(registrations, deletedCodes, sess, att, env, notified, deleted);
+        return notified;
     }
 }

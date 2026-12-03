@@ -189,6 +189,45 @@ class AccountsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void recoveryChecksCodeBeforePasswordAndRejectedPasswordKeepsCode() throws Exception {
+        String email = signUp();
+        waitInterval();
+        account("/senha/recuperar", Map.of("email", email, "ip", "198.51.100.47")).andExpect(status().isAccepted());
+        String code = EmailCapture.codeFor(email);
+
+        // Wrong code: the new password is not even looked at (no breach lookup, no hash).
+        account("/senha/recuperar/confirmar", Map.of("email", email, "codigo", "000000", "novaSenha", "curta"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erros[0].campo").value("codigo"));
+        // Right code, rejected password: the code is not spent.
+        account("/senha/recuperar/confirmar", Map.of("email", email, "codigo", code, "novaSenha", "curta"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erros[0].campo").value("senha"));
+        account("/senha/recuperar/confirmar", Map.of("email", email, "codigo", code, "novaSenha", "outra senha bem comprida"))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void passwordValidationsPerIpAreLimited() throws Exception {
+        for (int i = 0; i < 20; i++) {
+            account("/cadastro", registration(newEmail(), "curta", "198.51.100.48")).andExpect(status().isBadRequest());
+        }
+        account("/cadastro", registration(newEmail(), PASSWORD, "198.51.100.48")).andExpect(status().isTooManyRequests());
+        account("/cadastro", registration(newEmail(), PASSWORD, "198.51.100.49")).andExpect(status().isAccepted());
+    }
+
+    @Test
+    void codesPerIpv6NetworkAreLimitedAcrossPrefixes() throws Exception {
+        // 60 codes per hour for the /48, spread over distinct /64 prefixes (each well below its own 20).
+        for (int i = 0; i < 60; i++) {
+            String ip = "2001:db8:77:" + Integer.toHexString(i) + "::1";
+            account("/senha/recuperar", Map.of("email", newEmail(), "ip", ip)).andExpect(status().isAccepted());
+        }
+        account("/senha/recuperar", Map.of("email", newEmail(), "ip", "2001:db8:77:ff::1")).andExpect(status().isTooManyRequests());
+        account("/senha/recuperar", Map.of("email", newEmail(), "ip", "2001:db8:78:ff::1")).andExpect(status().isAccepted());
+    }
+
+    @Test
     void emailChangeWithCodeToNewAndNoticeToOld() throws Exception {
         String email = signUp();
         String session = signIn(email, PASSWORD, "198.51.100.44");

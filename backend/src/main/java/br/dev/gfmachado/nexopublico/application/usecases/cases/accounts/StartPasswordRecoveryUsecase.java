@@ -42,12 +42,32 @@ public class StartPasswordRecoveryUsecase implements Usecase<StartPasswordRecove
     /* Applies the code request limit before looking up the account. */
     @Override
     public Void execute(Input p) {
-        String key = NormalizedEmail.from(p.email()).map(NormalizedEmail::key)
-                .orElseThrow(() -> new InvalidDataException("email", "Informe um e-mail válido."));
+        String key = (NormalizedEmail.from(p.email())
+            .map(NormalizedEmail::key)
+            .orElseThrow(
+                () -> new InvalidDataException(
+                    "email",
+                    "Informe um e-mail válido."
+                )
+            )
+        );
+
         limits.codeSending(key, p.ipKey());
         users.byEmail(key).ifPresent(c -> {
-            var m = AccountMessages.recoveryCode(codes.issue(c.user().id(), VerificationPurpose.RECUPERACAO, null));
-            mail.code("CODIGO_RECUPERACAO", c.user().id(), c.user().email(), m);
+            var user = c.user();
+            var code = codes.issue(
+                user.id(),
+                VerificationPurpose.RECUPERACAO,
+                null
+            );
+            var m = AccountMessages.recoveryCode(code);
+
+            mail.code(
+                "CODIGO_RECUPERACAO",
+                user.id(),
+                user.email(),
+                m
+            );
         });
 
         return null;

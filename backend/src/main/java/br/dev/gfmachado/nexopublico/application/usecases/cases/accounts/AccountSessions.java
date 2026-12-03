@@ -39,7 +39,19 @@ public class AccountSessions {
     OpenSession open(User user, String userAgent) {
         String token = VerificationCode.token();
         OffsetDateTime expires = OffsetDateTime.now(ZoneOffset.UTC).plus(VALIDITY);
-        sessions.create(VerificationCode.hashToken(token), user.id(), expires, BrowserDescription.from(userAgent));
-        return new OpenSession(token, expires, user);
+        var tokenHash = VerificationCode.hashToken(token);
+
+        sessions.create(
+            tokenHash,
+            user.id(),
+            expires,
+            BrowserDescription.from(userAgent)
+        );
+
+        return new OpenSession(
+            token,
+            expires,
+            user
+        );
     }
 }
