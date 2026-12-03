@@ -7,14 +7,16 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 
 /**
  * Data load queue of the admin panel. The admin enqueues several (reference data, years,
@@ -180,8 +182,14 @@ public class DataLoadQueue {
         private volatile Instant startedAt;
         private volatile Instant completedAt;
         private volatile String error;
-        private final List<DataLoadResultDTO> steps = new ArrayList<>(); // guarded by the queue's lock
 
+        /**
+         * Written under the queue's lock by the data load thread; copy-on-write because the response
+         * reads it through {@link #steps()} after the lock is released.
+         */
+        private final List<DataLoadResultDTO> steps = new CopyOnWriteArrayList<>();
+
+        /** New pending task, queued now. */
         Task(long id, Kind kind, int value, boolean force) {
             this.id = id;
             this.kind = kind;
@@ -260,9 +268,23 @@ public class DataLoadQueue {
      * @throws IllegalArgumentException when the value is not positive
      */
     public synchronized State enqueue(Kind kind, int value, boolean force) {
-        if (value <= 0) throw new IllegalArgumentException("valor inválido: " + value);
-        pendingCount.addLast(new Task(sequence.incrementAndGet(), kind, value, force));
-        if (draining.compareAndSet(false, true)) executor.submit(this::drain);
+        if (value <= 0) {
+            throw new IllegalArgumentException("valor inválido: " + value);
+        }
+
+        pendingCount.addLast(
+            new Task(
+                sequence.incrementAndGet(),
+                kind,
+                value,
+                force
+            )
+        );
+
+        if (draining.compareAndSet(false, true)) {
+            executor.submit(this::drain);
+        }
+
         return photo();
     }
 
@@ -310,7 +332,9 @@ public class DataLoadQueue {
 
             // So that a task enqueued between nextTask()==null and draining=false is not left stranded.
             synchronized (this) {
-                if (!pendingCount.isEmpty() && draining.compareAndSet(false, true)) executor.submit(this::drain);
+                if (!pendingCount.isEmpty() && draining.compareAndSet(false, true)) {
+                    executor.submit(this::drain);
+                }
             }
         }
     }
@@ -331,10 +355,12 @@ public class DataLoadQueue {
     /** Runs one task, recording its steps, its outcome and its place in the history. */
     private void executeTask(Task t) {
         try {
-            // Progress is called on the data load thread; stores the step under the queue's lock so the snapshot
-            // stays consistent.
-            java.util.function.Consumer<DataLoadResultDTO> progress = r -> {
-                synchronized (this) { t.steps.add(r); }
+            // Progress is called on the data load thread; stores the step under the queue's lock so
+            // the snapshot stays consistent.
+            Consumer<DataLoadResultDTO> progress = r -> {
+                synchronized (this) {
+                    t.steps.add(r);
+                }
             };
 
             switch (t.kind) {
@@ -350,8 +376,13 @@ public class DataLoadQueue {
             boolean failed;
 
             synchronized (this) {
-                failed = t.steps.stream().anyMatch(r ->
-                        r.situation() == DataLoadResultDTO.Situation.FAILED || r.situation() == DataLoadResultDTO.Situation.REJECTED);
+                failed = (t.steps
+                    .stream()
+                    .anyMatch(
+                        r -> r.situation() == DataLoadResultDTO.Situation.FAILED
+                            || r.situation() == DataLoadResultDTO.Situation.REJECTED
+                    )
+                );
             }
 
             t.situation = failed ? Situation.FAILED : Situation.COMPLETED;
@@ -364,7 +395,10 @@ public class DataLoadQueue {
             synchronized (this) {
                 running = null;
                 history.addFirst(t);
-                while (history.size() > MAX_HISTORY) history.removeLast();
+
+                while (history.size() > MAX_HISTORY) {
+                    history.removeLast();
+                }
             }
         }
     }
@@ -396,7 +430,7 @@ public class DataLoadQueue {
     /** Kind with the given code, ignoring case; empty when there is none. */
     public static Optional<Kind> kind(String name) {
         try {
-            return Optional.of(Kind.fromCode(name.toUpperCase()));
+            return Optional.of(Kind.fromCode(name.toUpperCase(Locale.ROOT)));
         } catch (RuntimeException e) {
             return Optional.empty();
         }
