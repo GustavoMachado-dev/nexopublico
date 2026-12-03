@@ -67,7 +67,12 @@ public class GenerateProximityMapUsecase implements Usecase<Integer, AnalysisQue
     public AnalysisQueries.ProximityMap calculate(int term, TermVoteMatrix.AnalysisBase data) {
         AgreementMatrix matrix = data.matrix();
         int minVotes = Math.max(20, matrix.votingEvents() / 10);
-        int[] included = IntStream.range(0, matrix.deputies()).filter(i -> matrix.votes(i) >= minVotes).toArray();
+
+        int[] included = (IntStream.range(0, matrix.deputies())
+            .filter(i -> matrix.votes(i) >= minVotes)
+            .toArray()
+        );
+
         if (included.length < 3) {
             return new AnalysisQueries.ProximityMap(
                 term,
@@ -109,24 +114,68 @@ public class GenerateProximityMapUsecase implements Usecase<Integer, AnalysisQue
                 );
             }
         }
-        int suggestedK = groupings.stream().max(Comparator.comparingDouble(AnalysisQueries.Clustering::silhouette))
-                .map(AnalysisQueries.Clustering::k).orElse(0);
 
+        int suggestedK = (groupings
+            .stream()
+            .max(Comparator.comparingDouble(AnalysisQueries.Clustering::silhouette))
+            .map(AnalysisQueries.Clustering::k)
+            .orElse(0)
+        );
+
+        List<AnalysisQueries.Point> points = points(matrix, data, included, r, labels);
+
+        return new AnalysisQueries.ProximityMap(
+            term,
+            matrix.votingEvents(),
+            points.size(),
+            round(r.explainedVariance()),
+            round(r.variances()[0]),
+            round(r.variances()[1]),
+            points,
+            groupings,
+            silhouettes,
+            suggestedK,
+            parties(matrix, data, included)
+        );
+    }
+
+    /**
+     * One point per included deputy, in the order of {@code included}: plane coordinates, vote
+     * count and the deputy's group in each grouping shown on the map. Name, party and state are
+     * null for a deputy missing from the term's list.
+     */
+    private static List<AnalysisQueries.Point> points(
+        AgreementMatrix matrix,
+        TermVoteMatrix.AnalysisBase data,
+        int[] included,
+        MultidimensionalScaling.Result r,
+        List<int[]> labels
+    ) {
         List<AnalysisQueries.Point> points = new ArrayList<>();
 
         for (int i = 0; i < included.length; i++) {
             int id = matrix.deputyInIndex(included[i]);
             AnalysisQueries.DeputyRef info = data.deputies().get(id);
             int[] groups = new int[labels.size()];
-            for (int a = 0; a < labels.size(); a++) groups[a] = labels.get(a)[i];
-            points.add(new AnalysisQueries.Point(id, info == null ? null : info.name(),
-                    info == null ? null : info.party(), info == null ? null : info.stateCode(),
-                    round(r.coordinates()[i][0]), round(r.coordinates()[i][1]), matrix.votes(included[i]),
-                    groups));
+
+            for (int a = 0; a < labels.size(); a++) {
+                groups[a] = labels.get(a)[i];
+            }
+
+            points.add(
+                new AnalysisQueries.Point(
+                    id,
+                    info == null ? null : info.name(),
+                    info == null ? null : info.party(),
+                    info == null ? null : info.stateCode(),
+                    round(r.coordinates()[i][0]),
+                    round(r.coordinates()[i][1]),
+                    matrix.votes(included[i]),
+                    groups
+                )
+            );
         }
-        return new AnalysisQueries.ProximityMap(term, matrix.votingEvents(), points.size(),
-                round(r.explainedVariance()), round(r.variances()[0]), round(r.variances()[1]),
-                points, groupings, silhouettes, suggestedK, parties(matrix, data, included));
+        return points;
     }
 
     /**
@@ -142,14 +191,24 @@ public class GenerateProximityMapUsecase implements Usecase<Integer, AnalysisQue
         int k
     ) {
         List<List<Integer>> members = new ArrayList<>();
-        for (int g = 0; g < k; g++) members.add(new ArrayList<>());
-        for (int i = 0; i < included.length; i++) members.get(a.groups()[i]).add(included[i]);
+
+        for (int g = 0; g < k; g++) {
+            members.add(new ArrayList<>());
+        }
+
+        for (int i = 0; i < included.length; i++) {
+            members.get(a.groups()[i]).add(included[i]);
+        }
 
         List<AnalysisQueries.Group> groups = new ArrayList<>();
 
         for (int g = 0; g < k; g++) {
             double[] agreement = new double[k];
-            for (int h = 0; h < k; h++) agreement[h] = round(averageAgreement(matrix, members.get(g), members.get(h)));
+
+            for (int h = 0; h < k; h++) {
+                agreement[h] = round(averageAgreement(matrix, members.get(g), members.get(h)));
+            }
+
             int medoidId = matrix.deputyInIndex(included[a.medoids()[g]]);
             AnalysisQueries.DeputyRef info = data.deputies().get(medoidId);
             
@@ -179,15 +238,28 @@ public class GenerateProximityMapUsecase implements Usecase<Integer, AnalysisQue
 
         for (int i : included) {
             AnalysisQueries.DeputyRef info = data.deputies().get(matrix.deputyInIndex(i));
-            String party = info == null || info.party() == null ? "Partido não informado" : info.party();
+
+            String party = (info == null || info.party() == null
+                ? "Partido não informado"
+                : info.party()
+            );
             byParty.computeIfAbsent(party, p -> new ArrayList<>()).add(i);
         }
-        return byParty.entrySet().stream()
-                .filter(e -> e.getValue().size() >= 2)
-                .map(e -> new AnalysisQueries.PartyAgreement(e.getKey(), e.getValue().size(),
-                        round(averageAgreement(matrix, e.getValue(), e.getValue()))))
-                .sorted(Comparator.comparingInt(AnalysisQueries.PartyAgreement::deputies).reversed())
-                .toList();
+
+        return (
+            byParty.entrySet()
+            .stream()
+            .filter(e -> e.getValue().size() >= 2)
+            .map(
+                e -> new AnalysisQueries.PartyAgreement(
+                    e.getKey(),
+                    e.getValue().size(),
+                    round(averageAgreement(matrix, e.getValue(), e.getValue()))
+                )
+            )
+            .sorted(Comparator.comparingInt(AnalysisQueries.PartyAgreement::deputies).reversed())
+            .toList()
+        );
     }
 
     /**
@@ -206,9 +278,16 @@ public class GenerateProximityMapUsecase implements Usecase<Integer, AnalysisQue
 
         for (int i : groupA) {
             for (int j : groupB) {
-                if (i == j) continue;
+                if (i == j) {
+                    continue;
+                }
+
                 double c = matrix.agreement(i, j, MIN_IN_COMMON);
-                if (Double.isNaN(c)) continue;
+
+                if (Double.isNaN(c)) {
+                    continue;
+                }
+
                 sum += c;
                 pairs++;
             }

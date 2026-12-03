@@ -56,24 +56,46 @@ public class CalculateFrontOverlapUsecase implements Usecase<CalculateFrontOverl
      * @param everyOne members of each front, as read by {@link #read}, with sorted member ids
      */
     public List<AnalysisQueries.Overlap> calculate(Input input, List<AnalysisQueries.FrontMembers> everyOne) {
-        List<AnalysisQueries.FrontMembers> fronts = everyOne.stream()
-                .filter(f -> f.deputies().length >= input.minMembers())
-                .toList();
+        List<AnalysisQueries.FrontMembers> fronts = (everyOne
+            .stream()
+            .filter(f -> f.deputies().length >= input.minMembers())
+            .toList()
+        );
+
         List<AnalysisQueries.Overlap> pairs = new ArrayList<>();
         
         for (int i = 0; i < fronts.size(); i++) {
             for (int j = i + 1; j < fronts.size(); j++) {
-                AnalysisQueries.FrontMembers a = fronts.get(i), b = fronts.get(j);
+                AnalysisQueries.FrontMembers a = fronts.get(i);
+                AnalysisQueries.FrontMembers b = fronts.get(j);
                 int common = SortedIdSets.intersectionSize(a.deputies(), b.deputies());
-                if (common == 0) continue;
-                double jaccard = (double) common / (a.deputies().length + b.deputies().length - common);
-                pairs.add(new AnalysisQueries.Overlap(new Refs.ParliamentaryFrontRef(a.frontId(), a.title()),
-                        new Refs.ParliamentaryFrontRef(b.frontId(), b.title()), Math.round(jaccard * 1000) / 1000.0, common,
-                        a.deputies().length, b.deputies().length));
+
+                if (common == 0) {
+                    continue;
+                }
+
+                pairs.add(overlap(a, b, common));
             }
         }
 
         pairs.sort(Comparator.comparingDouble(AnalysisQueries.Overlap::jaccard).reversed());
         return pairs.subList(0, Math.min(input.limit(), pairs.size()));
+    }
+
+    /** Overlap of two fronts with members in common, with the Jaccard index rounded to 3 decimal places. */
+    private static AnalysisQueries.Overlap overlap(
+        AnalysisQueries.FrontMembers a,
+        AnalysisQueries.FrontMembers b,
+        int common
+    ) {
+        double jaccard = (double) common / (a.deputies().length + b.deputies().length - common);
+        return new AnalysisQueries.Overlap(
+            new Refs.ParliamentaryFrontRef(a.frontId(), a.title()),
+            new Refs.ParliamentaryFrontRef(b.frontId(), b.title()),
+            Math.round(jaccard * 1000) / 1000.0,
+            common,
+            a.deputies().length,
+            b.deputies().length
+        );
     }
 }

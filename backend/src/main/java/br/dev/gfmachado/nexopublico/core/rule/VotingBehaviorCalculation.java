@@ -4,7 +4,6 @@ import br.dev.gfmachado.nexopublico.core.model.VotingBehavior;
 import br.dev.gfmachado.nexopublico.core.model.CaucusVotingGuidance;
 import br.dev.gfmachado.nexopublico.core.model.RollCallVote;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,12 +90,34 @@ public final class VotingBehaviorCalculation {
             }
         }
 
-        List<VotingBehavior.Deputy> deputyList = new ArrayList<>();
-        deputies.forEach((id, d) -> deputyList.add(new VotingBehavior.Deputy(id, d[0], d[1], d[2], d[3])));
-        List<VotingBehavior.PartyVoteTally> scoreList = new ArrayList<>();
-        scores.forEach((key, p) -> scoreList.add(new VotingBehavior.PartyVoteTally(
-                (int) (key >>> 32), (int) (key & 0xFFFFFFFFL), p[0], p[1], p[2], p[3],
-                scoreGuidance.get(key))));
+        /** Counts of each deputy. */
+        List<VotingBehavior.Deputy> deputyList = deputies.entrySet().stream()
+            .map(
+                e -> new VotingBehavior.Deputy(
+                    e.getKey(),
+                    e.getValue()[0],
+                    e.getValue()[1],
+                    e.getValue()[2],
+                    e.getValue()[3]
+                )
+            )
+        .toList();
+
+        /** Tally of each (voting event, party), with the guidance received: the key splits back into the two ids. */
+        List<VotingBehavior.PartyVoteTally> scoreList = scores.entrySet().stream()
+            .map(
+                e -> new VotingBehavior.PartyVoteTally(
+                    (int) (e.getKey() >>> 32),
+                    (int) (e.getKey() & 0xFFFFFFFFL),
+                    e.getValue()[0],
+                    e.getValue()[1],
+                    e.getValue()[2],
+                    e.getValue()[3],
+                    scoreGuidance.get(e.getKey())
+                )
+            )
+        .toList();
+
         return new VotingBehavior(deputyList, scoreList, plenaryVotes, votesWithCaucus);
     }
 

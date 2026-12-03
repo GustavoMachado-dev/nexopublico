@@ -22,9 +22,13 @@ public final class Statistics {
     /** Median absolute deviation: median of |x - median|. */
     public static long mad(long[] sorted, long median) {
         requireNonEmpty(sorted);
-        long[] deviations = new long[sorted.length];
-        for (int i = 0; i < sorted.length; i++) deviations[i] = Math.abs(sorted[i] - median);
-        Arrays.sort(deviations);
+
+        /** Absolute deviations from the median, sorted. */
+        long[] deviations = Arrays.stream(sorted)
+            .map(x -> Math.abs(x - median))
+            .sorted()
+        .toArray();
+
         return median(deviations);
     }
 

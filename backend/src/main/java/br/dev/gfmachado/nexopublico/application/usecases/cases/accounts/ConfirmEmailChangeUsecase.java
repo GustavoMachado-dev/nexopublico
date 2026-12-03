@@ -43,11 +43,36 @@ public class ConfirmEmailChangeUsecase implements Usecase<ConfirmEmailChangeUsec
     /* Uses the address from the consumed code for the update and the notification text. */
     @Override
     public Void execute(Input p) {
-        User before = users.byId(p.userId()).orElseThrow(InvalidCodeException::new).user();
-        CodePort.Code c = codes.consume(p.userId(), VerificationPurpose.TROCA_EMAIL, p.code());
-        if (!users.changeEmail(p.userId(), c.datum())) throw new InvalidCodeException();
-        var m = AccountMessages.changedEmail(c.datum(), parameters.privacyEmail());
-        mail.warning("AVISO_EMAIL_TROCADO", p.userId(), before.email(), m);
+        long userId = p.userId();
+        
+        User before = users.byId(userId)
+             .orElseThrow(InvalidCodeException::new)
+             .user();
+
+        CodePort.Code c = codes.consume(
+            userId,
+            VerificationPurpose.TROCA_EMAIL,
+            p.code()
+        );
+        
+        var newEmail = c.datum();
+        
+        if (!users.changeEmail(userId, newEmail)) {
+            throw new InvalidCodeException();
+        }
+
+        var m = AccountMessages.changedEmail(
+            newEmail,
+            parameters.privacyEmail()
+        );
+
+        mail.warning(
+            "AVISO_EMAIL_TROCADO",
+            userId,
+            before.email(),
+            m
+        );
+
         return null;
     }
 }

@@ -60,14 +60,16 @@ public final class SourceStatus {
             return new Result(State.NO_DATA, last.verifiedAt(), last, lastOk);
         }
 
-        // Start of the current streak: the oldest check with the same result (ok or failure) as the last one.
-        OffsetDateTime since = last.verifiedAt();
-        int equal = 0;
-        for (SourceCheck v : recent) {
-            if (v.ok() != last.ok()) break;
-            since = v.verifiedAt();
-            equal++;
-        }
+        /** Current streak: the most recent checks with the same result (ok or failure) as the last one. */
+        List<SourceCheck> streak = recent.stream()
+            .takeWhile(v -> v.ok() == last.ok())
+        .toList();
+
+        /** Start of the streak: its oldest check. */
+        OffsetDateTime since = streak.getLast().verifiedAt();
+        int equal = streak.size();
+
+        /** Failing: down after {@link #FAILURES_UNTIL_DOWN} failures in a row, unstable before that. */
         if (!last.ok()) {
             return new Result(equal >= FAILURES_UNTIL_DOWN ? State.DOWN : State.UNSTABLE, since, last, lastOk);
         }

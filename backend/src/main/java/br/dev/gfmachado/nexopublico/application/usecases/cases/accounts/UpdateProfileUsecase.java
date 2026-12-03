@@ -41,12 +41,35 @@ public class UpdateProfileUsecase implements Usecase<UpdateProfileUsecase.Input,
     /* Validates the profile and any required acceptance before making updates. */
     @Override
     public Void execute(Input p) {
-        User u = users.byId(p.userId()).orElseThrow(InvalidCredentialsException::new).user();
-        UserProfile profile = ProfilePolicy.validate(p.name(), p.birth(), p.stateCode(), p.profile(), p.today());
+        long userId = p.userId();
+        
+        User u = (users.byId(userId)
+            .orElseThrow(InvalidCredentialsException::new)
+            .user()
+        );
+
+        UserProfile profile = ProfilePolicy.validate(
+            p.name(),
+            p.birth(),
+            p.stateCode(),
+            p.profile(),
+            p.today()
+        );
+
         boolean inEffect = PrivacyPolicy.currentAcceptance(u.acceptanceVersion());
-        if (!inEffect && !p.acceptance()) throw new InvalidDataException("aceite", "Aceite os Termos de uso e a Política de privacidade para continuar.");
-        users.updateProfile(p.userId(), profile);
-        if (!inEffect) users.registerAcceptance(p.userId(), PrivacyPolicy.VERSION);
+        
+        if (!inEffect && !p.acceptance()) {
+            throw new InvalidDataException(
+                "aceite",
+                "Aceite os Termos de uso e a Política de privacidade para continuar."
+            );
+        }
+
+        users.updateProfile(userId, profile);
+        
+        if (!inEffect) {
+            users.registerAcceptance(userId, PrivacyPolicy.VERSION);
+        }
         return null;
     }
 }

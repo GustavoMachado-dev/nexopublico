@@ -52,13 +52,28 @@ public class FindDeputySpendingUsecase implements Usecase<DeputySpendingFilterDT
     @Override
     public DeputySpendingResultDTO execute(DeputySpendingFilterDTO filter) {
         // 1. does the deputy exist?
-        DeputySummary deputy = deputies.findByChamberId(filter.chamberId())
-                .orElseThrow(() -> new ResourceNotFoundException("deputado", filter.chamberId()));
+        DeputySummary deputy = (deputies.findByChamberId(filter.chamberId())
+            .orElseThrow(() -> new ResourceNotFoundException("deputado", filter.chamberId()))
+        );
 
         // 2. totals per category (from leitura.gasto_mensal, already aggregated)
-        List<CategorySpending> byCategory = expenses.totalsByCategory(deputy.id(), filter.year(), filter.month());
-        long total = byCategory.stream().mapToLong(CategorySpending::netTotal).sum();
-        int entries = byCategory.stream().mapToInt(CategorySpending::entries).sum();
+        List<CategorySpending> byCategory = expenses.totalsByCategory(
+            deputy.id(),
+            filter.year(),
+            filter.month()
+        );
+
+        long total = (byCategory
+            .stream()
+            .mapToLong(CategorySpending::netTotal)
+            .sum()
+        );
+
+        int entries = (byCategory
+            .stream()
+            .mapToInt(CategorySpending::entries)
+            .sum()
+        );
 
         // 3. filtered and paginated entries
         Page<Expense> page = expenses.list(filter.toCriterion(deputy.id()));
@@ -68,15 +83,36 @@ public class FindDeputySpendingUsecase implements Usecase<DeputySpendingFilterDT
         List<AssessedExpense> evaluated = SpendingAssessment.evaluate(page.items(), statistics);
 
         // 5. Chamber median, only comparable with the whole year
-        Long median = null;
-        if (filter.month() == null) {
-            OptionalLong m = summaries.annualSpendingMedian(filter.year());
-            median = m.isPresent() ? m.getAsLong() : null;
-        }
+        Long median = annualMedian(filter);
 
         return new DeputySpendingResultDTO(
-                deputy, filter.year(), filter.month(), total, entries, median, byCategory,
-                expenses.totalsByMonth(deputy.id(), filter.year()),
-                new Page<>(evaluated, page.page(), page.size(), page.total()));
+            deputy,
+            filter.year(),
+            filter.month(),
+            total,
+            entries,
+            median,
+            byCategory,
+            expenses.totalsByMonth(deputy.id(), filter.year()),
+            new Page<>(
+                evaluated,
+                page.page(),
+                page.size(),
+                page.total()
+            )
+        );
+    }
+
+    /**
+     * Chamber's annual median spending, in cents; null with a month filter or before the year's
+     * median is calculated.
+     */
+    private Long annualMedian(DeputySpendingFilterDTO filter) {
+        if (filter.month() != null) {
+            return null;
+        }
+
+        OptionalLong m = summaries.annualSpendingMedian(filter.year());
+        return m.isPresent() ? m.getAsLong() : null;
     }
 }

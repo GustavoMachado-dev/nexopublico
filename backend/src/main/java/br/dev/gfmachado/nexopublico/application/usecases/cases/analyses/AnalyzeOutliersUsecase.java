@@ -36,6 +36,13 @@ public class AnalyzeOutliersUsecase implements Usecase<AnalyzeOutliersUsecase.In
     /** Number of bins of the category histogram. */
     static final int HISTOGRAM_BINS = 30;
 
+    /** Order of the categories: most entries above the threshold first, then by name. */
+    private static final Comparator<AnalysisQueries.CategoryOutliers> MOST_ABOVE_FIRST = (Comparator
+        .comparingInt((AnalysisQueries.CategoryOutliers c) -> c.summary().above())
+        .reversed()
+        .thenComparing(AnalysisQueries.CategoryOutliers::name)
+    );
+
     private final ValuesByCategory valuesByCategory;
     private final SpendingQueryPort spending;
 
@@ -55,32 +62,73 @@ public class AnalyzeOutliersUsecase implements Usecase<AnalyzeOutliersUsecase.In
         Map<Integer, long[]> values = valuesByCategory.ofYear(input.year());
         Map<Integer, String> names = spending.categories();
 
-        List<AnalysisQueries.CategoryOutliers> categories = values.entrySet().stream()
-                .map(e -> new AnalysisQueries.CategoryOutliers(e.getKey(), names.getOrDefault(e.getKey(), "Categoria " + e.getKey()),
-                        OutlierDetection.summarize(e.getValue(), input.criterion())))
-                .filter(c -> c.summary().quantity() > 0)
-                .sorted(Comparator.comparingInt((AnalysisQueries.CategoryOutliers c) -> c.summary().above()).reversed()
-                        .thenComparing(AnalysisQueries.CategoryOutliers::name))
-                .toList();
+        List<AnalysisQueries.CategoryOutliers> categories = (values.entrySet()
+            .stream()
+            .map(
+                e -> new AnalysisQueries.CategoryOutliers(
+                    e.getKey(),
+                    names.getOrDefault(e.getKey(), "Categoria " + e.getKey()),
+                    OutlierDetection.summarize(e.getValue(), input.criterion())
+                )
+            )
+            .filter(c -> c.summary().quantity() > 0)
+            .sorted(MOST_ABOVE_FIRST)
+            .toList()
+        );
 
-        int entries = 0, evaluatedCount = 0, above = 0;
+        int entries = 0;
+        int evaluatedCount = 0;
+        int above = 0;
         long valueAbove = 0;
 
         for (AnalysisQueries.CategoryOutliers c : categories) {
             OutlierDetection.Summary r = c.summary();
             entries += r.quantity();
-            if (r.limit() != null) evaluatedCount += r.quantity();
+            if (r.limit() != null) {
+                evaluatedCount += r.quantity();
+            }
             above += r.above();
             valueAbove += r.valueAbove();
         }
 
-        List<OutlierDetection.Bin> histogram = List.of();
-        if (input.category() != null && values.containsKey(input.category())) {
-            Long limit = categories.stream().filter(c -> c.id() == input.category()).findFirst()
-                    .map(c -> c.summary().limit()).orElse(null);
-            histogram = OutlierDetection.histogram(values.get(input.category()), limit, HISTOGRAM_BINS);
+        List<OutlierDetection.Bin> histogram = histogram(input.category(), values, categories);
+
+        return new AnalysisQueries.OutlierLab(
+            input.year(),
+            input.criterion(),
+            input.category(),
+            entries,
+            evaluatedCount,
+            above,
+            valueAbove,
+            categories,
+            histogram
+        );
+    }
+
+    /**
+     * Builds the histogram of the requested category, marking its threshold.
+     *
+     * @return the bins, or an empty list when no category is requested or the category has no
+     *     entries in the year
+     */
+    private static List<OutlierDetection.Bin> histogram(
+        Integer category,
+        Map<Integer, long[]> values,
+        List<AnalysisQueries.CategoryOutliers> categories
+    ) {
+        if (category == null || !values.containsKey(category)) {
+            return List.of();
         }
-        return new AnalysisQueries.OutlierLab(input.year(), input.criterion(), input.category(), entries,
-                evaluatedCount, above, valueAbove, categories, histogram);
+
+        Long limit = (categories
+            .stream()
+            .filter(c -> c.id() == category)
+            .findFirst()
+            .map(c -> c.summary().limit())
+            .orElse(null)
+        );
+
+        return OutlierDetection.histogram(values.get(category), limit, HISTOGRAM_BINS);
     }
 }
