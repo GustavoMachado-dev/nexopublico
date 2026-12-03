@@ -21,7 +21,8 @@ import java.io.IOException;
  * attribute names. Without the header, nothing changes. It only exists when accounts are enabled.
  */
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
+// right after the request id (infrastructure/logging/RequestIdFilter)
+@Order(Ordered.HIGHEST_PRECEDENCE + 1)
 @ConditionalOnProperty(name = "nexopublico.contas.habilitado", havingValue = "true")
 public class ApiKeyFilter extends OncePerRequestFilter {
 
