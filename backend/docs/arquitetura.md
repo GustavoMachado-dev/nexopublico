@@ -11,8 +11,8 @@ Related documents:
 - `relatorio-filtros-e-metricas.pdf`: filters and metrics the application offers.
 - [`spec-circulacao.md`](spec-circulacao.md): previews, citation, sitemap, downloadable dataset, embeddable
   charts, feeds and visit origin.
-- [`spec-contas-ia-infra.md`](spec-contas-ia-infra.md): accounts, email alerts, API key, AI reports using the
-  user's own key, and the lowest-cost infrastructure (proposal).
+- [`spec-contas-ia-infra.md`](spec-contas-ia-infra.md): accounts, email alerts, API key and the lowest-cost
+  infrastructure (proposal). Its AI reports chapter was removed from the product on 2026-11-29.
 
 ---
 
@@ -103,6 +103,7 @@ br.dev.gfmachado.nexopublico
     ├── cache               In-memory cache of expensive reads (cleared at the end of each data load)
     ├── documentation       OpenAPI header (springdoc): /swagger-ui.html and /v3/api-docs
     ├── export              Downloadable dataset files on disk (atomic publication)
+    ├── logging             Request correlation: X-Request-Id in the MDC of every log line and in the response
     └── security            Spring Security: public /api (GET), /admin and /interno with authentication; per-IP limit
 ```
 
@@ -292,29 +293,22 @@ page, which the public listings, capped at 50, do not allow).
 `InternalAccountApi` (`/interno/conta/*`, same credential, only with `nexopublico.contas.habilitado=true`) serves
 the site's account pages: registration (with the profile: name, date of birth, state (UF) and usage profile, V10)
 and confirmation, profile, sign-in, session, sign-out, sessions, password recovery, email
-change, deletion and export; alerts (`/seguir`, `/deixar-de-seguir`, `/seguimentos`, `/frequencia` and
-`/descadastro`, the latter without a session, using the token from the email link; V12); saved AI reports
-(`/relatorios`, `/relatorios/salvar`, `/abrir`, `/excluir`; V13); API keys (`/chaves`, `/chaves/criar`,
+change, deletion and export; following (`/seguir`, `/deixar-de-seguir` and `/seguimentos`, the last with each
+item's recent news; V12, V17); API keys (`/chaves`, `/chaves/criar`,
 `/chaves/revogar`; V14). All are POST with a JSON body; the session token goes in the body, never in the URL. The
 browser never talks to these routes: the site keeps the token in the `__Host-nexo_sessao` cookie (HttpOnly) and
 sends it on each call. The data lives in the `conta` schema (V9), separate from the Chamber's data.
 
-**Alerts (C2).** `DataLoadScheduler.daily()` calls `AlertsService.send` at the end of the current-year load, so
-that a voting event does not become an alert before its votes arrive. New items are detected by internal
-identifier (`core.votacao.id`, `core.proposicao.id`, the processing-step sequence), not by data load: the year's
-reloads rewrite `carga_id` on every row. The watermarks (`conta.seguimento.marca_*`) start at the existing maximum
-when the item is followed and only advance after a confirmed send. Facts dated more than 7 days before the follow
-are ignored (loading an old year creates new rows). `POST /admin/alertas` triggers the same send manually.
+**Following (C2).** There are no alert e-mails (removed on 2026-11-29; migration V17). `/seguimentos` returns each
+followed item with its news of the last 30 days, the 10 most recent per kind of fact (`ListFollowsUsecase`,
+`NewsPort`), and the site shows them on the following page. The watermarks (`conta.seguimento.marca_*`) stay in the
+table, unused for now.
 
 **API key (C3).** `presentation/filter/ApiKeyFilter` checks `X-Nexo-Chave` through the application
 (`ApiKeysService`, 1-minute cache) and leaves on the request either the key id or the rejected-key marker;
 `RateLimitFilter` (infrastructure), which runs right after it, picks the key's bucket (`chave:id`,
 `NEXO_LIMITE_CHAVE_POR_MINUTO`/`_RAJADA`, default 600/100) or responds 401. The two agree only on the attribute
 names, with no dependency between the layers.
-
-**AI reports (C4).** Generation happens in the browser, with the user's key (frontend `/relatorios`); the
-backend only stores the finished report when the person asks for it, without the key and without the data sent
-to the model.
 
 #### infrastructure/chamber
 
@@ -341,6 +335,20 @@ downloading the bulk files (with resume and SHA-256) and reading the allowance f
 | Spring Data repository | `JpaRepository` | `repository/jpa` | `DeputyJpaRepository` |
 | Port adapter | `Adapter` | `repository/adapter` | `ExpenseAdapter` |
 | Chamber DTO | `Raw` | `infrastructure/chamber/dto` | `VotacoesRaw` |
+
+### 3.5 Code comments (NexoDoc)
+
+The project's comment standard, shared with the frontend (`nexopublico-frontend/docs/padrao-documentacao.md`):
+
+- **Two forms only.** Javadoc (`/** */`) right above the declaration it documents; `//` on its own line right above
+  the step it explains. No comment at the end of a code line and no `/* */` block.
+- **Every top-level type has a Javadoc** whose first sentence summarizes its role. Methods are documented when the
+  name and types do not say enough (preconditions, units, `null`, side effects, thread safety).
+- **Standard tags** with the same meaning as in the frontend: `@param`, `@return`, `@throws`, `@see`, `{@link}`;
+  `@implNote` for an implementation decision. Thread safety goes in the description ("Thread safety: …").
+
+`DocumentationConventionTest` enforces the forms in `src/main/java` and `src/test/java` and the type Javadoc in
+`src/main/java`; its scanner skips string literals, char literals and text blocks.
 
 ---
 
@@ -572,6 +580,5 @@ verification codes appear. The application needs:
 The frontend needs `NEXO_CONTAS=true`, `NEXO_SITE_URL` (its own address, for the forms' origin
 check) and `NEXO_INTERNO_SENHA` equal to the backend's. Legal requirements for accounts: `docs/conformidade-legal.md`.
 
-To see an alerts email without waiting for the 05:30 data load: follow an item on the site, move its watermarks
-back in the database (`UPDATE conta.seguimento SET marca_votacao = ..., criado_em = ...`) and call `curl -u admin -X POST
-http://localhost:8080/admin/alertas`. The email shows up in Mailpit, with the `List-Unsubscribe` headers.
+To see the news of a followed item locally: follow it on the site and open the following page; only facts of the
+last 30 days show up.

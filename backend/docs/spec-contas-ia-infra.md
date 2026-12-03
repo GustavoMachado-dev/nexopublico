@@ -129,9 +129,15 @@ which keeps the session in a cookie and calls the backend with the `INTERNO` (in
 - **Port** `EmailSendingPort` (`core/port`), implemented in `infrastructure/email` with `spring-boot-starter-mail`
   (already in `pom.xml`) over the chosen service's SMTP. Switching services means changing four variables
   (`NEXO_SMTP_HOST`, `NEXO_SMTP_PORTA`, `NEXO_SMTP_USUARIO`, `NEXO_SMTP_SENHA`).
-- **Global daily cap** (`NEXO_EMAIL_TETO_DIARIO`, default 250, below the free plan): above it, registration and
-  sign-in codes continue (priority), and alerts wait for the next day. If not even the codes fit, the
-  form responds 503 with the text "envio de códigos temporariamente indisponível" (code sending temporarily unavailable) and `Retry-After`.
+- **Global daily cap** (`NEXO_EMAIL_TETO_DIARIO`, default 250, below the free plan), in three shares:
+  - codes for existing accounts (recovery, email change, deletion) may use the whole cap;
+  - registration codes and notices stop at the cap minus the reserve (`emailReservaCodigos`, 50). Anyone can start
+    a registration for any address, so a wave of registrations cannot use up the codes of whoever lost the password
+    (security report 20, M2);
+  - a code that does not fit makes the form respond 503 with the text "Serviço temporariamente indisponível" and
+    `Retry-After`; a notice that does not fit is dropped and logged.
+
+  The log warns once a day when half of the cap is used.
 - **Log** of each send in `conta.envio_email` (type, date, status), without the content, for the cap and to
   investigate deliveries.
 - **Format:** plain text and minimal HTML; sender `NexoPúblico <nao-responda@…>`; `List-Unsubscribe` and
@@ -143,9 +149,13 @@ which keeps the session in a cookie and calls the backend with the `INTERNO` (in
 |---|---|---|
 | Code requests (registration, recovery, email change, deletion) per email | 5 per hour, minimum interval of 60 s | prevents using the site to flood third parties' inboxes |
 | Code requests per IP (/64 for IPv6) | 20 per hour | same, with different emails |
+| Code requests per IPv6 /48 network | 60 per hour, across its /64 prefixes | whoever holds a /48 has 65,536 /64 prefixes |
+| New password validations at registration, per IP (and per IPv6 /48) | 20 per hour (60 per /48), before the leaked-password lookup and the hash | each validation costs up to 3 s of waiting for Pwned Passwords plus an Argon2 hash (security report 20, M1) |
 | Password attempts per account | 10 per 15 min, then an increasing wait | password guessing; with no code at sign-in (D-4), this limit and the rejection of leaked passwords are the main protection |
 | Password attempts per IP | 30 per 15 min, across all accounts | trying the same password on many accounts |
 | Code attempts | 5 per code; the code is then invalidated | 6 digits = 1 million combinations |
+| Password recovery confirmation | the code is checked before the new password; it is used only after the password is accepted | the leaked-password lookup and the hash run only for whoever holds the code, and a rejected password does not spend it |
+| Bots on registration and recovery (optional) | Cloudflare Turnstile, checked by the site's server before calling the backend (`NEXO_TURNSTILE_CHAVE`, `NEXO_TURNSTILE_SEGREDO`) | the limits per IP do not stop someone with many addresses from using up the daily email cap |
 | Registrations per IP | 5 per day | mass account creation |
 | Responses | identical whether or not the email is registered ("se houver uma conta com este e-mail, enviamos um código": if there is an account with this email, we sent a code) | do not reveal who has an account |
 
@@ -350,6 +360,11 @@ Internal endpoints (all POST, JSON body, responses with no data that reveals whe
 
 ## 4. C2 — Email alerts and digest
 
+> **Changed on 2026-11-29.** Following stays, but there are no alert e-mails: the news of each followed item
+> shows up on the site, on the following page (last 30 days). The frequency and the unsubscribe link were removed;
+> migration V17 drops `frequencia_alertas` and `alertas_verificados_em`. The rest of this chapter is the original
+> design, kept as a record.
+
 ### 4.1 What can be followed
 
 | Item | News that triggers an alert | Source |
@@ -425,13 +440,16 @@ ALTER TABLE conta.usuario ADD COLUMN token_descadastro bytea;  -- para o link de
   for the bucket: the API key (`chave:<id>`), with its own limit (`NEXO_LIMITE_CHAVE_POR_MINUTO`, default 600, burst
   100). Invalid key: 401 without spending the key's bucket; the originating IP spends one token, as with the internal password.
 - Validation uses a 1-minute cache (hash → id, revoked?), so the database is not queried on every request.
-- The dataset download quota (30/h) becomes per key when one is sent.
+- The dataset download quota (15/h) becomes per key when one is sent.
 - Table `conta.chave_api (id, usuario_id, prefixo, hash, criada_em, ultimo_uso, revogada_em)`.
 - API documentation (OpenAPI): optional `X-Nexo-Chave` security scheme.
 
 ---
 
 ## 6. C4 — AI reports using the user's own key
+
+> **Removed on 2026-11-29.** The project has no AI: the feature was taken out of the backend, the frontend and the
+> Caddyfile, and migration V16 drops `conta.relatorio`. This chapter stays as a record of the decision.
 
 ### 6.1 Behavior
 

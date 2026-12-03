@@ -49,7 +49,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * Every hour, the log receives the request and rejection totals (see HourlySummary), without any IP.
  */
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE + 1)
+@Order(Ordered.HIGHEST_PRECEDENCE + 2)
 @EnableConfigurationProperties(RateLimitProperties.class)
 public class RateLimitFilter extends OncePerRequestFilter {
 
