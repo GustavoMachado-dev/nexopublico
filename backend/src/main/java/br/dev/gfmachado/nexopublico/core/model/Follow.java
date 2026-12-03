@@ -13,4 +13,4 @@ import java.time.OffsetDateTime;
  * @param sex    The deputy's sex as the Chamber publishes it ("M" or "F"); null for the other kinds.
  */
 public record Follow(long userId, FollowTargetType kind, String target, String name, OffsetDateTime createdOn,
-                         int votingMark, int proposalMark, int proceedingMark) {}
+                         int votingMark, int proposalMark, int proceedingMark, String sex) {}

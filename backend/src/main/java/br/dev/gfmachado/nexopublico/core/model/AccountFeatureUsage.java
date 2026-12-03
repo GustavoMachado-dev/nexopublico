@@ -9,8 +9,6 @@ import com.fasterxml.jackson.annotation.JsonValue;
 public enum AccountFeatureUsage implements CodedEnum {
     /** Follows at least one item (the code stays ALERTAS: it is published). */
     ALERTS("ALERTAS"),
-    /** Has at least one saved AI report. */
-    REPORTS("RELATORIOS"),
     /** Has at least one active API key. */
     API_KEYS("CHAVES");
 

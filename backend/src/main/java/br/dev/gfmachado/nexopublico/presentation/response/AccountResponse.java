@@ -34,10 +34,13 @@ public final class AccountResponse {
      * @param sex    The deputy's sex ("M" or "F"), for the title on the site; null for the other kinds.
      * @param news   Recent news of the item, the most recent first.
      */
-    public record FollowedItem(@JsonProperty("tipo") String kind, @JsonProperty("alvo") String target, @JsonProperty("nome") String name, @JsonProperty("desde") OffsetDateTime since) {}
+    public record FollowedItem(@JsonProperty("tipo") String kind, @JsonProperty("alvo") String target, @JsonProperty("nome") String name, @JsonProperty("sexo") String sex, @JsonProperty("desde") OffsetDateTime since, @JsonProperty("novidades") List<News> news) {}
 
-    /** @param frequency DIARIA, SEMANAL or NENHUMA. @param max Items the account can follow. */
-    public record Following(@JsonProperty("frequencia") String frequency, @JsonProperty("itens") List<FollowedItem> items, @JsonProperty("maximo") int max) {}
+    /** @param path Site page with the fact (e.g. "/votacoes/2355879-47"). */
+    public record News(@JsonProperty("data") LocalDate date, @JsonProperty("texto") String text, @JsonProperty("caminho") String path) {}
+
+    /** @param max Items the account can follow. */
+    public record Following(@JsonProperty("itens") List<FollowedItem> items, @JsonProperty("maximo") int max) {}
 
     /** @param prefix Beginning of the key, to recognize it. @param lastUsed Accurate to about one minute. */
     public record ApiKey(long id, @JsonProperty("nome") String name, @JsonProperty("prefixo") String prefix, @JsonProperty("criadaEm") OffsetDateTime createdAt, @JsonProperty("ultimoUso") OffsetDateTime lastUsed) {}
@@ -53,15 +56,7 @@ public final class AccountResponse {
 
     public record DailyUsage(@JsonProperty("dia") String day, @JsonProperty("requisicoes") long requestCount) {}
 
-    public record ReportSummary(long id, @JsonProperty("titulo") String title, @JsonProperty("modelo") String model, @JsonProperty("criadoEm") OffsetDateTime createdOn) {}
-
-    /** @param slices API address and data load date of the data sent to the model. @param usage Tokens reported by the provider. */
-    public record SavedReport(long id, @JsonProperty("titulo") String title, @JsonProperty("pedido") String input, @JsonProperty("recortes") List<DataSlice> slices, @JsonProperty("modelo") String model, @JsonProperty("esforco") String effort,
-                                 @JsonProperty("versaoSistema") String systemVersion, @JsonProperty("texto") String text, @JsonProperty("uso") java.util.Map<String, Long> usage, @JsonProperty("criadoEm") OffsetDateTime createdOn) {}
-
-    public record DataSlice(@JsonProperty("fonte") String source, @JsonProperty("carga") String load) {}
-
     /** @param exportedAt Moment of the export. */
     public record Data(@JsonProperty("exportadoEm") OffsetDateTime exportedAt, @JsonProperty("usuario") User user, @JsonProperty("ultimaEntrada") OffsetDateTime lastSignIn, @JsonProperty("sessoes") List<ListedSession> sessions,
-                        @JsonProperty("alertas") Following alerts, @JsonProperty("relatorios") List<SavedReport> reports, @JsonProperty("chaves") List<ApiKey> keys, @JsonProperty("observacao") String note) {}
+                        @JsonProperty("alertas") Following alerts, @JsonProperty("chaves") List<ApiKey> keys, @JsonProperty("observacao") String note) {}
 }

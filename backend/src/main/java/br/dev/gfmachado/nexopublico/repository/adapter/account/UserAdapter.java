@@ -24,12 +24,22 @@ public class UserAdapter implements UserPort {
     private static final String COLUMNS = "id, email, criado_em, ultima_entrada, senha_hash, nome, nascimento, uf, perfil, aceite_versao, aceite_em";
     
     private static final RowMapper<WithPassword> LINE = (rs, i) -> new WithPassword(
-            new User(rs.getLong(1), rs.getString(2), rs.getObject(3, OffsetDateTime.class),
-                    rs.getObject(4, OffsetDateTime.class),
-                    rs.getString(9) == null ? null
-                            : new UserProfile(rs.getString(6), rs.getObject(7, LocalDate.class), rs.getString(8), UsageProfile.fromCode(rs.getString(9))),
-                    rs.getString(10), rs.getObject(11, OffsetDateTime.class)),
-            rs.getString(5));
+            (new User(
+                rs.getLong(1), 
+                rs.getString(2), 
+                rs.getObject(3, OffsetDateTime.class),
+                rs.getObject(4, OffsetDateTime.class),
+                rs.getString(9) == null ? null : new UserProfile(
+                        rs.getString(6), 
+                        rs.getObject(7, LocalDate.class), 
+                        rs.getString(8), 
+                        UsageProfile.fromCode(rs.getString(9))
+                ),
+                rs.getString(10), 
+                rs.getObject(11, OffsetDateTime.class)
+            )),
+            (rs.getString(5))
+    );
 
     private final JdbcClient jdbc;
 
@@ -88,9 +98,8 @@ public class UserAdapter implements UserPort {
     @Override
     public Map<String, Long> countBy(String grouping, LocalDate today, AccountFeatureUsage action) {
         String filter = action == null ? "true" : switch (action) {
-            case ALERTS -> "u.frequencia_alertas <> 'NENHUMA' AND EXISTS (SELECT 1 FROM conta.seguimento s WHERE s.usuario_id = u.id)";
-            case REPORTS -> "EXISTS (SELECT 1 FROM conta.relatorio r WHERE r.usuario_id = u.id)";
-            case API_KEYS -> "EXISTS (SELECT 1 FROM conta.chave_api k WHERE k.usuario_id = u.id AND k.revogada_em IS NULL)";
+            case ALERTS     -> "EXISTS (SELECT 1 FROM conta.seguimento s WHERE s.usuario_id = u.id)";
+            case API_KEYS   -> "EXISTS (SELECT 1 FROM conta.chave_api k WHERE k.usuario_id = u.id AND k.revogada_em IS NULL)";
         };
 
         String group = switch (grouping) {

@@ -116,12 +116,28 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
 
         List<DeputyQueries.Listing> items = jdbc.sql(ctes + """
                          SELECT d.id_camara, d.nome_parlamentar, p.sigla, a.uf, a.situacao,
-                        """ + METRIC_COLUMNS + fromWhere + " ORDER BY " + order + " LIMIT :limite OFFSET :deslocamento")
-                .params(p)
-                .query((rs, i) -> new DeputyQueries.Listing(rs.getInt(1), rs.getString(2), rs.getString(3),
-                        rs.getString(4), rs.getString(5), metrics(rs), null))
-                .list();
-        return new Page<>(withMonthlySpending(items, f.term()), f.page(), f.size(), total);
+                        """ + METRIC_COLUMNS + fromWhere
+                        + " ORDER BY " + order + " LIMIT :limite OFFSET :deslocamento")
+                        .params(p)
+                        .query(
+                                (rs, i) -> new DeputyQueries.Listing(
+                                        rs.getInt(1),
+                                        rs.getString(2),
+                                        rs.getString(3),
+                                        rs.getString(4),
+                                        rs.getString(5),
+                                        metrics(rs),
+                                        null
+                                )
+                        )
+        .list();
+
+        return new Page<>(
+                withMonthlySpending(items, f.term()),
+                f.page(),
+                f.size(),
+                total
+        );
     }
 
     /**
@@ -132,9 +148,14 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
         if (items.isEmpty()) return items;
 
         Integer year = jdbc.sql("""
-                        SELECT max(g.ano) FROM leitura.gasto_mensal g, core.legislatura l
-                         WHERE l.id = :leg AND g.ano BETWEEN extract(year FROM l.data_inicio) AND extract(year FROM l.data_fim)
-                        """).param("leg", term).query(Integer.class).optional().orElse(null);
+                            SELECT max(g.ano) FROM leitura.gasto_mensal g, core.legislatura l
+                            WHERE l.id = :leg AND g.ano BETWEEN extract(year FROM l.data_inicio)::int AND extract(year FROM l.data_fim)::int
+                        """)
+                        .param("leg", term)
+                        .query(Integer.class)
+                        .optional()
+        .orElse(null);
+
         if (year == null) return items;
 
         Map<Integer, long[]> byDeputy = new HashMap<>();
@@ -253,11 +274,20 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
         int fronts = jdbc.sql("""
                         SELECT count(*) FROM core.membro_frente mf JOIN core.frente f ON f.id = mf.frente_id
                          WHERE mf.deputado_id = :dep AND f.legislatura_id = :leg
-                        """).param("dep", dep).param("leg", term).query(Integer.class).single();
+                        """)
+                        .param("dep", dep)
+                        .param("leg", term)
+                        .query(Integer.class)
+        .single();
+
         int committees = jdbc.sql("""
                         SELECT count(DISTINCT orgao_id) FROM core.membro_orgao
                          WHERE deputado_id = :dep AND COALESCE(fim, 'infinity'::date) >= current_date
-                        """).param("dep", dep).query(Integer.class).single();
+                        """)
+                        .param("dep", dep)
+                        .query(Integer.class)
+        .single();
+
         int rapporteurships = jdbc.sql("SELECT count(*) FROM core.proposicao WHERE relator_atual_id = :dep")
                         .param("dep", dep)
                         .query(Integer.class)
@@ -431,11 +461,22 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
         List<DeputyQueries.Authorship> items = jdbc.sql(own + """
                         SELECT pr.id_camara, tp.sigla || ' ' || pr.numero || '/' || pr.ano, pr.ementa,
                                pr.data_apresentacao, sp.nome, a.proponente, a.ordem
-                        """ + fromWhere + " ORDER BY pr.data_apresentacao DESC, pr.id DESC LIMIT :limite OFFSET :deslocamento")
-                .params(p)
-                .query((rs, i) -> new DeputyQueries.Authorship(rs.getInt(1), rs.getString(2), rs.getString(3),
-                        rs.getObject(4, LocalDateTime.class), rs.getString(5), rs.getBoolean(6), rs.getInt(7)))
-                .list();
+                        """ + fromWhere
+                        + " ORDER BY pr.data_apresentacao DESC, pr.id DESC LIMIT :limite OFFSET :deslocamento")
+                        .params(p)
+                        .query(
+                                (rs, i) -> new DeputyQueries.Authorship(
+                                        rs.getInt(1),
+                                        rs.getString(2),
+                                        rs.getString(3),
+                                        rs.getObject(4, LocalDateTime.class),
+                                        rs.getString(5),
+                                        rs.getBoolean(6),
+                                        rs.getInt(7)
+                                )
+                        )
+        .list();
+
         return new Page<>(items, f.page(), f.size(), total);
     }
 
@@ -486,7 +527,11 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
         int rapporteurships = jdbc.sql("""
                         SELECT count(*) FROM core.proposicao
                          WHERE relator_atual_id = (SELECT id FROM core.deputado WHERE id_camara = :id)
-                        """).param("id", id).query(Integer.class).single();
+                        """)
+                        .param("id", id)
+                        .query(Integer.class)
+        .single();
+
         return new DeputyQueries.Activity(bodies, fronts, rapporteurships);
     }
 

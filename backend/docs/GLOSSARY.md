@@ -169,7 +169,6 @@ The `controle`, `core`, `leitura` and `conta` schema names remain unchanged.
 | troca de e-mail | `EmailChange` | Verified change of email address; preserve purpose separation from registration/recovery. |
 | exclusão de conta | `AccountDeletion` | Account-removal flow and verification purpose. |
 | chave de API | `ApiKey` | Product API credential. It is not the user's browser-only AI-provider key. |
-| chave do provedor de IA | `providerApiKey` | Credential entered by the user for direct browser-to-provider requests. It must not be sent to our backend or logs. |
 | seguimento | `Follow` | Account follows a deputy, proposal, topic or plenary target to receive alerts. Avoid `Subscription`, which could suggest a paid plan. |
 | tipo de seguimento | `FollowTargetType` | Stable target-category concept; persisted `DEPUTADO`, `PROPOSICAO`, `TEMA`, `PLENARIO` remain unchanged. |
 | frequência de alertas | `AlertFrequency` | Existing daily/weekly/none configuration; stored codes `DIARIA`, `SEMANAL`, `NENHUMA` remain unchanged. |
