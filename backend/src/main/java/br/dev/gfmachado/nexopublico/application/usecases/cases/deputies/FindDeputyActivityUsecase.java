@@ -10,17 +10,30 @@ import org.springframework.stereotype.Component;
 @Component
 public class FindDeputyActivityUsecase implements Usecase<FindDeputyActivityUsecase.Input, DeputyQueries.Activity> {
 
-    public record Input(int id, int term) {}
+    /** Carries the deputy's Chamber id and the legislative term. */
+    public record Input(
+        int id,
+        int term
+    ) {}
 
     private final DeputyQueryPort port;
 
+    /** Uses the deputy queries to check the deputy and read the activity. */
     public FindDeputyActivityUsecase(DeputyQueryPort port) {
         this.port = port;
     }
 
+    /**
+     * Checks that the deputy exists before reading the activity in the term.
+     *
+     * @throws ResourceNotFoundException (404) when the deputy does not exist
+     */
     @Override
     public DeputyQueries.Activity execute(Input input) {
-        if (!port.exists(input.id())) throw new ResourceNotFoundException("deputado", input.id());
+        if (!port.exists(input.id())) {
+            throw new ResourceNotFoundException("deputado", input.id());
+        }
+
         return port.activity(input.id(), input.term());
     }
 }

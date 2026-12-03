@@ -12,10 +12,12 @@ public class ListDeputyProposalsUsecase implements Usecase<DeputyQueries.Authors
 
     private final DeputyQueryPort port;
 
+    /** Uses the deputy queries to read the authorships. */
     public ListDeputyProposalsUsecase(DeputyQueryPort port) {
         this.port = port;
     }
 
+    /** Reads the page of authorships that matches the filter. */
     @Override
     public Page<DeputyQueries.Authorship> execute(DeputyQueries.AuthorshipFilter entry) {
         return port.authorships(entry);

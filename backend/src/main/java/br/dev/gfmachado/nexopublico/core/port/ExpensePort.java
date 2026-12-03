@@ -11,6 +11,10 @@ import java.util.Map;
 import java.util.function.IntConsumer;
 import java.util.stream.Stream;
 
+/**
+ * Port to the allowance (CEAP) expenses: paginated lists, totals by category and month, the year replacement of
+ * a data load and the values per category used by the outlier analyses.
+ */
 public interface ExpensePort {
 
     /**

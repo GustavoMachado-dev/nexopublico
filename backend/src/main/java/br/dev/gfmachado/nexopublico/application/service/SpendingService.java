@@ -18,23 +18,33 @@ public class SpendingService {
     private final ListSuppliersUsecase suppliers;
     private final FindSupplierUsecase supplier;
 
-    public SpendingService(FindSpendingOverviewUsecase overview, ListSuppliersUsecase suppliers, FindSupplierUsecase supplier) {
+    /** Receives the overview, supplier list and supplier detail use cases. */
+    public SpendingService(
+        FindSpendingOverviewUsecase overview,
+        ListSuppliersUsecase suppliers,
+        FindSupplierUsecase supplier
+    ) {
         this.overview = overview;
         this.suppliers = suppliers;
         this.supplier = supplier;
     }
 
+    /** Spending overview for the filter, cached. */
     @Cacheable("gastos-panorama")
     public SpendingQueries.Overview overview(SpendingQueries.Filter filter) {
         return overview.execute(filter);
     }
 
     /** No cache when there is a search: the text is free-form, and each variation would be a new entry. */
-    @Cacheable(value = "fornecedores", condition = "#filter.search() == null || #filter.search().isBlank()")
+    @Cacheable(
+        value = "fornecedores",
+        condition = "#filter.search() == null || #filter.search().isBlank()"
+    )
     public Page<SpendingQueries.Supplier> suppliers(SpendingQueries.SupplierFilter filter) {
         return suppliers.execute(filter);
     }
 
+    /** Detail of a supplier in the year. */
     public SpendingQueries.SupplierDetail supplier(int id, int year) {
         return supplier.execute(new FindSupplierUsecase.Input(id, year));
     }

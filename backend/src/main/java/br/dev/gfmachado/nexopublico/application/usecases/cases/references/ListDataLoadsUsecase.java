@@ -13,10 +13,12 @@ public class ListDataLoadsUsecase implements Usecase<Integer, List<ReferenceQuer
 
     private final ReferencesQueryPort port;
 
+    /** Uses the reference queries to read the data loads. */
     public ListDataLoadsUsecase(ReferencesQueryPort port) {
         this.port = port;
     }
 
+    /** Reads up to the given number of the most recent data loads. */
     @Override
     public List<ReferenceQueries.DataLoad> execute(Integer entry) {
         return port.recentLoads(entry);

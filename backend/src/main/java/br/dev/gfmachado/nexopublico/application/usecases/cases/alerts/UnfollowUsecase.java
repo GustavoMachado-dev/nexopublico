@@ -8,18 +8,35 @@ import org.springframework.stereotype.Component;
 @Component
 public class UnfollowUsecase implements Usecase<UnfollowUsecase.Input, Void> {
 
-    public record Input(long userId, String kind, String target) {}
+    /** Identifies the signed-in user and carries the kind and target of the item, not yet validated. */
+    public record Input(
+        long userId,
+        String kind,
+        String target
+    ) {}
 
     private final FollowPort follows;
 
+    /** Uses the follow port to remove the follow. */
     public UnfollowUsecase(FollowPort follows) {
         this.follows = follows;
     }
 
+    /**
+     * Validates the item before removing the follow.
+     *
+     * @throws br.dev.gfmachado.nexopublico.core.exception.InvalidDataException (400) when the item is invalid
+     */
     @Override
     public Void execute(Input p) {
         FollowedItem item = FollowedItem.from(p.kind(), p.target());
-        follows.unfollow(p.userId(), item.kind(), item.target());
+
+        follows.unfollow(
+            p.userId(),
+            item.kind(),
+            item.target()
+        );
+
         return null;
     }
 }

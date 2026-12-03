@@ -36,8 +36,10 @@ public final class CaucusResolution {
 
     private CaucusResolution() {}
 
+    /** Caucus that gave the party's guidance, among the voting event's caucuses; empty if none or ambiguous. */
     public static Optional<String> partyCaucus(String partyAcronym, Collection<String> caucuses) {
         if (partyAcronym == null || partyAcronym.isBlank()) return Optional.empty();
+
         String party = normalize(partyAcronym);
 
         for (String b : caucuses) {
@@ -54,6 +56,7 @@ public final class CaucusResolution {
         String best = null;
         int bestSize = 0;
         boolean tie = false;
+
         for (String b : caucuses) {
             if (!b.startsWith("Bl ")) continue;
             for (String chunk : chunks(b.substring(3))) {
@@ -68,6 +71,7 @@ public final class CaucusResolution {
                 }
             }
         }
+
         return best == null || tie ? Optional.empty() : Optional.of(best);
     }
 
@@ -83,6 +87,7 @@ public final class CaucusResolution {
         return party.length() <= SHORT_ACRONYM ? party.equals(chunk) : party.startsWith(chunk);
     }
 
+    /** Chunks of a bloc abbreviation, each starting with an uppercase letter: "MdbPsdRepPode" → Mdb, Psd, Rep, Pode. */
     static List<String> chunks(String abbreviation) {
         List<String> parts = new ArrayList<>();
         Matcher m = CHUNK.matcher(abbreviation.replace("...", ""));
@@ -93,8 +98,8 @@ public final class CaucusResolution {
     /** No accents, uppercase, letters and digits only: "União" → "UNIAO", "PCdoB" → "PCDOB". */
     static String normalize(String s) {
         return Normalizer.normalize(s, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "")
-                .toUpperCase(Locale.ROOT)
-                .replaceAll("[^A-Z0-9]", "");
+            .replaceAll("\\p{M}", "")
+            .toUpperCase(Locale.ROOT)
+        .replaceAll("[^A-Z0-9]", "");
     }
 }

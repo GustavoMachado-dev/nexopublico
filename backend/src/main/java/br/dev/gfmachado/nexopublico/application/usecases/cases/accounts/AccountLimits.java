@@ -11,11 +11,11 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
-/**
- * Limits against abuse of code sending (docs/spec-contas-ia-infra.md, 2.5), in memory like the other per-IP
- * counters: per e-mail, 5 per hour with a minimum interval between two (60 s by default); per IP, 20 per hour;
- * registrations per IP, 5 per day. They prevent using the site to flood third parties' inboxes. Password attempts
- * are kept in the database (PasswordAttemptPort), because they must survive restarts.
+/*
+ * Applies in-memory limits to code requests, registrations and new password
+ * validations according to section 2.5 of docs/spec-contas-ia-infra.md. The
+ * per-IP limits also count each IPv6 /48 network as a whole. Password attempts
+ * are persisted separately through PasswordAttemptPort so they survive restarts.
  */
 @Component
 public class AccountLimits {
@@ -29,15 +29,24 @@ public class AccountLimits {
     private final Cache<String, Deque<Instant>> byIp = window(Duration.ofHours(1));
     private final Cache<String, Deque<Instant>> registrationsPerIp = window(Duration.ofDays(1));
 
+    /* Uses the configured minimum interval between code requests for an email. */
     public AccountLimits(AccountParameters parameters) {
         this.interval = parameters.codesInterval();
     }
 
+    /* Creates a bounded cache with expiration after a window of inactivity. */
     private static Cache<String, Deque<Instant>> window(Duration d) {
-        return Caffeine.newBuilder().expireAfterAccess(d).maximumSize(100_000).build();
+        return Caffeine.newBuilder()
+            .expireAfterAccess(d)
+            .maximumSize(100_000)
+            .build();
     }
 
-    /** Checks and counts a code sending to the e-mail (key) from the IP (key); 429 if over the limit. */
+    /*
+     * Checks and records a code request for the email and, when available, its IP
+     * and IPv6 /48 network. The lock covers the timestamp, cache lookups, checks
+     * and all updates.
+     */
     public void codeSending(String emailKey, String ipKey) {
         Instant now = Instant.now();
         Deque<Instant> forEmail = byEmail.get(emailKey, k -> new ArrayDeque<>());
@@ -64,7 +73,10 @@ public class AccountLimits {
         synchronized (this) {
             prune(forIp, now.minus(Duration.ofDays(1)));
             if (forIp.size() >= REGISTRATIONS_PER_IP_DAY) {
-                throw new LimitExceededException("Muitas tentativas. Tente novamente mais tarde.", 86400);
+                throw new LimitExceededException(
+                    "Muitas tentativas. Tente novamente mais tarde.",
+                    86400
+                );
             }
             forIp.addLast(now);
         }

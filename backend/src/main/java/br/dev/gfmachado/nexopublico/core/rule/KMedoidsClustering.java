@@ -24,11 +24,19 @@ public final class KMedoidsClustering {
 
     private KMedoidsClustering() {}
 
+    /** Groups the points around k medoids; the groups are numbered from the largest (0) to the smallest. */
     public static Result group(double[][] d, int k) {
         int n = d.length;
         if (k < 1 || k > n) throw new IllegalArgumentException("k fora de 1.." + n + ": " + k);
+
+        /** BUILD: initial medoids, chosen one by one. */
         int[] medoids = build(d, k);
         double cost = cost(d, medoids);
+
+        /**
+         * SWAP: each round tries every non-medoid in every medoid position and applies the swap that most reduces
+         * the cost; stops when no swap reduces it.
+         */
         for (int t = 0; t < MAX_SWAPS; t++) {
             int bestPosition = -1, bestPoint = -1;
             double bestCost = cost;
@@ -50,20 +58,30 @@ public final class KMedoidsClustering {
             medoids[bestPosition] = bestPoint;
             cost = bestCost;
         }
+
+        /** Each point goes to the group of its nearest medoid. */
         return sortBySize(d, medoids);
     }
 
     /** Mean silhouette (−1 to 1): close to 1, well-separated groups; close to 0, overlapping groups. */
     public static double silhouette(double[][] d, int[] groups, int k) {
         int n = d.length;
+
+        /** Size of each group. */
         int[] size = new int[k];
         for (int g : groups) size[g]++;
+
         double sum = 0;
         for (int i = 0; i < n; i++) {
+            /** Sum of the distances from i to the points of each group. */
             double[] sumByGroup = new double[k];
             for (int j = 0; j < n; j++) if (j != i) sumByGroup[groups[j]] += d[i][j];
             int own = groups[i];
-            if (size[own] <= 1) continue; // point alone in its group: silhouette 0
+
+            /** Point alone in its group: silhouette 0. */
+            if (size[own] <= 1) continue;
+
+            /** a: mean distance to its own group; b: mean distance to the nearest other group. */
             double a = sumByGroup[own] / (size[own] - 1);
             double b = Double.POSITIVE_INFINITY;
             for (int g = 0; g < k; g++) {
@@ -75,11 +93,15 @@ public final class KMedoidsClustering {
         return sum / n;
     }
 
+    /** BUILD: each new medoid is the candidate that most reduces the sum of distances to the nearest medoid. */
     private static int[] build(double[][] d, int k) {
         int n = d.length;
         int[] medoids = new int[k];
+
+        /** Distance from each point to its nearest medoid so far. */
         double[] nearest = new double[n];
         Arrays.fill(nearest, Double.POSITIVE_INFINITY);
+
         for (int m = 0; m < k; m++) {
             int chosen = -1;
             double best = Double.POSITIVE_INFINITY;
@@ -98,6 +120,7 @@ public final class KMedoidsClustering {
         return medoids;
     }
 
+    /** Sum of the distances from each point to its nearest medoid. */
     private static double cost(double[][] d, int[] medoids) {
         double total = 0;
         for (double[] line : d) {
@@ -108,8 +131,11 @@ public final class KMedoidsClustering {
         return total;
     }
 
+    /** Assigns each point to its nearest medoid and renumbers the groups by size (ties: the lowest medoid first). */
     private static Result sortBySize(double[][] d, int[] medoids) {
         int n = d.length, k = medoids.length;
+
+        /** Nearest medoid of each point, and the size of each group. */
         int[] groups = new int[n];
         int[] size = new int[k];
         for (int i = 0; i < n; i++) {
@@ -118,9 +144,17 @@ public final class KMedoidsClustering {
             groups[i] = best;
             size[best]++;
         }
-        Integer[] order = IntStream.range(0, k).boxed()
-                .sorted(Comparator.<Integer>comparingInt(g -> -size[g]).thenComparingInt(g -> medoids[g]))
-                .toArray(Integer[]::new);
+
+        /** Groups from the largest to the smallest. */
+        Integer[] order = IntStream.range(0, k)
+            .boxed()
+            .sorted(
+                Comparator.<Integer>comparingInt(g -> -size[g])
+                .thenComparingInt(g -> medoids[g])
+            )
+        .toArray(Integer[]::new);
+
+        /** New number of each group, and the medoids in the new order. */
         int[] newIndex = new int[k];
         int[] newMedoids = new int[k];
         for (int pos = 0; pos < k; pos++) {
@@ -128,13 +162,16 @@ public final class KMedoidsClustering {
             newMedoids[pos] = medoids[order[pos]];
         }
         for (int i = 0; i < n; i++) groups[i] = newIndex[groups[i]];
+
         return new Result(groups, newMedoids);
     }
 
+    /** Whether x is in v. */
     private static boolean contains(int[] v, int x) {
         return contains(v, v.length, x);
     }
 
+    /** Whether x is among the first {@code until} values of v. */
     private static boolean contains(int[] v, int until, int x) {
         for (int i = 0; i < until; i++) if (v[i] == x) return true;
         return false;

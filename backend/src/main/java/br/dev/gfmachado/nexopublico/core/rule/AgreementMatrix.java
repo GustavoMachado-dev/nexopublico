@@ -19,10 +19,19 @@ import java.util.TreeSet;
  */
 public final class AgreementMatrix {
 
-    private final int[] deputies;              // index → deputy id
-    private final Map<Integer, Integer> index; // id → index
+    /** Index → deputy id. */
+    private final int[] deputies;
+
+    /** Id → index : map of deputy IDs to indices. Defined by the tuple <deputyId, index>. */
+    private final Map<Integer, Integer> index;
+
+    /** Bit vectors for each deputy's "voted Sim" history. Defined by the pair (deputy, voting_event). */
     private final long[][] yes;
+    
+    /** Bit vectors for each deputy's "voted Não" history. Defined by the pair (deputy, voting_event). */
     private final long[][] no;
+
+    /** Number of voting events in the term. */
     private final int votingEvents;
 
     private AgreementMatrix(int[] deputies, long[][] yes, long[][] no, int votingEvents) {
@@ -117,7 +126,10 @@ public final class AgreementMatrix {
 
     @Override
     public String toString() {
+        /** Size in bytes: each word is a long (8 bytes) in each of the two vectors. */
         return "MatrizConcordancia[" + deputies.length + " deputados × " + votingEvents + " votações, "
-                + Arrays.stream(yes).mapToInt(l -> l.length).sum() * 16 + " bytes]";
+                + Arrays.stream(yes)
+                    .mapToInt(l -> l.length)
+                .sum() * 16 + " bytes]";
     }
 }

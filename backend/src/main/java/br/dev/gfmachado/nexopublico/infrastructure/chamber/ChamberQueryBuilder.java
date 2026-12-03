@@ -74,6 +74,7 @@ public final class ChamberQueryBuilder {
             return c.stream().map(ChamberQueryBuilder::format).collect(Collectors.joining(","));
         }
         if (value instanceof Enum<?> e) return e.name();
-        return value.toString(); // LocalDate.toString() is already YYYY-MM-DD
+        // LocalDate.toString() is already YYYY-MM-DD
+        return value.toString();
     }
 }

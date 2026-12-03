@@ -12,24 +12,36 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
 /**
- * Codes for existing accounts (recovery, e-mail change, deletion): {@value VerificationCode#DIGITS} digits,
- * valid for {@link #VALIDITY}, up to {@value #ATTEMPTS} attempts, single use. The HMAC target is the user id.
+ * Issues and consumes the verification codes of existing accounts: password recovery,
+ * email change and deletion. A code has {@value VerificationCode#DIGITS} digits, is valid
+ * for {@link #VALIDITY}, accepts up to {@value #ATTEMPTS} attempts and is used once.
+ * The HMAC target is the user id.
  */
 @Component
 public class AccountCodes {
 
+    /** Validity of a code, counted from its issue. */
     public static final Duration VALIDITY = Duration.ofMinutes(10);
+
+    /** Wrong attempts after which the code is no longer accepted. */
     public static final int ATTEMPTS = 5;
 
     private final CodePort codes;
     private final AccountParameters parameters;
 
+    /** Receives the code store and the account settings with the HMAC secret. */
     public AccountCodes(CodePort codes, AccountParameters parameters) {
         this.codes = codes;
         this.parameters = parameters;
     }
 
-    /** Generates and stores a code; returns the code for the e-mail (it is not stored in plain text). */
+    /**
+     * Generates and stores a code for the user and purpose. Only the code's HMAC is stored,
+     * never the plain code.
+     *
+     * @param datum value bound to the code, such as the new address of an email change; may be null
+     * @return the plain code, to be sent by email
+     */
     String issue(long userId, VerificationPurpose purpose, String datum) {
         String code = VerificationCode.generate();
         codes.create(userId, purpose, VerificationCode.hash(parameters.codesSecret(), purpose,
@@ -37,7 +49,15 @@ public class AccountCodes {
         return code;
     }
 
-    /** Checks and consumes the code; 400 (always the same message) if wrong, expired, used or exhausted. */
+    /**
+     * Checks and consumes the user's code for the purpose. Every check counts one attempt,
+     * so a code accepts at most {@value #ATTEMPTS} checks, even under concurrent requests.
+     *
+     * @param typed code typed by the user
+     * @return the consumed code, with the datum bound at issue
+     * @throws InvalidCodeException (400, always with the same message) when the code is wrong,
+     *     expired, already used or out of attempts
+     */
     CodePort.Code consume(long userId, VerificationPurpose purpose, String typed) {
         CodePort.Code c = codes.inEffect(userId, purpose, OffsetDateTime.now(ZoneOffset.UTC))
                 .orElseThrow(InvalidCodeException::new);

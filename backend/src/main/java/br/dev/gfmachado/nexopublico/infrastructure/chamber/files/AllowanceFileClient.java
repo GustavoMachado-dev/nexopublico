@@ -60,7 +60,8 @@ public class AllowanceFileClient {
 
             BufferedReader reader = new BufferedReader(new InputStreamReader(zis, StandardCharsets.UTF_8));
             reader.mark(1);
-            if (reader.read() != '﻿') reader.reset(); // discards the BOM
+            // discards the BOM
+            if (reader.read() != '﻿') reader.reset();
 
             CsvReader csv = new CsvReader(reader, ';');
             List<String> header = csv.nextRecord();
@@ -75,7 +76,8 @@ public class AllowanceFileClient {
 
                 @Override public boolean hasNext() {
                     while (current != null && current.size() == 1 && current.getFirst().isEmpty()) {
-                        current = csv.nextRecord(); // skips blank lines
+                        // skips blank lines
+                        current = csv.nextRecord();
                     }
                     return current != null;
                 }

@@ -5,24 +5,30 @@ import br.dev.gfmachado.nexopublico.infrastructure.chamber.dto.ProposicoesRaw;
 
 import java.util.List;
 
-/**
- * Legislative proposal API responses (*Raw) → CompleteProposal.
- * The URIs become Chamber ids.
- *
- * When changing a rule, increment VERSION
- * (stored in {@code controle.carga}).
- */
+/* Maps Chamber legislative proposal API responses to CompleteProposal. */
 public final class LegislativeProposalApiMapper {
 
+    /*
+     * Records the mapping version stored in controle.carga.
+     * Increment this version whenever a mapping rule changes.
+     */
     public static final int VERSION = 1;
 
+    /* Prevents instantiation of the mapper. */
     private LegislativeProposalApiMapper() {}
 
-    public static CompleteProposal toModel(ProposicoesRaw.BuscarPorId.ServerResponseRaw.ProposicaoDetalheRaw p,
-                                             List<ProposicoesRaw.Autores.ServerResponseRaw.AutorRaw> authors,
-                                             List<ProposicoesRaw.Temas.ServerResponseRaw.TemaRaw> themes,
-                                             List<ProposicoesRaw.Tramitacoes.ServerResponseRaw.TramitacaoRaw> proceedings) {
+    /*
+     * Combines proposal details and available status with authors, topics and proceedings.
+     * A topic requires a code. A processing step requires a sequence and a timestamp.
+     */
+    public static CompleteProposal toModel(
+        ProposicoesRaw.BuscarPorId.ServerResponseRaw.ProposicaoDetalheRaw p,
+        List<ProposicoesRaw.Autores.ServerResponseRaw.AutorRaw> authors,
+        List<ProposicoesRaw.Temas.ServerResponseRaw.TemaRaw> themes,
+        List<ProposicoesRaw.Tramitacoes.ServerResponseRaw.TramitacaoRaw> proceedings
+    ) {
         var s = p.statusProposicao();
+
         return new CompleteProposal(
                 p.id().intValue(), p.codTipo(), p.siglaTipo(), p.descricaoTipo(), p.numero(),
                 p.ano() == null ? 0 : p.ano(), p.ementa(), emptyToNull(p.keywords()), p.dataApresentacao(),
@@ -54,6 +60,7 @@ public final class LegislativeProposalApiMapper {
         return end.matches("\\d+") ? Integer.valueOf(end) : null;
     }
 
+    /* Maps missing or blank text to null and preserves other text as supplied. */
     private static String emptyToNull(String s) {
         return s == null || s.isBlank() ? null : s;
     }

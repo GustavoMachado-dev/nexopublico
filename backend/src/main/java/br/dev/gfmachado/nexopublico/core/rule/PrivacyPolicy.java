@@ -10,6 +10,7 @@ public final class PrivacyPolicy {
 
     private PrivacyPolicy() {}
 
+    /** Whether the version the account accepted is the current one. */
     public static boolean currentAcceptance(String acceptedVersion) {
         return VERSION.equals(acceptedVersion);
     }

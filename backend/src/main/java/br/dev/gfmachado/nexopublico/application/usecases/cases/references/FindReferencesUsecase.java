@@ -11,10 +11,12 @@ public class FindReferencesUsecase implements Usecase<Integer, ReferenceQueries.
 
     private final ReferencesQueryPort port;
 
+    /** Uses the reference queries to read the values. */
     public FindReferencesUsecase(ReferencesQueryPort port) {
         this.port = port;
     }
 
+    /** Reads the filter values; parties and legislative bodies are those with activity in the legislative term. */
     @Override
     public ReferenceQueries.References execute(Integer entry) {
         return port.references(entry);

@@ -12,10 +12,12 @@ public class ListParliamentaryFrontsUsecase implements Usecase<ParliamentaryFron
 
     private final ParliamentaryFrontQueryPort port;
 
+    /** Uses the parliamentary front queries to read the page. */
     public ListParliamentaryFrontsUsecase(ParliamentaryFrontQueryPort port) {
         this.port = port;
     }
 
+    /** Reads the page of fronts that matches the filter. */
     @Override
     public Page<ParliamentaryFrontQueries.Listing> execute(ParliamentaryFrontQueries.Filter entry) {
         return port.list(entry);

@@ -9,32 +9,46 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Reference data of a legislative term, in dependency order: legislative terms and parties (API), deputies and
- * their history, legislative bodies and composition, fronts and members (files). Stops at the first failure,
- * because the following steps depend on the previous ones.
+ * Reference data of a legislative term, in dependency order: legislative terms and parties (API),
+ * deputies and their history, legislative bodies and composition, fronts and members (files).
+ * Stops at the first failure, because the following steps depend on the previous ones.
  */
 @Component
 public class LoadReferenceDataUsecase implements Usecase<LoadReferenceDataUsecase.Input, List<DataLoadResultDTO>> {
 
-    public record Input(int term, boolean force) {}
+    /** Carries the legislative term and whether to reload files that did not change. */
+    public record Input(
+        int term,
+        boolean force
+    ) {}
 
     private final SyncLegislativeTermsUsecase terms;
     private final SyncPartiesUsecase parties;
     private final LoadFileUsecase file;
 
-    public LoadReferenceDataUsecase(SyncLegislativeTermsUsecase terms, SyncPartiesUsecase parties,
-                                    LoadFileUsecase file) {
+    /** Receives the legislative terms sync, the parties sync and the file data load. */
+    public LoadReferenceDataUsecase(
+        SyncLegislativeTermsUsecase terms,
+        SyncPartiesUsecase parties,
+        LoadFileUsecase file
+    ) {
         this.terms = terms;
         this.parties = parties;
         this.file = file;
     }
 
+    /** Runs the steps without live tracking. */
     @Override
     public List<DataLoadResultDTO> execute(Input input) {
         return execute(input, r -> {});
     }
 
-    /** @param onStepCompleted called at each completed step, for live tracking (see {@link DataLoadSteps}). */
+    /**
+     * Runs the steps in dependency order, with the parties of the legislative term and of the two
+     * before it.
+     *
+     * @param onStepCompleted called at each completed step, for live tracking (see {@link DataLoadSteps})
+     */
     public List<DataLoadResultDTO> execute(Input input, Consumer<DataLoadResultDTO> onStepCompleted) {
         int l = input.term();
         List<Supplier<DataLoadResultDTO>> steps = List.of(
@@ -49,6 +63,7 @@ public class LoadReferenceDataUsecase implements Usecase<LoadReferenceDataUsecas
         return DataLoadSteps.execute(steps, onStepCompleted);
     }
 
+    /** Loads one file, with its reference (year or legislative term; null for a single file). */
     private DataLoadResultDTO file(ChamberFile a, Integer reference, boolean force) {
         return file.execute(new LoadFileUsecase.Input(a, reference, force));
     }

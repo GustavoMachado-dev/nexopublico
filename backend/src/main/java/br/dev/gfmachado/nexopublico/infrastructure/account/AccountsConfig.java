@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Configuration;
 
 import java.nio.charset.StandardCharsets;
 
+/** Configuration of user accounts: validates the account settings at startup and exposes them to the application. */
 @Configuration
 @EnableConfigurationProperties(AccountsProperties.class)
 public class AccountsConfig {

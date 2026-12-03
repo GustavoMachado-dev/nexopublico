@@ -6,24 +6,42 @@ import br.dev.gfmachado.nexopublico.core.model.User;
 import br.dev.gfmachado.nexopublico.core.rule.NormalizedEmail;
 import org.springframework.stereotype.Component;
 
-/** Account deletion request: current password; the code goes to the account's e-mail. */
+/**
+ * Starts an account deletion: confirms the current password and sends the deletion code to
+ * the account's email. ConfirmAccountDeletionUsecase deletes the account.
+ */
 @Component
 public class StartAccountDeletionUsecase implements Usecase<StartAccountDeletionUsecase.Input, Void> {
 
-    public record Input(long userId, String password, String ipKey) {}
+    /**
+     * Identifies the signed-in user and carries the typed current password. The IP key
+     * represents an IPv4 address or an IPv6 /64 prefix from IpAddress; it is null when unknown.
+     */
+    public record Input(
+        long userId,
+        String password,
+        String ipKey
+    ) {}
 
     private final CurrentPasswordCheck currentPassword;
     private final AccountCodes codes;
     private final AccountLimits limits;
     private final AccountMail mail;
 
-    public StartAccountDeletionUsecase(CurrentPasswordCheck currentPassword, AccountCodes codes, AccountLimits limits, AccountMail mail) {
+    /** Receives the password check, code issuer, request limits and email service. */
+    public StartAccountDeletionUsecase(
+        CurrentPasswordCheck currentPassword,
+        AccountCodes codes,
+        AccountLimits limits,
+        AccountMail mail
+    ) {
         this.currentPassword = currentPassword;
         this.codes = codes;
         this.limits = limits;
         this.mail = mail;
     }
 
+    /** Confirms the password before applying the code request limit and issuing the code. */
     @Override
     public Void execute(Input p) {
         User u = currentPassword.check(p.userId(), p.password());

@@ -17,69 +17,163 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Data load queue of the admin panel. The admin enqueues several (reference data, years, expenses, summaries) and they
- * run <b>one at a time</b>, in the background, on a single thread — respecting the lock of
- * {@link SynchronizationService}. Each task tracks its <b>live steps</b> (each Chamber resource),
- * reported by the data load pipeline.
+ * Data load queue of the admin panel. The admin enqueues several (reference data, years,
+ * expenses, summaries) and they run <b>one at a time</b>, in the background, on a single thread —
+ * respecting the lock of {@link SynchronizationService}. Each task tracks its <b>live steps</b>
+ * (each Chamber resource), reported by the data load pipeline.
  *
- * State in memory only: queued, running and a short history. It is lost on a restart (the definitive history
- * lives in {@code controle.carga}).
+ * State in memory only: queued, running and a short history. It is lost on a restart (the
+ * definitive history lives in {@code controle.carga}).
+ *
+ * Thread safety: the queue, the running task and the history are accessed under this instance's
+ * lock (the public methods are synchronized).
  */
 @Service
 public class DataLoadQueue {
 
+    /** Kind of data load a task runs. */
     public enum Kind implements CodedEnum {
-        REFERENCE_DATA("CADASTROS"), YEAR("ANO"), PROPOSALS("PROPOSICOES"), EVENTS("EVENTOS"), VOTING_EVENTS("VOTACOES"), EXPENSES("DESPESAS"), SUMMARIES("RESUMOS");
+
+        /** Reference data of a legislative term. */
+        REFERENCE_DATA("CADASTROS"),
+
+        /** All the files of a year, the expenses and the summaries. */
+        YEAR("ANO"),
+
+        /** Legislative proposal files of a year. */
+        PROPOSALS("PROPOSICOES"),
+
+        /** Event files of a year. */
+        EVENTS("EVENTOS"),
+
+        /** Voting event files of a year. */
+        VOTING_EVENTS("VOTACOES"),
+
+        /** Expenses of a year. */
+        EXPENSES("DESPESAS"),
+
+        /** Recalculation of a year's summaries. */
+        SUMMARIES("RESUMOS");
 
         private final String code;
 
-        Kind(String code) { this.code = code; }
+        /** Enum constant with its stored code. */
+        Kind(String code) {
+            this.code = code;
+        }
 
         /** Stored or published code: part of the contract, independent of the constant's name. */
-        @JsonValue @Override public String code() { return code; }
-        @Override public String toString() { return code; }
-        public static Kind fromCode(String code) { return CodedEnum.fromCode(Kind.class, code); }
+        @JsonValue
+        @Override
+        public String code() {
+            return code;
+        }
+
+        /** The code, as in {@link #code()}. */
+        @Override
+        public String toString() {
+            return code;
+        }
+
+        /**
+         * Constant with the given code.
+         *
+         * @throws IllegalArgumentException when no constant has the code
+         */
+        public static Kind fromCode(String code) {
+            return CodedEnum.fromCode(Kind.class, code);
+        }
     }
 
+    /** Situation of a task. */
     public enum Situation implements CodedEnum {
-        PENDING("PENDENTE"), RUNNING("EXECUTANDO"), COMPLETED("CONCLUIDA"), FAILED("FALHOU"), CANCELLED("CANCELADA");
+
+        /** Waiting in the queue. */
+        PENDING("PENDENTE"),
+
+        /** Running now. */
+        RUNNING("EXECUTANDO"),
+
+        /** Finished with no failed or rejected step. */
+        COMPLETED("CONCLUIDA"),
+
+        /** Finished with a failed or rejected step, or stopped by an error. */
+        FAILED("FALHOU"),
+
+        /** Removed from the queue before running. */
+        CANCELLED("CANCELADA");
 
         private final String code;
 
-        Situation(String code) { this.code = code; }
+        /** Enum constant with its stored code. */
+        Situation(String code) {
+            this.code = code;
+        }
 
         /** Stored or published code: part of the contract, independent of the constant's name. */
-        @JsonValue @Override public String code() { return code; }
-        @Override public String toString() { return code; }
-        public static Situation fromCode(String code) { return CodedEnum.fromCode(Situation.class, code); }
+        @JsonValue
+        @Override
+        public String code() {
+            return code;
+        }
+
+        /** The code, as in {@link #code()}. */
+        @Override
+        public String toString() {
+            return code;
+        }
+
+        /**
+         * Constant with the given code.
+         *
+         * @throws IllegalArgumentException when no constant has the code
+         */
+        public static Situation fromCode(String code) {
+            return CodedEnum.fromCode(Situation.class, code);
+        }
     }
 
+    /** Finished tasks kept in the history. */
     private static final int MAX_HISTORY = 30;
 
     private final SynchronizationService synchronization;
 
+    /** Single daemon thread that runs the tasks one at a time. */
     private final ExecutorService executor = Executors.newSingleThreadExecutor(task -> {
         Thread t = new Thread(task, "fila-cargas");
         t.setDaemon(true);
         return t;
     });
+
+    /** Source of the task ids. */
     private final AtomicLong sequence = new AtomicLong();
+
+    /** Whether a drain of the queue is submitted or running. */
     private final AtomicBoolean draining = new AtomicBoolean(false);
 
-    /** Queue, running task and history. Accessed under this instance's lock (the public methods are synchronized). */
+    /** Tasks waiting to run, in order. */
     private final Deque<Task> pendingCount = new ArrayDeque<>();
+
+    /** Finished tasks, most recent first, up to {@value #MAX_HISTORY}. */
     private final Deque<Task> history = new ArrayDeque<>();
+
+    /** Task running now; null when idle. */
     private volatile Task running;
 
+    /** Uses the synchronization service to run each kind of data load. */
     public DataLoadQueue(SynchronizationService synchronization) {
         this.synchronization = synchronization;
     }
 
     /** Queue task. Mutable during execution (situation, steps, times); read as a snapshot by {@link #photo()}. */
     public static final class Task {
+
         private final long id;
         private final Kind kind;
-        private final int value;      // legislative term (CADASTROS) or year (the others)
+
+        /** Legislative term (CADASTROS) or year (the others). */
+        private final int value;
+
         private final boolean force;
         private final Instant queuedAt;
         private volatile Situation situation = Situation.PENDING;
@@ -96,24 +190,75 @@ public class DataLoadQueue {
             this.queuedAt = Instant.now();
         }
 
-        public long id() { return id; }
-        public Kind kind() { return kind; }
-        public int value() { return value; }
-        public boolean force() { return force; }
-        public Situation situation() { return situation; }
-        public Instant queuedAt() { return queuedAt; }
-        public Instant startedAt() { return startedAt; }
-        public Instant completedAt() { return completedAt; }
-        public String error() { return error; }
-        public String description() { return descriptionOf(kind, value, force); }
+        /** Id of the task, unique since the backend started. */
+        public long id() {
+            return id;
+        }
+
+        /** Kind of data load. */
+        public Kind kind() {
+            return kind;
+        }
+
+        /** Legislative term (CADASTROS) or year (the others). */
+        public int value() {
+            return value;
+        }
+
+        /** Whether files that did not change are loaded again. */
+        public boolean force() {
+            return force;
+        }
+
+        /** Current situation. */
+        public Situation situation() {
+            return situation;
+        }
+
+        /** When the task was queued. */
+        public Instant queuedAt() {
+            return queuedAt;
+        }
+
+        /** When the task started running; null while pending. */
+        public Instant startedAt() {
+            return startedAt;
+        }
+
+        /** When the task finished or was cancelled; null before that. */
+        public Instant completedAt() {
+            return completedAt;
+        }
+
+        /** Message of the error that stopped the task; null when there was none. */
+        public String error() {
+            return error;
+        }
+
+        /** Text that describes the task in the panel. */
+        public String description() {
+            return descriptionOf(kind, value, force);
+        }
+
         /** Steps completed so far (immutable snapshot). */
-        public List<DataLoadResultDTO> steps() { return List.copyOf(steps); }
+        public List<DataLoadResultDTO> steps() {
+            return List.copyOf(steps);
+        }
     }
 
     /** Snapshot of the queue for the response. */
-    public record State(Task running, List<Task> pendingCount, List<Task> completedCount) {}
+    public record State(
+        Task running,
+        List<Task> pendingCount,
+        List<Task> completedCount
+    ) {}
 
-    /** Enqueues a data load and starts draining the queue if it is idle. */
+    /**
+     * Enqueues a data load and starts draining the queue if it is idle.
+     *
+     * @param value legislative term (CADASTROS) or year (the others)
+     * @throws IllegalArgumentException when the value is not positive
+     */
     public synchronized State enqueue(Kind kind, int value, boolean force) {
         if (value <= 0) throw new IllegalArgumentException("valor inválido: " + value);
         pendingCount.addLast(new Task(sequence.incrementAndGet(), kind, value, force));
@@ -124,9 +269,15 @@ public class DataLoadQueue {
     /** Cancels a task that is still pending (not the one running). */
     public synchronized State cancel(long id) {
         pendingCount.removeIf(t -> {
-            if (t.id == id) { t.situation = Situation.CANCELLED; t.completedAt = Instant.now(); return true; }
+            if (t.id == id) {
+                t.situation = Situation.CANCELLED;
+                t.completedAt = Instant.now();
+                return true;
+            }
+
             return false;
         });
+
         return photo();
     }
 
@@ -136,6 +287,7 @@ public class DataLoadQueue {
         return photo();
     }
 
+    /** Current snapshot of the queue. */
     public synchronized State state() {
         return photo();
     }
@@ -145,16 +297,17 @@ public class DataLoadQueue {
         return running != null || !pendingCount.isEmpty();
     }
 
-    // --- Execution ---
-
+    /** Runs the queued tasks until the queue is empty, then releases the drain. */
     private void drain() {
         try {
             Task task;
+
             while ((task = nextTask()) != null) {
                 executeTask(task);
             }
         } finally {
             draining.set(false);
+
             // So that a task enqueued between nextTask()==null and draining=false is not left stranded.
             synchronized (this) {
                 if (!pendingCount.isEmpty() && draining.compareAndSet(false, true)) executor.submit(this::drain);
@@ -162,16 +315,20 @@ public class DataLoadQueue {
         }
     }
 
+    /** Takes the next pending task and marks it as running; null when the queue is empty. */
     private synchronized Task nextTask() {
         Task t = pendingCount.pollFirst();
+
         if (t != null) {
             t.situation = Situation.RUNNING;
             t.startedAt = Instant.now();
             running = t;
         }
+
         return t;
     }
 
+    /** Runs one task, recording its steps, its outcome and its place in the history. */
     private void executeTask(Task t) {
         try {
             // Progress is called on the data load thread; stores the step under the queue's lock so the snapshot
@@ -179,6 +336,7 @@ public class DataLoadQueue {
             java.util.function.Consumer<DataLoadResultDTO> progress = r -> {
                 synchronized (this) { t.steps.add(r); }
             };
+
             switch (t.kind) {
                 case REFERENCE_DATA -> synchronization.loadRegistries(t.value, t.force, progress);
                 case YEAR -> synchronization.loadYear(t.value, t.force, progress);
@@ -188,17 +346,21 @@ public class DataLoadQueue {
                 case EXPENSES -> progress.accept(synchronization.loadExpenses(t.value));
                 case SUMMARIES -> progress.accept(synchronization.recalculateSummaries(t.value));
             }
+
             boolean failed;
+
             synchronized (this) {
                 failed = t.steps.stream().anyMatch(r ->
                         r.situation() == DataLoadResultDTO.Situation.FAILED || r.situation() == DataLoadResultDTO.Situation.REJECTED);
             }
+
             t.situation = failed ? Situation.FAILED : Situation.COMPLETED;
         } catch (RuntimeException e) {
             t.situation = Situation.FAILED;
             t.error = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
         } finally {
             t.completedAt = Instant.now();
+
             synchronized (this) {
                 running = null;
                 history.addFirst(t);
@@ -207,10 +369,16 @@ public class DataLoadQueue {
         }
     }
 
+    /** Snapshot of the running task, the queue and the history; called under this instance's lock. */
     private State photo() {
-        return new State(running, List.copyOf(pendingCount), List.copyOf(history));
+        return new State(
+            running,
+            List.copyOf(pendingCount),
+            List.copyOf(history)
+        );
     }
 
+    /** Text that describes a task in the panel, with "(forçado)" when it is forced. */
     public static String descriptionOf(Kind kind, int value, boolean force) {
         String base = switch (kind) {
             case REFERENCE_DATA -> "Cadastros · legislatura " + value;
@@ -221,9 +389,11 @@ public class DataLoadQueue {
             case EXPENSES -> "Despesas " + value;
             case SUMMARIES -> "Resumos " + value;
         };
+
         return force ? base + " (forçado)" : base;
     }
 
+    /** Kind with the given code, ignoring case; empty when there is none. */
     public static Optional<Kind> kind(String name) {
         try {
             return Optional.of(Kind.fromCode(name.toUpperCase()));

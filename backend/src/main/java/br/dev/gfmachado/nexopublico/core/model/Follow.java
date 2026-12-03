@@ -10,6 +10,7 @@ import java.time.OffsetDateTime;
  * @param votingMark    Highest {@code core.votacao.id} already notified.
  * @param proposalMark Highest {@code core.proposicao.id} already notified.
  * @param proceedingMark Highest processing step sequence already notified (followed proposal).
+ * @param sex    The deputy's sex as the Chamber publishes it ("M" or "F"); null for the other kinds.
  */
 public record Follow(long userId, FollowTargetType kind, String target, String name, OffsetDateTime createdOn,
                          int votingMark, int proposalMark, int proceedingMark) {}

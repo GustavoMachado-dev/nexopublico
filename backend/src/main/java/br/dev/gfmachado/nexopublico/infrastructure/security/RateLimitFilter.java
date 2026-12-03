@@ -37,8 +37,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * IPv6 counts per /64 prefix (see IpAddress). The route is decided by the decoded path (see
  * RequestPath). A wrong internal password spends a token from the origin IP before the 401.
  * A regular client cannot choose its own IP: without the password, {@value #VISITOR_HEADER} is ignored.
- * The password is checked here, without going through Spring Security, because its password hash (bcrypt)
- * would cost tens of milliseconds on every call from the pages.
+ * The password is checked here, without going through Spring Security: the API routes are public there. As in
+ * Sha256PasswordEncoder (the /interno and /admin users), it is a SHA-256 compared in constant time, never a slow hash.
  *
  * Personal API key (X-Nexo-Chave, spec C3): the presentation filter that validates it (ApiKeyFilter) runs first
  * and leaves on the request the key id ({@value #KEY_ATTRIBUTE}) or the rejected-key marker

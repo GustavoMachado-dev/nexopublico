@@ -12,10 +12,12 @@ public class ListSuppliersUsecase implements Usecase<SpendingQueries.SupplierFil
 
     private final SpendingQueryPort port;
 
+    /** Uses the spending queries to read the page. */
     public ListSuppliersUsecase(SpendingQueryPort port) {
         this.port = port;
     }
 
+    /** Reads the page of suppliers that matches the filter. */
     @Override
     public Page<SpendingQueries.Supplier> execute(SpendingQueries.SupplierFilter entry) {
         return port.suppliers(entry);

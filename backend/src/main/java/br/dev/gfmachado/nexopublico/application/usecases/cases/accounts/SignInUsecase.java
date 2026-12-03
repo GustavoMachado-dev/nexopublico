@@ -14,20 +14,27 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
 
-/**
- * Sign-in with e-mail and password, without a code (decision D-4). Protections in place of a second factor: up to
- * {@value #PER_ACCOUNT} wrong passwords per account and {@value #PER_IP} per IP in {@link #WINDOW} (429 above that),
- * the same message for a nonexistent account and a wrong password, and the same hash cost in both cases (the
- * response time does not reveal whether the e-mail has an account).
+/*
+ * Signs in with an email and password as defined by decision D-4.
+ * Applies failed-attempt limits per account and IP. Within those limits,
+ * a missing account and an incorrect password use the same credentials error.
+ * A missing account still goes through a dummy password hash check.
  */
 @Component
 public class SignInUsecase implements Usecase<SignInUsecase.Input, AccountSessions.OpenSession> {
 
+    /* Failed-attempt limits per account and IP within the same time window. */
     static final int PER_ACCOUNT = 10;
     static final int PER_IP = 30;
     static final Duration WINDOW = Duration.ofMinutes(15);
 
-    public record Input(String email, String password, String ipKey, String userAgent) {}
+    /* Carries the credentials, request IP key and session user agent. */
+    public record Input(
+        String email,
+        String password,
+        String ipKey,
+        String userAgent
+    ) {}
 
     private final UserPort users;
     private final PasswordHashPort hash;
@@ -35,13 +42,20 @@ public class SignInUsecase implements Usecase<SignInUsecase.Input, AccountSessio
     private final AccountSessions sessions;
     private volatile String dummyHash;
 
-    public SignInUsecase(UserPort users, PasswordHashPort hash, PasswordAttemptPort attempts, AccountSessions sessions) {
+    /* Receives the account store, password hasher, attempt store and session opener. */
+    public SignInUsecase(
+        UserPort users,
+        PasswordHashPort hash,
+        PasswordAttemptPort attempts,
+        AccountSessions sessions
+    ) {
         this.users = users;
         this.hash = hash;
         this.attempts = attempts;
         this.sessions = sessions;
     }
 
+    /* Checks the attempt limits and credentials before opening a session. */
     @Override
     public AccountSessions.OpenSession execute(Input p) {
         String ip = p.ipKey() == null ? "desconhecido" : p.ipKey();
@@ -52,9 +66,15 @@ public class SignInUsecase implements Usecase<SignInUsecase.Input, AccountSessio
         if (account.isPresent() && attempts.ofUserSince(account.get().user().id(), since) >= PER_ACCOUNT) throw limit();
 
         String password = p.password() == null ? "" : p.password();
-        boolean matches = account.isPresent() ? hash.matches(password, account.get().passwordHash()) : dummyMatches(password);
+        boolean matches = account.isPresent()
+            ? hash.matches(password, account.get().passwordHash())
+            : dummyMatches(password);
+
         if (!matches) {
-            attempts.register(account.map(c -> c.user().id()).orElse(null), ip);
+            attempts.register(
+                account.map(c -> c.user().id()).orElse(null),
+                ip
+            );
             throw new InvalidCredentialsException();
         }
         long id = account.get().user().id();
@@ -63,14 +83,21 @@ public class SignInUsecase implements Usecase<SignInUsecase.Input, AccountSessio
         return sessions.open(account.get().user(), p.userAgent());
     }
 
-    /** Same cost as a real check, for a nonexistent account; the result is always false. */
+    /*
+     * Performs a password hash check for a missing account and always rejects it.
+     * The lock protects first-time hash generation. The check runs outside it.
+     */
     private boolean dummyMatches(String password) {
         if (dummyHash == null) dummyHash = hash.generate("senha-ficticia-para-igualar-o-tempo");
         hash.matches(password, dummyHash);
         return false;
     }
 
+    /* Returns the error and retry delay for an exceeded attempt limit. */
     private static LimitExceededException limit() {
-        return new LimitExceededException("Muitas tentativas. Tente novamente mais tarde ou recupere a senha.", 900);
+        return new LimitExceededException(
+            "Muitas tentativas. Tente novamente mais tarde ou recupere a senha.",
+            900
+        );
     }
 }

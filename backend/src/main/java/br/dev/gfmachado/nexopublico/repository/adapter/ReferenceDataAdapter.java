@@ -21,29 +21,43 @@ public class ReferenceDataAdapter implements ReferenceDataPort {
     private final LegislativeTermJpaRepository terms;
     private final PartyJpaRepository parties;
 
+    /** Uses the Spring Data repositories of the legislative terms and the parties. */
     public ReferenceDataAdapter(LegislativeTermJpaRepository terms, PartyJpaRepository parties) {
         this.terms = terms;
         this.parties = parties;
     }
 
+    /** Saves every legislative term by its id; returns how many were given. */
     @Override
     @Transactional
     public int saveTerms(List<LegislativeTerm> items) {
-        terms.saveAll(items.stream()
-                .map(l -> new LegislativeTermEntity((short) l.id(), l.startDate(), l.endDate()))
-                .toList());
+        terms.saveAll(
+            items.stream()
+                    .map(
+                        l -> new LegislativeTermEntity(
+                            (short) l.id(),
+                            l.startDate(),
+                            l.endDate()
+                        )
+                    )
+            .toList()
+        );
+
         return items.size();
     }
 
+    /** Finds or creates each party by its Chamber id and updates it with the data load; returns how many were given. */
     @Override
     @Transactional
     public int saveParties(List<Party> items, int loadId) {
         OffsetDateTime now = OffsetDateTime.now();
+
         for (Party p : items) {
             PartyEntity entity = parties.findByChamberId(p.chamberId()).orElseGet(PartyEntity::new);
             entity.update(p.chamberId(), p.acronym(), p.name(), loadId, now);
             parties.save(entity);
         }
+
         return items.size();
     }
 }

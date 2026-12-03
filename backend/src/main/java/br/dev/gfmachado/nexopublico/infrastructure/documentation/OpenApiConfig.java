@@ -25,4 +25,5 @@ import org.springframework.context.annotation.Configuration;
                 + "Câmara diretamente."))
 @SecurityScheme(name = "chaveApi", type = SecuritySchemeType.APIKEY, in = SecuritySchemeIn.HEADER, paramName = "X-Nexo-Chave",
         description = "Opcional. Chave pessoal com limite de requisições próprio, em vez do limite por IP.")
+/** OpenAPI header of the public API (springdoc) and the API key security scheme shown in the Swagger UI. */
 public class OpenApiConfig {}

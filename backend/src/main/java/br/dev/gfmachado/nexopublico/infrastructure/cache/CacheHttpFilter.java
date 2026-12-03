@@ -19,30 +19,23 @@ import java.util.Arrays;
 import java.util.regex.Pattern;
 
 /**
- * HTTP cache for /api/**. The data is public and only changes during data loads, so a GET 200 may be stored
- * by any cache (browser, proxy, CDN) for a short time. The ETag allows revalidating after that: if the
- * body did not change, the response is 304 with no body.
- *
- * Everything else is no-store: errors, 202 ("request to the Chamber", which changes within seconds), 429 and
- * /admin/**. That is why Spring Security's default header is turned off in SecurityConfig, and the decision is
- * made entirely here.
+ * Applies cache policies to successful synchronous GET responses from the public API.
+ * Database downloads supply their own Cache-Control and ETag headers.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 2) // right after the rate limit: a 304 also spends a token
 public class CacheHttpFilter extends OncePerRequestFilter {
-
     static final String DO_NOT_STORE = "no-store";
-    /** Filter reference data: changes at most once per data load. */
     static final String REFERENCES = "public, max-age=600, stale-while-revalidate=3600";
-    /** Data load status: changes while a data load runs. */
     static final String SITUATION = "public, max-age=60";
     static final String QUERIES = "public, max-age=120, stale-while-revalidate=600";
+
     static final Pattern DATABASE_FILE = Pattern.compile("/api/dados/[^/]+/[^/]+\\.csv\\.gz");
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+    protected void doFilterInternal( HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        // Default before the chain: an error sent with sendError commits the response and never comes back here.
+        // Set the default before downstream code can commit the response.
         response.setHeader(HttpHeaders.CACHE_CONTROL, DO_NOT_STORE);
         // Database files: the controller sets ETag (the SHA-256) and Cache-Control; buffering the body to compute an
         // ETag would load tens of MB into memory per download.

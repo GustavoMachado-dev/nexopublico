@@ -10,16 +10,28 @@ import org.springframework.stereotype.Component;
 @Component
 public class FindParliamentaryFrontUsecase implements Usecase<FindParliamentaryFrontUsecase.Input, ParliamentaryFrontQueries.Detail> {
 
-    public record Input(int id) {}
+    /** Carries the front's id. */
+    public record Input(
+        int id
+    ) {}
 
     private final ParliamentaryFrontQueryPort port;
 
+    /** Uses the parliamentary front queries to read the detail. */
     public FindParliamentaryFrontUsecase(ParliamentaryFrontQueryPort port) {
         this.port = port;
     }
 
+    /**
+     * Reads the front's detail.
+     *
+     * @throws ResourceNotFoundException (404) when the front does not exist
+     */
     @Override
     public ParliamentaryFrontQueries.Detail execute(Input input) {
-        return port.detail(input.id()).orElseThrow(() -> new ResourceNotFoundException("frente", input.id()));
+        return (
+            port.detail(input.id())
+            .orElseThrow(() -> new ResourceNotFoundException("frente", input.id()))
+        );
     }
 }

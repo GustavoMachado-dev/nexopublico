@@ -5,6 +5,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.LegislativeBodyQueries;
 
 import java.util.Optional;
 
+/** Read port of the legislative bodies: list, detail and the agenda of events. */
 public interface LegislativeBodyQueryPort {
 
     Page<LegislativeBodyQueries.Listing> list(LegislativeBodyQueries.Filter filter);

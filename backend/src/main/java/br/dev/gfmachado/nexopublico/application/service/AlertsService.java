@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
-/** E-mail alerts (docs/spec-contas-ia-infra.md, C2). */
+/** Followed items and their news on the site (docs/spec-contas-ia-infra.md, C2); there are no alert e-mails. */
 @Service
 @Transactional(timeout = 10)
 public class AlertsService {
@@ -34,10 +34,17 @@ public class AlertsService {
         this.send = send;
     }
 
-    public void follow(FollowUsecase.Input p) { follow.execute(p); }
+    /** Starts following an item. */
+    public void follow(FollowUsecase.Input p) {
+        follow.execute(p);
+    }
 
-    public void unfollow(UnfollowUsecase.Input p) { unfollow.execute(p); }
+    /** Stops following an item. */
+    public void unfollow(UnfollowUsecase.Input p) {
+        unfollow.execute(p);
+    }
 
+    /** Items the account follows, each with its recent news up to {@code today}, read-only. */
     @Transactional(readOnly = true, timeout = 10)
     public ListFollowsUsecase.Following follows(long userId) { return list.execute(userId); }
 

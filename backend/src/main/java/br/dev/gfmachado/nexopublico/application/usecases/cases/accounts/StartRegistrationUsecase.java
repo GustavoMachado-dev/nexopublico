@@ -17,21 +17,30 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
-/**
- * First registration step: validates the e-mail, the password and the profile (ProfilePolicy), stores the pending
- * registration and sends the code. If the e-mail already has an account, sends it a notice instead of the code; the
- * response is the same in both cases, so as not to reveal who has an account. The account only exists after
- * ConfirmRegistrationUsecase.
+/*
+ * Validates a registration request and prepares it for confirmation.
+ * For a new address, saves a pending registration and attempts to send its code.
+ * For an existing account, attempts to send a notice. Both paths return null
+ * on completion. ConfirmRegistrationUsecase creates the account.
  */
 @Component
 public class StartRegistrationUsecase implements Usecase<StartRegistrationUsecase.Input, Void> {
 
-    /**
-     * @param ipKey IPv4 or /64 of the requester (IpAddress); null if unknown.
-     * @param today Today's date in Brasília, for the age.
+    /*
+     * The IP key represents an IPv4 address or an IPv6 /64 prefix from IpAddress.
+     * It is null when unknown. The Brasília date is used to validate age.
      */
-    public record Input(String email, String password, String name, LocalDate birth, String stateCode, String profile, boolean acceptance,
-                         String ipKey, LocalDate today) {}
+    public record Input(
+        String email,
+        String password,
+        String name,
+        LocalDate birth,
+        String stateCode,
+        String profile,
+        boolean acceptance,
+        String ipKey,
+        LocalDate today
+    ) {}
 
     private final UserPort users;
     private final PendingRegistrationPort pendingCount;
@@ -40,8 +49,15 @@ public class StartRegistrationUsecase implements Usecase<StartRegistrationUsecas
     private final AccountMail mail;
     private final AccountParameters parameters;
 
-    public StartRegistrationUsecase(UserPort users, PendingRegistrationPort pendingCount, NewPassword newPassword,
-                                  AccountLimits limits, AccountMail mail, AccountParameters parameters) {
+    /* Receives the account stores, password validator, limit checks and email service. */
+    public StartRegistrationUsecase(
+        UserPort users,
+        PendingRegistrationPort pendingCount,
+        NewPassword newPassword,
+        AccountLimits limits,
+        AccountMail mail,
+        AccountParameters parameters
+    ) {
         this.users = users;
         this.pendingCount = pendingCount;
         this.newPassword = newPassword;
@@ -50,6 +66,10 @@ public class StartRegistrationUsecase implements Usecase<StartRegistrationUsecas
         this.parameters = parameters;
     }
 
+    /*
+     * Applies the password validation limit before the breach lookup and the
+     * hash, and the code request limit before looking up the email address.
+     */
     @Override
     public Void execute(Input p) {
         String email = NormalizedEmail.from(p.email())
@@ -62,10 +82,17 @@ public class StartRegistrationUsecase implements Usecase<StartRegistrationUsecas
 
         if (users.byEmail(key).isPresent()) {
             var m = AccountMessages.registrationAlreadyExists(parameters.siteUrl());
-            mail.warning("AVISO_CADASTRO_EXISTENTE", null, email, m);
+            mail.warning(
+                "AVISO_CADASTRO_EXISTENTE",
+                null,
+                email,
+                m
+            );
             return null;
         }
+
         limits.registration(p.ipKey());
+        
         String code = VerificationCode.generate();
         pendingCount.save(key, email, passwordHash, profile, PrivacyPolicy.VERSION,
                 VerificationCode.hash(parameters.codesSecret(), VerificationPurpose.CADASTRO, key, code),

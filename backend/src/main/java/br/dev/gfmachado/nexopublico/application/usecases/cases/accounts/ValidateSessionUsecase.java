@@ -23,11 +23,13 @@ public class ValidateSessionUsecase implements Usecase<String, Optional<User>> {
     private final SessionPort sessions;
     private final UserPort users;
 
+    /* Uses the session port for validation and the account port to retrieve the user. */
     public ValidateSessionUsecase(SessionPort sessions, UserPort users) {
         this.sessions = sessions;
         this.users = users;
     }
 
+    /* Looks up the token hash and resolves the account only for an active session. */
     @Override
     public Optional<User> execute(String token) {
         if (token == null || token.isBlank() || token.length() > 100) return Optional.empty();

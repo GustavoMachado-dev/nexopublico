@@ -7,6 +7,7 @@ import jakarta.persistence.Table;
 
 import java.time.LocalDate;
 
+/** JPA entity of {@code core.legislatura}. */
 @Entity
 @Table(schema = "core", name = "legislatura")
 public class LegislativeTermEntity {

@@ -12,28 +12,43 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Outlier lab: applies the chosen criterion to each expense category of the year (the category is the comparison
- * group) and, if a category is requested, builds its histogram.
+ * Outlier lab: applies the chosen criterion to each expense category of the year, the category
+ * being the comparison group, and builds the histogram of the requested category.
  *
- * Cached per request (the data only changes with data loads, which clear the caches): the paginated list of entries
- * reuses the thresholds without recalculating. The cache lives here, and not in the service, because the service
- * calls this use case from two methods and Spring's cache does not apply to calls within the same class.
+ * Cached per request, since the data only changes with data loads, which clear the caches: the
+ * paginated list of entries reuses the thresholds without recalculating them. The cache lives
+ * here, and not in the service, because the service calls this use case from two methods and
+ * Spring's cache does not apply to calls within the same class.
  */
 @Component
 public class AnalyzeOutliersUsecase implements Usecase<AnalyzeOutliersUsecase.Input, AnalysisQueries.OutlierLab> {
 
-    public record Input(int year, Integer category, OutlierDetection.Criterion criterion) {}
+    /**
+     * Carries the year, the category whose histogram is built (null for none) and the detection
+     * criterion. It is also the cache key.
+     */
+    public record Input(
+        int year,
+        Integer category,
+        OutlierDetection.Criterion criterion
+    ) {}
 
+    /** Number of bins of the category histogram. */
     static final int HISTOGRAM_BINS = 30;
 
     private final ValuesByCategory valuesByCategory;
     private final SpendingQueryPort spending;
 
+    /** Receives the cached yearly amounts by category and the spending queries with the category names. */
     public AnalyzeOutliersUsecase(ValuesByCategory valuesByCategory, SpendingQueryPort spending) {
         this.valuesByCategory = valuesByCategory;
         this.spending = spending;
     }
 
+    /**
+     * Summarizes each category with entries, in {@link #MOST_ABOVE_FIRST} order, and adds up the
+     * totals over all categories. A category without a name is called "Categoria" plus its id.
+     */
     @Override
     @Cacheable(value = "outliers", sync = true)
     public AnalysisQueries.OutlierLab execute(Input input) {
@@ -50,6 +65,7 @@ public class AnalyzeOutliersUsecase implements Usecase<AnalyzeOutliersUsecase.In
 
         int entries = 0, evaluatedCount = 0, above = 0;
         long valueAbove = 0;
+
         for (AnalysisQueries.CategoryOutliers c : categories) {
             OutlierDetection.Summary r = c.summary();
             entries += r.quantity();

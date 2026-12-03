@@ -15,15 +15,21 @@ public class ParliamentaryFrontsService {
     private final ListParliamentaryFrontsUsecase list;
     private final FindParliamentaryFrontUsecase detail;
 
-    public ParliamentaryFrontsService(ListParliamentaryFrontsUsecase list, FindParliamentaryFrontUsecase detail) {
+    /** Receives the list and detail use cases of the fronts. */
+    public ParliamentaryFrontsService(
+        ListParliamentaryFrontsUsecase list,
+        FindParliamentaryFrontUsecase detail
+    ) {
         this.list = list;
         this.detail = detail;
     }
 
+    /** One page of fronts matching the filter. */
     public Page<ParliamentaryFrontQueries.Listing> list(ParliamentaryFrontQueries.Filter filter) {
         return list.execute(filter);
     }
 
+    /** Detail of a front. */
     public ParliamentaryFrontQueries.Detail detail(int id) {
         return detail.execute(new FindParliamentaryFrontUsecase.Input(id));
     }

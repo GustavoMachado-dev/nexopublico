@@ -16,15 +16,18 @@ public class VotingEventsService {
     private final ListVotingEventsUsecase list;
     private final FindVotingEventUsecase detail;
 
+    /** Receives the list and detail use cases of the voting events. */
     public VotingEventsService(ListVotingEventsUsecase list, FindVotingEventUsecase detail) {
         this.list = list;
         this.detail = detail;
     }
 
+    /** One page of voting events matching the filter. */
     public Page<VotingEventQueries.Listing> list(VotingEventQueries.Filter filter) {
         return list.execute(filter);
     }
 
+    /** Detail of a voting event, with cohesion and dissenters. */
     public AnalyzedVotingEventDTO detail(String id) {
         return detail.execute(id);
     }

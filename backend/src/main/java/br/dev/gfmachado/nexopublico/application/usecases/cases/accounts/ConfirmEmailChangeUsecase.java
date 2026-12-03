@@ -9,24 +9,38 @@ import br.dev.gfmachado.nexopublico.core.port.account.CodePort;
 import br.dev.gfmachado.nexopublico.core.port.account.UserPort;
 import org.springframework.stereotype.Component;
 
-/** Confirms the change with the code sent to the new e-mail and notifies the old address. */
+/*
+ * Confirms an email change using the code sent to the new address.
+ * Attempts to notify the previous address after the update succeeds.
+ */
 @Component
 public class ConfirmEmailChangeUsecase implements Usecase<ConfirmEmailChangeUsecase.Input, Void> {
 
-    public record Input(long userId, String code) {}
+    /* Carries the account ID and the verification code for the email change. */
+    public record Input(
+        long userId,
+        String code
+    ) {}
 
     private final UserPort users;
     private final AccountCodes codes;
     private final AccountMail mail;
     private final AccountParameters parameters;
 
-    public ConfirmEmailChangeUsecase(UserPort users, AccountCodes codes, AccountMail mail, AccountParameters parameters) {
+    /* Receives the account store, code verifier, notification sender and account settings. */
+    public ConfirmEmailChangeUsecase(
+        UserPort users,
+        AccountCodes codes,
+        AccountMail mail,
+        AccountParameters parameters
+    ) {
         this.users = users;
         this.codes = codes;
         this.mail = mail;
         this.parameters = parameters;
     }
 
+    /* Uses the address from the consumed code for the update and the notification text. */
     @Override
     public Void execute(Input p) {
         User before = users.byId(p.userId()).orElseThrow(InvalidCodeException::new).user();

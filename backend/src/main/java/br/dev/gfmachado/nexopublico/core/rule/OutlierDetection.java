@@ -90,18 +90,29 @@ public final class OutlierDetection {
 
     private OutlierDetection() {}
 
+    /** Statistics of the group's positive values and the criterion's threshold, with the entries above it. */
     public static Summary summarize(long[] values, Criterion criterion) {
-        long[] v = Arrays.stream(values).filter(x -> x > 0).sorted().toArray();
+        /** Positive values only, sorted. */
+        long[] v = Arrays.stream(values)
+            .filter(x -> x > 0)
+            .sorted()
+        .toArray();
+
         if (v.length == 0) return new Summary(0, 0, 0, 0, 0, 0, 0, null, 0, 0, Note.SMALL_SAMPLE);
+
+        /** Robust statistics of the group. */
         long median = Statistics.median(v);
         long q1 = Statistics.percentile(v, 25);
         long q3 = Statistics.percentile(v, 75);
         long mad = Statistics.mad(v, median);
         long min = v[0], max = v[v.length - 1];
+
+        /** Too few values: the statistics are published, but no threshold. */
         if (v.length < MIN_SAMPLE) {
             return new Summary(v.length, min, q1, median, q3, max, mad, null, 0, 0, Note.SMALL_SAMPLE);
         }
 
+        /** Threshold according to the method and the scale. */
         Note obs = null;
         long limit;
         switch (criterion.method()) {
@@ -121,26 +132,40 @@ public final class OutlierDetection {
                 }
             }
         }
+
+        /** Entries above the threshold: the values are sorted, so they are counted from the top. */
         int above = 0;
         long sum = 0;
         for (int i = v.length - 1; i >= 0 && v[i] > limit; i--) {
             above++;
             sum += v[i];
         }
+
         return new Summary(v.length, min, q1, median, q3, max, mad, limit, above, sum, obs);
     }
 
     /** Histogram with equal-width bins on a logarithmic scale, from the smallest to the largest positive value. */
     public static List<Bin> histogram(long[] values, Long limit, int bins) {
-        long[] v = Arrays.stream(values).filter(x -> x > 0).sorted().toArray();
+        /** Positive values only, sorted. */
+        long[] v = Arrays.stream(values)
+            .filter(x -> x > 0)
+            .sorted()
+        .toArray();
+
         List<Bin> result = new ArrayList<>();
         if (v.length == 0) return result;
+
+        /** Equal-width bins between the logarithms of the smallest and the largest value. */
         double start = Math.log(v[0]);
         double width = (Math.log(v[v.length - 1]) - start) / bins;
+
+        /** All values equal: a single bin. */
         if (width == 0) {
             result.add(new Bin(v[0], v[0] + 1, v.length, limit != null && v[0] > limit ? v.length : 0));
             return result;
         }
+
+        /** Values in each bin, and how many of them are above the threshold. */
         int[] total = new int[bins];
         int[] above = new int[bins];
         for (long x : v) {
@@ -148,10 +173,13 @@ public final class OutlierDetection {
             total[i]++;
             if (limit != null && x > limit) above[i]++;
         }
+
+        /** Bin bounds back on the value scale. */
         for (int i = 0; i < bins; i++) {
             result.add(new Bin(round(Math.exp(start + i * width)), round(Math.exp(start + (i + 1) * width)),
                     total[i], above[i]));
         }
+
         return result;
     }
 
@@ -163,17 +191,29 @@ public final class OutlierDetection {
 
     /** MAD of the logarithms. */
     private static double madLog(long[] sorted) {
-        double[] logs = Arrays.stream(sorted).mapToDouble(Math::log).toArray();
+        /** Logarithms of the values (already sorted). */
+        double[] logs = Arrays.stream(sorted)
+            .mapToDouble(Math::log)
+        .toArray();
+
         double med = medianDouble(logs);
-        double[] deviations = Arrays.stream(logs).map(x -> Math.abs(x - med)).sorted().toArray();
+
+        /** Absolute deviations of the logarithms from their median, sorted. */
+        double[] deviations = Arrays.stream(logs)
+            .map(x -> Math.abs(x - med))
+            .sorted()
+        .toArray();
+
         return medianDouble(deviations);
     }
 
+    /** Median of already sorted values; with an even count, the mean of the two middle ones. */
     private static double medianDouble(double[] sorted) {
         int n = sorted.length;
         return n % 2 == 1 ? sorted[n / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
     }
 
+    /** Rounds to the nearest integer. */
     private static long round(double v) {
         return Math.round(v);
     }

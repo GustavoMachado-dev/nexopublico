@@ -16,6 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/**
+ * Facade of the references feature: filter values, global search, data load status and the
+ * sitemap index. Read-only transactions with a 10 s timeout.
+ */
 @Service
 @Transactional(readOnly = true, timeout = 10)
 public class ReferencesService {
@@ -28,10 +32,16 @@ public class ReferencesService {
     private final ListIndexUsecase index;
     private final ReferencesQueryPort port;
 
-    public ReferencesService(FindReferencesUsecase references, GlobalSearchUsecase search,
-                              FindDataStatusUsecase situation, ListDataLoadsUsecase loads,
-                              SummarizeIndexUsecase indexSummary, ListIndexUsecase index,
-                              ReferencesQueryPort port) {
+    /** Receives the references use cases and the reference queries. */
+    public ReferencesService(
+        FindReferencesUsecase references,
+        GlobalSearchUsecase search,
+        FindDataStatusUsecase situation,
+        ListDataLoadsUsecase loads,
+        SummarizeIndexUsecase indexSummary,
+        ListIndexUsecase index,
+        ReferencesQueryPort port
+    ) {
         this.references = references;
         this.search = search;
         this.situation = situation;
@@ -47,15 +57,18 @@ public class ReferencesService {
         return port.currentTerm();
     }
 
+    /** Filter values of the legislative term, cached. */
     @Cacheable("referencias")
     public ReferenceQueries.References references(int term) {
         return references.execute(term);
     }
 
+    /** Header search across every kind, up to {@code limit} results of each. */
     public ReferenceQueries.GlobalSearch search(String text, int limit) {
         return search.execute(new GlobalSearchUsecase.Input(text, limit));
     }
 
+    /** How recent the data is, cached until the next data load. */
     @Cacheable("situacao-dados")
     public ReferenceQueries.DataStatus dataStatus() {
         return situation.execute(null);
@@ -73,6 +86,7 @@ public class ReferencesService {
         return index.execute(new ListIndexUsecase.Input(kind, page));
     }
 
+    /** The most recent data loads, up to {@code limit}. */
     public List<ReferenceQueries.DataLoad> recentLoads(int limit) {
         return loads.execute(limit);
     }

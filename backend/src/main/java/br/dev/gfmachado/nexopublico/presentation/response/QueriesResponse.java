@@ -245,8 +245,7 @@ public final class QueriesResponse {
     /**
      * Accounts that use a feature, with the same breakdowns and the same threshold.
      *
-     * @param action   ALERTAS (receive e-mail alerts), RELATORIOS (have a saved AI report) or CHAVES (have an active
-     *                 API key).
+     * @param action   ALERTAS (follow at least one item) or CHAVES (have an active API key).
      * @param accounts Null with fewer accounts than the threshold: nothing is published.
      */
     public record PublicUsage(@JsonProperty("acao") String action, @JsonProperty("contas") Long accounts, @JsonProperty("porUf") List<PublicGroup> byState, @JsonProperty("porFaixa") List<PublicGroup> byBin, @JsonProperty("porPerfil") List<PublicGroup> byProfile) {}

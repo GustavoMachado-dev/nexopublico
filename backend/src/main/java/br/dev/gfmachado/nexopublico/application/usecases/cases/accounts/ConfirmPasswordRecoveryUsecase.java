@@ -9,14 +9,19 @@ import br.dev.gfmachado.nexopublico.core.port.account.UserPort;
 import br.dev.gfmachado.nexopublico.core.rule.NormalizedEmail;
 import org.springframework.stereotype.Component;
 
-/**
- * Changes the password with the recovery code and ends all sessions; the person signs in again with the new password.
- * The new password is validated before the code, so that a password error does not use up a code attempt.
+/*
+ * Resets the password using a recovery code, closes all sessions and clears
+ * password attempts. The user then signs in with the new password.
  */
 @Component
 public class ConfirmPasswordRecoveryUsecase implements Usecase<ConfirmPasswordRecoveryUsecase.Input, Void> {
 
-    public record Input(String email, String code, String newPasswordValue) {}
+    /* Carries the account email, recovery code and new password to validate. */
+    public record Input(
+        String email,
+        String code,
+        String newPasswordValue
+    ) {}
 
     private final UserPort users;
     private final AccountCodes codes;
@@ -24,8 +29,14 @@ public class ConfirmPasswordRecoveryUsecase implements Usecase<ConfirmPasswordRe
     private final SessionPort sessions;
     private final PasswordAttemptPort attempts;
 
-    public ConfirmPasswordRecoveryUsecase(UserPort users, AccountCodes codes, NewPassword newPassword, SessionPort sessions,
-                                       PasswordAttemptPort attempts) {
+    /* Receives account storage, code verification, password validation and session services. */
+    public ConfirmPasswordRecoveryUsecase(
+        UserPort users,
+        AccountCodes codes,
+        NewPassword newPassword,
+        SessionPort sessions,
+        PasswordAttemptPort attempts
+    ) {
         this.users = users;
         this.codes = codes;
         this.newPassword = newPassword;
@@ -33,6 +44,11 @@ public class ConfirmPasswordRecoveryUsecase implements Usecase<ConfirmPasswordRe
         this.attempts = attempts;
     }
 
+    /*
+     * Checks the recovery code before validating the new password, so the breach
+     * lookup and the hash run only for whoever holds the code. The code is used
+     * only after the password is accepted: a rejected password does not spend it.
+     */
     @Override
     public Void execute(Input p) {
         String passwordHash = newPassword.validateAndHash(p.newPasswordValue());
@@ -42,6 +58,7 @@ public class ConfirmPasswordRecoveryUsecase implements Usecase<ConfirmPasswordRe
         users.changePassword(id, passwordHash);
         sessions.closeAll(id);
         attempts.clearForUser(id);
+
         return null;
     }
 }

@@ -24,15 +24,20 @@ import br.dev.gfmachado.nexopublico.core.model.User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * User accounts (docs/spec-contas-ia-infra.md, C1). Each operation runs in a transaction; a wrong code or password
- * does not roll the transaction back (noRollbackFor), so that the counted attempt stays recorded.
+ * User accounts (docs/spec-contas-ia-infra.md, C1). Each operation runs in a transaction; a wrong
+ * code or password does not roll the transaction back (noRollbackFor), so that the counted
+ * attempt stays recorded.
  */
 @Service
-@Transactional(timeout = 10, noRollbackFor = {InvalidCodeException.class, InvalidCredentialsException.class})
+@Transactional(
+    timeout = 10,
+    noRollbackFor = {InvalidCodeException.class, InvalidCredentialsException.class}
+)
 public class AccountsService {
 
     private final StartRegistrationUsecase startRegistration;
@@ -53,14 +58,26 @@ public class AccountsService {
     private final UpdateProfileUsecase updateProfile;
     private final QueryPublicUsageUsecase publicUsage;
 
-    public AccountsService(StartRegistrationUsecase startRegistration, ConfirmRegistrationUsecase confirmRegistration,
-                         SignInUsecase signIn, ValidateSessionUsecase validateSession, SignOutUsecase signOut,
-                         ListSessionsUsecase listSessions, EndSessionUsecase endSession,
-                         StartPasswordRecoveryUsecase startRecovery, ConfirmPasswordRecoveryUsecase confirmRecovery,
-                         StartEmailChangeUsecase startEmailChange, ConfirmEmailChangeUsecase confirmEmailChange,
-                         StartAccountDeletionUsecase startDeletion, ConfirmAccountDeletionUsecase confirmDeletion,
-                         ExportAccountDataUsecase export, CleanUpAccountsUsecase clear, UpdateProfileUsecase updateProfile,
-                         QueryPublicUsageUsecase publicUsage) {
+    /** Receives the account use cases. */
+    public AccountsService(
+        StartRegistrationUsecase startRegistration,
+        ConfirmRegistrationUsecase confirmRegistration,
+        SignInUsecase signIn,
+        ValidateSessionUsecase validateSession,
+        SignOutUsecase signOut,
+        ListSessionsUsecase listSessions,
+        EndSessionUsecase endSession,
+        StartPasswordRecoveryUsecase startRecovery,
+        ConfirmPasswordRecoveryUsecase confirmRecovery,
+        StartEmailChangeUsecase startEmailChange,
+        ConfirmEmailChangeUsecase confirmEmailChange,
+        StartAccountDeletionUsecase startDeletion,
+        ConfirmAccountDeletionUsecase confirmDeletion,
+        ExportAccountDataUsecase export,
+        CleanUpAccountsUsecase clear,
+        UpdateProfileUsecase updateProfile,
+        QueryPublicUsageUsecase publicUsage
+    ) {
         this.startRegistration = startRegistration;
         this.confirmRegistration = confirmRegistration;
         this.signIn = signIn;
@@ -80,45 +97,103 @@ public class AccountsService {
         this.publicUsage = publicUsage;
     }
 
-    public void startRegistration(StartRegistrationUsecase.Input p) { startRegistration.execute(p); }
-
-    public AccountSessions.OpenSession confirmRegistration(ConfirmRegistrationUsecase.Input p) { return confirmRegistration.execute(p); }
-
-    public AccountSessions.OpenSession signIn(SignInUsecase.Input p) { return signIn.execute(p); }
-
-    public Optional<User> sessionUser(String token) { return validateSession.execute(token); }
-
-    /** The session's user, or 401: for operations by a signed-in user. */
-    public User requireSession(String token) {
-        return validateSession.execute(token).orElseThrow(() -> new InvalidCredentialsException("Sessão inválida ou expirada."));
+    /** Starts a registration; the code goes to the e-mail address. */
+    public void startRegistration(StartRegistrationUsecase.Input p) {
+        startRegistration.execute(p);
     }
 
-    public void updateProfile(UpdateProfileUsecase.Input p) { updateProfile.execute(p); }
+    /** Confirms a registration with its code, creates the account and opens a session. */
+    public AccountSessions.OpenSession confirmRegistration(ConfirmRegistrationUsecase.Input p) {
+        return confirmRegistration.execute(p);
+    }
 
-    public void signOut(SignOutUsecase.Input p) { signOut.execute(p); }
+    /** Signs in with e-mail and password and opens a session. */
+    public AccountSessions.OpenSession signIn(SignInUsecase.Input p) {
+        return signIn.execute(p);
+    }
 
-    public List<ListSessionsUsecase.Session> sessions(ListSessionsUsecase.Input p) { return listSessions.execute(p); }
+    /** User of an unexpired session; empty when the token matches none. */
+    public Optional<User> sessionUser(String token) {
+        return validateSession.execute(token);
+    }
 
-    public void endSession(EndSessionUsecase.Input p) { endSession.execute(p); }
+    /**
+     * The session's user, or 401: for operations by a signed-in user.
+     *
+     * @throws InvalidCredentialsException (401) when the session is invalid or expired
+     */
+    public User requireSession(String token) {
+        return (
+            validateSession.execute(token)
+            .orElseThrow(() -> new InvalidCredentialsException("Sessão inválida ou expirada."))
+        );
+    }
 
-    public void startRecovery(StartPasswordRecoveryUsecase.Input p) { startRecovery.execute(p); }
+    /** Updates the profile of the account. */
+    public void updateProfile(UpdateProfileUsecase.Input p) {
+        updateProfile.execute(p);
+    }
 
-    public void confirmRecovery(ConfirmPasswordRecoveryUsecase.Input p) { confirmRecovery.execute(p); }
+    /** Closes the current session. */
+    public void signOut(SignOutUsecase.Input p) {
+        signOut.execute(p);
+    }
 
-    public void startEmailChange(StartEmailChangeUsecase.Input p) { startEmailChange.execute(p); }
+    /** Open sessions of the user, for the account page. */
+    public List<ListSessionsUsecase.Session> sessions(ListSessionsUsecase.Input p) {
+        return listSessions.execute(p);
+    }
 
-    public void confirmEmailChange(ConfirmEmailChangeUsecase.Input p) { confirmEmailChange.execute(p); }
+    /** Closes one of the user's sessions. */
+    public void endSession(EndSessionUsecase.Input p) {
+        endSession.execute(p);
+    }
 
-    public void startDeletion(StartAccountDeletionUsecase.Input p) { startDeletion.execute(p); }
+    /** Starts a password recovery; the code goes to the account's address. */
+    public void startRecovery(StartPasswordRecoveryUsecase.Input p) {
+        startRecovery.execute(p);
+    }
 
-    public void confirmDeletion(ConfirmAccountDeletionUsecase.Input p) { confirmDeletion.execute(p); }
+    /** Sets a new password with the recovery code and closes all sessions. */
+    public void confirmRecovery(ConfirmPasswordRecoveryUsecase.Input p) {
+        confirmRecovery.execute(p);
+    }
 
+    /** Starts an e-mail change; the code goes to the new address. */
+    public void startEmailChange(StartEmailChangeUsecase.Input p) {
+        startEmailChange.execute(p);
+    }
+
+    /** Confirms an e-mail change with the code sent to the new address. */
+    public void confirmEmailChange(ConfirmEmailChangeUsecase.Input p) {
+        confirmEmailChange.execute(p);
+    }
+
+    /** Starts an account deletion; the code goes to the account's address. */
+    public void startDeletion(StartAccountDeletionUsecase.Input p) {
+        startDeletion.execute(p);
+    }
+
+    /** Deletes the account after checking the deletion code. */
+    public void confirmDeletion(ConfirmAccountDeletionUsecase.Input p) {
+        confirmDeletion.execute(p);
+    }
+
+    /** All the data of the account, read-only, for the user to download. */
     @Transactional(readOnly = true, timeout = 10)
-    public ExportAccountDataUsecase.Data export(long userId) { return export.execute(userId); }
+    public ExportAccountDataUsecase.Data export(long userId) {
+        return export.execute(userId);
+    }
 
+    /** Public statistics of audience and feature usage, read-only. */
     @Transactional(readOnly = true, timeout = 5)
-    public QueryPublicUsageUsecase.PublicStats publicUsage(java.time.LocalDate today) { return publicUsage.execute(today); }
+    public QueryPublicUsageUsecase.PublicStats publicUsage(LocalDate today) {
+        return publicUsage.execute(today);
+    }
 
+    /** Applies the account retention rules, with a longer timeout. */
     @Transactional(timeout = 120)
-    public CleanUpAccountsUsecase.Summary clear() { return clear.execute(null); }
+    public CleanUpAccountsUsecase.Summary clear() {
+        return clear.execute(null);
+    }
 }

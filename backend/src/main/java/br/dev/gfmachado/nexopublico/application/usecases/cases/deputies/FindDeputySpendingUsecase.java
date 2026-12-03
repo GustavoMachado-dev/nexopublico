@@ -21,8 +21,9 @@ import java.util.Map;
 import java.util.OptionalLong;
 
 /**
- * A deputy's allowance (CEAP) spending in a year (and month): totals per category, paginated entries with the
- * "above the baseline" assessment and the Chamber's annual median for comparison.
+ * A deputy's allowance (CEAP) spending in a year (and month): totals per category, paginated
+ * entries with the "above the baseline" assessment and the Chamber's annual median for
+ * comparison.
  */
 @Component
 public class FindDeputySpendingUsecase implements Usecase<DeputySpendingFilterDTO, DeputySpendingResultDTO> {
@@ -31,12 +32,23 @@ public class FindDeputySpendingUsecase implements Usecase<DeputySpendingFilterDT
     private final ExpensePort expenses;
     private final SpendingSummaryPort summaries;
 
-    public FindDeputySpendingUsecase(DeputyPort deputies, ExpensePort expenses, SpendingSummaryPort summaries) {
+    /** Receives the deputy and expense stores and the yearly spending summaries. */
+    public FindDeputySpendingUsecase(
+        DeputyPort deputies,
+        ExpensePort expenses,
+        SpendingSummaryPort summaries
+    ) {
         this.deputies = deputies;
         this.expenses = expenses;
         this.summaries = summaries;
     }
 
+    /**
+     * Checks the deputy before reading the totals, the page of entries and their assessment.
+     * Amounts are in cents.
+     *
+     * @throws ResourceNotFoundException (404) when the deputy does not exist
+     */
     @Override
     public DeputySpendingResultDTO execute(DeputySpendingFilterDTO filter) {
         // 1. does the deputy exist?

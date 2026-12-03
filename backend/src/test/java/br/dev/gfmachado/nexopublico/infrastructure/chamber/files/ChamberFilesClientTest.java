@@ -40,7 +40,8 @@ class ChamberFilesClientTest {
             try (OutputStream out = change.getResponseBody()) { out.write(body); }
         });
         server.createContext("/arquivos/sem-tamanho.csv", change -> {
-            change.sendResponseHeaders(200, 0); // chunked: no Content-Length
+            // chunked: no Content-Length
+            change.sendResponseHeaders(200, 0);
             try (OutputStream out = change.getResponseBody()) { out.write(new byte[5_000]); }
         });
         server.createContext("/arquivos/redireciona.csv", change -> {
@@ -89,7 +90,8 @@ class ChamberFilesClientTest {
         for (int version = 1; version <= 4; version++) {
             content.set("a;b\n" + version + ";2\n");
             last = client.download(base + "/dados.csv", "teste").path();
-            Thread.sleep(20); // distinct modification times
+            // distinct modification times
+            Thread.sleep(20);
         }
         assertThat(files("teste")).hasSize(2).contains(last);
         assertThat(Files.readString(last)).contains("4;2");

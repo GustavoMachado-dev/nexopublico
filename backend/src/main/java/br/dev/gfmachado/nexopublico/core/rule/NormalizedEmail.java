@@ -20,16 +20,24 @@ public final class NormalizedEmail {
 
     private NormalizedEmail() {}
 
+    /** Normalized email (trimmed, domain in lowercase), or empty when the format is invalid. */
     public static Optional<String> from(String raw) {
         if (raw == null) return Optional.empty();
+
+        /** Within the maximum size, with a single "@" that is not the first character. */
         String e = raw.strip();
         int atSign = e.lastIndexOf('@');
         if (e.length() > MAX_SIZE || atSign <= 0 || atSign != e.indexOf('@')) return Optional.empty();
+
+        /** Local part as typed; domain in lowercase. */
         String local = e.substring(0, atSign);
         String domain = e.substring(atSign + 1).toLowerCase(Locale.ROOT);
+
+        /** Local part: allowed characters, no dot at either end and no "..". */
         if (!LOCAL.matcher(local).matches() || local.startsWith(".") || local.endsWith(".") || local.contains("..")) {
             return Optional.empty();
         }
+
         return DOMAIN.matcher(domain).matches() ? Optional.of(local + "@" + domain) : Optional.empty();
     }
 

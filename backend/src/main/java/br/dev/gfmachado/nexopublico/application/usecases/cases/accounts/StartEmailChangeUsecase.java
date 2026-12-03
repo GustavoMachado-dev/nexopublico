@@ -8,15 +8,21 @@ import br.dev.gfmachado.nexopublico.core.port.account.UserPort;
 import br.dev.gfmachado.nexopublico.core.rule.NormalizedEmail;
 import org.springframework.stereotype.Component;
 
-/**
- * E-mail change request: current password + new e-mail; the code goes to the new address (proving it belongs to the
- * requester). If the new e-mail already has an account, it receives a notice instead of the code, and the response
- * is the same.
+/*
+ * Starts an email change after checking the current password.
+ * Attempts to send a confirmation code to an available address or a notice
+ * to an address already linked to another account. Both paths return null.
  */
 @Component
 public class StartEmailChangeUsecase implements Usecase<StartEmailChangeUsecase.Input, Void> {
 
-    public record Input(long userId, String password, String newEmail, String ipKey) {}
+    /* Carries the account ID, current password, requested email and request IP key. */
+    public record Input(
+        long userId,
+        String password,
+        String newEmail,
+        String ipKey
+    ) {}
 
     private final CurrentPasswordCheck currentPassword;
     private final UserPort users;
@@ -24,8 +30,14 @@ public class StartEmailChangeUsecase implements Usecase<StartEmailChangeUsecase.
     private final AccountLimits limits;
     private final AccountMail mail;
 
-    public StartEmailChangeUsecase(CurrentPasswordCheck currentPassword, UserPort users, AccountCodes codes,
-                                    AccountLimits limits, AccountMail mail) {
+    /* Receives the account, password, code, rate limit and email services. */
+    public StartEmailChangeUsecase(
+        CurrentPasswordCheck currentPassword,
+        UserPort users,
+        AccountCodes codes,
+        AccountLimits limits,
+        AccountMail mail
+    ) {
         this.currentPassword = currentPassword;
         this.users = users;
         this.codes = codes;
@@ -33,19 +45,31 @@ public class StartEmailChangeUsecase implements Usecase<StartEmailChangeUsecase.
         this.mail = mail;
     }
 
+    /* Validates the address and applies the request limit before checking availability. */
     @Override
     public Void execute(Input p) {
         String newValue = NormalizedEmail.from(p.newEmail())
                 .orElseThrow(() -> new InvalidDataException("novoEmail", "Informe um e-mail válido."));
         User u = currentPassword.check(p.userId(), p.password());
         String key = NormalizedEmail.key(newValue);
+
         if (key.equals(NormalizedEmail.key(u.email()))) {
-            throw new InvalidDataException("novoEmail", "Este já é o e-mail da conta.");
+            throw new InvalidDataException(
+                "novoEmail",
+                "Este já é o e-mail da conta."
+            );
         }
+
         limits.codeSending(key, p.ipKey());
+        
         if (users.byEmail(key).isPresent()) {
             var m = AccountMessages.emailInUse();
-            mail.warning("AVISO_EMAIL_EM_USO", null, newValue, m);
+            mail.warning(
+                "AVISO_EMAIL_EM_USO",
+                null,
+                newValue,
+                m
+            );
             return null;
         }
         var m = AccountMessages.emailChangeCode(codes.issue(u.id(), VerificationPurpose.TROCA_EMAIL, newValue));

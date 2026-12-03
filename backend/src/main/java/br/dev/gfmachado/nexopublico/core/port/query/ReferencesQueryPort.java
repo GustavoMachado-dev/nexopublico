@@ -4,6 +4,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.ReferenceQueries;
 
 import java.util.List;
 
+/** Read port of the references: filter values, global search, data load status and the current term. */
 public interface ReferencesQueryPort {
 
     /** Values for the filters; parties and legislative bodies are those with activity in the legislative term. */

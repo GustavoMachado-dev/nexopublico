@@ -15,12 +15,18 @@ public class SummarizeIndexUsecase implements Usecase<Void, List<IndexQueries.Ki
 
     private final IndexQueryPort port;
 
+    /** Uses the index queries to read each kind. */
     public SummarizeIndexUsecase(IndexQueryPort port) {
         this.port = port;
     }
 
+    /** Reads the summary of every kind, in the order of IndexKind. */
     @Override
     public List<IndexQueries.Kind> execute(Void entry) {
-        return Arrays.stream(IndexKind.values()).map(port::kind).toList();
+        return (
+            Arrays.stream(IndexKind.values())
+            .map(port::kind)
+            .toList()
+        );
     }
 }

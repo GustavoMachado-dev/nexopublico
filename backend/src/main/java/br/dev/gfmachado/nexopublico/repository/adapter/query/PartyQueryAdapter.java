@@ -14,6 +14,7 @@ import java.util.Optional;
 import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.CURRENT_CTE;
 import static br.dev.gfmachado.nexopublico.repository.adapter.query.DeputyQueryAdapter.integerOrNull;
 
+/** Implements {@link br.dev.gfmachado.nexopublico.core.port.query.PartyQueryPort} with projections. */
 @Component
 public class PartyQueryAdapter implements PartyQueryPort {
 
@@ -67,19 +68,32 @@ public class PartyQueryAdapter implements PartyQueryPort {
     @Override
     public List<PartyQueries.Listing> list(int term) {
         return jdbc.sql(QUERY + " WHERE b.n > 0 OR c.rice IS NOT NULL ORDER BY COALESCE(b.n, 0) DESC, p.sigla")
-                .param("leg", term).param("plenario", PLENARY)
-                .query(PartyQueryAdapter::listing).list();
+                .param("leg", term)
+                .param("plenario", PLENARY)
+                .query(PartyQueryAdapter::listing)
+        .list();
     }
 
     @Override
     public Optional<PartyQueries.Detail> detail(int id, int term) {
         Optional<PartyQueries.Listing> summary = jdbc.sql(QUERY + " WHERE p.id_camara = :id")
-                .param("leg", term).param("plenario", PLENARY).param("id", id)
-                .query(PartyQueryAdapter::listing).optional();
+                        .param("leg", term)
+                        .param("plenario", PLENARY)
+                        .param("id", id)
+                        .query(PartyQueryAdapter::listing)
+        .optional();
+
         if (summary.isEmpty()) return Optional.empty();
 
         Object[] extras = jdbc.sql("SELECT numero_eleitoral, url_logo FROM core.partido WHERE id_camara = :id")
-                .param("id", id).query((rs, i) -> new Object[]{integerOrNull(rs, 1), rs.getString(2)}).single();
+                        .param("id", id)
+                        .query(
+                                (rs, i) -> new Object[]{
+                                        integerOrNull(rs, 1),
+                                        rs.getString(2)
+                                }
+                        )
+        .single();
 
         List<PartyQueries.Member> members = jdbc.sql("WITH " + CURRENT_CTE + """
                          SELECT d.id_camara, d.nome_parlamentar, a.uf, a.situacao
@@ -89,9 +103,17 @@ public class PartyQueryAdapter implements PartyQueryPort {
                           WHERE p.id_camara = :id
                           ORDER BY a.situacao = 'Exercício' DESC, d.nome_parlamentar
                         """)
-                .param("leg", term).param("id", id)
-                .query((rs, i) -> new PartyQueries.Member(rs.getInt(1), rs.getString(2), rs.getString(3),
-                        rs.getString(4))).list();
+                        .param("leg", term)
+                        .param("id", id)
+                        .query(
+                                (rs, i) -> new PartyQueries.Member(
+                                        rs.getInt(1),
+                                        rs.getString(2),
+                                        rs.getString(3),
+                                        rs.getString(4)
+                                )
+                        )
+        .list();
 
         String migrations = """
                 WITH seq AS (
@@ -107,10 +129,18 @@ public class PartyQueryAdapter implements PartyQueryPort {
                    AND %s = (SELECT id FROM alvo)
                  ORDER BY s.inicio DESC
                 """;
+
         List<PartyQueries.Migration> arrivals = jdbc.sql(migrations.formatted("s.anterior", "s.partido_id"))
-                .param("leg", term).param("id", id).query(PartyQueryAdapter::migration).list();
+                        .param("leg", term)
+                        .param("id", id)
+                        .query(PartyQueryAdapter::migration)
+        .list();
+
         List<PartyQueries.Migration> departures = jdbc.sql(migrations.formatted("s.partido_id", "s.anterior"))
-                .param("leg", term).param("id", id).query(PartyQueryAdapter::migration).list();
+                        .param("leg", term)
+                        .param("id", id)
+                        .query(PartyQueryAdapter::migration)
+        .list();
 
         List<PartyQueries.CaucusMonth> caucus = jdbc.sql("""
                         SELECT mes::date, (
@@ -124,23 +154,53 @@ public class PartyQueryAdapter implements PartyQueryPort {
                          WHERE l.id = :leg
                          ORDER BY mes
                         """)
-                .param("leg", term).param("id", id)
-                .query((rs, i) -> new PartyQueries.CaucusMonth(rs.getObject(1, LocalDate.class), rs.getInt(2)))
-                .list();
+                        .param("leg", term)
+                        .param("id", id)
+                        .query(
+                                (rs, i) -> new PartyQueries.CaucusMonth(
+                                        rs.getObject(1, LocalDate.class),
+                                        rs.getInt(2)
+                                )
+                        )
+        .list();
 
-        return Optional.of(new PartyQueries.Detail(summary.get(), (Integer) extras[0], (String) extras[1],
-                term, members, arrivals, departures, caucus));
+        return Optional.of(
+                new PartyQueries.Detail(
+                        summary.get(),
+                        (Integer) extras[0],
+                        (String) extras[1],
+                        term,
+                        members,
+                        arrivals,
+                        departures,
+                        caucus
+                )
+        );
     }
 
     private static PartyQueries.Listing listing(ResultSet rs, int i) throws SQLException {
         Object rice = rs.getObject(5);
-        return new PartyQueries.Listing(rs.getInt(1), rs.getString(2), rs.getString(3), rs.getInt(4),
-                rice == null ? null : Math.round(rs.getDouble(5) * 1000) / 1000.0, rs.getInt(6), rs.getInt(7),
-                rs.getLong(8), rs.getInt(9));
+
+        return new PartyQueries.Listing(
+                rs.getInt(1),
+                rs.getString(2),
+                rs.getString(3),
+                rs.getInt(4),
+                rice == null ? null
+                        : Math.round(rs.getDouble(5) * 1000) / 1000.0,
+                rs.getInt(6),
+                rs.getInt(7),
+                rs.getLong(8),
+                rs.getInt(9)
+        );
     }
 
     private static PartyQueries.Migration migration(ResultSet rs, int i) throws SQLException {
-        return new PartyQueries.Migration(rs.getInt(1), rs.getString(2), rs.getString(3),
-                rs.getObject(4, LocalDate.class));
+        return new PartyQueries.Migration(
+                rs.getInt(1),
+                rs.getString(2),
+                rs.getString(3),
+                rs.getObject(4, LocalDate.class)
+        );
     }
 }

@@ -12,10 +12,12 @@ public class ListDeputyVotesUsecase implements Usecase<DeputyQueries.VoteFilter,
 
     private final DeputyQueryPort port;
 
+    /** Uses the deputy queries to read the votes. */
     public ListDeputyVotesUsecase(DeputyQueryPort port) {
         this.port = port;
     }
 
+    /** Reads the page of votes that matches the filter. */
     @Override
     public Page<DeputyQueries.Vote> execute(DeputyQueries.VoteFilter entry) {
         return port.votes(entry);

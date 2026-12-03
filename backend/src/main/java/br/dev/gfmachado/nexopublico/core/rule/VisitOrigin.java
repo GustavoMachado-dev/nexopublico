@@ -26,8 +26,11 @@ public final class VisitOrigin {
 
     private VisitOrigin() {}
 
+    /** Normalized host of the Referer, or {@link #DIRECT}. */
     public static String from(String referer) {
         if (referer == null || referer.isBlank()) return DIRECT;
+
+        /** Host of an http(s) URI; any other scheme or an invalid URI counts as direct. */
         String host;
         try {
             URI uri = new URI(referer.strip());
@@ -38,9 +41,13 @@ public final class VisitOrigin {
             return DIRECT;
         }
         if (host == null) return DIRECT;
+
+        /** Lowercase, without the trailing dot and without "www.". */
         host = host.toLowerCase(Locale.ROOT);
         if (host.endsWith(".")) host = host.substring(0, host.length() - 1);
         if (host.startsWith("www.")) host = host.substring(4);
+
+        /** Only a domain name counts: an IP literal or anything else is direct. */
         return host.length() <= MAX_SIZE && DOMAIN.matcher(host).matches() ? host : DIRECT;
     }
 }

@@ -12,10 +12,12 @@ public class ListDeputiesUsecase implements Usecase<DeputyQueries.Filter, Page<D
 
     private final DeputyQueryPort port;
 
+    /** Uses the deputy queries to read the page. */
     public ListDeputiesUsecase(DeputyQueryPort port) {
         this.port = port;
     }
 
+    /** Reads the page of deputies that matches the filter. */
     @Override
     public Page<DeputyQueries.Listing> execute(DeputyQueries.Filter entry) {
         return port.list(entry);

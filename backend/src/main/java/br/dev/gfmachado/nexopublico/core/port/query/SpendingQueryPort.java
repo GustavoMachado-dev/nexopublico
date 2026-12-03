@@ -6,6 +6,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.SpendingQueries;
 import java.util.Map;
 import java.util.Optional;
 
+/** Read port of the allowance spending: overview, suppliers, unusual entries and categories. */
 public interface SpendingQueryPort {
 
     /** Overview built from {@code leitura.gasto_mensal}. @param rankingLimit Size of the deputy ranking. */

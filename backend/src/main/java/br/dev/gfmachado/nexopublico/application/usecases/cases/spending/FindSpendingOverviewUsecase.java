@@ -9,14 +9,17 @@ import org.springframework.stereotype.Component;
 @Component
 public class FindSpendingOverviewUsecase implements Usecase<SpendingQueries.Filter, SpendingQueries.Overview> {
 
+    /** Size of the deputy ranking. */
     static final int RANKING_LIMIT = 20;
 
     private final SpendingQueryPort port;
 
+    /** Uses the spending queries to read the overview. */
     public FindSpendingOverviewUsecase(SpendingQueryPort port) {
         this.port = port;
     }
 
+    /** Reads the overview that matches the filter, with the top {@value #RANKING_LIMIT} deputies. */
     @Override
     public SpendingQueries.Overview execute(SpendingQueries.Filter entry) {
         return port.overview(entry, RANKING_LIMIT);

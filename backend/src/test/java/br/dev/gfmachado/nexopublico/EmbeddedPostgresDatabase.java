@@ -82,7 +82,8 @@ public final class EmbeddedPostgresDatabase {
         String url = server.getJdbcUrl("postgres", database);
         return new JdbcConnectionDetails() {
             @Override public String getUsername() { return "postgres"; }
-            @Override public String getPassword() { return "postgres"; } // "trust" authentication: ignored
+            // "trust" authentication: ignored
+            @Override public String getPassword() { return "postgres"; }
             @Override public String getJdbcUrl() { return url; }
         };
     }

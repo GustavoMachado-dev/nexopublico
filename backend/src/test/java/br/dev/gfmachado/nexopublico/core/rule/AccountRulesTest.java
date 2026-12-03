@@ -41,7 +41,8 @@ class AccountRulesTest {
     void passwordPolicyCountsCharacters() {
         assertThat(PasswordPolicy.problem("curta")).isPresent();
         assertThat(PasswordPolicy.problem("          ")).isPresent();
-        assertThat(PasswordPolicy.problem("ção-ação-1")).isEmpty(); // 10 characters with accents
+        // 10 characters with accents
+        assertThat(PasswordPolicy.problem("ção-ação-1")).isEmpty();
         assertThat(PasswordPolicy.problem("x".repeat(129))).isPresent();
         assertThat(PasswordPolicy.problem(null)).isPresent();
     }
