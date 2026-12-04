@@ -18,207 +18,217 @@ const VOTING_EVENTS = "Votações nominais do Plenário (Dados Abertos da Câmar
 
 const ALLOWANCE = "Cota para o Exercício da Atividade Parlamentar (arquivos anuais de despesas da Câmara).";
 
+/** Caveats repeated across metrics, the general caveats and the pages: written once, used everywhere. */
+export const SHARED_CAVEATS = {
+  symbolicVotes: "As votações simbólicas não registram votos individuais e, por isso, não são consideradas.",
+  plenaryOrientations: "As orientações partidárias e do Governo são registradas apenas nas votações do Plenário.",
+  speaker: "O presidente da Câmara normalmente não vota, exceto em situações específicas.",
+} as const;
+
+/** Definition, source and caveats of each metric. */
 export const DEFINITIONS = {
   gasto: {
     title: "Gasto da cota parlamentar",
     definition:
-      "Soma do valor líquido (valor do documento menos glosas) dos lançamentos da cota no período. " +
-      "A comparação usa a mediana dos deputados no mesmo período.",
+      "Define-se como gasto da cota parlamentar a soma dos valores líquidos dos lançamentos da cota registrados no período. O valor líquido corresponde ao valor do documento menos as " +
+      "glosas. Para comparação, utiliza-se a mediana dos gastos dos deputados avaliados no mesmo período.",
     source: ALLOWANCE,
     caveats: [
-      "Lançamentos de lideranças partidárias não entram na conta de nenhum deputado.",
-      "A data é a do documento fiscal; a Câmara pode publicar lançamentos com atraso.",
+      "Os lançamentos provenientes de lideranças partidárias não são atribuídos a nenhum deputado no cálculo.",
+      "Considera-se a data do documento fiscal; a Câmara pode publicar os lançamentos com atraso.",
     ],
   },
 
   presencaVotacoes: {
     title: "Presença em votações",
     definition:
-      "Votações nominais do Plenário em que o deputado registrou voto, divididas pelas votações que " +
-      "ocorreram enquanto ele estava em exercício.",
+      "Define-se como presença em votações a proporção de votações nominais do Plenário em que o deputado registrou voto em relação ao total de votações " +
+      "realizadas enquanto estava em exercício.",
     source: VOTING_EVENTS,
     caveats: [
-      "Votações simbólicas não têm voto individual e ficam de fora.",
-      "O Presidente da Câmara normalmente não vota.",
-      "O histórico da Câmara nem sempre registra a saída do mandato (por exemplo, a renúncia para assumir outro cargo). " +
-        "Um ano sem nenhum voto e sem nenhuma presença em reunião é tratado como fora de exercício e não entra na conta.",
+      SHARED_CAVEATS.symbolicVotes,
+      SHARED_CAVEATS.speaker,
+      "O histórico da Câmara nem sempre registra o encerramento do mandato, como em casos de renúncia para assumir outro " +
+        "cargo. Um ano sem votos registrados e sem presença em reuniões é considerado fora de exercício e excluído do cálculo.",
     ],
   },
 
   fidelidadePartidaria: {
     title: "Fidelidade partidária",
     definition:
-      "Em quantas votações o deputado votou igual à orientação do próprio partido, contando só aquelas " +
-      "em que o partido orientou Sim ou Não.",
+      "Define-se como fidelidade partidária o número de votações em que o deputado votou de acordo com a orientação de seu partido. Consideram-se apenas as votações " +
+      "em que o partido orientou voto Sim ou Não.",
     source: VOTING_EVENTS,
     caveats: [
-      "Orientações de partido só existem no Plenário.",
-      "Votações com orientação \"Liberado\" ou sem orientação não entram na conta.",
-      "Quando o partido só orienta dentro de um bloco (ex.: \"Bl UniPpPsd...\"), a própria Câmara publica o " +
-        "nome do bloco cortado, sem dizer quais partidos ficaram no trecho truncado. Nesses casos não é possível " +
-        "identificar a orientação do partido, e a métrica fica sem dados mesmo em legislaturas com votação " +
-        "normal — isso afeta mais partidos que raramente orientam sozinhos (ex.: MDB, Republicanos, Podemos, PSDB).",
+      "As orientações partidárias são registradas apenas nas votações do Plenário.",
+      'Votações sem orientação ou com a indicação "Liberado" não são consideradas.',
+      'Quando o partido orienta apenas dentro de um bloco (por exemplo, "Bl UniPpPsd..."), a Câmara pode publicar ' +
+        "o nome do bloco de forma truncada, sem identificar os partidos omitidos. Nesses casos, não é possível determinar " +
+        "a orientação do partido, e a métrica pode ficar sem dados mesmo em legislaturas com votações. Isso " +
+        "afeta principalmente partidos que raramente orientam separadamente, como MDB, Republicanos, Podemos e PSDB.",
     ],
   },
 
   alinhamentoGoverno: {
     title: "Alinhamento com o governo",
     definition:
-      "Em quantas votações o deputado votou igual à orientação do Governo, contando só aquelas em que o " +
-      "Governo orientou Sim ou Não.",
+      "Define-se como alinhamento com o governo o número de votações em que o deputado votou de acordo com a orientação do Governo. Consideram-se apenas as votações em que o " +
+      "Governo orientou voto Sim ou Não.",
     source: VOTING_EVENTS,
-    caveats: ["Orientações do Governo só existem no Plenário."],
+    caveats: ["As orientações do Governo são registradas apenas nas votações do Plenário."],
   },
 
   presencaReunioes: {
     title: "Presença em reuniões",
     definition:
-      "Reuniões realizadas dos órgãos de que o deputado era membro em que ele registrou presença, " +
-      "divididas pelo total dessas reuniões.",
+      "Define-se como presença em reuniões a proporção de reuniões em que o deputado registrou presença em relação ao total de reuniões realizadas " +
+      "pelos órgãos dos quais era membro.",
     source: "Eventos e presenças publicados pela Câmara.",
-    caveats: ["A Câmara nem sempre publica a lista de presença de todas as reuniões."],
+    caveats: ["A Câmara nem sempre disponibiliza as listas de presença de todas as reuniões."],
   },
 
   proposicoesApresentadas: {
     title: "Proposições apresentadas",
     definition:
-      "Proposições que podem virar lei (PL, PLP, PEC, MPV, PDL) em que o deputado é autor proponente, " +
-      "apresentadas na legislatura.",
+      "Define-se como proposições apresentadas o número de propostas legislativas dos tipos PL, PLP, PEC, MPV e PDL apresentadas na legislatura e nas quais o deputado " +
+      "consta como autor proponente.",
     source: "Arquivos anuais de proposições e autores da Câmara.",
   },
 
   transformacaoLei: {
     title: "Taxa de transformação em lei",
     definition:
-      "Proposições que viraram lei (situação \"Transformado em Norma Jurídica\"), entre as que podem virar lei.",
+      'Define-se como taxa de transformação em lei a proporção de proposições que podem se tornar lei e que alcançaram a situação "Transformado em Norma Jurídica".',
     source: "Arquivos anuais de proposições da Câmara.",
-    caveats: ["Projetos levam anos para tramitar; a taxa de uma legislatura em curso tende a ser baixa."],
+    caveats: ["A tramitação de projetos pode levar anos; por isso, a taxa de uma legislatura em andamento tende a ser baixa."],
   },
 
   coesao: {
     title: "Coesão do partido",
     definition:
-      "Quanto a bancada votou unida (índice de Rice): 0 = dividida ao meio entre Sim e Não, 1 = todos " +
-      "votaram igual. No partido, é a média das votações nominais do Plenário.",
+      "Define-se como coesão do partido o grau de unidade dos votos da bancada, medido pelo índice de Rice. O valor 0 indica uma divisão igual entre votos Sim e Não; o valor 1 indica que " +
+      "todos votaram da mesma forma. A métrica corresponde à média do índice nas votações nominais do Plenário.",
     source: VOTING_EVENTS,
-    caveats: ["Abstenções e obstruções não entram no índice."],
+    caveats: ["Abstenções e obstruções não são consideradas no cálculo do índice."],
   },
 
   proximidade: {
     title: "Proximidade entre deputados",
-    definition: "Das votações em que os dois votaram Sim ou Não, em quantas votaram igual.",
+    definition:
+      "Define-se como proximidade entre deputados a proporção de votações em que ambos votaram da mesma forma, considerando apenas as votações em que os dois registraram Sim ou Não.",
     source: VOTING_EVENTS,
-    caveats: ["Com poucas votações em comum, a porcentagem é pouco confiável."],
+    caveats: ["A porcentagem é menos confiável quando os dois deputados possuem poucas votações em comum."],
   },
 
   acimaDoPadrao: {
     title: "Gasto acima do padrão",
     definition:
-      "Lançamento muito acima do valor típico da mesma categoria de despesa no ano: a distância até a " +
-      "mediana da categoria passa de 3,5 vezes a variação típica (z-score robusto, com o desvio absoluto " +
-      "mediano). Se a categoria quase não varia, vale o que passar do percentil 90.",
+      "Define-se como gasto acima do padrão um lançamento cujo valor supera o padrão de sua categoria de despesa no ano. O valor é sinalizado quando sua distância em " +
+      "relação à mediana ultrapassa 3,5 vezes a variação típica da categoria, calculada pelo z-score robusto com desvio absoluto " +
+      "mediano. Se a categoria apresentar variação muito baixa, aplica-se o limite do percentil 90.",
     source: ALLOWANCE,
-    caveats: ["Indica um valor incomum para a categoria, não uma irregularidade. O documento fiscal original pode ser consultado."],
+    caveats: ["O indicador aponta um valor incomum para a categoria, não uma irregularidade. O documento fiscal original pode ser consultado."],
   },
 
   tramitacao: {
     title: "Tempo de tramitação",
-    definition: "Dias entre a última movimentação da proposição e hoje (\"parada há N dias\").",
+    definition:
+      'Define-se como tempo de tramitação o número de dias transcorridos desde a última movimentação registrada de uma proposição até a data atual, apresentado como "parada há N dias".',
     source: "Tramitações publicadas pela Câmara.",
   },
 
   gargalos: {
     title: "Gargalos da tramitação",
     definition:
-      "Para cada órgão, quanto tempo as proposições ficaram nele antes de seguir adiante (mediana e o " +
-      "percentil 90), considerando as passagens encerradas no ano.",
+      "Define-se como gargalo da tramitação o tempo de permanência das proposições em cada órgão antes de seguirem para a próxima etapa. A análise " +
+      "utiliza a mediana e o percentil 90 das passagens encerradas no ano.",
     source: "Tramitações publicadas pela Câmara.",
-    caveats: ["\"Paradas agora\" conta as proposições cuja última movimentação foi para esse órgão."],
+    caveats: ['O indicador "Paradas agora" considera as proposições cuja última movimentação registrada foi para o órgão analisado.'],
   },
 
   mapaProximidade: {
     title: "Mapa de proximidade de voto",
     definition:
-      "Cada ponto é um deputado. A distância entre dois deputados é 1 menos a concordância entre eles nas " +
-      "votações nominais do Plenário (só as votações em que os dois votaram Sim ou Não). Um escalonamento " +
-      "multidimensional clássico (Torgerson) posiciona os pontos num plano de forma que as distâncias no " +
-      "plano aproximem essas distâncias. Os eixos estão na mesma unidade: 0,1 no plano equivale a cerca de " +
-      "10 pontos percentuais de discordância.",
+      "Define-se como mapa de proximidade de voto o gráfico em que cada ponto representa um deputado. A distância entre dois deputados corresponde a 1 menos a concordância " +
+      "de seus votos nas votações nominais do Plenário em que ambos votaram Sim ou Não. O escalonamento " +
+      "multidimensional clássico (Torgerson) posiciona os pontos em um plano para aproximar essas " +
+      "distâncias. Os eixos usam a mesma unidade: uma distância de 0,1 no plano equivale a cerca de 10 " +
+      "pontos percentuais de discordância.",
     source: VOTING_EVENTS,
     caveats: [
-      "Os eixos são as duas direções que mais separam os deputados. Não têm nome nem sentido político " +
-        "pré-definido (não são \"esquerda\" e \"direita\"), e o sinal de cada eixo é arbitrário.",
-      "A porcentagem de cada eixo é a parte da variação das distâncias que ele mostra. O que sobra não " +
-        "aparece no plano: dois pontos próximos podem divergir em votações que o plano não representa.",
-      "Deputados que votaram em menos de 10% das votações (mínimo de 20) ficam fora do mapa.",
+      "Os eixos representam as duas direções que mais distinguem os deputados. Não possuem significado " +
+        'político predeterminado (como "esquerda" e "direita"), e o sinal de cada eixo é arbitrário.',
+      "A porcentagem indicada em cada eixo representa a parcela da variação das distâncias expressa nessa direção. A variação restante " +
+        "não aparece no plano; por isso, dois pontos próximos ainda podem apresentar diferenças de voto não representadas no gráfico.",
+      "Deputados que participaram de menos de 10% das votações, respeitado o mínimo de 20 votações, não são incluídos no mapa.",
     ],
   },
 
   agrupamento: {
     title: "Grupos de voto",
     definition:
-      "Algoritmo k-medoides (PAM) aplicado às mesmas distâncias do mapa, não às posições no plano. Cada grupo " +
-      "tem um deputado central (medoide), e cada deputado fica no grupo do medoide de que está mais perto. " +
-      "Os grupos são numerados do maior para o menor.",
+      "Define-se como grupo de voto um conjunto de deputados formado pelo algoritmo k-medoides (PAM), aplicado às distâncias de votação utilizadas no " +
+      "mapa, e não às posições dos pontos no plano. Cada grupo possui um deputado central, chamado medoide, e cada deputado é associado ao medoide " +
+      "mais próximo. Os grupos são numerados do maior para o menor.",
     source: VOTING_EVENTS,
     caveats: [
-      "Os grupos são estatísticos: saem só dos votos e não usam o partido de ninguém.",
-      "O mapa mostra no máximo 3 grupos, porque acima disso as cores deixam de ser distinguíveis.",
+      "Os grupos são formados estatisticamente a partir dos votos, sem considerar a filiação partidária.",
+      "O mapa apresenta no máximo 3 grupos, pois um número maior dificulta a diferenciação das cores.",
     ],
   },
 
   silhueta: {
     title: "Silhueta",
     definition:
-      "Para cada deputado, compara a distância média até o próprio grupo com a distância média até o grupo " +
-      "vizinho mais próximo: (vizinho − próprio) ÷ o maior dos dois. A silhueta do agrupamento é a média de " +
-      "todos os deputados, de −1 a 1.",
+      "Define-se como silhueta a medida que compara, para cada deputado, a distância média até os integrantes de seu próprio grupo com a distância média até o grupo " +
+      "vizinho mais próximo. Calcula-se (distância ao grupo vizinho − distância ao próprio grupo) dividida pela maior dessas duas distâncias. A silhueta do agrupamento é a " +
+      "média dos resultados individuais e varia de −1 a 1.",
     source: VOTING_EVENTS,
     caveats: [
-      "Referência de Kaufman e Rousseeuw: acima de 0,70, estrutura forte; de 0,51 a 0,70, razoável; de 0,26 a 0,50, fraca; " +
-        "até 0,25, sem estrutura relevante.",
-      "O número de grupos sugerido é o de maior silhueta entre os que o mapa consegue mostrar (2 ou 3).",
+      "Segundo a referência de Kaufman e Rousseeuw, valores acima de 0,70 indicam estrutura forte; de 0,51 a 0,70, razoável; de 0,26 a 0,50, fraca; e " +
+        "até 0,25, ausência de estrutura relevante.",
+      "O número de grupos sugerido é aquele com a maior silhueta entre as opções exibíveis no mapa (2 ou 3).",
     ],
   },
 
   concordanciaInterna: {
     title: "Concordância interna",
     definition:
-      "Média da concordância entre todos os pares de deputados de um grupo ou partido, nas votações nominais " +
-      "do Plenário em que os dois votaram Sim ou Não. Entre dois grupos, é a média entre pares com um deputado de cada.",
+      "Define-se como concordância interna a média da proporção de votos iguais entre todos os pares de deputados de um mesmo grupo ou partido, considerando " +
+      "apenas votações nominais do Plenário em que ambos votaram Sim ou Não. Entre dois grupos, calcula-se a média dos pares formados por um deputado de cada grupo.",
     source: VOTING_EVENTS,
     caveats: [
-      "Pares com menos de 10 votações em comum ficam fora da média.",
-      "Mede votos iguais entre deputados. A coesão (índice de Rice) mede outra coisa: o quanto a bancada se dividiu em cada votação.",
+      "Pares de deputados com menos de 10 votações em comum não entram na média.",
+      "A concordância interna mede a semelhança dos votos entre deputados. Já a coesão (índice de Rice) mede o quanto a bancada se dividiu em cada votação.",
     ],
   },
 
   sobreposicaoFrentes: {
     title: "Sobreposição de frentes",
     definition:
-      "Índice de Jaccard: membros em comum divididos pelos membros das duas frentes juntas. 0 = nenhum " +
-      "membro em comum, 1 = mesmos membros. Exemplo: frentes de 100 e 80 membros com 60 em comum têm " +
-      "60 ÷ (100 + 80 − 60) = 0,50.",
+      "Define-se como sobreposição de frentes parlamentares a proporção de membros compartilhados por duas frentes em relação ao total de integrantes distintos das duas, medida " +
+      "pelo índice de Jaccard. O valor 0 indica ausência de membros em comum; o valor 1 indica conjuntos idênticos. Por exemplo, para frentes de 100 e 80 membros, com 60 " +
+      "em comum, o índice é 60 ÷ (100 + 80 − 60) = 0,50.",
     source: "Frentes parlamentares e seus membros (Dados Abertos da Câmara).",
     caveats: [
-      "\"Da menor na maior\" é a parte dos membros da frente menor que também está na maior. Perto de 100%, a menor está quase contida na maior.",
-      "Entram só frentes com pelo menos 20 membros. Ser membro significa ter assinado a adesão à frente; não mede atuação.",
+      'O indicador "Da menor na maior" representa a parcela dos membros da frente menor que também pertence à maior. Valores próximos de 100% indicam que a frente menor está quase totalmente contida na maior.',
+      "São consideradas apenas frentes com pelo menos 20 membros. A filiação à frente é identificada pela assinatura de adesão e não mede a atuação parlamentar.",
     ],
   },
 
   laboratorioOutliers: {
     title: "Laboratório de valores incomuns",
     definition:
-      "Cada categoria de despesa é o grupo de comparação dos próprios lançamentos: um valor é incomum quando passa do " +
-      "limite calculado para a categoria no ano. O limite depende do método (MAD, IQR ou percentil), do parâmetro e da " +
-      "escala (valor ou logaritmo) escolhidos. O critério padrão (MAD, 3,5, escala de valor) é o mesmo do selo " +
-      "\"acima do padrão\" usado no resto do site.",
+      "Define-se como valor incomum um lançamento que ultrapassa o limite de sua categoria de despesa no ano. Esse limite " +
+      "depende do método de análise escolhido (MAD, IQR ou percentil), de seu parâmetro e da escala utilizada (valor ou " +
+      'logaritmo). A configuração padrão (MAD, 3,5, escala de valor) corresponde ao critério do selo "acima do ' +
+      'padrão" utilizado nas demais páginas do site.',
     source: ALLOWANCE,
     caveats: [
-      "Valor incomum não indica irregularidade: é só um valor raro para a categoria. Confira o documento fiscal original.",
+      "Um valor incomum não indica irregularidade; significa apenas que o lançamento é raro para sua categoria. Consulte o documento fiscal original.",
       "Categorias com menos de 30 lançamentos no ano não são avaliadas.",
-      "Só lançamentos positivos entram; valores negativos são estornos. Só a cauda de cima é avaliada.",
-      "Lançamentos de lideranças partidárias não entram, como no resto do site.",
+      "Apenas lançamentos positivos são considerados; valores negativos representam estornos. A análise identifica somente valores acima do padrão.",
+      "Lançamentos de lideranças partidárias não são considerados, conforme a regra aplicada nas demais páginas.",
     ],
   },
 } satisfies Record<string, Definition>;
@@ -226,8 +236,5 @@ export const DEFINITIONS = {
 /** Key of a metric definition. */
 export type MetricKey = keyof typeof DEFINITIONS;
 
-export const GENERAL_CAVEATS = [
-  "Votações simbólicas não têm voto individual.",
-  "Orientações de partido e do Governo só existem no Plenário.",
-  "O Presidente da Câmara normalmente não vota.",
-];
+/** Caveats that apply to the whole site. */
+export const GENERAL_CAVEATS = [SHARED_CAVEATS.symbolicVotes, SHARED_CAVEATS.plenaryOrientations, SHARED_CAVEATS.speaker];

@@ -16,6 +16,7 @@ import { listDeputyVotes } from "~/server/deputies.server";
 import { availableYears } from "~/server/references.server";
 import { withCache } from "~/lib/client-cache";
 import { data } from "~/lib/format";
+import { SHARED_CAVEATS } from "~/lib/metrics";
 import type { DeputyVote } from "~/types/deputies";
 import { routeId } from "~/lib/url";
 import { HowToCiteDeputy } from "~/components/deputy";
@@ -33,7 +34,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     }),
     availableYears("votacoes"),
   ]);
-  return { votes: votes, years: years };
+  return { votes, years };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputado/votacoes", args);
@@ -68,11 +69,16 @@ const columns: Column<DeputyVote>[] = [
   { title: "Partido orientou", cell: (v) => <VoteMark vote={v.orientacaoPartido} />, csv: (v) => v.orientacaoPartido },
   { title: "Governo orientou", cell: (v) => <VoteMark vote={v.orientacaoGoverno} />, csv: (v) => v.orientacaoGoverno },
   { title: "Divergiu do partido", cell: () => null, csvOnly: true, csv: (v) => (v.divergiuDoPartido ? "sim" : "não") },
-  { title: "Resultado", className: "hidden lg:table-cell", cell: (v) => <ResultBadge result={v.resultado} />, csv: (v) => (v.resultado ? RESULT_LABEL[v.resultado].toLowerCase() : "") },
+  {
+    title: "Resultado",
+    className: "hidden lg:table-cell",
+    cell: (v) => <ResultBadge result={v.resultado} />,
+    csv: (v) => (v.resultado ? RESULT_LABEL[v.resultado].toLowerCase() : ""),
+  },
 ];
 
 export default function DeputyVotes({ loaderData, params }: Route.ComponentProps) {
-  const { votes: votes, years: years } = loaderData;
+  const { votes, years } = loaderData;
   const filters: FilterDefinition[] = [
     { param: "ano", label: "Ano" },
     { param: "divergencias", label: "Votos", text: () => "só onde divergiu do partido" },
@@ -104,8 +110,7 @@ export default function DeputyVotes({ loaderData, params }: Route.ComponentProps
         }
       >
         <Caveat className="mt-3">
-          Orientações de partido e do Governo só existem no Plenário. Votações simbólicas não têm voto individual e não
-          aparecem aqui.
+          {SHARED_CAVEATS.plenaryOrientations} {SHARED_CAVEATS.symbolicVotes}
         </Caveat>
       </ListingSection>
       <HowToCiteDeputy subject="votos em votações nominais" resources={SOURCES.votacoes} />

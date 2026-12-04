@@ -5,6 +5,7 @@
  * @layer presentation
  */
 import { number } from "~/lib/format";
+import { SHARED_CAVEATS } from "~/lib/metrics";
 import type { VotingEventDetail } from "~/types/voting";
 import { VOTE_COLOR } from "./charts";
 
@@ -24,11 +25,15 @@ export function votingScore(v: VotingEventDetail): VoteTally | null {
   return { sim: v.placar?.sim ?? totals.sim, nao: v.placar?.nao ?? totals.nao, abstencao: totals.abstencao, obstrucao: totals.obstrucao };
 }
 
+interface VotingScoreboardProps {
+  score: VoteTally;
+}
+
 /**
  * Vote tally in a wide bar, with Sim and Não written inside (when the segment fits the text); abstention and
  * obstruction on a line below. Used on the voting event page and in the embedded chart.
  */
-export function VotingScoreboard({ score: score }: { score: VoteTally }) {
+export function VotingScoreboard({ score }: VotingScoreboardProps) {
   const slices = [
     { label: "Sim", value: score.sim, text: "text-white" },
     { label: "Não", value: score.nao, text: "text-slate-950" },
@@ -68,13 +73,19 @@ export function VotingScoreboard({ score: score }: { score: VoteTally }) {
           </span>
         ))}
       </div>
-      <p className="muted text-xs">Ausentes não aparecem no placar. O Presidente da Câmara normalmente não vota.</p>
+      <p className="muted text-xs">Ausentes não aparecem no placar. {SHARED_CAVEATS.speaker}</p>
     </div>
   );
 }
 
+interface MiniScoreboardProps {
+  yes: number;
+  no: number;
+  others: number;
+}
+
 /** Thin tally bar for lists: Sim, Não and the rest, with the numbers beside it. */
-export function MiniScoreboard({ yes: yes, no: no, others: others }: { yes: number; no: number; others: number }) {
+export function MiniScoreboard({ yes, no, others }: MiniScoreboardProps) {
   const total = yes + no + others;
   if (total === 0) return null;
 
