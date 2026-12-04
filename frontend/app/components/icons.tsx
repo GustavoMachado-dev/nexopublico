@@ -131,13 +131,7 @@ export const IconSort = (p: P & { sortDirection?: "asc" | "desc" | null }) => {
 
   return (
     <Icon {...rest}>
-      {direction === "asc" ? (
-        <path d="m7 14 5-5 5 5" />
-      ) : direction === "desc" ? (
-        <path d="m7 10 5 5 5-5" />
-      ) : (
-        <path d="m8 9 4-4 4 4M8 15l4 4 4-4" />
-      )}
+      {direction === "asc" ? <path d="m7 14 5-5 5 5" /> : direction === "desc" ? <path d="m7 10 5 5 5-5" /> : <path d="m8 9 4-4 4 4M8 15l4 4 4-4" />}
     </Icon>
   );
 };
@@ -290,7 +284,7 @@ export const IconHourglass = (p: P) => (
 
 /** Icon: chevron pointing down, left or right (expand, previous, next). */
 export const IconChevron = (p: P & { side?: "down" | "left" | "right" }) => {
-  const { side: side = "down", ...rest } = p;
+  const { side = "down", ...rest } = p;
   const d = { down: "m6 9 6 6 6-6", left: "m15 18-6-6 6-6", right: "m9 18 6-6-6-6" }[side];
 
   return (
@@ -397,13 +391,7 @@ export const IconKey = (p: P) => (
   </Icon>
 );
 
-export const IconSpark = (p: P) => (
-  <Icon {...p}>
-    <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
-    <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
-  </Icon>
-);
-
+/** Icon: building with columns (the Chamber, legislative bodies). */
 export const IconInstitution = (p: P) => (
   <Icon {...p}>
     <path d="M3 21h18M4 10h16M12 3 4 7v3h16V7z" />

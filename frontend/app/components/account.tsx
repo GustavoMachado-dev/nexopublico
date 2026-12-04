@@ -12,27 +12,15 @@ import type { loader as rootLoader } from "~/root";
 import { TEXT_SIZE_KEY, rootSource, TEXT_SIZES, type TextSize } from "~/lib/display";
 import { maxBirth, PROFILES, STATES } from "~/lib/profile";
 import type { AccountProfile, FollowTargetType } from "~/types/account";
-import { Selection } from "./controls";
-import { IconAlert, IconKey, IconDocument, IconInfo, IconBell } from "./icons";
+import { SingleSelect } from "./controls";
+import { IconAlert, IconKey, IconInfo, IconBell } from "./icons";
 
 /** Minimum password length, the same as `PasswordPolicy` in the backend. */
 export const MIN_PASSWORD = 10;
 /** Maximum password length, the same as `PasswordPolicy` in the backend. */
 export const MAX_PASSWORD = 128;
 
-/**
- * Access screens (sign in, registration, password recovery). With `painel`, two halves of the grid (6 + 6): on the
- * left, the brand panel with what the account offers; on the right, the form. On mobile, the form comes first.
- */
-export function AccountCard({
-  title: title,
-  description: description,
-  children,
-  footer: footer,
-  wide: wide = false,
-  steps: steps,
-  panel: panel = false,
-}: {
+interface AccountCardProps {
   title: string;
   description?: ReactNode;
   children: ReactNode;
@@ -40,7 +28,13 @@ export function AccountCard({
   wide?: boolean;
   steps?: { titles: string[]; current: number };
   panel?: boolean;
-}) {
+}
+
+/**
+ * Access screens (sign in, registration, password recovery). With `panel`, two halves of the grid (6 + 6): on the
+ * left, the brand panel with what the account offers; on the right, the form. On mobile, the form comes first.
+ */
+export function AccountCard({ title, description, children, footer, wide = false, steps, panel = false }: AccountCardProps) {
   const formElement = (
     <div className="flex flex-col justify-center p-6 sm:p-9">
       {steps && <Steps {...steps} />}
@@ -72,9 +66,16 @@ export function AccountCard({
 /** What the account offers, on the brand green. The site's data is open: the account only adds conveniences. */
 function AccountPanel() {
   const items = [
-    { Icon: IconBell, title: "Seguir e ser avisado", text: "Deputados, proposições e temas: as novidades chegam por e-mail, na frequência que você escolher." },
-    { Icon: IconDocument, title: "Guardar relatórios", text: "Os relatórios gerados com IA ficam salvos na sua conta." },
-    { Icon: IconKey, title: "Chave de API pessoal", text: "Para usar a API do NexoPúblico em seus próprios programas." },
+    {
+      Icon: IconBell,
+      title: "Seguir e acompanhar",
+      text: "Deputados, proposições e temas: as novidades aparecem em Itens seguidos, na sua conta.",
+    },
+    {
+      Icon: IconKey,
+      title: "Chave de API pessoal",
+      text: "Para usar a API do NexoPúblico em seus próprios programas.",
+    },
   ];
 
   return (
@@ -89,7 +90,7 @@ function AccountPanel() {
       </div>
       <p className="text-lg font-medium text-pretty text-brand-50">Gastos, votos e projetos da Câmara, com a fonte de cada número.</p>
       <ul className="flex flex-col gap-6">
-        {items.map(({ Icon: Icon, title: title, text: text }) => (
+        {items.map(({ Icon, title, text }) => (
           <li key={title} className="flex gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-gold-300">
               <Icon className="size-5" />
@@ -111,7 +112,14 @@ type FieldError = { error?: string | null };
 
 const INVALID_CLASS = "border-red-400 dark:border-red-700";
 
-function Label({ id, text: text, help: help, error: error }: { id: string; text: string; help?: ReactNode; error?: string | null }) {
+interface LabelProps {
+  id: string;
+  text: string;
+  help?: ReactNode;
+  error?: string | null;
+}
+
+function Label({ id, text, help, error }: LabelProps) {
   return (
     <>
       <label htmlFor={id} className="text-sm font-medium">
@@ -135,8 +143,13 @@ function describedBy(id: string, help: ReactNode, error?: string | null) {
   return [error && `${id}-erro`, help && `${id}-ajuda`].filter(Boolean).join(" ") || undefined;
 }
 
+interface StepsProps {
+  titles: string[];
+  current: number;
+}
+
 /** Steps of a flow (registration): numbers with the title, the current one highlighted. */
-function Steps({ titles: titles, current: current }: { titles: string[]; current: number }) {
+function Steps({ titles, current }: StepsProps) {
   return (
     <ol className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" aria-label="Etapas">
       {titles.map((t, i) => (
@@ -153,14 +166,24 @@ function Steps({ titles: titles, current: current }: { titles: string[]; current
             {i + 1}
           </span>
           <span className={i === current ? "font-medium" : "muted"}>{t}</span>
-          {i < titles.length - 1 && <span aria-hidden="true" className="muted">›</span>}
+          {i < titles.length - 1 && (
+            <span aria-hidden="true" className="muted">
+              ›
+            </span>
+          )}
         </li>
       ))}
     </ol>
   );
 }
 
-export function AccountField({ label: label, help: help, error: error, ...input }: { label: string; help?: ReactNode } & FieldError & InputHTMLAttributes<HTMLInputElement>) {
+interface AccountFieldProps extends FieldError, InputHTMLAttributes<HTMLInputElement> {
+  label: string;
+  help?: ReactNode;
+}
+
+/** Labeled input of the account forms, with help text and the error the backend reported for the field. */
+export function AccountField({ label, help, error, ...input }: AccountFieldProps) {
   const id = `campo-${input.name}`;
 
   return (
@@ -177,7 +200,15 @@ export function AccountField({ label: label, help: help, error: error, ...input 
   );
 }
 
-export function PasswordField({ name: name = "senha", label: label = "Senha", newOne: newOne = false, help: help, error: error }: { name?: string; label?: string; newOne?: boolean; help?: ReactNode } & FieldError) {
+interface PasswordFieldProps extends FieldError {
+  name?: string;
+  label?: string;
+  newOne?: boolean;
+  help?: ReactNode;
+}
+
+/** Password input: current or new password (`newOne`), with the backend's length limits. */
+export function PasswordField({ name = "senha", label = "Senha", newOne = false, help, error }: PasswordFieldProps) {
   return (
     <AccountField
       error={error}
@@ -193,15 +224,40 @@ export function PasswordField({ name: name = "senha", label: label = "Senha", ne
   );
 }
 
-export function EmailField({ name: name = "email", label: label = "E-mail", value: value, error: error, help: help }: { name?: string; label?: string; value?: string; help?: ReactNode } & FieldError) {
-  return <AccountField label={label} name={name} type="email" required maxLength={254} autoComplete="email" defaultValue={value} error={error} help={help} />;
+interface EmailFieldProps extends FieldError {
+  name?: string;
+  label?: string;
+  value?: string;
+  help?: ReactNode;
+}
+
+/** E-mail input of the account forms. */
+export function EmailField({ name = "email", label = "E-mail", value, error, help }: EmailFieldProps) {
+  return (
+    <AccountField
+      label={label}
+      name={name}
+      type="email"
+      required
+      maxLength={254}
+      autoComplete="email"
+      defaultValue={value}
+      error={error}
+      help={help}
+    />
+  );
+}
+
+interface ProfileFieldsProps {
+  values?: Partial<AccountProfile>;
+  errors?: Record<string, string>;
 }
 
 /**
  * Full name, date of birth, state (UF) and usage profile: on registration and in the Perfil tab. `errors` comes from
  * the field the backend flagged (`nome`, `nascimento`, `uf`, `perfil`).
  */
-export function ProfileFields({ values: values, errors: errors = {} }: { values?: Partial<AccountProfile>; errors?: Record<string, string> }) {
+export function ProfileFields({ values, errors = {} }: ProfileFieldsProps) {
   const today = useRouteLoaderData<typeof rootLoader>("root")?.today;
 
   return (
@@ -220,7 +276,7 @@ export function ProfileFields({ values: values, errors: errors = {} }: { values?
           error={errors.nascimento}
         />
         <div className="flex flex-col gap-1">
-          <Selection
+          <SingleSelect
             name="uf"
             label="UF de residência"
             all="Selecione"
@@ -270,7 +326,13 @@ export function CodeField() {
   );
 }
 
-export function AccountMessage({ tone: tone, children }: { tone: "error" | "warning"; children: ReactNode }) {
+interface AccountMessageProps {
+  tone: "error" | "warning";
+  children: ReactNode;
+}
+
+/** Error or warning shown above an account form. */
+export function AccountMessage({ tone, children }: AccountMessageProps) {
   const error = tone === "error";
 
   return (
@@ -288,8 +350,15 @@ export function AccountMessage({ tone: tone, children }: { tone: "error" | "warn
   );
 }
 
+interface SubmitButtonProps {
+  children: ReactNode;
+  danger?: boolean;
+  name?: string;
+  value?: string;
+}
+
 /** Submit button; disabled while the form is being submitted (with JavaScript). */
-export function SubmitButton({ children, danger: danger = false, name: name, value: value }: { children: ReactNode; danger?: boolean; name?: string; value?: string }) {
+export function SubmitButton({ children, danger = false, name, value }: SubmitButtonProps) {
   const sending = useNavigation().state === "submitting";
 
   return (
@@ -310,7 +379,7 @@ export function SubmitButton({ children, danger: danger = false, name: name, val
 }
 
 /** Acceptance of the Termos de uso and the Política de privacidade (they open in another tab, so the form is kept). */
-export function AcceptanceField({ error: error }: FieldError) {
+export function AcceptanceField({ error }: FieldError) {
   return (
     <div className="flex flex-col gap-1">
       <label className="flex items-start gap-2.5 text-sm">
@@ -332,27 +401,24 @@ export function AcceptanceField({ error: error }: FieldError) {
   );
 }
 
-/**
- * Follows an item to receive its updates by e-mail. Not shown when accounts are disabled.
- *
- * seguindo: state from the loader (isFollowing), or null without a session, in which case the click goes to /entrar
- * and comes back. Omitted on pages cached in the browser: the state comes from /conta/seguimentos, in a query shared
- * by all buttons on the page and re-run after each submission.
- */
-/** principal: the page's main action (filled button even before following). */
-export function FollowButton({
-  kind: kind,
-  target: target = "",
-  following: following,
-  description: description,
-  principal = false,
-}: {
+interface FollowButtonProps {
   kind: FollowTargetType;
   target?: string | number;
   following?: boolean | null;
   description: string;
   principal?: boolean;
-}) {
+}
+
+/**
+ * Follows an item to see its news on the following page. Not shown when accounts are disabled.
+ *
+ * following: state from the loader (isFollowing), or null without a session, in which case the click goes to /entrar
+ * and comes back. Omitted on pages cached in the browser: the state comes from /conta/seguimentos, in a query shared
+ * by all buttons on the page and re-run after each submission.
+ *
+ * principal: the page's main action (filled button even before following).
+ */
+export function FollowButton({ kind, target = "", following, description, principal = false }: FollowButtonProps) {
   const root = useRouteLoaderData<typeof rootLoader>("root");
   const { pathname, search } = useLocation();
   const sending = useNavigation().formAction === "/seguir";
@@ -376,7 +442,7 @@ export function FollowButton({
         type="submit"
         disabled={sending}
         aria-pressed={following ?? false}
-        title={following ? "Deixar de receber as novidades por e-mail" : description}
+        title={following ? "Deixar de seguir este item" : description}
         className={`${following || principal ? "btn-primary" : "btn"} disabled:opacity-60`}
       >
         <IconBell className={following ? "fill-current" : undefined} />

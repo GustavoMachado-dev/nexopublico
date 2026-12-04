@@ -11,7 +11,7 @@ import type { Item } from "~/types/common";
 import { withParameters, type Changes } from "~/lib/url";
 import { useLinkWithParameters } from "~/lib/use-parameters";
 import { useHydrated } from "~/lib/use-hydrated";
-import { PeriodPicker, Selection, useNative, type Option } from "./controls";
+import { PeriodPicker, SingleSelect, useNative, type SelectOption } from "./controls";
 import { IconDirection, IconClose, IconFilter } from "./icons";
 
 /** Filter present in the URL, shown as a removable chip. */
@@ -19,23 +19,20 @@ export type ActiveFilter = { param: string; value: string; label: string };
 /** Filter that becomes a chip when it is in the URL; `text` translates the value (e.g. id → name). */
 export type FilterDefinition = { param: string; label: string; text?: (value: string) => string };
 
-/**
- * Standard filter bar: a GET form (works without JavaScript) that, with JavaScript, submits on every
- * change and omits empty fields from the URL. Parameters outside the form (sorting, view) are kept.
- * Filters present in the URL appear as removable chips, with "Limpar tudo" (clear all).
- */
-export function FilterBar({
-  children,
-  filters: filters,
-  keep: keep = ["ordenarPor", "ordem", "visao"],
-  vertical = false,
-}: {
+interface FilterBarProps {
   children: ReactNode;
   filters: FilterDefinition[];
   keep?: string[];
   /** Fields stacked one below the other, for the filter column (3 grid columns) next to the results. */
   vertical?: boolean;
-}) {
+}
+
+/**
+ * Standard filter bar: a GET form (works without JavaScript) that, with JavaScript, submits on every
+ * change and omits empty fields from the URL. Parameters outside the form (sorting, view) are kept.
+ * Filters present in the URL appear as removable chips, with "Limpar tudo" (clear all).
+ */
+export function FilterBar({ children, filters, keep = ["ordenarPor", "ordem", "visao"], vertical = false }: FilterBarProps) {
   const [search] = useSearchParams();
   const activeOnes = activeFilters(search, filters);
   const { pathname } = useLocation();
@@ -108,7 +105,13 @@ export function FilterBar({
   );
 }
 
-function Label({ text: text, children, className = "" }: { text: string; children: ReactNode; className?: string }) {
+interface LabelProps {
+  text: string;
+  children: ReactNode;
+  className?: string;
+}
+
+function Label({ text, children, className = "" }: LabelProps) {
   return (
     <label className={`flex flex-col gap-1 text-sm ${className}`}>
       <span className="font-medium text-slate-700 dark:text-slate-300">{text}</span>
@@ -145,29 +148,23 @@ const submitOnChange = (e: React.ChangeEvent<HTMLInputElement>) => e.currentTarg
 
 const submitForm = (_: string, form: HTMLFormElement | null) => form?.requestSubmit();
 
-/** URL-bound select that submits the form on choice. `colunas` lays the options out in a grid (years). */
-export function SelectField({
-  name: name,
-  label: label,
-  options: options,
-  value: value,
-  all: all = "Todos",
-  columns: columns,
-  className,
-}: {
+interface SelectFieldProps {
   name: string;
   label: string;
-  options: readonly Option[];
+  options: readonly SelectOption[];
   /** Default: the URL parameter named by `nome`. */
   value?: string | null;
   all?: string | null;
   columns?: number;
   className?: string;
-}) {
+}
+
+/** URL-bound select that submits the form on choice. `columns` lays the options out in a grid (years). */
+export function SelectField({ name, label, options, value, all = "Todos", columns, className }: SelectFieldProps) {
   const current = useUrlValue(name, value) ?? "";
 
   return (
-    <Selection
+    <SingleSelect
       name={name}
       label={label}
       options={options}
@@ -180,22 +177,19 @@ export function SelectField({
   );
 }
 
-/**
- * Date range backed by two URL parameters (e.g. `dataInicio` and `dataFim`). With JavaScript, on desktop, a
- * calendar; without JavaScript and on mobile, two native date inputs.
- */
-export function PeriodField({
-  names: names,
-  label: label,
-  nativeLabels: nativeLabels = ["De", "Até"],
-  empty: empty,
-}: {
+interface PeriodFieldProps {
   names: [inicio: string, fim: string];
   label: string;
   nativeLabels?: [string, string];
   /** Text when no range is chosen (the page's default, e.g. "Últimos 90 dias"). */
   empty?: string;
-}) {
+}
+
+/**
+ * Date range backed by two URL parameters (e.g. `dataInicio` and `dataFim`). With JavaScript, on desktop, a
+ * calendar; without JavaScript and on mobile, two native date inputs.
+ */
+export function PeriodField({ names, label, nativeLabels = ["De", "Até"], empty }: PeriodFieldProps) {
   const [search] = useSearchParams();
   const isNative = useNative();
   if (isNative) {
@@ -218,27 +212,21 @@ export function PeriodField({
   );
 }
 
-/** A single standalone filter at the top of the page: a GET form that navigates to the new URL on choice. */
-export function QuickFilter({
-  name: name,
-  label: label,
-  options: options,
-  value: value,
-  action,
-  visibleLabel: visibleLabel = true,
-  columns: columns,
-}: {
+interface QuickFilterProps {
   name: string;
   label: string;
-  options: readonly Option[];
+  options: readonly SelectOption[];
   value: string;
   action?: string;
   visibleLabel?: boolean;
   columns?: number;
-}) {
+}
+
+/** A single standalone filter at the top of the page: a GET form that navigates to the new URL on choice. */
+export function QuickFilter({ name, label, options, value, action, visibleLabel = true, columns }: QuickFilterProps) {
   return (
     <Form method="get" action={action} className="flex items-center gap-2">
-      <Selection
+      <SingleSelect
         name={name}
         label={label}
         options={options}
@@ -256,15 +244,7 @@ export function QuickFilter({
   );
 }
 
-export function TextField({
-  name: name,
-  label: label,
-  value: value,
-  placeholder,
-  kind: kind = "search",
-  className,
-  maxLength = 80,
-}: {
+interface TextFieldProps {
   name: string;
   label: string;
   /** Default: the URL parameter named by `nome`. */
@@ -273,7 +253,10 @@ export function TextField({
   kind?: "search" | "number" | "date";
   className?: string;
   maxLength?: number;
-}) {
+}
+
+/** URL-bound text field (search) of a filter bar. */
+export function TextField({ name, label, value, placeholder, kind = "search", className, maxLength = 80 }: TextFieldProps) {
   const current = useUrlValue(name, value) ?? "";
   const ref = useSync<HTMLInputElement>(current);
 
@@ -298,8 +281,14 @@ export function TextField({
   );
 }
 
+interface CheckboxFieldProps {
+  name: string;
+  label: string;
+  value?: string;
+}
+
 /** Toggle switch. When on, submits `nome=valor`; when off, the parameter is removed from the URL. */
-export function CheckboxField({ name: name, label: label, value: value = "true" }: { name: string; label: string; value?: string }) {
+export function CheckboxField({ name, label, value = "true" }: CheckboxFieldProps) {
   const current = useUrlValue(name) ?? "";
   const ref = useSync<HTMLInputElement>(String(current === value), "checked");
 
@@ -320,17 +309,16 @@ export function CheckboxField({ name: name, label: label, value: value = "true" 
   );
 }
 
+interface AlternationProps {
+  label: string;
+  options: readonly { paramKey: string; text: ReactNode; changes: Changes; active: boolean; title?: string }[];
+}
+
 /**
  * View switch outside the filter form (e.g. Cartões/Tabela, number of groups): links that change URL
  * parameters, so they work without JavaScript and are kept in the shared link.
  */
-export function Alternation({
-  label: label,
-  options: options,
-}: {
-  label: string;
-  options: readonly { paramKey: string; text: ReactNode; changes: Changes; active: boolean; title?: string }[];
-}) {
+export function Alternation({ label, options }: AlternationProps) {
   const linkWith = useLinkWithParameters();
 
   return (
@@ -351,15 +339,7 @@ export function Alternation({
   );
 }
 
-/** A few options (2 to 4) visible side by side; native radios. `todos` is the no-filter option. */
-export function SegmentedField({
-  name: name,
-  label: label,
-  options: options,
-  value: value,
-  all: all = "Todos",
-  className = "",
-}: {
+interface SegmentedFieldProps {
   name: string;
   label: string;
   options: readonly { value: string; text: string }[];
@@ -367,7 +347,10 @@ export function SegmentedField({
   value?: string | null;
   all?: string | null;
   className?: string;
-}) {
+}
+
+/** A few options (2 to 4) visible side by side; native radios. `all` is the no-filter option. */
+export function SegmentedField({ name, label, options, value, all = "Todos", className = "" }: SegmentedFieldProps) {
   const current = useUrlValue(name, value) ?? "";
   const ref = useRef<HTMLFieldSetElement>(null);
   // As in useSync: follows the URL without remounting the form.
@@ -394,6 +377,13 @@ export function SegmentedField({
   );
 }
 
+interface SortFieldProps {
+  name?: string;
+  current: "asc" | "desc";
+  /** Text sort: shows A–Z / Z–A instead of Menor / Maior primeiro (smallest / largest first). */
+  alphabetical: boolean;
+}
+
 /**
  * Reverses the list order. It is a submit button with `name`/`value`, so it also works without
  * JavaScript; `current` is the order in effect (the URL's or the sort's default).
@@ -401,16 +391,7 @@ export function SegmentedField({
  * With JavaScript, a hidden field keeps the URL's order so it survives a change to another filter.
  * Without JavaScript it does not exist: the native submission would send `ordem` twice.
  */
-export function SortField({
-  name: name = "ordem",
-  current: current,
-  alphabetical: alphabetical,
-}: {
-  name?: string;
-  current: "asc" | "desc";
-  /** Text sort: shows A–Z / Z–A instead of Menor / Maior primeiro (smallest / largest first). */
-  alphabetical: boolean;
-}) {
+export function SortField({ name = "ordem", current, alphabetical }: SortFieldProps) {
   const fromUrl = useUrlValue(name);
   const hydrated = useHydrated();
   const text = alphabetical ? (current === "asc" ? "A–Z" : "Z–A") : current === "asc" ? "Menor primeiro" : "Maior primeiro";
@@ -437,23 +418,23 @@ export function SortField({
 // ---------------------------------------------------------------- common options
 
 /** Items with an acronym show it and, in the list, the name beside it (e.g. body "CCJC" — Constituição e Justiça). */
-export const itemOptions = (items: readonly Item[], withAcronym = false): Option[] =>
+export const itemOptions = (items: readonly Item[], withAcronym = false): SelectOption[] =>
   items.map((i) =>
     withAcronym || !i.sigla ? { value: withAcronym && i.sigla ? i.sigla : i.id, text: i.nome } : { value: i.id, text: i.sigla, detail: i.nome },
   );
 
 /** The value is the acronym (e.g. party "PT"); the list shows the name beside it. */
-export const acronymOptions = (items: readonly Item[]): Option[] =>
+export const acronymOptions = (items: readonly Item[]): SelectOption[] =>
   items.map((i) => ({ value: i.sigla ?? i.id, text: i.sigla ?? i.nome, detail: i.sigla ? i.nome : undefined }));
 
 /** Years with data; the current one is marked as partial (the Chamber is still publishing expense entries). */
-export const yearOptions = (years: readonly number[]): Option[] => {
+export const yearOptions = (years: readonly number[]): SelectOption[] => {
   const current = new Date().getFullYear();
   return years.map((a) => ({ value: String(a), text: String(a), detail: a === current ? "parcial" : undefined }));
 };
 
 /** Chip label from the options (e.g. category id → name). */
-export function labelOf(options: readonly Option[], value: string) {
+export function labelOf(options: readonly SelectOption[], value: string) {
   return options.find((o) => o.value === value)?.text ?? value;
 }
 

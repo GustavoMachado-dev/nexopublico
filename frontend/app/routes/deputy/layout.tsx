@@ -14,7 +14,6 @@ import { IconActivity, IconCompare, IconExternal, IconSpending, IconProposals, I
 import { QuickFilter } from "~/components/filters";
 import { Tabs, PageBar, MetricCard, CopyText, Skeleton, ActionsMenu, Badge, IndicatorValue, indicatorBase } from "~/components/ui";
 import { FollowButton } from "~/components/account";
-import { ReportLink } from "~/components/report";
 import { isFollowing } from "~/lib/account.server";
 import { fetchDeputy, fetchDistribution, fetchSimilar } from "~/server/deputies.server";
 import { MetricComparison, DistributionCurve } from "~/components/comparison";
@@ -41,7 +40,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     .map((l) => l.id)
     .filter((l) => l >= (profile.legislaturaInicial ?? profile.legislatura) && l <= (profile.legislaturaFinal ?? profile.legislatura));
 
-  return { profile: profile, similar: similarItems, terms: terms, following: following, distribution: distribution };
+  return { profile, similar: similarItems, terms, following, distribution };
 }
 
 export function shouldRevalidate(args: ShouldRevalidateFunctionArgs) {
@@ -49,7 +48,7 @@ export function shouldRevalidate(args: ShouldRevalidateFunctionArgs) {
 }
 
 export default function Deputy({ loaderData }: Route.ComponentProps) {
-  const { profile: p, similar: similarItems, terms: terms, following: following, distribution: dist } = loaderData;
+  const { profile: p, similar: similarItems, terms, following, distribution: dist } = loaderData;
   const m = p.metricas;
   const chamber = p.comparacao.camara;
   const party = p.comparacao.partido;
@@ -91,6 +90,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
               scale={scale}
               format={format}
               distribution={distribution}
+              sex={p.sexo}
             />
           ),
         }
@@ -109,11 +109,16 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
         goBack={{ href: "/deputados", text: "Deputados" }}
         actions={
           <>
-            <FollowButton kind="DEPUTADO" target={p.id} following={following} principal description={`Receber por e-mail os votos e as proposições de ${p.nome}.`} />
+            <FollowButton
+              kind="DEPUTADO"
+              target={p.id}
+              following={following}
+              principal
+              description={`Acompanhar em Itens seguidos os votos e as proposições de ${p.nome}.`}
+            />
             <Link to={`/deputados/comparar?ids=${p.id}`} className="btn">
               <IconCompare /> Comparar
             </Link>
-            <ReportLink slices={[`deputado:${p.id}`, `gastos-deputado:${p.id}`]} />
             <ActionsMenu>
               <FeedLink
                 path={`/feeds/deputados/${p.id}.xml`}
@@ -227,7 +232,15 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
             label="Presença em votações"
             value={<IndicatorValue indicator={m.presencaVotacoes} />}
             detail={indicatorBase(m.presencaVotacoes)}
-            {...comparison(m.presencaVotacoes.percentual, chamber.presencaVotacoes, party?.presencaVotacoes, "percentage", (v) => percentage(v), dist?.presencaVotacoes, m.presencaVotacoes.total)}
+            {...comparison(
+              m.presencaVotacoes.percentual,
+              chamber.presencaVotacoes,
+              party?.presencaVotacoes,
+              "percentage",
+              (v) => percentage(v),
+              dist?.presencaVotacoes,
+              m.presencaVotacoes.total,
+            )}
             metric="presencaVotacoes"
             period={period}
           />
@@ -236,7 +249,15 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
             label="Fidelidade partidária"
             value={<IndicatorValue indicator={m.fidelidadePartidaria} />}
             detail={indicatorBase(m.fidelidadePartidaria)}
-            {...comparison(m.fidelidadePartidaria.percentual, chamber.fidelidadePartidaria, party?.fidelidadePartidaria, "percentage", (v) => percentage(v), dist?.fidelidadePartidaria, m.fidelidadePartidaria.total)}
+            {...comparison(
+              m.fidelidadePartidaria.percentual,
+              chamber.fidelidadePartidaria,
+              party?.fidelidadePartidaria,
+              "percentage",
+              (v) => percentage(v),
+              dist?.fidelidadePartidaria,
+              m.fidelidadePartidaria.total,
+            )}
             metric="fidelidadePartidaria"
             period={period}
           />
@@ -245,7 +266,15 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
             label="Alinhamento com o governo"
             value={<IndicatorValue indicator={m.alinhamentoGoverno} />}
             detail={indicatorBase(m.alinhamentoGoverno)}
-            {...comparison(m.alinhamentoGoverno.percentual, chamber.alinhamentoGoverno, party?.alinhamentoGoverno, "percentage", (v) => percentage(v), dist?.alinhamentoGoverno, m.alinhamentoGoverno.total)}
+            {...comparison(
+              m.alinhamentoGoverno.percentual,
+              chamber.alinhamentoGoverno,
+              party?.alinhamentoGoverno,
+              "percentage",
+              (v) => percentage(v),
+              dist?.alinhamentoGoverno,
+              m.alinhamentoGoverno.total,
+            )}
             metric="alinhamentoGoverno"
             period={period}
           />
@@ -254,7 +283,15 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
             label="Presença em reuniões"
             value={<IndicatorValue indicator={m.presencaReunioes} />}
             detail={indicatorBase(m.presencaReunioes)}
-            {...comparison(m.presencaReunioes.percentual, chamber.presencaReunioes, party?.presencaReunioes, "percentage", (v) => percentage(v), dist?.presencaReunioes, m.presencaReunioes.total)}
+            {...comparison(
+              m.presencaReunioes.percentual,
+              chamber.presencaReunioes,
+              party?.presencaReunioes,
+              "percentage",
+              (v) => percentage(v),
+              dist?.presencaReunioes,
+              m.presencaReunioes.total,
+            )}
             metric="presencaReunioes"
             period={period}
           />
@@ -263,7 +300,14 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
             label="Proposições apresentadas"
             value={number(m.proposicoesApresentadas)}
             detail={`${number(m.proposicoesTransformadas)} viraram lei${lawRate != null ? ` (${percentage(lawRate)})` : ""}`}
-            {...comparison(m.proposicoesApresentadas, chamber.proposicoesApresentadas, party?.proposicoesApresentadas, "count", number, dist?.proposicoesApresentadas)}
+            {...comparison(
+              m.proposicoesApresentadas,
+              chamber.proposicoesApresentadas,
+              party?.proposicoesApresentadas,
+              "count",
+              number,
+              dist?.proposicoesApresentadas,
+            )}
             metric="proposicoesApresentadas"
             period={period}
           />
@@ -325,7 +369,12 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
   );
 }
 
-function ExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
+interface ExternalLinkProps {
+  href: string;
+  children: React.ReactNode;
+}
+
+function ExternalLink({ href, children }: ExternalLinkProps) {
   const url = /^https?:\/\//.test(href) ? href : `https://${href}`;
 
   return (

@@ -11,7 +11,6 @@ import { Link } from "react-router";
 import type { Route } from "./+types/proposal";
 import { AwaitingChamber } from "~/components/states";
 import { FollowButton } from "~/components/account";
-import { ReportLink } from "~/components/report";
 import { IconDocument, IconExternal } from "~/components/icons";
 import { HowWeCalculate, Section, Badge, ResultBadge, PageTitle } from "~/components/ui";
 import { isFollowing } from "~/lib/account.server";
@@ -29,13 +28,13 @@ import { SOURCES } from "~/lib/citation";
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = routeId(params.id);
   const [result, following] = await Promise.all([fetchProposal(request, id), isFollowing(request, "PROPOSICAO", id)]);
-  return { result: result, following: following, attempt: Date.now() };
+  return { result, following, attempt: Date.now() };
 }
 
 const INITIAL_PROCEEDINGS = 12;
 
 export default function LegislativeProposalPage({ loaderData }: Route.ComponentProps) {
-  const { result: result, following: following, attempt: attempt } = loaderData;
+  const { result, following, attempt } = loaderData;
   if (result.loading) {
     return (
       <>
@@ -48,7 +47,12 @@ export default function LegislativeProposalPage({ loaderData }: Route.ComponentP
   return <Detail p={result.data} following={following} />;
 }
 
-function Detail({ p, following: following }: { p: LegislativeProposalDetail; following: boolean | null }) {
+interface DetailProps {
+  p: LegislativeProposalDetail;
+  following: boolean | null;
+}
+
+function Detail({ p, following }: DetailProps) {
   const [allItems, setAll] = useState(false);
   const proceedings = allItems ? p.tramitacoes : p.tramitacoes.slice(0, INITIAL_PROCEEDINGS);
   const proponents = p.autores.filter((a) => a.proponente);
@@ -65,8 +69,12 @@ function Detail({ p, following: following }: { p: LegislativeProposalDetail; fol
         goBack={{ href: "/proposicoes", text: "Proposições" }}
         actions={
           <>
-            <ReportLink slices={[`proposicao:${p.id}`]} />
-            <FollowButton kind="PROPOSICAO" target={p.id} following={following} description="Receber por e-mail as tramitações e as votações desta proposição." />
+            <FollowButton
+              kind="PROPOSICAO"
+              target={p.id}
+              following={following}
+              description="Acompanhar em Itens seguidos as tramitações e as votações desta proposição."
+            />
             {externalLink(p.urlInteiroTeor) && (
               <a href={externalLink(p.urlInteiroTeor)} target="_blank" rel="noreferrer" className="btn">
                 <IconDocument /> Inteiro teor <IconExternal className="size-3" />
@@ -222,7 +230,12 @@ function Detail({ p, following: following }: { p: LegislativeProposalDetail; fol
   );
 }
 
-function Datum({ label: label, children }: { label: string; children: React.ReactNode }) {
+interface DatumProps {
+  label: string;
+  children: React.ReactNode;
+}
+
+function Datum({ label, children }: DatumProps) {
   return (
     <div className="flex justify-between gap-3">
       <dt className="muted">{label}</dt>

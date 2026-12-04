@@ -9,7 +9,7 @@ import { Suspense } from "react";
 import { Await, Form, Link } from "react-router";
 import type { Route } from "./+types/home";
 import { GlobalSearch } from "~/components/global-search";
-import { Selection } from "~/components/controls";
+import { SingleSelect } from "~/components/controls";
 import { IconArrow } from "~/components/icons";
 import { MetricCard, Skeleton, Badge, ResultBadge } from "~/components/ui";
 import { MiniScoreboard } from "~/components/voting";
@@ -45,19 +45,19 @@ export async function loader({ request }: Route.LoaderArgs) {
   ]);
 
   return {
-    spendingYear: spendingYear,
-    proposalsYear: proposalsYear,
-    spending: spending,
+    spendingYear,
+    proposalsYear,
+    spending,
     proposalsInYear: proposals.total,
     inOffice: deputies.total,
-    recentVotingEvents: recentVotingEvents,
-    plenaryVotingEvents: plenaryVotingEvents,
-    moved: moved,
+    recentVotingEvents,
+    plenaryVotingEvents,
+    moved,
   };
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { spending: spending, spendingYear: spendingYear, proposalsYear: proposalsYear } = loaderData;
+  const { spending, spendingYear, proposalsYear } = loaderData;
   const { ufs: states } = useReferences();
   const lastMonth = spending.serieMensal.at(-1)?.mes;
 
@@ -94,7 +94,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <GlobalSearch large />
         </div>
         <Form action="/deputados" method="get" className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
-          <Selection
+          <SingleSelect
             name="uf"
             label="Deputados por UF:"
             arrangement="row"
@@ -127,13 +127,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           />
           <Suspense fallback={<LoadingCard label="Votações nominais" />}>
             <Await resolve={loaderData.recentVotingEvents} errorElement={<LoadingCard label="Votações nominais" error />}>
-              {(v) => (
-                <MetricCard
-                  label="Votações nominais"
-                  value={number(v.total)}
-                  detail="nos últimos 90 dias, em todos os órgãos"
-                />
-              )}
+              {(v) => <MetricCard label="Votações nominais" value={number(v.total)} detail="nos últimos 90 dias, em todos os órgãos" />}
             </Await>
           </Suspense>
           <MetricCard
@@ -233,7 +227,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   );
 }
 
-function LoadingCard({ label: label, error: error = false }: { label: string; error?: boolean }) {
+interface LoadingCardProps {
+  label: string;
+  error?: boolean;
+}
+
+function LoadingCard({ label, error = false }: LoadingCardProps) {
   return (
     <div className="card p-4">
       <span className="text-sm font-medium text-slate-600 dark:text-slate-300">{label}</span>

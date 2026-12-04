@@ -6,4 +6,4 @@
  */
 
 /** Current version of the Terms of Use and the Privacy Policy; the same as PrivacyPolicy.VERSION in the backend. */
-export const TERMS_VERSION = "2026-10-22";
+export const TERMS_VERSION = "2026-11-29";

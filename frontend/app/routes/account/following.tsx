@@ -12,10 +12,8 @@ import { SubmitButton, AccountMessage } from "~/components/account";
 import { PageMeta } from "~/components/sharing";
 import { Section } from "~/components/ui";
 import { field, callAccount, requireSameOrigin, requireUser, readForm, problemMessage } from "~/lib/account.server";
-import { instant } from "~/lib/format";
-import type { AlertFrequency, FollowedItem, Following } from "~/types/account";
-
-/* Followed items and the alert e-mail frequency. Forms work without JavaScript, like the rest of the account area. */
+import { data, deputyTitle, instant } from "~/lib/format";
+import type { FollowedItem, Following } from "~/types/account";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { token } = await requireUser(request);
@@ -27,21 +25,23 @@ export async function action({ request }: Route.ActionArgs) {
   requireSameOrigin(request);
   const { token } = await requireUser(request);
   const f = await readForm(request);
-  if (field(f, "intencao") === "frequencia") {
-    const r = await callAccount("/frequencia", { sessao: token, frequencia: field(f, "frequencia") });
-    return r.ok ? { notice: "Preferência salva." } : { error: problemMessage(r.problem) };
-  }
   const r = await callAccount("/deixar-de-seguir", { sessao: token, tipo: field(f, "tipo"), alvo: field(f, "alvo") });
   return r.ok ? { notice: "Item removido." } : { error: problemMessage(r.problem) };
 }
 
-const FREQUENCIES: { value: AlertFrequency; title: string; description: string }[] = [
-  { value: "DIARIA", title: "Diário", description: "Um e-mail por dia, quando houver novidade." },
-  { value: "SEMANAL", title: "Semanal", description: "Um resumo às segundas-feiras." },
-  { value: "NENHUMA", title: "Sem e-mails", description: "Os itens continuam salvos nesta página." },
-];
-
-const KINDS: Record<FollowedItem["tipo"], string> = { DEPUTADO: "Deputado", PROPOSICAO: "Proposição", TEMA: "Tema", PLENARIO: "Plenário" };
+/** Label of the item's kind; for a deputy, the title by the sex the Chamber publishes (never a guessed gender). */
+function kind(i: FollowedItem): string {
+  switch (i.tipo) {
+    case "DEPUTADO":
+      return deputyTitle(i.sexo);
+    case "PROPOSICAO":
+      return "Proposição";
+    case "TEMA":
+      return "Tema";
+    case "PLENARIO":
+      return "Plenário";
+  }
+}
 
 function link(i: FollowedItem): string {
   switch (i.tipo) {
@@ -57,7 +57,8 @@ function link(i: FollowedItem): string {
 }
 
 export default function FollowingPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { following: following } = loaderData;
+  const { following } = loaderData;
+
   return (
     <>
       <PageMeta title="Seguindo" index={false} />
@@ -68,27 +69,6 @@ export default function FollowingPage({ loaderData, actionData }: Route.Componen
         <AccountMessage tone="error">Não foi possível carregar os itens seguidos agora. Tente de novo em instantes.</AccountMessage>
       ) : (
         <>
-          <Section title="E-mails de novidades">
-            <Form method="post" className="flex flex-col gap-4">
-              <input type="hidden" name="intencao" value="frequencia" />
-              <fieldset className="grid gap-2 sm:grid-cols-3">
-                <legend className="sr-only">Frequência</legend>
-                {FREQUENCIES.map((f) => (
-                  <label key={f.value} className="card flex cursor-pointer items-start gap-2.5 p-3 text-sm has-[:checked]:border-accent-400">
-                    <input type="radio" name="frequencia" value={f.value} defaultChecked={following.frequencia === f.value} className="mt-0.5 accent-accent-700" />
-                    <span>
-                      <span className="font-medium">{f.title}</span>
-                      <span className="muted block text-xs">{f.description}</span>
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
-              <div>
-                <SubmitButton>Salvar</SubmitButton>
-              </div>
-            </Form>
-          </Section>
-
           <Section title="Itens seguidos">
             {following.itens.length === 0 ? (
               <p className="muted text-sm">
@@ -111,7 +91,7 @@ export default function FollowingPage({ loaderData, actionData }: Route.Componen
                 {following.itens.map((i) => (
                   <li key={`${i.tipo}:${i.alvo}`} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                     <div className="min-w-0 text-sm">
-                      <div className="label">{KINDS[i.tipo]}</div>
+                      <div className="label">{kind(i)}</div>
                       {i.nome ? (
                         <Link to={link(i)} className="link font-medium">
                           {i.nome}
@@ -120,6 +100,20 @@ export default function FollowingPage({ loaderData, actionData }: Route.Componen
                         <span className="muted">Item indisponível</span>
                       )}
                       <div className="muted mt-0.5 text-xs tabular-nums">Desde {instant(i.desde)}</div>
+                      {i.novidades.length === 0 ? (
+                        <p className="muted mt-2 text-xs">Sem novidades nos últimos 30 dias.</p>
+                      ) : (
+                        <ul className="mt-2 space-y-1 text-xs">
+                          {i.novidades.map((n) => (
+                            <li key={`${n.caminho}|${n.data}|${n.texto}`}>
+                              <span className="muted tabular-nums">{data(n.data)}</span>{" "}
+                              <Link to={n.caminho} className="link">
+                                {n.texto}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                     <Form method="post">
                       <input type="hidden" name="tipo" value={i.tipo} />

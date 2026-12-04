@@ -141,16 +141,6 @@ function clauses(contact: string): Clause[] {
       ],
     },
     {
-      id: "relatorios-ia",
-      title: "Relatórios com inteligência artificial",
-      items: [
-        "A Plataforma permite ao Visitante e ao Usuário gerar relatórios por meio de modelo de linguagem de provedor por eles escolhido dentre os indicados na página da funcionalidade, a partir de dados da Base processada por eles escolhidos, mediante chave de API pertencente ao próprio Visitante ou Usuário.",
-        "A chamada ao modelo é realizada a partir do navegador de quem gera o relatório, sob a conta e os termos por ele contratados com o provedor, que cobra diretamente os valores correspondentes. As estimativas de custo exibidas na Plataforma são aproximadas.",
-        "O texto gerado é produzido automaticamente, não é revisado pelo Responsável e pode conter erros, omissões ou interpretações inadequadas dos dados. Todo relatório é identificado como texto gerado por modelo de linguagem, com a indicação do modelo, da data, do pedido e dos dados utilizados, e essa identificação deve ser mantida na sua reprodução ou divulgação.",
-        "Cabe a quem gera o relatório conferir as informações nas fontes indicadas antes de utilizá-lo ou divulgá-lo, observadas as vedações da cláusula 6.",
-      ],
-    },
-    {
       id: "propriedade",
       title: "Propriedade intelectual",
       items: [
@@ -180,7 +170,6 @@ function clauses(contact: string): Clause[] {
                 "danos decorrentes do uso da Plataforma em desacordo com estes Termos;",
                 "danos decorrentes de acesso não autorizado à conta resultante de falha do Usuário na guarda de suas credenciais;",
                 "conteúdo de sites de terceiros acessados a partir de links disponibilizados na Plataforma;",
-                "conteúdo gerado por modelos de linguagem na funcionalidade de relatórios, indisponibilidade dos provedores desses modelos e valores por eles cobrados.",
               ]}
             />
           ),
@@ -200,7 +189,6 @@ function clauses(contact: string): Clause[] {
       title: "Comunicações",
       items: [
         "As comunicações relativas à conta são enviadas ao e-mail cadastrado pelo Usuário, que se compromete a mantê-lo válido e atualizado.",
-        "Os alertas sobre itens seguidos são enviados somente ao Usuário que optar por seguir algum item, na frequência por ele escolhida, e podem ser interrompidos a qualquer momento em Minha conta ou pelo link presente em cada e-mail.",
         <>
           As comunicações dirigidas ao Responsável devem ser encaminhadas a{" "}
           <a href={`mailto:${contact}`} className="link">

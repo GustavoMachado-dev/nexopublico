@@ -9,7 +9,7 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/proximity";
 import { GROUPS, GroupLegend, silhouetteReading, ScatterMap, GroupMark, GroupsTable, PartiesTable } from "~/components/analyses";
-import { Selection } from "~/components/controls";
+import { SingleSelect } from "~/components/controls";
 import { Empty } from "~/components/states";
 import { Alternation, QuickFilter } from "~/components/filters";
 import { HorizontalBars } from "~/components/charts";
@@ -27,13 +27,13 @@ import type { ProximityMap } from "~/types/analyses";
 export async function loader({ request }: Route.LoaderArgs) {
   const term = new URL(request.url).searchParams.get("legislatura");
   const [map, refs] = await Promise.all([fetchProximityMap(request, term), references()]);
-  return { map: map, terms: refs.legislaturas.map((l) => l.id) };
+  return { map, terms: refs.legislaturas.map((l) => l.id) };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("analises/proximidade", args);
 
 export default function Proximity({ loaderData }: Route.ComponentProps) {
-  const { map: map, terms: terms } = loaderData;
+  const { map, terms } = loaderData;
   const references = useReferences();
   const [search] = useSearchParams();
   const [party, setParty] = useState("");
@@ -123,7 +123,7 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
               ]}
             />
           </div>
-          <Selection
+          <SingleSelect
             label="Destacar partido"
             arrangement="column"
             all="Nenhum"
@@ -172,9 +172,8 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
                 de 10 pontos percentuais de discordância.
               </li>
               <li>
-                O eixo 1 é a direção que mais separa os deputados e mostra {fraction(map.varianciaX)} da variação. O eixo 2 é a
-                segunda, com {fraction(map.varianciaY)}. Os eixos não têm nome nem sentido político pré-definido, e o sinal deles é
-                arbitrário.
+                O eixo 1 é a direção que mais separa os deputados e mostra {fraction(map.varianciaX)} da variação. O eixo 2 é a segunda, com{" "}
+                {fraction(map.varianciaY)}. Os eixos não têm nome nem sentido político pré-definido, e o sinal deles é arbitrário.
               </li>
               <li>As siglas marcam a posição média dos deputados de cada partido com pelo menos 6 deputados no mapa.</li>
               <li>Passe o mouse sobre um ponto para ver o deputado; clique para abrir o perfil.</li>

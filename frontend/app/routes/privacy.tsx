@@ -1,10 +1,4 @@
-import { Link, useRouteLoaderData } from "react-router";
-import type { loader as rootLoader } from "~/root";
-import { PageMeta } from "~/components/sharing";
-import { Subparagraphs, Highlight, LegalDocument, LegalTable, type Clause } from "~/components/legal-document";
-import { TERMS_VERSION } from "~/lib/terms";
-
-/*
+/**
  * Privacy policy. Every piece of data, retention period and processor matches what the system actually does (`conta`
  * schema, V9 to V11; AccountCleanup; lib/visits.server.ts; implantacao/: Hetzner, Brevo, Cloudflare and 14-day
  * backups). When the processing changes, change this text and the version (lib/terms.ts and PrivacyPolicy.VERSION),
@@ -14,6 +8,11 @@ import { TERMS_VERSION } from "~/lib/terms";
  * @layer presentation
  * @route /privacidade
  */
+import { Link, useRouteLoaderData } from "react-router";
+import type { loader as rootLoader } from "~/root";
+import { PageMeta } from "~/components/sharing";
+import { Subparagraphs, LegalNotice, LegalDocument, LegalTable, type Clause } from "~/components/legal-document";
+import { TERMS_VERSION } from "~/lib/terms";
 
 function clauses(contact: string): Clause[] {
   const email = (
@@ -87,13 +86,18 @@ function clauses(contact: string): Clause[] {
                 ["Identificação e contato", "Nome completo e endereço de e-mail"],
                 ["Perfil", "Data de nascimento, Unidade da Federação de residência e perfil de uso declarado"],
                 ["Autenticação", "Senha, armazenada exclusivamente sob forma de resumo criptográfico irreversível"],
-                ["Sessão e acesso", "Identificador de sessão, descrição do navegador e do sistema operacional, datas de criação, último acesso e expiração"],
+                [
+                  "Sessão e acesso",
+                  "Identificador de sessão, descrição do navegador e do sistema operacional, datas de criação, último acesso e expiração",
+                ],
                 ["Segurança", "Endereço IP associado a tentativas de autenticação"],
                 ["Comunicações", "Registro do tipo, data e situação dos e-mails enviados, sem o seu conteúdo"],
                 ["Consentimento", "Versão destes documentos aceita pelo Usuário e data e hora do aceite"],
-                ["Alertas", "Itens seguidos (deputados, proposições, temas e votações do Plenário), data em que passaram a ser seguidos e frequência escolhida para os e-mails"],
-                ["Relatórios salvos", "Pedido, texto gerado, modelo utilizado, origem dos dados e quantidade de tokens informada pelo provedor, quando o Usuário opta por salvar o relatório"],
-                ["Chaves de API", "Nome atribuído pelo Usuário, prefixo identificador, resumo criptográfico irreversível da chave e datas de criação, último uso e revogação"],
+                ["Itens seguidos", "Itens seguidos (deputados, proposições, temas e votações do Plenário) e data em que passaram a ser seguidos"],
+                [
+                  "Chaves de API",
+                  "Nome atribuído pelo Usuário, prefixo identificador, resumo criptográfico irreversível da chave e datas de criação, último uso e revogação",
+                ],
               ]}
             />
           ),
@@ -122,24 +126,45 @@ function clauses(contact: string): Clause[] {
               columns={["Finalidade", "Dados", "Base legal (LGPD)"]}
               rows={[
                 ["Criação, manutenção e autenticação da conta", "Identificação, autenticação, sessão", "Execução de contrato (art. 7º, V)"],
-                ["Envio de comunicações necessárias à conta (códigos de verificação, avisos de segurança e de inatividade)", "E-mail, comunicações", "Execução de contrato (art. 7º, V)"],
-                ["Envio de alertas por e-mail sobre os itens seguidos", "E-mail, alertas", "Consentimento (art. 7º, I), manifestado ao seguir cada item e revogável a qualquer momento em Minha conta ou pelo link presente em cada e-mail"],
-                ["Armazenamento de relatórios e de chaves de API a pedido do Usuário", "Relatórios salvos, chaves de API", "Execução de contrato (art. 7º, V)"],
-                ["Elaboração e divulgação de estatísticas agregadas sobre o público da Plataforma e o uso das funcionalidades da conta", "Perfil e existência de alertas, relatórios salvos e chaves de API", "Consentimento (art. 7º, I)"],
+                [
+                  "Envio de comunicações necessárias à conta (códigos de verificação, avisos de segurança e de inatividade)",
+                  "E-mail, comunicações",
+                  "Execução de contrato (art. 7º, V)",
+                ],
+                [
+                  "Exibição, em Minha conta, das novidades dos itens seguidos",
+                  "Itens seguidos",
+                  "Consentimento (art. 7º, I), manifestado ao seguir cada item e revogável a qualquer momento em Minha conta",
+                ],
+                ["Armazenamento de chaves de API a pedido do Usuário", "Chaves de API", "Execução de contrato (art. 7º, V)"],
+                [
+                  "Elaboração e divulgação de estatísticas agregadas sobre o público da Plataforma e o uso das funcionalidades da conta",
+                  "Perfil e existência de itens seguidos e chaves de API",
+                  "Consentimento (art. 7º, I)",
+                ],
                 ["Segurança da conta e prevenção a fraudes e a acessos não autorizados", "Segurança, sessão", "Legítimo interesse (art. 7º, IX)"],
-                ["Comprovação do consentimento e exercício regular de direitos", "Consentimento", "Cumprimento de obrigação legal (art. 7º, II, e art. 8º, § 2º) e exercício regular de direitos (art. 7º, VI)"],
-                ["Contagem agregada de acessos e proteção contra uso abusivo", "Endereço IP e User-Agent, de forma transitória", "Legítimo interesse (art. 7º, IX)"],
+                [
+                  "Comprovação do consentimento e exercício regular de direitos",
+                  "Consentimento",
+                  "Cumprimento de obrigação legal (art. 7º, II, e art. 8º, § 2º) e exercício regular de direitos (art. 7º, VI)",
+                ],
+                [
+                  "Contagem agregada de acessos e proteção contra uso abusivo",
+                  "Endereço IP e User-Agent, de forma transitória",
+                  "Legítimo interesse (art. 7º, IX)",
+                ],
               ]}
             />
           ),
         },
         {
           block: (
-            <Highlight>
-              <strong>Informação em destaque (LGPD, art. 9º, § 3º; Lei nº 12.965/2014, art. 7º, IX).</strong> O fornecimento dos dados de perfil e o consentimento para o seu tratamento são
-              condição para a criação e a manutenção de conta. O Visitante pode utilizar todas as funcionalidades públicas da Plataforma sem conta.
-              A revogação do consentimento implica a exclusão da conta, que pode ser realizada a qualquer momento em Minha conta.
-            </Highlight>
+            <LegalNotice>
+              <strong>Informação em destaque (LGPD, art. 9º, § 3º; Lei nº 12.965/2014, art. 7º, IX).</strong> O fornecimento dos dados de perfil e o
+              consentimento para o seu tratamento são condição para a criação e a manutenção de conta. O Visitante pode utilizar todas as
+              funcionalidades públicas da Plataforma sem conta. A revogação do consentimento implica a exclusão da conta, que pode ser realizada a
+              qualquer momento em Minha conta.
+            </LegalNotice>
           ),
         },
         "As estatísticas de público e de uso das funcionalidades da conta são divulgadas exclusivamente de forma agregada, por Unidade da Federação, faixa etária e perfil de uso, e somente para grupos com no mínimo 5 (cinco) contas. Grupos menores são agregados na categoria “Outros”, e funcionalidades utilizadas por menos de 5 (cinco) contas não são divulgadas. Nome, e-mail, data de nascimento, itens seguidos e conteúdo de relatórios nunca são divulgados.",
@@ -167,22 +192,16 @@ function clauses(contact: string): Clause[] {
               rows={[
                 ["Hetzner Online GmbH", "Hospedagem da aplicação e do banco de dados", "União Europeia (Alemanha ou Finlândia)"],
                 ["Sendinblue SAS, sob o nome comercial Brevo", "Envio de e-mails transacionais", "União Europeia (França)"],
-                ["Cloudflare, Inc.", "Resolução de nomes (DNS), proteção de rede, entrega de conteúdo, encaminhamento de e-mails e armazenamento de cópias de segurança cifradas", "Estados Unidos e rede global"],
+                [
+                  "Cloudflare, Inc.",
+                  "Resolução de nomes (DNS), proteção de rede, entrega de conteúdo, verificação contra robôs nos formulários de cadastro e de recuperação de senha (Turnstile, quando ativada), encaminhamento de e-mails e armazenamento de cópias de segurança cifradas",
+                  "Estados Unidos e rede global",
+                ],
               ]}
             />
           ),
         },
         "Os dados poderão ainda ser compartilhados com autoridades públicas, mediante requisição legal ou ordem judicial, ou para o exercício regular de direitos em processo judicial, administrativo ou arbitral.",
-      ],
-    },
-    {
-      id: "relatorios-ia",
-      title: "Relatórios com inteligência artificial",
-      items: [
-        "Na funcionalidade de relatórios com inteligência artificial, os dados públicos escolhidos pelo Usuário e o pedido por ele redigido são enviados pelo navegador do próprio Usuário diretamente ao provedor de modelo de linguagem por ele escolhido dentre os indicados na página da funcionalidade, com chave de API pertencente ao Usuário e sob os termos por ele contratados com aquele provedor.",
-        "O Controlador não recebe, não armazena e não tem acesso à chave de API do provedor, nem participa da relação entre o Usuário e o provedor escolhido, que não atua como Operador do Controlador nessa funcionalidade. O tratamento eventualmente realizado pelo provedor rege-se pela política de privacidade dele.",
-        "Os dados enviados pela Plataforma ao navegador para essa finalidade são exclusivamente dados públicos já disponíveis nas demais páginas, sem lançamentos individuais de despesas. Recomenda-se que o Usuário não inclua dados pessoais no pedido.",
-        "O relatório gerado só é armazenado pela Plataforma se o Usuário optar por salvá-lo em sua conta, sem a chave de API e sem os dados enviados ao provedor, apenas com a indicação da origem desses dados.",
       ],
     },
     {
@@ -208,7 +227,6 @@ function clauses(contact: string): Clause[] {
           ),
         },
         "As preferências de exibição (tema claro ou escuro e tamanho do texto) são armazenadas apenas no próprio navegador e não são transmitidas à Plataforma.",
-        "Na página de relatórios com inteligência artificial, a chave de API do provedor informada pelo Usuário é armazenada apenas no próprio navegador: durante a sessão da aba, por padrão, ou de forma persistente, se o Usuário assim optar, podendo ser apagada a qualquer momento. Essa chave não é transmitida à Plataforma.",
       ],
     },
     {
@@ -222,9 +240,11 @@ function clauses(contact: string): Clause[] {
               columns={["Dados", "Prazo de retenção"]}
               rows={[
                 ["Identificação, perfil, autenticação e consentimento", "Enquanto a conta existir"],
-                ["Itens seguidos e frequência dos alertas", "Até o Usuário deixar de seguir o item ou até a exclusão da conta"],
-                ["Relatórios salvos", "Até a exclusão do relatório pelo Usuário ou da conta"],
-                ["Chaves de API", "Enquanto a conta existir; chaves revogadas permanecem registradas, sem possibilidade de uso, até a exclusão da conta"],
+                ["Itens seguidos", "Até o Usuário deixar de seguir o item ou até a exclusão da conta"],
+                [
+                  "Chaves de API",
+                  "Enquanto a conta existir; chaves revogadas permanecem registradas, sem possibilidade de uso, até a exclusão da conta",
+                ],
                 ["Cadastro não confirmado", "Até 24 horas"],
                 ["Códigos de verificação", "Até 24 horas"],
                 ["Sessões", "Até 7 dias após o encerramento ou a expiração"],

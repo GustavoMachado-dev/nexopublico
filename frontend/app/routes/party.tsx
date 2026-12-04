@@ -18,7 +18,6 @@ import { routeId } from "~/lib/url";
 import { previewImage, PageMeta } from "~/components/sharing";
 import { previewDescription, partyPreview } from "~/lib/sharing";
 import { HowToCite } from "~/components/citation";
-import { ReportLink } from "~/components/report";
 import { termYears, SOURCES } from "~/lib/citation";
 import { useReferences } from "~/lib/use-references";
 
@@ -51,7 +50,6 @@ export default function PartyPage({ loaderData }: Route.ComponentProps) {
         overline={`Partido${d.numeroEleitoral ? ` · número ${d.numeroEleitoral}` : ""} · ${period}`}
         title={`${p.sigla} — ${p.nome}`}
         goBack={{ href: "/partidos", text: "Partidos" }}
-        actions={<ReportLink slices={[`partido:${p.id}`]} />}
       />
 
       <div className="space-y-6">
@@ -127,7 +125,14 @@ export default function PartyPage({ loaderData }: Route.ComponentProps) {
   );
 }
 
-function MigrationList({ title: title, description: description, items: items, prefix: prefix }: { title: string; description: string; items: Migration[]; prefix: string }) {
+interface MigrationListProps {
+  title: string;
+  description: string;
+  items: Migration[];
+  prefix: string;
+}
+
+function MigrationList({ title, description, items, prefix }: MigrationListProps) {
   return (
     <Section title={`${title} (${number(items.length)})`} description={description}>
       {items.length === 0 ? (
