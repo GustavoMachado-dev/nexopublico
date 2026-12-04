@@ -1,6 +1,4 @@
-import { resourceName } from "./resources";
-
-/*
+/**
  * Citation of a page: ABNT (NBR 6023:2018, online document), APA 7 and BibTeX. Institutional author
  * NexoPúblico, with Gustavo Machado as the person responsible (decision D-3 of the circulation spec).
  *
@@ -11,6 +9,7 @@ import { resourceName } from "./resources";
  * @module ~/lib/citation
  * @layer shared
  */
+import { resourceName } from "./resources";
 
 /** Institutional author of the citations. */
 export const AUTHOR = "NexoPúblico";
@@ -177,9 +176,7 @@ export function apa(c: Citation): string {
 
 /** Escapes BibTeX special characters in text (not in url, which is literal). */
 function escapeBibtex(text: string): string {
-  return text.replace(/[\\{}%&$#_^~]/g, (ch) =>
-    ch === "\\" ? "\\textbackslash{}" : ch === "^" ? "\\^{}" : ch === "~" ? "\\~{}" : `\\${ch}`,
-  );
+  return text.replace(/[\\{}%&$#_^~]/g, (ch) => (ch === "\\" ? "\\textbackslash{}" : ch === "^" ? "\\^{}" : ch === "~" ? "\\~{}" : `\\${ch}`));
 }
 
 /** Stable key derived from the link: "nexopublico-deputados-220593-legislatura-57". */

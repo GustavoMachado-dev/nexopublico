@@ -5,9 +5,7 @@ const states = (e: ReturnType<typeof proposalSteps>) => e?.map((x) => `${x.name}
 
 describe("proposalSteps", () => {
   it("Chamber bill in committees", () => {
-    expect(states(proposalSteps("PL", "Aguardando Parecer", "CCJC", false))).toBe(
-      "Apresentação:d Comissões:c Plenário:u Senado:u Sanção:u",
-    );
+    expect(states(proposalSteps("PL", "Aguardando Parecer", "CCJC", false))).toBe("Apresentação:d Comissões:c Plenário:u Senado:u Sanção:u");
   });
 
   it("ready for the agenda: committee or Plenary, by body", () => {

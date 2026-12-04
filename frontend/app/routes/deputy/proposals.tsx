@@ -42,7 +42,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     pagina: search.get("pagina"),
     itens: 25,
   });
-  return { authorships: authorships };
+  return { authorships };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputado/proposicoes", args);
@@ -73,7 +73,7 @@ const columns: Column<Authorship>[] = [
 ];
 
 export default function DeputyProposals({ loaderData, params }: Route.ComponentProps) {
-  const { authorships: authorships } = loaderData;
+  const { authorships } = loaderData;
   const profile = useRouteLoaderData<typeof deputyLoader>("routes/deputy/layout")?.profile;
   const m = profile?.metricas;
   const filters: FilterDefinition[] = [
@@ -105,11 +105,11 @@ export default function DeputyProposals({ loaderData, params }: Route.ComponentP
 
       <ListingSection
         title="Autoria"
-        description="Tudo o que o deputado assinou, incluindo requerimentos, emendas e pareceres."
+        description={`Tudo o que ${profile?.nome ?? "este mandato"} assinou, incluindo requerimentos, emendas e pareceres.`}
         page={authorships}
         columns={columns}
         rowKey={(a) => a.proposicaoId}
-        caption="Proposições do deputado"
+        caption={`Proposições de ${profile?.nome ?? "este mandato"}`}
         count={["proposição", "proposições"]}
         csv={`proposicoes-${params.id}`}
         empty={{ title: "Nenhuma proposição para estes filtros" }}

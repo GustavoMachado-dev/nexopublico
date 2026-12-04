@@ -49,7 +49,13 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 async function dataVersion(): Promise<string | null> {
   try {
     const { cargas: loads } = await dataStatus();
-    return loads.map((c) => c.concluidaEm).filter((c): c is string => !!c).sort().at(-1) ?? null;
+    return (
+      loads
+        .map((c) => c.concluidaEm)
+        .filter((c): c is string => !!c)
+        .sort()
+        .at(-1) ?? null
+    );
   } catch {
     return null;
   }

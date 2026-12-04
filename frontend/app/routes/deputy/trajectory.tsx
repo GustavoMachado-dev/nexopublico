@@ -29,9 +29,7 @@ type DatePeriod = Mandate & { changedParty: string | null };
  * last day) are repeated and left out, unless they are the only record of the legislative term.
  */
 function organize(mandates: readonly Mandate[]): { term: number; periods: DatePeriod[] }[] {
-  const sorted = [...mandates].sort(
-    (a, b) => a.legislatura - b.legislatura || (a.inicio ?? "").localeCompare(b.inicio ?? ""),
-  );
+  const sorted = [...mandates].sort((a, b) => a.legislatura - b.legislatura || (a.inicio ?? "").localeCompare(b.inicio ?? ""));
   const byTerm = new Map<number, Mandate[]>();
   for (const m of sorted) {
     const items = byTerm.get(m.legislatura) ?? [];
@@ -48,7 +46,7 @@ function organize(mandates: readonly Mandate[]): { term: number; periods: DatePe
       if (m.partido) previousParty = m.partido;
       return { ...m, changedParty: changed };
     });
-    groups.push({ term: term, periods: periods });
+    groups.push({ term, periods });
   }
   return groups.reverse();
 }

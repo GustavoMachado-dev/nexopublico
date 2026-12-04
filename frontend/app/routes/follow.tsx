@@ -11,13 +11,17 @@ import { Link, redirect } from "react-router";
 import type { Route } from "./+types/follow";
 import { AccountCard, AccountMessage } from "~/components/account";
 import { PageMeta } from "~/components/sharing";
-import { field, callAccount, requireAccounts, requireSameOrigin, readForm, problemMessage, sessionToken, requestUser, safeReturnTo } from "~/lib/account.server";
-
-/*
- * Follow and unfollow (the FollowButton on deputy, legislative proposal, topic and voting event pages). POST only.
- * Returns to the originating page; without a session, goes through /entrar and back. An error (nonexistent item,
- * limit) is shown here, with the link back.
- */
+import {
+  field,
+  callAccount,
+  requireAccounts,
+  requireSameOrigin,
+  readForm,
+  problemMessage,
+  sessionToken,
+  requestUser,
+  safeReturnTo,
+} from "~/lib/account.server";
 
 export function loader() {
   throw redirect("/conta/seguindo");
@@ -33,7 +37,7 @@ export async function action({ request }: Route.ActionArgs) {
   const path = field(f, "acao") === "deixar" ? "/deixar-de-seguir" : "/seguir";
   const r = await callAccount(path, { sessao: token, tipo: field(f, "tipo"), alvo: field(f, "alvo") });
   if (r.ok) throw redirect(returnTo);
-  return { error: problemMessage(r.problem), returnTo: returnTo };
+  return { error: problemMessage(r.problem), returnTo };
 }
 
 export default function Follow({ actionData }: Route.ComponentProps) {

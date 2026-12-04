@@ -32,7 +32,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const term = new URL(request.url).searchParams.get("legislatura");
   const [pairs, refs] = await Promise.all([fetchFrontOverlap(request, term, PAIRS), references()]);
   return {
-    pairs: pairs,
+    pairs,
     term: term ? Number(term) : refs.legislaturaAtual,
     terms: refs.legislaturas.map((l) => l.id),
   };
@@ -44,7 +44,7 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("frentes
 const containment = (p: Overlap) => p.membrosEmComum / Math.min(p.membrosA, p.membrosB);
 
 export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
-  const { pairs: pairs, term: term, terms: terms } = loaderData;
+  const { pairs, term, terms } = loaderData;
   const [search] = useSearchParams();
   const [searchTerm, setSearchTerm] = useState("");
   const size = MATRIX_SIZES.find((t) => String(t) === search.get("matriz")) ?? MATRIX_SIZES[0];

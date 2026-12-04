@@ -24,7 +24,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     pagina: search.get("pagina"),
     itens: 30,
   });
-  return { page: page };
+  return { page };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("frentes", args);
@@ -45,7 +45,7 @@ const columns: Column<ParliamentaryFront>[] = [
 ];
 
 export default function ParliamentaryFronts({ loaderData }: Route.ComponentProps) {
-  const { page: page } = loaderData;
+  const { page } = loaderData;
   const refs = useReferences();
   const filters: FilterDefinition[] = [
     { param: "busca", label: "Busca" },

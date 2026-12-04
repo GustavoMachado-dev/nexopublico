@@ -25,16 +25,14 @@ const SIZES = {
   g: "size-24 text-2xl",
 } as const;
 
-/** Official Chamber photo; without a photo (or if it fails to load), the initials. */
-export function Avatar({
-  name: name,
-  photoUrl: photoUrl,
-  size: size = "m",
-}: {
+interface AvatarProps {
   name: string;
   photoUrl?: string | null;
   size?: keyof typeof SIZES;
-}) {
+}
+
+/** Official Chamber photo; without a photo (or if it fails to load), the initials. */
+export function Avatar({ name, photoUrl, size = "m" }: AvatarProps) {
   const [failed, setFailed] = useState(false);
   const initials = name
     .split(/\s+/)
@@ -71,8 +69,13 @@ export function Avatar({
 /** Chamber photo from the id (for lists that only carry the deputy reference). */
 export const deputyPhoto = (id: number) => `https://www.camara.leg.br/internet/deputado/bandep/${id}.jpg`;
 
+interface DeputyLinkProps {
+  deputy: DeputyRef;
+  showParty?: boolean;
+}
+
 /** "Nome (PT-SP)" linking to the profile. */
-export function DeputyLink({ deputy: deputy, showParty: showParty = true }: { deputy: DeputyRef; showParty?: boolean }) {
+export function DeputyLink({ deputy, showParty = true }: DeputyLinkProps) {
   const acronym = partyState(deputy);
 
   return (
@@ -90,7 +93,12 @@ export function outOfOffice(d: DeputyListing) {
   return d.metricas.lancamentos === 0 && d.metricas.presencaVotacoes.percentual == null;
 }
 
-export function DeputyCard({ d }: { d: DeputyListing }) {
+interface DeputyCardProps {
+  d: DeputyListing;
+}
+
+/** Deputy listing card (grid view), with the main metrics. */
+export function DeputyCard({ d }: DeputyCardProps) {
   const m = d.metricas;
 
   return (
@@ -143,6 +151,13 @@ export function DeputyCard({ d }: { d: DeputyListing }) {
   );
 }
 
+interface HowToCiteDeputyProps {
+  subject: string;
+  resources: readonly string[];
+  years?: readonly number[] | null;
+  effective?: Effective;
+}
+
 /**
  * "Como citar" (how to cite) for the deputy tabs: the title carries the name, the legislative term comes from the
  * profile (layout) and the annual files are the legislative term's years, unless the tab specifies others.
@@ -150,17 +165,7 @@ export function DeputyCard({ d }: { d: DeputyListing }) {
  * @param subject - What the tab shows ("gastos da cota parlamentar em 2025").
  * @param years - Years of the files; null for all loaded years.
  */
-export function HowToCiteDeputy({
-  subject: subject,
-  resources: resources,
-  years: years,
-  effective: effective,
-}: {
-  subject: string;
-  resources: readonly string[];
-  years?: readonly number[] | null;
-  effective?: Effective;
-}) {
+export function HowToCiteDeputy({ subject, resources, years, effective }: HowToCiteDeputyProps) {
   const profile = useRouteLoaderData<typeof deputyLoader>("routes/deputy/layout")?.profile;
   const { legislaturas: terms } = useReferences();
   if (!profile) return null;

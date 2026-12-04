@@ -11,24 +11,20 @@ import { instant } from "~/lib/format";
 import { permalink, type Effective } from "~/lib/permalink";
 import { CopyText } from "./ui";
 
-/**
- * Chart displayed inside another site (/incorporar/*): title, period, the chart, the caveat and the source with a
- * link to the full page. Links open in a new tab, outside the iframe.
- */
-export function EmbeddedFrame({
-  title: title,
-  period: period,
-  page: page,
-  caveat: caveat,
-  children,
-}: {
+interface EmbeddedFrameProps {
   title: string;
   period: string;
   /** Path of the full page on the site, with its parameters. */
   page: string;
   caveat?: string;
   children: ReactNode;
-}) {
+}
+
+/**
+ * Chart displayed inside another site (/incorporar/*): title, period, the chart, the caveat and the source with a
+ * link to the full page. Links open in a new tab, outside the iframe.
+ */
+export function EmbeddedFrame({ title, period, page, caveat, children }: EmbeddedFrameProps) {
   const root = useRouteLoaderData<typeof rootLoader>("root");
   const site = root?.siteUrl ?? "";
 
@@ -55,6 +51,13 @@ export function EmbeddedFrame({
   );
 }
 
+interface EmbedProps {
+  path: string;
+  effective?: Effective;
+  title: string;
+  height: number;
+}
+
 /**
  * "Incorporar este gráfico" (embed this chart) control: the <iframe> code and, optionally, the script that fits the
  * height to the content (the embedded page sends its height via postMessage). Inside <details>: without JavaScript,
@@ -63,7 +66,7 @@ export function EmbeddedFrame({
  * @param path - Path of the embed page (/incorporar/...).
  * @param effective - Parameters that pin the content (e.g. { ano: 2025 }), as in the permalink.
  */
-export function Embed({ path: path, effective: effective, title: title, height: height }: { path: string; effective?: Effective; title: string; height: number }) {
+export function Embed({ path, effective, title, height }: EmbedProps) {
   const site = useRouteLoaderData<typeof rootLoader>("root")?.siteUrl;
   if (!site) return null;
   const url = permalink(site, path, new URLSearchParams(), effective);

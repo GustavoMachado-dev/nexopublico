@@ -27,7 +27,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const id = routeId(params.id);
   const year = new URL(request.url).searchParams.get("ano");
   const [supplier, years] = await Promise.all([fetchSupplier(request, id, year), availableYears("despesas")]);
-  return { supplier: supplier, years: years };
+  return { supplier, years };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("fornecedor", args);
@@ -44,7 +44,7 @@ const columns: Column<DeputySpending>[] = [
 ];
 
 export default function SupplierPage({ loaderData }: Route.ComponentProps) {
-  const { supplier: f, years: years } = loaderData;
+  const { supplier: f, years } = loaderData;
   const preview = supplierPreview(f);
 
   return (

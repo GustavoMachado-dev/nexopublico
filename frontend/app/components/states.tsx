@@ -13,19 +13,17 @@ import { IconAlert, IconSearch, IconClearFilters, IconClock } from "./icons";
 /** Parameters that do not filter (pagination, sorting, view): they are kept when the filters are cleared. */
 const NON_FILTERING = ["pagina", "ordenarPor", "ordem", "visao"];
 
+interface EmptyProps {
+  title?: string;
+  suggestion?: ReactNode;
+  children?: ReactNode;
+}
+
 /**
  * No results, with a suggestion of what to do. With the default suggestion (a filtered result) and some
  * filter in the URL, offers "Limpar filtros" (clear filters).
  */
-export function Empty({
-  title: title = "Nenhum resultado para estes filtros",
-  suggestion: suggestion,
-  children,
-}: {
-  title?: string;
-  suggestion?: ReactNode;
-  children?: ReactNode;
-}) {
+export function Empty({ title = "Nenhum resultado para estes filtros", suggestion, children }: EmptyProps) {
   const [search] = useSearchParams();
   const { pathname } = useLocation();
   const fromFilters = suggestion === undefined;
@@ -54,8 +52,12 @@ export function Empty({
   );
 }
 
+interface RouteErrorProps {
+  error: unknown;
+}
+
 /** Content of the ErrorBoundary components: API error, invalid filter, rate limit or nonexistent page. */
-export function RouteError({ error }: { error: unknown }) {
+export function RouteError({ error }: RouteErrorProps) {
   const e = describeError(error);
   const { pathname } = useLocation();
   const revalidation = useRevalidator();
@@ -63,11 +65,7 @@ export function RouteError({ error }: { error: unknown }) {
 
   return (
     <div className="card mx-auto my-8 max-w-xl p-6 text-center" role={e.rateLimited ? "status" : "alert"}>
-      {e.rateLimited ? (
-        <IconClock className="mx-auto mb-3 size-8 text-accent-600" />
-      ) : (
-        <IconAlert className="mx-auto mb-3 size-8 text-amber-600" />
-      )}
+      {e.rateLimited ? <IconClock className="mx-auto mb-3 size-8 text-accent-600" /> : <IconAlert className="mx-auto mb-3 size-8 text-amber-600" />}
       {!e.rateLimited && <p className="label">Erro {e.status}</p>}
       <h1 className="mt-1 text-xl font-semibold">{e.title}</h1>
       <p className="muted mt-2">{e.detail}</p>
@@ -108,8 +106,12 @@ export function RouteError({ error }: { error: unknown }) {
   );
 }
 
+interface ErrorBoundaryProps {
+  error: unknown;
+}
+
 /** Default ErrorBoundary for every route (re-exported by `~/lib/route`). */
-export function ErrorBoundary({ error }: { error: unknown }) {
+export function ErrorBoundary({ error }: ErrorBoundaryProps) {
   return (
     <>
       <meta name="robots" content="noindex" />
@@ -118,8 +120,13 @@ export function ErrorBoundary({ error }: { error: unknown }) {
   );
 }
 
+interface AwaitingChamberProps {
+  seconds: number;
+  message: string;
+}
+
 /** 202 from the API: the item was requested from the Chamber. Reloads by itself after the Retry-After delay. */
-export function AwaitingChamber({ seconds: seconds, message: message }: { seconds: number; message: string }) {
+export function AwaitingChamber({ seconds, message }: AwaitingChamberProps) {
   const revalidation = useRevalidator();
   const remaining = useCount(seconds);
   useEffect(() => {

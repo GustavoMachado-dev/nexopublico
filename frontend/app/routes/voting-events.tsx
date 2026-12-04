@@ -37,7 +37,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     availableYears("votacoes"),
     dataStatus().catch(() => null),
   ]);
-  return { page: page, years: years, lastVotingEvent: situation?.datas.ultimaVotacao ?? null };
+  return { page, years, lastVotingEvent: situation?.datas.ultimaVotacao ?? null };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("votacoes", args);
@@ -81,11 +81,14 @@ const columns: Column<VotingEvent>[] = [
 ];
 
 export default function VotingEvents({ loaderData }: Route.ComponentProps) {
-  const { page: page, years: years, lastVotingEvent: lastVotingEvent } = loaderData;
+  const { page, years, lastVotingEvent } = loaderData;
   const { comissoes: committees } = useReferences();
   const [search] = useSearchParams();
   const linkWith = useLinkWithParameters();
-  const bodyOptions = [{ value: "PLEN", text: "PLEN — Plenário" }, ...committees.map((c) => ({ value: c.sigla ?? c.id, text: `${c.sigla} — ${c.nome}` }))];
+  const bodyOptions = [
+    { value: "PLEN", text: "PLEN — Plenário" },
+    ...committees.map((c) => ({ value: c.sigla ?? c.id, text: `${c.sigla} — ${c.nome}` })),
+  ];
   const filters: FilterDefinition[] = [
     { param: "busca", label: "Texto" },
     { param: "dataInicio", label: "De", text: data },
@@ -106,7 +109,7 @@ export default function VotingEvents({ loaderData }: Route.ComponentProps) {
         description="Votações do Plenário e das comissões. As nominais registram o voto de cada deputado; as simbólicas, só o resultado."
         actions={
           <>
-            <FollowButton kind="PLENARIO" description="Receber por e-mail as votações nominais novas do Plenário." />
+            <FollowButton kind="PLENARIO" description="Acompanhar em Itens seguidos as votações nominais novas do Plenário." />
             <FeedLink path="/feeds/votacoes.xml" description="As 50 votações mais recentes do Plenário." />
           </>
         }

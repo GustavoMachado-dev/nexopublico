@@ -100,7 +100,7 @@ const columns: Column<LegislativeProposal>[] = [
 ];
 
 export default function LegislativeProposals({ loaderData }: Route.ComponentProps) {
-  const { page: page } = loaderData;
+  const { page } = loaderData;
   const refs = useReferences();
   const [search] = useSearchParams();
   const themeOptions = refs.temas.map((t) => ({ value: t.id, text: t.nome }));

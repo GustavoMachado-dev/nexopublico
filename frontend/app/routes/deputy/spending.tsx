@@ -40,7 +40,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     }),
     availableYears("despesas"),
   ]);
-  return { spending: spending, years: years };
+  return { spending, years };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputado/gastos", args);
@@ -88,7 +88,7 @@ const columns: Column<Entry>[] = [
 ];
 
 export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps) {
-  const { spending: g, years: years } = loaderData;
+  const { spending: g, years } = loaderData;
   const [search] = useSearchParams();
   const linkWith = useLinkWithParameters();
   const period = g.periodo.mes ? `${FULL_MONTHS[g.periodo.mes - 1]} de ${g.periodo.ano}` : String(g.periodo.ano);
@@ -131,7 +131,7 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
               g.periodo.mes
                 ? "Sem comparação no filtro de mês"
                 : relation != null
-                  ? `Em ${g.periodo.ano}; o deputado gastou ${percentage(relation, 0)} dela`
+                  ? `Em ${g.periodo.ano}; foram gastos ${percentage(relation, 0)} dela`
                   : undefined
             }
           />
@@ -195,8 +195,8 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
               title={categoryName ? `Lançamentos — ${category(categoryName)}` : "Lançamentos"}
               description={
                 <span className="inline-flex items-center gap-1">
-                  Lançamentos marcados como “acima do padrão” têm valor incomum para a categoria; isso não indica
-                  irregularidade. <HowWeCalculate metric="acimaDoPadrao" />
+                  Lançamentos marcados como “acima do padrão” têm valor incomum para a categoria; isso não indica irregularidade.{" "}
+                  <HowWeCalculate metric="acimaDoPadrao" />
                 </span>
               }
               actions={<ExportCsv items={g.lancamentos.itens} columns={columns} file={`gastos-${g.deputado.id}-${g.periodo.ano}`} />}
@@ -225,8 +225,12 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
   );
 }
 
+interface MonthsSummaryProps {
+  byMonth: { mes: number; total: number }[];
+}
+
 /** Mean of the months with spending and the highest month, written above the chart. */
-function MonthsSummary({ byMonth: byMonth }: { byMonth: { mes: number; total: number }[] }) {
+function MonthsSummary({ byMonth }: MonthsSummaryProps) {
   const withSpending = byMonth.filter((m) => m.total > 0);
   const mean = withSpending.reduce((s, m) => s + m.total, 0) / withSpending.length;
   const largest = withSpending.reduce((a, b) => (b.total > a.total ? b : a));

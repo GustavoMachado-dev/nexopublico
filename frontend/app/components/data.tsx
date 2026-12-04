@@ -21,10 +21,14 @@ function extension(files: { ano: number; bytes: number }[]) {
   };
 }
 
+interface BaseSummaryProps {
+  catalog: DataCatalog;
+}
+
 /** Database summary: datasets, years covered, files and size, license. */
-export function BaseSummary({ catalog: catalog }: { catalog: DataCatalog }) {
+export function BaseSummary({ catalog }: BaseSummaryProps) {
   const files = catalog.conjuntos.flatMap((c) => c.arquivos);
-  const { years: years, bytes: total } = extension(files);
+  const { years, bytes: total } = extension(files);
   const items: [string, string, string?][] = [
     ["Conjuntos", number(catalog.conjuntos.length)],
     ["Anos", years ?? "—"],
@@ -47,13 +51,17 @@ export function BaseSummary({ catalog: catalog }: { catalog: DataCatalog }) {
   );
 }
 
+interface DatasetIndexProps {
+  datasetList: Dataset[];
+}
+
 /** Dataset index: one card per dataset, with an anchor to its section. */
-export function DatasetIndex({ datasetList: datasetList }: { datasetList: Dataset[] }) {
+export function DatasetIndex({ datasetList }: DatasetIndexProps) {
   return (
     <nav aria-label="Conjuntos">
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {datasetList.map((c) => {
-          const { years: years, bytes: total } = extension(c.arquivos);
+          const { years, bytes: total } = extension(c.arquivos);
           return (
             <li key={c.conjunto}>
               <a
@@ -79,8 +87,13 @@ export function DatasetIndex({ datasetList: datasetList }: { datasetList: Datase
   );
 }
 
+interface BaseDatasetProps {
+  dataset: Dataset;
+  publicApi: string;
+}
+
 /** One dataset of the database: one card per year (download, verification and origin) and the data dictionary. */
-export function BaseDataset({ dataset: c, publicApi: publicApi }: { dataset: Dataset; publicApi: string }) {
+export function BaseDataset({ dataset: c, publicApi }: BaseDatasetProps) {
   return (
     <Section id={c.conjunto} className="scroll-mt-24" title={c.titulo} description={c.descricao}>
       {c.observacoes.length > 0 && (
@@ -197,11 +210,17 @@ export function BaseDataset({ dataset: c, publicApi: publicApi }: { dataset: Dat
   );
 }
 
+interface StructuredDataProps {
+  catalog: DataCatalog;
+  siteUrl: string;
+  publicApi: string;
+}
+
 /**
  * schema.org/Dataset markup for each dataset, read by dataset search engines (Google Dataset Search). The JSON goes
  * in a <script>; "<" is escaped so that no text can close the tag.
  */
-export function StructuredData({ catalog: catalog, siteUrl, publicApi: publicApi }: { catalog: DataCatalog; siteUrl: string; publicApi: string }) {
+export function StructuredData({ catalog, siteUrl, publicApi }: StructuredDataProps) {
   const datasets = catalog.conjuntos
     .filter((c) => c.arquivos.length > 0)
     .map((c) => {

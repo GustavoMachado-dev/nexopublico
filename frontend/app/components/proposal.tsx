@@ -8,11 +8,16 @@ import type { Step } from "~/lib/steps";
 import { number } from "~/lib/format";
 import { IconOk } from "./icons";
 
+interface TimelineProps {
+  steps: readonly Step[];
+  stalledDays: number | null;
+}
+
 /**
  * Stages of the legislative process, with the current one marked (and the time without activity). An ordered list:
  * on mobile the stages are stacked one below the other; from sm up, side by side with the line connecting them.
  */
-export function Timeline({ steps: steps, stalledDays: stalledDays }: { steps: readonly Step[]; stalledDays: number | null }) {
+export function Timeline({ steps, stalledDays }: TimelineProps) {
   return (
     <ol className="flex flex-col gap-3 sm:flex-row sm:gap-0" aria-label="Etapas do processo legislativo">
       {steps.map((e, i) => (
@@ -39,9 +44,7 @@ export function Timeline({ steps: steps, stalledDays: stalledDays }: { steps: re
               {e.name}
               <span className="sr-only">: {e.state === "done" ? "concluída" : e.state === "current" ? "etapa atual" : "ainda não"}</span>
             </span>
-            {e.state === "current" && stalledDays != null && (
-              <span className="muted text-xs tabular-nums">parada há {number(stalledDays)} dias</span>
-            )}
+            {e.state === "current" && stalledDays != null && <span className="muted text-xs tabular-nums">parada há {number(stalledDays)} dias</span>}
           </div>
         </li>
       ))}

@@ -35,7 +35,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export async function action({ request }: Route.ActionArgs): Promise<ActionReply | Response> {
   requireSameOrigin(request);
-  const { user: user, token } = await requireUser(request);
+  const { user, token } = await requireUser(request);
   const f = await readForm(request);
   const profile = formProfile(f);
   const r = await callAccount("/perfil", { sessao: token, ...profile, aceite: field(f, "aceite") === "sim" });

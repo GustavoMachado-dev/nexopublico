@@ -31,27 +31,25 @@ const REACH = 24;
 /** Parties with fewer members on the map get no label (the label would sit on top of just a few points). */
 const MIN_LABEL = 6;
 
-export type Highlight = (p: MapPoint) => boolean;
+/** Predicate that tells which points of the proximity map to highlight (party or name filter). */
+export type PointHighlight = (p: MapPoint) => boolean;
 
-export function ScatterMap({
-  map: map,
-  grouping: grouping,
-  hiddenItems: hiddenItems,
-  highlighted: highlighted,
-  acronyms: acronyms,
-}: {
+interface ScatterMapProps {
   map: ProximityMap;
   /** Index in `map.agrupamentos`, or null for no coloring. */
   grouping: number | null;
   hiddenItems: ReadonlySet<number>;
   /** Highlight filter (party, name); null when there is no filter. */
-  highlighted: Highlight | null;
+  highlighted: PointHighlight | null;
   acronyms: boolean;
-}) {
+}
+
+/** Voting proximity map: one point per deputy, colored and shaped by voting group, with a tooltip and links. */
+export function ScatterMap({ map, grouping, hiddenItems, highlighted, acronyms }: ScatterMapProps) {
   const navigate = useNavigate();
   const svg = useRef<SVGSVGElement>(null);
   const [focus, setFocus] = useState<ScreenPoint | null>(null);
-  const { points: points, xAxis: xAxis, yAxis: yAxis, labels: labels } = useMemo(() => project(map.pontos), [map.pontos]);
+  const { points, xAxis, yAxis, labels } = useMemo(() => project(map.pontos), [map.pontos]);
   const groupOf = (p: MapPoint) => (grouping == null ? null : p.grupos[grouping]);
   const visible = (p: MapPoint) => {
     const g = groupOf(p);
@@ -104,12 +102,16 @@ export function ScatterMap({
     (() => {
       const g = groupOf(focus);
       const active = visible(focus) && (highlighted ? highlighted(focus) : true);
-      const color = !active
-        ? "fill-slate-300 dark:fill-slate-700"
-        : g == null
-          ? "fill-slate-500 dark:fill-slate-400"
-          : GROUPS[g].fill;
-      return <Mark shape={g == null ? "circle" : GROUPS[g].shape} x={focus.px} y={focus.py} r={8} className={`${color} stroke-slate-50 dark:stroke-slate-950`} />;
+      const color = !active ? "fill-slate-300 dark:fill-slate-700" : g == null ? "fill-slate-500 dark:fill-slate-400" : GROUPS[g].fill;
+      return (
+        <Mark
+          shape={g == null ? "circle" : GROUPS[g].shape}
+          x={focus.px}
+          y={focus.py}
+          r={8}
+          className={`${color} stroke-slate-50 dark:stroke-slate-950`}
+        />
+      );
     })();
 
   const description =
@@ -182,16 +184,14 @@ export function ScatterMap({
   );
 }
 
-/** Group legend; each item toggles its group on the map. */
-export function GroupLegend({
-  grouping: grouping,
-  hiddenItems: hiddenItems,
-  toggle: toggle,
-}: {
+interface GroupLegendProps {
   grouping: ProximityMap["agrupamentos"][number];
   hiddenItems: ReadonlySet<number>;
   toggle: (group: number) => void;
-}) {
+}
+
+/** Group legend; each item toggles its group on the map. */
+export function GroupLegend({ grouping, hiddenItems, toggle }: GroupLegendProps) {
   return (
     <ul className="flex flex-wrap gap-2 text-sm" aria-label="Grupos (clique para mostrar ou esconder)">
       {grouping.grupos.map((g) => {
@@ -218,7 +218,12 @@ export function GroupLegend({
   );
 }
 
-export function GroupMark({ group: group }: { group: number }) {
+interface GroupMarkProps {
+  group: number;
+}
+
+/** Mark (shape and color) of a voting group, as drawn on the map. */
+export function GroupMark({ group }: GroupMarkProps) {
   const def = GROUPS[group];
 
   return (
@@ -231,19 +236,15 @@ export function GroupMark({ group: group }: { group: number }) {
   );
 }
 
-function Mark({
-  shape: shape,
-  x,
-  y,
-  r,
-  className,
-}: {
+interface MarkProps {
   shape: (typeof GROUPS)[number]["shape"];
   x: number;
   y: number;
   r: number;
   className: string;
-}) {
+}
+
+function Mark({ shape, x, y, r, className }: MarkProps) {
   if (shape === "square") {
     const side = r * 1.7;
     return <rect x={x - side / 2} y={y - side / 2} width={side} height={side} rx={1} className={className} strokeWidth={1.5} />;
@@ -259,8 +260,13 @@ function Mark({
 
 type Axis = { min: number; max: number; marks: number[]; to: (v: number) => number };
 
+interface GridProps {
+  xAxis: Axis;
+  yAxis: Axis;
+}
+
 /** Grid and edge values, beneath the points. */
-function Grid({ xAxis: xAxis, yAxis: yAxis }: { xAxis: Axis; yAxis: Axis }) {
+function Grid({ xAxis, yAxis }: GridProps) {
   const x0 = xAxis.to(xAxis.min);
   const x1 = xAxis.to(xAxis.max);
   const y0 = yAxis.to(yAxis.min);
@@ -289,11 +295,18 @@ function Grid({ xAxis: xAxis, yAxis: yAxis }: { xAxis: Axis; yAxis: Axis }) {
   );
 }
 
+interface CentralAxesProps {
+  xAxis: Axis;
+  yAxis: Axis;
+  varianceX: number;
+  varianceY: number;
+}
+
 /**
  * Central axes, above the points: they cross at the origin (0; 0), which sits at the center of the chart, with an
  * arrow and a name at the positive end of each one.
  */
-function CentralAxes({ xAxis: xAxis, yAxis: yAxis, varianceX: varianceX, varianceY: varianceY }: { xAxis: Axis; yAxis: Axis; varianceX: number; varianceY: number }) {
+function CentralAxes({ xAxis, yAxis, varianceX, varianceY }: CentralAxesProps) {
   const ox = xAxis.to(0);
   const oy = yAxis.to(0);
   const x0 = xAxis.to(xAxis.min);
@@ -356,8 +369,8 @@ function project(raw: readonly MapPoint[]) {
       })),
   );
   return {
-    points: points,
-    labels: labels,
+    points,
+    labels,
     xAxis: { min: minX, max: maxX, marks: marks(minX, maxX), to: toX },
     yAxis: { min: minY, max: maxY, marks: marks(minY, maxY), to: toY },
   };
@@ -414,8 +427,13 @@ export function silhouetteReading(v: number) {
   return "sem estrutura relevante";
 }
 
+interface GroupsTableProps {
+  map: ProximityMap;
+  grouping: number;
+}
+
 /** Groups of a clustering: size, agreement within the group and with the other groups, central deputy and parties. */
-export function GroupsTable({ map: map, grouping: grouping }: { map: ProximityMap; grouping: number }) {
+export function GroupsTable({ map, grouping }: GroupsTableProps) {
   const a = map.agrupamentos[grouping];
   const partiesByGroup = a.grupos.map((g) => {
     const count = new Map<string, number>();
@@ -481,16 +499,19 @@ export function GroupsTable({ map: map, grouping: grouping }: { map: ProximityMa
   );
 }
 
+interface PartiesTableProps {
+  map: ProximityMap;
+  grouping: number | null;
+}
+
 /** Parties: internal agreement, mean position on the axes and how their deputies are distributed across groups. */
-export function PartiesTable({ map: map, grouping: grouping }: { map: ProximityMap; grouping: number | null }) {
+export function PartiesTable({ map, grouping }: PartiesTableProps) {
   const rows = map.partidos.map((pt) => {
     const members = map.pontos.filter((p) => (p.deputado.partido ?? "Partido não informado") === pt.partido);
     const mean = (f: (p: MapPoint) => number) => (members.length ? members.reduce((s, p) => s + f(p), 0) / members.length : null);
     const byGroup =
-      grouping == null
-        ? []
-        : map.agrupamentos[grouping].grupos.map((g) => members.filter((p) => p.grupos[grouping] === g.indice).length);
-    return { ...pt, x: mean((p) => p.x), y: mean((p) => p.y), byGroup: byGroup };
+      grouping == null ? [] : map.agrupamentos[grouping].grupos.map((g) => members.filter((p) => p.grupos[grouping] === g.indice).length);
+    return { ...pt, x: mean((p) => p.x), y: mean((p) => p.y), byGroup };
   });
 
   return (
@@ -527,8 +548,12 @@ export function PartiesTable({ map: map, grouping: grouping }: { map: ProximityM
   );
 }
 
+interface GroupDistributionProps {
+  counts: readonly number[];
+}
+
 /** Short stacked bar with each group's count as text (color is never used on its own). */
-function GroupDistribution({ counts: counts }: { counts: readonly number[] }) {
+function GroupDistribution({ counts }: GroupDistributionProps) {
   const total = counts.reduce((s, n) => s + n, 0) || 1;
 
   return (

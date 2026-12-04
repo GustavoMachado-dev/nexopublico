@@ -37,13 +37,13 @@ export async function loader({ request }: Route.LoaderArgs) {
     categoria: search.get("categoria"),
   };
   const [overview, years] = await Promise.all([fetchSpendingOverview(request, filters), availableYears("despesas")]);
-  return { overview: overview, years: years };
+  return { overview, years };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("gastos", args);
 
 export default function Spending({ loaderData }: Route.ComponentProps) {
-  const { overview: p, years: years } = loaderData;
+  const { overview: p, years } = loaderData;
   const refs = useReferences();
   const [search] = useSearchParams();
   const linkWith = useLinkWithParameters();
@@ -178,9 +178,8 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
               <Histogram values={p.porDeputado.map((g) => g.total)} formatRange={(v) => `${number(Math.round(v / 1000))} mil`} unit="deputados" />
               {p.porDeputado.length >= 15 && (
                 <p className="mt-3 text-sm">
-                  Mediana: <span className="font-semibold tabular-nums">{compactCurrency(median(p.porDeputado.map((g) => g.total)))}</span>. Os 15
-                  que mais gastaram ficam entre{" "}
-                  <span className="font-semibold tabular-nums">{compactCurrency(p.porDeputado[14].total)}</span> e{" "}
+                  Mediana: <span className="font-semibold tabular-nums">{compactCurrency(median(p.porDeputado.map((g) => g.total)))}</span>. Os 15 que
+                  mais gastaram ficam entre <span className="font-semibold tabular-nums">{compactCurrency(p.porDeputado[14].total)}</span> e{" "}
                   <span className="font-semibold tabular-nums">{compactCurrency(p.porDeputado[0].total)}</span>.
                 </p>
               )}

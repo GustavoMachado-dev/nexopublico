@@ -5,9 +5,7 @@ const SITE = "https://nexopub.gfmachado.dev.br";
 
 describe("permalink", () => {
   it("adds the effective values of missing parameters", () => {
-    expect(permalink(SITE, "/deputados/220593", new URLSearchParams(), { legislatura: 57 })).toBe(
-      `${SITE}/deputados/220593?legislatura=57`,
-    );
+    expect(permalink(SITE, "/deputados/220593", new URLSearchParams(), { legislatura: 57 })).toBe(`${SITE}/deputados/220593?legislatura=57`);
   });
 
   it("keeps the URL's value when it exists", () => {

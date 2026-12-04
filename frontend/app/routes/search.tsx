@@ -28,7 +28,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("busca", args);
 
 export default function SearchPage({ loaderData }: Route.ComponentProps) {
-  const { q, search: search } = loaderData;
+  const { q, search } = loaderData;
   const groups = search ? SEARCH_GROUPS.filter((g) => search[g.key].length > 0) : [];
 
   return (
@@ -43,9 +43,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
       </div>
 
       {q.length > 0 && q.length < 2 && <p className="muted">Digite ao menos 2 letras.</p>}
-      {search && groups.length === 0 && (
-        <Empty title={`Nada encontrado para “${q}”`} suggestion="Confira a grafia ou tente um termo mais curto." />
-      )}
+      {search && groups.length === 0 && <Empty title={`Nada encontrado para “${q}”`} suggestion="Confira a grafia ou tente um termo mais curto." />}
 
       <div className="grid gap-6 md:grid-cols-2">
         {groups.map((g) => (
