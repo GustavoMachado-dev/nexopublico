@@ -1,3 +1,10 @@
+/**
+ * Allowance suppliers list: search by name or CNPJ/CPF and filter by category.
+ *
+ * @module ~/routes/suppliers
+ * @layer presentation
+ * @route /fornecedores
+ */
 import { Link } from "react-router";
 import type { Route } from "./+types/suppliers";
 import { FilterBar, SelectField, TextField, type FilterDefinition, yearOptions, labelOf } from "~/components/filters";

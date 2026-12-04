@@ -1,3 +1,10 @@
+/**
+ * Legislative proposals list: text search, filters (kind, topic, situation, period) and sorting.
+ *
+ * @module ~/routes/proposals
+ * @layer presentation
+ * @route /proposicoes
+ */
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/proposals";
 import { FilterBar, PeriodField, SelectField, TextField, acronymOptions, labelOf, type FilterDefinition } from "~/components/filters";
@@ -126,7 +133,11 @@ export default function LegislativeProposals({ loaderData }: Route.ComponentProp
         actions={
           themeFeed ? (
             <>
-              <FollowButton kind="TEMA" target={theme!} description={`Receber por e-mail as proposições novas sobre ${labelOf(themeOptions, theme!)}.`} />
+              <FollowButton
+                kind="TEMA"
+                target={theme!}
+                description={`Receber por e-mail as proposições novas sobre ${labelOf(themeOptions, theme!)}.`}
+              />
               <FeedLink path={themeFeed} description="As 50 proposições mais recentes deste tema." />
             </>
           ) : undefined

@@ -1,3 +1,10 @@
+/**
+ * Downloadable data: the catalog of datasets with files per year, dictionaries and the data package.
+ *
+ * @module ~/routes/data
+ * @layer presentation
+ * @route /dados
+ */
 import { useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/data";
 import type { loader as rootLoader } from "~/root";

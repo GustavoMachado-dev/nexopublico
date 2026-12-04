@@ -1,5 +1,12 @@
+/**
+ * Page summary: groups of headline numbers shown at the top of the detail pages.
+ *
+ * @module ~/components/summary
+ * @layer presentation
+ */
 import { useEffect, useState } from "react";
 
+/** Group of anchors in a page summary (title and the sections it points to). */
 export type SummaryGroup = { title: string; items: { id: string; title: string }[] };
 
 /**
@@ -13,17 +20,20 @@ export function PageSummary({ groups: groups, shape: shape }: { groups: SummaryG
     return (
       <nav aria-label="Nesta página" className="-mx-3 overflow-x-auto px-3 xl:hidden">
         <ul className="flex gap-2 pb-1">
-          {groups.flatMap((g) => g.items).map((i) => (
-            <li key={i.id}>
-              <a href={`#${i.id}`} className="chip whitespace-nowrap hover:border-brand-400">
-                {i.title}
-              </a>
-            </li>
-          ))}
+          {groups
+            .flatMap((g) => g.items)
+            .map((i) => (
+              <li key={i.id}>
+                <a href={`#${i.id}`} className="chip whitespace-nowrap hover:border-brand-400">
+                  {i.title}
+                </a>
+              </li>
+            ))}
         </ul>
       </nav>
     );
   }
+
   return (
     <nav aria-label="Nesta página" className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto">
       <div className="label mb-3">Nesta página</div>
@@ -45,9 +55,9 @@ export function PageSummary({ groups: groups, shape: shape }: { groups: SummaryG
               ))}
             </ul>
           </li>
-          ))}
-        </ol>
-      </nav>
+        ))}
+      </ol>
+    </nav>
   );
 }
 
@@ -75,5 +85,6 @@ function useVisibleSection(ids: string[]): string | null {
     elements.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, [key]);
+
   return active;
 }

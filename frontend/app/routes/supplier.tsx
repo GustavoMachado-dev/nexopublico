@@ -1,3 +1,10 @@
+/**
+ * Supplier page: amounts received from the allowance by deputy, category and month.
+ *
+ * @module ~/routes/supplier
+ * @layer presentation
+ * @route /fornecedores/:id
+ */
 import type { Route } from "./+types/supplier";
 import { DeputyLink } from "~/components/deputy";
 import { Empty } from "~/components/states";
@@ -53,15 +60,7 @@ export default function SupplierPage({ loaderData }: Route.ComponentProps) {
         title={f.nome}
         description={`CNPJ/CPF ${cnpjCpf(f.cnpjCpf)}`}
         goBack={{ href: `/fornecedores?ano=${f.ano}`, text: "Fornecedores" }}
-        actions={
-          <QuickFilter
-            name="ano"
-            label="Ano"
-            value={String(f.ano)}
-            options={yearOptions(years)}
-            columns={4}
-          />
-        }
+        actions={<QuickFilter name="ano" label="Ano" value={String(f.ano)} options={yearOptions(years)} columns={4} />}
       />
 
       {f.lancamentos === 0 ? (
@@ -71,7 +70,14 @@ export default function SupplierPage({ loaderData }: Route.ComponentProps) {
       ) : (
         <div className="space-y-6">
           <div className="grid-12">
-            <MetricCard className="s3" label={`Recebido em ${f.ano}`} value={compactCurrency(f.total)} detail={currency(f.total)} metric="gasto" period={String(f.ano)} />
+            <MetricCard
+              className="s3"
+              label={`Recebido em ${f.ano}`}
+              value={compactCurrency(f.total)}
+              detail={currency(f.total)}
+              metric="gasto"
+              period={String(f.ano)}
+            />
             <MetricCard className="s3" label="Lançamentos" value={number(f.lancamentos)} detail={`média de ${currency(f.total / f.lancamentos)}`} />
             <MetricCard
               className="s6"
@@ -102,7 +108,12 @@ export default function SupplierPage({ loaderData }: Route.ComponentProps) {
           </Section>
         </div>
       )}
-      <HowToCite title={`${f.nome} — fornecedor da cota em ${f.ano}`} resources={[...SOURCES.deputados, ...SOURCES.despesas]} years={[f.ano]} effective={{ ano: f.ano }} />
+      <HowToCite
+        title={`${f.nome} — fornecedor da cota em ${f.ano}`}
+        resources={[...SOURCES.deputados, ...SOURCES.despesas]}
+        years={[f.ano]}
+        effective={{ ano: f.ano }}
+      />
     </>
   );
 }

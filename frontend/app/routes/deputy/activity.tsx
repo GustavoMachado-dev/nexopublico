@@ -1,3 +1,10 @@
+/**
+ * Deputy activity tab: legislative bodies, meeting attendance and parliamentary fronts.
+ *
+ * @module ~/routes/deputy/activity
+ * @layer presentation
+ * @route /deputados/:id/atuacao
+ */
 import { useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/activity";
@@ -21,7 +28,17 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputad
 
 /** Leadership roles first; then full members and substitutes. */
 const ROLE_WEIGHT = (role: string | null) =>
-  !role ? 9 : /presidente/i.test(role) && !/vice/i.test(role) ? 0 : /vice/i.test(role) ? 1 : /relator|coordenador/i.test(role) ? 2 : /titular/i.test(role) ? 3 : 4;
+  !role
+    ? 9
+    : /presidente/i.test(role) && !/vice/i.test(role)
+      ? 0
+      : /vice/i.test(role)
+        ? 1
+        : /relator|coordenador/i.test(role)
+          ? 2
+          : /titular/i.test(role)
+            ? 3
+            : 4;
 
 export default function DeputyActivity({ loaderData }: Route.ComponentProps) {
   const { activity: a } = loaderData;
@@ -33,7 +50,12 @@ export default function DeputyActivity({ loaderData }: Route.ComponentProps) {
   return (
     <div className="space-y-6">
       <div className="grid-12">
-        <MetricCard className="s3" label="Comissões e órgãos atuais" value={number(current.length)} detail={`${number(ended.length)} participações encerradas`} />
+        <MetricCard
+          className="s3"
+          label="Comissões e órgãos atuais"
+          value={number(current.length)}
+          detail={`${number(ended.length)} participações encerradas`}
+        />
         <MetricCard className="s3" label="Frentes parlamentares" value={number(a.frentes.length)} detail={`${a.legislatura}ª legislatura`} />
         <MetricCard className="s6" label="Relatorias" value={number(a.relatorias)} detail="proposições em que foi designado relator" />
       </div>
@@ -78,7 +100,11 @@ export default function DeputyActivity({ loaderData }: Route.ComponentProps) {
           )}
         </Section>
       </div>
-      <HowToCiteDeputy subject={`atuação na ${a.legislatura}ª legislatura`} resources={[...SOURCES.orgaos, ...SOURCES.eventos, ...SOURCES.frentes, ...SOURCES.proposicoes]} effective={{ legislatura: a.legislatura }} />
+      <HowToCiteDeputy
+        subject={`atuação na ${a.legislatura}ª legislatura`}
+        resources={[...SOURCES.orgaos, ...SOURCES.eventos, ...SOURCES.frentes, ...SOURCES.proposicoes]}
+        effective={{ legislatura: a.legislatura }}
+      />
     </div>
   );
 }

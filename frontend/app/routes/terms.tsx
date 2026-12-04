@@ -1,13 +1,16 @@
+/**
+ * Terms of use. When the text changes, change the version (lib/terms.ts and PrivacyPolicy.VERSION), which asks
+ * accounts for a new acceptance.
+ *
+ * @module ~/routes/terms
+ * @layer presentation
+ * @route /termos
+ */
 import { Link, useRouteLoaderData } from "react-router";
 import type { loader as rootLoader } from "~/root";
 import { PageMeta } from "~/components/sharing";
 import { Subparagraphs, LegalDocument, type Clause } from "~/components/legal-document";
 import { TERMS_VERSION } from "~/lib/terms";
-
-/*
- * Terms of use. When the text changes, change the version (lib/terms.ts and PrivacyPolicy.VERSION), which asks
- * accounts for a new acceptance.
- */
 
 function clauses(contact: string): Clause[] {
   return [
@@ -35,12 +38,26 @@ function clauses(contact: string): Clause[] {
           block: (
             <Subparagraphs
               items={[
-                <><strong>Plataforma:</strong> o site NexoPúblico, sua interface de programação (API) pública, os arquivos disponibilizados para download e os serviços a eles associados;</>,
-                <><strong>Responsável:</strong> Gustavo Machado, responsável pelo desenvolvimento e pela manutenção da Plataforma;</>,
-                <><strong>Visitante:</strong> pessoa que acessa a Plataforma sem conta;</>,
-                <><strong>Usuário:</strong> pessoa natural que mantém conta na Plataforma;</>,
-                <><strong>Fonte:</strong> os Dados Abertos da Câmara dos Deputados, publicados nos termos da Lei nº 12.527/2011 (Lei de Acesso à Informação);</>,
-                <><strong>Base processada:</strong> os dados da Fonte organizados pela Plataforma, acompanhados das métricas por ela calculadas.</>,
+                <>
+                  <strong>Plataforma:</strong> o site NexoPúblico, sua interface de programação (API) pública, os arquivos disponibilizados para
+                  download e os serviços a eles associados;
+                </>,
+                <>
+                  <strong>Responsável:</strong> Gustavo Machado, responsável pelo desenvolvimento e pela manutenção da Plataforma;
+                </>,
+                <>
+                  <strong>Visitante:</strong> pessoa que acessa a Plataforma sem conta;
+                </>,
+                <>
+                  <strong>Usuário:</strong> pessoa natural que mantém conta na Plataforma;
+                </>,
+                <>
+                  <strong>Fonte:</strong> os Dados Abertos da Câmara dos Deputados, publicados nos termos da Lei nº 12.527/2011 (Lei de Acesso à
+                  Informação);
+                </>,
+                <>
+                  <strong>Base processada:</strong> os dados da Fonte organizados pela Plataforma, acompanhados das métricas por ela calculadas.
+                </>,
               ]}
             />
           ),
@@ -104,8 +121,8 @@ function clauses(contact: string): Clause[] {
       items: [
         "A API pública e os arquivos para download estão sujeitos a limites técnicos de utilização, que podem ser alterados para preservar a estabilidade da Plataforma.",
         <>
-          A Base processada pode ser reproduzida, distribuída e adaptada nos termos da licença Creative Commons Atribuição 4.0 Internacional (CC BY 4.0),
-          mediante atribuição ao NexoPúblico e à Fonte, na forma indicada em{" "}
+          A Base processada pode ser reproduzida, distribuída e adaptada nos termos da licença Creative Commons Atribuição 4.0 Internacional (CC BY
+          4.0), mediante atribuição ao NexoPúblico e à Fonte, na forma indicada em{" "}
           <Link to="/dados" className="link">
             Downloads
           </Link>
@@ -222,6 +239,7 @@ function clauses(contact: string): Clause[] {
 
 export default function Terms() {
   const contact = useRouteLoaderData<typeof rootLoader>("root")?.privacyEmail ?? "privacidade@gfmachado.dev.br";
+
   return (
     <>
       <PageMeta title="Termos de uso" description="Condições de acesso e de utilização da Plataforma NexoPúblico." />

@@ -1,3 +1,11 @@
+/**
+ * Legal documents (Termos de uso, Política de privacidade): numbered clauses with sub-items (1.1, 1.2...), a table
+ * of contents with anchors and the version in force. A `{ block }` item is rendered unnumbered (tables, lettered
+ * item lists).
+ *
+ * @module ~/components/legal-document
+ * @layer presentation
+ */
 import type { ReactNode } from "react";
 import { data } from "~/lib/format";
 

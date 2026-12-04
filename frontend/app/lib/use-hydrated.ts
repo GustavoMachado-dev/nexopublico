@@ -1,3 +1,9 @@
+/**
+ * Hook that tells whether the page is hydrated (JavaScript running), for enhancements that need the browser.
+ *
+ * @module ~/lib/use-hydrated
+ * @layer presentation
+ */
 import { useSyncExternalStore } from "react";
 
 const nothing = () => () => {};

@@ -1,7 +1,14 @@
+/**
+ * Vote tallies of a roll-call voting event: the full scoreboard and the thin bar used in lists.
+ *
+ * @module ~/components/voting
+ * @layer presentation
+ */
 import { number } from "~/lib/format";
 import type { VotingEventDetail } from "~/types/voting";
 import { VOTE_COLOR } from "./charts";
 
+/** Vote tally of a roll-call voting event: Sim, Não, abstentions and obstructions. */
 export type VoteTally = { sim: number; nao: number; abstencao: number; obstrucao: number };
 
 /**
@@ -29,11 +36,10 @@ export function VotingScoreboard({ score: score }: { score: VoteTally }) {
     { label: "Obstrução", value: score.obstrucao, text: "text-slate-950" },
   ] as const;
   const total = slices.reduce((s, f) => s + f.value, 0);
+
   return (
     <div className="flex flex-col gap-3">
-      <p className="sr-only">
-        Placar: {slices.map((f) => `${f.label} ${number(f.value)}`).join(", ")}.
-      </p>
+      <p className="sr-only">Placar: {slices.map((f) => `${f.label} ${number(f.value)}`).join(", ")}.</p>
       {/* Segments with a 2 px gap; text only appears where the segment takes at least 12% of the bar. */}
       <div className="flex h-9 w-full gap-0.5 overflow-hidden rounded-lg" aria-hidden="true">
         {total === 0 ? (
@@ -71,6 +77,7 @@ export function VotingScoreboard({ score: score }: { score: VoteTally }) {
 export function MiniScoreboard({ yes: yes, no: no, others: others }: { yes: number; no: number; others: number }) {
   const total = yes + no + others;
   if (total === 0) return null;
+
   return (
     <div className="flex items-center gap-3">
       <div className="flex h-1.5 flex-1 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">

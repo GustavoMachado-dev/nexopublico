@@ -1,13 +1,16 @@
-import { data, Outlet } from "react-router";
-import type { Route } from "./+types/layout";
-import { pageAddress } from "~/lib/url";
-
-/*
+/**
  * Charts to display inside other sites (iframe). The root renders no header or footer on these routes
  * (handle.frame) and applies the theme requested in ?tema=claro|escuro; without it, the reader's system theme.
  * Caddy allows the iframe only on this path (frame-ancestors). The visit counts as 'incorporado', with the embedding
  * site as the origin.
+ *
+ * @module ~/routes/embed/layout
+ * @layer presentation
+ * @route /incorporar
  */
+import { data, Outlet } from "react-router";
+import type { Route } from "./+types/layout";
+import { pageAddress } from "~/lib/url";
 
 export const handle = { frame: false };
 

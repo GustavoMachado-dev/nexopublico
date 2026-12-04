@@ -1,3 +1,10 @@
+/**
+ * Global search box (combobox) that suggests deputies, proposals, parties, legislative bodies, fronts and suppliers
+ * while typing.
+ *
+ * @module ~/components/global-search
+ * @layer presentation
+ */
 import { useEffect, useId, useRef, useState } from "react";
 import { Form, Link, useFetcher, useNavigate } from "react-router";
 import { searchResults } from "~/lib/search";
@@ -77,9 +84,7 @@ export function GlobalSearch({ large: large = false, autoFocus = false }: { larg
           Buscar deputado, proposição ou partido
         </label>
         <div className="relative">
-          <IconSearch
-            className={`pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400 ${large ? "size-5" : "size-4"}`}
-          />
+          <IconSearch className={`pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400 ${large ? "size-5" : "size-4"}`} />
           <input
             id={`${id}-campo`}
             name="q"

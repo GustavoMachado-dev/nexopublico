@@ -1,8 +1,12 @@
 /**
  * Metric definitions, shown in the "como é calculado" panels and in the methodology (Sobre o projeto).
  * Same rules as the backend (core/rule and the summary scripts).
+ *
+ * @module ~/lib/metrics
+ * @layer shared
  */
 
+/** How a metric is calculated: title, definition, data source and caveats. */
 export type Definition = {
   title: string;
   definition: string;
@@ -11,6 +15,7 @@ export type Definition = {
 };
 
 const VOTING_EVENTS = "Votações nominais do Plenário (Dados Abertos da Câmara: votações, votos e orientações).";
+
 const ALLOWANCE = "Cota para o Exercício da Atividade Parlamentar (arquivos anuais de despesas da Câmara).";
 
 export const DEFINITIONS = {
@@ -25,6 +30,7 @@ export const DEFINITIONS = {
       "A data é a do documento fiscal; a Câmara pode publicar lançamentos com atraso.",
     ],
   },
+
   presencaVotacoes: {
     title: "Presença em votações",
     definition:
@@ -38,6 +44,7 @@ export const DEFINITIONS = {
         "Um ano sem nenhum voto e sem nenhuma presença em reunião é tratado como fora de exercício e não entra na conta.",
     ],
   },
+
   fidelidadePartidaria: {
     title: "Fidelidade partidária",
     definition:
@@ -53,6 +60,7 @@ export const DEFINITIONS = {
         "normal — isso afeta mais partidos que raramente orientam sozinhos (ex.: MDB, Republicanos, Podemos, PSDB).",
     ],
   },
+
   alinhamentoGoverno: {
     title: "Alinhamento com o governo",
     definition:
@@ -61,6 +69,7 @@ export const DEFINITIONS = {
     source: VOTING_EVENTS,
     caveats: ["Orientações do Governo só existem no Plenário."],
   },
+
   presencaReunioes: {
     title: "Presença em reuniões",
     definition:
@@ -69,6 +78,7 @@ export const DEFINITIONS = {
     source: "Eventos e presenças publicados pela Câmara.",
     caveats: ["A Câmara nem sempre publica a lista de presença de todas as reuniões."],
   },
+
   proposicoesApresentadas: {
     title: "Proposições apresentadas",
     definition:
@@ -76,6 +86,7 @@ export const DEFINITIONS = {
       "apresentadas na legislatura.",
     source: "Arquivos anuais de proposições e autores da Câmara.",
   },
+
   transformacaoLei: {
     title: "Taxa de transformação em lei",
     definition:
@@ -83,6 +94,7 @@ export const DEFINITIONS = {
     source: "Arquivos anuais de proposições da Câmara.",
     caveats: ["Projetos levam anos para tramitar; a taxa de uma legislatura em curso tende a ser baixa."],
   },
+
   coesao: {
     title: "Coesão do partido",
     definition:
@@ -91,12 +103,14 @@ export const DEFINITIONS = {
     source: VOTING_EVENTS,
     caveats: ["Abstenções e obstruções não entram no índice."],
   },
+
   proximidade: {
     title: "Proximidade entre deputados",
     definition: "Das votações em que os dois votaram Sim ou Não, em quantas votaram igual.",
     source: VOTING_EVENTS,
     caveats: ["Com poucas votações em comum, a porcentagem é pouco confiável."],
   },
+
   acimaDoPadrao: {
     title: "Gasto acima do padrão",
     definition:
@@ -106,11 +120,13 @@ export const DEFINITIONS = {
     source: ALLOWANCE,
     caveats: ["Indica um valor incomum para a categoria, não uma irregularidade. O documento fiscal original pode ser consultado."],
   },
+
   tramitacao: {
     title: "Tempo de tramitação",
     definition: "Dias entre a última movimentação da proposição e hoje (\"parada há N dias\").",
     source: "Tramitações publicadas pela Câmara.",
   },
+
   gargalos: {
     title: "Gargalos da tramitação",
     definition:
@@ -119,6 +135,7 @@ export const DEFINITIONS = {
     source: "Tramitações publicadas pela Câmara.",
     caveats: ["\"Paradas agora\" conta as proposições cuja última movimentação foi para esse órgão."],
   },
+
   mapaProximidade: {
     title: "Mapa de proximidade de voto",
     definition:
@@ -136,6 +153,7 @@ export const DEFINITIONS = {
       "Deputados que votaram em menos de 10% das votações (mínimo de 20) ficam fora do mapa.",
     ],
   },
+
   agrupamento: {
     title: "Grupos de voto",
     definition:
@@ -148,6 +166,7 @@ export const DEFINITIONS = {
       "O mapa mostra no máximo 3 grupos, porque acima disso as cores deixam de ser distinguíveis.",
     ],
   },
+
   silhueta: {
     title: "Silhueta",
     definition:
@@ -161,6 +180,7 @@ export const DEFINITIONS = {
       "O número de grupos sugerido é o de maior silhueta entre os que o mapa consegue mostrar (2 ou 3).",
     ],
   },
+
   concordanciaInterna: {
     title: "Concordância interna",
     definition:
@@ -172,6 +192,7 @@ export const DEFINITIONS = {
       "Mede votos iguais entre deputados. A coesão (índice de Rice) mede outra coisa: o quanto a bancada se dividiu em cada votação.",
     ],
   },
+
   sobreposicaoFrentes: {
     title: "Sobreposição de frentes",
     definition:
@@ -184,6 +205,7 @@ export const DEFINITIONS = {
       "Entram só frentes com pelo menos 20 membros. Ser membro significa ter assinado a adesão à frente; não mede atuação.",
     ],
   },
+
   laboratorioOutliers: {
     title: "Laboratório de valores incomuns",
     definition:
@@ -201,6 +223,7 @@ export const DEFINITIONS = {
   },
 } satisfies Record<string, Definition>;
 
+/** Key of a metric definition. */
 export type MetricKey = keyof typeof DEFINITIONS;
 
 export const GENERAL_CAVEATS = [

@@ -1,3 +1,10 @@
+/**
+ * Deputy building blocks: photo with initials fallback, link, card, out-of-office notice and the deputy pages'
+ * citation block.
+ *
+ * @module ~/components/deputy
+ * @layer presentation
+ */
 import { useState } from "react";
 import { Link, useRouteLoaderData } from "react-router";
 import type { loader as deputyLoader } from "~/routes/deputy/layout";
@@ -48,6 +55,7 @@ export function Avatar({
       </span>
     );
   }
+
   return (
     <img
       src={photoUrl}
@@ -66,6 +74,7 @@ export const deputyPhoto = (id: number) => `https://www.camara.leg.br/internet/d
 /** "Nome (PT-SP)" linking to the profile. */
 export function DeputyLink({ deputy: deputy, showParty: showParty = true }: { deputy: DeputyRef; showParty?: boolean }) {
   const acronym = partyState(deputy);
+
   return (
     <span>
       <Link to={`/deputados/${deputy.id}`} className="link">
@@ -76,7 +85,6 @@ export function DeputyLink({ deputy: deputy, showParty: showParty = true }: { de
   );
 }
 
-/** Deputy listing card (grid view), with the main metrics. */
 /** No expense entries and no voting events in the period: no number to show (zero would be a nonexistent measure). */
 export function outOfOffice(d: DeputyListing) {
   return d.metricas.lancamentos === 0 && d.metricas.presencaVotacoes.percentual == null;
@@ -84,6 +92,7 @@ export function outOfOffice(d: DeputyListing) {
 
 export function DeputyCard({ d }: { d: DeputyListing }) {
   const m = d.metricas;
+
   return (
     <Link to={`/deputados/${d.id}`} className="card flex h-full flex-col p-3 transition hover:border-accent-300 sm:p-6 dark:hover:border-accent-700">
       <div className="flex items-center gap-3">
@@ -138,8 +147,8 @@ export function DeputyCard({ d }: { d: DeputyListing }) {
  * "Como citar" (how to cite) for the deputy tabs: the title carries the name, the legislative term comes from the
  * profile (layout) and the annual files are the legislative term's years, unless the tab specifies others.
  *
- * @param subject  What the tab shows ("gastos da cota parlamentar em 2025").
- * @param years    Years of the files; null for all loaded years.
+ * @param subject - What the tab shows ("gastos da cota parlamentar em 2025").
+ * @param years - Years of the files; null for all loaded years.
  */
 export function HowToCiteDeputy({
   subject: subject,
@@ -155,6 +164,7 @@ export function HowToCiteDeputy({
   const profile = useRouteLoaderData<typeof deputyLoader>("routes/deputy/layout")?.profile;
   const { legislaturas: terms } = useReferences();
   if (!profile) return null;
+
   return (
     <HowToCite
       title={`${profile.nome}: ${subject}`}

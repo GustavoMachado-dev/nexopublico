@@ -3,8 +3,12 @@ import { data } from "react-router";
 /**
  * State in the URL: every filter, sort order and page lives in the search parameters, so the link can be
  * copied and shared.
+ *
+ * @module ~/lib/url
+ * @layer shared
  */
 
+/** Search parameter changes: null, undefined, "" and false remove the parameter; arrays repeat it. */
 export type Changes = Record<string, string | number | boolean | null | undefined | (string | number)[]>;
 
 /**

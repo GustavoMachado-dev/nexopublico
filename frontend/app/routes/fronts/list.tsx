@@ -1,3 +1,10 @@
+/**
+ * Parliamentary fronts list: search and sorting by size.
+ *
+ * @module ~/routes/fronts/list
+ * @layer presentation
+ * @route /frentes
+ */
 import { Link } from "react-router";
 import type { Route } from "./+types/list";
 import { FilterBar, SelectField, TextField, type FilterDefinition } from "~/components/filters";

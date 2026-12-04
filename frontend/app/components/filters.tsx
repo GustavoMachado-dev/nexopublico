@@ -1,3 +1,10 @@
+/**
+ * Filter bar and fields. Filters are GET forms (they work without JavaScript); with JavaScript they submit on
+ * change and omit empty fields. Active filters become removable chips.
+ *
+ * @module ~/components/filters
+ * @layer presentation
+ */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Form, Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import type { Item } from "~/types/common";
@@ -7,8 +14,9 @@ import { useHydrated } from "~/lib/use-hydrated";
 import { PeriodPicker, Selection, useNative, type Option } from "./controls";
 import { IconDirection, IconClose, IconFilter } from "./icons";
 
+/** Filter present in the URL, shown as a removable chip. */
 export type ActiveFilter = { param: string; value: string; label: string };
-/** Filter that becomes a chip when it is in the URL; `texto` translates the value (e.g. id → name). */
+/** Filter that becomes a chip when it is in the URL; `text` translates the value (e.g. id → name). */
 export type FilterDefinition = { param: string; label: string; text?: (value: string) => string };
 
 /**
@@ -53,13 +61,7 @@ export function FilterBar({
 
   return (
     <div className={vertical ? "" : "mb-6"}>
-      <button
-        type="button"
-        className="btn mb-3 md:hidden"
-        aria-expanded={isOpen}
-        aria-controls="barra-filtros"
-        onClick={() => setIsOpen((a) => !a)}
-      >
+      <button type="button" className="btn mb-3 md:hidden" aria-expanded={isOpen} aria-controls="barra-filtros" onClick={() => setIsOpen((a) => !a)}>
         <IconFilter /> Filtros{activeOnes.length > 0 && ` (${activeOnes.length})`}
       </button>
       <Form
@@ -118,6 +120,7 @@ function Label({ text: text, children, className = "" }: { text: string; childre
 /** The field's value: the one given (e.g. a default year from the loader) or, without it, the URL's. */
 function useUrlValue(name: string, value?: string | null) {
   const [search] = useSearchParams();
+
   return value !== undefined ? value : search.get(name);
 }
 
@@ -134,6 +137,7 @@ function useSync<E extends HTMLInputElement>(value: string, property: "value" | 
     if (property === "checked") field.checked = value === "true";
     else if (field.value !== value) field.value = value;
   }, [value, property]);
+
   return ref;
 }
 
@@ -161,6 +165,7 @@ export function SelectField({
   className?: string;
 }) {
   const current = useUrlValue(name, value) ?? "";
+
   return (
     <Selection
       name={name}
@@ -201,6 +206,7 @@ export function PeriodField({
       </>
     );
   }
+
   return (
     <PeriodPicker
       label={label}
@@ -270,6 +276,7 @@ export function TextField({
 }) {
   const current = useUrlValue(name, value) ?? "";
   const ref = useSync<HTMLInputElement>(current);
+
   return (
     <Label text={label} className={className}>
       <input
@@ -295,6 +302,7 @@ export function TextField({
 export function CheckboxField({ name: name, label: label, value: value = "true" }: { name: string; label: string; value?: string }) {
   const current = useUrlValue(name) ?? "";
   const ref = useSync<HTMLInputElement>(String(current === value), "checked");
+
   return (
     <label className="flex min-h-[38px] cursor-pointer items-center gap-2.5 self-end text-sm font-medium text-slate-700 dark:text-slate-300">
       <input
@@ -324,6 +332,7 @@ export function Alternation({
   options: readonly { paramKey: string; text: ReactNode; changes: Changes; active: boolean; title?: string }[];
 }) {
   const linkWith = useLinkWithParameters();
+
   return (
     <div className="segment-track" role="group" aria-label={label}>
       {options.map((o) => (
@@ -367,6 +376,7 @@ export function SegmentedField({
     if (checked) checked.checked = true;
   }, [current]);
   const allItems = all != null ? [{ value: "", text: all }, ...options] : options;
+
   // With three or more options, the field spans two columns of the bar and the track fills them (equal-width options),
   // at the height of the other fields (38 px); it never shrinks below the options' text.
   return (
@@ -375,14 +385,7 @@ export function SegmentedField({
       <div className="segment-track min-h-[38px] w-full min-w-max">
         {allItems.map((o) => (
           <label key={o.value} className="segment">
-            <input
-              type="radio"
-              name={name}
-              value={o.value}
-              defaultChecked={o.value === current}
-              onChange={submitOnChange}
-              className="sr-only"
-            />
+            <input type="radio" name={name} value={o.value} defaultChecked={o.value === current} onChange={submitOnChange} className="sr-only" />
             {o.text}
           </label>
         ))}
@@ -393,7 +396,7 @@ export function SegmentedField({
 
 /**
  * Reverses the list order. It is a submit button with `name`/`value`, so it also works without
- * JavaScript; `atual` is the order in effect (the URL's or the sort's default).
+ * JavaScript; `current` is the order in effect (the URL's or the sort's default).
  *
  * With JavaScript, a hidden field keeps the URL's order so it survives a change to another filter.
  * Without JavaScript it does not exist: the native submission would send `ordem` twice.
@@ -411,6 +414,7 @@ export function SortField({
   const fromUrl = useUrlValue(name);
   const hydrated = useHydrated();
   const text = alphabetical ? (current === "asc" ? "A–Z" : "Z–A") : current === "asc" ? "Menor primeiro" : "Maior primeiro";
+
   return (
     <div className="flex flex-col gap-1 self-end text-sm">
       <span className="font-medium text-slate-700 dark:text-slate-300">Ordem</span>
@@ -435,9 +439,7 @@ export function SortField({
 /** Items with an acronym show it and, in the list, the name beside it (e.g. body "CCJC" — Constituição e Justiça). */
 export const itemOptions = (items: readonly Item[], withAcronym = false): Option[] =>
   items.map((i) =>
-    withAcronym || !i.sigla
-      ? { value: withAcronym && i.sigla ? i.sigla : i.id, text: i.nome }
-      : { value: i.id, text: i.sigla, detail: i.nome },
+    withAcronym || !i.sigla ? { value: withAcronym && i.sigla ? i.sigla : i.id, text: i.nome } : { value: i.id, text: i.sigla, detail: i.nome },
   );
 
 /** The value is the acronym (e.g. party "PT"); the list shows the name beside it. */

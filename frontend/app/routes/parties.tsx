@@ -1,3 +1,10 @@
+/**
+ * Parties list: caucus size, cohesion, alignment with the Government and average spending per deputy.
+ *
+ * @module ~/routes/parties
+ * @layer presentation
+ * @route /partidos
+ */
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/parties";
 import { Empty } from "~/components/states";
@@ -105,8 +112,8 @@ export default function Parties({ loaderData }: Route.ComponentProps) {
         title={`${number(parties.length)} partidos com deputados na ${term}ª legislatura`}
         description={
           <span className="inline-flex flex-wrap items-center gap-1">
-            Bancada: deputados no exercício do mandato (ao fim, nas legislaturas encerradas). Coesão <HowWeCalculate metric="coesao" /> Alinhamento: orientações do partido
-            iguais às do Governo <HowWeCalculate metric="alinhamentoGoverno" />
+            Bancada: deputados no exercício do mandato (ao fim, nas legislaturas encerradas). Coesão <HowWeCalculate metric="coesao" /> Alinhamento:
+            orientações do partido iguais às do Governo <HowWeCalculate metric="alinhamentoGoverno" />
           </span>
         }
         actions={<ExportCsv items={sorted} columns={columns} file={`partidos-${term}`} />}
@@ -117,7 +124,12 @@ export default function Parties({ loaderData }: Route.ComponentProps) {
           <Table items={sorted} columns={columns} rowKey={(p) => p.id} sorting={{ field: field, order: order }} caption="Partidos" />
         )}
       </Section>
-      <HowToCite title={`Partidos na ${term}ª legislatura`} resources={[...SOURCES.partidos, ...SOURCES.deputados, ...SOURCES.votacoes, ...SOURCES.despesas]} years={termYears(terms, Number(term))} effective={{ legislatura: term }} />
+      <HowToCite
+        title={`Partidos na ${term}ª legislatura`}
+        resources={[...SOURCES.partidos, ...SOURCES.deputados, ...SOURCES.votacoes, ...SOURCES.despesas]}
+        years={termYears(terms, Number(term))}
+        effective={{ legislatura: term }}
+      />
     </>
   );
 }

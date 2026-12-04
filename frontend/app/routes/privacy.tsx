@@ -9,6 +9,10 @@ import { TERMS_VERSION } from "~/lib/terms";
  * schema, V9 to V11; AccountCleanup; lib/visits.server.ts; implantacao/: Hetzner, Brevo, Cloudflare and 14-day
  * backups). When the processing changes, change this text and the version (lib/terms.ts and PrivacyPolicy.VERSION),
  * which asks accounts for a new acceptance.
+ *
+ * @module ~/routes/privacy
+ * @layer presentation
+ * @route /privacidade
  */
 
 function clauses(contact: string): Clause[] {
@@ -27,14 +31,31 @@ function clauses(contact: string): Clause[] {
           block: (
             <Subparagraphs
               items={[
-                <><strong>Dado pessoal:</strong> informação relacionada a pessoa natural identificada ou identificável;</>,
-                <><strong>Titular:</strong> pessoa natural a quem se referem os dados pessoais objeto de tratamento;</>,
-                <><strong>Controlador:</strong> a quem competem as decisões referentes ao tratamento de dados pessoais;</>,
-                <><strong>Operador:</strong> quem realiza o tratamento de dados pessoais em nome do Controlador;</>,
-                <><strong>Tratamento:</strong> toda operação realizada com dados pessoais, como coleta, utilização, acesso, armazenamento, eliminação e transferência;</>,
-                <><strong>ANPD:</strong> Autoridade Nacional de Proteção de Dados;</>,
-                <><strong>Plataforma:</strong> o site NexoPúblico, sua interface de programação (API) pública e os serviços a eles associados;</>,
-                <><strong>Usuário:</strong> titular que mantém conta na Plataforma; <strong>Visitante:</strong> quem acessa a Plataforma sem conta.</>,
+                <>
+                  <strong>Dado pessoal:</strong> informação relacionada a pessoa natural identificada ou identificável;
+                </>,
+                <>
+                  <strong>Titular:</strong> pessoa natural a quem se referem os dados pessoais objeto de tratamento;
+                </>,
+                <>
+                  <strong>Controlador:</strong> a quem competem as decisões referentes ao tratamento de dados pessoais;
+                </>,
+                <>
+                  <strong>Operador:</strong> quem realiza o tratamento de dados pessoais em nome do Controlador;
+                </>,
+                <>
+                  <strong>Tratamento:</strong> toda operação realizada com dados pessoais, como coleta, utilização, acesso, armazenamento, eliminação
+                  e transferência;
+                </>,
+                <>
+                  <strong>ANPD:</strong> Autoridade Nacional de Proteção de Dados;
+                </>,
+                <>
+                  <strong>Plataforma:</strong> o site NexoPúblico, sua interface de programação (API) pública e os serviços a eles associados;
+                </>,
+                <>
+                  <strong>Usuário:</strong> titular que mantém conta na Plataforma; <strong>Visitante:</strong> quem acessa a Plataforma sem conta.
+                </>,
               ]}
             />
           ),
@@ -47,8 +68,8 @@ function clauses(contact: string): Clause[] {
       items: [
         <>O Controlador dos dados pessoais tratados na Plataforma é Gustavo Machado, responsável pelo projeto NexoPúblico.</>,
         <>
-          Na qualidade de agente de tratamento de pequeno porte, nos termos da Resolução CD/ANPD nº 2/2022, o Controlador está dispensado da
-          indicação de encarregado e disponibiliza o seguinte canal de comunicação com os titulares: {email}.
+          Na qualidade de agente de tratamento de pequeno porte, nos termos da Resolução CD/ANPD nº 2/2022, o Controlador está dispensado da indicação
+          de encarregado e disponibiliza o seguinte canal de comunicação com os titulares: {email}.
         </>,
       ],
     },
@@ -296,9 +317,13 @@ function clauses(contact: string): Clause[] {
 
 export default function Privacy() {
   const contact = useRouteLoaderData<typeof rootLoader>("root")?.privacyEmail ?? "privacidade@gfmachado.dev.br";
+
   return (
     <>
-      <PageMeta title="Política de privacidade" description="Tratamento de dados pessoais na Plataforma NexoPúblico, nos termos da Lei nº 13.709/2018 (LGPD)." />
+      <PageMeta
+        title="Política de privacidade"
+        description="Tratamento de dados pessoais na Plataforma NexoPúblico, nos termos da Lei nº 13.709/2018 (LGPD)."
+      />
       <LegalDocument
         title="Política de privacidade"
         version={TERMS_VERSION}

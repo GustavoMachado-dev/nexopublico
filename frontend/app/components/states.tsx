@@ -1,3 +1,10 @@
+/**
+ * Page states: no results (with "clear filters"), route errors and the wait while the backend fetches data from
+ * the Chamber.
+ *
+ * @module ~/components/states
+ * @layer presentation
+ */
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useRevalidator, useSearchParams } from "react-router";
 import { describeError } from "~/lib/problem";
@@ -32,9 +39,7 @@ export function Empty({
       </span>
       <p className="font-medium">{title}</p>
       {(fromFilters || suggestion) && (
-        <p className="muted mt-1 max-w-md text-sm">
-          {fromFilters ? "Tente remover algum filtro ou ampliar o período." : suggestion}
-        </p>
+        <p className="muted mt-1 max-w-md text-sm">{fromFilters ? "Tente remover algum filtro ou ampliar o período." : suggestion}</p>
       )}
       {(children || (fromFilters && hasFilters)) && (
         <div className="mt-4">
@@ -127,9 +132,7 @@ export function AwaitingChamber({ seconds: seconds, message: message }: { second
       <IconClock className="mx-auto mb-3 size-8 text-accent-600" />
       <h1 className="text-xl font-semibold">Buscando na Câmara</h1>
       <p className="muted mt-2">{message}</p>
-      <p className="mt-4 text-sm tabular-nums">
-        {revalidation.state !== "idle" ? "Verificando…" : `Nova tentativa em ${remaining} s`}
-      </p>
+      <p className="mt-4 text-sm tabular-nums">{revalidation.state !== "idle" ? "Verificando…" : `Nova tentativa em ${remaining} s`}</p>
     </div>
   );
 }
@@ -142,5 +145,6 @@ function useCount(start: number) {
     const t = setInterval(() => setRemaining((s) => (s <= 1 ? (clearInterval(t), 0) : s - 1)), 1000);
     return () => clearInterval(t);
   }, [start]);
+
   return remaining;
 }

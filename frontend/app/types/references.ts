@@ -1,6 +1,12 @@
-/** Types of the references domain: filter values, global search and data load status. */
+/**
+ * Types of the references domain: filter values, global search and data load status.
+ *
+ * @module ~/types/references
+ * @layer contract
+ */
 import type { Item } from "./common";
 
+/** Filter values (/api/referencias): terms, states, parties, topics, categories, kinds and situations. */
 export type References = {
   legislaturas: { id: number; inicio: string; fim: string | null }[];
   legislaturaAtual: number;
@@ -14,6 +20,7 @@ export type References = {
   comissoes: Item[];
 };
 
+/** Global search result (/api/busca), by group. */
 export type Search = {
   texto: string;
   deputados: Item[];
@@ -24,6 +31,7 @@ export type Search = {
   fornecedores: Item[];
 };
 
+/** Data load status (/api/sobre/dados). */
 export type DataStatus = {
   /** Last completed data load of each dataset: URL and SHA-256 of the Chamber file (`sha256` null for API loads). */
   cargas: {
@@ -69,6 +77,7 @@ export type PendingItem = {
   ultimaBoaEm: string | null;
 };
 
+/** Status of the Chamber as a source (/api/sobre/fonte): API, file portal and rejected loads. */
 export type SourceStatus = {
   api: TargetState;
   arquivos: TargetState;
@@ -80,6 +89,7 @@ export type SourceStatus = {
 /** Visits: distinct browsers per day; over a longer period, the sum of the days. Pages: pages served. */
 export type VisitsPeriod = { inicio: string | null; visitas: number; paginas: number };
 
+/** Visit counts (/api/sobre/visitas) and origins. */
 export type Visits = {
   hoje: VisitsPeriod;
   semana: VisitsPeriod;
@@ -118,4 +128,5 @@ export type PublicStats = {
 
 export type PublicUsage = { acao: "ALERTAS" | "RELATORIOS" | "CHAVES"; contas: number | null; porUf: PublicGroup[]; porFaixa: PublicGroup[]; porPerfil: PublicGroup[] };
 
+/** Number of accounts in an aggregated group. */
 export type PublicGroup = { grupo: string; contas: number };

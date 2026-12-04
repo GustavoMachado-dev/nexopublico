@@ -1,3 +1,10 @@
+/**
+ * Page metadata and sharing: `PageMeta` (title, description, canonical URL, Open Graph preview, feed) and the feed
+ * link.
+ *
+ * @module ~/components/sharing
+ * @layer presentation
+ */
 import { useLocation, useRouteLoaderData } from "react-router";
 import { IconFeed } from "./icons";
 import type { loader as rootLoader } from "~/root";
@@ -29,10 +36,10 @@ function sectionImage(pathname: string): PreviewImage | null {
  * search engines. The image carries the parameters that define the content (e.g. the legislative term). Without
  * NEXO_SITE_URL, the canonical URL and the preview are left out, since they require absolute URLs.
  *
- * @param titulo  Without the site name, which is appended ("… — NexoPúblico") unless `withoutSuffix` is set.
- * @param index   false on pages that must not appear in search engines or have a preview (search, errors, waiting).
- * @param image   The page's own image; without it, the image of the path's section.
- * @param feed    The page's Atom feed, announced to feed readers (link rel="alternate").
+ * @param title - Without the site name, which is appended ("… — NexoPúblico") unless `withoutSuffix` is set.
+ * @param index - false on pages that must not appear in search engines or have a preview (search, errors, waiting).
+ * @param image - The page's own image; without it, the image of the path's section.
+ * @param feed - The page's Atom feed, announced to feed readers (link rel="alternate").
  */
 export function PageMeta({
   title: title,
@@ -104,11 +111,7 @@ export function PageMeta({
 /** Visible link to the Atom feed, with an explanation of what a feed is. */
 export function FeedLink({ path: path, description: description, className = "btn text-xs" }: { path: string; description: string; className?: string }) {
   return (
-    <a
-      href={path}
-      className={className}
-      title={`${description} Um leitor de feeds mostra as novidades sem que seja preciso voltar ao site.`}
-    >
+    <a href={path} className={className} title={`${description} Um leitor de feeds mostra as novidades sem que seja preciso voltar ao site.`}>
       <IconFeed /> Acompanhar (Atom)
     </a>
   );

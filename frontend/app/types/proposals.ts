@@ -1,6 +1,12 @@
-/** Types of the legislative proposals domain: list, proceedings, detail. */
+/**
+ * Types of the legislative proposals domain: list, proceedings, detail.
+ *
+ * @module ~/types/proposals
+ * @layer contract
+ */
 import type { DeputyRef, LegislativeBodyRef, LegislativeProposalRef, VotingEventRef } from "./common";
 
+/** A legislative proposal in the list (/api/proposicoes). */
 export type LegislativeProposal = {
   id: number;
   titulo: string;
@@ -14,6 +20,7 @@ export type LegislativeProposal = {
   primeiroAutor: string | null;
 };
 
+/** One step of a proposal's proceedings. */
 export type ProcessingStep = {
   sequencia: number;
   dataHora: string | null;
@@ -23,6 +30,7 @@ export type ProcessingStep = {
   despacho: string | null;
 };
 
+/** A legislative proposal's page data (/api/proposicoes/{id}). */
 export type LegislativeProposalDetail = {
   id: number;
   titulo: string;

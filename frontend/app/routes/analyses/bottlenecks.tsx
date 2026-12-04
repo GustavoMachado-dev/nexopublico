@@ -1,3 +1,10 @@
+/**
+ * Proceeding bottlenecks: how long proposals stay in each legislative body before moving on.
+ *
+ * @module ~/routes/analyses/bottlenecks
+ * @layer presentation
+ * @route /analises/gargalos
+ */
 import { Link } from "react-router";
 import type { Route } from "./+types/bottlenecks";
 import { Empty } from "~/components/states";
@@ -90,8 +97,14 @@ export default function Bottlenecks({ loaderData }: Route.ComponentProps) {
                   </div>
                   <div>
                     <div className="relative h-4 rounded-sm bg-slate-100 dark:bg-slate-800" aria-hidden="true">
-                      <div className="absolute inset-y-0 left-0 rounded-sm bg-accent-200 dark:bg-accent-900" style={{ width: `${(g.p90Dias / max) * 100}%` }} />
-                      <div className="absolute inset-y-0 left-0 rounded-sm bg-accent-600 dark:bg-accent-400" style={{ width: `${(g.medianaDias / max) * 100}%` }} />
+                      <div
+                        className="absolute inset-y-0 left-0 rounded-sm bg-accent-200 dark:bg-accent-900"
+                        style={{ width: `${(g.p90Dias / max) * 100}%` }}
+                      />
+                      <div
+                        className="absolute inset-y-0 left-0 rounded-sm bg-accent-600 dark:bg-accent-400"
+                        style={{ width: `${(g.medianaDias / max) * 100}%` }}
+                      />
                     </div>
                     <p className="muted mt-0.5 text-xs tabular-nums">
                       <span className="font-medium text-slate-900 dark:text-slate-100">mediana {number(Math.round(g.medianaDias))} dias</span> · 90% até{" "}
@@ -102,8 +115,8 @@ export default function Bottlenecks({ loaderData }: Route.ComponentProps) {
               ))}
             </ol>
             <p className="muted mt-3 text-xs">
-              Escala comum a todos os órgãos: a barra mais longa é o maior percentil 90 ({number(Math.round(max))} dias). “Paradas
-              agora” conta as proposições cuja última movimentação foi para o órgão.
+              Escala comum a todos os órgãos: a barra mais longa é o maior percentil 90 ({number(Math.round(max))} dias). “Paradas agora” conta as
+              proposições cuja última movimentação foi para o órgão.
             </p>
           </>
         )}

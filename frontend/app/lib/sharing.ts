@@ -1,3 +1,11 @@
+/**
+ * Content of the share previews (Open Graph image, description and alt text) for each kind of page. The same
+ * facts as the page, with unit, period and the median as a reference when available; no text passes judgment.
+ * Pure functions: the image is assembled in lib/image.server.tsx.
+ *
+ * @module ~/lib/sharing
+ * @layer shared
+ */
 import { data, currency, number, percentage } from "./format";
 import type { Profile } from "~/types/deputies";
 import type { SupplierDetail } from "~/types/spending";
@@ -7,14 +15,10 @@ import type { PartyDetail } from "~/types/parties";
 import type { LegislativeProposalDetail } from "~/types/proposals";
 import type { VotingEventDetail } from "~/types/voting";
 
-/*
- * Content of the share previews (Open Graph image, description and alt text) for each kind of page. The same
- * facts as the page, with unit, period and the median as a reference when available; no text passes judgment.
- * Pure functions: the image is assembled in lib/image.server.tsx.
- */
-
+/** Labeled value in a preview image ("Gasto em 2024: R$ …"), with an optional reference. */
 export type PreviewLine = { label: string; value: string; reference?: string };
 
+/** Content of a preview image: overline, title, text and labeled values. */
 export type Preview = {
   /** Line above the title: page kind and period. */
   overline: string;
@@ -47,6 +51,11 @@ export function previewDescription(p: Preview): string {
 
 const term = (n: number) => `${n}ª legislatura`;
 
+/**
+ * Preview of a deputy page.
+ *
+ * @param p - The deputy's profile.
+ */
 export function deputyPreview(p: Profile): Preview {
   const m = p.metricas;
   const median = p.comparacao.camara;
@@ -68,6 +77,11 @@ export function deputyPreview(p: Profile): Preview {
   };
 }
 
+/**
+ * Preview of a voting event page.
+ *
+ * @param v - The voting event.
+ */
 export function votingPreview(v: VotingEventDetail): Preview {
   const result = v.aprovada == null ? "sem resultado registrado" : v.aprovada ? "aprovada" : "rejeitada";
   const rows: PreviewLine[] = [{ label: v.nominal ? "Resultado registrado" : "Resultado registrado (votação simbólica)", value: result }];
@@ -86,19 +100,27 @@ export function votingPreview(v: VotingEventDetail): Preview {
   };
 }
 
+/**
+ * Preview of a legislative proposal page.
+ *
+ * @param p - The proposal.
+ */
 export function proposalPreview(p: LegislativeProposalDetail): Preview {
   const rows: PreviewLine[] = [];
   if (p.situacao) rows.push({ label: "Situação", value: truncate(p.situacao, 60) });
   return {
-    overline: ["Proposição", p.tipo ?? p.siglaTipo, p.apresentacao ? `apresentada em ${data(p.apresentacao)}` : null]
-      .filter(Boolean)
-      .join(" · "),
+    overline: ["Proposição", p.tipo ?? p.siglaTipo, p.apresentacao ? `apresentada em ${data(p.apresentacao)}` : null].filter(Boolean).join(" · "),
     title: p.titulo,
     text: p.ementa ? truncate(p.ementa, 220) : undefined,
     rows: rows,
   };
 }
 
+/**
+ * Preview of a party page.
+ *
+ * @param d - The party.
+ */
 export function partyPreview(d: PartyDetail): Preview {
   return {
     overline: `Partido · ${term(d.legislatura)}`,
@@ -110,12 +132,22 @@ export function partyPreview(d: PartyDetail): Preview {
   };
 }
 
+/**
+ * Preview of a parliamentary front page.
+ *
+ * @param f - The front.
+ */
 export function frontPreview(f: ParliamentaryFrontDetail): Preview {
   const rows: PreviewLine[] = [{ label: "Membros", value: number(f.membros.length) }];
   if (f.coordenador?.nome) rows.push({ label: "Coordenação", value: f.coordenador.nome });
   return { overline: `Frente parlamentar · ${term(f.legislatura)}`, title: truncate(f.titulo, 110), rows: rows };
 }
 
+/**
+ * Preview of a legislative body page.
+ *
+ * @param o - The legislative body.
+ */
 export function bodyPreview(o: LegislativeBodyDetail): Preview {
   return {
     overline: [o.tipo ?? "Órgão", String(o.ano)].join(" · "),
@@ -166,6 +198,11 @@ export const SECTIONS: Record<string, { title: string; text: string }> = {
   sobre: { title: "Sobre o projeto", text: "Origem dos dados, regras de cálculo, limitações conhecidas e arquitetura do NexoPúblico." },
 };
 
+/**
+ * Preview of a listing or analysis section; null for an unknown section.
+ *
+ * @param section - Section key (`deputados`, `gastos`…).
+ */
 export function sectionPreview(section: string): Preview | null {
   const s = SECTIONS[section];
   return s ? { overline: "NexoPúblico", title: s.title, text: s.text, rows: [] } : null;

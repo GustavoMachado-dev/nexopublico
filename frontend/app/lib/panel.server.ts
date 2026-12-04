@@ -8,8 +8,16 @@ import { config } from "./config.server";
  * Only the site's server knows the backend's /admin credential (config.panel.admin) — the browser never sees it,
  * and the backend does not expose /admin through the public proxy. Pages are served with noindex and no cache.
  *
- * The panel session is a signed cookie (HMAC-SHA256) keyed with the panel password itself: changing the password
- * invalidates open sessions. Stateless on the server, it survives restarts.
+ * The panel session is a signed cookie (HMAC-SHA256) keyed with the panel password and a random secret of this process:
+ * changing the password or restarting the server ends every open session. Signing out also revokes the token on the
+ * server until it expires, so a copied cookie stops working at once.
+ *
+ * Sign-in: at most 5 wrong passwords per client (IP, or IPv6 /64) in 15 minutes; then the client waits out the window
+ * without the password being checked. Every sign-in, failure and block goes to the log, without the IP. The proxy can
+ * also restrict /painel to a list of IPs (NEXO_PAINEL_IPS in implantacao/Caddyfile). Security report 20, M3.
+ *
+ * @module ~/lib/panel.server
+ * @layer application
  */
 
 const PANEL_COOKIE = "__Host-nexo_painel";
@@ -24,6 +32,11 @@ function sign(expiresAt: number, secret: string): string {
   return createHmac("sha256", secret).update(String(expiresAt)).digest("base64url");
 }
 
+/**
+ * Signed panel session token (expiry + HMAC with the panel password).
+ *
+ * @throws A 404 route error when the panel is disabled.
+ */
 export function createPanelToken(): string {
   const panel = config.panel;
   if (!panel) throw data({ title: "Página não encontrada" }, { status: 404 });
@@ -55,10 +68,16 @@ export function hasPanelSession(request: Request): boolean {
 
 // The __Host- prefix requires Path=/ (and Secure, without Domain): it is the most restricted cookie. Scoping to the
 // panel is logical (only painel.server reads and validates this cookie), not by Path.
+/**
+ * Set-Cookie value of the panel session.
+ *
+ * @param token - Token from {@link createPanelToken}.
+ */
 export function panelCookie(token: string): string {
   return `${PANEL_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${VALIDITY_MS / 1000}`;
 }
 
+/** Set-Cookie value that deletes the panel session. */
 export function clearedPanelCookie(): string {
   return `${PANEL_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 }
@@ -102,6 +121,7 @@ export function panelReturnTo(value: string | null | undefined): string {
 
 // --- Backend data load queue (via the /admin credential) ---
 
+/** Outcome of one step (one Chamber resource) of a data load. */
 export type StepStatus = "CONCLUIDA" | "SEM_MUDANCAS" | "INDISPONIVEL" | "FALHOU" | "RECUSADA";
 
 /** One step of a data load (one Chamber resource). */
@@ -117,9 +137,12 @@ export type Step = {
   erro: string | null;
 };
 
+/** Kinds of data load the panel can enqueue. */
 export type LoadKind = "cadastros" | "ano" | "proposicoes" | "eventos" | "votacoes" | "despesas" | "resumos";
+/** Status of a queued data load task. */
 export type TaskStatus = "PENDENTE" | "EXECUTANDO" | "CONCLUIDA" | "FALHOU" | "CANCELADA";
 
+/** A data load task: what it loads, its status, timestamps and live steps. */
 export type Task = {
   id: number;
   tipo: LoadKind;
@@ -134,12 +157,18 @@ export type Task = {
   etapas: Step[];
 };
 
+/** The data load queue: the running task, the pending ones and the recent history. */
 export type QueueState = {
   executando: Task | null;
   pendentes: Task[];
   concluidas: Task[];
 };
 
+/**
+ * Current state of the data load queue.
+ *
+ * @endpoint GET /admin/cargas/fila
+ */
 export function queueState(): Promise<QueueState> {
   return getAdmin<QueueState>("/admin/cargas/fila");
 }
@@ -156,13 +185,21 @@ export async function enqueueLoad(
   return { accepted: true, invalid: false };
 }
 
-/** Cancels a still-pending task in the queue. */
+/**
+ * Cancels a still-pending task in the queue.
+ *
+ * @endpoint DELETE /admin/cargas/fila/{id}
+ */
 export async function cancelTask(id: number): Promise<void> {
   const reply = await sendAdmin("DELETE", `/admin/cargas/fila/${id}`);
   if (!reply.ok) throw new Error(`Backend respondeu ${reply.status} ao cancelar a tarefa`);
 }
 
-/** Clears the queue's history of finished tasks. */
+/**
+ * Clears the queue's history of finished tasks.
+ *
+ * @endpoint POST /admin/cargas/fila/limpar-historico
+ */
 export async function clearHistory(): Promise<void> {
   const reply = await sendAdmin("POST", "/admin/cargas/fila/limpar-historico");
   if (!reply.ok) throw new Error(`Backend respondeu ${reply.status} ao limpar o histórico`);

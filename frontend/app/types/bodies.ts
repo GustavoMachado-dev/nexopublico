@@ -1,6 +1,12 @@
-/** Types of the legislative bodies domain: list, detail (meetings, stalled proposals) and agenda (events). */
+/**
+ * Types of the legislative bodies domain: list, detail (meetings, stalled proposals) and agenda (events).
+ *
+ * @module ~/types/bodies
+ * @layer contract
+ */
 import type { DeputyRef, LegislativeProposalRef } from "./common";
 
+/** A legislative body in the list (/api/orgaos). */
 export type LegislativeBody = {
   id: number;
   sigla: string;
@@ -10,6 +16,7 @@ export type LegislativeBody = {
   membrosAtuais: number;
 };
 
+/** A legislative body's page data (/api/orgaos/{id}). */
 export type LegislativeBodyDetail = {
   id: number;
   sigla: string;
@@ -28,6 +35,7 @@ export type LegislativeBodyDetail = {
   maisTempoParadas: { proposicao: LegislativeProposalRef; desde: string | null; dias: number }[];
 };
 
+/** An event of the agenda (/api/eventos). */
 export type LegislativeEvent = {
   id: number;
   inicio: string | null;

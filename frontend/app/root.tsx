@@ -1,3 +1,10 @@
+/**
+ * Root route: the HTML document, the site frame, the middleware chain that every request goes through and the data
+ * every page shares (references, source status, footer).
+ *
+ * @module ~/root
+ * @layer presentation
+ */
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useMatches, useRouteLoaderData } from "react-router";
 
 import type { Route } from "./+types/root";
@@ -32,9 +39,10 @@ export const links: Route.LinksFunction = () => [
 ];
 
 /**
- * Per-visitor page limit (lib/rate-limit.server.ts) and visit counting for every page served (lib/visits.server.ts).
- * The rejection (429) is thrown after counting, which only counts 200 responses. With a session cookie, the response
- * becomes private and the cookie is renewed or deleted (lib/account.server.ts).
+ * Request context first (infra/request-context.server.ts): everything after it — loaders, backend calls, logs —
+ * shares the request id. Then the per-visitor page limit (lib/rate-limit.server.ts) and visit counting for every page
+ * served (lib/visits.server.ts). The rejection (429) is thrown after counting, which only counts 200 responses. With a
+ * session cookie, the response becomes private and the cookie is renewed or deleted (lib/account.server.ts).
  */
 export const middleware: Route.MiddlewareFunction[] = [
   ({ request }, nextOne) => keepSession(request, nextOne),
@@ -95,6 +103,7 @@ export function shouldRevalidate({ formMethod }: { formMethod?: string }) {
  */
 function useEmbedded(): { embedded: boolean; theme: "claro" | "escuro" | null } {
   const route = useMatches().find((m) => (m.handle as { frame?: boolean } | undefined)?.frame === false);
+
   return { embedded: !!route, theme: (route?.loaderData as { theme?: "claro" | "escuro" | null } | undefined)?.theme ?? null };
 }
 
@@ -120,6 +129,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </html>
     );
   }
+
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <head>

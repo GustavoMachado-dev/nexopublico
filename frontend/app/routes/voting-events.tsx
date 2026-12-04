@@ -1,3 +1,10 @@
+/**
+ * Voting events list: Plenary and committee voting events with filters by period, body and result.
+ *
+ * @module ~/routes/voting-events
+ * @layer presentation
+ * @route /votacoes
+ */
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/voting-events";
 import { FilterBar, CheckboxField, PeriodField, SelectField, TextField, labelOf, type FilterDefinition } from "~/components/filters";

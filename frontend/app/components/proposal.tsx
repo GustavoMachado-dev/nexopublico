@@ -1,3 +1,9 @@
+/**
+ * Legislative proposal components: the timeline of the stages of the legislative process.
+ *
+ * @module ~/components/proposal
+ * @layer presentation
+ */
 import type { Step } from "~/lib/steps";
 import { number } from "~/lib/format";
 import { IconOk } from "./icons";

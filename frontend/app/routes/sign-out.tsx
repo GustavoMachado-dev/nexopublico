@@ -1,11 +1,14 @@
+/**
+ * Sign out: POST only (a GET link could be triggered by another site). With todas=sim, ends the sessions on every
+ * device. The cookie is deleted even if the backend fails.
+ *
+ * @module ~/routes/sign-out
+ * @layer presentation
+ * @route /sair
+ */
 import { redirect } from "react-router";
 import type { Route } from "./+types/sign-out";
 import { field, readForm, callAccount, clearedSessionCookie, requireAccounts, requireSameOrigin, sessionToken } from "~/lib/account.server";
-
-/*
- * Sign out: POST only (a GET link could be triggered by another site). With todas=sim, ends the sessions on every
- * device. The cookie is deleted even if the backend fails.
- */
 
 export function loader() {
   throw redirect("/conta");

@@ -1,9 +1,12 @@
-import { config } from "~/lib/config.server";
-
-/*
+/**
  * /robots.txt. It used to be a static file in public/; it is a route because the sitemap line carries the site's
  * absolute address (NEXO_SITE_URL), which only the server knows.
+ *
+ * @module ~/resources/robots
+ * @layer presentation
+ * @route /robots.txt
  */
+import { config } from "~/lib/config.server";
 
 const POLICY = `# NexoPúblico: política de rastreamento
 #

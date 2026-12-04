@@ -1,3 +1,10 @@
+/**
+ * Deputy votes tab: roll-call votes with the party and Government guidance and the divergences.
+ *
+ * @module ~/routes/deputy/voting
+ * @layer presentation
+ * @route /deputados/:id/votacoes
+ */
 import { Link } from "react-router";
 import type { Route } from "./+types/voting";
 import { FilterBar, CheckboxField, SelectField, type FilterDefinition, yearOptions } from "~/components/filters";

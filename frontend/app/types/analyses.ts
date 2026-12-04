@@ -1,6 +1,12 @@
-/** Types of the analyses domain: voting proximity map, parliamentary front overlap, proceeding bottlenecks. */
+/**
+ * Types of the analyses domain: voting proximity map, parliamentary front overlap, proceeding bottlenecks.
+ *
+ * @module ~/types/analyses
+ * @layer contract
+ */
 import type { DeputyRef, ParliamentaryFrontRef, LegislativeBodyRef } from "./common";
 
+/** Voting proximity map (/api/analises/proximidade): points, explained variance and voting groups. */
 export type ProximityMap = {
   legislatura: number;
   votacoes: number;
@@ -18,11 +24,13 @@ export type ProximityMap = {
   partidos: { partido: string; deputados: number; concordanciaInterna: number | null }[];
 };
 
+/** Voting groups for one number of groups (k), with the silhouette. */
 export type Clustering = { k: number; silhueta: number; grupos: VoteGroup[] };
 
 /** `concordancia[j]`: mean agreement with the members of group j; at the group's own position, the internal one. */
 export type VoteGroup = { indice: number; deputados: number; medoide: DeputyRef; concordancia: (number | null)[] };
 
+/** A pair of parliamentary fronts and their shared members (/api/analises/frentes). */
 export type Overlap = {
   frenteA: ParliamentaryFrontRef;
   frenteB: ParliamentaryFrontRef;
@@ -32,6 +40,7 @@ export type Overlap = {
   membrosB: number;
 };
 
+/** Time proposals spent in a legislative body (/api/analises/gargalos). */
 export type Bottleneck = {
   orgao: LegislativeBodyRef;
   passagens: number;
@@ -54,7 +63,9 @@ export type OutlierLab = {
   histograma: { inicio: number; fim: number; total: number; acima: number }[];
 };
 
+/** Outlier detection method. */
 export type OutlierMethod = "MAD" | "IQR" | "PERCENTIL";
+/** Scale on which the outlier threshold is computed. */
 export type OutlierScale = "VALOR" | "LOG";
 
 /** Amounts in reais. `limite` is null when the category was not assessed (fewer than 30 expense entries). */
@@ -74,6 +85,7 @@ export type CategoryOutliers = {
   observacao: "AMOSTRA_PEQUENA" | "MAD_ZERO_USOU_P90" | null;
 };
 
+/** An expense entry above its category's threshold (/api/analises/outliers/lancamentos). */
 export type UnusualEntry = {
   deputado: DeputyRef;
   categoriaId: number;

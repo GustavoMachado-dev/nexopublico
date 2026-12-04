@@ -1,3 +1,11 @@
+/**
+ * Legislative proposal page: summary, authors, stage of the legislative process and proceedings. A proposal not yet
+ * in the database is requested from the Chamber, and the page waits for it.
+ *
+ * @module ~/routes/proposal
+ * @layer presentation
+ * @route /proposicoes/:id
+ */
 import { useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/proposal";
@@ -36,6 +44,7 @@ export default function LegislativeProposalPage({ loaderData }: Route.ComponentP
       </>
     );
   }
+
   return <Detail p={result.data} following={following} />;
 }
 

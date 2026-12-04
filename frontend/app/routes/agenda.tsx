@@ -1,3 +1,10 @@
+/**
+ * Chamber agenda: events of the legislative bodies by week or month, with filters by body and kind.
+ *
+ * @module ~/routes/agenda
+ * @layer presentation
+ * @route /agenda
+ */
 import { Link } from "react-router";
 import type { Route } from "./+types/agenda";
 import { Empty } from "~/components/states";
@@ -75,8 +82,7 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
 
       {lastEventWeek && (
         <Caveat className="mb-4">
-          A base não tem eventos de hoje em diante. Mostrando a semana do último evento carregado ({data(lastEventWeek)}); use as
-          setas para navegar.
+          A base não tem eventos de hoje em diante. Mostrando a semana do último evento carregado ({data(lastEventWeek)}); use as setas para navegar.
         </Caveat>
       )}
       <div className="mb-4 flex flex-wrap items-center gap-2">

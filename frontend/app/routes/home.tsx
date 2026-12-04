@@ -1,3 +1,10 @@
+/**
+ * Home page: global search, the latest numbers and shortcuts to the main sections.
+ *
+ * @module ~/routes/home
+ * @layer presentation
+ * @route /
+ */
 import { Suspense } from "react";
 import { Await, Form, Link } from "react-router";
 import type { Route } from "./+types/home";
@@ -64,14 +71,24 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
       <section className="mx-auto max-w-3xl pt-4 pb-10 text-center sm:pt-10">
         {/* Full logo; in dark mode, the version with "Nexo" and the tagline in light green. */}
-        <img src="/marca/logo.webp" alt="NexoPúblico: gastos públicos mais transparentes" width={720} height={166} className="mx-auto mb-9 h-auto w-full max-w-md dark:hidden" />
-        <img src="/marca/logo-escuro.webp" alt="NexoPúblico: gastos públicos mais transparentes" width={720} height={166} className="mx-auto mb-9 hidden h-auto w-full max-w-md dark:block" />
-        <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-5xl">
-          Dados abertos da Câmara dos Deputados
-        </h1>
+        <img
+          src="/marca/logo.webp"
+          alt="NexoPúblico: gastos públicos mais transparentes"
+          width={720}
+          height={166}
+          className="mx-auto mb-9 h-auto w-full max-w-md dark:hidden"
+        />
+        <img
+          src="/marca/logo-escuro.webp"
+          alt="NexoPúblico: gastos públicos mais transparentes"
+          width={720}
+          height={166}
+          className="mx-auto mb-9 hidden h-auto w-full max-w-md dark:block"
+        />
+        <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-5xl">Dados abertos da Câmara dos Deputados</h1>
         <p className="muted mx-auto mt-4 max-w-2xl text-lg text-pretty">
-          Despesas da cota parlamentar, votações nominais, proposições e tramitações, carregadas dos arquivos
-          públicos da Câmara. Cada métrica informa a regra de cálculo, as ressalvas e a fonte.
+          Despesas da cota parlamentar, votações nominais, proposições e tramitações, carregadas dos arquivos públicos da Câmara. Cada métrica informa
+          a regra de cálculo, as ressalvas e a fonte.
         </p>
         <div className="mx-auto mt-9 max-w-2xl text-left">
           <GlobalSearch large />
@@ -206,9 +223,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       >
         <span>
           <span className="font-semibold">Projeto independente, sem vínculo com a Câmara dos Deputados.</span>{" "}
-          <span className="muted">
-            Fontes, frequência de atualização, regras de cálculo e limitações dos dados. Código-fonte aberto.
-          </span>
+          <span className="muted">Fontes, frequência de atualização, regras de cálculo e limitações dos dados. Código-fonte aberto.</span>
         </span>
         <span className="inline-flex shrink-0 items-center gap-1 font-medium text-accent-700 group-hover:underline dark:text-accent-300">
           Metodologia e fontes <IconArrow />

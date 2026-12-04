@@ -1,3 +1,9 @@
+/**
+ * Field for picking a deputy by name, backed by the global search (deputies group only).
+ *
+ * @module ~/components/deputy-picker
+ * @layer presentation
+ */
 import { useEffect, useId, useState } from "react";
 import { useFetcher } from "react-router";
 import type { loader as searchLoader } from "~/routes/search";
@@ -26,10 +32,7 @@ export function DeputyPicker({
   }, [query]);
 
   const search = fetcher.data?.search;
-  const options =
-    query.length >= 2 && search?.texto === query
-      ? search.deputados.filter((d) => !remove.includes(Number(d.id)))
-      : [];
+  const options = query.length >= 2 && search?.texto === query ? search.deputados.filter((d) => !remove.includes(Number(d.id))) : [];
 
   return (
     <div className="relative w-full max-w-sm">

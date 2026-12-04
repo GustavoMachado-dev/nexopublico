@@ -1,4 +1,4 @@
-/*
+/**
  * Browser cache of loader responses. Going back to a page, undoing a filter or repeating a search does not
  * call the server again (nor spend the API's request limit) for a few minutes.
  *
@@ -8,6 +8,9 @@
  *
  * Only for loaders that return plain JSON: no promises (streaming) and no provisional responses
  * (202, "buscando na Câmara"), which must be requested again.
+ *
+ * @module ~/lib/client-cache
+ * @layer infra
  */
 
 const TTL_MS = 2 * 60_000;
@@ -55,7 +58,8 @@ function read(key: string): CacheEntry | null {
       const text = sessionStorage.getItem(key);
       entry = text ? (JSON.parse(text) as CacheEntry) : null;
     } catch {
-      entry = null; // sessionStorage blocked (private mode) or corrupted entry
+      // sessionStorage blocked (private mode) or corrupted entry
+      entry = null;
     }
   }
   if (!entry || entry.expira <= now) {

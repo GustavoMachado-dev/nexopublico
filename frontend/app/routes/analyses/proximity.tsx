@@ -1,3 +1,10 @@
+/**
+ * Voting proximity map: deputies placed by vote agreement, with statistical voting groups.
+ *
+ * @module ~/routes/analyses/proximity
+ * @layer presentation
+ * @route /analises
+ */
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/proximity";
@@ -82,8 +89,8 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
         title="Mapa de proximidade de voto"
         description={
           <span className="inline-flex flex-wrap items-center gap-1">
-            Quais deputados votam de forma parecida nas votações nominais do Plenário. Cada ponto é um deputado, e a distância entre
-            dois pontos aproxima o quanto eles discordam.
+            Quais deputados votam de forma parecida nas votações nominais do Plenário. Cada ponto é um deputado, e a distância entre dois pontos
+            aproxima o quanto eles discordam.
             <HowWeCalculate metric="mapaProximidade" period={period} />
           </span>
         }
@@ -126,13 +133,7 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
           />
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium text-slate-700 dark:text-slate-300">Destacar deputado</span>
-            <input
-              type="search"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Nome"
-              className="field w-44 py-1.5"
-            />
+            <input type="search" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome" className="field w-44 py-1.5" />
           </label>
           <label className="flex items-center gap-2 pb-1.5 text-sm">
             <input type="checkbox" className="switch" checked={acronyms} onChange={(e) => setAcronyms(e.target.checked)} />
@@ -143,9 +144,7 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
         {current && (
           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
             <GroupLegend grouping={current} hiddenItems={hiddenItems} toggle={toggle} />
-            <span className="muted text-xs">
-              Clique num grupo para escondê-lo. Os grupos saem só dos votos; as cores não representam partidos.
-            </span>
+            <span className="muted text-xs">Clique num grupo para escondê-lo. Os grupos saem só dos votos; as cores não representam partidos.</span>
           </div>
         )}
 
@@ -169,8 +168,8 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
             <h3 className="font-semibold">Como ler</h3>
             <ul className="muted mt-1 list-disc space-y-1 pl-5">
               <li>
-                Dois pontos próximos votaram igual na maior parte das votações em comum. Os eixos têm a mesma escala: 0,1 no gráfico
-                equivale a cerca de 10 pontos percentuais de discordância.
+                Dois pontos próximos votaram igual na maior parte das votações em comum. Os eixos têm a mesma escala: 0,1 no gráfico equivale a cerca
+                de 10 pontos percentuais de discordância.
               </li>
               <li>
                 O eixo 1 é a direção que mais separa os deputados e mostra {fraction(map.varianciaX)} da variação. O eixo 2 é a
@@ -185,13 +184,10 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
             <h3 className="font-semibold">Limitações</h3>
             <ul className="muted mt-1 list-disc space-y-1 pl-5">
               <li>
-                O plano mostra {fraction(map.varianciaExplicada)} da variação. Os outros {fraction(1 - map.varianciaExplicada)} não
-                aparecem: deputados próximos no plano podem divergir em votações que ele não representa.
+                O plano mostra {fraction(map.varianciaExplicada)} da variação. Os outros {fraction(1 - map.varianciaExplicada)} não aparecem:
+                deputados próximos no plano podem divergir em votações que ele não representa.
               </li>
-              <li>
-                Entram só votações nominais do Plenário, contando votos Sim e Não. Abstenções, obstruções e votações simbólicas ficam
-                de fora.
-              </li>
+              <li>Entram só votações nominais do Plenário, contando votos Sim e Não. Abstenções, obstruções e votações simbólicas ficam de fora.</li>
               <li>Deputados que votaram em menos de 10% das votações (mínimo de 20) não aparecem.</li>
               <li>O partido é o atual de cada deputado na legislatura, não o da época de cada voto.</li>
             </ul>
@@ -209,8 +205,8 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
               Quantos grupos? <HowWeCalculate metric="silhueta" period={period} />
             </h3>
             <p className="muted mt-0.5 mb-3 text-sm">
-              Silhueta média para cada número de grupos testado: quanto maior, mais separados os grupos. O mapa mostra só 2 ou 3 grupos
-              e sugere o de maior silhueta ({map.kSugerido}).
+              Silhueta média para cada número de grupos testado: quanto maior, mais separados os grupos. O mapa mostra só 2 ou 3 grupos e sugere o de
+              maior silhueta ({map.kSugerido}).
             </p>
             <HorizontalBars
               wideLabel
@@ -233,8 +229,8 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
                 <HowWeCalculate metric="concordanciaInterna" period={period} />
               </h3>
               <p className="muted mt-0.5 mb-3 text-sm">
-                Concordância média entre pares de deputados: dentro do grupo (interna) e com cada um dos outros grupos. O deputado
-                central é o que tem a menor distância média até os demais membros do grupo.
+                Concordância média entre pares de deputados: dentro do grupo (interna) e com cada um dos outros grupos. O deputado central é o que tem
+                a menor distância média até os demais membros do grupo.
               </p>
               <GroupsTable map={map} grouping={grouping} />
             </div>
@@ -290,7 +286,12 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
           </div>
         </details>
       </Section>
-      <HowToCite title={`Mapa de proximidade de voto na ${map.legislatura}ª legislatura`} resources={[...SOURCES.votacoes, ...SOURCES.deputados]} years={termYears(references.legislaturas, map.legislatura)} effective={{ legislatura: map.legislatura }} />
+      <HowToCite
+        title={`Mapa de proximidade de voto na ${map.legislatura}ª legislatura`}
+        resources={[...SOURCES.votacoes, ...SOURCES.deputados]}
+        years={termYears(references.legislaturas, map.legislatura)}
+        effective={{ legislatura: map.legislatura }}
+      />
     </div>
   );
 }

@@ -1,3 +1,9 @@
+/**
+ * Inline SVG icons (24×24 grid, stroke in currentColor), so they follow the text color and the theme.
+ *
+ * @module ~/components/icons
+ * @layer presentation
+ */
 import type { SVGProps } from "react";
 
 /** Stroke icons (24×24, Lucide style), decorative by default. */
@@ -22,6 +28,7 @@ function Icon({ children, className = "", ...props }: SVGProps<SVGSVGElement>) {
 
 type P = SVGProps<SVGSVGElement>;
 
+/** Icon: magnifying glass (search). */
 export const IconSearch = (p: P) => (
   <Icon {...p}>
     <circle cx="11" cy="11" r="7" />
@@ -29,6 +36,7 @@ export const IconSearch = (p: P) => (
   </Icon>
 );
 
+/** Icon: sun (light theme). */
 export const IconSun = (p: P) => (
   <Icon {...p}>
     <circle cx="12" cy="12" r="4" />
@@ -36,12 +44,14 @@ export const IconSun = (p: P) => (
   </Icon>
 );
 
+/** Icon: moon (dark theme). */
 export const IconMoon = (p: P) => (
   <Icon {...p}>
     <path d="M20.5 14.1A8.5 8.5 0 1 1 9.9 3.5a6.6 6.6 0 0 0 10.6 10.6Z" />
   </Icon>
 );
 
+/** Icon: "i" in a circle (information, how it is calculated). */
 export const IconInfo = (p: P) => (
   <Icon {...p}>
     <circle cx="12" cy="12" r="9" />
@@ -49,6 +59,7 @@ export const IconInfo = (p: P) => (
   </Icon>
 );
 
+/** Icon: exclamation in a triangle (warning). */
 export const IconAlert = (p: P) => (
   <Icon {...p}>
     <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
@@ -56,12 +67,14 @@ export const IconAlert = (p: P) => (
   </Icon>
 );
 
+/** Icon: arrow leaving a box (external link). */
 export const IconExternal = (p: P) => (
   <Icon {...p}>
     <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
   </Icon>
 );
 
+/** Icon: two overlapping sheets (copy). */
 export const IconCopy = (p: P) => (
   <Icon {...p}>
     <rect x="9" y="9" width="12" height="12" rx="2" />
@@ -77,38 +90,45 @@ export const IconFeed = (p: P) => (
   </Icon>
 );
 
+/** Icon: arrow into a tray (download). */
 export const IconDownload = (p: P) => (
   <Icon {...p}>
     <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
   </Icon>
 );
 
+/** Icon: X (close). */
 export const IconClose = (p: P) => (
   <Icon {...p}>
     <path d="M18 6 6 18M6 6l12 12" />
   </Icon>
 );
 
+/** Icon: three horizontal lines (menu). */
 export const IconMenu = (p: P) => (
   <Icon {...p}>
     <path d="M4 6h16M4 12h16M4 18h16" />
   </Icon>
 );
 
+/** Icon: right arrow (go to). */
 export const IconArrow = (p: P) => (
   <Icon {...p}>
     <path d="M5 12h14M13 6l6 6-6 6" />
   </Icon>
 );
 
+/** Icon: left arrow (back). */
 export const IconBack = (p: P) => (
   <Icon {...p}>
     <path d="M19 12H5M11 18l-6-6 6-6" />
   </Icon>
 );
 
+/** Icon: sort arrows, with the active direction emphasized. */
 export const IconSort = (p: P & { sortDirection?: "asc" | "desc" | null }) => {
   const { sortDirection: direction, ...rest } = p;
+
   return (
     <Icon {...rest}>
       {direction === "asc" ? (
@@ -122,6 +142,7 @@ export const IconSort = (p: P & { sortDirection?: "asc" | "desc" | null }) => {
   );
 };
 
+/** Icon: four squares (grid view). */
 export const IconGrid = (p: P) => (
   <Icon {...p}>
     <rect x="3" y="3" width="7" height="7" rx="1" />
@@ -131,18 +152,21 @@ export const IconGrid = (p: P) => (
   </Icon>
 );
 
+/** Icon: lines (list view). */
 export const IconList = (p: P) => (
   <Icon {...p}>
     <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
   </Icon>
 );
 
+/** Icon: funnel (filters). */
 export const IconFilter = (p: P) => (
   <Icon {...p}>
     <path d="M22 3H2l8 9.5V19l4 2v-8.5L22 3Z" />
   </Icon>
 );
 
+/** Icon: sheet with lines (document, report). */
 export const IconDocument = (p: P) => (
   <Icon {...p}>
     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Z" />
@@ -150,8 +174,10 @@ export const IconDocument = (p: P) => (
   </Icon>
 );
 
+/** Icon of the legislative proposals section (the document icon). */
 export const IconProposals = IconDocument;
 
+/** Icon: clock (time, waiting). */
 export const IconClock = (p: P) => (
   <Icon {...p}>
     <circle cx="12" cy="12" r="9" />
@@ -159,6 +185,7 @@ export const IconClock = (p: P) => (
   </Icon>
 );
 
+/** Icon: bookmark (follow, saved). */
 export const IconBookmark = (p: P) => (
   <Icon {...p}>
     <path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z" />
@@ -167,6 +194,7 @@ export const IconBookmark = (p: P) => (
 
 // ---------------------------------------------------------------- sections and tabs
 
+/** Icon of the deputies section: people. */
 export const IconDeputies = (p: P) => (
   <Icon {...p}>
     <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -175,6 +203,7 @@ export const IconDeputies = (p: P) => (
   </Icon>
 );
 
+/** Icon of the spending section: banknote. */
 export const IconSpending = (p: P) => (
   <Icon {...p}>
     <circle cx="12" cy="12" r="9" />
@@ -182,6 +211,7 @@ export const IconSpending = (p: P) => (
   </Icon>
 );
 
+/** Icon of the voting events section: ballot box. */
 export const IconVotingEvents = (p: P) => (
   <Icon {...p}>
     <path d="M4 13h16v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z" />
@@ -190,6 +220,7 @@ export const IconVotingEvents = (p: P) => (
   </Icon>
 );
 
+/** Icon of the parties section: flag. */
 export const IconParties = (p: P) => (
   <Icon {...p}>
     <path d="M4 22V3" />
@@ -197,6 +228,7 @@ export const IconParties = (p: P) => (
   </Icon>
 );
 
+/** Icon of the agenda section: calendar. */
 export const IconAgenda = (p: P) => (
   <Icon {...p}>
     <rect x="3" y="4" width="18" height="18" rx="2" />
@@ -204,6 +236,7 @@ export const IconAgenda = (p: P) => (
   </Icon>
 );
 
+/** Icon of the analyses section: chart. */
 export const IconAnalyses = (p: P) => (
   <Icon {...p}>
     <path d="M3 3v18h18" />
@@ -211,6 +244,7 @@ export const IconAnalyses = (p: P) => (
   </Icon>
 );
 
+/** Icon of the activity tab: pulse line. */
 export const IconActivity = (p: P) => (
   <Icon {...p}>
     <rect x="9" y="2" width="6" height="12" rx="3" />
@@ -218,6 +252,7 @@ export const IconActivity = (p: P) => (
   </Icon>
 );
 
+/** Icon of the trajectory tab: path with stops. */
 export const IconTrajectory = (p: P) => (
   <Icon {...p}>
     <circle cx="6" cy="19" r="2.5" />
@@ -253,9 +288,11 @@ export const IconHourglass = (p: P) => (
 
 // ---------------------------------------------------------------- controls
 
+/** Icon: chevron pointing down, left or right (expand, previous, next). */
 export const IconChevron = (p: P & { side?: "down" | "left" | "right" }) => {
   const { side: side = "down", ...rest } = p;
   const d = { down: "m6 9 6 6 6-6", left: "m15 18-6-6 6-6", right: "m9 18 6-6-6-6" }[side];
+
   return (
     <Icon {...rest}>
       <path d={d} />
@@ -263,6 +300,7 @@ export const IconChevron = (p: P & { side?: "down" | "left" | "right" }) => {
   );
 };
 
+/** Icon: check mark (done, copied). */
 export const IconOk = (p: P) => (
   <Icon {...p}>
     <path d="M20 6 9 17l-5-5" />
@@ -286,6 +324,7 @@ export const IconSuppliers = (p: P) => (
   </Icon>
 );
 
+/** Icon: plus sign (add). */
 export const IconPlus = (p: P) => (
   <Icon {...p}>
     <circle cx="5" cy="12" r="1" />
@@ -294,6 +333,7 @@ export const IconPlus = (p: P) => (
   </Icon>
 );
 
+/** Icon: two columns (compare). */
 export const IconCompare = (p: P) => (
   <Icon {...p}>
     <path d="M16 3h5v5M21 3l-7 7M8 21H3v-5M3 21l7-7" />
@@ -303,6 +343,7 @@ export const IconCompare = (p: P) => (
 /** List order (bars with an arrow), for the button that reverses the sort order. */
 export const IconDirection = (p: P & { sortDirection: "asc" | "desc" }) => {
   const { sortDirection: direction, ...rest } = p;
+
   return (
     <Icon {...rest}>
       {direction === "asc" ? <path d="M3 8h8M3 12h6M3 16h4M17 20V4M13 8l4-4 4 4" /> : <path d="M3 8h4M3 12h6M3 16h8M17 4v16M13 16l4 4 4-4" />}
@@ -310,6 +351,7 @@ export const IconDirection = (p: P & { sortDirection: "asc" | "desc" }) => {
   );
 };
 
+/** Icon: funnel with an X (clear filters). */
 export const IconClearFilters = (p: P) => (
   <Icon {...p}>
     <path d="M13.5 13 22 3H2l8 9.5V19l4 2v-5" />
@@ -317,12 +359,14 @@ export const IconClearFilters = (p: P) => (
   </Icon>
 );
 
+/** Icon: GitHub logo (repository link). */
 export const IconGithub = (p: P) => (
   <Icon {...p}>
     <path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" />
   </Icon>
 );
 
+/** Icon: person in a circle (account). */
 export const IconAccount = (p: P) => (
   <Icon {...p}>
     <circle cx="12" cy="8" r="4" />
@@ -330,12 +374,14 @@ export const IconAccount = (p: P) => (
   </Icon>
 );
 
+/** Icon: shield (privacy, security). */
 export const IconShield = (p: P) => (
   <Icon {...p}>
     <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" />
   </Icon>
 );
 
+/** Icon: bell (alerts). */
 export const IconBell = (p: P) => (
   <Icon {...p}>
     <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
@@ -343,6 +389,7 @@ export const IconBell = (p: P) => (
   </Icon>
 );
 
+/** Icon: key (API key). */
 export const IconKey = (p: P) => (
   <Icon {...p}>
     <path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
@@ -364,6 +411,7 @@ export const IconInstitution = (p: P) => (
   </Icon>
 );
 
+/** Icon: cylinder (database, downloadable data). */
 export const IconDatabase = (p: P) => (
   <Icon {...p}>
     <ellipse cx="12" cy="5" rx="8" ry="3" />
@@ -372,12 +420,14 @@ export const IconDatabase = (p: P) => (
   </Icon>
 );
 
+/** Icon: angle brackets (API, embed code). */
 export const IconCode = (p: P) => (
   <Icon {...p}>
     <path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />
   </Icon>
 );
 
+/** Icon: monitor (embedded chart). */
 export const IconScreen = (p: P) => (
   <Icon {...p}>
     <rect x="2" y="3" width="20" height="14" rx="2" />
@@ -385,6 +435,7 @@ export const IconScreen = (p: P) => (
   </Icon>
 );
 
+/** Icon: LinkedIn logo (share). */
 export const IconLinkedin = (p: P) => (
   <Icon {...p}>
     <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z" />

@@ -1,3 +1,14 @@
+/**
+ * Two-step registration on the same page: profile, e-mail and password; then the 6-digit code sent to the e-mail.
+ * The account only exists after the code. If the e-mail already has an account, the response is the same (the notice
+ * goes to the e-mail), so the page does not reveal who has an account. On an error, the fields come back filled in
+ * (except the passwords) and the message appears next to the field the API pointed out. With Turnstile on, the first
+ * step only reaches the backend after the challenge (lib/turnstile.server).
+ *
+ * @module ~/routes/sign-up
+ * @layer presentation
+ * @route /cadastro
+ */
 import { Form, Link, redirect } from "react-router";
 import type { Route } from "./+types/sign-up";
 import { SubmitButton, AcceptanceField, CodeField, EmailField, PasswordField, ProfileFields, AccountCard, AccountMessage } from "~/components/account";
@@ -17,13 +28,6 @@ import {
   type FormError,
 } from "~/lib/account.server";
 import type { AccountProfile, OpenSession } from "~/types/account";
-
-/*
- * Two-step registration on the same page: profile, e-mail and password; then the 6-digit code sent to the e-mail.
- * The account only exists after the code. If the e-mail already has an account, the response is the same (the notice
- * goes to the e-mail), so the page does not reveal who has an account. On an error, the fields come back filled in
- * (except the passwords) and the message appears next to the field the API pointed out.
- */
 
 type ActionReply = { step: "details" | "code"; email: string; profile?: Partial<AccountProfile> } & Partial<FormError>;
 
@@ -60,6 +64,7 @@ export default function Registration({ actionData }: Route.ComponentProps) {
   if (r?.step === "code") return <ConfirmEmail r={r} />;
   const errors: Record<string, string> = r?.field && r.error ? { [r.field]: r.error } : {};
   const generalError = r?.error && !(r.field && FIELDS_WITH_ERROR.has(r.field)) ? r.error : null;
+
   return (
     <>
       <PageMeta title="Criar conta" index={false} />
@@ -119,8 +124,8 @@ function ConfirmEmail({ r }: { r: ActionReply }) {
         description={
           <div className="flex flex-col gap-3">
             <p>
-              Enviamos um e-mail para <strong className="font-medium text-slate-800 dark:text-slate-200">{r.email}</strong>. Digite o código
-              da mensagem mais recente.
+              Enviamos um e-mail para <strong className="font-medium text-slate-800 dark:text-slate-200">{r.email}</strong>. Digite o código da
+              mensagem mais recente.
             </p>
             {/* The site does not say whether the e-mail already has an account (it does not reveal who is registered):
                 it explains what may arrive. */}
@@ -147,9 +152,7 @@ function ConfirmEmail({ r }: { r: ActionReply }) {
       >
         <Form method="post" className="flex flex-col gap-4">
           {r.error && (
-            <AccountMessage tone="error">
-              {r.error} Confira se é o código da mensagem mais recente: um novo pedido troca o código.
-            </AccountMessage>
+            <AccountMessage tone="error">{r.error} Confira se é o código da mensagem mais recente: um novo pedido troca o código.</AccountMessage>
           )}
           <input type="hidden" name="intencao" value="confirmar" />
           <input type="hidden" name="email" value={r.email} />

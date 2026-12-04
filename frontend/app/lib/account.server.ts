@@ -1,3 +1,17 @@
+/**
+ * Account session on the site's server (docs/spec-contas-ia-infra.md, 2.3). The browser only has the
+ * __Host-nexo_sessao cookie (HttpOnly, Secure, SameSite=Lax); the token goes to the backend on each call and never
+ * appears in the page. People without an account get no cookie at all.
+ *
+ * POST: every account action checks the origin (Origin, or Referer when it is missing) against NEXO_SITE_URL, in
+ * addition to the cookie's SameSite=Lax (CSRF protection). Form bodies above 64 KB are refused before being read whole.
+ *
+ * Cost of a forged cookie: only a token in the exact format the backend issues reaches it, and a token it rejected is
+ * not sent again for a minute (security report 20, M1).
+ *
+ * @module ~/lib/account.server
+ * @layer application
+ */
 import { data, redirect } from "react-router";
 import { visitorIp, postInternalJson } from "./api.server";
 import { config } from "./config.server";
@@ -5,15 +19,7 @@ import type { Problem } from "./problem";
 import { pageAddress } from "./url";
 import type { Following, FollowTargetType, AccountUser } from "~/types/account";
 
-/*
- * Account session on the site's server (docs/spec-contas-ia-infra.md, 2.3). The browser only has the
- * __Host-nexo_sessao cookie (HttpOnly, Secure, SameSite=Lax); the token goes to the backend on each call and never
- * appears in the page. People without an account get no cookie at all.
- *
- * POST: every account action checks the origin (Origin, or Referer when it is missing) against NEXO_SITE_URL, in
- * addition to the cookie's SameSite=Lax (CSRF protection).
- */
-
+/** Name of the session cookie; the __Host- prefix binds it to this host, over HTTPS, with Path=/. */
 export const SESSION_COOKIE = "__Host-nexo_sessao";
 
 /** Session token from the cookie, or null. */
@@ -32,15 +38,21 @@ export function sessionToken(request: Request): string | null {
 /** Session validity in the backend (AccountSessions.VALIDITY), renewed on each use. */
 const VALIDITY_SECONDS = 30 * 24 * 3600;
 
+/**
+ * Set-Cookie value that stores (or renews) the session token for 30 days.
+ *
+ * @param token - Session token issued by the backend.
+ */
 export function sessionCookie(token: string): string {
   return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${VALIDITY_SECONDS}`;
 }
 
+/** Set-Cookie value that deletes the session cookie. */
 export function clearedSessionCookie(): string {
   return `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 }
 
-/** `invalida`: the backend rejected the token (401). With the backend down, `usuario` is null and `invalida` false. */
+/** `invalid`: the backend rejected the token (401). With the backend down, `user` is null and `invalid` false. */
 type Query = { user: AccountUser | null; invalid: boolean };
 
 const queries = new WeakMap<Request, Promise<Query>>();
@@ -144,6 +156,11 @@ export function safeReturnTo(value: string | null | undefined): string {
   return value && /^\/(?!\/)[^\s\\]*$/.test(value) ? value : "/conta";
 }
 
+/**
+ * Result of an /interno/conta call: the data, or the problem to show on the form.
+ *
+ * @typeParam T - Data of a successful reply.
+ */
 export type AccountReply<T> = { ok: true; status: number; data: T } | { ok: false; status: number; problem: Problem };
 
 /** POST to an /interno/conta route; 4xx become { ok: false, problema } for the page to show. */
@@ -187,6 +204,12 @@ export function formProfile(f: FormData) {
 /** Form error: the message and, when the API pointed one out, the field (to show the message next to it). */
 export type FormError = { error: string; field?: string };
 
+/**
+ * Form error of a backend problem: the field's message when the backend flagged exactly one field, else a general
+ * message.
+ *
+ * @param p - Problem returned by the backend.
+ */
 export function problemError(p: Problem): FormError {
   const errors = p.erros ?? [];
   return errors.length === 1 && p.status === 400 ? { error: errors[0].mensagem, field: errors[0].campo } : { error: problemMessage(p) };

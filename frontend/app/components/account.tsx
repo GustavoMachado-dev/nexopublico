@@ -1,3 +1,11 @@
+/**
+ * Building blocks of the account screens: the access card with the brand panel, form fields, messages, the follow
+ * button and the text size choice. Forms are `<Form method="post">` and work without JavaScript: the action answers
+ * with the next step or the error, and the page renders again.
+ *
+ * @module ~/components/account
+ * @layer presentation
+ */
 import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { Form, Link, useFetcher, useLocation, useNavigation, useRouteLoaderData } from "react-router";
 import type { loader as rootLoader } from "~/root";
@@ -7,13 +15,9 @@ import type { AccountProfile, FollowTargetType } from "~/types/account";
 import { Selection } from "./controls";
 import { IconAlert, IconKey, IconDocument, IconInfo, IconBell } from "./icons";
 
-/*
- * Account form building blocks. The forms are <Form method="post"> and work without JavaScript: the action
- * responds with the next step (code, new password) or with the error, and the page is rendered again.
- */
-
-/** Limits from `PasswordPolicy` in the backend. */
+/** Minimum password length, the same as `PasswordPolicy` in the backend. */
 export const MIN_PASSWORD = 10;
+/** Maximum password length, the same as `PasswordPolicy` in the backend. */
 export const MAX_PASSWORD = 128;
 
 /**
@@ -46,6 +50,7 @@ export function AccountCard({
       {footer && <div className="muted mt-6 space-y-1 border-t border-slate-200 pt-6 text-sm dark:border-slate-700">{footer}</div>}
     </div>
   );
+
   if (!panel) {
     return (
       <div className={`mx-auto py-6 ${wide ? "max-w-2xl" : "max-w-md"}`}>
@@ -53,6 +58,7 @@ export function AccountCard({
       </div>
     );
   }
+
   return (
     <div className="mx-auto max-w-5xl py-6">
       <div className="card grid overflow-hidden lg:grid-cols-2">
@@ -70,6 +76,7 @@ function AccountPanel() {
     { Icon: IconDocument, title: "Guardar relatórios", text: "Os relatórios gerados com IA ficam salvos na sua conta." },
     { Icon: IconKey, title: "Chave de API pessoal", text: "Para usar a API do NexoPúblico em seus próprios programas." },
   ];
+
   return (
     <aside className="relative flex flex-col gap-6 overflow-hidden bg-linear-to-br from-brand-800 to-brand-950 p-6 text-white sm:p-9 lg:order-1">
       {/* Yellow strip at the top, like the one in the logo. */}
@@ -94,9 +101,7 @@ function AccountPanel() {
           </li>
         ))}
       </ul>
-      <p className="mt-auto border-t border-white/15 pt-6 text-sm text-brand-100">
-        Todos os dados do site continuam abertos sem conta.
-      </p>
+      <p className="mt-auto border-t border-white/15 pt-6 text-sm text-brand-100">Todos os dados do site continuam abertos sem conta.</p>
     </aside>
   );
 }
@@ -138,7 +143,11 @@ function Steps({ titles: titles, current: current }: { titles: string[]; current
         <li key={t} className="flex items-center gap-2" aria-current={i === current ? "step" : undefined}>
           <span
             className={`grid size-6 place-items-center rounded-full text-xs font-semibold ${
-              i === current ? "bg-accent-700 text-white dark:bg-accent-500 dark:text-slate-950" : i < current ? "bg-accent-100 text-accent-800 dark:bg-accent-900 dark:text-accent-100" : "bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+              i === current
+                ? "bg-accent-700 text-white dark:bg-accent-500 dark:text-slate-950"
+                : i < current
+                  ? "bg-accent-100 text-accent-800 dark:bg-accent-900 dark:text-accent-100"
+                  : "bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
             }`}
           >
             {i + 1}
@@ -153,6 +162,7 @@ function Steps({ titles: titles, current: current }: { titles: string[]; current
 
 export function AccountField({ label: label, help: help, error: error, ...input }: { label: string; help?: ReactNode } & FieldError & InputHTMLAttributes<HTMLInputElement>) {
   const id = `campo-${input.name}`;
+
   return (
     <div className="flex flex-col gap-1">
       <Label id={id} text={label} help={help} error={error} />
@@ -188,22 +198,15 @@ export function EmailField({ name: name = "email", label: label = "E-mail", valu
 }
 
 /**
- * Full name, date of birth, state (UF) and usage profile: on registration and in the Perfil tab. `erros` comes from
+ * Full name, date of birth, state (UF) and usage profile: on registration and in the Perfil tab. `errors` comes from
  * the field the backend flagged (`nome`, `nascimento`, `uf`, `perfil`).
  */
 export function ProfileFields({ values: values, errors: errors = {} }: { values?: Partial<AccountProfile>; errors?: Record<string, string> }) {
   const today = useRouteLoaderData<typeof rootLoader>("root")?.today;
+
   return (
     <div className="flex flex-col gap-4">
-      <AccountField
-        label="Nome completo"
-        name="nome"
-        required
-        maxLength={120}
-        autoComplete="name"
-        defaultValue={values?.nome}
-        error={errors.nome}
-      />
+      <AccountField label="Nome completo" name="nome" required maxLength={120} autoComplete="name" defaultValue={values?.nome} error={errors.nome} />
       <div className="grid gap-4 sm:grid-cols-2">
         <AccountField
           label="Data de nascimento"
@@ -269,6 +272,7 @@ export function CodeField() {
 
 export function AccountMessage({ tone: tone, children }: { tone: "error" | "warning"; children: ReactNode }) {
   const error = tone === "error";
+
   return (
     <div
       role={error ? "alert" : "status"}
@@ -287,13 +291,18 @@ export function AccountMessage({ tone: tone, children }: { tone: "error" | "warn
 /** Submit button; disabled while the form is being submitted (with JavaScript). */
 export function SubmitButton({ children, danger: danger = false, name: name, value: value }: { children: ReactNode; danger?: boolean; name?: string; value?: string }) {
   const sending = useNavigation().state === "submitting";
+
   return (
     <button
       type="submit"
       name={name}
       value={value}
       disabled={sending}
-      className={danger ? "btn border-red-300 text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950" : "btn-primary disabled:opacity-60"}
+      className={
+        danger
+          ? "btn border-red-300 text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
+          : "btn-primary disabled:opacity-60"
+      }
     >
       {children}
     </button>
@@ -349,11 +358,14 @@ export function FollowButton({
   const sending = useNavigation().formAction === "/seguir";
   const query = useFetcher<{ chaves: string[] | null }>({ key: "seguimentos" });
   const runQuery = following === undefined && root?.accounts && root.user != null;
+
   useEffect(() => {
     if (runQuery && query.state === "idle" && !query.data) query.load("/conta/seguimentos");
   }, [runQuery, query]);
+
   if (!root?.accounts) return null;
   if (following === undefined) following = root.user ? (query.data?.chaves?.includes(`${kind}:${target}`) ?? false) : null;
+
   return (
     <Form method="post" action="/seguir" preventScrollReset>
       <input type="hidden" name="tipo" value={kind} />
@@ -380,6 +392,7 @@ export function FollowButton({
  */
 export function TextSizeChoice() {
   const [current, setCurrent] = useState<TextSize>("padrao");
+
   useEffect(() => {
     try {
       const saved = localStorage.getItem(TEXT_SIZE_KEY);
@@ -388,6 +401,7 @@ export function TextSizeChoice() {
       // No localStorage (private mode): the default stays.
     }
   }, []);
+
   function choose(value: TextSize) {
     setCurrent(value);
     document.documentElement.style.fontSize = rootSource(value);
@@ -398,6 +412,7 @@ export function TextSizeChoice() {
       // No localStorage (private mode): applies to this page only.
     }
   }
+
   return (
     <fieldset>
       <legend className="label mb-2">Tamanho do texto</legend>

@@ -1,3 +1,14 @@
+/**
+ * /imagens/:tipo/:id.png — a page's share preview image (Open Graph). Types: `deputados`, `votacoes`, `proposicoes`,
+ * `partidos`, `frentes`, `orgaos`, `fornecedores` and `secao` (listings and analyses). Accepted parameters:
+ * `legislatura` (`deputados`, `partidos`) and `ano` (`orgaos`, `fornecedores`), validated against the database.
+ *
+ * Cached for one hour in the browser and one day at Cloudflare; the ETag changes when the data changes.
+ *
+ * @module ~/resources/image
+ * @layer presentation
+ * @route /imagens/:tipo/:arquivo
+ */
 import type { Route } from "./+types/image";
 import { recordAccess } from "~/lib/accesses.server";
 import { config } from "~/lib/config.server";
@@ -5,14 +16,6 @@ import { abntDate } from "~/lib/citation";
 import { pngImage, ServerBusy } from "~/lib/image.server";
 import { itemPreview } from "~/server/sharing.server";
 import { dataStatus } from "~/server/references.server";
-
-/*
- * /imagens/:tipo/:id.png — a page's share preview image (Open Graph). Types: `deputados`, `votacoes`, `proposicoes`,
- * `partidos`, `frentes`, `orgaos`, `fornecedores` and `secao` (listings and analyses). Accepted parameters:
- * `legislatura` (`deputados`, `partidos`) and `ano` (`orgaos`, `fornecedores`), validated against the database.
- *
- * Cached for one hour in the browser and one day at Cloudflare; the ETag changes when the data changes.
- */
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = /^(.{1,40})\.png$/.exec(params.arquivo ?? "")?.[1];

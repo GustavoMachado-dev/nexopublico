@@ -1,3 +1,11 @@
+/**
+ * Personal API keys (docs/spec-contas-ia-infra.md, C3). A new key appears only once, in the action response; the
+ * site's server does not store it.
+ *
+ * @module ~/routes/account/keys
+ * @layer presentation
+ * @route /conta/chaves
+ */
 import { Form } from "react-router";
 import type { Route } from "./+types/keys";
 import { SubmitButton, AccountField, AccountMessage } from "~/components/account";
@@ -7,11 +15,6 @@ import { field, callAccount, requireSameOrigin, requireUser, readForm, problemMe
 import { config } from "~/lib/config.server";
 import { instant } from "~/lib/format";
 import type { AccountApiKey } from "~/types/account";
-
-/*
- * Personal API keys (docs/spec-contas-ia-infra.md, C3). A new key appears only once, in the action response; the
- * site's server does not store it.
- */
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { token } = await requireUser(request);
@@ -34,6 +37,7 @@ export async function action({ request }: Route.ActionArgs) {
 export default function Keys({ loaderData, actionData }: Route.ComponentProps) {
   const { keys: keys, api } = loaderData;
   const newOne = actionData && "created" in actionData ? actionData.created : undefined;
+
   return (
     <>
       <PageMeta title="Chaves de API" index={false} />
@@ -43,7 +47,13 @@ export default function Keys({ loaderData, actionData }: Route.ComponentProps) {
       {newOne && (
         <Section title="Chave criada">
           <AccountMessage tone="warning">Copie a chave agora. Ela não será mostrada de novo.</AccountMessage>
-          <input readOnly value={newOne} onFocus={(e) => e.currentTarget.select()} className="field mt-3 w-full font-mono text-xs" aria-label="Chave de API" />
+          <input
+            readOnly
+            value={newOne}
+            onFocus={(e) => e.currentTarget.select()}
+            className="field mt-3 w-full font-mono text-xs"
+            aria-label="Chave de API"
+          />
           <p className="muted mt-3 text-sm">
             Envie a chave no cabeçalho <code>X-Nexo-Chave</code>:
           </p>

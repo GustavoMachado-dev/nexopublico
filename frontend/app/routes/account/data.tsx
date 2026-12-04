@@ -1,3 +1,12 @@
+/**
+ * E-mail change and account deletion: both ask for the current password and then the 6-digit code (sent to the new
+ * e-mail for a change; to the account's e-mail for deletion). Each form states which section it belongs to
+ * (`intencao`).
+ *
+ * @module ~/routes/account/data
+ * @layer presentation
+ * @route /conta/dados
+ */
 import { Form, redirect } from "react-router";
 import type { Route } from "./+types/data";
 import { SubmitButton, CodeField, EmailField, PasswordField, AccountMessage } from "~/components/account";
@@ -54,6 +63,7 @@ export default function AccountData({ actionData }: Route.ComponentProps) {
   const r = actionData as ActionReply | undefined;
   const email = r?.section === "email" ? r : undefined;
   const deletion = r?.section === "deletion" ? r : undefined;
+
   return (
     <>
       <PageMeta title="Dados e privacidade" index={false} />
@@ -92,10 +102,7 @@ export default function AccountData({ actionData }: Route.ComponentProps) {
           </a>
         </Section>
 
-        <Section
-          title="Excluir conta"
-          description="Exclui permanentemente a conta e os dados associados."
-        >
+        <Section title="Excluir conta" description="Exclui permanentemente a conta e os dados associados.">
           {deletion?.step === "code" ? (
             <Form method="post" className="flex max-w-md flex-col gap-4">
               <AccountMessage tone="warning">Código de verificação enviado para o e-mail da conta.</AccountMessage>

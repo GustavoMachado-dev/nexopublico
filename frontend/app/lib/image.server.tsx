@@ -11,9 +11,14 @@ import type { Preview } from "./sharing";
  * Bounded cost: in-memory cache of the last MAX_CACHE images (the key includes the data version, so a new data
  * load invalidates the old ones) and at most CONCURRENT renders at the same time; whoever waits longer than
  * WAIT_MS gets ServerBusy (the route responds 503).
+ *
+ * @module ~/lib/image.server
+ * @layer infra
  */
 
+/** Width of the preview images (Open Graph), in pixels. */
 export const WIDTH = 1200;
+/** Height of the preview images (Open Graph), in pixels. */
 export const HEIGHT = 630;
 const MAX_CACHE = 300;
 const CONCURRENT = 2;
@@ -21,6 +26,7 @@ const WAIT_MS = 2000;
 
 const COLOR = { text: "#0f172a", soft: "#475569", faint: "#64748b", accent: "#1d4ed8", line: "#dbeafe" };
 
+/** No render slot became free within WAIT_MS: the route answers 503 with Retry-After. */
 export class ServerBusy extends Error {}
 
 const ensure = createRequire(import.meta.url);
@@ -50,6 +56,7 @@ function prepare() {
 let inUse = 0;
 const waitTime: (() => void)[] = [];
 
+/** Waits for a render slot; ServerBusy when none frees within WAIT_MS. */
 async function slot(): Promise<() => void> {
   if (inUse >= CONCURRENT) {
     await new Promise<void>((release, reject) => {
@@ -80,7 +87,8 @@ export async function pngImage(key: string, preview: Preview, footer: string): P
   const stored = cache.get(key);
   if (stored) {
     cache.delete(key);
-    cache.set(key, stored); // most recent at the end: the Map's first entry is the one evicted
+    // most recent at the end: the Map's first entry is the one evicted
+    cache.set(key, stored);
     return stored;
   }
   const release = await slot();
@@ -105,6 +113,7 @@ export async function pngImage(key: string, preview: Preview, footer: string): P
 /** Common frame: brand and overline, title, optional text, up to three numbers and the footer with the source. */
 function Model({ preview: preview, footer: footer }: { preview: Preview; footer: string }) {
   const lengthy = preview.title.length > 55;
+
   return (
     <div
       style={{
@@ -125,9 +134,7 @@ function Model({ preview: preview, footer: footer }: { preview: Preview; footer:
           <span style={{ color: COLOR.accent, fontWeight: 700 }}>NexoPúblico</span>
           <span style={{ color: COLOR.soft, marginLeft: 18 }}>{preview.overline}</span>
         </div>
-        <div style={{ display: "flex", marginTop: 26, fontSize: lengthy ? 48 : 62, fontWeight: 700, lineHeight: 1.12 }}>
-          {preview.title}
-        </div>
+        <div style={{ display: "flex", marginTop: 26, fontSize: lengthy ? 48 : 62, fontWeight: 700, lineHeight: 1.12 }}>{preview.title}</div>
         {preview.text && (
           <div style={{ display: "flex", marginTop: 18, fontSize: preview.rows.length ? 24 : 30, color: COLOR.soft, lineHeight: 1.35 }}>
             {preview.text}
@@ -147,9 +154,7 @@ function Model({ preview: preview, footer: footer }: { preview: Preview; footer:
         </div>
       )}
 
-      <div style={{ display: "flex", fontSize: 19, color: COLOR.faint, borderTop: `2px solid ${COLOR.line}`, paddingTop: 14 }}>
-        {footer}
-      </div>
+      <div style={{ display: "flex", fontSize: 19, color: COLOR.faint, borderTop: `2px solid ${COLOR.line}`, paddingTop: 14 }}>{footer}</div>
     </div>
   );
 }

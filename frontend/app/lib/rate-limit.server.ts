@@ -15,6 +15,9 @@ import type { Problem } from "./problem";
  * (development environment), there is no limit. In memory, per instance.
  *
  * Every hour, the log receives the page and rejection totals, without any IP (see recordInHour).
+ *
+ * @module ~/lib/rate-limit.server
+ * @layer infra
  */
 
 const PER_MINUTE = Number(process.env.NEXO_LIMITE_PAGINAS_POR_MINUTO ?? 60);
@@ -94,7 +97,7 @@ function clearIfNeeded(now: number) {
   }
 }
 
-/*
+/**
  * Hourly totals, to measure whether the limit rejects people sharing an IP (carrier CGNAT, university and
  * company networks). For the rejected addresses, counts how many distinct browsers (User-Agent) each one used in
  * the hour: several suggest different people behind the same IP; just one, a single program or person. The

@@ -1,3 +1,10 @@
+/**
+ * Parliamentary front page: members and composition by party.
+ *
+ * @module ~/routes/front
+ * @layer presentation
+ * @route /frentes/:id
+ */
 import type { Route } from "./+types/front";
 import { DeputyLink } from "~/components/deputy";
 import { HorizontalBars } from "~/components/charts";
@@ -53,7 +60,12 @@ export default function ParliamentaryFrontPage({ loaderData }: Route.ComponentPr
             value={<span className="text-lg">{f.coordenador ? deputyName(f.coordenador) : "—"}</span>}
             detail={f.coordenador ? partyState(f.coordenador) : undefined}
           />
-          <MetricCard className="s6" label="Criação" value={<span className="text-lg">{data(f.criacao)}</span>} detail={f.telefone ? `Telefone ${f.telefone}` : undefined} />
+          <MetricCard
+            className="s6"
+            label="Criação"
+            value={<span className="text-lg">{data(f.criacao)}</span>}
+            detail={f.telefone ? `Telefone ${f.telefone}` : undefined}
+          />
         </div>
 
         <div className="grid gap-6 xl:grid-cols-[1fr_3fr]">

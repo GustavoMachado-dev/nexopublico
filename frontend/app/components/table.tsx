@@ -1,3 +1,10 @@
+/**
+ * Tables and listings: sortable table with responsive columns, pagination, CSV export and the listing section that
+ * combines them.
+ *
+ * @module ~/components/table
+ * @layer presentation
+ */
 import type { ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { downloadCsv, generateCsv } from "~/lib/csv";
@@ -9,6 +16,11 @@ import { Menu } from "./controls";
 import { IconDownload, IconChevron, IconCopy, IconSort } from "./icons";
 import { copyAddress, Section } from "./ui";
 
+/**
+ * Column of a table: header, cell renderer, sort key, alignment, CSV export and responsive visibility.
+ *
+ * @typeParam T - Row type.
+ */
 export type Column<T> = {
   title: string;
   cell: (item: T) => ReactNode;
@@ -127,6 +139,7 @@ function SortLink<T>({ column: column, sorting: sorting }: { column: Column<T>; 
   // First click: metrics from largest to smallest; text in alphabetical order.
   const first = column.align === "right" ? "desc" : "asc";
   const nextOne = active ? (sorting.order === "asc" ? "desc" : "asc") : first;
+
   return (
     <Link
       to={pathname + withParameters(search, { ordenarPor: column.sortKey, ordem: nextOne })}
@@ -220,6 +233,7 @@ export function ExportCsv<T>({
   text?: string;
 }) {
   const exportable = columns.filter((c) => c.csv);
+
   return (
     <button
       type="button"
@@ -244,6 +258,7 @@ export function ExportCsv<T>({
 /** Actions for a listing: export the page as CSV and copy the search link. */
 export function ListingActions<T>({ items: items, columns: columns, file: file }: { items: readonly T[]; columns: readonly Column<T>[]; file: string }) {
   const exportable = columns.filter((c) => c.csv);
+
   return (
     <Menu
       items={[
@@ -316,6 +331,7 @@ export function ListingSection<T>({
   children?: ReactNode;
 }) {
   const count = <Count total={table.page.total} singular={singular} plural={plural} />;
+
   return (
     <Section
       title={title ?? count}

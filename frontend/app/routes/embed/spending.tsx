@@ -1,3 +1,10 @@
+/**
+ * Embeddable chart of the Chamber's monthly allowance spending in a year.
+ *
+ * @module ~/routes/embed/spending
+ * @layer presentation
+ * @route /incorporar/gastos
+ */
 import type { Route } from "./+types/spending";
 import { MonthlyColumns } from "~/components/charts";
 import { PageMeta } from "~/components/sharing";
@@ -11,6 +18,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function EmbeddedSpending({ loaderData }: Route.ComponentProps) {
   const { overview: p } = loaderData;
+
   return (
     <>
       <PageMeta title={`Gastos da cota parlamentar por mês em ${p.ano}`} index={false} />

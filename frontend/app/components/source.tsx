@@ -1,3 +1,11 @@
+/**
+ * Source status (the Chamber): the site always serves from its own database; these components say whether the
+ * Chamber is responding, how recent the displayed data is and whether any data load was rejected. The status always
+ * comes with an icon and text, never color alone.
+ *
+ * @module ~/components/source
+ * @layer presentation
+ */
 import { Link } from "react-router";
 import { IconAlert, IconOk, IconClock } from "./icons";
 import { instant, number, plural } from "~/lib/format";
@@ -53,14 +61,18 @@ export function SourceIndicator({ source: source }: { source: SourceStatus }) {
 export function SourceNotice({ source: source }: { source: SourceStatus }) {
   if (!hasProblem(source)) return null;
   const outside = source.arquivos.estado === "FORA" ? source.arquivos : source.api.estado === "FORA" ? source.api : null;
+
   return (
-    <div role="status" className="flex gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+    <div
+      role="status"
+      className="flex gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+    >
       <IconAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <div className="space-y-1">
         {outside && (
           <p>
-            <span className="font-semibold">A Câmara não responde{outside.desde ? ` desde ${instant(outside.desde)}` : ""}.</span> O site
-            continua funcionando com a base própria, com dados atualizados até {instant(source.dadosAtualizadosEm)}.
+            <span className="font-semibold">A Câmara não responde{outside.desde ? ` desde ${instant(outside.desde)}` : ""}.</span> O site continua
+            funcionando com a base própria, com dados atualizados até {instant(source.dadosAtualizadosEm)}.
           </p>
         )}
         {source.recusas.length > 0 && (
@@ -87,16 +99,16 @@ export function SourceCard({ source: source }: { source: SourceStatus }) {
   return (
     <div className="space-y-5">
       <p className="text-sm leading-relaxed">
-        As páginas são respondidas a partir da base própria do projeto, atualizada periodicamente com os dados da Câmara. Em caso de
-        indisponibilidade da fonte, o site mantém os últimos dados válidos.
+        As páginas são respondidas a partir da base própria do projeto, atualizada periodicamente com os dados da Câmara. Em caso de indisponibilidade
+        da fonte, o site mantém os últimos dados válidos.
       </p>
       <div className="grid gap-3 md:grid-cols-2">
         <Target title="Portal de arquivos em massa" description="Origem de quase todos os dados do site." target={source.arquivos} />
         <Target title="API de Dados Abertos" description="Usada para proposições pedidas que ainda não estão na base." target={source.api} />
       </div>
       <p className="text-sm">
-        Dados exibidos atualizados até <span className="font-semibold tabular-nums">{instant(source.dadosAtualizadosEm)}</span> (última
-        carga concluída).
+        Dados exibidos atualizados até <span className="font-semibold tabular-nums">{instant(source.dadosAtualizadosEm)}</span> (última carga
+        concluída).
       </p>
       {source.recusas.length > 0 && (
         <PendingList

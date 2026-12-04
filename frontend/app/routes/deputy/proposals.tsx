@@ -1,3 +1,10 @@
+/**
+ * Deputy proposals tab: authored and co-signed legislative proposals, with filters.
+ *
+ * @module ~/routes/deputy/proposals
+ * @layer presentation
+ * @route /deputados/:id/proposicoes
+ */
 import { Link, useRouteLoaderData } from "react-router";
 import type { loader as deputyLoader } from "./layout";
 import type { Route } from "./+types/proposals";

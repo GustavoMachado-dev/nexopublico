@@ -1,3 +1,10 @@
+/**
+ * Deputies list: search, filters (term, party, state, situation), sorting and the metrics of each deputy.
+ *
+ * @module ~/routes/deputies
+ * @layer presentation
+ * @route /deputados
+ */
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/deputies";
 import { Avatar, DeputyCard } from "~/components/deputy";

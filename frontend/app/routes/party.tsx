@@ -1,3 +1,10 @@
+/**
+ * Party page: caucus, metrics, members and migrations between parties.
+ *
+ * @module ~/routes/party
+ * @layer presentation
+ * @route /partidos/:id
+ */
 import { useState } from "react";
 import type { Route } from "./+types/party";
 import { DeputyLink } from "~/components/deputy";
@@ -110,7 +117,12 @@ export default function PartyPage({ loaderData }: Route.ComponentProps) {
           )}
         </Section>
       </div>
-      <HowToCite title={`${p.sigla} — ${p.nome} na ${period}`} resources={[...SOURCES.partidos, ...SOURCES.deputados, ...SOURCES.votacoes]} years={termYears(terms, d.legislatura)} effective={{ legislatura: d.legislatura }} />
+      <HowToCite
+        title={`${p.sigla} — ${p.nome} na ${period}`}
+        resources={[...SOURCES.partidos, ...SOURCES.deputados, ...SOURCES.votacoes]}
+        years={termYears(terms, d.legislatura)}
+        effective={{ legislatura: d.legislatura }}
+      />
     </>
   );
 }

@@ -1,3 +1,11 @@
+/**
+ * Usage panel for the account's API keys: requests per day over the last days (backend window). Queries without a
+ * key count toward the IP limit and are not attributed to the account, so they do not appear here.
+ *
+ * @module ~/routes/account/usage
+ * @layer presentation
+ * @route /conta/uso
+ */
 import { Link } from "react-router";
 import type { Route } from "./+types/usage";
 import { PageMeta } from "~/components/sharing";
@@ -6,11 +14,6 @@ import { SummaryNumber, Section } from "~/components/ui";
 import { callAccount, requireUser } from "~/lib/account.server";
 import { number } from "~/lib/format";
 import type { KeyUsage, AccountUsage } from "~/types/account";
-
-/*
- * Usage panel for the account's API keys: requests per day over the last days (backend window). Queries without a
- * key count toward the IP limit and are not attributed to the account, so they do not appear here.
- */
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { token } = await requireUser(request);
@@ -36,6 +39,7 @@ const dayLabel = (iso: string) => {
 /** One bar per day of the window; the height is proportional to the key's own peak. */
 function Sparkline({ series: series, days: days, max }: { series: KeyUsage["serie"]; days: string[]; max: number }) {
   const byDay = new Map(series.map((s) => [s.dia, s.requisicoes]));
+
   return (
     <div className="flex h-16 items-end gap-px" aria-hidden="true">
       {days.map((day) => {
