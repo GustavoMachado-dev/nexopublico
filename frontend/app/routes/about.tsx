@@ -128,7 +128,7 @@ const DISPLAYED_RESOURCES = new Set([
 ]);
 
 export default function About({ loaderData }: Route.ComponentProps) {
-  const { status: situation, source: source, visits: count } = loaderData;
+  const { status: situation, source, visits: count } = loaderData;
   const root = useRouteLoaderData<typeof rootLoader>("root");
   const publicApi = root?.publicApi;
 
@@ -146,8 +146,20 @@ export default function About({ loaderData }: Route.ComponentProps) {
   const baseYears = [...latest.values()].flatMap((u) => u.years);
 
   const groups: SummaryGroup[] = [
-    { title: "Projeto", items: [{ id: "projeto", title: "Objetivo e critérios" }, { id: "autoria", title: "Autoria" }] },
-    { title: "Métricas", items: [{ id: "metodologia", title: "Metodologia" }, { id: "ressalvas", title: "Ressalvas gerais" }] },
+    {
+      title: "Projeto",
+      items: [
+        { id: "projeto", title: "Objetivo e critérios" },
+        { id: "autoria", title: "Autoria" },
+      ],
+    },
+    {
+      title: "Métricas",
+      items: [
+        { id: "metodologia", title: "Metodologia" },
+        { id: "ressalvas", title: "Ressalvas gerais" },
+      ],
+    },
     {
       title: "Dados",
       items: [
@@ -193,12 +205,12 @@ export default function About({ loaderData }: Route.ComponentProps) {
               <div>
                 <h2 className="label">Objetivo</h2>
                 <p className="mt-2 text-lg leading-relaxed text-pretty">
-                  Reunir numa base consultável os dados que a Câmara dos Deputados já publica: despesas da cota parlamentar, votos,
+                  Reunir os dados disponibilizados pela API da Câmara dos Deputados em uma base consultável: despesas da cota parlamentar, votos,
                   proposições, tramitações e presenças.
                 </p>
                 <p className="muted mt-3 text-sm leading-relaxed">
-                  Na origem, esses dados ficam distribuídos em dezenas de endpoints e arquivos anuais, com identificadores diferentes
-                  entre si, o que dificulta cruzá-los.
+                  Na origem, esses dados estão distribuídos em dezenas de endpoints e arquivos anuais, com identificadores diferentes entre si, o que
+                  dificulta cruzá-los.
                 </p>
               </div>
               <div>
@@ -524,8 +536,13 @@ export default function About({ loaderData }: Route.ComponentProps) {
   );
 }
 
+interface ChapterProps {
+  number: number;
+  title: string;
+}
+
 /** Opening of a page chapter: number and title, with a rule running to the margin. */
-function Chapter({ number: n, title: title }: { number: number; title: string }) {
+function Chapter({ number: n, title }: ChapterProps) {
   return (
     <div className="flex items-center gap-3 pt-3" aria-hidden="true">
       <span className="font-mono text-xs text-brand-700 tabular-nums dark:text-brand-400">{String(n).padStart(2, "0")}</span>

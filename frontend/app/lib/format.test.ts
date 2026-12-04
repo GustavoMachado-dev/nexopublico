@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compactCurrency } from "./format";
+import { compactCurrency, deputyName, deputyTitle } from "./format";
 
 const bare = (s: string) => s.replace(/\u00a0/g, " ");
 
@@ -18,5 +18,25 @@ describe("compactCurrency", () => {
 
   it("missing", () => {
     expect(compactCurrency(null)).toBe("—");
+  });
+});
+
+describe("deputyTitle", () => {
+  it("follows the sex the Chamber publishes", () => {
+    expect(deputyTitle("F")).toBe("Deputada");
+    expect(deputyTitle("M")).toBe("Deputado");
+  });
+
+  it("neutral when the sex is unknown: never a guessed gender", () => {
+    expect(deputyTitle(null)).toBe("Parlamentar");
+    expect(deputyTitle(undefined)).toBe("Parlamentar");
+    expect(deputyTitle("")).toBe("Parlamentar");
+  });
+});
+
+describe("deputyName", () => {
+  it("neutral fallback without the name", () => {
+    expect(deputyName({ id: 7, nome: null })).toBe("Parlamentar 7");
+    expect(deputyName({ id: 7, nome: "Ana" })).toBe("Ana");
   });
 });

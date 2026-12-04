@@ -9,7 +9,7 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useLinkWithParameters } from "~/lib/use-parameters";
 import type { Route } from "./+types/voting-event";
-import { Selection } from "~/components/controls";
+import { SingleSelect } from "~/components/controls";
 import { DeputyLink } from "~/components/deputy";
 import { IndexBar, VOTE_COLOR, voteColor, Legend, VoteMark } from "~/components/charts";
 import { HowWeCalculate, Section, ResultBadge, PageTitle } from "~/components/ui";
@@ -24,7 +24,6 @@ import { HowToCite } from "~/components/citation";
 import { SOURCES } from "~/lib/citation";
 import { VotingScoreboard, votingScore } from "~/components/voting";
 import { Embed } from "~/components/embed";
-import { ReportLink } from "~/components/report";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = (params.id ?? "").slice(0, 30);
@@ -65,7 +64,6 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
           </div>
         }
         goBack={{ href: "/votacoes", text: "Votações" }}
-        actions={<ReportLink slices={[`votacao:${v.id}`]} />}
       />
 
       <div className="space-y-6">
@@ -194,11 +192,15 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
   );
 }
 
+interface VoteGridProps {
+  votes: IndividualVote[];
+}
+
 /**
  * One square per deputy, grouped by vote or, with ?agrupar=partido, one row per party (largest to smallest) with the
  * votes in order. Filter by party (when grouping by vote) and highlight by name.
  */
-function VoteGrid({ votes: votes }: { votes: IndividualVote[] }) {
+function VoteGrid({ votes }: VoteGridProps) {
   const [search] = useSearchParams();
   const linkWith = useLinkWithParameters();
   const byParty = search.get("agrupar") === "partido";
@@ -266,7 +268,7 @@ function VoteGrid({ votes: votes }: { votes: IndividualVote[] }) {
             </Link>
           </div>
           {!byParty && (
-            <Selection
+            <SingleSelect
               label="Filtrar por partido"
               visibleLabel={false}
               arrangement="row"
@@ -317,7 +319,10 @@ function VoteGrid({ votes: votes }: { votes: IndividualVote[] }) {
       )}
       <Legend
         className="mt-6"
-        items={[...VOTE_ORDER, "Outro"].map((v) => ({ color: v === "Outro" ? "bg-vote-other" : VOTE_COLOR[v], label: v === "Outro" ? "Outros (Art. 17 etc.)" : v }))}
+        items={[...VOTE_ORDER, "Outro"].map((v) => ({
+          color: v === "Outro" ? "bg-vote-other" : VOTE_COLOR[v],
+          label: v === "Outro" ? "Outros (Art. 17 etc.)" : v,
+        }))}
       />
     </Section>
   );

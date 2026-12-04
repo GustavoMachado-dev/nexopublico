@@ -14,8 +14,12 @@ app/
 │                 feeds Atom). Registradas em routes.ts como as páginas.
 ├── redirecionamentos/  Endereços antigos que mudaram: só um redirecionamento 301, sem página.
 ├── components/   Componentes por domínio (deputado.tsx, tabela.tsx, filtros.tsx...).
+├── core/         Contratos (ports/: BackendGateway, Logger) e primitivas puras (concurrency/: Semaphore,
+│                 ExpiringPromiseCache; singleton.ts). Não importa nada de fora de core/ (verificado pelo lint).
+├── infra/        Adaptadores: gateway HTTP do backend com bulkheads, logger estruturado, contexto da requisição
+│                 (X-Request-Id) e container.server.ts, a raiz de composição com os singletons do processo.
 ├── lib/          Funções e hooks sem interface. *.server.ts só roda no servidor.
-├── server/       Chamadas à API por domínio (*.server.ts).
+├── server/       Casos de uso por domínio (*.server.ts): dependem só do contrato BackendGateway.
 └── types/        Tipos das respostas da API, por domínio.
 ```
 
@@ -45,47 +49,65 @@ app/
   SameSite=Lax) e só o servidor do site o envia ao backend (`/interno/conta/*`). Toda action de conta chama
   `requireSameOrigin` (Origin contra `NEXO_SITE_URL`); páginas com sessão saem com `Cache-Control: private, no-store`.
   Os formulários são `<Form method="post">` e funcionam sem JavaScript: a action devolve a próxima etapa ou o erro.
-- **Seguir (alertas):** `FollowButton` (`components/account.tsx`) posta em `/seguir` e volta à página. Em páginas
+- **Seguir:** `FollowButton` (`components/account.tsx`) posta em `/seguir` e volta à página. Em páginas
   sem cache no navegador, o loader passa o estado com `isFollowing`; nas que usam `withCache`, o botão consulta
-  `/conta/seguimentos` (o estado é pessoal e não pode ir para o cache da aba). `/descadastro` atende o link dos
-  e-mails e o descadastro de um clique dos provedores (sem conferência de origem; o token é a autorização).
-- **Relatórios com IA:** `routes/reports.tsx` e `lib/report/` (modelos e preços, prompt de sistema
-  versionado, montagem do contexto, chamada ao provedor). A chave da Anthropic fica só no navegador e a chamada sai
-  dele, com o SDK carregado por import dinâmico. Só `/relatorios` tem `api.anthropic.com` na CSP (Caddyfile): todo
-  link para lá usa `reloadDocument` (`ReportLink`, menu). O texto gerado passa por `ReportText`, que não
-  renderiza HTML nem imagens. Ao mudar o prompt, mudar `SYSTEM_VERSION`; ao mudar preços, `PRICE_REVIEW`.
+  `/conta/seguimentos` (o estado é pessoal e não pode ir para o cache da aba). Não há e-mails de alerta: as
+  novidades de cada item aparecem em `/conta/seguindo` (últimos 30 dias), com o título do parlamentar pelo sexo
+  publicado pela Câmara (`deputyTitle`, neutro quando falta).
 - **Termos de uso e Política de privacidade:** `routes/terms.tsx` e `routes/privacy.tsx`, montados com
   `components/legal-document.tsx`. Ao mudar o texto, mudar a versão em `lib/terms.ts` e em
   `PrivacyPolicy.VERSION` no backend; fundamentação e procedimento em `nexopublico-backend/docs/conformidade-legal.md`.
-- **Chamadas à API:** `get` (em nome do visitante, sujeita ao limite por IP da API) ou `getWithCache`
-  (compartilhada entre visitantes, em memória por alguns minutos).
+- **Chamadas à API:** sempre pelo `backend` de `infra/container.server.ts`, tipado pelo contrato `BackendGateway`
+  (`core/ports/backend.ts`): `backend.get` (em nome do visitante, sujeita ao limite por IP da API),
+  `backend.getShared` (compartilhada entre visitantes, em memória por alguns minutos, com chamadas simultâneas
+  iguais unidas numa só), `backend.internal.*` (`/interno`) e `backend.admin.*` (painel). Cada tipo de chamada tem
+  seu semáforo (bulkhead): sem vaga a tempo, a página responde 503 com `Retry-After`; a contagem de visitas e
+  acessos (`internal.notify`) é descartada em vez de esperar. Os casos de uso recebem um `Caller` (sinal de
+  cancelamento e cabeçalhos), que o `request` do loader já satisfaz.
+- **Logs:** pelo `logger` de `infra/container.server.ts` (contrato `Logger`), nunca `console.*` (verificado pelo
+  lint). Evento estável no formato `dominio.o_que_aconteceu` mais campos, sem dados pessoais; uma linha JSON por
+  registro em produção, com o `requestId` da requisição. O mesmo id volta na resposta (`X-Request-Id`) e vai ao
+  backend em toda chamada.
+- **Código:** props de componentes e hooks em `interface XxxProps`, declarada acima do JSDoc do componente (nunca
+  um tipo inline na assinatura); desestruturação e objetos sem repetir o nome (`{ title }`, não `{ title: title }`);
+  linha em branco antes do `return` do componente. As duas primeiras regras são verificadas pelo `npm run lint`.
+  Ressalvas que se repetem entre métricas e páginas ficam em `SHARED_CAVEATS` (`lib/metrics.ts`); ao mudar
+  `DEFINITIONS` ou as ressalvas, mudar `SYSTEM_VERSION` (o prompt dos relatórios é montado a partir delas).
+- **Comentários e documentação (NexoDoc):** só `//` na linha acima do código e `/** */` acima da declaração; todo
+  módulo abre com um doc com `@module`, `@layer` e, nas rotas, `@route`; todo export tem resumo; funções que chamam
+  o backend declaram `@endpoint`, conferido contra o código. Padrão completo em `docs/padrao-documentacao.md`,
+  verificado pelo plugin local `tools/eslint-plugin-nexodoc.mjs` (`npm run lint -- --fix` corrige a forma).
 
 ## Comandos
 
-| Comando | Uso |
-|---|---|
-| `npm run dev` | Servidor de desenvolvimento |
-| `npm run build` / `npm start` | Build de produção e servidor |
-| `npm run typecheck` | Tipos das rotas e `tsc` |
-| `npm test` | Testes das funções puras (`app/**/*.test.ts`, Vitest) |
+| Comando                       | Uso                                                   |
+| ----------------------------- | ----------------------------------------------------- |
+| `npm run dev`                 | Servidor de desenvolvimento                           |
+| `npm run build` / `npm start` | Build de produção e servidor                          |
+| `npm run typecheck`           | Tipos das rotas e `tsc`                               |
+| `npm test`                    | Testes das funções puras (`app/**/*.test.ts`, Vitest) |
 
 ## Variáveis de ambiente
 
-| Variável | Uso | Padrão |
-|---|---|---|
-| `NEXO_API_URL` | Endereço interno da API | `http://localhost:8080` |
-| `NEXO_API_PUBLICA_URL` | Endereço público da API (links do Swagger) | `NEXO_API_URL` |
-| `NEXO_SITE_URL` | Endereço público do site: canônico, prévias, sitemap, feeds, citações | sem: essas partes ficam de fora |
-| `NEXO_CABECALHO_IP` | Cabeçalho com o IP do visitante, escrito pelo proxy (ex.: `X-Real-IP`) | sem: IP desconhecido, sem limites por visitante |
-| `NEXO_INTERNO_USUARIO` / `NEXO_INTERNO_SENHA` | Credencial dos endpoints `/interno` (visitas) e do limite por visitante na API | `frontend` / sem: visitas não contadas |
-| `NEXO_LIMITE_PAGINAS_POR_MINUTO` / `NEXO_LIMITE_PAGINAS_RAJADA` | Limite de páginas por IP | `60` / `30` |
-| `NEXO_API_TIMEOUT_MS` | Tempo máximo de uma chamada à API | `20000` |
-| `NEXO_REPOSITORIO_URL` | Link do repositório no rodapé | sem: link oculto |
-| `NEXO_EMAIL_PRIVACIDADE` | Contato de privacidade nos Termos de uso e na Política de privacidade | `privacidade@gfmachado.dev.br` |
-| `NEXO_CONTAS` | `true` liga as páginas de conta (`/entrar`, `/cadastro`, `/conta`...); exige `NEXO_INTERNO_SENHA`, `NEXO_SITE_URL` e as contas ligadas no backend | `false`: as páginas respondem 404 |
-| `NEXO_PAINEL_SENHA` | Liga o painel de administração isolado (`/painel`), por onde o admin dispara e acompanha as cargas de dados. Exige também a credencial de `/admin` abaixo | sem: `/painel` responde 404 |
-| `NEXO_ADMIN_SENHA` | Senha de `/admin` do backend (o mesmo valor do `NEXO_ADMIN_PASSWORD` do backend), com que o servidor do site chama as cargas pela rede interna. Aceita `NEXO_ADMIN_PASSWORD` no lugar | sem: `/painel` desligado |
-| `NEXO_ADMIN_USUARIO` | Usuário de `/admin` do backend | `admin` |
+| Variável                                                        | Uso                                                                                                                                                                                   | Padrão                                          |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `NEXO_API_URL`                                                  | Endereço interno da API                                                                                                                                                               | `http://localhost:8080`                         |
+| `NEXO_API_PUBLICA_URL`                                          | Endereço público da API (links do Swagger)                                                                                                                                            | `NEXO_API_URL`                                  |
+| `NEXO_SITE_URL`                                                 | Endereço público do site: canônico, prévias, sitemap, feeds, citações                                                                                                                 | sem: essas partes ficam de fora                 |
+| `NEXO_CABECALHO_IP`                                             | Cabeçalho com o IP do visitante, escrito pelo proxy (ex.: `X-Real-IP`)                                                                                                                | sem: IP desconhecido, sem limites por visitante |
+| `NEXO_INTERNO_USUARIO` / `NEXO_INTERNO_SENHA`                   | Credencial dos endpoints `/interno` (visitas) e do limite por visitante na API                                                                                                        | `frontend` / sem: visitas não contadas          |
+| `NEXO_LIMITE_PAGINAS_POR_MINUTO` / `NEXO_LIMITE_PAGINAS_RAJADA` | Limite de páginas por IP                                                                                                                                                              | `60` / `30`                                     |
+| `NEXO_API_TIMEOUT_MS`                                           | Tempo máximo de uma chamada à API                                                                                                                                                     | `20000`                                         |
+| `NEXO_API_CONCORRENCIA`                                         | Chamadas de visitantes à API ao mesmo tempo (bulkhead); as demais áreas derivam dele ou são fixas                                                                                     | `16`                                            |
+| `NEXO_API_ESPERA_MS`                                            | Espera máxima por uma vaga no bulkhead antes de responder 503                                                                                                                         | `10000`                                         |
+| `NEXO_LOG_NIVEL`                                                | Nível mínimo do log: `debug`, `info`, `warn` ou `error`                                                                                                                               | `info`                                          |
+| `NEXO_LOG_FORMATO`                                              | `json` (uma linha por registro) ou `texto`                                                                                                                                            | `json` em produção, `texto` fora dela           |
+| `NEXO_REPOSITORIO_URL`                                          | Link do repositório no rodapé                                                                                                                                                         | sem: link oculto                                |
+| `NEXO_EMAIL_PRIVACIDADE`                                        | Contato de privacidade nos Termos de uso e na Política de privacidade                                                                                                                 | `privacidade@gfmachado.dev.br`                  |
+| `NEXO_CONTAS`                                                   | `true` liga as páginas de conta (`/entrar`, `/cadastro`, `/conta`...); exige `NEXO_INTERNO_SENHA`, `NEXO_SITE_URL` e as contas ligadas no backend                                     | `false`: as páginas respondem 404               |
+| `NEXO_PAINEL_SENHA`                                             | Liga o painel de administração isolado (`/painel`), por onde o admin dispara e acompanha as cargas de dados. Exige também a credencial de `/admin` abaixo                             | sem: `/painel` responde 404                     |
+| `NEXO_ADMIN_SENHA`                                              | Senha de `/admin` do backend (o mesmo valor do `NEXO_ADMIN_PASSWORD` do backend), com que o servidor do site chama as cargas pela rede interna. Aceita `NEXO_ADMIN_PASSWORD` no lugar | sem: `/painel` desligado                        |
+| `NEXO_ADMIN_USUARIO`                                            | Usuário de `/admin` do backend                                                                                                                                                        | `admin`                                         |
 
 ## Painel de administração (`/painel`)
 

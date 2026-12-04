@@ -34,28 +34,25 @@ export type ListedSession = { id: string; descricao: string | null; criadaEm: st
 /** Items an account can follow; their news show up on the following page (there are no alert e-mails). */
 export type FollowTargetType = "DEPUTADO" | "PROPOSICAO" | "TEMA" | "PLENARIO";
 
-/** `alvo`: the Chamber's id; empty for the Plenary. `nome`: null if the item no longer exists in the database. */
-export type FollowedItem = { tipo: FollowTargetType; alvo: string; nome: string | null; desde: string };
+/** A recent fact of a followed item. `caminho`: the site page with the fact. */
+export type FollowNews = { data: string; texto: string; caminho: string };
 
-export type AlertFrequency = "DIARIA" | "SEMANAL" | "NENHUMA";
-
-export type Following = { frequencia: AlertFrequency; itens: FollowedItem[]; maximo: number };
-
-export type ReportSummary = { id: number; titulo: string; modelo: string; criadoEm: string };
-
-/** `texto`: the full document in Markdown (identification, the model's text and appendix). */
-export type SavedReport = {
-  id: number;
-  titulo: string;
-  pedido: string;
-  recortes: { fonte: string; carga: string | null }[];
-  modelo: string;
-  esforco: string | null;
-  versaoSistema: string;
-  texto: string;
-  uso: Record<string, number | null> | null;
-  criadoEm: string;
+/**
+ * `alvo`: the Chamber's id; empty for the Plenary. `nome`: null if the item no longer exists in the database.
+ * `sexo`: the deputy's sex as the Chamber publishes it, for the title; null for the other kinds. `novidades`: the
+ * most recent first.
+ */
+export type FollowedItem = {
+  tipo: FollowTargetType;
+  alvo: string;
+  nome: string | null;
+  sexo: "M" | "F" | null;
+  desde: string;
+  novidades: FollowNews[];
 };
+
+/** Followed items, each with its news, and the limit of items. */
+export type Following = { itens: FollowedItem[]; maximo: number };
 
 /** Personal API key, without the secret; `prefixo`: start of the key, to recognize it. */
 export type AccountApiKey = { id: number; nome: string; prefixo: string; criadaEm: string; ultimoUso: string | null };

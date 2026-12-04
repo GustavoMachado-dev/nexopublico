@@ -1,19 +1,3 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ComponentType,
-  type SVGProps,
-} from "react";
-import { data } from "~/lib/format";
-import { todayInBrasilia, monthStart, addDays, addMonths } from "~/lib/dates";
-import { useHydrated } from "~/lib/use-hydrated";
-import { IconAgenda, IconSearch, IconChevron, IconPlus, IconOk } from "./icons";
-
 /**
  * Custom controls (select, menu, calendar). They all open a dropdown panel in the browser's top layer
  * (popover), so they never end up behind a neighboring card.
@@ -24,11 +8,20 @@ import { IconAgenda, IconSearch, IconChevron, IconPlus, IconOk } from "./icons";
  * @module ~/components/controls
  * @layer presentation
  */
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentType, type SVGProps } from "react";
+import { data } from "~/lib/format";
+import { todayInBrasilia, monthStart, addDays, addMonths } from "~/lib/dates";
+import { useHydrated } from "~/lib/use-hydrated";
+import { IconAgenda, IconSearch, IconChevron, IconPlus, IconOk } from "./icons";
 
 // ---------------------------------------------------------------- dropdown panel
 
+interface PanelProps {
+  align?: "start" | "end";
+}
+
 /** Opens and closes a panel anchored to its trigger: below it (or above, when out of room); closes on outside click. */
-export function usePanel<G extends HTMLElement = HTMLButtonElement>({ align: align = "start" }: { align?: "start" | "end" } = {}) {
+export function usePanel<G extends HTMLElement = HTMLButtonElement>({ align = "start" }: PanelProps = {}) {
   const [isOpen, setIsOpen] = useState(false);
   const trigger = useRef<G>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -77,7 +70,7 @@ export function usePanel<G extends HTMLElement = HTMLButtonElement>({ align: ali
     };
   }, [isOpen, place, close]);
 
-  return { isOpen: isOpen, open: () => setIsOpen(true), close: close, toggle: () => setIsOpen((a) => !a), trigger: trigger, panel: panel, position: place };
+  return { isOpen, open: () => setIsOpen(true), close, toggle: () => setIsOpen((a) => !a), trigger, panel, position: place };
 }
 
 /** Attributes of the panel element (manual popover, outside the flow and the visual rule for dialog popovers). */
@@ -108,7 +101,8 @@ export function useNative() {
 
 // ---------------------------------------------------------------- select
 
-export type Option = {
+/** One option of a select: value, visible text and an optional second line. */
+export type SelectOption = {
   value: string;
   text: string;
   /** Subtle second line in the list (e.g. the party name next to its acronym, "parcial" for a year). */
@@ -121,29 +115,9 @@ const normalize = (s: string) =>
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "");
 
-/**
- * Single-option select. Long lists get a search box (accent-insensitive); `colunas` lays the options out in a
- * grid (years). Keyboard: arrows, Home/End, PageUp/PageDown, Enter, Esc and, without search, typing jumps to
- * the option.
- *
- * The value goes into a form field named `nome`. `aoMudar` receives the form, for callers that submit on change.
- */
-export function Selection({
-  label: label,
-  options: options,
-  value: value,
-  onValueChange: onValueChange,
-  name: name,
-  all: all = "Todos",
-  search: search = options.length > 12,
-  columns: columns,
-  arrangement: arrangement = "column",
-  visibleLabel: visibleLabel = true,
-  required: required = false,
-  className = "",
-}: {
+interface SingleSelectProps {
   label: string;
-  options: readonly Option[];
+  options: readonly SelectOption[];
   value: string;
   onValueChange?: (value: string, form: HTMLFormElement | null) => void;
   name?: string;
@@ -157,14 +131,36 @@ export function Selection({
   /** Without JavaScript, requires a choice before submitting (the `all` option becomes a prompt). */
   required?: boolean;
   className?: string;
-}) {
+}
+
+/**
+ * Single-option select. Long lists get a search box (accent-insensitive); `columns` lays the options out in a
+ * grid (years). Keyboard: arrows, Home/End, PageUp/PageDown, Enter, Esc and, without search, typing jumps to
+ * the option.
+ *
+ * The value goes into a form field named `name`. `onValueChange` receives the form, for callers that submit on change.
+ */
+export function SingleSelect({
+  label,
+  options,
+  value,
+  onValueChange,
+  name,
+  all = "Todos",
+  search = options.length > 12,
+  columns,
+  arrangement = "column",
+  visibleLabel = true,
+  required = false,
+  className = "",
+}: SingleSelectProps) {
   const id = useId();
   const isNative = useNative();
   const [current, setCurrent] = useState(value);
   // Follows the outside value (URL, browser back) without remounting the form.
   useEffect(() => setCurrent(value), [value]);
 
-  const allItems: Option[] = all != null ? [{ value: "", text: all }, ...options] : [...options];
+  const allItems: SelectOption[] = all != null ? [{ value: "", text: all }, ...options] : [...options];
   const chosen = allItems.find((o) => o.value === current);
   const labelClass = visibleLabel ? "font-medium text-slate-700 dark:text-slate-300" : "sr-only";
   const rootClass = `flex text-sm ${arrangement === "row" ? "items-center gap-2" : "min-w-0 flex-col gap-1"} ${className}`;
@@ -219,26 +215,12 @@ export function Selection({
   );
 }
 
-function Dropdown({
-  id,
-  label: label,
-  everyOne: allItems,
-  current: current,
-  chosen: chosen,
-  name: name,
-  search: search,
-  columns: columns,
-  empty: empty,
-  rootClass: rootClass,
-  labelClass: labelClass,
-  fieldClass: fieldClass,
-  choose: choose,
-}: {
+interface DropdownProps {
   id: string;
   label: string;
-  everyOne: Option[];
+  everyOne: SelectOption[];
   current: string;
-  chosen: Option | undefined;
+  chosen: SelectOption | undefined;
   name?: string;
   search: boolean;
   columns?: number;
@@ -247,8 +229,24 @@ function Dropdown({
   labelClass: string;
   fieldClass: string;
   choose: (value: string, form: HTMLFormElement | null) => void;
-}) {
-  const { isOpen: isOpen, open: open, close: close, toggle: toggle, trigger: trigger, panel: panel, position: place } = usePanel();
+}
+
+function Dropdown({
+  id,
+  label,
+  everyOne: allItems,
+  current,
+  chosen,
+  name,
+  search,
+  columns,
+  empty,
+  rootClass,
+  labelClass,
+  fieldClass,
+  choose,
+}: DropdownProps) {
+  const { isOpen, open, close, toggle, trigger, panel, position: place } = usePanel();
   const entry = useRef<HTMLInputElement>(null);
   const searchField = useRef<HTMLInputElement>(null);
   const items = useRef<HTMLDivElement>(null);
@@ -264,7 +262,12 @@ function Dropdown({
   useLayoutEffect(() => {
     if (!isOpen) return;
     setFilter("");
-    setActive(Math.max(0, allItems.findIndex((o) => o.value === current)));
+    setActive(
+      Math.max(
+        0,
+        allItems.findIndex((o) => o.value === current),
+      ),
+    );
     (searchField.current ?? items.current)?.focus();
   }, [isOpen]);
 
@@ -482,10 +485,15 @@ export type MenuItem =
     }
   | "separator";
 
+interface MenuProps {
+  label?: string;
+  items: readonly MenuItem[];
+}
+
 /** "Mais" (more) button with the page's actions. Keyboard: arrows, Home/End, Enter and Esc. */
-export function Menu({ label: label = "Mais", items: items }: { label?: string; items: readonly MenuItem[] }) {
+export function Menu({ label = "Mais", items }: MenuProps) {
   const id = useId();
-  const { isOpen: isOpen, open: open, close: close, toggle: toggle, trigger: trigger, panel: panel } = usePanel({ align: "end" });
+  const { isOpen, open, close, toggle, trigger, panel } = usePanel({ align: "end" });
   const [warning, setWarning] = useState("");
   const focus = useRef<"first" | "last">("first");
   const options = () => [...(panel.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled)") ?? [])];
@@ -591,21 +599,7 @@ export function periodShortcuts(today = todayInBrasilia()): Shortcut[] {
 
 const weekday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay();
 
-/**
- * Date range ("YYYY-MM-DD"): a field that opens two months side by side plus shortcuts. The first click
- * marks the start, the second the end. Keyboard in the grid: arrows (day/week), PageUp/PageDown (month),
- * Home/End (week), Enter, Esc. Days after today are disabled.
- *
- * Custom version only: callers decide on the native one with useNative (see PeriodField).
- */
-export function PeriodPicker({
-  label: label,
-  names: names,
-  value: value,
-  onValueChange: onValueChange,
-  empty: empty = "Qualquer data",
-  shortcuts: shortcuts = periodShortcuts(),
-}: {
+interface PeriodPickerProps {
   label: string;
   names: [inicio: string, fim: string];
   value: [inicio: string, fim: string];
@@ -613,10 +607,19 @@ export function PeriodPicker({
   /** Text when no range is chosen (e.g. the page's default, "Últimos 90 dias"). */
   empty?: string;
   shortcuts?: Shortcut[];
-}) {
+}
+
+/**
+ * Date range ("YYYY-MM-DD"): a field that opens two months side by side plus shortcuts. The first click
+ * marks the start, the second the end. Keyboard in the grid: arrows (day/week), PageUp/PageDown (month),
+ * Home/End (week), Enter, Esc. Days after today are disabled.
+ *
+ * Custom version only: callers decide on the native one with useNative (see PeriodField).
+ */
+export function PeriodPicker({ label, names, value, onValueChange, empty = "Qualquer data", shortcuts = periodShortcuts() }: PeriodPickerProps) {
   const id = useId();
   const today = todayInBrasilia();
-  const { isOpen: isOpen, toggle: toggle, close: close, trigger: trigger, panel: panel, position: place } = usePanel();
+  const { isOpen, toggle, close, trigger, panel, position: place } = usePanel();
   const fields = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   // Draft while the panel is open; only goes into the form once the range is complete.
@@ -786,17 +789,7 @@ export function PeriodPicker({
   );
 }
 
-function Month({
-  first: first,
-  today: today,
-  start: start,
-  rangeEnd: rangeEnd,
-  focus: focus,
-  previous: previous,
-  nextItem: nextItem,
-  choose: choose,
-  pass: pass,
-}: {
+interface MonthProps {
   first: string;
   today: string;
   start: string;
@@ -806,7 +799,9 @@ function Month({
   nextItem?: () => void;
   choose: (day: string) => void;
   pass: (day: string) => void;
-}) {
+}
+
+function Month({ first, today, start, rangeEnd, focus, previous, nextItem, choose, pass }: MonthProps) {
   const [year, month] = first.split("-").map(Number);
   const total = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const emptyItems = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
@@ -871,7 +866,17 @@ function Month({
                     : future
                       ? ""
                       : "hover:bg-slate-100 dark:hover:bg-slate-800",
-                isStart && isEnd ? "rounded-md" : isStart ? (rangeEnd ? "rounded-l-md" : "rounded-md") : isEnd ? "rounded-r-md" : inRange ? "" : "rounded-md",
+                isStart && isEnd
+                  ? "rounded-md"
+                  : isStart
+                    ? rangeEnd
+                      ? "rounded-l-md"
+                      : "rounded-md"
+                    : isEnd
+                      ? "rounded-r-md"
+                      : inRange
+                        ? ""
+                        : "rounded-md",
                 day === today && !tip ? "font-bold text-accent-700 dark:text-accent-300" : "",
               ].join(" ")}
             >

@@ -18,8 +18,12 @@ const PERIODS: { key: keyof Omit<Visits, "desde" | "origens">; label: string }[]
   { key: "total", label: "Total" },
 ];
 
+interface VisitsBoardProps {
+  visits: Visits;
+}
+
 /** Full panel with method and limitations, on the Sobre (about) page. */
-export function VisitsBoard({ visits: visits }: { visits: Visits }) {
+export function VisitsBoard({ visits }: VisitsBoardProps) {
   return (
     <div className="space-y-5">
       <table className="w-full max-w-2xl text-sm">
@@ -44,7 +48,7 @@ export function VisitsBoard({ visits: visits }: { visits: Visits }) {
           </tr>
         </thead>
         <tbody>
-          {PERIODS.map(({ key: key, label: label }) => {
+          {PERIODS.map(({ key, label }) => {
             const p: VisitsPeriod = visits[key];
             return (
               <tr key={key} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
@@ -128,8 +132,12 @@ function originName(origin: string, min: number) {
   return origin;
 }
 
+interface OriginsBoardProps {
+  origins: VisitOrigins;
+}
+
 /** Origin of visits and file downloads over the last 30 days, with definitions and limitations (Sobre page). */
-export function OriginsBoard({ origins: o }: { origins: VisitOrigins }) {
+export function OriginsBoard({ origins: o }: OriginsBoardProps) {
   // One row per origin, with visits to site pages and to embedded charts.
   const byOrigin = new Map<string, { pagina: number; incorporado: number }>();
   for (const v of o.visitas) {
@@ -263,8 +271,7 @@ const BINS: Record<string, string> = { "18-24": "18 a 24", "25-34": "25 a 34", "
 
 /** Registered audience by state (UF), age group and usage profile, with each group's share of the total. */
 const USES: Record<PublicUsage["acao"], string> = {
-  ALERTAS: "recebem alertas por e-mail",
-  RELATORIOS: "têm relatórios com IA salvos",
+  ALERTAS: "seguem algum item",
   CHAVES: "têm chave de API ativa",
 };
 
@@ -287,7 +294,12 @@ function publicTable(title: string, groups: PublicGroup[], total: number, name: 
   );
 }
 
-function PublicTables({ groups: groups, total }: { groups: Pick<PublicStats, "porUf" | "porFaixa" | "porPerfil">; total: number }) {
+interface PublicTablesProps {
+  groups: Pick<PublicStats, "porUf" | "porFaixa" | "porPerfil">;
+  total: number;
+}
+
+function PublicTables({ groups, total }: PublicTablesProps) {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       {publicTable("Por UF de residência", groups.porUf, total, (g) => STATES.find((u) => u.acronym === g)?.name ?? g)}
@@ -297,7 +309,12 @@ function PublicTables({ groups: groups, total }: { groups: Pick<PublicStats, "po
   );
 }
 
-export function PublicBoard({ publicStats: p }: { publicStats: PublicStats }) {
+interface PublicBoardProps {
+  publicStats: PublicStats;
+}
+
+/** Aggregated public of the accounts (state, age range, usage profile), only for groups of at least 5 accounts. */
+export function PublicBoard({ publicStats: p }: PublicBoardProps) {
   if (p.total == null) return <p className="muted text-sm">Ainda não há contas suficientes para publicar estes totais.</p>;
   const total = p.total;
   const uses = (p.uso ?? []).filter((u) => u.contas != null);

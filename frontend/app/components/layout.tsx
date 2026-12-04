@@ -9,7 +9,27 @@ import { useEffect, useRef } from "react";
 import { Form, Link, NavLink, useLocation, useNavigation } from "react-router";
 import { instant } from "~/lib/format";
 import { GlobalSearch } from "./global-search";
-import { IconAccount, IconAgenda, IconAnalyses, IconDownload, IconLayers, IconDeputies, IconExternal, IconClose, IconSpark, IconSuppliers, IconSpending, IconGithub, IconInfo, IconMoon, IconMenu, IconParties, IconProposals, IconSignOut, IconSun, IconVotingEvents } from "./icons";
+import {
+  IconAccount,
+  IconAgenda,
+  IconAnalyses,
+  IconDownload,
+  IconLayers,
+  IconDeputies,
+  IconExternal,
+  IconClose,
+  IconSuppliers,
+  IconSpending,
+  IconGithub,
+  IconInfo,
+  IconMoon,
+  IconMenu,
+  IconParties,
+  IconProposals,
+  IconSignOut,
+  IconSun,
+  IconVotingEvents,
+} from "./icons";
 import { SourceIndicator, sourceDeservesNotice } from "./source";
 import type { SourceStatus } from "~/types/references";
 
@@ -32,8 +52,6 @@ const GROUPS = [
       { href: "/frentes", title: "Frentes", Icon: IconLayers },
       { href: "/agenda", title: "Agenda", Icon: IconAgenda },
       { href: "/analises", title: "Análises", Icon: IconAnalyses },
-      // Reloads the document: the reports page has its own CSP (connect-src with the AI providers' APIs).
-      { href: "/relatorios", title: "Relatórios com IA", Icon: IconSpark, reload: true },
     ],
   },
   {
@@ -47,12 +65,16 @@ const GROUPS = [
 
 const SECTIONS = GROUPS.flatMap((g) => g.items);
 
+interface BottomNavProps {
+  account: { email: string | null } | null;
+}
+
 /**
  * App-style bottom navigation bar. Only shown when the site is installed (display-mode: standalone) on small
  * screens — visibility is controlled by the `.nav-inferior` class (media query in app.css). In the browser and on
  * desktop the site keeps the regular sidebar and menu.
  */
-export function BottomNav({ account: account }: { account: { email: string | null } | null }) {
+export function BottomNav({ account }: BottomNavProps) {
   const items: { to: string; title: string; Icon: typeof IconDeputies }[] = [
     { to: "/deputados", title: "Deputados", Icon: IconDeputies },
     { to: "/gastos", title: "Gastos", Icon: IconSpending },
@@ -66,7 +88,7 @@ export function BottomNav({ account: account }: { account: { email: string | nul
       aria-label="Navegação principal"
       className="bottom-nav fixed inset-x-0 bottom-0 z-40 items-stretch justify-around border-t border-(--bar-border) bg-(--bar-bg) pb-[env(safe-area-inset-bottom)] backdrop-blur"
     >
-      {items.map(({ to, title: title, Icon: Icon }) => (
+      {items.map(({ to, title, Icon }) => (
         <NavLink
           key={to}
           to={to}
@@ -97,9 +119,7 @@ export function ServiceWorkerRegistrar() {
 
 /** The menu section the path belongs to (the longest prefix), for the breadcrumb in the page bar. */
 export function sectionFromPath(path: string): { href: string; title: string } | null {
-  return (
-    SECTIONS.filter((s) => path === s.href || path.startsWith(`${s.href}/`)).sort((a, b) => b.href.length - a.href.length)[0] ?? null
-  );
+  return SECTIONS.filter((s) => path === s.href || path.startsWith(`${s.href}/`)).sort((a, b) => b.href.length - a.href.length)[0] ?? null;
 }
 
 /** Script that runs before the first paint: applies the saved theme (or the system one) without flashing. */
@@ -186,8 +206,12 @@ function Brand() {
   );
 }
 
+interface AccountLinkProps {
+  account: { email: string | null };
+}
+
 /** "Minha conta" or "Entrar", at the bottom of the sidebar. conta null: accounts disabled, no link. */
-function AccountLink({ account: account }: { account: { email: string | null } }) {
+function AccountLink({ account }: AccountLinkProps) {
   const signedIn = account.email != null;
 
   return (
@@ -201,8 +225,12 @@ function AccountLink({ account: account }: { account: { email: string | null } }
   );
 }
 
+interface SignOutButtonProps {
+  withText?: boolean;
+}
+
 /** Sign out: POST (a GET link could be triggered by another site); the server clears the cookie and goes to /entrar. */
-function SignOutButton({ withText: withText = false }: { withText?: boolean }) {
+function SignOutButton({ withText = false }: SignOutButtonProps) {
   return (
     <Form method="post" action="/sair">
       <button
@@ -217,8 +245,12 @@ function SignOutButton({ withText: withText = false }: { withText?: boolean }) {
   );
 }
 
+interface SidebarProps {
+  account: { email: string | null } | null;
+}
+
 /** Left column, from lg up: search, navigation and, at the bottom, account, sign out and theme. */
-export function Sidebar({ account: account }: { account: { email: string | null } | null }) {
+export function Sidebar({ account }: SidebarProps) {
   return (
     <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto border-r border-(--bar-border) bg-(--bar-bg) px-3 py-6 lg:flex">
       <div className="px-3">
@@ -235,8 +267,12 @@ export function Sidebar({ account: account }: { account: { email: string | null 
   );
 }
 
+interface MobileHeaderProps {
+  account: { email: string | null } | null;
+}
+
 /** Below lg: brand, theme, account and the menu (a <details>, opens without JavaScript) with search and sections. */
-export function MobileHeader({ account: account }: { account: { email: string | null } | null }) {
+export function MobileHeader({ account }: MobileHeaderProps) {
   const menu = useRef<HTMLDetailsElement>(null);
   const local = useLocation();
   useEffect(() => {
@@ -282,7 +318,14 @@ export function MobileHeader({ account: account }: { account: { email: string | 
   );
 }
 
-export function Footer({ updatedAt: updatedAt, repository: repository, source: source }: { updatedAt: string | null; repository: string | null; source: SourceStatus | null }) {
+interface FooterProps {
+  updatedAt: string | null;
+  repository: string | null;
+  source: SourceStatus | null;
+}
+
+/** Site footer: data update date, source status indicator, links and repository. */
+export function Footer({ updatedAt, repository, source }: FooterProps) {
   return (
     <footer className="mt-9 border-t border-(--bar-border) text-sm">
       <div className="muted flex flex-col gap-3 px-3 py-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 lg:px-6">
@@ -299,9 +342,6 @@ export function Footer({ updatedAt: updatedAt, repository: repository, source: s
         </Link>
         <Link to="/dados" className="hover:underline">
           Base para download
-        </Link>
-        <Link to="/relatorios" reloadDocument className="hover:underline">
-          Relatórios com IA
         </Link>
         <Link to="/termos" className="hover:underline">
           Termos de uso

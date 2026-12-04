@@ -9,18 +9,26 @@
 import type { ReactNode } from "react";
 import { data } from "~/lib/format";
 
-/*
- * Legal documents (Termos de uso, Política de privacidade): numbered clauses with sub-items (1.1, 1.2...), a table
- * of contents with anchors and the version in force. A `{ bloco }` item is rendered unnumbered (tables, lettered
- * item lists).
- */
-
-export type ClauseItem = ReactNode | { block: ReactNode };
+type BlockItem = { block: ReactNode };
+/** Item of a clause: numbered text, or a `{ block }` rendered unnumbered (tables, lettered lists). */
+export type ClauseItem = ReactNode | BlockItem;
+/** Numbered clause of a legal document, with its anchor id, title and items. */
 export type Clause = { id: string; title: string; items: ClauseItem[] };
 
-const isBlock = (i: ClauseItem): i is { block: ReactNode } => typeof i === "object" && i !== null && "bloco" in (i as object);
+// The key is checked against the type itself (keyof), so renaming `block` breaks the build instead of the page.
+const BLOCK_KEY: keyof BlockItem = "block";
 
-export function LegalDocument({ title: title, version: version, preamble: preamble, clauses: clauses }: { title: string; version: string; preamble: ReactNode; clauses: Clause[] }) {
+const isBlock = (i: ClauseItem): i is BlockItem => typeof i === "object" && i !== null && BLOCK_KEY in i;
+
+interface LegalDocumentProps {
+  title: string;
+  version: string;
+  preamble: ReactNode;
+  clauses: Clause[];
+}
+
+/** Legal document (Terms of use, Privacy policy): version in force, table of contents and numbered clauses. */
+export function LegalDocument({ title, version, preamble, clauses }: LegalDocumentProps) {
   return (
     <article className="max-w-4xl">
       <header className="mb-6">
@@ -73,8 +81,12 @@ export function LegalDocument({ title: title, version: version, preamble: preamb
   );
 }
 
+interface SubparagraphsProps {
+  items: ReactNode[];
+}
+
 /** Lettered items (a), b), c)...) within a clause. */
-export function Subparagraphs({ items: items }: { items: ReactNode[] }) {
+export function Subparagraphs({ items }: SubparagraphsProps) {
   return (
     <ol className="ml-12 space-y-1.5">
       {items.map((item, i) => (
@@ -87,8 +99,13 @@ export function Subparagraphs({ items: items }: { items: ReactNode[] }) {
   );
 }
 
+interface LegalTableProps {
+  columns: string[];
+  rows: ReactNode[][];
+}
+
 /** Table in a legal document (data, purposes, retention periods, processors). */
-export function LegalTable({ columns: columns, rows: rows }: { columns: string[]; rows: ReactNode[][] }) {
+export function LegalTable({ columns, rows }: LegalTableProps) {
   return (
     <div className="-mx-1 overflow-x-auto px-1 sm:ml-12">
       <table className="w-full min-w-[560px] border-collapse text-left text-sm">
@@ -117,7 +134,15 @@ export function LegalTable({ columns: columns, rows: rows }: { columns: string[]
   );
 }
 
+interface LegalNoticeProps {
+  children: ReactNode;
+}
+
 /** Highlighted passage required by law (e.g. LGPD, art. 9º, § 3º). */
-export function Highlight({ children }: { children: ReactNode }) {
-  return <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:ml-12 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">{children}</div>;
+export function LegalNotice({ children }: LegalNoticeProps) {
+  return (
+    <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:ml-12 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+      {children}
+    </div>
+  );
 }

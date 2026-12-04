@@ -126,7 +126,14 @@ export type PublicStats = {
   uso?: PublicUsage[];
 };
 
-export type PublicUsage = { acao: "ALERTAS" | "RELATORIOS" | "CHAVES"; contas: number | null; porUf: PublicGroup[]; porFaixa: PublicGroup[]; porPerfil: PublicGroup[] };
+/** Accounts that used a feature, by state, age range and profile. */
+export type PublicUsage = {
+  acao: "ALERTAS" | "CHAVES";
+  contas: number | null;
+  porUf: PublicGroup[];
+  porFaixa: PublicGroup[];
+  porPerfil: PublicGroup[];
+};
 
 /** Number of accounts in an aggregated group. */
 export type PublicGroup = { grupo: string; contas: number };

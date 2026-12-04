@@ -36,10 +36,7 @@ export default [
   route("agenda", "routes/agenda.tsx"),
   route("orgaos", "routes/bodies.tsx"),
   route("orgaos/:id", "routes/body.tsx"),
-  route("frentes", "routes/fronts/layout.tsx", [
-    index("routes/fronts/list.tsx"),
-    route("sobreposicao", "routes/fronts/overlap.tsx"),
-  ]),
+  route("frentes", "routes/fronts/layout.tsx", [index("routes/fronts/list.tsx"), route("sobreposicao", "routes/fronts/overlap.tsx")]),
   route("frentes/:id", "routes/front.tsx"),
 
   route("analises", "routes/analyses/layout.tsx", [
@@ -49,7 +46,6 @@ export default [
   ]),
 
   route("dados", "routes/data.tsx"),
-  route("relatorios", "routes/reports.tsx"),
 
   // Charts to embed in other sites (no header or footer; see routes/embed/layout.tsx).
   route("incorporar", "routes/embed/layout.tsx", [
@@ -67,15 +63,12 @@ export default [
   route("recuperar-senha", "routes/recover-password.tsx"),
   route("sair", "routes/sign-out.tsx"),
   route("seguir", "routes/follow.tsx"),
-  route("descadastro", "routes/unsubscribe.tsx"),
   route("conta", "routes/account/layout.tsx", [
     index("routes/account/sessions.tsx"),
     route("perfil", "routes/account/profile.tsx"),
     route("seguindo", "routes/account/following.tsx"),
-    route("relatorios", "routes/account/reports.tsx"),
     route("chaves", "routes/account/keys.tsx"),
     route("uso", "routes/account/usage.tsx"),
-    route("relatorios/:id", "routes/account/report.tsx"),
     route("dados", "routes/account/data.tsx"),
   ]),
 
@@ -100,7 +93,6 @@ export default [
   route("feeds/temas/:arquivo", "resources/feed.ts", { id: "feed-tema" }),
   route("conta/exportar", "resources/account-export.ts"),
   route("conta/seguimentos", "resources/account-follows.ts"),
-  route("relatorios/dados", "resources/report-data.ts"),
 
   route("*", "routes/not-found.tsx"),
 ] satisfies RouteConfig;

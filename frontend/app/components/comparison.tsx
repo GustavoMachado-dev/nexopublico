@@ -1,9 +1,4 @@
-import { Link } from "react-router";
-import { HEAT_BINS } from "~/lib/colors";
-import { kernelDensityEstimate, fractionBelow, quantile } from "~/lib/statistics";
-import { FULL_MONTHS, number, percentage } from "~/lib/format";
-
-/*
+/**
  * Comparison charts: they show a value among all the others instead of just the number. Marks positioned in
  * percentages (HTML) and strokes in a stretched SVG: text stays sharp at any width and everything is rendered on
  * the server. Each mark has a tooltip with its value; the text beside or below gives the numbers for those who
@@ -12,6 +7,10 @@ import { FULL_MONTHS, number, percentage } from "~/lib/format";
  * @module ~/components/comparison
  * @layer presentation
  */
+import { Link } from "react-router";
+import { HEAT_BINS } from "~/lib/colors";
+import { kernelDensityEstimate, fractionBelow, quantile } from "~/lib/statistics";
+import { FULL_MONTHS, number, percentage, deputyTitle } from "~/lib/format";
 
 /** Position of v between lo and hi, as a percentage (0 to 100). */
 function pos(v: number, lo: number, hi: number) {
@@ -20,23 +19,7 @@ function pos(v: number, lo: number, hi: number) {
 
 // ---------------------------------------------------------------- single-metric comparison
 
-/**
- * The deputy and the Chamber and party medians as bars with the value written out (percentages on their true scale,
- * 0 to 100%; counts from zero to the largest of the three), followed by the answer in text: the position among
- * deputies and the difference from the Chamber median.
- *
- * @param distribution The metric's values across the legislative term's deputies (the basis of the medians), used
- *                     for the position.
- */
-export function MetricComparison({
-  value: value,
-  chamberMedian: chamberMedian,
-  partyMedian: partyMedian,
-  partyAcronym: partyAcronym,
-  scale: scale,
-  format: format,
-  distribution: distribution,
-}: {
+interface MetricComparisonProps {
   value: number;
   chamberMedian: number | null;
   partyMedian: number | null;
@@ -44,9 +27,21 @@ export function MetricComparison({
   scale: "percentage" | "count";
   format: (v: number) => string;
   distribution?: readonly number[];
-}) {
+  /** The deputy's sex as the Chamber publishes it, for the title of the highlighted bar; unknown: "Parlamentar". */
+  sex?: string | null;
+}
+
+/**
+ * The deputy and the Chamber and party medians as bars with the value written out (percentages on their true scale,
+ * 0 to 100%; counts from zero to the largest of the three), followed by the answer in text: the position among
+ * deputies and the difference from the Chamber median.
+ *
+ * @param distribution - The metric's values across the legislative term's deputies (the basis of the medians), used
+ *                     for the position.
+ */
+export function MetricComparison({ value, chamberMedian, partyMedian, partyAcronym, scale, format, distribution, sex }: MetricComparisonProps) {
   const items = [
-    { label: "Este deputado", value: value, highlight: true },
+    { label: deputyTitle(sex), value, highlight: true },
     ...(chamberMedian != null ? [{ label: "Mediana da Câmara", value: chamberMedian, highlight: false }] : []),
     ...(partyMedian != null ? [{ label: `Mediana do ${partyAcronym}`, value: partyMedian, highlight: false }] : []),
   ];
@@ -67,7 +62,9 @@ export function MetricComparison({
       );
     } else if (chamberMedian > 0) {
       const d = (value / chamberMedian - 1) * 100;
-      sentences.push(Math.abs(d) < 0.5 ? "igual à mediana da Câmara" : `${percentage(Math.abs(d), 0)} ${d > 0 ? "acima" : "abaixo"} da mediana da Câmara`);
+      sentences.push(
+        Math.abs(d) < 0.5 ? "igual à mediana da Câmara" : `${percentage(Math.abs(d), 0)} ${d > 0 ? "acima" : "abaixo"} da mediana da Câmara`,
+      );
     }
   }
 
@@ -94,22 +91,7 @@ export function MetricComparison({
 
 // ---------------------------------------------------------------- distribution curve
 
-/**
- * Where a value falls among all of them: the kernel density estimate of the values (KDE, lib/statistics.ts; not a
- * normal curve, because the metrics are skewed and bounded), the shaded middle half (1st to 3rd quartile), the
- * median and the deputy's value, labeled. Below, the answer in text: position, middle range and whether the value
- * falls within it.
- *
- * @param sorted Everyone's values, in ascending order (the basis of the medians).
- */
-export function DistributionCurve({
-  sorted: sorted,
-  value: value,
-  format: format,
-  formatAxis: formatAxis,
-  unit: unit,
-  extraComparison: extraComparison,
-}: {
+interface DistributionCurveProps {
   sorted: readonly number[];
   value: number;
   format: (v: number) => string;
@@ -118,7 +100,17 @@ export function DistributionCurve({
   unit: string;
   /** Extra sentence at the end of the text (e.g. the party median). */
   extraComparison?: string;
-}) {
+}
+
+/**
+ * Where a value falls among all of them: the kernel density estimate of the values (KDE, lib/statistics.ts; not a
+ * normal curve, because the metrics are skewed and bounded), the shaded middle half (1st to 3rd quartile), the
+ * median and the deputy's value, labeled. Below, the answer in text: position, middle range and whether the value
+ * falls within it.
+ *
+ * @param sorted - Everyone's values, in ascending order (the basis of the medians).
+ */
+export function DistributionCurve({ sorted, value, format, formatAxis, unit, extraComparison }: DistributionCurveProps) {
   if (sorted.length < 10) return null;
   const lo = Math.min(0, sorted[0]);
   const hi = sorted[sorted.length - 1];
@@ -152,7 +144,11 @@ export function DistributionCurve({
           Este deputado: {format(value)}
         </span>
       </div>
-      <div className="relative h-24" role="img" aria-label={`Distribuição dos ${number(sorted.length)} ${unit}; este deputado em ${format(value)}, maior que ${percentage(below * 100, 0)} deles.`}>
+      <div
+        className="relative h-24"
+        role="img"
+        aria-label={`Distribuição dos ${number(sorted.length)} ${unit}; este mandato em ${format(value)}, maior que ${percentage(below * 100, 0)} deles.`}
+      >
         <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">
           <path d={path(lo, hi)} className="fill-slate-300/60 dark:fill-slate-600/50" />
           <path d={path(q1, q3)} className="fill-series-1/30" />
@@ -181,13 +177,14 @@ export function DistributionCurve({
           <span className="inline-block h-2.5 w-3 rounded-sm bg-series-1/30" aria-hidden="true" /> metade central: {format(q1)} a {format(q3)}
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="inline-block h-3 border-l-2 border-dashed border-slate-700 dark:border-slate-200" aria-hidden="true" /> mediana: {format(med)}
+          <span className="inline-block h-3 border-l-2 border-dashed border-slate-700 dark:border-slate-200" aria-hidden="true" /> mediana:{" "}
+          {format(med)}
         </li>
       </ul>
       <figcaption className="mt-2 flex flex-col gap-1">
         <p className="text-xs leading-relaxed">
-          Maior que {percentage(below * 100, 0)} dos {number(sorted.length)} {unit}. A metade central vai de {format(q1)} a{" "}
-          {format(q3)}; este deputado está {situation}.{extraComparison ? ` ${extraComparison}` : ""}
+          Maior que {percentage(below * 100, 0)} dos {number(sorted.length)} {unit}. A metade central vai de {format(q1)} a {format(q3)}; este
+          deputado está {situation}.{extraComparison ? ` ${extraComparison}` : ""}
         </p>
         <p className="muted text-[11px] leading-relaxed">
           A curva é a densidade estimada a partir dos valores de todos os {unit} (não uma curva normal: os valores são assimétricos e têm teto).
@@ -202,21 +199,18 @@ export function DistributionCurve({
 /** One mark of a dot chart: value, label, optional weight (dot size) and link. */
 export type Point = { key: string; label: string; detail?: string; value: number; weight?: number; href?: string };
 
-/**
- * One dot per group on a scale fitted to the data (it does not start at zero: the caller's subtitle must say so),
- * with a reference line. For comparing close averages, which as bars would look almost the same size.
- */
-export function DotChart({
-  points: points,
-  reference: reference,
-  format: format,
-  formatAxis: formatAxis = format,
-}: {
+interface DotChartProps {
   points: readonly Point[];
   reference?: { value: number; label: string };
   format: (v: number) => string;
   formatAxis?: (v: number) => string;
-}) {
+}
+
+/**
+ * One dot per group on a scale fitted to the data (it does not start at zero: the caller's subtitle must say so),
+ * with a reference line. For comparing close averages, which as bars would look almost the same size.
+ */
+export function DotChart({ points, reference, format, formatAxis = format }: DotChartProps) {
   if (points.length === 0) return null;
   const values = points.map((p) => p.value).concat(reference ? [reference.value] : []);
   const [lo, hi] = roundedScale(Math.min(...values), Math.max(...values));
@@ -245,7 +239,15 @@ export function DotChart({
             );
             return (
               <li key={p.key} className="grid grid-cols-[7rem_1fr_6rem] items-center gap-0 text-sm sm:grid-cols-[9rem_1fr_6rem]">
-                <span className="truncate pr-3">{p.href ? <Link to={p.href} className="hover:underline">{label}</Link> : label}</span>
+                <span className="truncate pr-3">
+                  {p.href ? (
+                    <Link to={p.href} className="hover:underline">
+                      {label}
+                    </Link>
+                  ) : (
+                    label
+                  )}
+                </span>
                 <span className="relative h-6 border-b border-slate-200 dark:border-slate-700">
                   <span
                     className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-series-1 ring-2 ring-white dark:ring-slate-900"
@@ -296,23 +298,20 @@ function roundWidth(target: number): number {
   return [5, 2.5, 2, 1].map((m) => m * power).find((l) => l <= target) ?? power;
 }
 
-/**
- * How many items fall into each value range (equal-width bins, starting at zero), with the count written on each
- * column and the start of each bin on the axis. Answers "how are the values distributed".
- */
-export function Histogram({
-  values: values,
-  formatRange: formatRange,
-  unit: unit,
-  bins: bins = 12,
-}: {
+interface HistogramProps {
   values: readonly number[];
   /** Short text for a bin boundary on the axis (e.g. "400 mil"). */
   formatRange: (v: number) => string;
   /** What each item is, in the plural (e.g. "deputados"). */
   unit: string;
   bins?: number;
-}) {
+}
+
+/**
+ * How many items fall into each value range (equal-width bins, starting at zero), with the count written on each
+ * column and the start of each bin on the axis. Answers "how are the values distributed".
+ */
+export function Histogram({ values, formatRange, unit, bins = 12 }: HistogramProps) {
   if (values.length === 0) return null;
   const max = Math.max(...values);
   const width = roundWidth(Math.max(max, 1) / bins);
@@ -382,21 +381,18 @@ const STATE_POSITION: Record<string, [number, number]> = {
   RS: [3, 8],
 };
 
-/**
- * One tile per state (UF), at its approximate map position, with the heat scale (green = lowest, red = highest) in
- * five equal bins between the lowest and the highest value. Each tile is a link (works without JavaScript).
- */
-export function StateMap({
-  states: states,
-  href,
-  format: format,
-  formatShort: formatShort = format,
-}: {
+interface StateMapProps {
   states: readonly { uf: string; valor: number; deputados: number }[];
   href: (stateCode: string) => string;
   format: (v: number) => string;
   formatShort?: (v: number) => string;
-}) {
+}
+
+/**
+ * One tile per state (UF), at its approximate map position, with the heat scale (green = lowest, red = highest) in
+ * five equal bins between the lowest and the highest value. Each tile is a link (works without JavaScript).
+ */
+export function StateMap({ states, href, format, formatShort = format }: StateMapProps) {
   const present = states.filter((u) => STATE_POSITION[u.uf]);
   if (present.length === 0) return null;
   const vs = present.map((u) => u.valor);
@@ -464,11 +460,17 @@ export function StateMap({
 
 const MONTH_INITIALS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 
+interface SpendingByMonthProps {
+  values: readonly number[];
+  year: number;
+  format: (v: number) => string;
+}
+
 /**
  * Spending for each month as columns (from zero to the highest month), with the month's initial below and the value
  * in the tooltip; above, the average of the months with spending and the highest month, written out.
  */
-export function SpendingByMonth({ values: values, year: year, format: format }: { values: readonly number[]; year: number; format: (v: number) => string }) {
+export function SpendingByMonth({ values, year, format }: SpendingByMonthProps) {
   const max = Math.max(...values);
   if (!(max > 0)) return null;
   const withSpending = values.filter((v) => v > 0);

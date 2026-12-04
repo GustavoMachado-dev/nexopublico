@@ -165,7 +165,17 @@ export function plural(n: number, singular: string, pluralForm: string): string 
 
 /** Display name when the API does not have the deputy's name (neutral: the sex is unknown here). */
 export function deputyName(d: { id: number; nome: string | null }): string {
-  return d.nome ?? `Deputado ${d.id}`;
+  return d.nome ?? `Parlamentar ${d.id}`;
+}
+
+/**
+ * Title of a parliamentarian by the sex the Chamber publishes ("F" or "M"): "Deputada" or "Deputado"; the neutral
+ * "Parlamentar" when it is unknown, so that the site never guesses a gender.
+ */
+export function deputyTitle(sex: string | null | undefined): string {
+  if (sex === "F") return "Deputada";
+  if (sex === "M") return "Deputado";
+  return "Parlamentar";
 }
 
 /** "PT-SP", "PT" or "" depending on what is available. */
