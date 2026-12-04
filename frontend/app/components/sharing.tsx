@@ -17,7 +17,7 @@ export type PreviewImage = { path: string; parameters?: Record<string, string | 
 
 /** Preview image of an item, built from the same `Preview` that generates the image on the server. */
 export function previewImage(kind: string, id: string | number, preview: Preview, parameters?: PreviewImage["parameters"]): PreviewImage {
-  return { path: `/imagens/${kind}/${id}.png`, parameters: parameters, alt: altText(preview) };
+  return { path: `/imagens/${kind}/${id}.png`, parameters, alt: altText(preview) };
 }
 
 /** Image of the path's section (first segment; "/" is the home page), for pages without an image of their own. */
@@ -25,6 +25,15 @@ function sectionImage(pathname: string): PreviewImage | null {
   const section = pathname.split("/")[1] || "inicio";
   const s = SECTIONS[section];
   return s ? { path: `/imagens/secao/${section}.png`, alt: `${s.title}. ${s.text}` } : null;
+}
+
+interface PageMetaProps {
+  title: string;
+  description?: string | null;
+  index?: boolean;
+  withoutSuffix?: boolean;
+  image?: PreviewImage;
+  feed?: { path: string; title: string };
 }
 
 /**
@@ -41,21 +50,7 @@ function sectionImage(pathname: string): PreviewImage | null {
  * @param image - The page's own image; without it, the image of the path's section.
  * @param feed - The page's Atom feed, announced to feed readers (link rel="alternate").
  */
-export function PageMeta({
-  title: title,
-  description: description,
-  index: index = true,
-  withoutSuffix: withoutSuffix = false,
-  image: image,
-  feed,
-}: {
-  title: string;
-  description?: string | null;
-  index?: boolean;
-  withoutSuffix?: boolean;
-  image?: PreviewImage;
-  feed?: { path: string; title: string };
-}) {
+export function PageMeta({ title, description, index = true, withoutSuffix = false, image, feed }: PageMetaProps) {
   const siteUrl = useRouteLoaderData<typeof rootLoader>("root")?.siteUrl;
   const { pathname } = useLocation();
   const fullTitle = withoutSuffix ? title : `${title} — ${SITE}`;
@@ -108,8 +103,14 @@ export function PageMeta({
   );
 }
 
+interface FeedLinkProps {
+  path: string;
+  description: string;
+  className?: string;
+}
+
 /** Visible link to the Atom feed, with an explanation of what a feed is. */
-export function FeedLink({ path: path, description: description, className = "btn text-xs" }: { path: string; description: string; className?: string }) {
+export function FeedLink({ path, description, className = "btn text-xs" }: FeedLinkProps) {
   return (
     <a href={path} className={className} title={`${description} Um leitor de feeds mostra as novidades sem que seja preciso voltar ao site.`}>
       <IconFeed /> Acompanhar (Atom)

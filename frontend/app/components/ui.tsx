@@ -16,12 +16,17 @@ import { sectionFromPath } from "./layout";
 
 // ---------------------------------------------------------------- page structure
 
+interface PageBarProps {
+  goBack?: { href: string; text: string } | null;
+  actions?: ReactNode;
+}
+
 /**
  * Page bar, pinned to the top of the content column: on the left, the way back (the parent page, never the page
  * itself, whose name is already in the title right below); on the right, the page's actions on a single line (the
  * main one first). With no way back and no actions, the bar is not shown.
  */
-export function PageBar({ goBack: goBack, actions: actions }: { goBack?: { href: string; text: string } | null; actions?: ReactNode }) {
+export function PageBar({ goBack, actions }: PageBarProps) {
   if (!goBack && !actions) return null;
 
   return (
@@ -39,23 +44,19 @@ export function PageBar({ goBack: goBack, actions: actions }: { goBack?: { href:
   );
 }
 
-/**
- * Page header: the page bar (way back and actions) and, below it, the title. The way back is `voltar` or, on a
- * page inside a menu section, that section (on /deputados/123, "Deputados").
- */
-export function PageTitle({
-  title: title,
-  description: description,
-  overline: overline,
-  actions: actions,
-  goBack: goBack,
-}: {
+interface PageTitleProps {
   title: ReactNode;
   description?: ReactNode;
   overline?: ReactNode;
   actions?: ReactNode;
   goBack?: { href: string; text: string };
-}) {
+}
+
+/**
+ * Page header: the page bar (way back and actions) and, below it, the title. The way back is `goBack` or, on a
+ * page inside a menu section, that section (on /deputados/123, "Deputados").
+ */
+export function PageTitle({ title, description, overline, actions, goBack }: PageTitleProps) {
   const { pathname } = useLocation();
   const section = sectionFromPath(pathname);
   const parent = goBack ?? (section && section.href !== pathname ? { href: section.href, text: section.title } : null);
@@ -72,21 +73,17 @@ export function PageTitle({
   );
 }
 
-export function Section({
-  title: title,
-  description: description,
-  actions: actions,
-  children,
-  className = "",
-  id,
-}: {
+interface SectionProps {
   title?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
   id?: string;
-}) {
+}
+
+/** Titled section of a page, with optional description and actions, separated by the standard spacing. */
+export function Section({ title, description, actions, children, className = "", id }: SectionProps) {
   return (
     <section id={id} className={`card p-3 sm:p-6 ${className}`}>
       {(title || actions) && (
@@ -105,8 +102,14 @@ export function Section({
 
 // ---------------------------------------------------------------- metrics
 
+interface SummaryNumberProps {
+  label: ReactNode;
+  value: string;
+  detail?: ReactNode;
+}
+
 /** Summary number inside a <dl>: label, highlighted value and optional detail. */
-export function SummaryNumber({ label: label, value: value, detail: detail }: { label: ReactNode; value: string; detail?: ReactNode }) {
+export function SummaryNumber({ label, value, detail }: SummaryNumberProps) {
   return (
     <div>
       <dt className="muted">{label}</dt>
@@ -116,8 +119,13 @@ export function SummaryNumber({ label: label, value: value, detail: detail }: { 
   );
 }
 
+interface HowWeCalculateProps {
+  metric: MetricKey | Definition;
+  period?: string;
+}
+
 /** "Como é calculado" (how it is calculated) button that opens a panel with the definition, source and caveats. */
-export function HowWeCalculate({ metric: metric, period: period }: { metric: MetricKey | Definition; period?: string }) {
+export function HowWeCalculate({ metric, period }: HowWeCalculateProps) {
   const def: Definition = typeof metric === "string" ? DEFINITIONS[metric] : metric;
   const id = useId().replace(/:/g, "");
 
@@ -201,19 +209,7 @@ export function HowWeCalculate({ metric: metric, period: period }: { metric: Met
   );
 }
 
-/** Card with a large value, label, comparison and the "como é calculado" button. */
-export function MetricCard({
-  label: label,
-  value: value,
-  detail: detail,
-  comparisons: comparisons = [],
-  metric: metric,
-  period: period,
-  warning: warning,
-  className = "",
-  comparisonsTitle: comparisonsTitle,
-  chart: chart,
-}: {
+interface MetricCardProps {
   label: string;
   value: ReactNode;
   detail?: ReactNode;
@@ -226,7 +222,21 @@ export function MetricCard({
   comparisonsTitle?: string;
   /** Comparison chart (e.g. MetricComparison), between the value and the comparisons. */
   chart?: ReactNode;
-}) {
+}
+
+/** Card with a large value, label, comparison and the "como é calculado" button. */
+export function MetricCard({
+  label,
+  value,
+  detail,
+  comparisons = [],
+  metric,
+  period,
+  warning,
+  className = "",
+  comparisonsTitle,
+  chart,
+}: MetricCardProps) {
   return (
     <div className={`card flex flex-col p-3 sm:p-6 ${className}`}>
       <div className="flex items-start justify-between gap-2">
@@ -252,11 +262,16 @@ export function MetricCard({
   );
 }
 
+interface IndicatorValueProps {
+  indicator: Indicator;
+  min?: number;
+}
+
 /**
  * "87,3%" with the base ("412 de 472") in the tooltip. With a small base, the value is dimmed and the base appears
  * beside it in a neutral badge ("n = 1"): a percentage over few occurrences changes a lot with a single one.
  */
-export function IndicatorValue({ indicator: indicator, min: min = 20 }: { indicator: Indicator; min?: number }) {
+export function IndicatorValue({ indicator, min = 20 }: IndicatorValueProps) {
   if (indicator.percentual == null) return <span className="muted">sem dados</span>;
   const small = indicator.total < min;
 
@@ -285,8 +300,13 @@ export function indicatorBase(indicator: Indicator) {
   return indicator.percentual == null ? undefined : `${number(indicator.parte)} de ${number(indicator.total)}`;
 }
 
+interface CaveatProps {
+  children: ReactNode;
+  className?: string;
+}
+
 /** Subtle notice about a limitation of the metric or the data. */
-export function Caveat({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function Caveat({ children, className = "" }: CaveatProps) {
   return (
     <p className={`flex items-start gap-1.5 text-xs text-amber-800 dark:text-amber-300 ${className}`}>
       <IconAlert className="mt-px size-3.5" />
@@ -297,7 +317,13 @@ export function Caveat({ children, className = "" }: { children: ReactNode; clas
 
 // ---------------------------------------------------------------- small elements
 
-export function Badge({ children, tone: tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "accent" | "warning" }) {
+interface BadgeProps {
+  children: ReactNode;
+  tone?: "neutral" | "accent" | "warning";
+}
+
+/** Small tonal label (neutral, success, warning, danger). */
+export function Badge({ children, tone = "neutral" }: BadgeProps) {
   const colors = {
     neutral: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
     accent: "bg-accent-50 text-accent-800 dark:bg-accent-950 dark:text-accent-200",
@@ -309,8 +335,12 @@ export function Badge({ children, tone: tone = "neutral" }: { children: ReactNod
   );
 }
 
+interface ResultBadgeProps {
+  result: VotingOutcome | null;
+}
+
 /** Voting outcome, without red/green. With no known outcome, no badge. */
-export function ResultBadge({ result: result }: { result: VotingOutcome | null }) {
+export function ResultBadge({ result }: ResultBadgeProps) {
   if (result == null) return null;
 
   return <Badge tone={result === "APROVADA" ? "accent" : "neutral"}>{RESULT_LABEL[result]}</Badge>;
@@ -330,18 +360,15 @@ export async function copyText(value: string): Promise<boolean> {
 /** Copies the page's address. */
 export const copyAddress = () => copyText(window.location.href);
 
-/** Copy button. Without `valor`, copies the page's address. */
-export function CopyText({
-  value: value,
-  text: text = "Copiar link desta pesquisa",
-  copied: copiedText = "Link copiado",
-  className = "btn",
-}: {
+interface CopyTextProps {
   value?: string;
   text?: string;
   copied?: string;
   className?: string;
-}) {
+}
+
+/** Copy button. Without `value`, copies the page's address. */
+export function CopyText({ value, text = "Copiar link desta pesquisa", copied: copiedText = "Link copiado", className = "btn" }: CopyTextProps) {
   const [copied, setCopied] = useState(false);
 
   return (
@@ -361,13 +388,23 @@ export function CopyText({
   );
 }
 
-export const CopyLink = ({ text: text }: { text?: string }) => <CopyText text={text} />;
+interface CopyLinkProps {
+  text?: string;
+}
+
+/** Button that copies the current page address. */
+export const CopyLink = ({ text }: CopyLinkProps) => <CopyText text={text} />;
+
+interface ActionsMenuProps {
+  children: ReactNode;
+  label?: string;
+}
 
 /**
  * "⋯" menu with a page's secondary actions. A <details>: opens without JavaScript; with it, closes on an outside
  * click, on Esc and after an item is chosen.
  */
-export function ActionsMenu({ children, label: label = "Mais ações" }: { children: ReactNode; label?: string }) {
+export function ActionsMenu({ children, label = "Mais ações" }: ActionsMenuProps) {
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (e: Event) => {
@@ -397,15 +434,16 @@ export function ActionsMenu({ children, label: label = "Mais ações" }: { child
   );
 }
 
-/** Tabs as links (each tab is its own URL, so they work without JavaScript and can be shared). */
-/** Navigation tabs between sibling pages. vertical: a column list (side menu) instead of the underlined row. */
-export function Tabs({
-  tabs: tabs,
-  vertical = false,
-}: {
+interface TabsProps {
   vertical?: boolean;
   tabs: { href: string; title: string; active: boolean; icon?: ComponentType<SVGProps<SVGSVGElement>> }[];
-}) {
+}
+
+/**
+ * Tabs as links (each tab is its own URL, so they work without JavaScript and can be shared). Navigation between
+ * sibling pages. vertical: a column list (side menu) instead of the underlined row.
+ */
+export function Tabs({ tabs, vertical = false }: TabsProps) {
   if (vertical) {
     return (
       <nav aria-label="Abas">
@@ -457,7 +495,12 @@ export function Tabs({
   );
 }
 
-export function Skeleton({ className = "" }: { className?: string }) {
+interface SkeletonProps {
+  className?: string;
+}
+
+/** Placeholder block shown while content loads. */
+export function Skeleton({ className = "" }: SkeletonProps) {
   return (
     <div
       aria-hidden="true"
@@ -467,8 +510,13 @@ export function Skeleton({ className = "" }: { className?: string }) {
   );
 }
 
+interface CollapsibleTextProps {
+  text: string;
+  rows?: 2 | 3 | 4;
+}
+
 /** Long text that starts collapsed. */
-export function CollapsibleText({ text: text, rows: rows = 3 }: { text: string; rows?: 2 | 3 | 4 }) {
+export function CollapsibleText({ text, rows = 3 }: CollapsibleTextProps) {
   const [isOpen, setIsOpen] = useState(false);
   const clamp = { 2: "line-clamp-2", 3: "line-clamp-3", 4: "line-clamp-4" }[rows];
   const lengthy = text.length > 220;

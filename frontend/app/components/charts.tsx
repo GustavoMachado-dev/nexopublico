@@ -12,16 +12,14 @@ import { MONTHS, FULL_MONTHS } from "~/lib/format";
 /** One bar of a ranking: label, value, formatted text and optional link and detail. */
 export type Bar = { key: string | number; label: ReactNode; value: number; text: string; href?: string; detail?: ReactNode };
 
-/** Ranking as horizontal bars. */
-export function HorizontalBars({
-  bars: bars,
-  color: color = "bg-accent-500/80 dark:bg-accent-400/70",
-  wideLabel: wideLabel = false,
-}: {
+interface HorizontalBarsProps {
   bars: readonly Bar[];
   color?: string;
   wideLabel?: boolean;
-}) {
+}
+
+/** Ranking as horizontal bars. */
+export function HorizontalBars({ bars, color = "bg-accent-500/80 dark:bg-accent-400/70", wideLabel = false }: HorizontalBarsProps) {
   const maxValue = Math.max(...bars.map((b) => b.value), 0) || 1;
 
   return (
@@ -58,18 +56,7 @@ export function HorizontalBars({
   );
 }
 
-/**
- * Columns per month (Jan–Dec), with the value written above each column (formatarCurto). Months without a value
- * stay empty. With hrefMes, each month is a link (e.g. to filter the page by month); mesDestacado dims the others.
- */
-export function MonthlyColumns({
-  series: series,
-  format: format,
-  formatAxis: formatAxis = format,
-  formatShort: formatShort,
-  highlightedMonth: highlightedMonth,
-  monthHref: monthHref,
-}: {
+interface MonthlyColumnsProps {
   series: readonly { mes: number; total: number }[];
   format: (v: number) => string;
   formatAxis?: (v: number) => string;
@@ -77,7 +64,13 @@ export function MonthlyColumns({
   formatShort?: (v: number) => string;
   highlightedMonth?: number | null;
   monthHref?: (month: number) => string;
-}) {
+}
+
+/**
+ * Columns per month (Jan–Dec), with the value written above each column (formatarCurto). Months without a value
+ * stay empty. With hrefMes, each month is a link (e.g. to filter the page by month); mesDestacado dims the others.
+ */
+export function MonthlyColumns({ series, format, formatAxis = format, formatShort, highlightedMonth, monthHref }: MonthlyColumnsProps) {
   const byMonth = new Map(series.map((s) => [s.mes, s.total]));
   // With values written out, the top of the axis is raised by 12% to fit the tallest column's label and rounded up
   // (to half a power of 10), so the axis shows round values.
@@ -145,16 +138,14 @@ export function MonthlyColumns({
   );
 }
 
-/** Simple line over time (e.g. caucus size month by month). */
-export function SeriesLine({
-  points: points,
-  format: format,
-  xLabel: xLabel,
-}: {
+interface SeriesLineProps {
   points: readonly { x: string; y: number }[];
   format: (v: number) => string;
   xLabel: (x: string) => string;
-}) {
+}
+
+/** Simple line over time (e.g. caucus size month by month). */
+export function SeriesLine({ points, format, xLabel }: SeriesLineProps) {
   if (points.length < 2) return null;
   const ys = points.map((p) => p.y);
   const min = Math.min(...ys);
@@ -204,8 +195,14 @@ export function SeriesLine({
 /** One slice of a stacked bar: label, value and color class. */
 export type Slice = { key: string; label: string; value: number; color: string };
 
+interface StackedBarProps {
+  slices: readonly Slice[];
+  format?: (v: number) => string;
+  height?: string;
+}
+
 /** Stacked bar with a legend and values as text (e.g. a Sim/Não/Abstenção/Obstrução vote tally). */
-export function StackedBar({ slices: slices, format: format = String, height: height = "h-3" }: { slices: readonly Slice[]; format?: (v: number) => string; height?: string }) {
+export function StackedBar({ slices, format = String, height = "h-3" }: StackedBarProps) {
   const total = slices.reduce((s, f) => s + f.value, 0);
 
   return (
@@ -216,7 +213,9 @@ export function StackedBar({ slices: slices, format: format = String, height: he
         aria-hidden="true"
       >
         {slices.map((f) =>
-          f.value > 0 ? <div key={f.key} className={`basis-0 ${f.color}`} style={{ flexGrow: f.value }} title={`${f.label}: ${format(f.value)}`} /> : null,
+          f.value > 0 ? (
+            <div key={f.key} className={`basis-0 ${f.color}`} style={{ flexGrow: f.value }} title={`${f.label}: ${format(f.value)}`} />
+          ) : null,
         )}
       </div>
       <Legend items={slices.map((f) => ({ color: f.color, label: `${f.label}: ${format(f.value)}` }))} className="mt-2" />
@@ -224,7 +223,13 @@ export function StackedBar({ slices: slices, format: format = String, height: he
   );
 }
 
-export function Legend({ items: items, className = "" }: { items: readonly { color: string; label: ReactNode }[]; className?: string }) {
+interface LegendProps {
+  items: readonly { color: string; label: ReactNode }[];
+  className?: string;
+}
+
+/** Legend of a chart's series: color swatch and label of each slice. */
+export function Legend({ items, className = "" }: LegendProps) {
   return (
     <ul className={`flex flex-wrap gap-x-4 gap-y-1 text-xs ${className}`}>
       {items.map((i, n) => (
@@ -237,21 +242,17 @@ export function Legend({ items: items, className = "" }: { items: readonly { col
   );
 }
 
-/** Legend for a sequential scale (e.g. a heat map): color strip with the values at both ends and the middle. */
-export function SequentialScale({
-  label: label,
-  min,
-  max,
-  color: color,
-  format: format,
-}: {
+interface SequentialScaleProps {
   label: ReactNode;
   min: number;
   max: number;
   /** Color for a value on the scale. */
   color: (v: number) => string;
   format: (v: number) => string;
-}) {
+}
+
+/** Legend for a sequential scale (e.g. a heat map): color strip with the values at both ends and the middle. */
+export function SequentialScale({ label, min, max, color, format }: SequentialScaleProps) {
   const stepList = Array.from({ length: 9 }, (_, i) => min + ((max - min) * i) / 8);
 
   return (
@@ -273,8 +274,13 @@ export function SequentialScale({
   );
 }
 
+interface IndexBarProps {
+  value: number | null;
+  text: string;
+}
+
 /** Index from 0 to 1 (e.g. voting cohesion) as a short bar with the value beside it. */
-export function IndexBar({ value: value, text: text }: { value: number | null; text: string }) {
+export function IndexBar({ value, text }: IndexBarProps) {
   return (
     <div className="flex items-center justify-end gap-2">
       <div className="h-2 w-20 rounded-full bg-slate-100 dark:bg-slate-800" aria-hidden="true">
@@ -304,7 +310,12 @@ export function voteColor(vote: string | null | undefined) {
   return (vote && VOTE_COLOR[vote]) || "bg-vote-other";
 }
 
-export function VoteMark({ vote: vote }: { vote: string | null }) {
+interface VoteMarkProps {
+  vote: string | null;
+}
+
+/** Small colored square with the vote's label, for vote lists. */
+export function VoteMark({ vote }: VoteMarkProps) {
   if (!vote) return <span className="muted">—</span>;
 
   return (

@@ -9,7 +9,18 @@ import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/deputies";
 import { Avatar, DeputyCard } from "~/components/deputy";
 import { Empty } from "~/components/states";
-import { Alternation, FilterBar, CheckboxField, SortField, SegmentedField, SelectField, TextField, acronymOptions, labelOf, type FilterDefinition } from "~/components/filters";
+import {
+  Alternation,
+  FilterBar,
+  CheckboxField,
+  SortField,
+  SegmentedField,
+  SelectField,
+  TextField,
+  acronymOptions,
+  labelOf,
+  type FilterDefinition,
+} from "~/components/filters";
 import { IconGrid, IconList } from "~/components/icons";
 import { ListingActions, Count, Pagination, Table, type Column } from "~/components/table";
 import { HowWeCalculate, PageTitle, IndicatorValue } from "~/components/ui";
@@ -99,7 +110,7 @@ const columns: Column<DeputyListing>[] = [
 ];
 
 export default function Deputies({ loaderData }: Route.ComponentProps) {
-  const { page: page } = loaderData;
+  const { page } = loaderData;
   const refs = useReferences();
   const [search] = useSearchParams();
   const view = search.get("visao") === "tabela" ? "tabela" : "grade";
@@ -169,7 +180,7 @@ export default function Deputies({ loaderData }: Route.ComponentProps) {
         <Empty />
       ) : view === "tabela" ? (
         <div className="card p-2">
-          <Table items={page.itens} columns={columns} rowKey={(d) => d.id} sorting={{ field: sortBy ?? "nome", order: order }} caption="Deputados" />
+          <Table items={page.itens} columns={columns} rowKey={(d) => d.id} sorting={{ field: sortBy ?? "nome", order }} caption="Deputados" />
         </div>
       ) : (
         <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">

@@ -11,11 +11,16 @@ import { searchResults } from "~/lib/search";
 import type { loader as searchLoader } from "~/routes/search";
 import { IconSearch } from "./icons";
 
+interface GlobalSearchProps {
+  large?: boolean;
+  autoFocus?: boolean;
+}
+
 /**
  * Global search (combobox): suggests deputies, legislative proposals, parties, legislative bodies, parliamentary
  * fronts and suppliers while typing; Enter with no suggestion selected opens the results page.
  */
-export function GlobalSearch({ large: large = false, autoFocus = false }: { large?: boolean; autoFocus?: boolean }) {
+export function GlobalSearch({ large = false, autoFocus = false }: GlobalSearchProps) {
   const fetcher = useFetcher<typeof searchLoader>();
   const navigate = useNavigate();
   const id = useId();

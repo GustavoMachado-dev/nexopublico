@@ -35,7 +35,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function Keys({ loaderData, actionData }: Route.ComponentProps) {
-  const { keys: keys, api } = loaderData;
+  const { keys, api } = loaderData;
   const newOne = actionData && "created" in actionData ? actionData.created : undefined;
 
   return (
@@ -77,7 +77,8 @@ export default function Keys({ loaderData, actionData }: Route.ComponentProps) {
                     <div className="min-w-0 text-sm">
                       <div className="font-medium">{c.nome}</div>
                       <div className="muted mt-0.5 text-xs tabular-nums">
-                        <code>{c.prefixo}…</code> · criada em {instant(c.criadaEm)} · {c.ultimoUso ? `último uso em ${instant(c.ultimoUso)}` : "sem uso"}
+                        <code>{c.prefixo}…</code> · criada em {instant(c.criadaEm)} ·{" "}
+                        {c.ultimoUso ? `último uso em ${instant(c.ultimoUso)}` : "sem uso"}
                       </div>
                     </div>
                     <Form method="post">

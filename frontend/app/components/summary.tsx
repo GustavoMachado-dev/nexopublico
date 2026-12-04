@@ -9,12 +9,17 @@ import { useEffect, useState } from "react";
 /** Group of anchors in a page summary (title and the sections it points to). */
 export type SummaryGroup = { title: string; items: { id: string; title: string }[] };
 
+interface PageSummaryProps {
+  groups: SummaryGroup[];
+  shape: "row" | "column";
+}
+
 /**
  * Table of contents for a long page ("Nesta página"). "column": sticky beside the content, with the visible section
  * highlighted; "row": shortcuts side by side at the top, for narrow screens (only below xl). Without JavaScript,
  * the anchors still work.
  */
-export function PageSummary({ groups: groups, shape: shape }: { groups: SummaryGroup[]; shape: "row" | "column" }) {
+export function PageSummary({ groups, shape }: PageSummaryProps) {
   const active = useVisibleSection(shape === "column" ? groups.flatMap((g) => g.items.map((i) => i.id)) : []);
   if (shape === "row") {
     return (

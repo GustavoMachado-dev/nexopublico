@@ -79,7 +79,7 @@ const columns: Column<Party>[] = [
 ];
 
 export default function Parties({ loaderData }: Route.ComponentProps) {
-  const { parties: parties } = loaderData;
+  const { parties } = loaderData;
   const { legislaturas: terms, legislaturaAtual: currentTerm } = useReferences();
   const [search] = useSearchParams();
   const field = search.get("ordenarPor") && ORDERS[search.get("ordenarPor")!] ? search.get("ordenarPor")! : "bancada";
@@ -121,7 +121,7 @@ export default function Parties({ loaderData }: Route.ComponentProps) {
         {parties.length === 0 ? (
           <Empty title="Sem partidos nesta legislatura" suggestion={null} />
         ) : (
-          <Table items={sorted} columns={columns} rowKey={(p) => p.id} sorting={{ field: field, order: order }} caption="Partidos" />
+          <Table items={sorted} columns={columns} rowKey={(p) => p.id} sorting={{ field, order }} caption="Partidos" />
         )}
       </Section>
       <HowToCite

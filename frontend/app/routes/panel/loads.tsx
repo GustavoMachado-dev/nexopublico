@@ -63,9 +63,9 @@ export async function loader({ request }: Route.LoaderArgs) {
   requirePanel(request);
   const currentYear = new Date().getFullYear();
   try {
-    return { queue: await queueState(), currentYear: currentYear, backendOk: true };
+    return { queue: await queueState(), currentYear, backendOk: true };
   } catch {
-    return { queue: null as QueueState | null, currentYear: currentYear, backendOk: false };
+    return { queue: null as QueueState | null, currentYear, backendOk: false };
   }
 }
 
@@ -109,7 +109,7 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionResul
 }
 
 export default function LoadsPanel({ loaderData, actionData }: Route.ComponentProps) {
-  const { queue: queue, currentYear: currentYear, backendOk } = loaderData;
+  const { queue, currentYear, backendOk } = loaderData;
   const revalidator = useRevalidator();
   const active = !!queue && (!!queue.executando || queue.pendentes.length > 0);
 
@@ -144,11 +144,7 @@ export default function LoadsPanel({ loaderData, actionData }: Route.ComponentPr
 
         <Enqueue currentYear={currentYear} />
 
-        {queue?.executando ? (
-          <Execution task={queue.executando} />
-        ) : (
-          <section className="card p-5 text-sm muted">Nenhuma carga em execução.</section>
-        )}
+        {queue?.executando ? <Execution task={queue.executando} /> : <section className="card p-5 text-sm muted">Nenhuma carga em execução.</section>}
 
         {queue && queue.pendentes.length > 0 && <Pending tasks={queue.pendentes} />}
 
@@ -160,7 +156,11 @@ export default function LoadsPanel({ loaderData, actionData }: Route.ComponentPr
 
 // ---- Enqueue ----
 
-function Enqueue({ currentYear: currentYear }: { currentYear: number }) {
+interface EnqueueProps {
+  currentYear: number;
+}
+
+function Enqueue({ currentYear }: EnqueueProps) {
   return (
     <section className="card p-5">
       <h2 className="label">Enfileirar carga</h2>
@@ -198,9 +198,8 @@ function Enqueue({ currentYear: currentYear }: { currentYear: number }) {
       </Form>
       <p className="mt-2 text-xs muted">
         O número é o <strong>ano</strong> (ou a <strong>legislatura</strong>, para cadastros). Preencha <strong>Até</strong>
-        para um intervalo (ex.: de 2019 a {currentYear}) — uma tarefa por ano. Para um banco vazio: carregue os{" "}
-        <strong>cadastros</strong> (legislatura 57) e depois os <strong>anos</strong>. “Forçar” recarrega mesmo sem
-        mudança no arquivo.
+        para um intervalo (ex.: de 2019 a {currentYear}) — uma tarefa por ano. Para um banco vazio: carregue os <strong>cadastros</strong>{" "}
+        (legislatura 57) e depois os <strong>anos</strong>. “Forçar” recarrega mesmo sem mudança no arquivo.
       </p>
     </section>
   );
@@ -208,7 +207,11 @@ function Enqueue({ currentYear: currentYear }: { currentYear: number }) {
 
 // ---- Execution (with live steps) ----
 
-function Execution({ task: task }: { task: Task }) {
+interface ExecutionProps {
+  task: Task;
+}
+
+function Execution({ task }: ExecutionProps) {
   const steps = levelSteps(task);
   const finished = steps.filter((e) => e.state === "done").length;
   const total = steps.length;
@@ -251,7 +254,11 @@ function Execution({ task: task }: { task: Task }) {
 
 // ---- Pending ----
 
-function Pending({ tasks: tasks }: { tasks: Task[] }) {
+interface PendingProps {
+  tasks: Task[];
+}
+
+function Pending({ tasks }: PendingProps) {
   return (
     <section>
       <h2 className="label mb-2">Na fila ({tasks.length})</h2>
@@ -278,7 +285,11 @@ function Pending({ tasks: tasks }: { tasks: Task[] }) {
 
 // ---- History ----
 
-function History({ tasks: tasks }: { tasks: Task[] }) {
+interface HistoryProps {
+  tasks: Task[];
+}
+
+function History({ tasks }: HistoryProps) {
   return (
     <section>
       <div className="mb-2 flex items-center justify-between">
@@ -341,37 +352,60 @@ function levelSteps(t: Task): StepState[] {
   let markedRunning = false;
   return order.map((resource): StepState => {
     const step = finishedItems.get(resource) ?? null;
-    if (step) return { resource: resource, step: step, state: "done" };
+    if (step) return { resource, step, state: "done" };
     if (t.situacao === "EXECUTANDO" && !markedRunning) {
       markedRunning = true;
-      return { resource: resource, step: null, state: "running" };
+      return { resource, step: null, state: "running" };
     }
-    return { resource: resource, step: null, state: "pending" };
+    return { resource, step: null, state: "pending" };
   });
 }
 
-function StepIcon({ state: state, situation: situation }: { state: "done" | "running" | "pending"; situation?: StepStatus }) {
+interface StepIconProps {
+  state: "done" | "running" | "pending";
+  situation?: StepStatus;
+}
+
+function StepIcon({ state, situation }: StepIconProps) {
   if (state === "running") return <Point tone="running" pulse />;
   if (state === "pending") return <Point tone="pending" />;
 
   return <Point tone={stepTone(situation)} />;
 }
 
-function Point({ tone: tone, pulse: pulse }: { tone: Tone; pulse?: boolean }) {
+interface PointProps {
+  tone: Tone;
+  pulse?: boolean;
+}
+
+function Point({ tone, pulse }: PointProps) {
   return <span className={`inline-block size-2.5 shrink-0 rounded-full ${DOT_COLOR[tone]} ${pulse ? "animate-pulse" : ""}`} aria-hidden />;
 }
 
-function StepStatusTag({ situation: situation }: { situation: StepStatus }) {
+interface StepStatusTagProps {
+  situation: StepStatus;
+}
+
+function StepStatusTag({ situation }: StepStatusTagProps) {
   return <span className={`text-xs font-medium ${TEXT_COLOR[stepTone(situation)]}`}>{STEP_LABEL[situation]}</span>;
 }
 
-function StatusChip({ situation: situation }: { situation: Task["situacao"] }) {
+interface StatusChipProps {
+  situation: Task["situacao"];
+}
+
+function StatusChip({ situation }: StatusChipProps) {
   const tone = taskTone(situation);
 
   return <span className={`chip ${TEXT_COLOR[tone]}`}>{TASK_LABEL[situation]}</span>;
 }
 
-function Notice({ tone: tone, children }: { tone: "ok" | "error"; children: React.ReactNode }) {
+interface NoticeProps {
+  tone: "ok" | "error";
+  children: React.ReactNode;
+}
+
+function Notice({ tone, children }: NoticeProps) {
   const color =
     tone === "ok"
       ? "bg-brand-50 text-brand-800 dark:bg-brand-950/60 dark:text-brand-200"

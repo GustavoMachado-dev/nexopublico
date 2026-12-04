@@ -16,6 +16,13 @@ import { externalLink } from "~/lib/url";
 import { IconDownload } from "./icons";
 import { CopyText } from "./ui";
 
+interface HowToCiteProps {
+  title: string;
+  resources: readonly string[];
+  years?: readonly number[];
+  effective?: Effective;
+}
+
 /**
  * "Como citar esta página" (how to cite this page): permalink, ABNT, APA and BibTeX citations and the Chamber
  * files the data came from, with data load date and SHA-256. Inside <details>: works without JavaScript (the
@@ -26,24 +33,14 @@ import { CopyText } from "./ui";
  * @param years - Years of the annual datasets; without it, all loaded years.
  * @param effective - Values the page used in place of missing parameters (see lib/permalink).
  */
-export function HowToCite({
-  title: title,
-  resources: resources,
-  years: years,
-  effective: effective,
-}: {
-  title: string;
-  resources: readonly string[];
-  years?: readonly number[];
-  effective?: Effective;
-}) {
+export function HowToCite({ title, resources, years, effective }: HowToCiteProps) {
   const root = useRouteLoaderData<typeof rootLoader>("root");
   const { pathname } = useLocation();
   const [parameters] = useSearchParams();
   if (!root?.siteUrl) return null;
 
   const citation: Citation = {
-    title: title,
+    title,
     link: permalink(root.siteUrl, pathname, parameters, effective),
     accessedAt: root.today,
     loads: selectLoads(root.sources, resources, years),

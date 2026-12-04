@@ -9,16 +9,14 @@ import { useFetcher } from "react-router";
 import type { loader as searchLoader } from "~/routes/search";
 import { IconSearch } from "./icons";
 
-/** Field for picking a deputy by name (uses the global search, deputies group only). */
-export function DeputyPicker({
-  onChoose: onChoose,
-  remove: remove = [],
-  label: label = "Adicionar deputado",
-}: {
+interface DeputyPickerProps {
   onChoose: (id: number) => void;
   remove?: readonly number[];
   label?: string;
-}) {
+}
+
+/** Field for picking a deputy by name (uses the global search, deputies group only). */
+export function DeputyPicker({ onChoose, remove = [], label = "Adicionar deputado" }: DeputyPickerProps) {
   const fetcher = useFetcher<typeof searchLoader>();
   const id = useId();
   const [text, setText] = useState("");

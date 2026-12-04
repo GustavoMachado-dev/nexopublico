@@ -53,7 +53,7 @@ type TableProps<T> = {
  * Data table: sortable headers (the state lives in the URL) and, on small screens, a list of
  * cards with the same information.
  */
-export function Table<T>({ items: items, columns: columns, rowKey: key, sorting: sorting, caption: legend, highlight: highlight }: TableProps<T>) {
+export function Table<T>({ items, columns, rowKey: key, sorting, caption: legend, highlight }: TableProps<T>) {
   const visibleItems = columns.filter((c) => !c.csvOnly);
   const principal = visibleItems.find((c) => c.principal) ?? visibleItems[0];
   const others = visibleItems.filter((c) => c !== principal);
@@ -88,12 +88,7 @@ export function Table<T>({ items: items, columns: columns, rowKey: key, sorting:
                 }`}
               >
                 {visibleItems.map((c) => (
-                  <td
-                    key={c.title}
-                    className={`px-3 py-2.5 align-top ${c.align === "right" ? "text-right tabular-nums" : ""} ${
-                      c.className ?? ""
-                    }`}
-                  >
+                  <td key={c.title} className={`px-3 py-2.5 align-top ${c.align === "right" ? "text-right tabular-nums" : ""} ${c.className ?? ""}`}>
                     {c.cell(item)}
                   </td>
                 ))}
@@ -132,7 +127,12 @@ function ariaSort<T>(c: Column<T>, o?: Sorting): "ascending" | "descending" | un
   return o.order === "asc" ? "ascending" : "descending";
 }
 
-function SortLink<T>({ column: column, sorting: sorting }: { column: Column<T>; sorting: Sorting }) {
+interface SortLinkProps<T> {
+  column: Column<T>;
+  sorting: Sorting;
+}
+
+function SortLink<T>({ column, sorting }: SortLinkProps<T>) {
   const [search] = useSearchParams();
   const { pathname } = useLocation();
   const active = sorting.field === column.sortKey;
@@ -155,8 +155,12 @@ function SortLink<T>({ column: column, sorting: sorting }: { column: Column<T>; 
   );
 }
 
+interface PaginationProps {
+  page: Pick<Page<unknown>, "pagina" | "itensPorPagina" | "total" | "totalPaginas">;
+}
+
 /** "1–20 de 575" and page links. At most 50 items per page (API limit). */
-export function Pagination({ page: page }: { page: Pick<Page<unknown>, "pagina" | "itensPorPagina" | "total" | "totalPaginas"> }) {
+export function Pagination({ page }: PaginationProps) {
   const [search] = useSearchParams();
   const { pathname } = useLocation();
   if (page.total === 0) return null;
@@ -220,18 +224,15 @@ export function Pagination({ page: page }: { page: Pick<Page<unknown>, "pagina" 
   );
 }
 
-/** Exports the loaded rows (the current page) to CSV. */
-export function ExportCsv<T>({
-  items: items,
-  columns: columns,
-  file: file,
-  text: text = "Exportar CSV",
-}: {
+interface ExportCsvProps<T> {
   items: readonly T[];
   columns: readonly Column<T>[];
   file: string;
   text?: string;
-}) {
+}
+
+/** Exports the loaded rows (the current page) to CSV. */
+export function ExportCsv<T>({ items, columns, file, text = "Exportar CSV" }: ExportCsvProps<T>) {
   const exportable = columns.filter((c) => c.csv);
 
   return (
@@ -255,8 +256,14 @@ export function ExportCsv<T>({
   );
 }
 
+interface ListingActionsProps<T> {
+  items: readonly T[];
+  columns: readonly Column<T>[];
+  file: string;
+}
+
 /** Actions for a listing: export the page as CSV and copy the search link. */
-export function ListingActions<T>({ items: items, columns: columns, file: file }: { items: readonly T[]; columns: readonly Column<T>[]; file: string }) {
+export function ListingActions<T>({ items, columns, file }: ListingActionsProps<T>) {
   const exportable = columns.filter((c) => c.csv);
 
   return (
@@ -267,7 +274,13 @@ export function ListingActions<T>({ items: items, columns: columns, file: file }
           icon: IconDownload,
           disabled: items.length === 0,
           onSelect: () => {
-            downloadCsv(file, generateCsv(items, exportable.map((c) => ({ title: c.title, value: c.csv! }))));
+            downloadCsv(
+              file,
+              generateCsv(
+                items,
+                exportable.map((c) => ({ title: c.title, value: c.csv! })),
+              ),
+            );
             return "CSV baixado";
           },
         },
@@ -281,8 +294,14 @@ export function ListingActions<T>({ items: items, columns: columns, file: file }
   );
 }
 
+interface CountProps {
+  total: number;
+  singular: string;
+  plural: string;
+}
+
 /** Result count above the table. */
-export function Count({ total, singular, plural }: { total: number; singular: string; plural: string }) {
+export function Count({ total, singular, plural }: CountProps) {
   return (
     <span className="block text-sm font-medium tabular-nums" role="status">
       {number(total)} {total === 1 ? singular : plural}
@@ -297,7 +316,7 @@ type PaginatedTableProps<T> = Omit<TableProps<T>, "items"> & {
 };
 
 /** One API page: the table (or the empty state) followed by the pagination. */
-export function PaginatedTable<T>({ page: page, empty: empty, ...table }: PaginatedTableProps<T>) {
+export function PaginatedTable<T>({ page, empty, ...table }: PaginatedTableProps<T>) {
   return (
     <>
       {page.itens.length === 0 ? <Empty {...empty} /> : <Table items={page.itens} {...table} />}
@@ -306,21 +325,7 @@ export function PaginatedTable<T>({ page: page, empty: empty, ...table }: Pagina
   );
 }
 
-/**
- * Listing section: count, CSV export, paginated table, optional content above it (filters, tips)
- * and a footer (children).
- * Without `title`, the count is the section title; with it, the count comes right above the table.
- */
-export function ListingSection<T>({
-  title: title,
-  description: description,
-  count: [singular, plural],
-  csv,
-  actions: actions,
-  above: above,
-  children,
-  ...table
-}: PaginatedTableProps<T> & {
+interface ListingSectionProps<T> extends PaginatedTableProps<T> {
   title?: ReactNode;
   description?: ReactNode;
   count: [singular: string, plural: string];
@@ -329,7 +334,23 @@ export function ListingSection<T>({
   actions?: ReactNode;
   above?: ReactNode;
   children?: ReactNode;
-}) {
+}
+
+/**
+ * Listing section: count, CSV export, paginated table, optional content above it (filters, tips)
+ * and a footer (children).
+ * Without `title`, the count is the section title; with it, the count comes right above the table.
+ */
+export function ListingSection<T>({
+  title,
+  description,
+  count: [singular, plural],
+  csv,
+  actions,
+  above,
+  children,
+  ...table
+}: ListingSectionProps<T>) {
   const count = <Count total={table.page.total} singular={singular} plural={plural} />;
 
   return (

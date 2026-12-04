@@ -18,7 +18,16 @@ export type LegislativeProposalRef = { id: number; titulo: string; ementa: strin
 /** Voting outcome: the one reported by the Chamber or, without it, what the description says ("Mantido o texto"). */
 export type VotingOutcome = "APROVADA" | "REJEITADA" | "TEXTO_MANTIDO" | "TEXTO_SUPRIMIDO";
 
-export type VotingEventRef = { id: string; data: string; orgao: string; descricao: string; aprovada: boolean | null; resultado: VotingOutcome | null };
+/** A voting event embedded in another resource. */
+export type VotingEventRef = {
+  id: string;
+  data: string;
+  orgao: string;
+  descricao: string;
+  aprovada: boolean | null;
+  resultado: VotingOutcome | null;
+};
+/** A parliamentary front embedded in another resource. */
 export type ParliamentaryFrontRef = { id: number; titulo: string };
 /** A filter value: id, optional acronym and name. */
 export type Item = { id: string; sigla: string | null; nome: string };

@@ -27,7 +27,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       days.push(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - i)).toISOString().slice(0, 10));
     }
   }
-  return { usage: usage, days: days };
+  return { usage, days };
 }
 
 /** "2026-11-14" → "14/11" (deterministic, no locale, so the server and the client produce the same text). */
@@ -36,8 +36,14 @@ const dayLabel = (iso: string) => {
   return `${d}/${m}`;
 };
 
+interface SparklineProps {
+  series: KeyUsage["serie"];
+  days: string[];
+  max: number;
+}
+
 /** One bar per day of the window; the height is proportional to the key's own peak. */
-function Sparkline({ series: series, days: days, max }: { series: KeyUsage["serie"]; days: string[]; max: number }) {
+function Sparkline({ series, days, max }: SparklineProps) {
   const byDay = new Map(series.map((s) => [s.dia, s.requisicoes]));
 
   return (
@@ -56,7 +62,7 @@ function Sparkline({ series: series, days: days, max }: { series: KeyUsage["seri
 }
 
 export default function Usage({ loaderData }: Route.ComponentProps) {
-  const { usage: usage, days: days } = loaderData;
+  const { usage, days } = loaderData;
 
   if (usage == null) return <AccountMessage tone="error">Não foi possível carregar o uso agora. Tente de novo em instantes.</AccountMessage>;
 

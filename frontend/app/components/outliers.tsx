@@ -11,21 +11,39 @@ import { decimal, currency, compactCurrency, number, percentage } from "~/lib/fo
 import { useLinkWithParameters } from "~/lib/use-parameters";
 import type { CategoryOutliers, OutlierScale, OutlierLab, OutlierMethod } from "~/types/analyses";
 
-/*
- * Allowance (CEAP) outlier lab. The accepted parameters mirror the backend's (fixed lists per method);
- * a parameter in the URL that is not on the list falls back to the method's default instead of becoming an error.
- */
+/** Outlier methods the backend accepts, with their parameter values and the default of each. */
+export const METHODS: Record<OutlierMethod, { name: string; short: string; parameters: number[]; defaultValue: number; parameterLabel: string }> = {
+  MAD: {
+    name: "Desvio absoluto mediano (z robusto)",
+    short: "MAD",
+    parameters: [2.5, 3, 3.5, 5],
+    defaultValue: 3.5,
+    parameterLabel: "z acima de",
+  },
 
-export const METHODS: Record<
-  OutlierMethod,
-  { name: string; short: string; parameters: number[]; defaultValue: number; parameterLabel: string }
-> = {
-  MAD: { name: "Desvio absoluto mediano (z robusto)", short: "MAD", parameters: [2.5, 3, 3.5, 5], defaultValue: 3.5, parameterLabel: "z acima de" },
-  IQR: { name: "Intervalo interquartil (cerca de Tukey)", short: "IQR", parameters: [1.5, 3], defaultValue: 1.5, parameterLabel: "k" },
-  PERCENTIL: { name: "Percentil", short: "Percentil", parameters: [95, 99, 99.5, 99.9], defaultValue: 99, parameterLabel: "acima do percentil" },
+  IQR: {
+    name: "Intervalo interquartil (cerca de Tukey)",
+    short: "IQR",
+    parameters: [1.5, 3],
+    defaultValue: 1.5,
+    parameterLabel: "k",
+  },
+
+  PERCENTIL: {
+    name: "Percentil",
+    short: "Percentil",
+    parameters: [95, 99, 99.5, 99.9],
+    defaultValue: 99,
+    parameterLabel: "acima do percentil",
+  },
 };
 
-export type Criterion = { metodo: OutlierMethod; parametro: number; escala: OutlierScale };
+/** Outlier criterion: method, parameter and scale (the URL and API parameters keep their Portuguese names). */
+export type Criterion = {
+  metodo: OutlierMethod;
+  parametro: number;
+  escala: OutlierScale;
+};
 
 /** Criterion from the URL, corrected to a combination the API accepts. Nothing in the URL: the site's rule. */
 export function criterionFromUrl(search: URLSearchParams): Criterion {
@@ -44,11 +62,20 @@ export function criterionFromUrl(search: URLSearchParams): Criterion {
  */
 export const isSiteRule = (c: Criterion) => c.metodo === "MAD" && c.parametro === 3.5 && c.escala === "VALOR";
 
-export const parameterText = (method: OutlierMethod, p: number) =>
-  method === "PERCENTIL" ? `${decimal(p, p % 1 ? 1 : 0)}º` : decimal(p, 1);
+/**
+ * Parameter as shown to the visitor: an ordinal for percentiles, a decimal otherwise.
+ *
+ * @param method - Outlier method.
+ * @param p - Parameter value.
+ */
+export const parameterText = (method: OutlierMethod, p: number) => (method === "PERCENTIL" ? `${decimal(p, p % 1 ? 1 : 0)}º` : decimal(p, 1));
+
+interface CriterionExplanationProps {
+  criterion: Criterion;
+}
 
 /** What the chosen criterion means, in one sentence with the formula. */
-export function CriterionExplanation({ criterion: criterion }: { criterion: Criterion }) {
+export function CriterionExplanation({ criterion }: CriterionExplanationProps) {
   const k = parameterText(criterion.metodo, criterion.parametro);
   const log = criterion.escala === "LOG";
   const x = log ? "log(valor)" : "valor";
@@ -57,15 +84,22 @@ export function CriterionExplanation({ criterion: criterion }: { criterion: Crit
     <div className="text-sm leading-relaxed">
       {criterion.metodo === "MAD" && (
         <p>
-          Incomum quando <code className="text-xs">0,6745 × ({x} − mediana) ÷ MAD &gt; {k}</code>. O MAD é a mediana das distâncias até a
-          mediana: como a mediana, não é puxado pelos próprios valores extremos. Com MAD zero (mais da metade dos lançamentos com o mesmo
-          valor), vale o percentil 90.
+          Incomum quando{" "}
+          <code className="text-xs">
+            0,6745 × ({x} − mediana) ÷ MAD &gt; {k}
+          </code>
+          . O MAD é a mediana das distâncias até a mediana: como a mediana, não é puxado pelos próprios valores extremos. Com MAD zero (mais da metade
+          dos lançamentos com o mesmo valor), vale o percentil 90.
         </p>
       )}
       {criterion.metodo === "IQR" && (
         <p>
-          Incomum quando <code className="text-xs">{x} &gt; Q3 + {k} × (Q3 − Q1)</code>, em que Q1 e Q3 são os valores que deixam 25% e 75%
-          dos lançamentos abaixo. {criterion.parametro === 3 ? "Com k = 3, só os extremos." : "Com k = 1,5, a cerca clássica de Tukey."}
+          Incomum quando{" "}
+          <code className="text-xs">
+            {x} &gt; Q3 + {k} × (Q3 − Q1)
+          </code>
+          , em que Q1 e Q3 são os valores que deixam 25% e 75% dos lançamentos abaixo.{" "}
+          {criterion.parametro === 3 ? "Com k = 3, só os extremos." : "Com k = 1,5, a cerca clássica de Tukey."}
         </p>
       )}
       {criterion.metodo === "PERCENTIL" && (
@@ -95,21 +129,25 @@ function logAxis(min: number, max: number) {
   const position = (v: number) => pct(Math.min(100, Math.max(0, ((Math.log10(Math.max(v, 0.01)) - a) / (b - a)) * 100)));
   const marks: number[] = [];
   for (let e = Math.ceil(a); e <= Math.floor(b); e++) marks.push(10 ** e);
-  return { position: position, marks: marks };
+  return { position, marks };
 }
 
 const BOX_COLOR = "bg-accent-200 border-accent-500 dark:bg-accent-900 dark:border-accent-400";
+
+interface CategoryDistributionProps {
+  lab: OutlierLab;
+}
 
 /**
  * One row per category, all on the same logarithmic axis: the thin line runs from the smallest to the largest
  * expense entry, the box from Q1 to Q3, the mark inside the box is the median and the vertical bar is the unusual
  * amount threshold.
  */
-export function CategoryDistribution({ lab }: { lab: OutlierLab }) {
+export function CategoryDistribution({ lab }: CategoryDistributionProps) {
   const linkWith = useLinkWithParameters();
   const min = Math.min(...lab.categorias.map((c) => c.minimo).filter((v) => v > 0));
   const max = Math.max(...lab.categorias.map((c) => c.maximo));
-  const { position: position, marks: marks } = logAxis(min, max);
+  const { position, marks } = logAxis(min, max);
 
   return (
     <figure>
@@ -206,11 +244,16 @@ export function categoryName(name: string) {
 
 // ---------------------------------------------------------------- histogram
 
+interface CategoryHistogramProps {
+  category: CategoryOutliers;
+  bins: OutlierLab["histograma"];
+}
+
 /**
  * Category histogram in logarithmic bins. The height uses a square root (stated on the axis), so the few tail bins,
  * where the unusual amounts are, do not vanish next to the full bins.
  */
-export function CategoryHistogram({ category: category, bins: bins }: { category: CategoryOutliers; bins: OutlierLab["histograma"] }) {
+export function CategoryHistogram({ category, bins }: CategoryHistogramProps) {
   const largest = Math.max(...bins.map((f) => f.total), 1);
   const height = (n: number) => (n === 0 ? 0 : pct(Math.max(1.5, (Math.sqrt(n) / Math.sqrt(largest)) * 100)));
   const a = Math.log10(bins[0].inicio);
@@ -225,7 +268,10 @@ export function CategoryHistogram({ category: category, bins: bins }: { category
         items={[
           { color: "bg-slate-400 dark:bg-slate-500", label: "Lançamentos dentro do limite" },
           { color: "bg-accent-600 dark:bg-accent-400", label: "Acima do limite (incomuns)" },
-          { color: "bg-accent-700 dark:bg-accent-300", label: category.limite != null ? `Linha vertical: limite de ${currency(category.limite)}` : "Sem limite" },
+          {
+            color: "bg-accent-700 dark:bg-accent-300",
+            label: category.limite != null ? `Linha vertical: limite de ${currency(category.limite)}` : "Sem limite",
+          },
         ]}
       />
       <div className="flex gap-2">
@@ -245,7 +291,12 @@ export function CategoryHistogram({ category: category, bins: bins }: { category
                 <span className="sr-only">
                   {currency(f.inicio)} a {currency(f.fim)}: {number(f.total)} lançamentos, {number(f.acima)} acima do limite
                 </span>
-                {f.acima > 0 && <span className="w-full rounded-t-sm bg-accent-600 dark:bg-accent-400" style={{ height: `${pct(height(f.total) * (f.acima / f.total))}%` }} />}
+                {f.acima > 0 && (
+                  <span
+                    className="w-full rounded-t-sm bg-accent-600 dark:bg-accent-400"
+                    style={{ height: `${pct(height(f.total) * (f.acima / f.total))}%` }}
+                  />
+                )}
                 {f.total - f.acima > 0 && (
                   <span
                     className={`w-full bg-slate-400 dark:bg-slate-500 ${f.acima > 0 ? "" : "rounded-t-sm"}`}

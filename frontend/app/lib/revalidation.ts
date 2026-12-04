@@ -1,6 +1,4 @@
-import type { ShouldRevalidateFunctionArgs } from "react-router";
-
-/*
+/**
  * In framework mode with SSR, React Router revalidates every active loader on each navigation. Here
  * the data only changes with the URL, and each revalidation spends the API's request limit; so routes
  * revalidate only when what they use changes.
@@ -8,6 +6,7 @@ import type { ShouldRevalidateFunctionArgs } from "react-router";
  * @module ~/lib/revalidation
  * @layer presentation
  */
+import type { ShouldRevalidateFunctionArgs } from "react-router";
 
 /** Revalidates when the path or the search changes (or on an explicit reload). */
 export function ifUrlChanged({ currentUrl, nextUrl, defaultShouldRevalidate, formMethod }: ShouldRevalidateFunctionArgs) {
@@ -21,8 +20,6 @@ export function ifChanged(args: ShouldRevalidateFunctionArgs, searchParameters: 
   const { currentUrl, nextUrl, currentParams, nextParams, defaultShouldRevalidate } = args;
   if (currentUrl.href === nextUrl.href) return defaultShouldRevalidate;
   const routeChanged = Object.keys({ ...currentParams, ...nextParams }).some((k) => currentParams[k] !== nextParams[k]);
-  const searchChanged = searchParameters.some(
-    (p) => currentUrl.searchParams.getAll(p).join() !== nextUrl.searchParams.getAll(p).join(),
-  );
+  const searchChanged = searchParameters.some((p) => currentUrl.searchParams.getAll(p).join() !== nextUrl.searchParams.getAll(p).join());
   return routeChanged || searchChanged;
 }

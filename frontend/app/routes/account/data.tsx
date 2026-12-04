@@ -13,13 +13,16 @@ import { SubmitButton, CodeField, EmailField, PasswordField, AccountMessage } fr
 import { PageMeta } from "~/components/sharing";
 import { IconDownload } from "~/components/icons";
 import { Section } from "~/components/ui";
-import { field, readForm, callAccount, clearedSessionCookie, requireSameOrigin, requireUser, problemMessage, requestOrigin } from "~/lib/account.server";
-
-/*
- * E-mail change and account deletion: both ask for the current password and then the 6-digit code (sent to the new
- * e-mail for a change; to the account's e-mail for deletion). Each form states which section it belongs to
- * (`intencao`).
- */
+import {
+  field,
+  readForm,
+  callAccount,
+  clearedSessionCookie,
+  requireSameOrigin,
+  requireUser,
+  problemMessage,
+  requestOrigin,
+} from "~/lib/account.server";
 
 type ActionReply = { section: "email" | "deletion"; step: "start" | "code" | "done"; error?: string; newEmail?: string };
 
@@ -38,12 +41,12 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionReply
     case "trocar-email": {
       const newEmail = field(f, "novoEmail");
       const r = await callAccount("/email/trocar", { sessao: token, senha: field(f, "senha"), novoEmail: newEmail, ip });
-      return r.ok ? { section: "email", step: "code", newEmail: newEmail } : { section: "email", step: "start", newEmail: newEmail, error: problemMessage(r.problem) };
+      return r.ok ? { section: "email", step: "code", newEmail } : { section: "email", step: "start", newEmail, error: problemMessage(r.problem) };
     }
     case "confirmar-email": {
       const newEmail = field(f, "novoEmail");
       const r = await callAccount("/email/trocar/confirmar", { sessao: token, codigo: code });
-      return r.ok ? { section: "email", step: "done", newEmail: newEmail } : { section: "email", step: "code", newEmail: newEmail, error: problemMessage(r.problem) };
+      return r.ok ? { section: "email", step: "done", newEmail } : { section: "email", step: "code", newEmail, error: problemMessage(r.problem) };
     }
     case "excluir": {
       const r = await callAccount("/excluir", { sessao: token, senha: field(f, "senha"), ip });

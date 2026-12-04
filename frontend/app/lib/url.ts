@@ -1,5 +1,3 @@
-import { data } from "react-router";
-
 /**
  * State in the URL: every filter, sort order and page lives in the search parameters, so the link can be
  * copied and shared.
@@ -7,6 +5,7 @@ import { data } from "react-router";
  * @module ~/lib/url
  * @layer shared
  */
+import { data } from "react-router";
 
 /** Search parameter changes: null, undefined, "" and false remove the parameter; arrays repeat it. */
 export type Changes = Record<string, string | number | boolean | null | undefined | (string | number)[]>;
@@ -48,7 +47,7 @@ export function pageAddress(request: Request): { path: string; search: string } 
   const url = new URL(request.url);
   const path = url.pathname === "/_root.data" ? "/" : url.pathname.replace(/\.data$/, "");
   url.searchParams.delete("_routes");
-  return { path: path, search: url.search };
+  return { path, search: url.search };
 }
 
 /** Positive integer from the parameter, or undefined if missing or invalid. */

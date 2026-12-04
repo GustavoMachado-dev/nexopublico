@@ -21,7 +21,12 @@ export default function ParliamentaryFronts() {
       <Tabs
         tabs={[
           { href: "/frentes", title: "Lista de frentes", icon: IconList, active: pathname === "/frentes" },
-          { href: "/frentes/sobreposicao", title: "Sobreposição entre frentes", icon: IconLayers, active: pathname.startsWith("/frentes/sobreposicao") },
+          {
+            href: "/frentes/sobreposicao",
+            title: "Sobreposição entre frentes",
+            icon: IconLayers,
+            active: pathname.startsWith("/frentes/sobreposicao"),
+          },
         ]}
       />
       <div className="pt-5">

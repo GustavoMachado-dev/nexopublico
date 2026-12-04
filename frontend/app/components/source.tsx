@@ -12,18 +12,36 @@ import { instant, number, plural } from "~/lib/format";
 import { resourceName } from "~/lib/resources";
 import type { TargetState, PendingItem, SourceStatus } from "~/types/references";
 
-/*
- * Source status (the Chamber): the site always serves from its own database; these components say whether the
- * Chamber is responding, how recent the displayed data is and whether any data load was rejected. The status always
- * comes with an icon and text, never color alone.
- */
-
 const STATES: Record<TargetState["estado"], { text: string; tone: string; Icon: typeof IconOk }> = {
-  ONLINE: { text: "No ar", tone: "text-emerald-700 dark:text-emerald-400", Icon: IconOk },
-  LENTA: { text: "Lenta", tone: "text-amber-700 dark:text-amber-400", Icon: IconClock },
-  INSTAVEL: { text: "Instável", tone: "text-amber-700 dark:text-amber-400", Icon: IconAlert },
-  FORA: { text: "Fora do ar", tone: "text-red-700 dark:text-red-400", Icon: IconAlert },
-  SEM_DADOS: { text: "Sem verificação recente", tone: "text-slate-600 dark:text-slate-400", Icon: IconClock },
+  ONLINE: {
+    text: "No ar",
+    tone: "text-emerald-700 dark:text-emerald-400",
+    Icon: IconOk,
+  },
+
+  LENTA: {
+    text: "Lenta",
+    tone: "text-amber-700 dark:text-amber-400",
+    Icon: IconClock,
+  },
+
+  INSTAVEL: {
+    text: "Instável",
+    tone: "text-amber-700 dark:text-amber-400",
+    Icon: IconAlert,
+  },
+
+  FORA: {
+    text: "Fora do ar",
+    tone: "text-red-700 dark:text-red-400",
+    Icon: IconAlert,
+  },
+
+  SEM_DADOS: {
+    text: "Sem verificação recente",
+    tone: "text-slate-600 dark:text-slate-400",
+    Icon: IconClock,
+  },
 };
 
 /** There is something that readers of the data need to know right now. */
@@ -31,8 +49,15 @@ export function hasProblem(f: SourceStatus) {
   return f.arquivos.estado === "FORA" || f.api.estado === "FORA" || f.recusas.length > 0;
 }
 
-function State({ state: state, className = "" }: { state: TargetState["estado"]; className?: string }) {
-  const { text: text, tone: tone, Icon: Icon } = STATES[state];
+interface StateProps {
+  state: TargetState["estado"];
+  className?: string;
+}
+
+/** Displays the status of a source with an appropriate icon and text. */
+function State({ state, className = "" }: StateProps) {
+  const { text, tone, Icon } = STATES[state];
+
   return (
     <span className={`inline-flex items-center gap-1 font-medium ${tone} ${className}`}>
       <Icon className="size-3.5" aria-hidden="true" />
@@ -47,8 +72,12 @@ export function sourceDeservesNotice(f: SourceStatus) {
   return (state !== "ONLINE" && state !== "SEM_DADOS") || f.recusas.length > 0;
 }
 
+interface SourceIndicatorProps {
+  source: SourceStatus;
+}
+
 /** A single line in the footer, when sourceDeservesNotice. */
-export function SourceIndicator({ source: source }: { source: SourceStatus }) {
+export function SourceIndicator({ source }: SourceIndicatorProps) {
   return (
     <Link to="/sobre#fonte" className="inline-flex flex-wrap items-center gap-x-1.5 hover:underline">
       Câmara: <State state={worst(source.api.estado, source.arquivos.estado)} />
@@ -57,8 +86,12 @@ export function SourceIndicator({ source: source }: { source: SourceStatus }) {
   );
 }
 
+interface SourceNoticeProps {
+  source: SourceStatus;
+}
+
 /** Notice at the top of the pages, only when the Chamber is down or some data load was rejected. */
-export function SourceNotice({ source: source }: { source: SourceStatus }) {
+export function SourceNotice({ source }: SourceNoticeProps) {
   if (!hasProblem(source)) return null;
   const outside = source.arquivos.estado === "FORA" ? source.arquivos : source.api.estado === "FORA" ? source.api : null;
 
@@ -94,8 +127,12 @@ export function SourceNotice({ source: source }: { source: SourceStatus }) {
   );
 }
 
+interface SourceCardProps {
+  source: SourceStatus;
+}
+
 /** Full panel, on the Sobre (about) page. */
-export function SourceCard({ source: source }: { source: SourceStatus }) {
+export function SourceCard({ source }: SourceCardProps) {
   return (
     <div className="space-y-5">
       <p className="text-sm leading-relaxed">
@@ -131,7 +168,13 @@ export function SourceCard({ source: source }: { source: SourceStatus }) {
   );
 }
 
-function Target({ title: title, description: description, target: target }: { title: string; description: string; target: TargetState }) {
+interface TargetProps {
+  title: string;
+  description: string;
+  target: TargetState;
+}
+
+function Target({ title, description, target }: TargetProps) {
   return (
     <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -174,7 +217,13 @@ function Target({ title: title, description: description, target: target }: { ti
   );
 }
 
-function PendingList({ title: title, description: description, items: items }: { title: string; description: string; items: readonly PendingItem[] }) {
+interface PendingListProps {
+  title: string;
+  description: string;
+  items: readonly PendingItem[];
+}
+
+function PendingList({ title, description, items }: PendingListProps) {
   return (
     <div>
       <h3 className="text-sm font-semibold">{title}</h3>

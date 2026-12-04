@@ -83,7 +83,7 @@ export default function DeputyActivity({ loaderData }: Route.ComponentProps) {
           )}
         </Section>
 
-        <Section title="Frentes parlamentares" description="Grupos temáticos de que o deputado é membro.">
+        <Section title="Frentes parlamentares" description="Grupos temáticos dos quais faz parte.">
           {fronts.length === 0 ? (
             <Empty title="Não participa de frentes nesta legislatura" suggestion={null} />
           ) : (
@@ -109,7 +109,11 @@ export default function DeputyActivity({ loaderData }: Route.ComponentProps) {
   );
 }
 
-function BodyList({ items: items }: { items: Activity["orgaos"] }) {
+interface BodyListProps {
+  items: Activity["orgaos"];
+}
+
+function BodyList({ items }: BodyListProps) {
   return (
     <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-700">
       {items.map((o, i) => (

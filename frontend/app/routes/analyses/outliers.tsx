@@ -47,7 +47,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     }),
     availableYears("despesas"),
   ]);
-  return { lab, entries: entries, years: years, criterion: criterion };
+  return { lab, entries, years, criterion };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("analises/outliers", args);
@@ -59,7 +59,7 @@ const ORDERS = [
 ];
 
 export default function Outliers({ loaderData }: Route.ComponentProps) {
-  const { lab, entries: entries, years: years, criterion: criterion } = loaderData;
+  const { lab, entries, years, criterion } = loaderData;
   const [search] = useSearchParams();
   const category = lab.categorias.find((c) => c.id === lab.categoria) ?? null;
   const notEvaluated = lab.categorias.filter((c) => c.limite == null);
@@ -187,9 +187,7 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
               {criterion.metodo !== "PERCENTIL" && `, escala ${criterion.escala === "LOG" ? "logarítmica" : "de valor"}`}
             </h3>
             <CriterionExplanation criterion={criterion} />
-            {isSiteRule(criterion) && (
-              <p className="mt-2 text-sm">É o mesmo critério do selo “acima do padrão” mostrado nos gastos dos deputados.</p>
-            )}
+            {isSiteRule(criterion) && <p className="mt-2 text-sm">É o mesmo critério do selo “acima do padrão” mostrado nos gastos dos deputados.</p>}
           </div>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
             <SummaryNumber

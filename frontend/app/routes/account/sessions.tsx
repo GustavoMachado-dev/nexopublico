@@ -33,7 +33,8 @@ export async function action({ request }: Route.ActionArgs) {
 export default function Sessions({ loaderData, actionData }: Route.ComponentProps) {
   const user = useRouteLoaderData<typeof accountLoader>("routes/account/layout")?.user;
   const [search] = useSearchParams();
-  const { sessions: sessions } = loaderData;
+  const { sessions } = loaderData;
+
   return (
     <>
       <PageMeta title="Minha conta" index={false} />

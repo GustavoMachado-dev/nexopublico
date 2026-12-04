@@ -73,7 +73,7 @@ export function deputyPreview(p: Profile): Preview {
   return {
     overline: ["Câmara dos Deputados", partyState, term(p.legislatura)].filter(Boolean).join(" · "),
     title: p.nome,
-    rows: rows,
+    rows,
   };
 }
 
@@ -96,7 +96,7 @@ export function votingPreview(v: VotingEventDetail): Preview {
     overline: ["Votação", v.orgao?.sigla, data(v.data)].filter(Boolean).join(" · "),
     title: truncate(v.proposicao?.titulo ?? v.descricao, 90),
     text: truncate(v.descricao, 200),
-    rows: rows,
+    rows,
   };
 }
 
@@ -112,7 +112,7 @@ export function proposalPreview(p: LegislativeProposalDetail): Preview {
     overline: ["Proposição", p.tipo ?? p.siglaTipo, p.apresentacao ? `apresentada em ${data(p.apresentacao)}` : null].filter(Boolean).join(" · "),
     title: p.titulo,
     text: p.ementa ? truncate(p.ementa, 220) : undefined,
-    rows: rows,
+    rows,
   };
 }
 
@@ -140,7 +140,7 @@ export function partyPreview(d: PartyDetail): Preview {
 export function frontPreview(f: ParliamentaryFrontDetail): Preview {
   const rows: PreviewLine[] = [{ label: "Membros", value: number(f.membros.length) }];
   if (f.coordenador?.nome) rows.push({ label: "Coordenação", value: f.coordenador.nome });
-  return { overline: `Frente parlamentar · ${term(f.legislatura)}`, title: truncate(f.titulo, 110), rows: rows };
+  return { overline: `Frente parlamentar · ${term(f.legislatura)}`, title: truncate(f.titulo, 110), rows };
 }
 
 /**

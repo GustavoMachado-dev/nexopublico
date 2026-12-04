@@ -40,13 +40,13 @@ export async function loader({ request }: Route.LoaderArgs) {
     pagina: search.get("pagina"),
     itens: 50,
   });
-  return { events: events, start: start, end: end, today: today, lastEventWeek: !valid(requested) && reference !== today ? lastEvent : null };
+  return { events, start, end, today, lastEventWeek: !valid(requested) && reference !== today ? lastEvent : null };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("agenda", args);
 
 export default function Agenda({ loaderData }: Route.ComponentProps) {
-  const { events: events, start: start, end: end, today: today, lastEventWeek: lastEventWeek } = loaderData;
+  const { events, start, end, today, lastEventWeek } = loaderData;
   const refs = useReferences();
   const linkWith = useLinkWithParameters();
   const currentWeek = weekStart(today);

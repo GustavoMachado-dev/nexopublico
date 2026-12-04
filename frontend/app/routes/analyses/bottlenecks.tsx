@@ -36,13 +36,13 @@ export async function loader({ request }: Route.LoaderArgs) {
     fetchBottlenecks(request, { ano: year, tipo: search.get("tipo"), minimoPassagens: search.get("minimoPassagens") }),
     availableYears("proposicoes_tramitacoes"),
   ]);
-  return { bottlenecks: bottlenecks, year: year, years: years };
+  return { bottlenecks, year, years };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("analises/gargalos", args);
 
 export default function Bottlenecks({ loaderData }: Route.ComponentProps) {
-  const { bottlenecks: bottlenecks, year: year, years: years } = loaderData;
+  const { bottlenecks, year, years } = loaderData;
   const sorted = [...bottlenecks].sort((a, b) => b.medianaDias - a.medianaDias);
   const max = Math.max(...sorted.map((g) => g.p90Dias), 1);
   const filters: FilterDefinition[] = [
@@ -107,8 +107,8 @@ export default function Bottlenecks({ loaderData }: Route.ComponentProps) {
                       />
                     </div>
                     <p className="muted mt-0.5 text-xs tabular-nums">
-                      <span className="font-medium text-slate-900 dark:text-slate-100">mediana {number(Math.round(g.medianaDias))} dias</span> · 90% até{" "}
-                      {number(Math.round(g.p90Dias))} dias · {number(g.passagens)} passagens · {number(g.paradasAgora)} paradas agora
+                      <span className="font-medium text-slate-900 dark:text-slate-100">mediana {number(Math.round(g.medianaDias))} dias</span> · 90%
+                      até {number(Math.round(g.p90Dias))} dias · {number(g.passagens)} passagens · {number(g.paradasAgora)} paradas agora
                     </p>
                   </div>
                 </li>

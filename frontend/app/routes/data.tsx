@@ -24,7 +24,7 @@ export { ErrorBoundary, shouldRevalidate } from "~/lib/route";
 const ALL_SOURCES = Object.values(SOURCES).flat();
 
 export default function Data({ loaderData }: Route.ComponentProps) {
-  const { catalog: catalog } = loaderData;
+  const { catalog } = loaderData;
   const root = useRouteLoaderData<typeof rootLoader>("root");
   const publicApi = root?.publicApi ?? "";
 

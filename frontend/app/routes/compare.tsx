@@ -31,14 +31,21 @@ const SERIES = ["bg-series-1", "bg-series-2", "bg-series-3", "bg-series-4"];
 
 export async function loader({ request }: Route.LoaderArgs) {
   const search = new URL(request.url).searchParams;
-  const ids = [...new Set(search.getAll("ids").map(integer).filter((i): i is number => i !== undefined))].slice(0, MAX);
+  const ids = [
+    ...new Set(
+      search
+        .getAll("ids")
+        .map(integer)
+        .filter((i): i is number => i !== undefined),
+    ),
+  ].slice(0, MAX);
   if (ids.length < 2) return { ids, comparison: null, distribution: null };
 
   const year = await latestYear("despesas");
   const comparison = await compareDeputies(request, ids, search.get("legislatura"), year);
   // For each deputy's position among all deputies of the legislative term; without it, only the values.
   const distribution = await fetchDistribution(comparison.legislatura).catch(() => null);
-  return { ids, comparison: comparison, distribution: distribution };
+  return { ids, comparison, distribution };
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("comparar", args);
@@ -116,7 +123,7 @@ const ROWS: Row[] = [
 ];
 
 export default function Compare({ loaderData }: Route.ComponentProps) {
-  const { ids, comparison: comparison, distribution: distribution } = loaderData;
+  const { ids, comparison, distribution } = loaderData;
   const linkWith = useLinkWithParameters();
   const navigate = useNavigate();
   const add = (id: number) => navigate(linkWith({ ids: [...ids, id] }), { preventScrollReset: true });
@@ -236,8 +243,8 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
                         <div className="mt-1 flex items-baseline gap-2">
                           <span className="text-2xl font-semibold tabular-nums">{percentage(c.concordancia)}</span>
                           <span className="muted text-xs">
-                            votaram igual em {number(Math.round((c.concordancia / 100) * c.votacoesEmComum))} de {number(c.votacoesEmComum)}{" "}
-                            votações em comum
+                            votaram igual em {number(Math.round((c.concordancia / 100) * c.votacoesEmComum))} de {number(c.votacoesEmComum)} votações
+                            em comum
                           </span>
                         </div>
                         <div className="mt-2 h-2 rounded-full bg-slate-100 dark:bg-slate-800" aria-hidden="true">
@@ -268,8 +275,14 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
   );
 }
 
+interface GroupedSpendingProps {
+  deputies: Profile[];
+  spending: ComparedSpending[];
+  year: number;
+}
+
 /** Bars grouped by category: one bar per deputy, in the largest categories by combined total. */
-function GroupedSpending({ deputies: deputies, spending: spending, year: year }: { deputies: Profile[]; spending: ComparedSpending[]; year: number }) {
+function GroupedSpending({ deputies, spending, year }: GroupedSpendingProps) {
   const byDeputy = new Map(spending.map((g) => [g.deputadoId, g]));
   const totalOf = (id: number) => byDeputy.get(id)?.porCategoria.reduce((sum, c) => sum + c.total, 0) ?? 0;
   const totals = new Map<number, { name: string; total: number }>();
