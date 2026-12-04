@@ -1,7 +1,4 @@
-import { visitorIp, postInternal } from "./api.server";
-import { config } from "./config.server";
-
-/*
+/**
  * Visit counting, done on the site's server (works without JavaScript). Each successfully served page is sent to
  * the API with the IP and the User-Agent; the API only uses both for the daily hash and stores neither of them.
  * Also sent: the Referer, only when it points to another site (the API stores only the host, as the visit's
@@ -14,6 +11,9 @@ import { config } from "./config.server";
  * @module ~/lib/visits.server
  * @layer application
  */
+import { backend } from "~/infra/container.server";
+import { userAgent, visitorIp } from "~/infra/http/visitor.server";
+import { config } from "./config.server";
 
 /**
  * Root middleware: serves the request and, when it was a page view, counts it in the backend without waiting.
@@ -28,12 +28,12 @@ export async function countVisit(request: Request, nextOne: () => Promise<Respon
   const reply = await nextOne();
   if (config.internal && shouldCount(request, reply)) {
     // Fire-and-forget: the page does not depend on the record, and a failure here must not affect it.
-    void postInternal("/interno/visitas", {
+    backend.internal.notify("/interno/visitas", {
       ip: visitorIp(request),
-      userAgent: (request.headers.get("User-Agent") ?? "").slice(0, 512),
+      userAgent: userAgent(request),
       referer: externalReferer(request),
       tipo: new URL(request.url).pathname.startsWith("/incorporar/") ? "incorporado" : "pagina",
-    }).catch(() => {});
+    });
   }
   return reply;
 }

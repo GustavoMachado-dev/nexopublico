@@ -1,6 +1,4 @@
-import { postInternal } from "./api.server";
-
-/*
+/**
  * Request counting for files that are not pages (routes in app/resources/): preview images, sitemaps and
  * feeds. The API infers the platform from the User-Agent (image, sitemap) and accepts only the known feeds;
  * nothing identifies the requester. Fire-and-forget, like visit counting: the response does not depend on the record.
@@ -8,6 +6,8 @@ import { postInternal } from "./api.server";
  * @module ~/lib/accesses.server
  * @layer application
  */
+import { backend } from "~/infra/container.server";
+import { userAgent } from "~/infra/http/visitor.server";
 
 /** Kinds of non-page request the backend counts. */
 export type AccessKind = "imagem" | "sitemap" | "feed";
@@ -22,9 +22,5 @@ export type AccessKind = "imagem" | "sitemap" | "feed";
  * @privacy Only the User-Agent is sent; nothing identifies the requester.
  */
 export function recordAccess(request: Request, kind: AccessKind, detail?: string) {
-  void postInternal("/interno/acessos", {
-    tipo: kind,
-    detalhe: detail,
-    userAgent: (request.headers.get("User-Agent") ?? "").slice(0, 512),
-  }).catch(() => {});
+  backend.internal.notify("/interno/acessos", { tipo: kind, detalhe: detail, userAgent: userAgent(request) });
 }

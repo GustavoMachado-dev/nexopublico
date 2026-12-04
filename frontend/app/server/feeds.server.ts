@@ -5,7 +5,7 @@
  * @module ~/server/feeds.server
  * @layer application
  */
-import { getWithCache } from "~/lib/api.server";
+import { backend } from "~/infra/container.server";
 import type { AtomEntry } from "~/lib/atom";
 import { todayInBrasilia, addDays } from "~/lib/dates";
 import { data } from "~/lib/format";
@@ -28,7 +28,7 @@ const result = (approved: boolean | null) => (approved == null ? "sem resultado 
 export async function votingFeed(site: string): Promise<AtomEntry[]> {
   const last = (await dataStatus().catch(() => null))?.datas.ultimaVotacao;
   const today = last && last < todayInBrasilia() ? last : todayInBrasilia();
-  const page = await getWithCache<Page<VotingEvent>>("/api/votacoes", TTL, {
+  const page = await backend.getShared<Page<VotingEvent>>("/api/votacoes", TTL, {
     orgao: "PLEN",
     dataInicio: addDays(today, -364),
     dataFim: today,
@@ -59,9 +59,9 @@ export async function deputyFeed(site: string, id: string): Promise<{ name: stri
   if (!/^[1-9]\d{0,9}$/.test(id)) return null;
   try {
     const [profile, votes, authorships] = await Promise.all([
-      getWithCache<Profile>(`/api/deputados/${id}`, TTL),
-      getWithCache<Page<DeputyVote>>(`/api/deputados/${id}/votacoes`, TTL, { itens: ITEMS }),
-      getWithCache<Page<Authorship>>(`/api/deputados/${id}/proposicoes`, TTL, { itens: ITEMS }),
+      backend.getShared<Profile>(`/api/deputados/${id}`, TTL),
+      backend.getShared<Page<DeputyVote>>(`/api/deputados/${id}/votacoes`, TTL, { itens: ITEMS }),
+      backend.getShared<Page<Authorship>>(`/api/deputados/${id}/proposicoes`, TTL, { itens: ITEMS }),
     ]);
     const fromVotes: AtomEntry[] = votes.itens.map((v) => ({
       id: `deputado/${id}/voto/${v.votacaoId}`,
@@ -100,7 +100,7 @@ export async function themeFeed(site: string, theme: string): Promise<{ name: st
   const { temas: themes } = await references();
   const t = themes.find((x) => x.id === theme);
   if (!t) return null;
-  const page = await getWithCache<Page<LegislativeProposal>>("/api/proposicoes", TTL, { tema: theme, ordenarPor: "apresentacao", itens: ITEMS });
+  const page = await backend.getShared<Page<LegislativeProposal>>("/api/proposicoes", TTL, { tema: theme, ordenarPor: "apresentacao", itens: ITEMS });
   return {
     name: t.nome,
     entries: page.itens

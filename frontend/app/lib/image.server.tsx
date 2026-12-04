@@ -1,10 +1,4 @@
-import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
-import { initWasm, Resvg } from "@resvg/resvg-wasm";
-import satori from "satori";
-import type { Preview } from "./sharing";
-
-/*
+/**
  * Preview images (Open Graph, 1200×630 PNG): the JSX template becomes SVG via satori, and the SVG becomes PNG via
  * resvg (WASM, no native binary). Fonts: IBM Plex Sans 400 and 700 from @fontsource/ibm-plex-sans (OFL).
  *
@@ -15,6 +9,13 @@ import type { Preview } from "./sharing";
  * @module ~/lib/image.server
  * @layer infra
  */
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { initWasm, Resvg } from "@resvg/resvg-wasm";
+import satori from "satori";
+import { Semaphore, SemaphoreTimeoutError } from "~/core/concurrency/semaphore";
+import { singleton } from "~/core/singleton";
+import type { Preview } from "./sharing";
 
 /** Width of the preview images (Open Graph), in pixels. */
 export const WIDTH = 1200;
@@ -53,34 +54,25 @@ function prepare() {
 
 // ---------------------------------------------------------------- concurrency
 
-let inUse = 0;
-const waitTime: (() => void)[] = [];
+/**
+ * Renders running at the same time (resvg is CPU-bound). The shared fair semaphore hands a released slot straight to
+ * the oldest waiter, so a new request can never take it in between and push the count above CONCURRENT.
+ */
+const renders = singleton("image.renders", () => new Semaphore(CONCURRENT));
 
 /** Waits for a render slot; ServerBusy when none frees within WAIT_MS. */
 async function slot(): Promise<() => void> {
-  if (inUse >= CONCURRENT) {
-    await new Promise<void>((release, reject) => {
-      const turn = () => {
-        clearTimeout(deadline);
-        release();
-      };
-      const deadline = setTimeout(() => {
-        waitTime.splice(waitTime.indexOf(turn), 1);
-        reject(new ServerBusy());
-      }, WAIT_MS);
-      waitTime.push(turn);
-    });
+  try {
+    return await renders.acquire({ timeoutMs: WAIT_MS });
+  } catch (e) {
+    throw e instanceof SemaphoreTimeoutError ? new ServerBusy() : e;
   }
-  inUse += 1;
-  return () => {
-    inUse -= 1;
-    waitTime.shift()?.();
-  };
 }
 
 // ---------------------------------------------------------------- cache
 
-const cache = new Map<string, Uint8Array<ArrayBuffer>>();
+/** Last rendered images, least recently used first (process singleton, like the render slots). */
+const cache = singleton("image.cache", () => new Map<string, Uint8Array<ArrayBuffer>>());
 
 /** Preview PNG; `key` identifies the content (kind, id, parameters and data version). */
 export async function pngImage(key: string, preview: Preview, footer: string): Promise<Uint8Array<ArrayBuffer>> {
@@ -110,8 +102,13 @@ export async function pngImage(key: string, preview: Preview, footer: string): P
 
 // ---------------------------------------------------------------- template
 
+interface ModelProps {
+  preview: Preview;
+  footer: string;
+}
+
 /** Common frame: brand and overline, title, optional text, up to three numbers and the footer with the source. */
-function Model({ preview: preview, footer: footer }: { preview: Preview; footer: string }) {
+function Model({ preview, footer }: ModelProps) {
   const lengthy = preview.title.length > 55;
 
   return (

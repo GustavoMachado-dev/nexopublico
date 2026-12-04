@@ -20,6 +20,7 @@ import { Sidebar, ProgressBar, MobileHeader, BottomNav, ServiceWorkerRegistrar, 
 import { TEXT_SIZE_SCRIPT } from "./lib/display";
 import { config } from "./lib/config.server";
 import { countVisit } from "./lib/visits.server";
+import { withRequestContext } from "./infra/request-context.server";
 import { keepSession, requestUser } from "./lib/account.server";
 import { limitPages, rejectIfLimited } from "./lib/rate-limit.server";
 import { missingReferences } from "./lib/use-references";
@@ -45,6 +46,7 @@ export const links: Route.LinksFunction = () => [
  * session cookie, the response becomes private and the cookie is renewed or deleted (lib/account.server.ts).
  */
 export const middleware: Route.MiddlewareFunction[] = [
+  ({ request }, nextOne) => withRequestContext(request, nextOne),
   ({ request }, nextOne) => keepSession(request, nextOne),
   ({ request }, nextOne) => limitPages(request, nextOne),
   ({ request }, nextOne) => countVisit(request, nextOne),
@@ -68,7 +70,7 @@ export async function loader({ request }: Route.LoaderArgs) {
           .at(-1) ?? null)
       : null;
   return {
-    updatedAt: updatedAt,
+    updatedAt,
     // For page citations (HowToCite): which Chamber file each dataset comes from, and the access date.
     sources: situation.status === "fulfilled" ? situation.value.cargas : [],
     today: todayInBrasilia(),
@@ -107,9 +109,13 @@ function useEmbedded(): { embedded: boolean; theme: "claro" | "escuro" | null } 
   return { embedded: !!route, theme: (route?.loaderData as { theme?: "claro" | "escuro" | null } | undefined)?.theme ?? null };
 }
 
-export function Layout({ children }: { children: React.ReactNode }) {
+interface LayoutProps {
+  children: React.ReactNode;
+}
+
+export function Layout({ children }: LayoutProps) {
   const data = useRouteLoaderData<typeof loader>("root");
-  const { embedded: embedded, theme: theme } = useEmbedded();
+  const { embedded, theme } = useEmbedded();
   const account = data?.accounts ? { email: data.user?.email ?? null } : null;
   if (embedded) {
     return (

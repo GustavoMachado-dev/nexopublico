@@ -1,10 +1,4 @@
-import type { Route } from "./+types/sitemap";
-import { recordAccess } from "~/lib/accesses.server";
-import { getInternal } from "~/lib/api.server";
-import { config } from "~/lib/config.server";
-import { w3cDate, escapeXml } from "~/lib/xml";
-
-/*
+/**
  * Sitemap (sitemaps.org protocol 0.9). /sitemap.xml is the index; /sitemaps/paginas.xml lists the fixed pages and
  * /sitemaps/{tipo}-{n}.xml the detail pages, in chunks the size of /interno/indice pages (10,000; the protocol limit
  * is 50,000). No changefreq or priority, which Google states it ignores.
@@ -17,6 +11,11 @@ import { w3cDate, escapeXml } from "~/lib/xml";
  * @route /sitemap.xml
  * @route /sitemaps/:arquivo
  */
+import type { Route } from "./+types/sitemap";
+import { recordAccess } from "~/lib/accesses.server";
+import { backend } from "~/infra/container.server";
+import { config } from "~/lib/config.server";
+import { w3cDate, escapeXml } from "~/lib/xml";
 
 type Summary = { itensPorPagina: number; tipos: { tipo: string; total: number; atualizadoEm: string | null }[] };
 type Page = { tipo: string; pagina: number; itens: { id: string; atualizadoEm: string | null }[] };
@@ -47,7 +46,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   if (!site || !config.internal) return notFound();
   let summary: Summary;
   try {
-    summary = await getInternal<Summary>("/interno/indice");
+    summary = await backend.internal.get<Summary>("/interno/indice");
   } catch {
     return new Response("Índice indisponível.", { status: 503, headers: { "Retry-After": "60", "Cache-Control": "no-store" } });
   }
@@ -85,7 +84,7 @@ async function part(site: string, summary: Summary, file: string): Promise<strin
   const m = /^([a-z]+)-([1-9]\d{0,3})\.xml$/.exec(file);
   const kind = m && summary.tipos.find((t) => t.tipo === m[1]);
   if (!m || !kind || Number(m[2]) > Math.ceil(kind.total / summary.itensPorPagina)) return null;
-  const page = await getInternal<Page>(`/interno/indice/${kind.tipo}`, { pagina: m[2] });
+  const page = await backend.internal.get<Page>(`/interno/indice/${kind.tipo}`, { pagina: m[2] });
   return urlset(page.itens.map((i) => url(`${site}/${kind.tipo}/${encodeURIComponent(i.id)}`, i.atualizadoEm ?? undefined)));
 }
 

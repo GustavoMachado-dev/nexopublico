@@ -1,4 +1,12 @@
-import { get, getWithCache } from "~/lib/api.server";
+/**
+ * Use cases of the references domain: filter values, data load status, source status, visits, the global search and
+ * the validation of years and legislative terms taken from the URL.
+ *
+ * @module ~/server/references.server
+ * @layer application
+ */
+import type { Caller } from "~/core/ports/backend";
+import { backend } from "~/infra/container.server";
 import type { Search, References, DataStatus, SourceStatus, Visits, PublicStats } from "~/types/references";
 
 /**
@@ -7,7 +15,7 @@ import type { Search, References, DataStatus, SourceStatus, Visits, PublicStats 
  * @endpoint GET /api/referencias
  */
 export function references(term?: number) {
-  return getWithCache<References>("/api/referencias", 600, { legislatura: term });
+  return backend.getShared<References>("/api/referencias", 600, { legislatura: term });
 }
 
 /**
@@ -16,7 +24,7 @@ export function references(term?: number) {
  * @endpoint GET /api/sobre/dados
  */
 export function dataStatus() {
-  return getWithCache<DataStatus>("/api/sobre/dados", 300);
+  return backend.getShared<DataStatus>("/api/sobre/dados", 300);
 }
 
 /**
@@ -25,7 +33,7 @@ export function dataStatus() {
  * @endpoint GET /api/sobre/fonte
  */
 export function sourceStatus() {
-  return getWithCache<SourceStatus>("/api/sobre/fonte", 60);
+  return backend.getShared<SourceStatus>("/api/sobre/fonte", 60);
 }
 
 /**
@@ -34,7 +42,7 @@ export function sourceStatus() {
  * @endpoint GET /api/sobre/visitas
  */
 export function visits() {
-  return getWithCache<Visits>("/api/sobre/visitas", 60);
+  return backend.getShared<Visits>("/api/sobre/visitas", 60);
 }
 
 /**
@@ -43,12 +51,16 @@ export function visits() {
  * @endpoint GET /api/sobre/publico
  */
 export function publicStats() {
-  return getWithCache<PublicStats>("/api/sobre/publico", 300);
+  return backend.getShared<PublicStats>("/api/sobre/publico", 300);
 }
 
-/** Global search: deputies, proposals, parties, legislative bodies, fronts and suppliers in a single result. */
-export function globalSearch(request: Request, q: string, limit: number) {
-  return get<Search>(request, "/api/busca", { q, limite: limit });
+/**
+ * Global search: deputies, proposals, parties, legislative bodies, fronts and suppliers in a single result.
+ *
+ * @endpoint GET /api/busca
+ */
+export function globalSearch(caller: Caller, q: string, limit: number) {
+  return backend.get<Search>(caller, "/api/busca", { q, limite: limit });
 }
 
 /**

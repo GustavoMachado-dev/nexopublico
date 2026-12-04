@@ -7,7 +7,7 @@
  * @layer application
  */
 import { data } from "react-router";
-import { getWithCache } from "~/lib/api.server";
+import { backend } from "~/infra/container.server";
 import type { DeputySpendingView } from "~/types/deputies";
 import type { SpendingOverview } from "~/types/spending";
 import type { VotingEventDetail } from "~/types/voting";
@@ -35,7 +35,7 @@ async function yearFromUrl(value: string | null): Promise<number> {
  */
 export async function embeddedOverview(search: URLSearchParams) {
   const year = await yearFromUrl(search.get("ano"));
-  return getWithCache<SpendingOverview>("/api/gastos", TTL, { ano: year });
+  return backend.getShared<SpendingOverview>("/api/gastos", TTL, { ano: year });
 }
 
 /**
@@ -50,7 +50,7 @@ export async function embeddedOverview(search: URLSearchParams) {
 export async function embeddedDeputySpending(id: string | undefined, search: URLSearchParams) {
   if (!id || !/^[1-9]\d{0,9}$/.test(id)) notFound();
   const year = await yearFromUrl(search.get("ano"));
-  return getWithCache<DeputySpendingView>(`/api/deputados/${id}/gastos`, TTL, { ano: year, itens: 1 }).catch(notFound);
+  return backend.getShared<DeputySpendingView>(`/api/deputados/${id}/gastos`, TTL, { ano: year, itens: 1 }).catch(notFound);
 }
 
 /**
@@ -63,5 +63,5 @@ export async function embeddedDeputySpending(id: string | undefined, search: URL
  */
 export async function embeddedVotingEvent(id: string | undefined) {
   if (!id || !/^\d{1,12}-\d{1,4}$/.test(id)) notFound();
-  return getWithCache<VotingEventDetail>(`/api/votacoes/${id}`, TTL).catch(notFound);
+  return backend.getShared<VotingEventDetail>(`/api/votacoes/${id}`, TTL).catch(notFound);
 }
