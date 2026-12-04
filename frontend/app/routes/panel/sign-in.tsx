@@ -9,15 +9,7 @@ import { Form, redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/sign-in";
 import { PageMeta } from "~/components/sharing";
 import { field, readForm } from "~/lib/account.server";
-import {
-  panelCookie,
-  createPanelToken,
-  requirePanelSameOrigin,
-  requirePanelEnabled,
-  panelPasswordCorrect,
-  hasPanelSession,
-  panelReturnTo,
-} from "~/lib/panel.server";
+import { panelCookie, requirePanelSameOrigin, requirePanelEnabled, panelSignIn, hasPanelSession, panelReturnTo } from "~/lib/panel.server";
 
 export function headers() {
   return { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" };
@@ -33,9 +25,10 @@ export async function action({ request }: Route.ActionArgs) {
   requirePanelEnabled();
   requirePanelSameOrigin(request);
   const f = await readForm(request);
-  if (!panelPasswordCorrect(field(f, "senha"))) return { error: "Senha incorreta." };
+  const signIn = panelSignIn(request, field(f, "senha"));
+  if (!signIn.ok) return { error: signIn.error };
   const returnTo = panelReturnTo(field(f, "volta"));
-  return redirect(returnTo, { headers: { "Set-Cookie": panelCookie(createPanelToken()) } });
+  return redirect(returnTo, { headers: { "Set-Cookie": panelCookie(signIn.token) } });
 }
 
 export default function PanelSignIn({ actionData }: Route.ComponentProps) {

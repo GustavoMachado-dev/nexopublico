@@ -7,11 +7,12 @@
  */
 import { redirect } from "react-router";
 import type { Route } from "./+types/sign-out";
-import { clearedPanelCookie, requirePanelSameOrigin, requirePanelEnabled } from "~/lib/panel.server";
+import { clearedPanelCookie, requirePanelSameOrigin, requirePanelEnabled, revokePanelSession } from "~/lib/panel.server";
 
 export async function action({ request }: Route.ActionArgs) {
   requirePanelEnabled();
   requirePanelSameOrigin(request);
+  revokePanelSession(request);
   return redirect("/painel/entrar", { headers: { "Set-Cookie": clearedPanelCookie() } });
 }
 

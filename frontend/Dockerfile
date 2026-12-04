@@ -9,6 +9,8 @@ WORKDIR /app
 RUN npm ci --omit=dev
 
 FROM node:24-alpine AS build-env
+# Endereço público do site: o React Router aceita as actions vindas dele atrás do proxy (react-router.config.ts).
+ARG NEXO_SITE_URL
 COPY . /app/
 COPY --from=development-dependencies-env /app/node_modules /app/node_modules
 WORKDIR /app
