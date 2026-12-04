@@ -13,7 +13,9 @@
  * @layer application
  */
 import { data, redirect } from "react-router";
-import { visitorIp, postInternalJson } from "./api.server";
+import { singleton } from "~/core/singleton";
+import { backend, logger } from "~/infra/container.server";
+import { userAgent, visitorIp } from "~/infra/http/visitor.server";
 import { config } from "./config.server";
 import type { Problem } from "./problem";
 import { pageAddress } from "./url";
@@ -22,14 +24,17 @@ import type { Following, FollowTargetType, AccountUser } from "~/types/account";
 /** Name of the session cookie; the __Host- prefix binds it to this host, over HTTPS, with Path=/. */
 export const SESSION_COOKIE = "__Host-nexo_sessao";
 
-/** Session token from the cookie, or null. */
+/** Format of the tokens the backend issues: 32 random bytes in base64url, without padding (43 characters). */
+const TOKEN_FORMAT = /^[A-Za-z0-9_-]{43}$/;
+
+/** Session token from the cookie, or null (also for a value in any format the backend never issues). */
 export function sessionToken(request: Request): string | null {
   const cookies = request.headers.get("Cookie") ?? "";
   for (const part of cookies.split(";")) {
     const [name, ...value] = part.trim().split("=");
     if (name === SESSION_COOKIE) {
       const token = value.join("=");
-      return /^[A-Za-z0-9_-]{20,100}$/.test(token) ? token : null;
+      return TOKEN_FORMAT.test(token) ? token : null;
     }
   }
   return null;
@@ -57,12 +62,42 @@ type Query = { user: AccountUser | null; invalid: boolean };
 
 const queries = new WeakMap<Request, Promise<Query>>();
 
+/** How long a token the backend rejected is answered here without asking it again. */
+const REJECTED_TTL_MS = 60_000;
+/** Bound of the rejected-token list; above it, the oldest entry goes. */
+const REJECTED_MAX = 10_000;
+
+/**
+ * Tokens the backend rejected (401), with the time until which they are rejected here. A rejected token never
+ * becomes valid again, so the list only saves the backend from a page that keeps sending the same forged cookie.
+ */
+const rejectedTokens = singleton("rejected-session-tokens", () => new Map<string, number>());
+
+function recentlyRejected(token: string): boolean {
+  const until = rejectedTokens.get(token);
+  if (until === undefined) return false;
+  if (until > Date.now()) return true;
+  rejectedTokens.delete(token);
+  return false;
+}
+
+function rememberRejected(token: string) {
+  if (rejectedTokens.size >= REJECTED_MAX) rejectedTokens.delete(rejectedTokens.keys().next().value as string);
+  rejectedTokens.set(token, Date.now() + REJECTED_TTL_MS);
+}
+
 function querySession(request: Request, token: string): Promise<Query> {
   let current = queries.get(request);
   if (!current) {
-    current = callAccount<AccountUser>("/sessao", { sessao: token })
-      .then((r): Query => (r.ok ? { user: r.data, invalid: false } : { user: null, invalid: r.status === 401 }))
-      .catch((): Query => ({ user: null, invalid: false }));
+    current = recentlyRejected(token)
+      ? Promise.resolve<Query>({ user: null, invalid: true })
+      : callAccount<AccountUser>("/sessao", { sessao: token })
+          .then((r): Query => {
+            if (r.ok) return { user: r.data, invalid: false };
+            if (r.status === 401) rememberRejected(token);
+            return { user: null, invalid: r.status === 401 };
+          })
+          .catch((): Query => ({ user: null, invalid: false }));
     queries.set(request, current);
   }
   return current;
@@ -90,7 +125,7 @@ export async function keepSession(request: Request, nextOne: () => Promise<Respo
   const query = token ? queries.get(request) : undefined;
   if (!token) reply.headers.append("Set-Cookie", clearedSessionCookie());
   else if (query) {
-    const { user: user, invalid: invalid } = await query;
+    const { user, invalid } = await query;
     if (user) reply.headers.append("Set-Cookie", sessionCookie(token));
     else if (invalid) reply.headers.append("Set-Cookie", clearedSessionCookie());
   }
@@ -125,10 +160,10 @@ export async function requireUser(request: Request): Promise<{ user: AccountUser
   const user = await requestUser(request);
   const token = sessionToken(request);
   if (!user || !token) {
-    const { path: path, search: search } = pageAddress(request);
+    const { path, search } = pageAddress(request);
     throw redirect(`/entrar?volta=${encodeURIComponent(path + search)}`);
   }
-  return { user: user, token };
+  return { user, token };
 }
 
 /** 404 on account pages when NEXO_CONTAS is disabled. */
@@ -163,9 +198,15 @@ export function safeReturnTo(value: string | null | undefined): string {
  */
 export type AccountReply<T> = { ok: true; status: number; data: T } | { ok: false; status: number; problem: Problem };
 
-/** POST to an /interno/conta route; 4xx become { ok: false, problema } for the page to show. */
+const log = logger.child("conta");
+
+/**
+ * POST to an /interno/conta route; 4xx become { ok: false, problem } for the page to show.
+ *
+ * @endpoint POST /interno/conta{path}
+ */
 export async function callAccount<T>(path: string, body: Record<string, unknown>): Promise<AccountReply<T>> {
-  const reply = await postInternalJson(`/interno/conta${path}`, body);
+  const reply = await backend.internal.post(`/interno/conta${path}`, body);
   if (reply.ok) {
     const text = await reply.text();
     return { ok: true, status: reply.status, data: (text ? JSON.parse(text) : null) as T };
@@ -176,18 +217,55 @@ export async function callAccount<T>(path: string, body: Record<string, unknown>
   } catch {
     problem = { title: reply.statusText };
   }
-  if (reply.status >= 500 && reply.status !== 503) console.error(`[conta] ${reply.status} at ${path}`, problem);
+  if (reply.status >= 500 && reply.status !== 503) log.error("account.call_failed", { path, status: reply.status, title: problem.title });
   return { ok: false, status: reply.status, problem: { ...problem, status: reply.status } };
 }
 
 /** Visitor's IP (backend limits) and User-Agent (session description, "Firefox em Linux"). */
 export function requestOrigin(request: Request): { ip?: string; userAgent?: string } {
-  return { ip: visitorIp(request) || undefined, userAgent: request.headers.get("User-Agent")?.slice(0, 512) };
+  return { ip: visitorIp(request) || undefined, userAgent: userAgent(request) || undefined };
 }
 
-/** Form body; empty when the POST has none (missing or different Content-Type). */
+/** Largest form body accepted, as in the proxy (implantacao/Caddyfile): the site's forms send a few hundred bytes. */
+export const MAX_FORM_BYTES = 64 * 1024;
+
+/**
+ * Form body; empty when the POST has none (missing or different Content-Type).
+ *
+ * @throws A 413 route error when the body passes 64 KB. The body is read in chunks and dropped at the limit, so an
+ * oversized POST never sits whole in memory, even without Content-Length.
+ */
 export async function readForm(request: Request): Promise<FormData> {
-  return request.formData().catch(() => new FormData());
+  if (Number(request.headers.get("Content-Length") ?? 0) > MAX_FORM_BYTES) throw formTooLarge();
+  const body = await readLimited(request, MAX_FORM_BYTES);
+  return new Response(body, { headers: { "Content-Type": request.headers.get("Content-Type") ?? "" } }).formData().catch(() => new FormData());
+}
+
+async function readLimited(request: Request, limit: number): Promise<Uint8Array<ArrayBuffer>> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = request.body?.getReader();
+  while (reader) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      throw formTooLarge();
+    }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
+
+function formTooLarge() {
+  return data({ title: "Formulário grande demais", status: 413 } satisfies Problem, { status: 413 });
 }
 
 /** Text field of a form ("" when missing). */

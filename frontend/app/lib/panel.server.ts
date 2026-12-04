@@ -1,9 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
-import { data, redirect } from "react-router";
-import { getAdmin, sendAdmin } from "./api.server";
-import { config } from "./config.server";
-
-/*
+/**
  * Isolated admin panel (/painel). Completely separate from user accounts: its own route, cookie and session.
  * Only the site's server knows the backend's /admin credential (config.panel.admin) — the browser never sees it,
  * and the backend does not expose /admin through the public proxy. Pages are served with noindex and no cache.
@@ -19,17 +14,41 @@ import { config } from "./config.server";
  * @module ~/lib/panel.server
  * @layer application
  */
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { data, redirect } from "react-router";
+import { singleton } from "~/core/singleton";
+import { backend, logger } from "~/infra/container.server";
+import { ipKey, visitorIp } from "~/infra/http/visitor.server";
+import { config } from "./config.server";
 
 const PANEL_COOKIE = "__Host-nexo_painel";
-const VALIDITY_MS = 8 * 3600 * 1000; // 8 hours
+/** 8 hours */
+const VALIDITY_MS = 8 * 3600 * 1000;
+/** Wrong passwords a client may type within FAILURE_WINDOW_MS before it is blocked. */
+const MAX_FAILURES = 5;
+/** 15 minutes */
+const FAILURE_WINDOW_MS = 15 * 60 * 1000;
+/** Bound of the per-client failure list; above it, the oldest client goes. */
+const MAX_CLIENTS = 10_000;
+
+const log = logger.child("painel");
+
+/** Random secret of this process, part of the session key: a restart ends every panel session. */
+const processSecret = singleton("panel-process-secret", () => randomBytes(32).toString("base64url"));
+
+/** Tokens revoked by "Sair", with their expiry; an expired token is rejected anyway and leaves the list. */
+const revokedTokens = singleton("panel-revoked-tokens", () => new Map<string, number>());
+
+/** Times of the recent wrong passwords of each client (IP, or IPv6 /64). */
+const failures = singleton("panel-sign-in-failures", () => new Map<string, number[]>());
 
 /** 404 when the panel is disabled (no NEXO_PAINEL_SENHA/NEXO_ADMIN_SENHA). */
 export function requirePanelEnabled(): void {
   if (!config.panel) throw data({ title: "Página não encontrada" }, { status: 404 });
 }
 
-function sign(expiresAt: number, secret: string): string {
-  return createHmac("sha256", secret).update(String(expiresAt)).digest("base64url");
+function sign(expiresAt: number, password: string): string {
+  return createHmac("sha256", `${processSecret}:${password}`).update(String(expiresAt)).digest("base64url");
 }
 
 /**
@@ -50,20 +69,35 @@ function validToken(token: string): boolean {
   if (point < 0) return false;
   const expiresAt = Number(token.slice(0, point));
   const signature = token.slice(point + 1);
-  if (!Number.isFinite(expiresAt) || expiresAt < Date.now()) return false;
+  if (!Number.isFinite(expiresAt) || expiresAt < Date.now() || revokedTokens.has(token)) return false;
   const expected = Buffer.from(sign(expiresAt, config.panel.password));
   const received = Buffer.from(signature);
   return expected.length === received.length && timingSafeEqual(expected, received);
 }
 
-/** Is there a valid panel session in the cookie? */
-export function hasPanelSession(request: Request): boolean {
+function cookieToken(request: Request): string | null {
   const cookies = request.headers.get("Cookie") ?? "";
   for (const part of cookies.split(";")) {
     const [name, ...value] = part.trim().split("=");
-    if (name === PANEL_COOKIE) return validToken(value.join("="));
+    if (name === PANEL_COOKIE) return value.join("=");
   }
-  return false;
+  return null;
+}
+
+/** Is there a valid panel session in the cookie? */
+export function hasPanelSession(request: Request): boolean {
+  const token = cookieToken(request);
+  return token !== null && validToken(token);
+}
+
+/** Ends the cookie's panel session on the server ("Sair"): the token stays rejected until it would expire. */
+export function revokePanelSession(request: Request): void {
+  const token = cookieToken(request);
+  if (token === null || !validToken(token)) return;
+  const now = Date.now();
+  for (const [revoked, expiresAt] of revokedTokens) if (expiresAt < now) revokedTokens.delete(revoked);
+  revokedTokens.set(token, Number(token.slice(0, token.indexOf("."))));
+  log.info("panel.sign_out");
 }
 
 // The __Host- prefix requires Path=/ (and Secure, without Domain): it is the most restricted cookie. Scoping to the
@@ -89,6 +123,37 @@ export function requirePanel(request: Request): void {
     const { pathname, search } = new URL(request.url);
     throw redirect(`/painel/entrar?volta=${encodeURIComponent(pathname + search)}`);
   }
+}
+
+/** Result of a panel sign-in: the session token, or the message for the form. */
+export type PanelSignIn = { ok: true; token: string } | { ok: false; error: string };
+
+/**
+ * Checks the typed password for the client of the request, at most MAX_FAILURES wrong ones in FAILURE_WINDOW_MS.
+ * A blocked client gets the waiting time without the password being checked, so guessing gains nothing.
+ *
+ * @throws A 404 route error when the panel is disabled.
+ */
+export function panelSignIn(request: Request, password: string): PanelSignIn {
+  requirePanelEnabled();
+  const client = ipKey(visitorIp(request));
+  const now = Date.now();
+  const recent = (failures.get(client) ?? []).filter((t) => t > now - FAILURE_WINDOW_MS);
+  if (recent.length >= MAX_FAILURES) {
+    const minutes = Math.ceil((recent[0] + FAILURE_WINDOW_MS - now) / 60_000);
+    log.warn("panel.sign_in_blocked", { failures: recent.length, minutes });
+    return { ok: false, error: `Muitas tentativas erradas. Tente de novo em ${minutes} min.` };
+  }
+  if (panelPasswordCorrect(password)) {
+    failures.delete(client);
+    log.info("panel.sign_in");
+    return { ok: true, token: createPanelToken() };
+  }
+  recent.push(now);
+  if (!failures.has(client) && failures.size >= MAX_CLIENTS) failures.delete(failures.keys().next().value as string);
+  failures.set(client, recent);
+  log.warn("panel.sign_in_failed", { failures: recent.length });
+  return { ok: false, error: "Senha incorreta." };
 }
 
 /** Compares the typed password with the panel's, in constant time. */
@@ -170,16 +235,16 @@ export type QueueState = {
  * @endpoint GET /admin/cargas/fila
  */
 export function queueState(): Promise<QueueState> {
-  return getAdmin<QueueState>("/admin/cargas/fila");
+  return backend.admin.get<QueueState>("/admin/cargas/fila");
 }
 
-/** Enqueues a data load. { aceito } on 202; { invalido } on 400 (kind/value); throws on anything else. */
-export async function enqueueLoad(
-  kind: LoadKind,
-  value: number,
-  force: boolean,
-): Promise<{ accepted: boolean; invalid: boolean }> {
-  const reply = await sendAdmin("POST", "/admin/cargas/fila", { tipo: kind, valor: value, forcar: force });
+/**
+ * Enqueues a data load. { aceito } on 202; { invalido } on 400 (kind/value); throws on anything else.
+ *
+ * @endpoint POST /admin/cargas/fila
+ */
+export async function enqueueLoad(kind: LoadKind, value: number, force: boolean): Promise<{ accepted: boolean; invalid: boolean }> {
+  const reply = await backend.admin.send("POST", "/admin/cargas/fila", { tipo: kind, valor: value, forcar: force });
   if (reply.status === 400) return { accepted: false, invalid: true };
   if (reply.status !== 202) throw new Error(`Backend respondeu ${reply.status} ao enfileirar a carga`);
   return { accepted: true, invalid: false };
@@ -191,7 +256,7 @@ export async function enqueueLoad(
  * @endpoint DELETE /admin/cargas/fila/{id}
  */
 export async function cancelTask(id: number): Promise<void> {
-  const reply = await sendAdmin("DELETE", `/admin/cargas/fila/${id}`);
+  const reply = await backend.admin.send("DELETE", `/admin/cargas/fila/${id}`);
   if (!reply.ok) throw new Error(`Backend respondeu ${reply.status} ao cancelar a tarefa`);
 }
 
@@ -201,6 +266,6 @@ export async function cancelTask(id: number): Promise<void> {
  * @endpoint POST /admin/cargas/fila/limpar-historico
  */
 export async function clearHistory(): Promise<void> {
-  const reply = await sendAdmin("POST", "/admin/cargas/fila/limpar-historico");
+  const reply = await backend.admin.send("POST", "/admin/cargas/fila/limpar-historico");
   if (!reply.ok) throw new Error(`Backend respondeu ${reply.status} ao limpar o histórico`);
 }

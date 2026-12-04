@@ -6,7 +6,7 @@
  * @module ~/server/sharing.server
  * @layer application
  */
-import { getWithCache } from "~/lib/api.server";
+import { backend } from "~/infra/container.server";
 import {
   deputyPreview,
   supplierPreview,
@@ -57,41 +57,41 @@ export async function itemPreview(
       case "deputados": {
         const term = await validTerm(search.get("legislatura"));
         if (integer == null || term === false) return null;
-        const p = await getWithCache<Profile>(`/api/deputados/${integer}`, TTL, { legislatura: term });
+        const p = await backend.getShared<Profile>(`/api/deputados/${integer}`, TTL, { legislatura: term });
         return { preview: deputyPreview(p), parameters: { legislatura: String(p.legislatura) } };
       }
       case "partidos": {
         const term = await validTerm(search.get("legislatura"));
         if (integer == null || term === false) return null;
-        const d = await getWithCache<PartyDetail>(`/api/partidos/${integer}`, TTL, { legislatura: term });
+        const d = await backend.getShared<PartyDetail>(`/api/partidos/${integer}`, TTL, { legislatura: term });
         return { preview: partyPreview(d), parameters: { legislatura: String(d.legislatura) } };
       }
       case "votacoes":
         if (!/^\d{1,12}-\d{1,4}$/.test(id)) return null;
-        return { preview: votingPreview(await getWithCache<VotingEventDetail>(`/api/votacoes/${id}`, TTL)), parameters: {} };
+        return { preview: votingPreview(await backend.getShared<VotingEventDetail>(`/api/votacoes/${id}`, TTL)), parameters: {} };
       case "proposicoes":
         if (integer == null) return null;
-        return { preview: proposalPreview(await getWithCache<LegislativeProposalDetail>(`/api/proposicoes/${integer}`, TTL)), parameters: {} };
+        return { preview: proposalPreview(await backend.getShared<LegislativeProposalDetail>(`/api/proposicoes/${integer}`, TTL)), parameters: {} };
       case "frentes":
         if (integer == null) return null;
-        return { preview: frontPreview(await getWithCache<ParliamentaryFrontDetail>(`/api/frentes/${integer}`, TTL)), parameters: {} };
+        return { preview: frontPreview(await backend.getShared<ParliamentaryFrontDetail>(`/api/frentes/${integer}`, TTL)), parameters: {} };
       case "orgaos": {
         const year = await validYear(search.get("ano"), "eventos");
         if (integer == null || year === false) return null;
-        const o = await getWithCache<LegislativeBodyDetail>(`/api/orgaos/${integer}`, TTL, { ano: year });
+        const o = await backend.getShared<LegislativeBodyDetail>(`/api/orgaos/${integer}`, TTL, { ano: year });
         return { preview: bodyPreview(o), parameters: { ano: String(o.ano) } };
       }
       case "fornecedores": {
         const year = await validYear(search.get("ano"), "despesas");
         if (integer == null || year === false) return null;
-        const f = await getWithCache<SupplierDetail>(`/api/fornecedores/${integer}`, TTL, { ano: year });
+        const f = await backend.getShared<SupplierDetail>(`/api/fornecedores/${integer}`, TTL, { ano: year });
         // Individual (natural person): no preview (decision D-4 of the circulation spec).
         if (isCpf(f.cnpjCpf)) return null;
         return { preview: supplierPreview(f), parameters: { ano: String(f.ano) } };
       }
       case "secao": {
         const preview = sectionPreview(id);
-        return preview ? { preview: preview, parameters: {} } : null;
+        return preview ? { preview, parameters: {} } : null;
       }
       default:
         return null;

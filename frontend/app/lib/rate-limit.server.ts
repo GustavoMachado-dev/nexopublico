@@ -1,8 +1,3 @@
-import { isIPv6 } from "node:net";
-import { data } from "react-router";
-import { visitorIp } from "./api.server";
-import type { Problem } from "./problem";
-
 /**
  * Per-visitor page limit on the site's server (token bucket, like the API's): each visitor has up to BURST
  * consecutive pages, refilled at PER_MINUTE per minute. Counts the document and navigation between pages
@@ -19,13 +14,20 @@ import type { Problem } from "./problem";
  * @module ~/lib/rate-limit.server
  * @layer infra
  */
+import { isIPv6 } from "node:net";
+import { data } from "react-router";
+import { singleton } from "~/core/singleton";
+import { logger } from "~/infra/container.server";
+import { userAgent, visitorIp } from "~/infra/http/visitor.server";
+import type { Problem } from "./problem";
 
 const PER_MINUTE = Number(process.env.NEXO_LIMITE_PAGINAS_POR_MINUTO ?? 60);
 const BURST = Number(process.env.NEXO_LIMITE_PAGINAS_RAJADA ?? 30);
 const CLEAN_ABOVE = 10_000;
 
 type Bucket = { tokens: number; updatedAt: number };
-const buckets = new Map<string, Bucket>();
+// Process singleton: the visitors' buckets survive module re-evaluation in development (core/singleton).
+const buckets = singleton("rate-limit.buckets", () => new Map<string, Bucket>());
 let lastCleanup = 0;
 
 /** Wait seconds of rejected requests, passed from limitPages to rejectIfLimited. */
@@ -126,7 +128,7 @@ function recordInHour(request: Request, rejected: boolean) {
   const start = Math.floor(Date.now() / HOUR_MS) * HOUR_MS;
   if (hour?.start !== start) {
     if (hour) writeSummary(hour);
-    hour = { start: start, pages: 0, rejected: 0, addresses: new Set(), browsers: new Map() };
+    hour = { start, pages: 0, rejected: 0, addresses: new Set(), browsers: new Map() };
   }
   const key = ipKey(ip);
   hour.pages += 1;
@@ -139,7 +141,7 @@ function recordInHour(request: Request, rejected: boolean) {
     hour.browsers.set(key, browsers);
   }
   if (browsers && browsers.size < MAX_BROWSERS) {
-    browsers.add((request.headers.get("User-Agent") ?? "").slice(0, 512));
+    browsers.add(userAgent(request));
   }
 }
 
@@ -147,10 +149,14 @@ function writeSummary(h: Hour) {
   const byBrowsers = [...h.browsers.values()].map((s) => s.size);
   const withMany = byBrowsers.filter((n) => n >= 2).length;
   const addresses = `${h.addresses.size}${h.addresses.size >= MAX_KEYS_PER_HOUR ? "+" : ""}`;
-  console.info(
-    `[limite] hora=${new Date(h.start).toISOString()} paginas=${h.pages} enderecos=${addresses} ` +
-      `recusadas=${h.rejected} enderecos_recusados=${h.browsers.size} recusados_com_2_ou_mais_user_agents=${withMany}`,
-  );
+  logger.child("limite").info("rate_limit.hourly_summary", {
+    hour: new Date(h.start).toISOString(),
+    pages: h.pages,
+    addresses,
+    rejected: h.rejected,
+    rejectedAddresses: h.browsers.size,
+    rejectedWithTwoOrMoreUserAgents: withMany,
+  });
 }
 
 /** IPv4: the address; IPv6: the /64 prefix (the first 4 groups), as in the backend (IpAddress). */
@@ -164,5 +170,10 @@ export function ipKey(ip: string): string {
     const after = right ? right.split(":") : [];
     groups.push(...Array(8 - groups.length - after.length).fill("0"), ...after);
   }
-  return groups.slice(0, 4).map((g) => g.padStart(4, "0").toLowerCase()).join("") + "::/64";
+  return (
+    groups
+      .slice(0, 4)
+      .map((g) => g.padStart(4, "0").toLowerCase())
+      .join("") + "::/64"
+  );
 }

@@ -1,5 +1,11 @@
-/** Usecases of the deputies domain: everything under /api/deputados, including a deputy's sub-resources. */
-import { get, getWithCache, type Parameters } from "~/lib/api.server";
+/**
+ * Usecases of the deputies domain: everything under /api/deputados, including a deputy's sub-resources.
+ *
+ * @module ~/server/deputies.server
+ * @layer application
+ */
+import type { Caller, QueryParameters } from "~/core/ports/backend";
+import { backend } from "~/infra/container.server";
 import type {
   Activity,
   DeputyComparison,
@@ -14,12 +20,29 @@ import type {
 } from "~/types/deputies";
 import type { Page } from "~/types/common";
 
-export function listDeputies(request: Request, parameters: Parameters) {
-  return get<Page<DeputyListing>>(request, "/api/deputados", parameters);
+/**
+ * Page of deputies with their metrics.
+ *
+ * @param caller - The visitor's request.
+ * @param parameters - Term, filters, sorting and page.
+ *
+ * @endpoint GET /api/deputados
+ */
+export function listDeputies(caller: Caller, parameters: QueryParameters) {
+  return backend.get<Page<DeputyListing>>(caller, "/api/deputados", parameters);
 }
 
-export function fetchDeputy(request: Request, id: number, term?: number | null) {
-  return get<Profile>(request, `/api/deputados/${id}`, { legislatura: term });
+/**
+ * A deputy's profile, metrics and medians of the term.
+ *
+ * @param caller - The visitor's request.
+ * @param id - Deputy id (the Chamber's).
+ * @param term - Legislative term.
+ *
+ * @endpoint GET /api/deputados/{id}
+ */
+export function fetchDeputy(caller: Caller, id: number, term?: number | null) {
+  return backend.get<Profile>(caller, `/api/deputados/${id}`, { legislatura: term });
 }
 
 /**
@@ -28,17 +51,25 @@ export function fetchDeputy(request: Request, id: number, term?: number | null) 
  * @endpoint GET /api/deputados/distribuicao
  */
 export function fetchDistribution(term: number) {
-  return getWithCache<Distribution>("/api/deputados/distribuicao", 600, { legislatura: term });
+  return backend.getShared<Distribution>("/api/deputados/distribuicao", 600, { legislatura: term });
 }
 
-/** Not awaited by the caller: the vote matrix can be slow the first time, so the result is streamed. */
-export function fetchSimilar(request: Request, id: number, term: number | null, limit: number) {
-  return get<SimilarDeputy[]>(request, `/api/deputados/${id}/semelhantes`, { legislatura: term, limite: limit });
+/**
+ * Not awaited by the caller: the vote matrix can be slow the first time, so the result is streamed.
+ *
+ * @endpoint GET /api/deputados/{id}/semelhantes
+ */
+export function fetchSimilar(caller: Caller, id: number, term: number | null, limit: number) {
+  return backend.get<SimilarDeputy[]>(caller, `/api/deputados/${id}/semelhantes`, { legislatura: term, limite: limit });
 }
 
-/** Profiles, vote agreement and, with `ano`, each deputy's spending by category, in a single call. */
-export function compareDeputies(request: Request, ids: number[], term: string | null, year: number) {
-  return get<DeputyComparison>(request, "/api/deputados/comparar", { ids, legislatura: term, ano: year });
+/**
+ * Profiles, vote agreement and, with `ano`, each deputy's spending by category, in a single call.
+ *
+ * @endpoint GET /api/deputados/comparar
+ */
+export function compareDeputies(caller: Caller, ids: number[], term: string | null, year: number) {
+  return backend.get<DeputyComparison>(caller, "/api/deputados/comparar", { ids, legislatura: term, ano: year });
 }
 
 /**
@@ -51,11 +82,11 @@ export function compareDeputies(request: Request, ids: number[], term: string | 
  * @endpoint GET /api/deputados/{id}/gastos
  */
 export function fetchDeputySpending(
-  request: Request,
+  caller: Caller,
   id: number,
   parameters: { ano?: number | string | null; mes?: string | null; categoria?: string | null; pagina?: string | null; itens: number },
 ) {
-  return get<DeputySpendingView>(request, `/api/deputados/${id}/gastos`, parameters);
+  return backend.get<DeputySpendingView>(caller, `/api/deputados/${id}/gastos`, parameters);
 }
 
 /**
@@ -68,11 +99,11 @@ export function fetchDeputySpending(
  * @endpoint GET /api/deputados/{id}/votacoes
  */
 export function listDeputyVotes(
-  request: Request,
+  caller: Caller,
   id: number,
   parameters: { ano?: string | null; divergencias?: string | null; pagina?: string | null; itens: number },
 ) {
-  return get<Page<DeputyVote>>(request, `/api/deputados/${id}/votacoes`, parameters);
+  return backend.get<Page<DeputyVote>>(caller, `/api/deputados/${id}/votacoes`, parameters);
 }
 
 /**
@@ -85,17 +116,34 @@ export function listDeputyVotes(
  * @endpoint GET /api/deputados/{id}/proposicoes
  */
 export function listDeputyProposals(
-  request: Request,
+  caller: Caller,
   id: number,
   parameters: { tipo?: string | null; proponente?: string | null; pagina?: string | null; itens: number },
 ) {
-  return get<Page<Authorship>>(request, `/api/deputados/${id}/proposicoes`, parameters);
+  return backend.get<Page<Authorship>>(caller, `/api/deputados/${id}/proposicoes`, parameters);
 }
 
-export function fetchDeputyActivity(request: Request, id: number, term?: number | null) {
-  return get<Activity>(request, `/api/deputados/${id}/atuacao`, { legislatura: term });
+/**
+ * A deputy's legislative bodies, fronts and rapporteurships in the term.
+ *
+ * @param caller - The visitor's request.
+ * @param id - Deputy id.
+ * @param term - Legislative term.
+ *
+ * @endpoint GET /api/deputados/{id}/atuacao
+ */
+export function fetchDeputyActivity(caller: Caller, id: number, term?: number | null) {
+  return backend.get<Activity>(caller, `/api/deputados/${id}/atuacao`, { legislatura: term });
 }
 
-export function fetchDeputyTrajectory(request: Request, id: number) {
-  return get<Mandate[]>(request, `/api/deputados/${id}/trajetoria`);
+/**
+ * A deputy's mandates over time.
+ *
+ * @param caller - The visitor's request.
+ * @param id - Deputy id.
+ *
+ * @endpoint GET /api/deputados/{id}/trajetoria
+ */
+export function fetchDeputyTrajectory(caller: Caller, id: number) {
+  return backend.get<Mandate[]>(caller, `/api/deputados/${id}/trajetoria`);
 }

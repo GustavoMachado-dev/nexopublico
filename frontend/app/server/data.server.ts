@@ -1,5 +1,10 @@
-/** Downloadable data: catalog of the datasets (changes only when data loads finish). */
-import { getWithCache } from "~/lib/api.server";
+/**
+ * Downloadable data: catalog of the datasets (changes only when data loads finish).
+ *
+ * @module ~/server/data.server
+ * @layer application
+ */
+import { backend } from "~/infra/container.server";
 import type { DataCatalog } from "~/types/data";
 
 /**
@@ -8,5 +13,5 @@ import type { DataCatalog } from "~/types/data";
  * @endpoint GET /api/dados
  */
 export function dataCatalog() {
-  return getWithCache<DataCatalog>("/api/dados", 300);
+  return backend.getShared<DataCatalog>("/api/dados", 300);
 }
