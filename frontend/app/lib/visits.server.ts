@@ -10,8 +10,20 @@ import { config } from "./config.server";
  * Counted: GET with a 200 response for a document (HTML) or a navigation (.data). Not counted: prefetches (Purpose /
  * Sec-Purpose: prefetch), errors, redirects, pages reopened from the browser cache (they never get here) and the
  * resource routes in app/resources/ (robots, sitemap, images, feeds), which the root middleware also sees.
+ *
+ * @module ~/lib/visits.server
+ * @layer application
  */
 
+/**
+ * Root middleware: serves the request and, when it was a page view, counts it in the backend without waiting.
+ *
+ * @param request - The request being served.
+ * @param nextOne - The rest of the middleware chain.
+ * @returns The response, unchanged.
+ * @endpoint POST /interno/visitas
+ * @privacy The IP and User-Agent go to the backend only for the daily hash; neither is stored.
+ */
 export async function countVisit(request: Request, nextOne: () => Promise<Response>): Promise<Response> {
   const reply = await nextOne();
   if (config.internal && shouldCount(request, reply)) {

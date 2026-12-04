@@ -1,3 +1,10 @@
+/**
+ * Admin panel frame: isolated from the site (own cookie, noindex, no cache) and enabled only by configuration.
+ *
+ * @module ~/routes/panel/layout
+ * @layer presentation
+ * @route /painel
+ */
 import { Form, Link, Outlet } from "react-router";
 import type { Route } from "./+types/layout";
 import { PageMeta } from "~/components/sharing";

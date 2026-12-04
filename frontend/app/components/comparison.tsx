@@ -8,6 +8,9 @@ import { FULL_MONTHS, number, percentage } from "~/lib/format";
  * percentages (HTML) and strokes in a stretched SVG: text stays sharp at any width and everything is rendered on
  * the server. Each mark has a tooltip with its value; the text beside or below gives the numbers for those who
  * cannot see the chart.
+ *
+ * @module ~/components/comparison
+ * @layer presentation
  */
 
 /** Position of v between lo and hi, as a percentage (0 to 100). */
@@ -155,7 +158,11 @@ export function DistributionCurve({
           <path d={path(q1, q3)} className="fill-series-1/30" />
           <path d={line} fill="none" className="stroke-slate-500 dark:stroke-slate-400" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
         </svg>
-        <span className="absolute inset-y-0 border-l-2 border-dashed border-slate-700 dark:border-slate-200" style={{ left: `${X(med)}%` }} aria-hidden="true" />
+        <span
+          className="absolute inset-y-0 border-l-2 border-dashed border-slate-700 dark:border-slate-200"
+          style={{ left: `${X(med)}%` }}
+          aria-hidden="true"
+        />
         <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-series-1" style={{ left: `${valuePos}%` }} aria-hidden="true" />
       </div>
       <div className="relative h-4 border-t border-slate-300 dark:border-slate-600" aria-hidden="true">
@@ -183,8 +190,7 @@ export function DistributionCurve({
           {format(q3)}; este deputado está {situation}.{extraComparison ? ` ${extraComparison}` : ""}
         </p>
         <p className="muted text-[11px] leading-relaxed">
-          A curva é a densidade estimada a partir dos valores de todos os {unit} (não uma curva normal: os valores são
-          assimétricos e têm teto).
+          A curva é a densidade estimada a partir dos valores de todos os {unit} (não uma curva normal: os valores são assimétricos e têm teto).
         </p>
       </figcaption>
     </figure>
@@ -193,6 +199,7 @@ export function DistributionCurve({
 
 // ---------------------------------------------------------------- dots per group
 
+/** One mark of a dot chart: value, label, optional weight (dot size) and link. */
 export type Point = { key: string; label: string; detail?: string; value: number; weight?: number; href?: string };
 
 /**
@@ -216,12 +223,16 @@ export function DotChart({
   const ticks = Array.from({ length: 3 }, (_, i) => lo + ((hi - lo) * i) / 2);
   const weights = points.map((p) => p.weight ?? 1);
   const maxWeight = Math.max(...weights);
+
   return (
     <figure className="flex flex-col gap-1">
       <div className="relative">
         {reference && (
           <div className="pointer-events-none absolute inset-y-0 right-24 left-28 sm:left-36" aria-hidden="true">
-            <span className="absolute inset-y-0 border-l border-dashed border-slate-500 dark:border-slate-400" style={{ left: `${pos(reference.value, lo, hi)}%` }} />
+            <span
+              className="absolute inset-y-0 border-l border-dashed border-slate-500 dark:border-slate-400"
+              style={{ left: `${pos(reference.value, lo, hi)}%` }}
+            />
           </div>
         )}
         <ul className="flex flex-col">
@@ -309,6 +320,7 @@ export function Histogram({
   const counts = Array.from({ length: n }, () => 0);
   for (const v of values) counts[Math.min(n - 1, Math.floor(v / width))]++;
   const largest = Math.max(...counts);
+
   return (
     <figure className="flex flex-col gap-1">
       <div className="flex h-36 items-end gap-0.5 border-b border-slate-300 dark:border-slate-600">
@@ -331,8 +343,7 @@ export function Histogram({
         ))}
       </div>
       <figcaption className="muted text-[11px]">
-        Cada coluna é uma faixa de {formatRange(width)}; o número em cima é a quantidade de {unit} na faixa. O eixo
-        mostra o início das faixas.
+        Cada coluna é uma faixa de {formatRange(width)}; o número em cima é a quantidade de {unit} na faixa. O eixo mostra o início das faixas.
       </figcaption>
     </figure>
   );
@@ -342,12 +353,31 @@ export function Histogram({
 
 /** Approximate position of each state (UF) on the map (column, row), on a 6 × 8 grid. */
 const STATE_POSITION: Record<string, [number, number]> = {
-  RR: [2, 1], AP: [4, 1],
-  AM: [2, 2], PA: [3, 2], MA: [4, 2], CE: [5, 2], RN: [6, 2],
-  AC: [1, 3], RO: [2, 3], MT: [3, 3], TO: [4, 3], PI: [5, 3], PB: [6, 3],
-  MS: [3, 4], GO: [4, 4], BA: [5, 4], PE: [6, 4],
-  SP: [3, 5], DF: [4, 5], MG: [5, 5], AL: [6, 5],
-  PR: [3, 6], RJ: [4, 6], ES: [5, 6], SE: [6, 6],
+  RR: [2, 1],
+  AP: [4, 1],
+  AM: [2, 2],
+  PA: [3, 2],
+  MA: [4, 2],
+  CE: [5, 2],
+  RN: [6, 2],
+  AC: [1, 3],
+  RO: [2, 3],
+  MT: [3, 3],
+  TO: [4, 3],
+  PI: [5, 3],
+  PB: [6, 3],
+  MS: [3, 4],
+  GO: [4, 4],
+  BA: [5, 4],
+  PE: [6, 4],
+  SP: [3, 5],
+  DF: [4, 5],
+  MG: [5, 5],
+  AL: [6, 5],
+  PR: [3, 6],
+  RJ: [4, 6],
+  ES: [5, 6],
+  SE: [6, 6],
   SC: [3, 7],
   RS: [3, 8],
 };
@@ -374,6 +404,7 @@ export function StateMap({
   const hi = Math.max(...vs);
   const range = (v: number) => (hi === lo ? 3 : Math.min(5, 1 + Math.floor(((v - lo) / (hi - lo)) * 5)));
   const order = [...present].sort((a, b) => b.valor - a.valor);
+
   return (
     <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
       <div className="grid w-full max-w-[22rem] grid-cols-6 gap-1" role="list">
@@ -414,12 +445,15 @@ export function StateMap({
             </dd>
           ))}
           <dt className="label mt-2 text-[11px]">Menores médias</dt>
-          {order.slice(-3).reverse().map((u) => (
-            <dd key={u.uf} className="flex justify-between gap-3">
-              <span>{u.uf}</span>
-              <span className="font-medium tabular-nums">{format(u.valor)}</span>
-            </dd>
-          ))}
+          {order
+            .slice(-3)
+            .reverse()
+            .map((u) => (
+              <dd key={u.uf} className="flex justify-between gap-3">
+                <span>{u.uf}</span>
+                <span className="font-medium tabular-nums">{format(u.valor)}</span>
+              </dd>
+            ))}
         </dl>
       </div>
     </div>
@@ -440,6 +474,7 @@ export function SpendingByMonth({ values: values, year: year, format: format }: 
   const withSpending = values.filter((v) => v > 0);
   const mean = withSpending.reduce((s, v) => s + v, 0) / withSpending.length;
   const largest = values.indexOf(max);
+
   return (
     <figure className="flex flex-col gap-1.5">
       <figcaption className="flex flex-wrap justify-between gap-x-3 text-[11px]">

@@ -1,3 +1,10 @@
+/**
+ * Unusual-value lab: the allowance expenses above each category's threshold, under a method the visitor chooses.
+ *
+ * @module ~/routes/analyses/outliers
+ * @layer presentation
+ * @route /analises/outliers
+ */
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/outliers";
 import { Empty } from "~/components/states";
@@ -204,8 +211,7 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
           </dl>
         </div>
         <Caveat className="mt-4">
-          Valor incomum não indica irregularidade: é só um valor raro para a categoria. Confira o documento fiscal antes de qualquer
-          conclusão.
+          Valor incomum não indica irregularidade: é só um valor raro para a categoria. Confira o documento fiscal antes de qualquer conclusão.
         </Caveat>
       </Section>
 
@@ -267,22 +273,25 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
           <Section title="Limitações">
             <ul className="muted list-disc space-y-1 pl-5 text-sm">
               <li>
-                O grupo de comparação é a categoria no ano inteiro. Uma despesa legítima e rara (um evento, uma compra anual) aparece como
-                incomum do mesmo jeito.
+                O grupo de comparação é a categoria no ano inteiro. Uma despesa legítima e rara (um evento, uma compra anual) aparece como incomum do
+                mesmo jeito.
               </li>
               <li>
-                O resultado muda bastante com o método e a escala: compare antes de concluir. Na escala de valor, categorias assimétricas
-                (como manutenção de escritório e combustíveis) têm muitos lançamentos marcados só por estarem na cauda natural.
+                O resultado muda bastante com o método e a escala: compare antes de concluir. Na escala de valor, categorias assimétricas (como
+                manutenção de escritório e combustíveis) têm muitos lançamentos marcados só por estarem na cauda natural.
               </li>
               <li>Só a cauda de cima é avaliada; valores negativos (estornos) e lançamentos de lideranças ficam de fora.</li>
-              <li>
-                A Câmara publica lançamentos com atraso: o ano corrente está incompleto, e os limites dele mudam a cada carga.
-              </li>
+              <li>A Câmara publica lançamentos com atraso: o ano corrente está incompleto, e os limites dele mudam a cada carga.</li>
             </ul>
           </Section>
         </>
       )}
-      <HowToCite title={`Valores incomuns na cota parlamentar em ${lab.ano}`} resources={[...SOURCES.deputados, ...SOURCES.despesas]} years={[lab.ano]} effective={{ ano: lab.ano }} />
+      <HowToCite
+        title={`Valores incomuns na cota parlamentar em ${lab.ano}`}
+        resources={[...SOURCES.deputados, ...SOURCES.despesas]}
+        years={[lab.ano]}
+        effective={{ ano: lab.ano }}
+      />
     </div>
   );
 }

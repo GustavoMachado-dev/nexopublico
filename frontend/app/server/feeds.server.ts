@@ -1,6 +1,9 @@
-/*
- * Atom feed entries. Shared calls (getWithCache, 15 min): whoever reads the feed is a feed reader, not a
+/**
+ * Atom feed entries. Shared calls (backend.getShared, 15 min): whoever reads the feed is a feed reader, not a
  * visitor. Ids and topics are validated; a nonexistent one becomes null (the route responds 404).
+ *
+ * @module ~/server/feeds.server
+ * @layer application
  */
 import { getWithCache } from "~/lib/api.server";
 import type { AtomEntry } from "~/lib/atom";
@@ -17,7 +20,11 @@ const ITEMS = 50;
 
 const result = (approved: boolean | null) => (approved == null ? "sem resultado registrado" : approved ? "aprovada" : "rejeitada");
 
-/** The 50 most recent Plenary voting events, in the year ending at the most recent voting event in the database. */
+/**
+ * The 50 most recent Plenary voting events, in the year ending at the most recent voting event in the database.
+ *
+ * @endpoint GET /api/votacoes
+ */
 export async function votingFeed(site: string): Promise<AtomEntry[]> {
   const last = (await dataStatus().catch(() => null))?.datas.ultimaVotacao;
   const today = last && last < todayInBrasilia() ? last : todayInBrasilia();
@@ -34,12 +41,20 @@ export async function votingFeed(site: string): Promise<AtomEntry[]> {
     updated: v.data,
     content:
       `${v.descricao} ` +
-      (v.nominal && v.placar ? `Placar: Sim ${v.placar.sim ?? 0}, Não ${v.placar.nao ?? 0}, outros ${v.placar.outros ?? 0}.` : "Votação simbólica, sem voto individual.") +
+      (v.nominal && v.placar
+        ? `Placar: Sim ${v.placar.sim ?? 0}, Não ${v.placar.nao ?? 0}, outros ${v.placar.outros ?? 0}.`
+        : "Votação simbólica, sem voto individual.") +
       ` (${v.orgao}, ${data(v.data)})`,
   }));
 }
 
-/** A deputy's votes and authored proposals, together; null if the deputy does not exist. */
+/**
+ * A deputy's votes and authored proposals, together; null if the deputy does not exist.
+ *
+ * @endpoint GET /api/deputados/{id}
+ * @endpoint GET /api/deputados/{id}/votacoes
+ * @endpoint GET /api/deputados/{id}/proposicoes
+ */
 export async function deputyFeed(site: string, id: string): Promise<{ name: string; entries: AtomEntry[] } | null> {
   if (!/^[1-9]\d{0,9}$/.test(id)) return null;
   try {
@@ -76,7 +91,11 @@ export async function deputyFeed(site: string, id: string): Promise<{ name: stri
   }
 }
 
-/** Proposals presented with a topic; null if the topic does not exist. */
+/**
+ * Proposals presented with a topic; null if the topic does not exist.
+ *
+ * @endpoint GET /api/proposicoes
+ */
 export async function themeFeed(site: string, theme: string): Promise<{ name: string; entries: AtomEntry[] } | null> {
   const { temas: themes } = await references();
   const t = themes.find((x) => x.id === theme);

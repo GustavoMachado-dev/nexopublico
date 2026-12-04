@@ -1,3 +1,11 @@
+/**
+ * About the project: goals, methodology with the definition of every metric, general caveats, data sources and
+ * updates, visits and technology.
+ *
+ * @module ~/routes/about
+ * @layer presentation
+ * @route /sobre
+ */
 import { Link, useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/about";
 import type { loader as rootLoader } from "~/root";
@@ -107,8 +115,16 @@ const DECISIONS = [
 
 /** Datasets the update table shows (the others are parts of them). */
 const DISPLAYED_RESOURCES = new Set([
-  "deputados", "despesas", "votacoes", "votacoes_votos", "proposicoes", "proposicoes_tramitacoes", "eventos", "frentes",
-  "orgaos", "partidos",
+  "deputados",
+  "despesas",
+  "votacoes",
+  "votacoes_votos",
+  "proposicoes",
+  "proposicoes_tramitacoes",
+  "eventos",
+  "frentes",
+  "orgaos",
+  "partidos",
 ]);
 
 export default function About({ loaderData }: Route.ComponentProps) {
@@ -225,13 +241,17 @@ export default function About({ loaderData }: Route.ComponentProps) {
           </section>
 
           <section id="autoria" className="card flex scroll-mt-20 flex-col gap-6 p-6 sm:flex-row sm:items-center lg:px-9">
-            <img src={AUTHOR.photo} alt="" width={96} height={96} className="size-20 shrink-0 rounded-full object-cover ring-4 ring-brand-100 dark:ring-brand-900/60" />
+            <img
+              src={AUTHOR.photo}
+              alt=""
+              width={96}
+              height={96}
+              className="size-20 shrink-0 rounded-full object-cover ring-4 ring-brand-100 dark:ring-brand-900/60"
+            />
             <div className="min-w-0 flex-1">
               <h2 className="label">Autoria</h2>
               <p className="mt-1 text-xl font-semibold tracking-tight">{AUTHOR.name}</p>
-              <p className="muted mt-0.5 text-sm">
-                Desenvolvimento e manutenção do NexoPúblico · {AUTHOR.local}
-              </p>
+              <p className="muted mt-0.5 text-sm">Desenvolvimento e manutenção do NexoPúblico · {AUTHOR.local}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <a href={AUTHOR.github} target="_blank" rel="noreferrer me" className="btn">
@@ -333,8 +353,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
               <p className="muted text-sm">A situação das cargas está indisponível agora.</p>
             )}
             <p className="muted mt-4 text-xs">
-              Fora do escopo: Senado, dados eleitorais (TSE) e emendas orçamentárias. Um dado corrigido pela Câmara aparece aqui na
-              próxima carga.
+              Fora do escopo: Senado, dados eleitorais (TSE) e emendas orçamentárias. Um dado corrigido pela Câmara aparece aqui na próxima carga.
             </p>
           </Section>
 
@@ -354,17 +373,17 @@ export default function About({ loaderData }: Route.ComponentProps) {
               </a>
               <div className="space-y-3 text-sm leading-relaxed">
                 <p>
-                  Os dados deste site vêm do portal de Dados Abertos da Câmara dos Deputados: a API REST (versão 2), para cadastros e
-                  atualizações recentes, e os arquivos anuais em massa, para o histórico. Os registros são os publicados pela Câmara;
-                  totais, medianas, percentis e índices são calculados por este projeto, com as regras descritas em{" "}
+                  Os dados deste site vêm do portal de Dados Abertos da Câmara dos Deputados: a API REST (versão 2), para cadastros e atualizações
+                  recentes, e os arquivos anuais em massa, para o histórico. Os registros são os publicados pela Câmara; totais, medianas, percentis e
+                  índices são calculados por este projeto, com as regras descritas em{" "}
                   <a href="#metodologia" className="link">
                     Metodologia
                   </a>
                   .
                 </p>
                 <p>
-                  O NexoPúblico é um projeto independente, sem vínculo com a Câmara dos Deputados, que não revisa nem endossa este
-                  site. Os logotipos acima identificam a fonte e pertencem à Câmara dos Deputados.
+                  O NexoPúblico é um projeto independente, sem vínculo com a Câmara dos Deputados, que não revisa nem endossa este site. Os logotipos
+                  acima identificam a fonte e pertencem à Câmara dos Deputados.
                 </p>
                 <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-900/40">
                   <h3 className="label mb-1">Como citar a fonte</h3>

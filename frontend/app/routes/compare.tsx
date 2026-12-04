@@ -1,3 +1,10 @@
+/**
+ * Deputy comparison: profiles, metrics, vote agreement and spending by category of up to four deputies.
+ *
+ * @module ~/routes/compare
+ * @layer presentation
+ * @route /deputados/comparar
+ */
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import type { Route } from "./+types/compare";
@@ -116,9 +123,7 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
   const remove = (id: number) => linkWith({ ids: ids.filter((i) => i !== id) });
 
   // In URL order (the API may return them in another order).
-  const deputies = comparison
-    ? ids.map((id) => comparison.deputados.find((d) => d.id === id)).filter((d): d is Profile => d != null)
-    : [];
+  const deputies = comparison ? ids.map((id) => comparison.deputados.find((d) => d.id === id)).filter((d): d is Profile => d != null) : [];
 
   return (
     <>
@@ -133,9 +138,7 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
       <div className="mb-6 flex flex-wrap items-end gap-4">
         {ids.length < MAX && <DeputyPicker onChoose={add} remove={ids} />}
         {ids.length < 2 && (
-          <p className="muted text-sm">
-            {ids.length === 0 ? "Escolha o primeiro deputado." : "Escolha mais um deputado para comparar."}
-          </p>
+          <p className="muted text-sm">{ids.length === 0 ? "Escolha o primeiro deputado." : "Escolha mais um deputado para comparar."}</p>
         )}
       </div>
 
@@ -160,7 +163,12 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
                             </span>
                             <span className={`ml-2 inline-block size-2.5 rounded-sm ${SERIES[i]}`} aria-hidden="true" />
                           </div>
-                          <Link to={remove(d.id)} preventScrollReset className="muted ml-auto rounded p-0.5 hover:bg-slate-100 dark:hover:bg-slate-800" title="Remover da comparação">
+                          <Link
+                            to={remove(d.id)}
+                            preventScrollReset
+                            className="muted ml-auto rounded p-0.5 hover:bg-slate-100 dark:hover:bg-slate-800"
+                            title="Remover da comparação"
+                          >
                             <IconClose className="size-3.5" />
                             <span className="sr-only">Remover {d.nome}</span>
                           </Link>
@@ -201,8 +209,8 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
               </table>
             </div>
             <p className="muted mt-3 text-xs">
-              Abaixo de cada valor, a posição entre os deputados da legislatura (a mesma base da mediana da Câmara):
-              diferenças pequenas entre os comparados podem não mudar quase nada nessa posição.
+              Abaixo de cada valor, a posição entre os deputados da legislatura (a mesma base da mediana da Câmara): diferenças pequenas entre os
+              comparados podem não mudar quase nada nessa posição.
             </p>
           </Section>
 

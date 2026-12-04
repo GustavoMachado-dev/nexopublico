@@ -1,3 +1,12 @@
+/**
+ * Follow and unfollow (the FollowButton on deputy, legislative proposal, topic and voting event pages). POST only.
+ * Returns to the originating page; without a session, goes through /entrar and back. An error (nonexistent item,
+ * limit) is shown here, with the link back.
+ *
+ * @module ~/routes/follow
+ * @layer presentation
+ * @route /seguir
+ */
 import { Link, redirect } from "react-router";
 import type { Route } from "./+types/follow";
 import { AccountCard, AccountMessage } from "~/components/account";

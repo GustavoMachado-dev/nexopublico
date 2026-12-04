@@ -1,3 +1,9 @@
+/**
+ * Problem Details (RFC 9457) as the API returns them, and their translation into messages for the visitor.
+ *
+ * @module ~/lib/problem
+ * @layer shared
+ */
 import { isRouteErrorResponse } from "react-router";
 
 /** Problem Details body (RFC 9457) returned by the API, with the extensions it uses. */
@@ -15,6 +21,7 @@ export type Problem = {
   limite?: "paginas" | "requisicoes" | "cota";
 };
 
+/** An error translated for the visitor: status, title, detail, field errors and the wait before retrying. */
 export type DescribedError = {
   status: number;
   title: string;
@@ -80,10 +87,7 @@ export function describeError(error: unknown): DescribedError {
   return {
     status: 500,
     title: "Algo deu errado",
-    detail:
-      import.meta.env.DEV && error instanceof Error
-        ? error.message
-        : "Não conseguimos carregar esta página. Tente de novo em instantes.",
+    detail: import.meta.env.DEV && error instanceof Error ? error.message : "Não conseguimos carregar esta página. Tente de novo em instantes.",
     errors: [],
     rateLimited: false,
   };

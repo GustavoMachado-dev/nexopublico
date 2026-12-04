@@ -1,9 +1,17 @@
+/**
+ * Parliamentary fronts frame: the tabs between the list and the overlap analysis.
+ *
+ * @module ~/routes/fronts/layout
+ * @layer presentation
+ * @route /frentes
+ */
 import { Outlet, useLocation } from "react-router";
 import { IconLayers, IconList } from "~/components/icons";
 import { Tabs, PageTitle } from "~/components/ui";
 
 export default function ParliamentaryFronts() {
   const { pathname } = useLocation();
+
   return (
     <>
       <PageTitle

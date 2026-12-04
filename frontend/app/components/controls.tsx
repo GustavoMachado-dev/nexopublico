@@ -20,6 +20,9 @@ import { IconAgenda, IconSearch, IconChevron, IconPlus, IconOk } from "./icons";
  *
  * Without JavaScript, and on mobile, each control uses the equivalent native element: the GET form keeps
  * working and the phone shows the system picker, which is the most comfortable option there.
+ *
+ * @module ~/components/controls
+ * @layer presentation
  */
 
 // ---------------------------------------------------------------- dropdown panel
@@ -99,6 +102,7 @@ function useNarrowScreen() {
 export function useNative() {
   const hydrated = useHydrated();
   const narrow = useNarrowScreen();
+
   return !hydrated || narrow;
 }
 
@@ -111,7 +115,11 @@ export type Option = {
   detail?: string;
 };
 
-const normalize = (s: string) => s.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/\p{Diacritic}/gu, "");
+const normalize = (s: string) =>
+  s
+    .toLocaleLowerCase("pt-BR")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "");
 
 /**
  * Single-option select. Long lists get a search box (accent-insensitive); `colunas` lays the options out in a
@@ -146,7 +154,7 @@ export function Selection({
   /** "row": label beside the control, for standalone filters at the top of the page. */
   arrangement?: "column" | "row";
   visibleLabel?: boolean;
-  /** Without JavaScript, requires a choice before submitting (the `todos` option becomes a prompt). */
+  /** Without JavaScript, requires a choice before submitting (the `all` option becomes a prompt). */
   required?: boolean;
   className?: string;
 }) {
@@ -463,6 +471,7 @@ function optionClass(grid: boolean, active: boolean, chosen: boolean) {
 
 // ---------------------------------------------------------------- action menu
 
+/** Item of an actions menu: a link, a button or a separator. */
 export type MenuItem =
   | {
       text: string;
@@ -562,6 +571,7 @@ export function Menu({ label: label = "Mais", items: items }: { label?: string; 
 
 // ---------------------------------------------------------------- date range (calendar)
 
+/** Preset period of the period picker ("Este mês", "Últimos 12 meses"). */
 export type Shortcut = { text: string; start: string; end: string };
 
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -694,7 +704,14 @@ export function PeriodPicker({
 
   // While choosing the end, the range follows the mouse.
   const rangeEnd = end || (start && preview >= start ? preview : "");
-  const text = value[0] && value[1] ? `${data(value[0])} – ${data(value[1])}` : value[0] ? `Desde ${data(value[0])}` : value[1] ? `Até ${data(value[1])}` : empty;
+  const text =
+    value[0] && value[1]
+      ? `${data(value[0])} – ${data(value[1])}`
+      : value[0]
+        ? `Desde ${data(value[0])}`
+        : value[1]
+          ? `Até ${data(value[1])}`
+          : empty;
   const activeShortcut = shortcuts.findIndex((a) => a.start === value[0] && a.end === value[1]);
   const labelId = `${id}-rotulo`;
 
@@ -713,7 +730,10 @@ export function PeriodPicker({
         className="field flex items-center gap-2 text-left aria-expanded:border-accent-500 aria-expanded:ring-3 aria-expanded:ring-accent-500/20"
       >
         <IconAgenda className="text-slate-400" />
-        <span id={`${id}-valor`} className={`min-w-0 flex-1 truncate tabular-nums ${value[0] || value[1] ? "" : "text-slate-500 dark:text-slate-400"}`}>
+        <span
+          id={`${id}-valor`}
+          className={`min-w-0 flex-1 truncate tabular-nums ${value[0] || value[1] ? "" : "text-slate-500 dark:text-slate-400"}`}
+        >
           {text}
         </span>
         <IconChevron className={`text-slate-400 transition-transform motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`} />

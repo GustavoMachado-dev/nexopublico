@@ -22,7 +22,11 @@ export function fetchDeputy(request: Request, id: number, term?: number | null) 
   return get<Profile>(request, `/api/deputados/${id}`, { legislatura: term });
 }
 
-/** Changes only with data loads: shared between visitors for a few minutes. */
+/**
+ * Changes only with data loads: shared between visitors for a few minutes.
+ *
+ * @endpoint GET /api/deputados/distribuicao
+ */
 export function fetchDistribution(term: number) {
   return getWithCache<Distribution>("/api/deputados/distribuicao", 600, { legislatura: term });
 }
@@ -37,6 +41,15 @@ export function compareDeputies(request: Request, ids: number[], term: string | 
   return get<DeputyComparison>(request, "/api/deputados/comparar", { ids, legislatura: term, ano: year });
 }
 
+/**
+ * A deputy's allowance expenses: summary, by category, by month and a page of entries.
+ *
+ * @param caller - The visitor's request.
+ * @param id - Deputy id.
+ * @param parameters - Year, month, category, page and page size.
+ *
+ * @endpoint GET /api/deputados/{id}/gastos
+ */
 export function fetchDeputySpending(
   request: Request,
   id: number,
@@ -45,6 +58,15 @@ export function fetchDeputySpending(
   return get<DeputySpendingView>(request, `/api/deputados/${id}/gastos`, parameters);
 }
 
+/**
+ * Page of a deputy's roll-call votes with the party and Government guidance.
+ *
+ * @param caller - The visitor's request.
+ * @param id - Deputy id.
+ * @param parameters - Year, divergences only, page and page size.
+ *
+ * @endpoint GET /api/deputados/{id}/votacoes
+ */
 export function listDeputyVotes(
   request: Request,
   id: number,
@@ -53,6 +75,15 @@ export function listDeputyVotes(
   return get<Page<DeputyVote>>(request, `/api/deputados/${id}/votacoes`, parameters);
 }
 
+/**
+ * Page of a deputy's authored and co-signed legislative proposals.
+ *
+ * @param caller - The visitor's request.
+ * @param id - Deputy id.
+ * @param parameters - Kind, proposer only, page and page size.
+ *
+ * @endpoint GET /api/deputados/{id}/proposicoes
+ */
 export function listDeputyProposals(
   request: Request,
   id: number,

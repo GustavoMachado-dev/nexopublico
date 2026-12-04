@@ -1,3 +1,10 @@
+/**
+ * Global search results page, and the resource the search box queries for suggestions.
+ *
+ * @module ~/routes/search
+ * @layer presentation
+ * @route /busca
+ */
 import { Link } from "react-router";
 import type { Route } from "./+types/search";
 import { GlobalSearch } from "~/components/global-search";

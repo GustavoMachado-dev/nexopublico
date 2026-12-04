@@ -1,3 +1,10 @@
+/**
+ * Allowance (CEAP) outlier lab. The accepted parameters mirror the backend's (fixed lists per method);
+ * a parameter in the URL that is not on the list falls back to the method's default instead of becoming an error.
+ *
+ * @module ~/components/outliers
+ * @layer presentation
+ */
 import { Link } from "react-router";
 import { Legend } from "./charts";
 import { decimal, currency, compactCurrency, number, percentage } from "~/lib/format";
@@ -30,6 +37,11 @@ export function criterionFromUrl(search: URLSearchParams): Criterion {
   return { metodo: method, parametro: parameter, escala: scale };
 }
 
+/**
+ * Whether the criterion is the site's rule (MAD 3.5 on values), the one behind the "acima do padrão" badge.
+ *
+ * @param c - Criterion to check.
+ */
 export const isSiteRule = (c: Criterion) => c.metodo === "MAD" && c.parametro === 3.5 && c.escala === "VALOR";
 
 export const parameterText = (method: OutlierMethod, p: number) =>
@@ -40,6 +52,7 @@ export function CriterionExplanation({ criterion: criterion }: { criterion: Crit
   const k = parameterText(criterion.metodo, criterion.parametro);
   const log = criterion.escala === "LOG";
   const x = log ? "log(valor)" : "valor";
+
   return (
     <div className="text-sm leading-relaxed">
       {criterion.metodo === "MAD" && (
@@ -57,8 +70,8 @@ export function CriterionExplanation({ criterion: criterion }: { criterion: Crit
       )}
       {criterion.metodo === "PERCENTIL" && (
         <p>
-          Incomum quando o valor passa do percentil {k} da categoria. Marca sempre cerca de {percentage(100 - criterion.parametro, 1)} dos
-          lançamentos de cada categoria, haja ou não valores fora do comum: serve de referência, não de detector.
+          Incomum quando o valor passa do percentil {k} da categoria. Marca sempre cerca de {percentage(100 - criterion.parametro, 1)} dos lançamentos
+          de cada categoria, haja ou não valores fora do comum: serve de referência, não de detector.
         </p>
       )}
       {criterion.metodo !== "PERCENTIL" && (
@@ -133,7 +146,10 @@ export function CategoryDistribution({ lab }: { lab: OutlierLab }) {
                   />
                   <span className="absolute top-0.5 bottom-0.5 w-0.5 bg-slate-900 dark:bg-slate-100" style={{ left: `${position(c.mediana)}%` }} />
                   {c.limite != null && (
-                    <span className="absolute top-0 bottom-0 w-1 rounded-sm bg-accent-700 dark:bg-accent-300" style={{ left: `${position(c.limite)}%` }} />
+                    <span
+                      className="absolute top-0 bottom-0 w-1 rounded-sm bg-accent-700 dark:bg-accent-300"
+                      style={{ left: `${position(c.limite)}%` }}
+                    />
                   )}
                 </span>
                 <span className="text-right text-xs tabular-nums">
@@ -161,8 +177,8 @@ export function CategoryDistribution({ lab }: { lab: OutlierLab }) {
         </span>
       </div>
       <figcaption className="muted mt-2 text-xs">
-        Eixo em escala logarítmica (cada marca vale 10 vezes a anterior), comum a todas as categorias. À direita, lançamentos incomuns de
-        cada categoria. Clique numa categoria para ver o histograma dela e filtrar a lista.
+        Eixo em escala logarítmica (cada marca vale 10 vezes a anterior), comum a todas as categorias. À direita, lançamentos incomuns de cada
+        categoria. Clique numa categoria para ver o histograma dela e filtrar a lista.
       </figcaption>
     </figure>
   );
@@ -261,8 +277,8 @@ export function CategoryHistogram({ category: category, bins: bins }: { category
         </div>
       </div>
       <figcaption className="muted mt-3 text-xs">
-        Valor do lançamento em escala logarítmica (faixas de largura igual no log); altura em escala de raiz quadrada, para as faixas com
-        poucos lançamentos continuarem visíveis. Passe o mouse sobre uma barra para ver a faixa e as contagens.
+        Valor do lançamento em escala logarítmica (faixas de largura igual no log); altura em escala de raiz quadrada, para as faixas com poucos
+        lançamentos continuarem visíveis. Passe o mouse sobre uma barra para ver a faixa e as contagens.
       </figcaption>
     </figure>
   );

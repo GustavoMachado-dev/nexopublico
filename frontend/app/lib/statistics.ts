@@ -2,6 +2,9 @@
  * Descriptive statistics for the distribution charts. Robust methods (quantiles, not mean and standard deviation):
  * deputy metrics are skewed and bounded (spending has a cap and a tail of partial mandates), and a normal curve
  * fitted to them would draw a shape the data does not have.
+ *
+ * @module ~/lib/statistics
+ * @layer shared
  */
 
 /** Quantile p (0 to 1) of sorted values, with linear interpolation between neighbors (type 7, as in R and Excel). */

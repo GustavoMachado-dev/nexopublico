@@ -1,25 +1,47 @@
 import { get, getWithCache } from "~/lib/api.server";
 import type { Search, References, DataStatus, SourceStatus, Visits, PublicStats } from "~/types/references";
 
-/** Filter values (legislative terms, states, parties, topics...). They rarely change: 10 minutes in memory. */
+/**
+ * Filter values (legislative terms, states, parties, topics...). They rarely change: 10 minutes in memory.
+ *
+ * @endpoint GET /api/referencias
+ */
 export function references(term?: number) {
   return getWithCache<References>("/api/referencias", 600, { legislatura: term });
 }
 
+/**
+ * Data load status: completed loads, totals and key dates (shared, 5 minutes).
+ *
+ * @endpoint GET /api/sobre/dados
+ */
 export function dataStatus() {
   return getWithCache<DataStatus>("/api/sobre/dados", 300);
 }
 
-/** Whether the Chamber is up and any data load was rejected. Backend checks every 5 minutes: 1 minute in memory. */
+/**
+ * Whether the Chamber is up and any data load was rejected. Backend checks every 5 minutes: 1 minute in memory.
+ *
+ * @endpoint GET /api/sobre/fonte
+ */
 export function sourceStatus() {
   return getWithCache<SourceStatus>("/api/sobre/fonte", 60);
 }
 
-/** Visits today, this week, this month, this year and in total. 1 minute in memory. */
+/**
+ * Visits today, this week, this month, this year and in total. 1 minute in memory.
+ *
+ * @endpoint GET /api/sobre/visitas
+ */
 export function visits() {
   return getWithCache<Visits>("/api/sobre/visitas", 60);
 }
 
+/**
+ * Aggregated public of the accounts (shared, 5 minutes).
+ *
+ * @endpoint GET /api/sobre/publico
+ */
 export function publicStats() {
   return getWithCache<PublicStats>("/api/sobre/publico", 300);
 }

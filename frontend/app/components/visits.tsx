@@ -1,12 +1,14 @@
-import { data, fraction, number } from "~/lib/format";
-import { profileTitle, STATES } from "~/lib/profile";
-import type { PublicGroup, VisitOrigins, VisitsPeriod, PublicStats, PublicUsage, Visits } from "~/types/references";
-
-/*
+/**
  * Visit counter. The units are defined where they appear: a "visita" (visit) is a distinct browser on a given day,
  * and over a longer period it is the sum of the days (not the number of distinct people, which the method does not
  * measure).
+ *
+ * @module ~/components/visits
+ * @layer presentation
  */
+import { data, fraction, number } from "~/lib/format";
+import { profileTitle, STATES } from "~/lib/profile";
+import type { PublicGroup, VisitOrigins, VisitsPeriod, PublicStats, PublicUsage, Visits } from "~/types/references";
 
 const PERIODS: { key: keyof Omit<Visits, "desde" | "origens">; label: string }[] = [
   { key: "hoje", label: "Hoje" },
@@ -24,11 +26,21 @@ export function VisitsBoard({ visits: visits }: { visits: Visits }) {
         <caption className="sr-only">Visitas e páginas vistas por período</caption>
         <thead>
           <tr className="muted border-b border-slate-200 text-left dark:border-slate-700">
-            <th scope="col" className="py-2 font-medium">Período</th>
-            <th scope="col" className="py-2 font-medium">Desde</th>
-            <th scope="col" className="py-2 text-right font-medium">Visitas</th>
-            <th scope="col" className="py-2 text-right font-medium">Páginas vistas</th>
-            <th scope="col" className="py-2 text-right font-medium">Páginas por visita</th>
+            <th scope="col" className="py-2 font-medium">
+              Período
+            </th>
+            <th scope="col" className="py-2 font-medium">
+              Desde
+            </th>
+            <th scope="col" className="py-2 text-right font-medium">
+              Visitas
+            </th>
+            <th scope="col" className="py-2 text-right font-medium">
+              Páginas vistas
+            </th>
+            <th scope="col" className="py-2 text-right font-medium">
+              Páginas por visita
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -36,11 +48,15 @@ export function VisitsBoard({ visits: visits }: { visits: Visits }) {
             const p: VisitsPeriod = visits[key];
             return (
               <tr key={key} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
-                <th scope="row" className="py-2 text-left font-medium">{label}</th>
+                <th scope="row" className="py-2 text-left font-medium">
+                  {label}
+                </th>
                 <td className="muted py-2 tabular-nums">{key === "hoje" ? "—" : data(p.inicio)}</td>
                 <td className="py-2 text-right tabular-nums">{number(p.visitas)}</td>
                 <td className="py-2 text-right tabular-nums">{number(p.paginas)}</td>
-                <td className="py-2 text-right tabular-nums">{p.visitas ? (p.paginas / p.visitas).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "—"}</td>
+                <td className="py-2 text-right tabular-nums">
+                  {p.visitas ? (p.paginas / p.visitas).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "—"}
+                </td>
               </tr>
             );
           })}
@@ -54,9 +70,8 @@ export function VisitsBoard({ visits: visits }: { visits: Visits }) {
             <div>
               <dt className="inline font-medium text-slate-800 dark:text-slate-200">Visita: </dt>
               <dd className="inline">
-                um navegador distinto num dia, contado uma vez qualquer que seja o número de páginas abertas. Num período maior que um dia,
-                é a soma das visitas diárias: a mesma pessoa em dois dias conta duas vezes. O número de pessoas distintas no período não é
-                medido.
+                um navegador distinto num dia, contado uma vez qualquer que seja o número de páginas abertas. Num período maior que um dia, é a soma
+                das visitas diárias: a mesma pessoa em dois dias conta duas vezes. O número de pessoas distintas no período não é medido.
               </dd>
             </div>
             <div>
@@ -74,10 +89,7 @@ export function VisitsBoard({ visits: visits }: { visits: Visits }) {
           <ul className="muted mt-1 list-disc space-y-1 pl-5">
             <li>A contagem é feita no servidor, sem cookies; visitas de dias diferentes não são associadas entre si.</li>
             <li>Acessos automatizados conhecidos (robôs de busca e pré-visualização de links) são excluídos.</li>
-            <li>
-              É uma estimativa: robôs não identificados podem aumentá-la, e vários navegadores numa mesma rede podem ser contados como um
-              só.
-            </li>
+            <li>É uma estimativa: robôs não identificados podem aumentá-la, e vários navegadores numa mesma rede podem ser contados como um só.</li>
             {visits.desde && <li>Contagem iniciada em {data(visits.desde)}.</li>}
           </ul>
         </div>
@@ -135,20 +147,30 @@ export function OriginsBoard({ origins: o }: { origins: VisitOrigins }) {
           <caption className="mb-2 text-left font-semibold">Origem das visitas, {period}</caption>
           <thead>
             <tr className="muted border-b border-slate-200 text-left dark:border-slate-700">
-              <th scope="col" className="py-2 font-medium">Origem</th>
-              <th scope="col" className="py-2 text-right font-medium">Visitas ao site</th>
-              <th scope="col" className="py-2 text-right font-medium">Gráficos incorporados</th>
+              <th scope="col" className="py-2 font-medium">
+                Origem
+              </th>
+              <th scope="col" className="py-2 text-right font-medium">
+                Visitas ao site
+              </th>
+              <th scope="col" className="py-2 text-right font-medium">
+                Gráficos incorporados
+              </th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={3} className="muted py-2">Nenhuma visita no período.</td>
+                <td colSpan={3} className="muted py-2">
+                  Nenhuma visita no período.
+                </td>
               </tr>
             )}
             {rows.map(([origin, n]) => (
               <tr key={origin} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
-                <th scope="row" className="py-2 text-left font-medium break-all">{originName(origin, o.minimoPorOrigem)}</th>
+                <th scope="row" className="py-2 text-left font-medium break-all">
+                  {originName(origin, o.minimoPorOrigem)}
+                </th>
                 <td className="py-2 text-right tabular-nums">{number(n.pagina)}</td>
                 <td className="py-2 text-right tabular-nums">{number(n.incorporado)}</td>
               </tr>
@@ -160,20 +182,30 @@ export function OriginsBoard({ origins: o }: { origins: VisitOrigins }) {
           <caption className="mb-2 text-left font-semibold">Arquivos que não são páginas, {period}</caption>
           <thead>
             <tr className="muted border-b border-slate-200 text-left dark:border-slate-700">
-              <th scope="col" className="py-2 font-medium">Arquivo</th>
-              <th scope="col" className="py-2 font-medium">Plataforma, feed ou conjunto</th>
-              <th scope="col" className="py-2 text-right font-medium">Requisições</th>
+              <th scope="col" className="py-2 font-medium">
+                Arquivo
+              </th>
+              <th scope="col" className="py-2 font-medium">
+                Plataforma, feed ou conjunto
+              </th>
+              <th scope="col" className="py-2 text-right font-medium">
+                Requisições
+              </th>
             </tr>
           </thead>
           <tbody>
             {o.arquivos.length === 0 && (
               <tr>
-                <td colSpan={3} className="muted py-2">Nenhuma requisição no período.</td>
+                <td colSpan={3} className="muted py-2">
+                  Nenhuma requisição no período.
+                </td>
               </tr>
             )}
             {o.arquivos.map((a) => (
               <tr key={`${a.tipo}-${a.detalhe}`} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
-                <th scope="row" className="py-2 text-left font-medium">{FILE_LABELS[a.tipo] ?? a.tipo}</th>
+                <th scope="row" className="py-2 text-left font-medium">
+                  {FILE_LABELS[a.tipo] ?? a.tipo}
+                </th>
                 <td className="py-2">{DETAIL_LABELS[a.detalhe] ?? a.detalhe}</td>
                 <td className="py-2 text-right tabular-nums">{number(a.requisicoes)}</td>
               </tr>
@@ -208,17 +240,17 @@ export function OriginsBoard({ origins: o }: { origins: VisitOrigins }) {
           <h3 className="font-semibold">Limitações</h3>
           <ul className="muted mt-1 list-disc space-y-1 pl-5">
             <li>
-              O Referer falta com frequência: aplicativos de mensagem e de e-mail não o enviam, e navegadores e extensões podem suprimi-lo.
-              “Direta ou desconhecida” inclui esses casos e não significa que o endereço foi digitado.
+              O Referer falta com frequência: aplicativos de mensagem e de e-mail não o enviam, e navegadores e extensões podem suprimi-lo. “Direta ou
+              desconhecida” inclui esses casos e não significa que o endereço foi digitado.
             </li>
             <li>O Referer é enviado pelo navegador e pode ser falsificado.</li>
             <li>
-              Origens com menos de {o.minimoPorOrigem} visitas no período aparecem somadas em “outras”, para não expor endereços de pouca
-              circulação, como a rede interna de uma empresa.
+              Origens com menos de {o.minimoPorOrigem} visitas no período aparecem somadas em “outras”, para não expor endereços de pouca circulação,
+              como a rede interna de uma empresa.
             </li>
             <li>
-              Uma plataforma pode buscar a imagem de prévia uma vez e reutilizá-la para todos que veem o link: o número de prévias não é o
-              número de pessoas que viram o link.
+              Uma plataforma pode buscar a imagem de prévia uma vez e reutilizá-la para todos que veem o link: o número de prévias não é o número de
+              pessoas que viram o link.
             </li>
           </ul>
         </div>
@@ -243,7 +275,9 @@ function publicTable(title: string, groups: PublicGroup[], total: number, name: 
       <tbody>
         {groups.map((g) => (
           <tr key={g.grupo} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
-            <th scope="row" className="py-1.5 text-left font-medium">{g.grupo === "OUTROS" ? "Outros" : name(g.grupo)}</th>
+            <th scope="row" className="py-1.5 text-left font-medium">
+              {g.grupo === "OUTROS" ? "Outros" : name(g.grupo)}
+            </th>
             <td className="py-1.5 text-right tabular-nums">{number(g.contas)}</td>
             <td className="muted w-16 py-1.5 text-right tabular-nums">{fraction(g.contas / total)}</td>
           </tr>
@@ -267,6 +301,7 @@ export function PublicBoard({ publicStats: p }: { publicStats: PublicStats }) {
   if (p.total == null) return <p className="muted text-sm">Ainda não há contas suficientes para publicar estes totais.</p>;
   const total = p.total;
   const uses = (p.uso ?? []).filter((u) => u.contas != null);
+
   return (
     <div className="space-y-4">
       <p className="text-sm">
@@ -289,9 +324,9 @@ export function PublicBoard({ publicStats: p }: { publicStats: PublicStats }) {
         </div>
       )}
       <p className="muted text-xs">
-        Perfil declarado no cadastro. Uso das funcionalidades na data da consulta, entre as contas com perfil completo; percentuais das
-        tabelas de uso sobre as contas que usam a funcionalidade. Grupos com menos de 5 contas são somados em “Outros”, e uma
-        funcionalidade usada por menos de 5 contas não aparece.
+        Perfil declarado no cadastro. Uso das funcionalidades na data da consulta, entre as contas com perfil completo; percentuais das tabelas de uso
+        sobre as contas que usam a funcionalidade. Grupos com menos de 5 contas são somados em “Outros”, e uma funcionalidade usada por menos de 5
+        contas não aparece.
       </p>
     </div>
   );

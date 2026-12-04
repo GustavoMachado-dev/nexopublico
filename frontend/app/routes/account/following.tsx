@@ -1,3 +1,11 @@
+/**
+ * Followed items, each with its news of the last 30 days, the most recent first (there are no alert e-mails).
+ * Forms work without JavaScript, like the rest of the account area.
+ *
+ * @module ~/routes/account/following
+ * @layer presentation
+ * @route /conta/seguindo
+ */
 import { Form, Link } from "react-router";
 import type { Route } from "./+types/following";
 import { SubmitButton, AccountMessage } from "~/components/account";

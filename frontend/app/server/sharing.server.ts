@@ -1,7 +1,10 @@
-/*
- * Data for the preview images. The calls are shared (getWithCache): whoever requests the image is a platform's
+/**
+ * Data for the preview images. The calls are shared (backend.getShared): whoever requests the image is a platform's
  * bot, not a visitor, and must not spend anyone's API quota. Each parameter is validated against a finite set
  * (existing ids, legislative terms and years in the database), because the cache key comes from the URL.
+ *
+ * @module ~/server/sharing.server
+ * @layer application
  */
 import { getWithCache } from "~/lib/api.server";
 import {
@@ -27,10 +30,22 @@ import { validYear, validTerm } from "./references.server";
 
 const TTL = 600;
 
+/** Kinds of page that have a preview image, as they appear in /imagens/:tipo/:id.png. */
 export const PREVIEW_KINDS = ["deputados", "votacoes", "proposicoes", "partidos", "frentes", "orgaos", "fornecedores", "secao"] as const;
+/** One kind of page with a preview image. */
 export type PreviewKind = (typeof PREVIEW_KINDS)[number];
 
-/** Preview and the parameters that define it (for the cache key); null if the item does not exist or has no preview. */
+/**
+ * Preview and the parameters that define it (for the cache key); null if the item does not exist or has no preview.
+ *
+ * @endpoint GET /api/deputados/{integer}
+ * @endpoint GET /api/partidos/{integer}
+ * @endpoint GET /api/votacoes/{id}
+ * @endpoint GET /api/proposicoes/{integer}
+ * @endpoint GET /api/frentes/{integer}
+ * @endpoint GET /api/orgaos/{integer}
+ * @endpoint GET /api/fornecedores/{integer}
+ */
 export async function itemPreview(
   kind: string,
   id: string,

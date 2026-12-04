@@ -11,6 +11,11 @@ import { w3cDate, escapeXml } from "~/lib/xml";
  *
  * The ids come from the backend (/interno/indice), which applies each type's criteria: suppliers with a CPF are left
  * out. Without NEXO_SITE_URL or without the internal credential, 404.
+ *
+ * @module ~/resources/sitemap
+ * @layer presentation
+ * @route /sitemap.xml
+ * @route /sitemaps/:arquivo
  */
 
 type Summary = { itensPorPagina: number; tipos: { tipo: string; total: number; atualizadoEm: string | null }[] };
@@ -46,7 +51,11 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   } catch {
     return new Response("Índice indisponível.", { status: 503, headers: { "Retry-After": "60", "Cache-Control": "no-store" } });
   }
-  const update = summary.tipos.map((t) => t.atualizadoEm).filter((d): d is string => !!d).sort().at(-1);
+  const update = summary.tipos
+    .map((t) => t.atualizadoEm)
+    .filter((d): d is string => !!d)
+    .sort()
+    .at(-1);
 
   let xml: string | null;
   if (!params.arquivo) xml = index(site, summary, update);
@@ -65,7 +74,8 @@ function index(site: string, summary: Summary, update: string | undefined): stri
     for (let n = 1; n <= parts; n++) files.push({ name: `${t.tipo}-${n}.xml`, updatedAt: t.atualizadoEm });
   }
   const items = files.map(
-    (a) => `<sitemap><loc>${escapeXml(`${site}/sitemaps/${a.name}`)}</loc>${a.updatedAt ? `<lastmod>${w3cDate(a.updatedAt)}</lastmod>` : ""}</sitemap>`,
+    (a) =>
+      `<sitemap><loc>${escapeXml(`${site}/sitemaps/${a.name}`)}</loc>${a.updatedAt ? `<lastmod>${w3cDate(a.updatedAt)}</lastmod>` : ""}</sitemap>`,
   );
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items.join("\n")}\n</sitemapindex>\n`;
 }

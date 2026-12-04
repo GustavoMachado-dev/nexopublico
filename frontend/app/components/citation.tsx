@@ -1,3 +1,10 @@
+/**
+ * "Como citar esta página" (how to cite this page): permalink, ABNT, APA and BibTeX citations and the Chamber files
+ * the page's data came from.
+ *
+ * @module ~/components/citation
+ * @layer presentation
+ */
 import { useLocation, useRouteLoaderData, useSearchParams } from "react-router";
 import type { loader as rootLoader } from "~/root";
 import { abnt, apa, bibtex, bibtexKey, selectLoads, type Citation } from "~/lib/citation";
@@ -14,10 +21,10 @@ import { CopyText } from "./ui";
  * files the data came from, with data load date and SHA-256. Inside <details>: works without JavaScript (the
  * text can be selected); with JavaScript, there are buttons to copy and to download the .bib file.
  *
- * @param titulo    The same page title as in PageMeta, without the site name.
- * @param resources Chamber datasets the page uses (see SOURCES in lib/citation).
- * @param years     Years of the annual datasets; without it, all loaded years.
- * @param effective Values the page used in place of missing parameters (see lib/permalink).
+ * @param title - The same page title as in PageMeta, without the site name.
+ * @param resources - Chamber datasets the page uses (see SOURCES in lib/citation).
+ * @param years - Years of the annual datasets; without it, all loaded years.
+ * @param effective - Values the page used in place of missing parameters (see lib/permalink).
  */
 export function HowToCite({
   title: title,
@@ -90,10 +97,18 @@ export function HowToCite({
               <table className="w-full text-xs">
                 <thead>
                   <tr className="muted border-b border-slate-200 text-left dark:border-slate-700">
-                    <th scope="col" className="py-1.5 pr-3 font-medium">Conjunto</th>
-                    <th scope="col" className="py-1.5 pr-3 font-medium">Ano</th>
-                    <th scope="col" className="py-1.5 pr-3 font-medium">Carga</th>
-                    <th scope="col" className="py-1.5 font-medium">Arquivo da Câmara e SHA-256</th>
+                    <th scope="col" className="py-1.5 pr-3 font-medium">
+                      Conjunto
+                    </th>
+                    <th scope="col" className="py-1.5 pr-3 font-medium">
+                      Ano
+                    </th>
+                    <th scope="col" className="py-1.5 pr-3 font-medium">
+                      Carga
+                    </th>
+                    <th scope="col" className="py-1.5 font-medium">
+                      Arquivo da Câmara e SHA-256
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

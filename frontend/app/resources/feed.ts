@@ -1,17 +1,22 @@
+/**
+ * Atom feeds: /feeds/votacoes.xml (Plenary voting events), /feeds/deputados/:id.xml (votes and authored legislative
+ * proposals) and /feeds/temas/:tema.xml (legislative proposals on the topic). 50 entries, newest first. The data
+ * changes once a day, with the data load: an entry appears after the data load that brings it.
+ *
+ * ETag and 304: feed readers poll periodically. Without NEXO_SITE_URL, 404 (links must be absolute).
+ *
+ * @module ~/resources/feed
+ * @layer presentation
+ * @route /feeds/votacoes.xml
+ * @route /feeds/deputados/:arquivo
+ * @route /feeds/temas/:arquivo
+ */
 import { createHash } from "node:crypto";
 import type { Route } from "./+types/feed";
 import { recordAccess } from "~/lib/accesses.server";
 import { generateAtom, type AtomEntry } from "~/lib/atom";
 import { config } from "~/lib/config.server";
 import { deputyFeed, themeFeed, votingFeed } from "~/server/feeds.server";
-
-/*
- * Atom feeds: /feeds/votacoes.xml (Plenary voting events), /feeds/deputados/:id.xml (votes and authored legislative
- * proposals) and /feeds/temas/:tema.xml (legislative proposals on the topic). 50 entries, newest first. The data
- * changes once a day, with the data load: an entry appears after the data load that brings it.
- *
- * ETag and 304: feed readers poll periodically. Without NEXO_SITE_URL, 404 (links must be absolute).
- */
 
 const SUBTITLE =
   "Dados da Câmara dos Deputados, atualizados uma vez por dia; uma entrada aparece depois da carga que a traz. Método em /sobre#metodologia.";
@@ -38,6 +43,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   if (!feed) return notFound();
 
   const xml = generateAtom({ ...feed, subtitle: SUBTITLE, self: site + path }, domain);
+
   // Changes whenever any entry changes (ids and dates).
   const etag = `W/"${createHash("sha256").update(feed.entries.map((e) => `${e.id}@${e.updated}`).join("|")).digest("base64url").slice(0, 22)}"`;
   recordAccess(request, "feed", feed.detail);

@@ -1,3 +1,11 @@
+/**
+ * Deputy spending tab (the deputy page's index): allowance expenses by month and category, with unusual values
+ * flagged.
+ *
+ * @module ~/routes/deputy/spending
+ * @layer presentation
+ * @route /deputados/:id
+ */
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/spending";
 import { Empty } from "~/components/states";
@@ -101,14 +109,7 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
       <div className="col-span-12 xl:col-span-3">
         <div className="xl:sticky xl:top-20">
           <FilterBar filters={filters} keep={["legislatura", "categoria"]} vertical>
-        <SelectField
-          name="ano"
-          label="Ano"
-          value={String(g.periodo.ano)}
-          all={null}
-          options={yearOptions(years)}
-          columns={4}
-        />
+            <SelectField name="ano" label="Ano" value={String(g.periodo.ano)} all={null} options={yearOptions(years)} columns={4} />
             <SelectField name="mes" label="Mês" all="Ano inteiro" options={monthOptions} />
           </FilterBar>
         </div>
@@ -198,9 +199,7 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
                   irregularidade. <HowWeCalculate metric="acimaDoPadrao" />
                 </span>
               }
-              actions={
-                <ExportCsv items={g.lancamentos.itens} columns={columns} file={`gastos-${g.deputado.id}-${g.periodo.ano}`} />
-              }
+              actions={<ExportCsv items={g.lancamentos.itens} columns={columns} file={`gastos-${g.deputado.id}-${g.periodo.ano}`} />}
             >
               <PaginatedTable
                 page={g.lancamentos}
@@ -215,7 +214,12 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
             </Section>
           </>
         )}
-        <HowToCiteDeputy subject={`gastos da cota parlamentar em ${g.periodo.ano}`} resources={SOURCES.despesas} years={[g.periodo.ano]} effective={{ ano: g.periodo.ano }} />
+        <HowToCiteDeputy
+          subject={`gastos da cota parlamentar em ${g.periodo.ano}`}
+          resources={SOURCES.despesas}
+          years={[g.periodo.ano]}
+          effective={{ ano: g.periodo.ano }}
+        />
       </div>
     </div>
   );
@@ -226,11 +230,12 @@ function MonthsSummary({ byMonth: byMonth }: { byMonth: { mes: number; total: nu
   const withSpending = byMonth.filter((m) => m.total > 0);
   const mean = withSpending.reduce((s, m) => s + m.total, 0) / withSpending.length;
   const largest = withSpending.reduce((a, b) => (b.total > a.total ? b : a));
+
   return (
     <>
       Média dos {number(withSpending.length)} meses com gasto: <span className="font-medium tabular-nums">{currency(mean)}</span>. Maior mês:{" "}
-      {FULL_MONTHS[largest.mes - 1].toLowerCase()}, <span className="font-medium tabular-nums">{currency(largest.total)}</span>. Clique num mês
-      para ver só os lançamentos dele.
+      {FULL_MONTHS[largest.mes - 1].toLowerCase()}, <span className="font-medium tabular-nums">{currency(largest.total)}</span>. Clique num mês para
+      ver só os lançamentos dele.
     </>
   );
 }

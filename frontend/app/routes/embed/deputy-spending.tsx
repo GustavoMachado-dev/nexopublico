@@ -1,3 +1,10 @@
+/**
+ * Embeddable chart of a deputy's monthly allowance spending in a year.
+ *
+ * @module ~/routes/embed/deputy-spending
+ * @layer presentation
+ * @route /incorporar/deputados/:id/gastos
+ */
 import type { Route } from "./+types/deputy-spending";
 import { HorizontalBars } from "~/components/charts";
 import { PageMeta } from "~/components/sharing";
@@ -13,6 +20,7 @@ export default function EmbeddedDeputySpending({ loaderData }: Route.ComponentPr
   const { spending: g } = loaderData;
   const year = g.periodo.ano;
   const title = `${g.deputado.nome}: gastos da cota por categoria em ${year}`;
+
   return (
     <>
       <PageMeta title={title} index={false} />

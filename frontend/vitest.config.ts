@@ -4,5 +4,5 @@ import { defineConfig } from "vitest/config";
 // needed to build the pages.
 export default defineConfig({
   resolve: { tsconfigPaths: true },
-  test: { include: ["app/**/*.test.ts", "app/**/*.test.tsx"] },
+  test: { include: ["app/**/*.test.ts", "app/**/*.test.tsx", "tools/**/*.test.mjs"] },
 });

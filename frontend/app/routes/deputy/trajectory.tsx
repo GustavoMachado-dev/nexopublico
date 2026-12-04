@@ -1,3 +1,10 @@
+/**
+ * Deputy trajectory tab: mandates, parties and situations over time.
+ *
+ * @module ~/routes/deputy/trajectory
+ * @layer presentation
+ * @route /deputados/:id/trajetoria
+ */
 import type { Route } from "./+types/trajectory";
 import { Empty } from "~/components/states";
 import { Section, Badge } from "~/components/ui";

@@ -1,8 +1,15 @@
-/** Types of the voting events domain: list, detail, party vote tally, individual votes. */
+/**
+ * Types of the voting events domain: list, detail, party vote tally, individual votes.
+ *
+ * @module ~/types/voting
+ * @layer contract
+ */
 import type { DeputyRef, LegislativeBodyRef, LegislativeProposalRef, VotingOutcome } from "./common";
 
+/** Scoreboard of a voting event: Sim, Não and the rest. */
 export type VoteTally = { sim: number | null; nao: number | null; outros: number | null };
 
+/** A voting event in the list (/api/votacoes). */
 export type VotingEvent = {
   id: string;
   data: string;
@@ -15,6 +22,7 @@ export type VotingEvent = {
   nominal: boolean;
 };
 
+/** A party's votes, guidance and cohesion in a voting event. */
 export type PartyInVotingEvent = {
   partido: string;
   sim: number;
@@ -25,8 +33,10 @@ export type PartyInVotingEvent = {
   coesao: number | null;
 };
 
+/** One deputy's vote. */
 export type IndividualVote = { deputado: DeputyRef; voto: string };
 
+/** A voting event's page data (/api/votacoes/{id}). */
 export type VotingEventDetail = {
   id: string;
   data: string;

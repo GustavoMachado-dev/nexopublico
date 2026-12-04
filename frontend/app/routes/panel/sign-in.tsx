@@ -1,3 +1,10 @@
+/**
+ * Admin panel sign-in with the panel password.
+ *
+ * @module ~/routes/panel/sign-in
+ * @layer presentation
+ * @route /painel/entrar
+ */
 import { Form, redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/sign-in";
 import { PageMeta } from "~/components/sharing";
@@ -33,6 +40,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function PanelSignIn({ actionData }: Route.ComponentProps) {
   const [search] = useSearchParams();
+
   return (
     <>
       <PageMeta title="Entrar no painel" index={false} />
@@ -41,9 +49,7 @@ export default function PanelSignIn({ actionData }: Route.ComponentProps) {
         <p className="mt-1 text-sm muted">Entre com a senha do painel de administração.</p>
         <Form method="post" className="mt-5 flex flex-col gap-4">
           {actionData?.error && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">
-              {actionData.error}
-            </p>
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">{actionData.error}</p>
           )}
           <input type="hidden" name="volta" value={search.get("volta") ?? ""} />
           <label className="flex flex-col gap-1.5">

@@ -1,3 +1,9 @@
+/**
+ * Hook that builds links to sibling pages keeping the current search parameters (period, filters).
+ *
+ * @module ~/lib/use-parameters
+ * @layer presentation
+ */
 import { useLocation, useSearchParams } from "react-router";
 import { withParameters, type Changes } from "./url";
 
@@ -8,5 +14,6 @@ import { withParameters, type Changes } from "./url";
 export function useLinkWithParameters() {
   const [search] = useSearchParams();
   const { pathname } = useLocation();
+
   return (changes: Changes) => pathname + withParameters(search, changes);
 }

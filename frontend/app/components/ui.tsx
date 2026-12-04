@@ -1,3 +1,10 @@
+/**
+ * Generic interface building blocks: page bar and title, sections, metric cards and values, badges, caveats, copy
+ * buttons, tabs, the actions menu, skeletons and collapsible text.
+ *
+ * @module ~/components/ui
+ * @layer presentation
+ */
 import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import { Link, useLocation } from "react-router";
 import { DEFINITIONS, type MetricKey, type Definition } from "~/lib/metrics";
@@ -16,6 +23,7 @@ import { sectionFromPath } from "./layout";
  */
 export function PageBar({ goBack: goBack, actions: actions }: { goBack?: { href: string; text: string } | null; actions?: ReactNode }) {
   if (!goBack && !actions) return null;
+
   return (
     <div className="page-bar">
       <div className="min-w-0 flex-1">
@@ -51,6 +59,7 @@ export function PageTitle({
   const { pathname } = useLocation();
   const section = sectionFromPath(pathname);
   const parent = goBack ?? (section && section.href !== pathname ? { href: section.href, text: section.title } : null);
+
   return (
     <>
       <PageBar goBack={parent} actions={actions} />
@@ -111,6 +120,7 @@ export function SummaryNumber({ label: label, value: value, detail: detail }: { 
 export function HowWeCalculate({ metric: metric, period: period }: { metric: MetricKey | Definition; period?: string }) {
   const def: Definition = typeof metric === "string" ? DEFINITIONS[metric] : metric;
   const id = useId().replace(/:/g, "");
+
   return (
     <>
       <button
@@ -122,7 +132,13 @@ export function HowWeCalculate({ metric: metric, period: period }: { metric: Met
         <IconInfo className="size-4" />
         <span className="sr-only">Como é calculado: {def.title}</span>
       </button>
-      <div id={`como-${id}`} popover="auto" role="dialog" aria-labelledby={`como-${id}-titulo`} className="help w-[min(34rem,100vw)] sm:w-[min(34rem,calc(100vw-2rem))]">
+      <div
+        id={`como-${id}`}
+        popover="auto"
+        role="dialog"
+        aria-labelledby={`como-${id}-titulo`}
+        className="help w-[min(34rem,100vw)] sm:w-[min(34rem,calc(100vw-2rem))]"
+      >
         <header className="flex items-start gap-3 px-6 pt-6">
           <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900/60 dark:text-brand-300">
             <IconInfo className="size-4.5" />
@@ -243,8 +259,12 @@ export function MetricCard({
 export function IndicatorValue({ indicator: indicator, min: min = 20 }: { indicator: Indicator; min?: number }) {
   if (indicator.percentual == null) return <span className="muted">sem dados</span>;
   const small = indicator.total < min;
+
   return (
-    <span className="inline-flex flex-wrap items-baseline gap-x-2 whitespace-nowrap" title={`${number(indicator.parte)} de ${number(indicator.total)}`}>
+    <span
+      className="inline-flex flex-wrap items-baseline gap-x-2 whitespace-nowrap"
+      title={`${number(indicator.parte)} de ${number(indicator.total)}`}
+    >
       <span className={small ? "text-slate-500 dark:text-slate-400" : undefined}>{percentage(indicator.percentual)}</span>
       {small && (
         <span className="rounded-md bg-slate-100 px-1.5 py-0.5 align-middle text-xs font-medium text-slate-600 tabular-nums dark:bg-slate-800 dark:text-slate-300">
@@ -256,6 +276,11 @@ export function IndicatorValue({ indicator: indicator, min: min = 20 }: { indica
   );
 }
 
+/**
+ * "x de y" text of a percentage indicator; undefined when there is no percentage.
+ *
+ * @param indicator - Part, total and percentage.
+ */
 export function indicatorBase(indicator: Indicator) {
   return indicator.percentual == null ? undefined : `${number(indicator.parte)} de ${number(indicator.total)}`;
 }
@@ -278,16 +303,16 @@ export function Badge({ children, tone: tone = "neutral" }: { children: ReactNod
     accent: "bg-accent-50 text-accent-800 dark:bg-accent-950 dark:text-accent-200",
     warning: "bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200",
   };
+
   return (
-    <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${colors[tone]}`}>
-      {children}
-    </span>
+    <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${colors[tone]}`}>{children}</span>
   );
 }
 
 /** Voting outcome, without red/green. With no known outcome, no badge. */
 export function ResultBadge({ result: result }: { result: VotingOutcome | null }) {
   if (result == null) return null;
+
   return <Badge tone={result === "APROVADA" ? "accent" : "neutral"}>{RESULT_LABEL[result]}</Badge>;
 }
 
@@ -318,6 +343,7 @@ export function CopyText({
   className?: string;
 }) {
   const [copied, setCopied] = useState(false);
+
   return (
     <button
       type="button"
@@ -357,6 +383,7 @@ export function ActionsMenu({ children, label: label = "Mais ações" }: { child
       document.removeEventListener("keydown", close);
     };
   }, []);
+
   return (
     <details ref={menu} className="relative">
       <summary className="btn list-none px-2 [&::-webkit-details-marker]:hidden" title={label}>
@@ -404,6 +431,7 @@ export function Tabs({
       </nav>
     );
   }
+
   return (
     <nav aria-label="Abas" className="-mx-3 overflow-x-auto px-3 sm:mx-0 sm:px-0">
       <ul className="flex gap-1 border-b border-slate-200 dark:border-slate-700">
@@ -444,6 +472,7 @@ export function CollapsibleText({ text: text, rows: rows = 3 }: { text: string; 
   const [isOpen, setIsOpen] = useState(false);
   const clamp = { 2: "line-clamp-2", 3: "line-clamp-3", 4: "line-clamp-4" }[rows];
   const lengthy = text.length > 220;
+
   return (
     <div>
       <p className={`text-sm whitespace-pre-line ${!isOpen && lengthy ? clamp : ""}`}>{text}</p>

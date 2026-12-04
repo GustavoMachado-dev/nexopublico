@@ -1,3 +1,9 @@
+/**
+ * Route table: which module answers each URL. The URLs are in Portuguese, the site's public contract.
+ *
+ * @module ~/routes
+ * @layer presentation
+ */
 import { type RouteConfig, index, route } from "@react-router/dev/routes";
 
 export default [

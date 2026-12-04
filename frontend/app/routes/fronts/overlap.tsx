@@ -1,3 +1,10 @@
+/**
+ * Front overlap: pairs of parliamentary fronts that share members (Jaccard index).
+ *
+ * @module ~/routes/fronts/overlap
+ * @layer presentation
+ * @route /frentes/sobreposicao
+ */
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/overlap";
@@ -64,7 +71,11 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
       </>
     );
 
-  const normalize = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
+  const normalize = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLocaleLowerCase("pt-BR");
   const filter = normalize(searchTerm.trim());
   const house = (f: ParliamentaryFrontRef) => filter.length < 2 || normalize(f.titulo).includes(filter);
   const filteredItems = pairs.filter((p) => house(p.frenteA) || house(p.frenteB));
@@ -107,23 +118,22 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
           <div>
             <h3 className="font-semibold">O que a análise mostra</h3>
             <p className="muted mt-1">
-              Uma frente parlamentar é uma associação registrada na Câmara em torno de um tema ou setor, e cada deputado pode aderir a
-              várias. Quando duas frentes têm quase os mesmos membros, elas têm a mesma base de apoio. Isso costuma acontecer com
-              frentes do mesmo setor, ou quando uma trata de um recorte do tema da outra. A análise ajuda a identificar esses blocos e
-              as frentes que repetem a composição de outras.
+              Uma frente parlamentar é uma associação registrada na Câmara em torno de um tema ou setor, e cada deputado pode aderir a várias. Quando
+              duas frentes têm quase os mesmos membros, elas têm a mesma base de apoio. Isso costuma acontecer com frentes do mesmo setor, ou quando
+              uma trata de um recorte do tema da outra. A análise ajuda a identificar esses blocos e as frentes que repetem a composição de outras.
             </p>
           </div>
           <div>
             <h3 className="font-semibold">Como ler os números</h3>
             <ul className="muted mt-1 list-disc space-y-1 pl-5">
               <li>
-                <span className="font-medium text-slate-800 dark:text-slate-200">Índice de Jaccard</span> (0 a 1): membros em comum ÷
-                membros das duas frentes juntas. Fica alto só quando as duas frentes são parecidas no total.
+                <span className="font-medium text-slate-800 dark:text-slate-200">Índice de Jaccard</span> (0 a 1): membros em comum ÷ membros das duas
+                frentes juntas. Fica alto só quando as duas frentes são parecidas no total.
               </li>
               <li>
-                <span className="font-medium text-slate-800 dark:text-slate-200">Da menor na maior</span>: parte dos membros da frente
-                menor que também está na maior. Perto de 100%, a menor está quase contida na maior, mesmo que o Jaccard seja baixo
-                por causa da diferença de tamanho.
+                <span className="font-medium text-slate-800 dark:text-slate-200">Da menor na maior</span>: parte dos membros da frente menor que
+                também está na maior. Perto de 100%, a menor está quase contida na maior, mesmo que o Jaccard seja baixo por causa da diferença de
+                tamanho.
               </li>
               <li>Ser membro significa ter aderido à frente. A adesão não mede atuação nem votos.</li>
             </ul>
@@ -237,8 +247,8 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
               </table>
             </div>
             <p className="muted mt-3 text-xs">
-              Células com “·”: índice abaixo de {index(min)}, fora dos {number(pairs.length)} pares mais sobrepostos. Passe o mouse
-              sobre uma célula para ver os membros em comum.
+              Células com “·”: índice abaixo de {index(min)}, fora dos {number(pairs.length)} pares mais sobrepostos. Passe o mouse sobre uma célula
+              para ver os membros em comum.
             </p>
           </Section>
 

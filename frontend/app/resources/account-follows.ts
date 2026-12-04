@@ -1,3 +1,11 @@
+/**
+ * Keys of the items the signed-in person follows, for the follow buttons on pages cached in the browser (the state
+ * is personal and cannot go into that cache).
+ *
+ * @module ~/resources/account-follows
+ * @layer presentation
+ * @route /conta/seguimentos
+ */
 import type { Route } from "./+types/account-follows";
 import { callAccount, requireAccounts, sessionToken, requestUser } from "~/lib/account.server";
 import type { Following } from "~/types/account";

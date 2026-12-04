@@ -1,5 +1,11 @@
-/** Types of the downloadable data (/api/dados). */
+/**
+ * Types of the downloadable data (/api/dados).
+ *
+ * @module ~/types/data
+ * @layer contract
+ */
 
+/** A Chamber data load a downloadable file was generated from. */
 export type FileOrigin = {
   cargaId: number;
   recurso: string;
@@ -9,6 +15,7 @@ export type FileOrigin = {
   concluidaEm: string | null;
 };
 
+/** One downloadable file of a dataset (one year), with size, rows and SHA-256. */
 export type DataFile = {
   ano: number;
   /** Relative to the public API. */
@@ -20,6 +27,7 @@ export type DataFile = {
   origens: FileOrigin[];
 };
 
+/** A downloadable dataset: description, fields, dictionary and files. */
 export type Dataset = {
   conjunto: string;
   titulo: string;
@@ -31,6 +39,7 @@ export type Dataset = {
   arquivos: DataFile[];
 };
 
+/** The downloadable data catalog (/api/dados): license, source and datasets. */
 export type DataCatalog = {
   licenca: { nome: string; url: string };
   fonte: string;

@@ -1,3 +1,10 @@
+/**
+ * Account sign-in with e-mail and password.
+ *
+ * @module ~/routes/sign-in
+ * @layer presentation
+ * @route /entrar
+ */
 import { Form, Link, redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/sign-in";
 import { SubmitButton, EmailField, PasswordField, AccountCard, AccountMessage } from "~/components/account";
@@ -45,6 +52,7 @@ export async function action({ request }: Route.ActionArgs) {
 export default function SignIn({ actionData }: Route.ComponentProps) {
   const [search] = useSearchParams();
   const warning = WARNINGS[search.get("aviso") ?? ""];
+
   return (
     <>
       <PageMeta title="Entrar" index={false} />

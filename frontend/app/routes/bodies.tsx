@@ -1,3 +1,10 @@
+/**
+ * Committees and legislative bodies: list with search and filters by kind and status.
+ *
+ * @module ~/routes/bodies
+ * @layer presentation
+ * @route /orgaos
+ */
 import { Link } from "react-router";
 import type { Route } from "./+types/bodies";
 import { FilterBar, CheckboxField, TextField, type FilterDefinition } from "~/components/filters";

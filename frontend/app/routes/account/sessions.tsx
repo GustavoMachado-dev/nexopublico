@@ -1,3 +1,10 @@
+/**
+ * Account home: active sessions (browser and last access) with sign-out per session or everywhere.
+ *
+ * @module ~/routes/account/sessions
+ * @layer presentation
+ * @route /conta
+ */
 import { Form, useRouteLoaderData, useSearchParams } from "react-router";
 import type { Route } from "./+types/sessions";
 import type { loader as accountLoader } from "./layout";
@@ -87,9 +94,7 @@ export default function Sessions({ loaderData, actionData }: Route.ComponentProp
                     {s.descricao ?? "Navegador não identificado"}
                     {s.atual && <Badge tone="accent">Este dispositivo</Badge>}
                   </div>
-                  <div className="muted mt-0.5 text-xs tabular-nums">
-                    Conectado desde {instant(s.criadaEm)}
-                  </div>
+                  <div className="muted mt-0.5 text-xs tabular-nums">Conectado desde {instant(s.criadaEm)}</div>
                 </div>
                 {s.atual ? (
                   <Form method="post" action="/sair">

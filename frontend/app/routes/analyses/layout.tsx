@@ -1,9 +1,17 @@
+/**
+ * Analyses frame: the tabs of the analysis pages.
+ *
+ * @module ~/routes/analyses/layout
+ * @layer presentation
+ * @route /analises
+ */
 import { Outlet, useLocation } from "react-router";
 import { IconAlert, IconHourglass, IconNetwork } from "~/components/icons";
 import { Tabs, PageTitle } from "~/components/ui";
 
 export default function Analyses() {
   const { pathname } = useLocation();
+
   return (
     <>
       <PageTitle

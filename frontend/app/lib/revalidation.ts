@@ -4,6 +4,9 @@ import type { ShouldRevalidateFunctionArgs } from "react-router";
  * In framework mode with SSR, React Router revalidates every active loader on each navigation. Here
  * the data only changes with the URL, and each revalidation spends the API's request limit; so routes
  * revalidate only when what they use changes.
+ *
+ * @module ~/lib/revalidation
+ * @layer presentation
  */
 
 /** Revalidates when the path or the search changes (or on an explicit reload). */

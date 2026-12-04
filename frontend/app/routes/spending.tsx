@@ -1,3 +1,10 @@
+/**
+ * Allowance spending overview: totals by month, category, party and state, and the top suppliers.
+ *
+ * @module ~/routes/spending
+ * @layer presentation
+ * @route /gastos
+ */
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/spending";
 import { Empty } from "~/components/states";
@@ -86,8 +93,18 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
       ) : (
         <div className="space-y-6">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <MetricCard label={`Total em ${period}`} value={compactCurrency(p.total)} detail={wholeCurrency(p.total)} metric="gasto" period={period} />
-            <MetricCard label="Média por deputado" value={compactCurrency(p.mediaPorDeputado)} detail={`entre ${number(p.deputados)} deputados com gastos`} />
+            <MetricCard
+              label={`Total em ${period}`}
+              value={compactCurrency(p.total)}
+              detail={wholeCurrency(p.total)}
+              metric="gasto"
+              period={period}
+            />
+            <MetricCard
+              label="Média por deputado"
+              value={compactCurrency(p.mediaPorDeputado)}
+              detail={`entre ${number(p.deputados)} deputados com gastos`}
+            />
             <MetricCard label="Lançamentos" value={number(p.lancamentos)} detail={`média de ${currency(p.total / p.lancamentos)}`} />
             <MetricCard label="Deputados" value={number(p.deputados)} detail="com ao menos um lançamento" />
           </div>
@@ -158,11 +175,7 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
               title="Deputados que mais gastaram"
               description={`${filtered ? "Com os filtros aplicados" : `Em ${period}`}: quantos deputados gastaram em cada faixa de valor, e os que mais gastaram.`}
             >
-              <Histogram
-                values={p.porDeputado.map((g) => g.total)}
-                formatRange={(v) => `${number(Math.round(v / 1000))} mil`}
-                unit="deputados"
-              />
+              <Histogram values={p.porDeputado.map((g) => g.total)} formatRange={(v) => `${number(Math.round(v / 1000))} mil`} unit="deputados" />
               {p.porDeputado.length >= 15 && (
                 <p className="mt-3 text-sm">
                   Mediana: <span className="font-semibold tabular-nums">{compactCurrency(median(p.porDeputado.map((g) => g.total)))}</span>. Os 15
@@ -206,12 +219,17 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
           </div>
 
           <Caveat>
-            Lançamentos de lideranças partidárias não entram nos totais por deputado. Partido e UF são os do deputado na data
-            de cada despesa: quem trocou de partido aparece nos dois.
+            Lançamentos de lideranças partidárias não entram nos totais por deputado. Partido e UF são os do deputado na data de cada despesa: quem
+            trocou de partido aparece nos dois.
           </Caveat>
         </div>
       )}
-      <HowToCite title={`Gastos da cota parlamentar em ${period}`} resources={[...SOURCES.deputados, ...SOURCES.despesas]} years={[p.ano]} effective={{ ano: p.ano }} />
+      <HowToCite
+        title={`Gastos da cota parlamentar em ${period}`}
+        resources={[...SOURCES.deputados, ...SOURCES.despesas]}
+        years={[p.ano]}
+        effective={{ ano: p.ano }}
+      />
     </>
   );
 }

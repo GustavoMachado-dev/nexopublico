@@ -1,3 +1,10 @@
+/**
+ * Admin panel sign-out (POST only).
+ *
+ * @module ~/routes/panel/sign-out
+ * @layer presentation
+ * @route /painel/sair
+ */
 import { redirect } from "react-router";
 import type { Route } from "./+types/sign-out";
 import { clearedPanelCookie, requirePanelSameOrigin, requirePanelEnabled } from "~/lib/panel.server";

@@ -1,3 +1,10 @@
+/**
+ * Data loads panel: enqueue loads of the Chamber's data, follow each step live, cancel and see the history.
+ *
+ * @module ~/routes/panel/loads
+ * @layer presentation
+ * @route /painel
+ */
 import { useEffect } from "react";
 import { Form, useRevalidator } from "react-router";
 import type { Route } from "./+types/loads";
@@ -30,10 +37,20 @@ const MAX_INTERVAL = 40;
 const PROCEDURE_STEPS: Record<LoadKind, string[]> = {
   cadastros: ["legislaturas", "partidos", "deputados", "deputados_historico", "orgaos", "orgaos_deputados", "frentes", "frentes_deputados"],
   ano: [
-    "proposicoes", "proposicoes_autores", "proposicoes_temas", "proposicoes_tramitacoes",
-    "eventos", "eventos_orgaos", "eventos_presenca",
-    "votacoes", "votacoes_votos", "votacoes_orientacoes", "votacoes_objetos", "votacoes_proposicoes",
-    "despesas", "resumos",
+    "proposicoes",
+    "proposicoes_autores",
+    "proposicoes_temas",
+    "proposicoes_tramitacoes",
+    "eventos",
+    "eventos_orgaos",
+    "eventos_presenca",
+    "votacoes",
+    "votacoes_votos",
+    "votacoes_orientacoes",
+    "votacoes_objetos",
+    "votacoes_proposicoes",
+    "despesas",
+    "resumos",
   ],
   proposicoes: ["proposicoes", "proposicoes_autores", "proposicoes_temas", "proposicoes_tramitacoes", "resumos"],
   eventos: ["eventos", "eventos_orgaos", "eventos_presenca", "resumos"],
@@ -84,10 +101,7 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionResul
     }
     if (queued === 0) return { error: "O backend recusou os parâmetros." };
     return {
-      ok:
-        start === end
-          ? `Enfileirado: ${kindLabel(kind)} ${start}.`
-          : `Enfileirados: ${kindLabel(kind)} ${start}–${end} (${queued} tarefas).`,
+      ok: start === end ? `Enfileirado: ${kindLabel(kind)} ${start}.` : `Enfileirados: ${kindLabel(kind)} ${start}–${end} (${queued} tarefas).`,
     };
   } catch {
     return { error: "Não foi possível falar com o backend. Ele está no ar?" };
@@ -115,9 +129,7 @@ export default function LoadsPanel({ loaderData, actionData }: Route.ComponentPr
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold">Cargas de dados</h1>
-            <p className="mt-1 text-sm muted">
-              Enfileire cargas da Câmara; elas rodam uma de cada vez, com o progresso de cada etapa ao vivo.
-            </p>
+            <p className="mt-1 text-sm muted">Enfileire cargas da Câmara; elas rodam uma de cada vez, com o progresso de cada etapa ao vivo.</p>
           </div>
           {active && (
             <span className="chip">
@@ -201,6 +213,7 @@ function Execution({ task: task }: { task: Task }) {
   const finished = steps.filter((e) => e.state === "done").length;
   const total = steps.length;
   const pct = total ? Math.round((finished / total) * 100) : 0;
+
   return (
     <section className="card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-5 dark:border-slate-800">
@@ -340,6 +353,7 @@ function levelSteps(t: Task): StepState[] {
 function StepIcon({ state: state, situation: situation }: { state: "done" | "running" | "pending"; situation?: StepStatus }) {
   if (state === "running") return <Point tone="running" pulse />;
   if (state === "pending") return <Point tone="pending" />;
+
   return <Point tone={stepTone(situation)} />;
 }
 
@@ -353,6 +367,7 @@ function StepStatusTag({ situation: situation }: { situation: StepStatus }) {
 
 function StatusChip({ situation: situation }: { situation: Task["situacao"] }) {
   const tone = taskTone(situation);
+
   return <span className={`chip ${TEXT_COLOR[tone]}`}>{TASK_LABEL[situation]}</span>;
 }
 
@@ -361,6 +376,7 @@ function Notice({ tone: tone, children }: { tone: "ok" | "error"; children: Reac
     tone === "ok"
       ? "bg-brand-50 text-brand-800 dark:bg-brand-950/60 dark:text-brand-200"
       : "bg-red-50 text-red-800 dark:bg-red-950/60 dark:text-red-200";
+
   return <p className={`rounded-lg px-3 py-2 text-sm ${color}`}>{children}</p>;
 }
 
@@ -388,22 +404,32 @@ const TEXT_COLOR: Record<Tone, string> = {
 
 function stepTone(s?: StepStatus): Tone {
   switch (s) {
-    case "CONCLUIDA": return "ok";
-    case "SEM_MUDANCAS": return "neutral";
-    case "INDISPONIVEL": return "warning";
+    case "CONCLUIDA":
+      return "ok";
+    case "SEM_MUDANCAS":
+      return "neutral";
+    case "INDISPONIVEL":
+      return "warning";
     case "FALHOU":
-    case "RECUSADA": return "error";
-    default: return "pending";
+    case "RECUSADA":
+      return "error";
+    default:
+      return "pending";
   }
 }
 
 function taskTone(s: Task["situacao"]): Tone {
   switch (s) {
-    case "CONCLUIDA": return "ok";
-    case "EXECUTANDO": return "running";
-    case "FALHOU": return "error";
-    case "CANCELADA": return "neutral";
-    default: return "pending";
+    case "CONCLUIDA":
+      return "ok";
+    case "EXECUTANDO":
+      return "running";
+    case "FALHOU":
+      return "error";
+    case "CANCELADA":
+      return "neutral";
+    default:
+      return "pending";
   }
 }
 

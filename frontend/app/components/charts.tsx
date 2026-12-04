@@ -1,12 +1,15 @@
+/**
+ * Simple HTML/SVG charts, rendered on the server without a library. Every chart includes its values
+ * as text (a visible label or screen-reader text), so it never relies on color or size alone.
+ *
+ * @module ~/components/charts
+ * @layer presentation
+ */
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { MONTHS, FULL_MONTHS } from "~/lib/format";
 
-/*
- * Simple HTML/SVG charts, rendered on the server without a library. Every chart includes its values
- * as text (a visible label or screen-reader text), so it never relies on color or size alone.
- */
-
+/** One bar of a ranking: label, value, formatted text and optional link and detail. */
 export type Bar = { key: string | number; label: ReactNode; value: number; text: string; href?: string; detail?: ReactNode };
 
 /** Ranking as horizontal bars. */
@@ -20,6 +23,7 @@ export function HorizontalBars({
   wideLabel?: boolean;
 }) {
   const maxValue = Math.max(...bars.map((b) => b.value), 0) || 1;
+
   return (
     <ol className="space-y-2">
       {bars.map((b) => {
@@ -32,7 +36,10 @@ export function HorizontalBars({
           b.label
         );
         return (
-          <li key={b.key} className={`grid items-center gap-x-3 gap-y-1 text-sm ${wideLabel ? "sm:grid-cols-[minmax(0,22rem)_1fr]" : "sm:grid-cols-[minmax(0,11rem)_1fr]"}`}>
+          <li
+            key={b.key}
+            className={`grid items-center gap-x-3 gap-y-1 text-sm ${wideLabel ? "sm:grid-cols-[minmax(0,22rem)_1fr]" : "sm:grid-cols-[minmax(0,11rem)_1fr]"}`}
+          >
             {/* Labels wrap onto at most two lines, not cut off (allowance categories have long, similar names). */}
             <div className="line-clamp-2 min-w-0 leading-snug" title={typeof b.label === "string" ? b.label : undefined}>
               {label}
@@ -77,6 +84,7 @@ export function MonthlyColumns({
   const raw = (Math.max(...series.map((s) => s.total), 0) || 1) / (formatShort ? 0.88 : 1);
   const stride = 10 ** Math.floor(Math.log10(raw)) / 2;
   const maxValue = formatShort ? Math.ceil(raw / stride) * stride : raw;
+
   return (
     <figure className="flex gap-2">
       <div className="muted flex flex-col pb-5 text-right text-[11px] tabular-nums" aria-hidden="true">
@@ -98,7 +106,10 @@ export function MonthlyColumns({
               </span>
               <div className="flex h-44 flex-col items-stretch justify-end border-b border-slate-300 bg-[linear-gradient(to_bottom,var(--color-slate-200)_1px,transparent_1px)] bg-[length:100%_50%] dark:border-slate-600 dark:bg-[linear-gradient(to_bottom,var(--color-slate-800)_1px,transparent_1px)]">
                 {formatShort && value != null && value > 0 && (
-                  <span className={`pb-0.5 text-center text-[10px] font-medium whitespace-nowrap tabular-nums ${emphasis ? "" : "muted"}`} aria-hidden="true">
+                  <span
+                    className={`pb-0.5 text-center text-[10px] font-medium whitespace-nowrap tabular-nums ${emphasis ? "" : "muted"}`}
+                    aria-hidden="true"
+                  >
                     {formatShort(value)}
                   </span>
                 )}
@@ -115,7 +126,12 @@ export function MonthlyColumns({
           return (
             <li key={name} className="group flex min-w-0 flex-1 flex-col" title={value != null ? `${FULL_MONTHS[i]}: ${format(value)}` : undefined}>
               {monthHref ? (
-                <Link to={monthHref(i + 1)} preventScrollReset className="flex flex-col" aria-current={highlightedMonth === i + 1 ? "true" : undefined}>
+                <Link
+                  to={monthHref(i + 1)}
+                  preventScrollReset
+                  className="flex flex-col"
+                  aria-current={highlightedMonth === i + 1 ? "true" : undefined}
+                >
                   {column}
                 </Link>
               ) : (
@@ -159,9 +175,22 @@ export function SeriesLine({
           <span>{format(high)}</span>
           <span>{format(low)}</span>
         </div>
-        <svg viewBox={`0 0 ${L} ${A}`} preserveAspectRatio="none" className="h-40 w-full overflow-visible" role="img" aria-label={`De ${format(points[0].y)} em ${xLabel(points[0].x)} a ${format(points[points.length - 1].y)} em ${xLabel(points[points.length - 1].x)}; mínimo ${format(min)}, máximo ${format(max)}.`}>
+        <svg
+          viewBox={`0 0 ${L} ${A}`}
+          preserveAspectRatio="none"
+          className="h-40 w-full overflow-visible"
+          role="img"
+          aria-label={`De ${format(points[0].y)} em ${xLabel(points[0].x)} a ${format(points[points.length - 1].y)} em ${xLabel(points[points.length - 1].x)}; mínimo ${format(min)}, máximo ${format(max)}.`}
+        >
           <line x1="0" x2={L} y1={A} y2={A} className="stroke-slate-200 dark:stroke-slate-700" vectorEffect="non-scaling-stroke" />
-          <path d={path} fill="none" className="stroke-accent-600 dark:stroke-accent-400" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+          <path
+            d={path}
+            fill="none"
+            className="stroke-accent-600 dark:stroke-accent-400"
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+            strokeLinejoin="round"
+          />
         </svg>
       </div>
       <div className="muted mt-1 flex justify-between pl-8 text-[11px]" aria-hidden="true">
@@ -172,15 +201,20 @@ export function SeriesLine({
   );
 }
 
+/** One slice of a stacked bar: label, value and color class. */
 export type Slice = { key: string; label: string; value: number; color: string };
 
 /** Stacked bar with a legend and values as text (e.g. a Sim/Não/Abstenção/Obstrução vote tally). */
 export function StackedBar({ slices: slices, format: format = String, height: height = "h-3" }: { slices: readonly Slice[]; format?: (v: number) => string; height?: string }) {
   const total = slices.reduce((s, f) => s + f.value, 0);
+
   return (
     <div>
       {/* Segments separated by a 2px gap, so neighboring colors do not blend together. */}
-      <div className={`flex w-full gap-0.5 overflow-hidden rounded-full ${total === 0 ? "bg-slate-100 dark:bg-slate-800" : ""} ${height}`} aria-hidden="true">
+      <div
+        className={`flex w-full gap-0.5 overflow-hidden rounded-full ${total === 0 ? "bg-slate-100 dark:bg-slate-800" : ""} ${height}`}
+        aria-hidden="true"
+      >
         {slices.map((f) =>
           f.value > 0 ? <div key={f.key} className={`basis-0 ${f.color}`} style={{ flexGrow: f.value }} title={`${f.label}: ${format(f.value)}`} /> : null,
         )}
@@ -219,6 +253,7 @@ export function SequentialScale({
   format: (v: number) => string;
 }) {
   const stepList = Array.from({ length: 9 }, (_, i) => min + ((max - min) * i) / 8);
+
   return (
     <figure className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
       <figcaption className="font-medium">{label}</figcaption>
@@ -260,12 +295,18 @@ export const VOTE_COLOR: Record<string, string> = {
   Obstrução: "bg-vote-obstruction",
 };
 
+/**
+ * Color class of a vote (Sim, Não, Abstenção, Obstrução, other).
+ *
+ * @param vote - The vote as the Chamber publishes it.
+ */
 export function voteColor(vote: string | null | undefined) {
   return (vote && VOTE_COLOR[vote]) || "bg-vote-other";
 }
 
 export function VoteMark({ vote: vote }: { vote: string | null }) {
   if (!vote) return <span className="muted">—</span>;
+
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <span className={`inline-block size-2.5 rounded-full ${voteColor(vote)}`} aria-hidden="true" />

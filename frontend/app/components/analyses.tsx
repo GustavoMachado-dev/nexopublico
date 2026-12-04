@@ -1,12 +1,14 @@
+/**
+ * Voting proximity map: scatter plot with scaled axes, groups by shape and color, a legend that
+ * toggles groups on and off, and hover by nearest point (the points are small and numerous).
+ *
+ * @module ~/components/analyses
+ * @layer presentation
+ */
 import { useMemo, useRef, useState, type PointerEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { decimal, fraction, deputyName, number, partyState } from "~/lib/format";
 import type { ProximityMap } from "~/types/analyses";
-
-/*
- * Voting proximity map: scatter plot with scaled axes, groups by shape and color, a legend that
- * toggles groups on and off, and hover by nearest point (the points are small and numerous).
- */
 
 type MapPoint = ProximityMap["pontos"][number];
 type ScreenPoint = MapPoint & { px: number; py: number };
@@ -39,7 +41,7 @@ export function ScatterMap({
   acronyms: acronyms,
 }: {
   map: ProximityMap;
-  /** Index in `mapa.agrupamentos`, or null for no coloring. */
+  /** Index in `map.agrupamentos`, or null for no coloring. */
   grouping: number | null;
   hiddenItems: ReadonlySet<number>;
   /** Highlight filter (party, name); null when there is no filter. */
@@ -82,11 +84,7 @@ export function ScatterMap({
       points.map((p) => {
         const g = grouping == null ? null : p.grupos[grouping];
         const active = (g == null || !hiddenItems.has(g)) && (highlighted ? highlighted(p) : true);
-        const color = !active
-          ? "fill-slate-300 dark:fill-slate-700"
-          : g == null
-            ? "fill-slate-500 dark:fill-slate-400"
-            : GROUPS[g].fill;
+        const color = !active ? "fill-slate-300 dark:fill-slate-700" : g == null ? "fill-slate-500 dark:fill-slate-400" : GROUPS[g].fill;
         return (
           <Mark
             key={p.deputado.id}
@@ -222,6 +220,7 @@ export function GroupLegend({
 
 export function GroupMark({ group: group }: { group: number }) {
   const def = GROUPS[group];
+
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <svg viewBox="0 0 16 16" className="size-3" aria-hidden="true">
@@ -254,6 +253,7 @@ function Mark({
     const points = `${x},${y - h * 0.6} ${x + h * 0.55},${y + h * 0.4} ${x - h * 0.55},${y + h * 0.4}`;
     return <polygon points={points} className={className} strokeWidth={1.5} strokeLinejoin="round" />;
   }
+
   return <circle cx={x} cy={y} r={r} className={className} strokeWidth={1.5} />;
 }
 
@@ -265,6 +265,7 @@ function Grid({ xAxis: xAxis, yAxis: yAxis }: { xAxis: Axis; yAxis: Axis }) {
   const x1 = xAxis.to(xAxis.max);
   const y0 = yAxis.to(yAxis.min);
   const y1 = yAxis.to(yAxis.max);
+
   return (
     <g aria-hidden="true" className="text-[13px]">
       <rect x={x0} y={y1} width={x1 - x0} height={y0 - y1} className="fill-none stroke-slate-300 dark:stroke-slate-700" />
@@ -300,6 +301,7 @@ function CentralAxes({ xAxis: xAxis, yAxis: yAxis, varianceX: varianceX, varianc
   const y0 = yAxis.to(yAxis.min);
   const y1 = yAxis.to(yAxis.max);
   const halo = { paintOrder: "stroke" as const, stroke: "var(--halo)", strokeWidth: 5 };
+
   return (
     <g aria-hidden="true" className="pointer-events-none">
       <line x1={x0} x2={x1 - 2} y1={oy} y2={oy} className="stroke-slate-600 dark:stroke-slate-300" strokeWidth={2} />
@@ -528,14 +530,13 @@ export function PartiesTable({ map: map, grouping: grouping }: { map: ProximityM
 /** Short stacked bar with each group's count as text (color is never used on its own). */
 function GroupDistribution({ counts: counts }: { counts: readonly number[] }) {
   const total = counts.reduce((s, n) => s + n, 0) || 1;
+
   return (
     <div className="flex items-center gap-2">
       <div className="flex h-2.5 w-28 shrink-0 gap-px overflow-hidden rounded-sm bg-slate-100 dark:bg-slate-800" aria-hidden="true">
         {counts.map((n, g) => (n > 0 ? <span key={g} className={GROUPS[g].background} style={{ width: `${(n / total) * 100}%` }} /> : null))}
       </div>
-      <span className="muted text-xs whitespace-nowrap tabular-nums">
-        {counts.map((n, g) => `${g + 1}: ${number(n)}`).join(" · ")}
-      </span>
+      <span className="muted text-xs whitespace-nowrap tabular-nums">{counts.map((n, g) => `${g + 1}: ${number(n)}`).join(" · ")}</span>
     </div>
   );
 }

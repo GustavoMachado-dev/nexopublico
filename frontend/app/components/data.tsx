@@ -1,3 +1,10 @@
+/**
+ * Downloadable-data components: the database summary, the dataset index, one dataset with its files and the
+ * schema.org structured data that announces the datasets to search engines.
+ *
+ * @module ~/components/data
+ * @layer presentation
+ */
 import { bytes, instant, number } from "~/lib/format";
 import { resourceName } from "~/lib/resources";
 import { externalLink } from "~/lib/url";
@@ -24,6 +31,7 @@ export function BaseSummary({ catalog: catalog }: { catalog: DataCatalog }) {
     ["Arquivos", number(files.length), bytes(total)],
     ["Licença", catalog.licenca.nome.replace(/-/g, " ")],
   ];
+
   return (
     <dl className="card grid grid-cols-2 divide-slate-200 overflow-hidden lg:grid-cols-4 lg:divide-x dark:divide-slate-700">
       {items.map(([label, value, detail]) => (
@@ -74,12 +82,7 @@ export function DatasetIndex({ datasetList: datasetList }: { datasetList: Datase
 /** One dataset of the database: one card per year (download, verification and origin) and the data dictionary. */
 export function BaseDataset({ dataset: c, publicApi: publicApi }: { dataset: Dataset; publicApi: string }) {
   return (
-    <Section
-      id={c.conjunto}
-      className="scroll-mt-24"
-      title={c.titulo}
-      description={c.descricao}
-    >
+    <Section id={c.conjunto} className="scroll-mt-24" title={c.titulo} description={c.descricao}>
       {c.observacoes.length > 0 && (
         <ul className="mb-4 space-y-1 rounded-lg border-l-4 border-accent-300 bg-accent-50/70 py-2 pr-3 pl-4 text-sm dark:border-accent-700 dark:bg-accent-950/30">
           {c.observacoes.map((o) => (
@@ -93,7 +96,10 @@ export function BaseDataset({ dataset: c, publicApi: publicApi }: { dataset: Dat
       ) : (
         <ul className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))]" aria-label={`Arquivos de ${c.titulo} por ano`}>
           {c.arquivos.map((a) => (
-            <li key={a.ano} className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white/60 p-3 dark:border-slate-700 dark:bg-slate-900/40">
+            <li
+              key={a.ano}
+              className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white/60 p-3 dark:border-slate-700 dark:bg-slate-900/40"
+            >
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-xl font-semibold tracking-tight tabular-nums">{a.ano}</span>
                 <span className="muted text-xs tabular-nums">{bytes(a.bytes)}</span>
@@ -156,9 +162,15 @@ export function BaseDataset({ dataset: c, publicApi: publicApi }: { dataset: Dat
           <table className="w-full text-sm">
             <thead>
               <tr className="muted bg-slate-50 text-left dark:bg-slate-900/60">
-                <th scope="col" className="px-3 py-2 font-medium">Coluna</th>
-                <th scope="col" className="px-3 py-2 font-medium">Tipo</th>
-                <th scope="col" className="px-3 py-2 font-medium">Descrição</th>
+                <th scope="col" className="px-3 py-2 font-medium">
+                  Coluna
+                </th>
+                <th scope="col" className="px-3 py-2 font-medium">
+                  Tipo
+                </th>
+                <th scope="col" className="px-3 py-2 font-medium">
+                  Descrição
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -207,7 +219,10 @@ export function StructuredData({ catalog: catalog, siteUrl, publicApi: publicApi
         inLanguage: "pt-BR",
         spatialCoverage: { "@type": "Place", name: "Brasil" },
         temporalCoverage: `${Math.min(...years)}/${Math.max(...years)}`,
-        dateModified: c.arquivos.map((a) => a.geradaEm).sort().at(-1),
+        dateModified: c.arquivos
+          .map((a) => a.geradaEm)
+          .sort()
+          .at(-1),
         variableMeasured: c.campos.map((field) => field.nome),
         distribution: c.arquivos.map((a) => ({
           "@type": "DataDownload",
@@ -219,5 +234,6 @@ export function StructuredData({ catalog: catalog, siteUrl, publicApi: publicApi
       };
     });
   if (datasets.length === 0) return null;
+
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datasets).replace(/</g, "\\u003c") }} />;
 }

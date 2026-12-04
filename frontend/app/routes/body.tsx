@@ -1,3 +1,10 @@
+/**
+ * Legislative body page: members, meetings in the year and stalled proposals.
+ *
+ * @module ~/routes/body
+ * @layer presentation
+ * @route /orgaos/:id
+ */
 import { Link } from "react-router";
 import type { Route } from "./+types/body";
 import { DeputyLink } from "~/components/deputy";
@@ -55,15 +62,7 @@ export default function LegislativeBodyPage({ loaderData }: Route.ComponentProps
         title={o.sigla}
         description={o.nome}
         goBack={{ href: "/orgaos", text: "Comissões e órgãos" }}
-        actions={
-          <QuickFilter
-            name="ano"
-            label="Ano"
-            value={String(o.ano)}
-            options={yearOptions(years)}
-            columns={4}
-          />
-        }
+        actions={<QuickFilter name="ano" label="Ano" value={String(o.ano)} options={yearOptions(years)} columns={4} />}
       />
 
       <div className="space-y-6">
@@ -119,7 +118,12 @@ export default function LegislativeBodyPage({ loaderData }: Route.ComponentProps
           </Section>
         </div>
       </div>
-      <HowToCite title={`${o.sigla} — ${o.apelido ?? o.nome} em ${o.ano}`} resources={[...SOURCES.orgaos, ...SOURCES.eventos]} years={[o.ano]} effective={{ ano: o.ano }} />
+      <HowToCite
+        title={`${o.sigla} — ${o.apelido ?? o.nome} em ${o.ano}`}
+        resources={[...SOURCES.orgaos, ...SOURCES.eventos]}
+        years={[o.ano]}
+        effective={{ ano: o.ano }}
+      />
     </>
   );
 }

@@ -1,6 +1,9 @@
 /**
  * Brazilian-style formatting: R$ 1.234,56 · 12.345 · 87,3% · 31/05/2024. Missing values become "—".
  * Everything is deterministic (no browser time zone), so the server HTML and the browser HTML match.
+ *
+ * @module ~/lib/format
+ * @layer shared
  */
 
 const ABSENT = "—";
@@ -26,6 +29,11 @@ const fmtDateTimeBrasilia = new Intl.DateTimeFormat("en-US", {
 
 type Value = number | null | undefined;
 
+/**
+ * Amount in reais with cents (R$ 1.234,56); "—" when missing.
+ *
+ * @param v - Amount.
+ */
 export function currency(v: Value): string {
   return v == null ? ABSENT : fmtCurrency.format(v);
 }
@@ -47,6 +55,11 @@ export function compactCurrency(v: Value): string {
   return divisor === 1 ? `R$\u00a0${fmtOneDecimal.format(Math.round(v))}` : `R$\u00a0${fmtFixedOneDecimal.format(v / divisor)}${suffix}`;
 }
 
+/**
+ * Integer with thousands separator (12.345); "—" when missing.
+ *
+ * @param v - Number.
+ */
 export function number(v: Value): string {
   return v == null ? ABSENT : fmtNumber.format(v);
 }
@@ -98,7 +111,9 @@ export function instant(iso: string | null | undefined): string {
   return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
 }
 
+/** Abbreviated month names in Portuguese, January first. */
 export const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+/** Full month names in Portuguese, January first. */
 export const FULL_MONTHS = [
   "janeiro",
   "fevereiro",
@@ -148,7 +163,7 @@ export function plural(n: number, singular: string, pluralForm: string): string 
   return `${number(n)} ${n === 1 ? singular : pluralForm}`;
 }
 
-/** Display name when the API does not have the deputy's name. */
+/** Display name when the API does not have the deputy's name (neutral: the sex is unknown here). */
 export function deputyName(d: { id: number; nome: string | null }): string {
   return d.nome ?? `Deputado ${d.id}`;
 }

@@ -1,3 +1,10 @@
+/**
+ * Deputy page frame: profile, headline metrics compared with the Chamber and the party, follow button and tabs.
+ *
+ * @module ~/routes/deputy/layout
+ * @layer presentation
+ * @route /deputados/:id
+ */
 import { Suspense } from "react";
 import { Await, Link, Outlet, useLocation, useRouteLoaderData, useSearchParams, type ShouldRevalidateFunctionArgs } from "react-router";
 import type { loader as rootLoader } from "~/root";
@@ -108,7 +115,11 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
             </Link>
             <ReportLink slices={[`deputado:${p.id}`, `gastos-deputado:${p.id}`]} />
             <ActionsMenu>
-              <FeedLink path={`/feeds/deputados/${p.id}.xml`} description={`Os votos e as proposições mais recentes de ${p.nome}.`} className="menu-item" />
+              <FeedLink
+                path={`/feeds/deputados/${p.id}.xml`}
+                description={`Os votos e as proposições mais recentes de ${p.nome}.`}
+                className="menu-item"
+              />
               <CopyText text="Copiar link do perfil" className="menu-item" />
               <a href={`https://www.camara.leg.br/deputados/${p.id}`} target="_blank" rel="noreferrer" className="menu-item">
                 <IconExternal /> Página na Câmara
@@ -316,6 +327,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
 
 function ExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
   const url = /^https?:\/\//.test(href) ? href : `https://${href}`;
+
   return (
     <a href={url} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
       {children} <IconExternal className="size-3" />
@@ -324,7 +336,10 @@ function ExternalLink({ href, children }: { href: string; children: React.ReactN
 }
 
 function networkName(url: string) {
-  const host = url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0].toLowerCase();
+  const host = url
+    .replace(/^https?:\/\/(www\.)?/, "")
+    .split("/")[0]
+    .toLowerCase();
   if (host.includes("instagram")) return "Instagram";
   if (host.includes("facebook")) return "Facebook";
   if (host.includes("twitter") || host === "x.com") return "X (Twitter)";

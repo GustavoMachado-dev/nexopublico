@@ -1,4 +1,9 @@
-/** Types of the account routes (/interno/conta, called by the site's server). */
+/**
+ * Types of the account routes (/interno/conta, called by the site's server).
+ *
+ * @module ~/types/account
+ * @layer contract
+ */
 
 /** Account profile; `nascimento` as YYYY-MM-DD; `perfil`: one of the values in PROFILES (lib/profile.ts). */
 export type AccountProfile = { nome: string; nascimento: string; uf: string; perfil: string };
@@ -23,9 +28,10 @@ export const incompleteAccount = (u: AccountUser) => !u.perfil || u.aceitePenden
 /** The token stays in the cookie; it never goes to the page. */
 export type OpenSession = { sessao: string; expiraEm: string; usuario: AccountUser };
 
+/** An active session of the account, as the sessions page lists it. */
 export type ListedSession = { id: string; descricao: string | null; criadaEm: string; expiraEm: string; atual: boolean };
 
-/** Items an account can follow to receive e-mail alerts. */
+/** Items an account can follow; their news show up on the following page (there are no alert e-mails). */
 export type FollowTargetType = "DEPUTADO" | "PROPOSICAO" | "TEMA" | "PLENARIO";
 
 /** `alvo`: the Chamber's id; empty for the Plenary. `nome`: null if the item no longer exists in the database. */
@@ -56,5 +62,7 @@ export type AccountApiKey = { id: number; nome: string; prefixo: string; criadaE
 
 /** Usage of the account's API keys (usage dashboard). */
 export type DailyUsage = { dia: string; requisicoes: number };
+/** Daily request counts of one API key. */
 export type KeyUsage = { id: number; nome: string; prefixo: string; total: number; serie: DailyUsage[] };
+/** API usage of the account's keys over the last days. */
 export type AccountUsage = { dias: number; total: number; chaves: KeyUsage[] };

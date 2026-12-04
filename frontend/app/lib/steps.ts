@@ -2,8 +2,12 @@
  * Stage of the legislative process the proposal is in, based on its current status and legislative body. Applies
  * to the kinds that can become law and follow the ordinary procedure (PL, PLP, PEC, PDL). Statuses that do not
  * indicate a stage (archived, attached, withdrawn...) return null: the page shows only the status, with no timeline.
+ *
+ * @module ~/lib/steps
+ * @layer shared
  */
 
+/** One stage of the legislative process and where the proposal stands relative to it. */
 export type Step = { name: string; state: "done" | "current" | "upcoming" };
 
 type Phase = "presentation" | "committees" | "plenary" | "postPlenary" | "senate" | "sanction" | "law";
@@ -44,10 +48,13 @@ function phase(situation: string, body: string | null): Phase | null {
 }
 
 /**
- * @param kindAcronym   PL, PLP, PEC...
- * @param situation    Current status, as provided by the Chamber.
- * @param body       Acronym of the current legislative body (PLEN, CCJC...).
- * @param fromSenate    The proposal came from the Senate (the Chamber is the reviewing house).
+ * Stages of the legislative process with the current one marked; null for kinds without this model or an unknown
+ * status.
+ *
+ * @param kindAcronym - PL, PLP, PEC...
+ * @param situation - Current status, as provided by the Chamber.
+ * @param body - Acronym of the current legislative body (PLEN, CCJC...).
+ * @param fromSenate - The proposal came from the Senate (the Chamber is the reviewing house).
  */
 export function proposalSteps(kindAcronym: string, situation: string | null, body: string | null, fromSenate: boolean): Step[] | null {
   if (!KINDS.has(kindAcronym) || !situation) return null;

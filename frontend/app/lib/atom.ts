@@ -1,12 +1,16 @@
-import { escapeXml } from "./xml";
-
-/*
+/**
  * Atom 1.0 feeds (RFC 4287). Ids are tag: URIs (RFC 4151) with the date the feeds were first published, fixed in
  * the code: an entry's id never changes, even if the domain changes later.
+ *
+ * @module ~/lib/atom
+ * @layer shared
  */
+import { escapeXml } from "./xml";
 
+/** Date in the tag: URIs of the feed ids (RFC 4151): when the feeds were first published. Never changes. */
 export const DATE_TAG = "2026-10-21";
 
+/** One entry of an Atom feed. */
 export type AtomEntry = {
   /** Specific part of the id ("votacao/2589598-15"). */
   id: string;
@@ -19,6 +23,7 @@ export type AtomEntry = {
   category?: string;
 };
 
+/** An Atom feed: identity, titles, self link and entries. */
 export type AtomFeed = {
   id: string;
   title: string;
@@ -41,10 +46,22 @@ export function rfc3339Instant(value: string): string {
   return new Date(value).toISOString();
 }
 
+/**
+ * Permanent tag: URI of a feed or entry.
+ *
+ * @param domain - The site's domain.
+ * @param part - Specific part of the id ("votacao/2589598-15").
+ */
 export function idTag(domain: string, part: string): string {
   return `tag:${domain},${DATE_TAG}:${part}`;
 }
 
+/**
+ * Atom 1.0 XML of a feed; `updated` is the newest entry's date.
+ *
+ * @param feed - The feed and its entries.
+ * @param domain - The site's domain, for the ids.
+ */
 export function generateAtom(feed: AtomFeed, domain: string): string {
   const arrivals = [...feed.entries].sort((a, b) => rfc3339Instant(b.updated).localeCompare(rfc3339Instant(a.updated)));
   const updated = arrivals[0] ? rfc3339Instant(arrivals[0].updated) : `${DATE_TAG}T00:00:00-03:00`;

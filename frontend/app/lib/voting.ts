@@ -1,3 +1,9 @@
+/**
+ * Voting event vocabulary: result labels and URL values, the event title and the short status text.
+ *
+ * @module ~/lib/voting
+ * @layer shared
+ */
 import type { LegislativeProposalRef, VotingOutcome } from "~/types/common";
 
 /** Voting outcome label ("Texto mantido"); null when neither the Chamber reports it nor the description says it. */
@@ -23,8 +29,8 @@ const PROPOSAL_ACRONYM = /\s-\s((?:PL|PLP|PEC|MPV|PDL|PLN|PRC|PLV)\s\d+\/\d{4})\
  * the kind of vote beside it. "DTQ 11/0" (ementa "Destaque de Emenda - PLP 128/2025") becomes
  * { principal: "PLP 128/2025", detalhe: "Destaque de Emenda (DTQ 11/0)" }.
  *
- * @param obj   What was voted on (amendment highlight, motion, the bill itself).
- * @param affected Affected proposals, when the response includes them.
+ * @param obj - What was voted on (amendment highlight, motion, the bill itself).
+ * @param affected - Affected proposals, when the response includes them.
  */
 export function votingTitle(obj: LegislativeProposalRef | null, affected: readonly LegislativeProposalRef[] = []): { principal: string | null; detail: string | null } {
   if (!obj) return { principal: affected[0]?.titulo ?? null, detail: null };

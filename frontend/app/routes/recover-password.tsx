@@ -1,3 +1,12 @@
+/**
+ * New password in two steps: the e-mail; then the code sent to it and the new password. The first step responds the
+ * same whether or not the e-mail has an account. The change ends all sessions (including this browser's, if any).
+ * With Turnstile on, the first step only reaches the backend after the challenge (lib/turnstile.server).
+ *
+ * @module ~/routes/recover-password
+ * @layer presentation
+ * @route /recuperar-senha
+ */
 import { Form, Link, redirect } from "react-router";
 import type { Route } from "./+types/recover-password";
 import { SubmitButton, CodeField, EmailField, PasswordField, AccountCard, AccountMessage } from "~/components/account";
@@ -35,6 +44,7 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionReply
 
 export default function RecoverPassword({ actionData }: Route.ComponentProps) {
   const r = actionData as ActionReply | undefined;
+
   return (
     <>
       <PageMeta title="Recuperar a senha" index={false} />
@@ -44,8 +54,8 @@ export default function RecoverPassword({ actionData }: Route.ComponentProps) {
           title="Nova senha"
           description={
             <>
-              Caso exista uma conta associada a <strong className="font-medium text-slate-800 dark:text-slate-200">{r.email}</strong>, um código de verificação foi
-              enviado.
+              Caso exista uma conta associada a <strong className="font-medium text-slate-800 dark:text-slate-200">{r.email}</strong>, um código de
+              verificação foi enviado.
             </>
           }
           footer={

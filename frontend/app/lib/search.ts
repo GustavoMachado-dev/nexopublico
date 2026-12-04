@@ -1,3 +1,9 @@
+/**
+ * Global search results: the groups shown, their order and the conversion of the API response into links.
+ *
+ * @module ~/lib/search
+ * @layer shared
+ */
 import type { Search } from "~/types/references";
 import type { Item } from "~/types/common";
 
@@ -11,6 +17,7 @@ export const SEARCH_GROUPS = [
   { key: "fornecedores", title: "Fornecedores", href: (i: Item) => `/fornecedores/${i.id}` },
 ] as const satisfies readonly { key: keyof Omit<Search, "texto">; title: string; href: (i: Item) => string }[];
 
+/** One global search suggestion: group, link, title and detail. */
 export type SearchResult = { group: string; href: string; title: string; detail: string | null };
 
 /** Flattens the groups into one list (for arrow-key navigation), keeping the group order. */

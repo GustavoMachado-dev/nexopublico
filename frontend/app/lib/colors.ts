@@ -1,4 +1,11 @@
 /**
+ * Sequential green → yellow → red scale for heat maps and the state map, with a readable text color for each bin.
+ *
+ * @module ~/lib/colors
+ * @layer shared
+ */
+
+/**
  * Heat scale for the heatmaps and the by-state map: green (lowest) → yellow → red (highest). Five bins for maps
  * with a binned legend; continuous OKLab interpolation for the heat tables. Red and green are confused by people
  * with red-green color blindness: that is why the value is always written in the cell or the tooltip.

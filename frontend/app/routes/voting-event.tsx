@@ -1,3 +1,10 @@
+/**
+ * Voting event page: result, scoreboard, party guidance and the vote of each deputy.
+ *
+ * @module ~/routes/voting-event
+ * @layer presentation
+ * @route /votacoes/:id
+ */
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useLinkWithParameters } from "~/lib/use-parameters";
@@ -40,7 +47,11 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <PageMeta title={`${title} — votação de ${data(v.data)}`} description={previewDescription(preview)} image={previewImage("votacoes", v.id, preview)} />
+      <PageMeta
+        title={`${title} — votação de ${data(v.data)}`}
+        description={previewDescription(preview)}
+        image={previewImage("votacoes", v.id, preview)}
+      />
       <PageTitle
         overline={[v.orgao?.nome ?? "Votação", dateTime(v.registro ?? v.data), name.detail].filter(Boolean).join(" · ")}
         title={title}
@@ -174,7 +185,11 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
           </Section>
         )}
       </div>
-      <HowToCite title={`${title} — votação de ${data(v.data)}`} resources={[...SOURCES.votacoes, ...SOURCES.deputados]} years={[Number(v.data.slice(0, 4))]} />
+      <HowToCite
+        title={`${title} — votação de ${data(v.data)}`}
+        resources={[...SOURCES.votacoes, ...SOURCES.deputados]}
+        years={[Number(v.data.slice(0, 4))]}
+      />
     </>
   );
 }

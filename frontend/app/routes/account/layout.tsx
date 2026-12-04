@@ -1,3 +1,10 @@
+/**
+ * Account area frame: requires a session and the accepted terms, and shows the tabs of the account pages.
+ *
+ * @module ~/routes/account/layout
+ * @layer presentation
+ * @route /conta
+ */
 import { Outlet, redirect, useLocation } from "react-router";
 import type { Route } from "./+types/layout";
 import { IconAnalyses, IconKey, IconAccount, IconDeputies, IconDocument, IconShield, IconBell } from "~/components/icons";
@@ -24,6 +31,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     { href: "/conta/uso", title: "Uso", icon: IconAnalyses, active: pathname.startsWith("/conta/uso") },
     { href: "/conta/dados", title: "Dados e privacidade", icon: IconShield, active: pathname.startsWith("/conta/dados") },
   ];
+
   // Account menu: a row of tabs up to lg; from there on, a sticky column (3 of 12) beside the content (9 of 12).
   return (
     <>

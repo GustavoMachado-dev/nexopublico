@@ -7,9 +7,14 @@ import { resourceName } from "./resources";
  * The data source is described by the Chamber files the page uses (resource and year), with the data load date
  * and the file's SHA-256. NexoPúblico keeps only the most recent version of each dataset: if the Chamber
  * corrects a value, the page changes and so does the hash.
+ *
+ * @module ~/lib/citation
+ * @layer shared
  */
 
+/** Institutional author of the citations. */
 export const AUTHOR = "NexoPúblico";
+/** Person responsible for the platform, cited as the dataset's organizer. */
 export const RESPONSIBLE = { name: "Gustavo", surname: "Machado" };
 
 /** A completed data load, as /api/sobre/dados describes it. */
@@ -61,6 +66,7 @@ export function termYears(
   return Array.from({ length: Math.max(0, end - start + 1) }, (_, i) => start + i);
 }
 
+/** What a citation needs: title, permanent link, access date and the data loads behind the page. */
 export type Citation = {
   title: string;
   /** Permalink (see lib/permalink). */
@@ -84,11 +90,21 @@ function parts(iso: string) {
   return { a, m, d };
 }
 
+/**
+ * Access date in ABNT format ("21 out. 2026").
+ *
+ * @param iso - Date (YYYY-MM-DD).
+ */
 export function abntDate(iso: string): string {
   const { a, m, d } = parts(iso);
   return `${d} ${ABNT_MONTHS[m - 1]} ${a}`;
 }
 
+/**
+ * Date in full Portuguese ("21 de outubro de 2026").
+ *
+ * @param iso - Date (YYYY-MM-DD).
+ */
 export function longDate(iso: string): string {
   const { a, m, d } = parts(iso);
   return `${d} de ${MONTHS[m - 1]} de ${a}`;
@@ -96,7 +112,11 @@ export function longDate(iso: string): string {
 
 /** Date range of the data loads, as YYYY-MM-DD; null without dated loads. */
 function loadsPeriod(loads: readonly DataLoad[]): { start: string; end: string } | null {
-  const days = loads.map((c) => c.concluidaEm).filter((c): c is string => !!c).map(day).sort();
+  const days = loads
+    .map((c) => c.concluidaEm)
+    .filter((c): c is string => !!c)
+    .map(day)
+    .sort();
   return days.length ? { start: days[0], end: days[days.length - 1] } : null;
 }
 
@@ -134,6 +154,11 @@ function versionYear(c: Citation): number {
   return parts(loadsPeriod(c.loads)?.end ?? c.accessedAt).a;
 }
 
+/**
+ * Citation in ABNT NBR 6023:2018 (online document).
+ *
+ * @param c - What to cite.
+ */
 export function abnt(c: Citation): string {
   return (
     `${AUTHOR.toUpperCase()}. ${c.title}. Responsável: ${RESPONSIBLE.name} ${RESPONSIBLE.surname}. [S. l.], ${versionYear(c)}. ` +
@@ -141,6 +166,11 @@ export function abnt(c: Citation): string {
   );
 }
 
+/**
+ * Citation in APA 7.
+ *
+ * @param c - What to cite.
+ */
 export function apa(c: Citation): string {
   return `${AUTHOR}. (${versionYear(c)}). ${c.title} [${sourceText(c.loads, longDate)}]. Recuperado em ${longDate(c.accessedAt)}, de ${c.link}`;
 }
@@ -164,6 +194,11 @@ export function bibtexKey(link: string): string {
   return `nexopublico${body ? `-${body}` : ""}`;
 }
 
+/**
+ * BibTeX entry (@misc) of the page.
+ *
+ * @param c - What to cite.
+ */
 export function bibtex(c: Citation): string {
   const files = c.loads
     .filter((k) => k.sha256)
