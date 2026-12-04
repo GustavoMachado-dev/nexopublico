@@ -11,18 +11,24 @@ import { Form, Link, redirect } from "react-router";
 import type { Route } from "./+types/recover-password";
 import { SubmitButton, CodeField, EmailField, PasswordField, AccountCard, AccountMessage } from "~/components/account";
 import { PageMeta } from "~/components/sharing";
-import { field, readForm, callAccount, clearedSessionCookie, requireAccounts, requireSameOrigin, problemMessage, requestOrigin } from "~/lib/account.server";
-
-/*
- * New password in two steps: the e-mail; then the code sent to it and the new password. The first step responds the
- * same whether or not the e-mail has an account. The change ends all sessions (including this browser's, if any).
- */
+import { HumanCheck } from "~/components/turnstile";
+import {
+  field,
+  readForm,
+  callAccount,
+  clearedSessionCookie,
+  requireAccounts,
+  requireSameOrigin,
+  problemMessage,
+  requestOrigin,
+} from "~/lib/account.server";
+import { passedTurnstile, turnstileSiteKey, TURNSTILE_ERROR } from "~/lib/turnstile.server";
 
 type ActionReply = { step: "email" | "code"; email: string; error?: string };
 
 export function loader() {
   requireAccounts();
-  return null;
+  return { turnstileKey: turnstileSiteKey() };
 }
 
 export async function action({ request }: Route.ActionArgs): Promise<ActionReply | Response> {
@@ -37,12 +43,13 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionReply
     if (!r.ok) return { step: "code", email, error: problemMessage(r.problem) };
     return redirect("/entrar?aviso=senha-trocada", { headers: { "Set-Cookie": clearedSessionCookie() } });
   }
+  if (!(await passedTurnstile(f))) return { step: "email", email, error: TURNSTILE_ERROR };
   const r = await callAccount("/senha/recuperar", { email, ip: requestOrigin(request).ip });
   if (!r.ok) return { step: "email", email, error: problemMessage(r.problem) };
   return { step: "code", email };
 }
 
-export default function RecoverPassword({ actionData }: Route.ComponentProps) {
+export default function RecoverPassword({ actionData, loaderData }: Route.ComponentProps) {
   const r = actionData as ActionReply | undefined;
 
   return (
@@ -94,6 +101,7 @@ export default function RecoverPassword({ actionData }: Route.ComponentProps) {
           <Form method="post" className="flex flex-col gap-4">
             {r?.error && <AccountMessage tone="error">{r.error}</AccountMessage>}
             <EmailField value={r?.email} />
+            <HumanCheck siteKey={loaderData?.turnstileKey ?? null} />
             <div>
               <SubmitButton>Enviar código</SubmitButton>
             </div>

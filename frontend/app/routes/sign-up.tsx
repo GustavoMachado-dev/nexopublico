@@ -11,8 +11,18 @@
  */
 import { Form, Link, redirect } from "react-router";
 import type { Route } from "./+types/sign-up";
-import { SubmitButton, AcceptanceField, CodeField, EmailField, PasswordField, ProfileFields, AccountCard, AccountMessage } from "~/components/account";
+import {
+  SubmitButton,
+  AcceptanceField,
+  CodeField,
+  EmailField,
+  PasswordField,
+  ProfileFields,
+  AccountCard,
+  AccountMessage,
+} from "~/components/account";
 import { PageMeta } from "~/components/sharing";
+import { HumanCheck } from "~/components/turnstile";
 import {
   field,
   callAccount,
@@ -27,6 +37,7 @@ import {
   requestUser,
   type FormError,
 } from "~/lib/account.server";
+import { passedTurnstile, turnstileSiteKey, TURNSTILE_ERROR } from "~/lib/turnstile.server";
 import type { AccountProfile, OpenSession } from "~/types/account";
 
 type ActionReply = { step: "details" | "code"; email: string; profile?: Partial<AccountProfile> } & Partial<FormError>;
@@ -37,7 +48,7 @@ const FIELDS_WITH_ERROR = new Set(["email", "senha", "senha2", "nome", "nascimen
 export async function loader({ request }: Route.LoaderArgs) {
   requireAccounts();
   if (await requestUser(request)) throw redirect("/conta");
-  return null;
+  return { turnstileKey: turnstileSiteKey() };
 }
 
 export async function action({ request }: Route.ActionArgs): Promise<ActionReply | Response> {
@@ -51,15 +62,27 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionReply
     return redirect("/conta?aviso=bem-vindo", { headers: { "Set-Cookie": sessionCookie(r.data.sessao) } });
   }
   const profile = formProfile(f);
-  const giveBack = (e: FormError): ActionReply => ({ step: "details", email, profile: { ...profile, nascimento: profile.nascimento ?? undefined }, ...e });
+  const giveBack = (e: FormError): ActionReply => ({
+    step: "details",
+    email,
+    profile: { ...profile, nascimento: profile.nascimento ?? undefined },
+    ...e,
+  });
   const password = field(f, "senha");
   if (password !== field(f, "senha2")) return giveBack({ error: "As duas senhas não são iguais.", field: "senha2" });
-  const r = await callAccount("/cadastro", { email, senha: password, ...profile, aceite: field(f, "aceite") === "sim", ip: requestOrigin(request).ip });
+  if (!(await passedTurnstile(f))) return giveBack({ error: TURNSTILE_ERROR });
+  const r = await callAccount("/cadastro", {
+    email,
+    senha: password,
+    ...profile,
+    aceite: field(f, "aceite") === "sim",
+    ip: requestOrigin(request).ip,
+  });
   if (!r.ok) return giveBack(problemError(r.problem));
   return { step: "code", email };
 }
 
-export default function Registration({ actionData }: Route.ComponentProps) {
+export default function Registration({ actionData, loaderData }: Route.ComponentProps) {
   const r = actionData as ActionReply | undefined;
   if (r?.step === "code") return <ConfirmEmail r={r} />;
   const errors: Record<string, string> = r?.field && r.error ? { [r.field]: r.error } : {};
@@ -104,6 +127,8 @@ export default function Registration({ actionData }: Route.ComponentProps) {
             <AcceptanceField error={errors.aceite} />
           </div>
 
+          <HumanCheck siteKey={loaderData?.turnstileKey ?? null} />
+
           <div>
             <SubmitButton>Continuar</SubmitButton>
           </div>
@@ -113,7 +138,11 @@ export default function Registration({ actionData }: Route.ComponentProps) {
   );
 }
 
-function ConfirmEmail({ r }: { r: ActionReply }) {
+interface ConfirmEmailProps {
+  r: ActionReply;
+}
+
+function ConfirmEmail({ r }: ConfirmEmailProps) {
   return (
     <>
       <PageMeta title="Confirmação de e-mail" index={false} />
