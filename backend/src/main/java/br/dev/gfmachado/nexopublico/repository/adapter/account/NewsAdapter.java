@@ -1,25 +1,28 @@
 package br.dev.gfmachado.nexopublico.repository.adapter.account;
 
 import br.dev.gfmachado.nexopublico.core.model.Follow;
+import br.dev.gfmachado.nexopublico.core.model.VotingOutcome;
 import br.dev.gfmachado.nexopublico.core.port.account.NewsPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
 /**
- * News per followed item, in factual text (docs/spec-contas-ia-infra.md, 4.4). Each query reads only the rows after
- * the mark, ordered by identifier: the new mark is the highest identifier returned, so that a reached limit leaves
- * the rest for the next e-mail.
+ * News per followed item, in parts the site lays out (docs/spec-contas-ia-infra.md, 4.4). Each query reads only the
+ * rows after the mark, ordered by identifier: the new mark is the highest identifier returned, so that a reached
+ * limit leaves the rest for the next e-mail. Texts go in full: the site clamps them.
  */
 @Component
 public class NewsAdapter implements NewsPort {
 
-    private static final String TITLE = "tp.sigla || ' ' || pr.numero || '/' || pr.ano";
-    private static final String RESULT = "CASE vt.aprovacao WHEN true THEN 'aprovada' WHEN false THEN 'rejeitada' END";
+    /** "PL 5826/2026"; documents without a year come from the Chamber with year 0 and get no "/0". */
+    private static final String TITLE = "tp.sigla || ' ' || pr.numero || CASE WHEN pr.ano > 0 THEN '/' || pr.ano ELSE '' END";
 
     private final JdbcClient jdbc;
 
@@ -38,9 +41,9 @@ public class NewsAdapter implements NewsPort {
                 List<Row> authorships = deputyAuthorships(s, since, limit);
 
                 yield new Result(
-                    join(votes, authorships), 
-                    mark(votes, s.votingMark()), 
-                    mark(authorships, s.proposalMark()), 
+                    join(votes, authorships),
+                    mark(votes, s.votingMark()),
+                    mark(authorships, s.proposalMark()),
                     s.proceedingMark()
                 );
             }
@@ -50,8 +53,8 @@ public class NewsAdapter implements NewsPort {
                 List<Row> votingEvents = proposalVotingEvents(s, since, limit);
 
                 yield new Result(
-                    join(proceedings, votingEvents), 
-                    mark(votingEvents, s.votingMark()), 
+                    join(proceedings, votingEvents),
+                    mark(votingEvents, s.votingMark()),
                     s.proposalMark(),
                     mark(proceedings, s.proceedingMark())
                 );
@@ -59,11 +62,11 @@ public class NewsAdapter implements NewsPort {
 
             case THEME -> {
                 List<Row> proposals = themeProposals(s, since, limit);
-                
+
                 yield new Result(
-                    join(proposals), 
-                    s.votingMark(), 
-                    mark(proposals, s.proposalMark()), 
+                    join(proposals),
+                    s.votingMark(),
+                    mark(proposals, s.proposalMark()),
                     s.proceedingMark()
                 );
             }
@@ -72,8 +75,8 @@ public class NewsAdapter implements NewsPort {
                 List<Row> votingEvents = plenaryVotingEvents(s, since, limit);
 
                 yield new Result(
-                    join(votingEvents), 
-                    mark(votingEvents, s.votingMark()), 
+                    join(votingEvents),
+                    mark(votingEvents, s.votingMark()),
                     s.proposalMark(), s.proceedingMark()
                 );
             }
@@ -82,7 +85,8 @@ public class NewsAdapter implements NewsPort {
 
     private List<Row> deputyVotes(Follow s, LocalDate since, int limit) {
         return jdbc.sql("""
-                        SELECT vt.id, vt.data, vt.id_camara, ov.nome, coalesce(%s, left(vt.descricao, 120)), %s, o.sigla
+                        SELECT vt.id, vt.data, vt.id_camara, ov.nome, %s, coalesce(NULLIF(pr.ementa, ''), vt.descricao),
+                               vt.aprovacao, vt.descricao, o.sigla
                           FROM core.deputado d
                           JOIN core.voto v        ON v.deputado_id = d.id
                           JOIN core.votacao vt    ON vt.id = v.votacao_id
@@ -93,16 +97,21 @@ public class NewsAdapter implements NewsPort {
                          WHERE d.id_camara = CAST(:alvo AS integer) AND vt.id > :marca AND vt.data >= :desde
                          ORDER BY vt.id DESC LIMIT :limite
                         """
-                        .formatted(TITLE, RESULT))
+                        .formatted(TITLE))
                 .param("alvo", s.target())
                 .param("marca", s.votingMark())
                 .param("desde", since)
                 .param("limite", limit)
                 .query((rs, i) -> new Row(
-                    rs.getInt(1), 
+                    rs.getInt(1),
                     new NewsItem(
                         rs.getObject(2, LocalDate.class),
-                        "Votou " + rs.getString(4) + ": " + rs.getString(5) + result(rs.getString(6)) + " (" + rs.getString(7) + ")",
+                        NewsKind.VOTE,
+                        rs.getString(5),
+                        rs.getString(6),
+                        rs.getString(4),
+                        outcome(rs, 7, 8),
+                        rs.getString(9),
                         "/votacoes/" + rs.getString(3)
                     )
                 )
@@ -111,7 +120,7 @@ public class NewsAdapter implements NewsPort {
 
     private List<Row> deputyAuthorships(Follow s, LocalDate since, int limit) {
         return jdbc.sql("""
-                        SELECT pr.id, pr.data_apresentacao::date, pr.id_camara, %s, bool_or(a.proponente), left(pr.ementa, 200)
+                        SELECT pr.id, pr.data_apresentacao::date, pr.id_camara, %s, bool_or(a.proponente), pr.ementa
                           FROM core.deputado d
                           JOIN core.autoria a          ON a.deputado_id = d.id
                           JOIN core.proposicao pr      ON pr.id = a.proposicao_id
@@ -125,10 +134,15 @@ public class NewsAdapter implements NewsPort {
                 .param("desde", since)
                 .param("limite", limit)
                 .query((rs, i) -> new Row(
-                    rs.getInt(1), 
+                    rs.getInt(1),
                     new NewsItem(
                         rs.getObject(2, LocalDate.class),
-                        (rs.getBoolean(5) ? "Apresentou " : "Coassinou ") + rs.getString(4) + ": " + rs.getString(6),
+                        rs.getBoolean(5) ? NewsKind.AUTHORSHIP : NewsKind.CO_AUTHORSHIP,
+                        rs.getString(4),
+                        rs.getString(6),
+                        null,
+                        null,
+                        null,
                         "/proposicoes/" + rs.getInt(3)
                     )
                 )
@@ -137,7 +151,7 @@ public class NewsAdapter implements NewsPort {
 
     private List<Row> proceedings(Follow s, LocalDate since, int limit) {
         return jdbc.sql("""
-                        SELECT tr.sequencia, tr.data_hora::date, coalesce(tt.nome, 'Tramitação'), o.sigla, left(tr.despacho, 200)
+                        SELECT tr.sequencia, tr.data_hora::date, coalesce(tt.nome, 'Tramitação'), o.sigla, NULLIF(btrim(tr.despacho), '')
                           FROM core.proposicao pr
                           JOIN core.tramitacao tr ON tr.proposicao_id = pr.id
                           LEFT JOIN core.tipo_tramitacao tt ON tt.id = tr.tipo_tramitacao_id
@@ -150,11 +164,15 @@ public class NewsAdapter implements NewsPort {
                 .param("desde", since)
                 .param("limite", limit)
                 .query((rs, i) -> new Row(
-                    rs.getInt(1), 
+                    rs.getInt(1),
                     new NewsItem(
                         rs.getObject(2, LocalDate.class),
-                        rs.getString(3) + (rs.getString(4) == null ? "" : " (" + rs.getString(4) + ")")
-                            + (rs.getString(5) == null ? "" : ": " + rs.getString(5)),
+                        NewsKind.PROCEEDING,
+                        rs.getString(3),
+                        rs.getString(5),
+                        null,
+                        null,
+                        rs.getString(4),
                         "/proposicoes/" + s.target()
                     )
                 )
@@ -163,7 +181,7 @@ public class NewsAdapter implements NewsPort {
 
     private List<Row> proposalVotingEvents(Follow s, LocalDate since, int limit) {
         return jdbc.sql("""
-                        SELECT vt.id, vt.data, vt.id_camara, left(vt.descricao, 200), %s, o.sigla
+                        SELECT vt.id, vt.data, vt.id_camara, vt.descricao, vt.aprovacao, o.sigla
                           FROM core.proposicao pr
                           JOIN core.votacao vt ON vt.proposicao_objeto_id = pr.id
                                               OR EXISTS (SELECT 1 FROM core.votacao_proposicao vp
@@ -171,25 +189,18 @@ public class NewsAdapter implements NewsPort {
                           JOIN core.orgao o    ON o.id = vt.orgao_id
                          WHERE pr.id_camara = CAST(:alvo AS integer) AND vt.id > :marca AND vt.data >= :desde
                          ORDER BY vt.id DESC LIMIT :limite
-                        """.formatted(RESULT))
+                        """)
                 .param("alvo", s.target())
                 .param("marca", s.votingMark())
                 .param("desde", since)
                 .param("limite", limit)
-                .query((rs, i) -> new Row(
-                    rs.getInt(1), 
-                    new NewsItem(
-                        rs.getObject(2, LocalDate.class),
-                        "Votação (" + rs.getString(6) + "): " + description(rs.getString(4), rs.getString(5)),
-                        "/votacoes/" + rs.getString(3)
-                    )
-                )
-        ).list();
+                .query((rs, i) -> votingEvent(rs, null, 4, 5, 6))
+        .list();
     }
 
     private List<Row> themeProposals(Follow s, LocalDate since, int limit) {
         return jdbc.sql("""
-                        SELECT pr.id, pr.data_apresentacao::date, pr.id_camara, %s, left(pr.ementa, 200)
+                        SELECT pr.id, pr.data_apresentacao::date, pr.id_camara, %s, pr.ementa
                           FROM core.tema t
                           JOIN core.proposicao_tema pt ON pt.tema_id = t.id
                           JOIN core.proposicao pr      ON pr.id = pt.proposicao_id
@@ -202,10 +213,15 @@ public class NewsAdapter implements NewsPort {
                     .param("desde", since)
                     .param("limite", limit)
                     .query((rs, i) -> new Row(
-                        rs.getInt(1), 
+                        rs.getInt(1),
                         new NewsItem(
                             rs.getObject(2, LocalDate.class),
-                            rs.getString(4) + ": " + rs.getString(5),
+                            NewsKind.PROPOSAL,
+                            rs.getString(4),
+                            rs.getString(5),
+                            null,
+                            null,
+                            null,
                             "/proposicoes/" + rs.getInt(3)
                         )
                     )
@@ -214,39 +230,49 @@ public class NewsAdapter implements NewsPort {
 
     private List<Row> plenaryVotingEvents(Follow s, LocalDate since, int limit) {
         return jdbc.sql("""
-                        SELECT vt.id, vt.data, vt.id_camara, coalesce(%s || ': ', ''), left(vt.descricao, 200), %s
+                        SELECT vt.id, vt.data, vt.id_camara, %s, vt.descricao, vt.aprovacao, o.sigla
                           FROM core.votacao vt
                           JOIN core.orgao o ON o.id = vt.orgao_id
                           LEFT JOIN core.proposicao pr      ON pr.id = vt.proposicao_objeto_id
                           LEFT JOIN core.tipo_proposicao tp ON tp.id = pr.tipo_proposicao_id
                          WHERE o.id_camara = 180 AND vt.nominal AND vt.id > :marca AND vt.data >= :desde
                          ORDER BY vt.id DESC LIMIT :limite
-                        """.formatted(TITLE, RESULT))
+                        """.formatted(TITLE))
                 .param("marca", s.votingMark())
                 .param("desde", since)
                 .param("limite", limit)
-                .query((rs, i) -> new Row(
-                    rs.getInt(1),     
-                    new NewsItem(
-                        rs.getObject(2, LocalDate.class),
-                        rs.getString(4) + description(rs.getString(5), rs.getString(6)),
-                        "/votacoes/" + rs.getString(3)
-                    )
-                )
-        ).list();
-    }
-
-    private static String result(String r) {
-        return r == null ? "" : ", " + r;
+                .query((rs, i) -> votingEvent(rs, rs.getString(4), 5, 6, 7))
+        .list();
     }
 
     /**
-     * The Chamber's description already carries the outcome and the tally ("Aprovado o requerimento. Sim: 300;
-     * Não: 100"); without it, the outcome.
+     * Voting event row (id, date, Chamber id first). The Chamber's description already carries the outcome and the
+     * tally ("Aprovado o requerimento. Sim: 300; Não: 100"); without it, "votação registrada".
      */
-    private static String description(String description, String result) {
-        if (description != null && !description.isBlank()) return description;
-        return result == null ? "votação registrada" : result;
+    private static Row votingEvent(ResultSet rs, String title, int description, int approved, int body) throws SQLException {
+        String d = rs.getString(description);
+
+        return new Row(
+            rs.getInt(1),
+            new NewsItem(
+                rs.getObject(2, LocalDate.class),
+                NewsKind.VOTING,
+                title,
+                d == null || d.isBlank() ? "votação registrada" : d,
+                null,
+                outcome(rs, approved, description),
+                rs.getString(body),
+                "/votacoes/" + rs.getString(3)
+            )
+        );
+    }
+
+    /** Outcome from the approval flag or, when it is empty, from the description (as on the voting pages). */
+    private static VotingOutcome outcome(ResultSet rs, int approved, int description) throws SQLException {
+        return VotingOutcome.from(
+            rs.getObject(approved, Boolean.class),
+            rs.getString(description)
+        );
     }
 
     private static int mark(List<Row> rows, int current) {

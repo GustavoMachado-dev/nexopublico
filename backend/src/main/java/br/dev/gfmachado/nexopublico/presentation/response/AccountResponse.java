@@ -36,8 +36,18 @@ public final class AccountResponse {
      */
     public record FollowedItem(@JsonProperty("tipo") String kind, @JsonProperty("alvo") String target, @JsonProperty("nome") String name, @JsonProperty("sexo") String sex, @JsonProperty("desde") OffsetDateTime since, @JsonProperty("novidades") List<News> news) {}
 
-    /** @param path Site page with the fact (e.g. "/votacoes/2355879-47"). */
-    public record News(@JsonProperty("data") LocalDate date, @JsonProperty("texto") String text, @JsonProperty("caminho") String path) {}
+    /**
+     * @param kind    VOTO, AUTORIA, COAUTORIA, PROPOSICAO, TRAMITACAO or VOTACAO.
+     * @param text    The fact as one sentence (the parts below, joined).
+     * @param title   Proposal ("PL 5826/2026") or proceeding kind; null when there is none.
+     * @param summary Proposal summary, voting event description or dispatch, in full.
+     * @param vote    The deputy's vote; only in VOTO.
+     * @param outcome APROVADA, REJEITADA, TEXTO_MANTIDO or TEXTO_SUPRIMIDO; null when unknown or not a vote.
+     * @param body    Acronym of the body; null when not applicable.
+     * @param path    Site page with the fact (e.g. "/votacoes/2355879-47").
+     */
+    public record News(@JsonProperty("data") LocalDate date, @JsonProperty("tipo") String kind, @JsonProperty("texto") String text, @JsonProperty("titulo") String title, @JsonProperty("resumo") String summary,
+                       @JsonProperty("voto") String vote, @JsonProperty("resultado") String outcome, @JsonProperty("orgao") String body, @JsonProperty("caminho") String path) {}
 
     /** @param max Items the account can follow. */
     public record Following(@JsonProperty("itens") List<FollowedItem> items, @JsonProperty("maximo") int max) {}
