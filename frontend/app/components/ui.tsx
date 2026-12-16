@@ -519,7 +519,8 @@ interface CollapsibleTextProps {
 export function CollapsibleText({ text, rows = 3 }: CollapsibleTextProps) {
   const [isOpen, setIsOpen] = useState(false);
   const clamp = { 2: "line-clamp-2", 3: "line-clamp-3", 4: "line-clamp-4" }[rows];
-  const lengthy = text.length > 220;
+  // Long, or with more lines than the clamp shows (agenda descriptions come one item per line).
+  const lengthy = text.length > 220 || text.split("\n").length > rows;
 
   return (
     <div>

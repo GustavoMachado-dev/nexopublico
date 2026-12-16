@@ -4,6 +4,7 @@
  * @module ~/types/account
  * @layer contract
  */
+import type { VotingOutcome } from "./common";
 
 /** Account profile; `nascimento` as YYYY-MM-DD; `perfil`: one of the values in PROFILES (lib/profile.ts). */
 export type AccountProfile = { nome: string; nascimento: string; uf: string; perfil: string };
@@ -34,8 +35,26 @@ export type ListedSession = { id: string; descricao: string | null; criadaEm: st
 /** Items an account can follow; their news show up on the following page (there are no alert e-mails). */
 export type FollowTargetType = "DEPUTADO" | "PROPOSICAO" | "TEMA" | "PLENARIO";
 
-/** A recent fact of a followed item. `caminho`: the site page with the fact. */
-export type FollowNews = { data: string; texto: string; caminho: string };
+/** What a news item is: a deputy's vote, an authorship, a new proposal of a theme, a proceeding or a voting event. */
+export type FollowNewsKind = "VOTO" | "AUTORIA" | "COAUTORIA" | "PROPOSICAO" | "TRAMITACAO" | "VOTACAO";
+
+/**
+ * A recent fact of a followed item, in parts. `texto`: the whole fact as one sentence. `titulo`: the proposal
+ * ("PL 5826/2026") or the proceeding's kind; null when there is none. `resumo`: ementa, description or dispatch, in
+ * full. `voto`: only in VOTO. `resultado`: null when unknown or not a vote. `orgao`: acronym of the body.
+ * `caminho`: the site page with the fact.
+ */
+export type FollowNews = {
+  data: string;
+  tipo: FollowNewsKind;
+  texto: string;
+  titulo: string | null;
+  resumo: string | null;
+  voto: string | null;
+  resultado: VotingOutcome | null;
+  orgao: string | null;
+  caminho: string;
+};
 
 /**
  * `alvo`: the Chamber's id; empty for the Plenary. `nome`: null if the item no longer exists in the database.
