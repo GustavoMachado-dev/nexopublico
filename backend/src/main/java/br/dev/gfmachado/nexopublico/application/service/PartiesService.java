@@ -29,7 +29,8 @@ public class PartiesService {
         return list.execute(term);
     }
 
-    /** Detail of a party in the legislative term. */
+    /** Detail of a party in the legislative term, cached until the next data load. */
+    @Cacheable("partido")
     public PartyQueries.Detail detail(int id, int term) {
         return detail.execute(new FindPartyUsecase.Input(id, term));
     }

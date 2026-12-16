@@ -80,6 +80,20 @@ O certificado de origem só é válido para o Cloudflare. Um navegador que acess
 
 O backend envia `no-store` em erros, 202 e 429, que portanto não ficam em cache. Respostas servidas do cache não chegam ao servidor e não gastam o limite de requisições.
 
+**Cache na borda (páginas).** Os dados só mudam nas cargas, por isso o Cloudflare pode guardar as páginas públicas e servi-las sem chegar ao servidor. É o que mais aumenta a capacidade do site (relatório 24, seção 5): a origem passa a receber cada endereço uma vez por período, e não cada visita.
+1. No `.env`, defina `NEXO_CACHE_BORDA` com os segundos que cada página pode ficar na borda. **3600** (1 hora) é o ponto de partida. O aviso de situação da Câmara no topo das páginas pode ficar até esse tempo atrasado. Com a limpeza do passo 3 funcionando, dá para subir até 86400 (1 dia).
+2. Crie uma segunda *Cache Rule*, abaixo da da API:
+   - condição: o caminho **não** começa com `/api/`, `/painel`, `/conta`, `/entrar`, `/cadastro`, `/sair`, `/seguir`, `/recuperar-senha` nem `/visita`, **e** o cookie da sessão (`__Host-nexo_sessao`) não está presente;
+   - ação: *Eligible for cache*;
+   - TTL da borda: *Use cache-control header if present, bypass cache if not*;
+   - TTL do navegador: *Respect origin* (as páginas pedem `max-age=0`).
+3. Crie um token de API (*My Profile → API Tokens → Create Token → Custom*) só com a permissão **Zone → Cache Purge → Purge**, restrito à zona do domínio. No `.env`, defina `NEXO_CLOUDFLARE_TOKEN` com o token e `NEXO_CLOUDFLARE_ZONA` com o *Zone ID* (painel da zona, coluna da direita). Ao fim de cada carga, o backend limpa o cache, e o log mostra `Edge cache purged after the data load`.
+4. Em *Caching → Tiered Cache*, ligue o *Smart Tiered Cache*: os pontos de presença pedem a um nível intermediário antes de pedir ao servidor.
+
+O frontend só marca como públicas as respostas 200 de leitura sem cookie. Erros e 503 saem com `no-store`, as páginas com sessão saem `private, no-store`, e uma proposição ainda esperando a Câmara não fica em cache. Para conferir, abra uma página duas vezes e veja o cabeçalho `cf-cache-status: HIT` na segunda.
+
+**As visitas com o cache ligado.** Uma página servida pela borda não chega ao servidor, então a contagem muda de lugar: o navegador avisa cada página vista (`POST /visita`), com os mesmos dados de antes (IP e User-Agent da requisição, só para o hash do dia, e a origem externa). Visitas sem JavaScript deixam de ser contadas. Com `NEXO_CACHE_BORDA=0`, o servidor conta as páginas que serve, como antes.
+
 **Limite na borda (opcional).** Uma regra de *Rate limiting* por IP em `/api/` ou no site inteiro bloqueia excessos antes que cheguem ao servidor. O número de regras e os períodos disponíveis dependem do plano e não foram conferidos para este documento. O limite do backend (120 requisições por minuto, rajada de 40, por IP) vale de qualquer forma.
 
 **Cabeçalhos de segurança.** O Caddy envia em todas as respostas:
@@ -112,6 +126,9 @@ openssl rand -hex 32   # uma vez para cada senha
 | `NEXO_PAINEL_SENHA` | senha do painel `/painel` (opcional; vazio desliga o painel). Mínimo de 20 caracteres: com menos, o frontend não sobe. Após 5 senhas erradas em 15 min, o IP espera o fim da janela |
 | `NEXO_PAINEL_IPS` | IPs ou faixas que podem abrir `/painel`, separados por espaço (opcional). Para os outros, o Caddy responde 404. Vazio: todos |
 | `NEXO_TURNSTILE_CHAVE`, `NEXO_TURNSTILE_SEGREDO` | Cloudflare Turnstile no cadastro e na recuperação de senha (opcional; liga só com as duas). Impede que robôs esgotem o teto diário de e-mails |
+| `NEXO_CACHE_BORDA` | segundos que o Cloudflare pode guardar cada página pública (seção 3, "Cache na borda"). `0` (padrão) desliga; recomendado: `3600` |
+| `NEXO_CLOUDFLARE_ZONA`, `NEXO_CLOUDFLARE_TOKEN` | limpeza do cache do Cloudflare ao fim de cada carga (opcional; liga só com os dois). O token deve ter só a permissão *Cache Purge* da zona |
+| `NEXO_FRONTEND_REPLICAS` | processos do frontend, um por núcleo (padrão 2). O Caddy manda cada visitante sempre ao mesmo processo |
 | `NEXO_AGENDAMENTO` | cargas automáticas; `true` por padrão |
 | `NEXO_REPOSITORIO_URL` | link do repositório no rodapé (opcional) |
 | `NEXO_PASTA_BRUTO`, `NEXO_PASTA_EXPORTACAO` | pastas do servidor para os arquivos da Câmara e a base para download (opcional; seção 6, "Pasta dos arquivos"). Sem elas, volumes do Docker |

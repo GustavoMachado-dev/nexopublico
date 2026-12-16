@@ -18,24 +18,36 @@ public class VisitsService {
     private final RecordFileAccessUsecase recordAccess;
     private final QueryVisitsUsecase runQuery;
     private final QueryOriginsUsecase origins;
+    private final VisitCounter counter;
 
-    /** Receives the recording and query use cases of visits and file accesses. */
+    /** Receives the recording and query use cases of visits and file accesses, and the in-memory counter. */
     public VisitsService(
         RecordVisitUsecase register,
         RecordFileAccessUsecase recordAccess,
         QueryVisitsUsecase runQuery,
-        QueryOriginsUsecase origins
+        QueryOriginsUsecase origins,
+        VisitCounter counter
     ) {
         this.register = register;
         this.recordAccess = recordAccess;
         this.runQuery = runQuery;
         this.origins = origins;
+        this.counter = counter;
     }
 
-    /** Records a page view and, if it is the browser's first of the day, a visit. */
+    /**
+     * Records a page view and, if it is the browser's first of the day, a visit. The browser and the origin are
+     * written now; the page view and the visit are counted in memory and written in batch (VisitCounter).
+     */
     @Transactional(timeout = 5)
     public RecordVisitUsecase.Situation register(RecordVisitUsecase.Input input) {
-        return register.execute(input);
+        RecordVisitUsecase.Situation situation = register.execute(input);
+
+        if (situation != RecordVisitUsecase.Situation.IGNORED_AUTOMATED) {
+            counter.register(input.day(), situation == RecordVisitUsecase.Situation.NEW_VISIT);
+        }
+
+        return situation;
     }
 
     /** Counts a file request reported by the site's server; false when it was ignored. */
@@ -44,9 +56,14 @@ public class VisitsService {
         return recordAccess.execute(input);
     }
 
-    /** Visit counts (today, week, month, year and total) and the recent origins, read-only. */
+    /**
+     * Visit counts (today, week, month, year and total) and the recent origins, read-only. Writes the counts still
+     * in memory first, so the reading includes every page view already registered.
+     */
     @Transactional(readOnly = true, timeout = 5)
     public VisitsResultDTO runQuery(LocalDate today) {
+        counter.flush();
+
         return new VisitsResultDTO(
             runQuery.execute(today),
             origins.execute(today)

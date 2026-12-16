@@ -4,6 +4,7 @@ import br.dev.gfmachado.nexopublico.application.usecases.cases.proposals.FindLeg
 import br.dev.gfmachado.nexopublico.application.usecases.cases.proposals.ListLegislativeProposalsUsecase;
 import br.dev.gfmachado.nexopublico.core.model.Page;
 import br.dev.gfmachado.nexopublico.core.model.query.LegislativeProposalQueries;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,7 +25,15 @@ public class LegislativeProposalsService {
         this.detail = detail;
     }
 
-    /** One page of proposals matching the filter. */
+    /**
+     * One page of proposals matching the filter; cached when there is no text search (free text), until the next
+     * data load or until the on-demand queue writes proposals. The detail is not cached: it may still be waiting
+     * for the queue.
+     */
+    @Cacheable(
+        value = "proposicoes-lista",
+        condition = "#filter.text() == null || #filter.text().isBlank()"
+    )
     public Page<LegislativeProposalQueries.Listing> list(LegislativeProposalQueries.Filter filter) {
         return list.execute(filter);
     }

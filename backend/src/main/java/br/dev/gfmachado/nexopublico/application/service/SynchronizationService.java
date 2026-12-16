@@ -9,6 +9,7 @@ import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.L
 import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.CleanUpOnDemandQueueUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.ProcessOnDemandQueueUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.RecalculateYearSummariesUsecase;
+import br.dev.gfmachado.nexopublico.core.port.EdgeCachePort;
 import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 
@@ -19,7 +20,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/*
+/**
  * Coordinates bulk data loads and export generation. Each use case defines
  * the transactions for its steps. An instance-level lock protects bulk work
  * and the subsequent invalidation of read caches.
@@ -27,8 +28,13 @@ import java.util.function.Supplier;
 @Service
 public class SynchronizationService {
 
-    /* Read caches affected by changes to proposals, processing steps or the load log. */
-    static final List<String> QUEUE_CACHES = List.of("gargalos", "situacao-dados");
+    /** Read caches affected by changes to proposals, processing steps or the load log. */
+    static final List<String> QUEUE_CACHES = List.of(
+        "gargalos",
+        "situacao-dados",
+        "proposicoes-lista",
+        "deputado-autorias"
+    );
 
     private final LoadReferenceDataUsecase registrations;
     private final LoadYearUsecase year;
@@ -38,9 +44,10 @@ public class SynchronizationService {
     private final CleanUpOnDemandQueueUsecase clearQueue;
     private final DatasetExportService exports;
     private final CacheManager caches;
+    private final EdgeCachePort edge;
     private final ReentrantLock loading = new ReentrantLock();
 
-    /* Receives the use cases, export service and cache manager. */
+    /** Receives the use cases, export service, cache manager and the edge cache. */
     public SynchronizationService(
         LoadReferenceDataUsecase registrations,
         LoadYearUsecase year,
@@ -49,7 +56,8 @@ public class SynchronizationService {
         ProcessOnDemandQueueUsecase queue,
         CleanUpOnDemandQueueUsecase clearQueue,
         DatasetExportService exports,
-        CacheManager caches
+        CacheManager caches,
+        EdgeCachePort edge
     ) {
         this.exports = exports;
         this.queue = queue;
@@ -59,9 +67,10 @@ public class SynchronizationService {
         this.expenses = expenses;
         this.summaries = summaries;
         this.caches = caches;
+        this.edge = edge;
     }
 
-    /*
+    /**
      * Loads the terms, parties, deputies, history, bodies and fronts required
      * by the annual data loads.
      */
@@ -69,7 +78,7 @@ public class SynchronizationService {
         return loadRegistries(term, force, r -> {});
     }
 
-    /* Loads reference data and reports progress at each step. */
+    /** Loads reference data and reports progress at each step. */
     public List<DataLoadResultDTO> loadRegistries(int term, boolean force, Consumer<DataLoadResultDTO> progress) {
         return exclusive(
             () -> registrations.execute(
@@ -82,7 +91,7 @@ public class SynchronizationService {
         );
     }
 
-    /*
+    /**
      * Loads annual proposals, events, voting events and expenses. The use case
      * recalculates summaries if data changed. A completed step triggers exports.
      */
@@ -90,7 +99,7 @@ public class SynchronizationService {
         return loadYear(year, force, r -> {});
     }
 
-    /* Reports progress during the annual load and generates exports after a completed step. */
+    /** Reports progress during the annual load and generates exports after a completed step. */
     public List<DataLoadResultDTO> loadYear(int year, boolean force, Consumer<DataLoadResultDTO> progress) {
         return exclusive(() -> {
             List<DataLoadResultDTO> results = this.year.execute(
@@ -105,22 +114,22 @@ public class SynchronizationService {
         });
     }
 
-    /* Loads the year's proposals, authors, topics and processing steps, with summary updates if needed. */
+    /** Loads the year's proposals, authors, topics and processing steps, with summary updates if needed. */
     public List<DataLoadResultDTO> loadProposals(int year, boolean force, Consumer<DataLoadResultDTO> progress) {
         return loadGroup(year, LoadYearUsecase.Group.PROPOSALS, force, progress);
     }
 
-    /* Loads the year's events, bodies and attendance, with summary updates if needed. */
+    /** Loads the year's events, bodies and attendance, with summary updates if needed. */
     public List<DataLoadResultDTO> loadEvents(int year, boolean force, Consumer<DataLoadResultDTO> progress) {
         return loadGroup(year, LoadYearUsecase.Group.EVENTS, force, progress);
     }
 
-    /* Loads the year's voting events, votes, guidance, objects and proposals, with summary updates if needed. */
+    /** Loads the year's voting events, votes, guidance, objects and proposals, with summary updates if needed. */
     public List<DataLoadResultDTO> loadVotingEvents(int year, boolean force, Consumer<DataLoadResultDTO> progress) {
         return loadGroup(year, LoadYearUsecase.Group.VOTING_EVENTS, force, progress);
     }
 
-    /* Runs the selected annual group and generates exports after a completed step. */
+    /** Runs the selected annual group and generates exports after a completed step. */
     private List<DataLoadResultDTO> loadGroup(
         int year,
         LoadYearUsecase.Group group,
@@ -139,7 +148,7 @@ public class SynchronizationService {
         });
     }
 
-    /* Rebuilds all exports for the year when at least one step reports completion. */
+    /** Rebuilds all exports for the year when at least one step reports completion. */
     private void generateExportsIfCompleted(int year, List<DataLoadResultDTO> results) {
         if (results.stream().anyMatch(SynchronizationService::completed)) {
             exports.generate(
@@ -149,7 +158,7 @@ public class SynchronizationService {
         }
     }
 
-    /* Loads the year's expenses and rebuilds expense and deputy metrics exports on completion. */
+    /** Loads the year's expenses and rebuilds expense and deputy metrics exports on completion. */
     public DataLoadResultDTO loadExpenses(int year) {
         return exclusive(() -> {
             DataLoadResultDTO r = expenses.execute(year);
@@ -166,7 +175,7 @@ public class SynchronizationService {
         });
     }
 
-    /* Recalculates the year's summaries and rebuilds the deputy metrics export on completion. */
+    /** Recalculates the year's summaries and rebuilds the deputy metrics export on completion. */
     public DataLoadResultDTO recalculateSummaries(int year) {
         return exclusive(() -> {
             DataLoadResultDTO r = summaries.execute(year);
@@ -180,7 +189,7 @@ public class SynchronizationService {
         });
     }
 
-    /* Regenerates all downloadable database files for the year from existing data. */
+    /** Regenerates all downloadable database files for the year from existing data. */
     public List<DatasetExport> generateExports(int year) {
         return exclusive(
             () -> exports.generate(
@@ -190,7 +199,7 @@ public class SynchronizationService {
         );
     }
 
-    /*
+    /**
      * Recreates registered export files that are missing from disk.
      * If the load lock is busy, the scheduler can retry on its next cycle.
      */
@@ -198,12 +207,12 @@ public class SynchronizationService {
         return exclusive(exports::repair);
     }
 
-    /* Checks whether a load result reports completion. */
+    /** Checks whether a load result reports completion. */
     private static boolean completed(DataLoadResultDTO r) {
         return r.situation() == DataLoadResultDTO.Situation.COMPLETED;
     }
 
-    /*
+    /**
      * Processes the on-demand queue independently of the bulk load lock.
      * When the queue writes data, invalidates the caches for those changes.
      */
@@ -215,17 +224,17 @@ public class SynchronizationService {
         return finished;
     }
 
-    /* Deletes queue requests resolved more than the given number of days ago. */
+    /** Deletes queue requests resolved more than the given number of days ago. */
     public int clearQueue(int days) {
         return clearQueue.execute(days);
     }
 
-    /* Reports whether the bulk load lock is currently held. */
+    /** Reports whether the bulk load lock is currently held. */
     public boolean inProgress() {
         return loading.isLocked();
     }
 
-    /*
+    /**
      * Holds the load lock through cache invalidation and always releases it.
      * A cache failure is suppressed when the load has already failed.
      */
@@ -256,12 +265,16 @@ public class SynchronizationService {
         }
     }
 
-    /* Invalidates the read caches registered with the cache manager. */
+    /**
+     * Invalidates the read caches registered with the cache manager and the pages kept at the edge (CDN). The
+     * on-demand queue does not purge the edge: the site does not keep pages still waiting for the queue there.
+     */
     private void clearCaches() {
         clearCaches(caches.getCacheNames());
+        edge.purge();
     }
 
-    /* Invalidates the named caches that are available. */
+    /** Invalidates the named caches that are available. */
     private void clearCaches(Collection<String> names) {
         names.forEach(name -> {
             var cache = caches.getCache(name);
@@ -271,10 +284,10 @@ public class SynchronizationService {
         });
     }
 
-    /* Signals that the bulk load lock is already held by another thread. */
+    /** Signals that the bulk load lock is already held by another thread. */
     public static class DataLoadInProgressException extends RuntimeException {
 
-        /* Supplies the message shown when a new load cannot start. */
+        /** Supplies the message shown when a new load cannot start. */
         public DataLoadInProgressException() {
             super("Já existe uma carga em andamento");
         }

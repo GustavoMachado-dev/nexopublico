@@ -78,7 +78,16 @@
 		request_body {
 			max_size 64KB
 		}
-		reverse_proxy frontend:3000 {
+		reverse_proxy {
+			# Os processos do frontend (réplicas do compose), descobertos pelo DNS interno do Docker. Cada visitante
+			# vai sempre ao mesmo processo (hash do IP): o limite por visitante, o bloqueio e a sessão do painel ficam
+			# na memória de cada um. Um processo fora do ar fica de lado por 10 s, e o pedido vai a outro.
+			dynamic a frontend 3000 {
+				refresh 10s
+			}
+			lb_policy client_ip_hash
+			lb_retries 1
+			fail_duration 10s
 			header_up X-Real-IP {client_ip}
 			# O site registra este id nos logs e o repassa ao backend em cada chamada (infra/request-context).
 			header_up X-Request-Id {http.request.uuid}

@@ -67,32 +67,47 @@ public class DeputiesService {
         this.compare = compare;
     }
 
-    /** One page of deputies matching the filter. */
+    /** One page of deputies matching the filter; cached when there is no name search (free text). */
+    @Cacheable(
+        value = "deputados-lista",
+        condition = "#filter.name() == null || #filter.name().isBlank()"
+    )
     public Page<DeputyQueries.Listing> list(DeputyQueries.Filter filter) {
         return list.execute(filter);
     }
 
-    /** Profile of a deputy; a null term means the deputy's latest one. */
+    /** Profile of a deputy; a null term means the deputy's latest one. Cached until the next data load. */
+    @Cacheable("deputado-perfil")
     public DeputyQueries.ComparedProfile profile(int id, Integer term) {
         return profile.execute(new FindDeputyProfileUsecase.Input(id, term));
     }
 
-    /** Spending of a deputy for the filter. */
+    /** Spending of a deputy for the filter, cached until the next data load. */
+    @Cacheable(
+        value = "deputado-gastos",
+        unless = "#result == null"
+    )
     public DeputySpendingResultDTO spending(DeputySpendingFilterDTO filter) {
         return spending.execute(filter);
     }
 
-    /** One page of a deputy's votes matching the filter. */
+    /** One page of a deputy's votes matching the filter, cached until the next data load. */
+    @Cacheable("deputado-votos")
     public Page<DeputyQueries.Vote> votes(DeputyQueries.VoteFilter filter) {
         return votes.execute(filter);
     }
 
-    /** One page of a deputy's authorships matching the filter. */
+    /**
+     * One page of a deputy's authorships matching the filter, cached until the next data load or until the
+     * on-demand queue writes proposals.
+     */
+    @Cacheable("deputado-autorias")
     public Page<DeputyQueries.Authorship> authorships(DeputyQueries.AuthorshipFilter filter) {
         return authorships.execute(filter);
     }
 
-    /** Activity of a deputy in the legislative term. */
+    /** Activity of a deputy in the legislative term, cached until the next data load. */
+    @Cacheable("deputado-atuacao")
     public DeputyQueries.Activity activity(int id, int term) {
         return activity.execute(new FindDeputyActivityUsecase.Input(id, term));
     }
@@ -104,10 +119,11 @@ public class DeputiesService {
     }
 
     /**
-     * Mandates of a deputy.
+     * Mandates of a deputy, cached until the next data load.
      *
      * @throws ResourceNotFoundException (404) when the deputy has no mandate
      */
+    @Cacheable("deputado-trajetoria")
     public List<DeputyQueries.Mandate> trajectory(int id) {
         List<DeputyQueries.Mandate> mandates = trajectory.execute(id);
 
