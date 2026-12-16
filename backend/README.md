@@ -58,7 +58,7 @@ Maven · JUnit 5 + embedded PostgreSQL · Docker / Docker Compose · Caddy · Cl
 
 ## Getting started
 
-**Prerequisites:** JDK 21+ and Docker.
+**Prerequisites:** JDK 21+ and Docker with its daemon running (Docker Desktop using Linux containers on Windows).
 
 ```sh
 ./mvnw spring-boot:run
@@ -66,7 +66,14 @@ Maven · JUnit 5 + embedded PostgreSQL · Docker / Docker Compose · Caddy · Cl
 
 `spring-boot-docker-compose` starts PostgreSQL and Mailpit (a local SMTP inbox at http://localhost:18025) from
 `compose.yaml`. The API listens on http://localhost:8080 and the Swagger UI is at
-http://localhost:8080/swagger-ui.html. On Windows, `dev.ps1` starts the backend with user accounts enabled.
+http://localhost:8080/swagger-ui.html. On Windows, run `./dev.ps1` to start the backend with user accounts enabled.
+The script starts Docker Desktop when needed and waits up to 120 seconds for the daemon before running Maven.
+
+If startup fails with `dockerDesktopLinuxEngine` / "The system cannot find the file specified", the Docker
+client is installed but cannot reach the daemon. Start Docker Desktop and wait until `docker info` succeeds,
+then retry. Running directly from an IDE or with `spring-boot:run` requires Docker to be ready beforehand.
+Disabling `spring.docker.compose.enabled` requires a separately running PostgreSQL configured through
+`NEXO_DB_URL`, `NEXO_DB_USER` and `NEXO_DB_PASSWORD`.
 
 ```sh
 ./mvnw test             # unit + integration tests (embedded PostgreSQL, no Docker needed)

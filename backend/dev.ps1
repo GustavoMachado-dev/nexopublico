@@ -1,4 +1,4 @@
-        <#
+<#
 .SINOPSE
     Sobe o backend em desenvolvimento com as CONTAS de usuario LIGADAS.
 
@@ -10,6 +10,7 @@
 
     Mailpit (SMTP de teste) e o Postgres sobem junto pelo spring-boot-docker-compose: os
     codigos de verificacao chegam na caixa http://localhost:18025 (nada sai de verdade).
+    Se o Docker Desktop estiver parado, inicia-o e aguarda o daemon antes de rodar o Maven.
 
     Para subir o frontend com contas ligadas tambem, use o dev.ps1 do nexopublico-frontend:
     o NEXO_INTERNO_SENHA tem que ser o MESMO valor nos dois.
@@ -17,12 +18,53 @@
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
-# Garante o docker no PATH: o spring-boot-docker-compose roda "docker" no startup (sobe Postgres e Mailpit)
-# e aborta se nao o encontrar. O Docker Desktop fica numa pasta por-usuario, fora do PATH do sistema.
+# O cliente instalado nao garante que o daemon esteja pronto para subir Postgres/Mailpit.
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-    $dockerBin = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin"
-    if (Test-Path "$dockerBin\docker.exe") { $env:PATH = "$dockerBin;$env:PATH" }
-    else { Write-Warning "docker.exe nao encontrado em $dockerBin -- o backend pode falhar ao subir Postgres/Mailpit." }
+    $dockerBins = @(
+        "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin"
+        "$env:ProgramFiles\Docker\Docker\resources\bin"
+    )
+    $dockerBin = $dockerBins | Where-Object { Test-Path -LiteralPath "$_\docker.exe" } | Select-Object -First 1
+    if (-not $dockerBin) {
+        throw 'docker.exe nao encontrado. Instale o Docker Desktop e execute este script novamente.'
+    }
+    $env:PATH = "$dockerBin;$env:PATH"
+}
+
+function Test-DockerReady {
+    # Windows PowerShell 5.1 trata stderr de programas nativos como erro: aqui a falha
+    # e esperada enquanto o Desktop inicia. A decisao vem do exit code, nao do stdout.
+    $ErrorActionPreference = 'Continue'
+    & docker info --format '{{.ServerVersion}}' *> $null
+    return ($LASTEXITCODE -eq 0)
+}
+
+if (-not (Test-DockerReady)) {
+    $dockerDesktops = @(
+        "$env:LOCALAPPDATA\Programs\DockerDesktop\Docker Desktop.exe"
+        "$env:ProgramFiles\Docker\Docker\Docker Desktop.exe"
+    )
+    $dockerDesktop = $dockerDesktops | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if (-not $dockerDesktop) {
+        throw 'Docker instalado, mas o daemon nao responde. Inicie seu servico Docker e confira docker info.'
+    }
+    if (-not (Get-Process -Name 'Docker Desktop' -ErrorAction SilentlyContinue)) {
+        Write-Host 'Iniciando Docker Desktop...' -ForegroundColor Cyan
+        Start-Process -FilePath $dockerDesktop -WindowStyle Hidden
+    }
+    Write-Host 'Aguardando o daemon Docker (ate 120 segundos)...' -ForegroundColor Cyan
+    $dockerWait = [System.Diagnostics.Stopwatch]::StartNew()
+    while (-not (Test-DockerReady)) {
+        if ($dockerWait.Elapsed.TotalSeconds -ge 120) {
+            throw 'O daemon Docker nao ficou pronto. Abra o Docker Desktop, confira o engine Linux e execute docker info para diagnosticar. Depois rode .\dev.ps1 novamente.'
+        }
+        Start-Sleep -Seconds 2
+    }
+}
+
+& docker compose version
+if ($LASTEXITCODE -ne 0) {
+    throw 'Docker Compose indisponivel. Habilite o Compose no Docker Desktop antes de iniciar o backend.'
 }
 
 # Contas ligadas.
