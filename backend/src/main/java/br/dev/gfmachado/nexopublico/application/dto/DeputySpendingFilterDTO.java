@@ -2,7 +2,7 @@ package br.dev.gfmachado.nexopublico.application.dto;
 
 import br.dev.gfmachado.nexopublico.core.model.ExpenseCriteria;
 
-/*
+/**
  * Input of FindDeputySpendingUsecase, with defaults already applied.
  *
  * chamberId is the deputy's ID in the Chamber. month and categoryId are

@@ -22,20 +22,20 @@ import java.util.Optional;
 public class UserAdapter implements UserPort {
 
     private static final String COLUMNS = "id, email, criado_em, ultima_entrada, senha_hash, nome, nascimento, uf, perfil, aceite_versao, aceite_em";
-    
+
     private static final RowMapper<WithPassword> LINE = (rs, i) -> new WithPassword(
             (new User(
-                rs.getLong(1), 
-                rs.getString(2), 
+                rs.getLong(1),
+                rs.getString(2),
                 rs.getObject(3, OffsetDateTime.class),
                 rs.getObject(4, OffsetDateTime.class),
                 rs.getString(9) == null ? null : new UserProfile(
-                        rs.getString(6), 
-                        rs.getObject(7, LocalDate.class), 
-                        rs.getString(8), 
+                        rs.getString(6),
+                        rs.getObject(7, LocalDate.class),
+                        rs.getString(8),
                         UsageProfile.fromCode(rs.getString(9))
                 ),
-                rs.getString(10), 
+                rs.getString(10),
                 rs.getObject(11, OffsetDateTime.class)
             )),
             (rs.getString(5))
@@ -123,7 +123,7 @@ public class UserAdapter implements UserPort {
             .param("hoje", today)
             .query(
                 (rs, i) -> counted.put(
-                    rs.getString(1), 
+                    rs.getString(1),
                     rs.getLong(2)
                 )
             ).list();

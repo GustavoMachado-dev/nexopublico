@@ -53,7 +53,7 @@ public class FindDeputyProfileUsecase implements Usecase<FindDeputyProfileUsecas
      */
     private DeputyQueries.Medians partyMedians(DeputyQueries.Profile profile) {
         DeputyQueries.Mandate mandate = profile.currentMandate();
-        
+
         boolean currentParty = (mandate != null
             && mandate.party() != null
             && mandate.term() == profile.term()

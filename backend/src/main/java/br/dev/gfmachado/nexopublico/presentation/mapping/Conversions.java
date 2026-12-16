@@ -12,28 +12,28 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.function.Function;
 
-/* Conversions shared by the HTTP mappers. */
+/** Conversions shared by the HTTP mappers. */
 public final class Conversions {
 
-    /* URL pattern of the Chamber's official photos. */
+    /** URL pattern of the Chamber's official photos. */
     static final String PHOTO_URL = "https://www.camara.leg.br/internet/deputado/bandep/%d.jpg";
 
-    /* Static helpers only; the class is not instantiated. */
+    /** Static helpers only; the class is not instantiated. */
     private Conversions() {}
 
-    /* Cents → reais with 2 decimal places, without floating-point error. */
+    /** Cents → reais with 2 decimal places, without floating-point error. */
     public static BigDecimal brl(long cents) {
         return BigDecimal.valueOf(cents, 2);
     }
 
-    /* Same conversion for an optional amount: a missing amount stays null instead of becoming zero. */
+    /** Same conversion for an optional amount: a missing amount stays null instead of becoming zero. */
     public static BigDecimal brl(Long cents) {
         return cents == null
             ? null
             : brl(cents.longValue());
     }
 
-    /* Indicator with the part, the total and the percentage of the part over the total. */
+    /** Indicator with the part, the total and the percentage of the part over the total. */
     public static Common.Indicator indicator(long part, long total) {
         return new Common.Indicator(
             Percentage.from(
@@ -45,18 +45,18 @@ public final class Conversions {
         );
     }
 
-    /* Official photo URL of a deputy, by Chamber id. */
+    /** Official photo URL of a deputy, by Chamber id. */
     public static String photoUrl(int deputyId) {
         return PHOTO_URL.formatted(deputyId);
     }
 
-    /* Voting outcome (VotingOutcome) by code, or null. */
+    /** Voting outcome (VotingOutcome) by code, or null. */
     public static String result(Boolean approved, String description) {
         VotingOutcome r = VotingOutcome.from(approved, description);
         return r == null ? null : r.code();
     }
 
-    /* Whole days from the moment until now; a missing moment stays null. */
+    /** Whole days from the moment until now; a missing moment stays null. */
     public static Long daysSince(LocalDateTime moment) {
         return (moment == null
             ? null
@@ -68,7 +68,7 @@ public final class Conversions {
         );
     }
 
-    /* Query page → API page: each item goes through the conversion; the paging fields are copied as they are. */
+    /** Query page → API page: each item goes through the conversion; the paging fields are copied as they are. */
     public static <T, R> PageResponse<R> page(Page<T> p, Function<T, R> conversion) {
         return new PageResponse<>(
             p.items()
@@ -82,7 +82,7 @@ public final class Conversions {
         );
     }
 
-    /* Legislative proposal reference of a response; a missing reference stays null. */
+    /** Legislative proposal reference of a response; a missing reference stays null. */
     static Common.LegislativeProposalRef proposal(Refs.LegislativeProposalRef r) {
         return r == null
             ? null
@@ -93,7 +93,7 @@ public final class Conversions {
             );
     }
 
-    /* Legislative body reference of a response; a missing reference stays null. */
+    /** Legislative body reference of a response; a missing reference stays null. */
     static Common.LegislativeBodyRef body(Refs.LegislativeBodyRef r) {
         return r == null
             ? null
@@ -104,7 +104,7 @@ public final class Conversions {
             );
     }
 
-    /* Deputy reference of a response; a missing reference stays null. */
+    /** Deputy reference of a response; a missing reference stays null. */
     static Common.DeputyRef deputy(Refs.DeputyRef r) {
         return r == null
             ? null
@@ -116,7 +116,7 @@ public final class Conversions {
             );
     }
 
-    /* Reference list item (id, acronym and name). */
+    /** Reference list item (id, acronym and name). */
     static Common.Item item(Refs.Item i) {
         return new Common.Item(
             i.id(),

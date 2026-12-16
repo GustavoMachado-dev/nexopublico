@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/** Implements {@link AdminDataLoadsApi}: manual data loads (reference data, years, expenses, summaries, exports). */
 @RestController
 public class AdminDataLoadsController implements AdminDataLoadsApi {
 
@@ -63,7 +64,12 @@ public class AdminDataLoadsController implements AdminDataLoadsApi {
     @Override
     public ResponseEntity<QueueStateResponse> enqueue(String kind, int value, boolean force) {
         DataLoadQueue.Kind t = DataLoadQueue.kind(kind)
-                .orElseThrow(() -> new InvalidParameterException("tipo", "tipo inválido: " + kind + " (cadastros, ano, despesas ou resumos)"));
+                .orElseThrow(
+                    () -> new InvalidParameterException(
+                            "tipo",
+                            "tipo inválido: " + kind + " (cadastros, ano, despesas ou resumos)"
+                        )
+                );
         if (value <= 0) throw new InvalidParameterException("valor", "valor inválido: " + value);
         return ResponseEntity.accepted().body(DataLoadResultMapper.toResponse(queue.enqueue(t, value, force)));
     }

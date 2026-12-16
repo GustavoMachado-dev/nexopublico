@@ -16,7 +16,7 @@ import java.time.OffsetDateTime;
 import java.time.Period;
 import java.time.ZoneOffset;
 
-/*
+/**
  * Applies the account retention rules in section 2.6 of
  * docs/spec-contas-ia-infra.md (decision D-7).
  * Deletion after an inactivity notice requires the notice deadline to pass
@@ -25,13 +25,13 @@ import java.time.ZoneOffset;
 @Component
 public class CleanUpAccountsUsecase implements Usecase<Void, CleanUpAccountsUsecase.Summary> {
 
-    /* Period without a sign-in before an account becomes eligible for a notice. */
+    /** Period without a sign-in before an account becomes eligible for a notice. */
     static final Period INACTIVITY = Period.ofMonths(12);
 
-    /* Grace period following an inactivity notice. */
+    /** Grace period following an inactivity notice. */
     static final Duration DEADLINE_AFTER_NOTICE = Duration.ofDays(30);
 
-    /* Counts records removed and accounts notified during the cleanup. */
+    /** Counts records removed and accounts notified during the cleanup. */
     public record Summary(
         int registrations,
         int codes,
@@ -51,7 +51,7 @@ public class CleanUpAccountsUsecase implements Usecase<Void, CleanUpAccountsUsec
     private final AccountMail mail;
     private final AccountParameters parameters;
 
-    /* Receives the account ports, notification sender and account settings. */
+    /** Receives the account ports, notification sender and account settings. */
     public CleanUpAccountsUsecase(
         PendingRegistrationPort pendingCount,
         CodePort codes,
@@ -72,7 +72,7 @@ public class CleanUpAccountsUsecase implements Usecase<Void, CleanUpAccountsUsec
         this.parameters = parameters;
     }
 
-    /* Uses one UTC timestamp for retention, inactivity notices and account deletion. */
+    /** Uses one UTC timestamp for retention, inactivity notices and account deletion. */
     @Override
     public Summary execute(Void entry) {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
@@ -98,7 +98,7 @@ public class CleanUpAccountsUsecase implements Usecase<Void, CleanUpAccountsUsec
         );
     }
 
-    /*
+    /**
      * Notifies inactive accounts that have yet to receive a notice.
      * Records the notice only after the sender reports success.
      */

@@ -3,7 +3,6 @@ package br.dev.gfmachado.nexopublico.core.port.account;
 import br.dev.gfmachado.nexopublico.core.model.Follow;
 import br.dev.gfmachado.nexopublico.core.model.FollowTargetType;
 
-import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 

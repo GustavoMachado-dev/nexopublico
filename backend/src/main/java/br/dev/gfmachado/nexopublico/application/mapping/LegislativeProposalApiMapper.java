@@ -5,19 +5,19 @@ import br.dev.gfmachado.nexopublico.infrastructure.chamber.dto.ProposicoesRaw;
 
 import java.util.List;
 
-/* Maps Chamber legislative proposal API responses to CompleteProposal. */
+/** Maps Chamber legislative proposal API responses to CompleteProposal. */
 public final class LegislativeProposalApiMapper {
 
-    /*
+    /**
      * Records the mapping version stored in controle.carga.
      * Increment this version whenever a mapping rule changes.
      */
     public static final int VERSION = 1;
 
-    /* Prevents instantiation of the mapper. */
+    /** Prevents instantiation of the mapper. */
     private LegislativeProposalApiMapper() {}
 
-    /*
+    /**
      * Combines proposal details and available status with authors, topics and proceedings.
      * A topic requires a code. A processing step requires a sequence and a timestamp.
      */
@@ -66,7 +66,7 @@ public final class LegislativeProposalApiMapper {
         );
     }
 
-    /*
+    /**
      * Derives deputy and legislative body IDs from the matching URI paths.
      * The API flag value 1 identifies a proponent.
      */
@@ -88,7 +88,7 @@ public final class LegislativeProposalApiMapper {
         );
     }
 
-    /* Maps the topic code, name and relevance supplied by the API. */
+    /** Maps the topic code, name and relevance supplied by the API. */
     private static CompleteProposal.Topic toTopic(
         ProposicoesRaw.Temas.ServerResponseRaw.TemaRaw t
     ) {
@@ -99,7 +99,7 @@ public final class LegislativeProposalApiMapper {
         );
     }
 
-    /* Maps a proceeding and derives the legislative body ID from its URI. */
+    /** Maps a proceeding and derives the legislative body ID from its URI. */
     private static CompleteProposal.ProcessingStep toProcessingStep(
         ProposicoesRaw.Tramitacoes.ServerResponseRaw.TramitacaoRaw t
     ) {
@@ -116,7 +116,7 @@ public final class LegislativeProposalApiMapper {
         );
     }
 
-    /*
+    /**
      * Reads the numeric final URI segment after removing trailing slashes.
      * Missing or nonnumeric segments yield null. A number outside the int
      * range raises NumberFormatException.
@@ -131,7 +131,7 @@ public final class LegislativeProposalApiMapper {
         return end.matches("\\d+") ? Integer.valueOf(end) : null;
     }
 
-    /* Maps missing or blank text to null and preserves other text as supplied. */
+    /** Maps missing or blank text to null and preserves other text as supplied. */
     private static String emptyToNull(String s) {
         return s == null || s.isBlank() ? null : s;
     }

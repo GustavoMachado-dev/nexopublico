@@ -15,10 +15,10 @@ import java.util.Optional;
 public class SessionAdapter implements SessionPort {
 
     private static final RowMapper<UserSession> LINE = (rs, i) -> new UserSession(
-        rs.getBytes(1), 
+        rs.getBytes(1),
         rs.getLong(2),
-        rs.getObject(3, OffsetDateTime.class), 
-        rs.getObject(4, OffsetDateTime.class), 
+        rs.getObject(3, OffsetDateTime.class),
+        rs.getObject(4, OffsetDateTime.class),
         rs.getString(5)
     );
 

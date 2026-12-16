@@ -47,8 +47,8 @@ public class ApiKeyUsageAdapter implements ApiKeyUsagePort {
                     .param("desde", since)
                     .query(
                         (rs, i) -> new KeyDay(
-                            rs.getLong(1), 
-                            rs.getObject(2, LocalDate.class), 
+                            rs.getLong(1),
+                            rs.getObject(2, LocalDate.class),
                             rs.getLong(3)
                         )
                     )

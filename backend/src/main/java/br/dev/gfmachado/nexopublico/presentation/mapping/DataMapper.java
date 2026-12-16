@@ -11,26 +11,26 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/* Dataset catalog and data package (Frictionless Data Package v2, with the fields used here). */
+/** Dataset catalog and data package (Frictionless Data Package v2, with the fields used here). */
 public final class DataMapper {
 
-    /* License of the published datasets (CC BY 4.0). */
+    /** License of the published datasets (CC BY 4.0). */
     static final DataResponse.License LICENSE = new DataResponse.License(
         "CC-BY-4.0",
         "https://creativecommons.org/licenses/by/4.0/"
     );
-    /* Origin of the data: the Chamber's open data portal. */
+    /** Origin of the data: the Chamber's open data portal. */
     static final String SOURCE = "https://dadosabertos.camara.leg.br";
 
-    /* Static helpers only; the class is not instantiated. */
+    /** Static helpers only; the class is not instantiated. */
     private DataMapper() {}
 
-    /* Public path of a dataset's compressed CSV for one year. */
+    /** Public path of a dataset's compressed CSV for one year. */
     public static String path(String dataset, int year) {
         return "/api/dados/" + dataset + "/" + year + ".csv.gz";
     }
 
-    /* Catalog of the downloadable datasets, with the license and the data source. */
+    /** Catalog of the downloadable datasets, with the license and the data source. */
     public static DataResponse.Catalog catalog(List<DownloadBaseResultDTO> datasets) {
         return new DataResponse.Catalog(
             LICENSE,
@@ -42,7 +42,7 @@ public final class DataMapper {
         );
     }
 
-    /* Catalog entry of a dataset: dictionary, data package path and one file per year with its origins. */
+    /** Catalog entry of a dataset: dictionary, data package path and one file per year with its origins. */
     private static DataResponse.Dataset dataset(DownloadBaseResultDTO c) {
         String code = c.dataset().code();
         return new DataResponse.Dataset(
@@ -84,7 +84,7 @@ public final class DataMapper {
         );
     }
 
-    /* Freshly generated DataFile (response of /admin), without the detailed origins. */
+    /** Freshly generated DataFile (response of /admin), without the detailed origins. */
     public static DataResponse.DataFile generated(DatasetExport a) {
         return new DataResponse.DataFile(
             a.year(),
@@ -100,7 +100,7 @@ public final class DataMapper {
         );
     }
 
-    /* Data loads that produced the file (by load id), in the order of the supplied list. */
+    /** Data loads that produced the file (by load id), in the order of the supplied list. */
     private static List<DataResponse.Origin> origins(DatasetExport a, List<ReferenceQueries.LatestDataLoad> everyOne) {
         return everyOne
             .stream()
@@ -118,10 +118,10 @@ public final class DataMapper {
             .toList();
     }
 
-    /* Data package of a dataset: one resource per year, with a path relative to the datapackage.json itself. */
+    /** Data package of a dataset: one resource per year, with a path relative to the datapackage.json itself. */
     public static Map<String, Object> dataPackage(DownloadBaseResultDTO c) {
         String code = c.dataset().code();
-        /* Table schema built from the dictionary fields, shared by every yearly resource. */
+        /** Table schema built from the dictionary fields, shared by every yearly resource. */
         Map<String, Object> schema = Map.of(
             "fields", c.dictionary().fields()
                 .stream()
@@ -134,7 +134,7 @@ public final class DataMapper {
                 )
                 .toList()
         );
-        /* Package metadata, in insertion order; the version is the latest generation time among the files. */
+        /** Package metadata, in insertion order; the version is the latest generation time among the files. */
         Map<String, Object> dataPackage = new LinkedHashMap<>();
         dataPackage.put("$schema", "https://datapackage.org/profiles/2.0/datapackage.json");
         dataPackage.put("name", "nexopublico-" + code);
@@ -190,7 +190,7 @@ public final class DataMapper {
                 )
             )
         );
-        /* One resource per generated file: the yearly gzip-compressed CSV, with its hash and its source loads. */
+        /** One resource per generated file: the yearly gzip-compressed CSV, with its hash and its source loads. */
         dataPackage.put(
             "resources",
             c.files()
@@ -219,7 +219,7 @@ public final class DataMapper {
                             "hash",
                             "sha256:" + a.sha256()
                         );
-                        /* Each source names the resource, its year when present, the load and its completion date. */
+                        /** Each source names the resource, its year when present, the load and its completion date. */
                         r.put(
                             "sources",
                             origins(
@@ -235,7 +235,7 @@ public final class DataMapper {
                                             o.resource() + (o.year() != null ? " " + o.year() : "") + ", carga " + o.loadId()
                                                 + (o.completedAt() != null ? " de " + o.completedAt().toLocalDate() : "")
                                         );
-                                        /* The origin path and the hash are added only when known. */
+                                        /** The origin path and the hash are added only when known. */
                                         if (o.origin() != null) s.put(
                                             "path",
                                             o.origin()

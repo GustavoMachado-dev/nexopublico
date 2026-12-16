@@ -8,7 +8,7 @@ import br.dev.gfmachado.nexopublico.core.port.account.UserPort;
 import br.dev.gfmachado.nexopublico.core.rule.NormalizedEmail;
 import org.springframework.stereotype.Component;
 
-/*
+/**
  * Starts an email change after checking the current password.
  * Attempts to send a confirmation code to an available address or a notice
  * to an address already linked to another account. Both paths return null.
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class StartEmailChangeUsecase implements Usecase<StartEmailChangeUsecase.Input, Void> {
 
-    /* Carries the account ID, current password, requested email and request IP key. */
+    /** Carries the account ID, current password, requested email and request IP key. */
     public record Input(
         long userId,
         String password,
@@ -30,7 +30,7 @@ public class StartEmailChangeUsecase implements Usecase<StartEmailChangeUsecase.
     private final AccountLimits limits;
     private final AccountMail mail;
 
-    /* Receives the account, password, code, rate limit and email services. */
+    /** Receives the account, password, code, rate limit and email services. */
     public StartEmailChangeUsecase(
         CurrentPasswordCheck currentPassword,
         UserPort users,
@@ -45,7 +45,7 @@ public class StartEmailChangeUsecase implements Usecase<StartEmailChangeUsecase.
         this.mail = mail;
     }
 
-    /* Validates the address and applies the request limit before checking availability. */
+    /** Validates the address and applies the request limit before checking availability. */
     @Override
     public Void execute(Input p) {
         String newValue = (NormalizedEmail.from(p.newEmail())
@@ -56,7 +56,7 @@ public class StartEmailChangeUsecase implements Usecase<StartEmailChangeUsecase.
                 )
             )
         );
-        
+
 
         User u = currentPassword.check(p.userId(), p.password());
         String key = NormalizedEmail.key(newValue);
@@ -69,7 +69,7 @@ public class StartEmailChangeUsecase implements Usecase<StartEmailChangeUsecase.
         }
 
         limits.codeSending(key, p.ipKey());
-        
+
         if (users.byEmail(key).isPresent()) {
             var m = AccountMessages.emailInUse();
             mail.warning(
@@ -86,9 +86,9 @@ public class StartEmailChangeUsecase implements Usecase<StartEmailChangeUsecase.
             VerificationPurpose.TROCA_EMAIL,
             newValue
         );
-        
+
         var m = AccountMessages.emailChangeCode(code);
-        
+
         mail.code(
             "CODIGO_TROCA_EMAIL",
             u.id(),

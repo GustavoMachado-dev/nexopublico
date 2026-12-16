@@ -7,7 +7,7 @@ import br.dev.gfmachado.nexopublico.core.model.Page;
 
 import java.util.List;
 
-/*
+/**
  * Output of FindDeputySpendingUsecase. Amounts in cents.
  *
  * month is null when there is no month filter. netTotal is the total for the

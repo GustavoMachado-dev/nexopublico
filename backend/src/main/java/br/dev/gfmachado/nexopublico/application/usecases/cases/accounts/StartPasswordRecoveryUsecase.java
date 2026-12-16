@@ -7,7 +7,7 @@ import br.dev.gfmachado.nexopublico.core.port.account.UserPort;
 import br.dev.gfmachado.nexopublico.core.rule.NormalizedEmail;
 import org.springframework.stereotype.Component;
 
-/*
+/**
  * Starts password recovery for an email address.
  * When an account exists, attempts to send a code to its stored address.
  * Both lookup outcomes return null on completion.
@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class StartPasswordRecoveryUsecase implements Usecase<StartPasswordRecoveryUsecase.Input, Void> {
 
-    /* Carries the requested email and the request IP key. */
+    /** Carries the requested email and the request IP key. */
     public record Input(
         String email,
         String ipKey
@@ -26,7 +26,7 @@ public class StartPasswordRecoveryUsecase implements Usecase<StartPasswordRecove
     private final AccountLimits limits;
     private final AccountMail mail;
 
-    /* Receives the account store, code issuer, request limiter and mail sender. */
+    /** Receives the account store, code issuer, request limiter and mail sender. */
     public StartPasswordRecoveryUsecase(
         UserPort users,
         AccountCodes codes,
@@ -39,7 +39,7 @@ public class StartPasswordRecoveryUsecase implements Usecase<StartPasswordRecove
         this.mail = mail;
     }
 
-    /* Applies the code request limit before looking up the account. */
+    /** Applies the code request limit before looking up the account. */
     @Override
     public Void execute(Input p) {
         String key = (NormalizedEmail.from(p.email())

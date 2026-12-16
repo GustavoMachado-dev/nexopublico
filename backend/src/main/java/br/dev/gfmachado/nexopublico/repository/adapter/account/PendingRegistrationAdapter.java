@@ -23,12 +23,12 @@ public class PendingRegistrationAdapter implements PendingRegistrationPort {
 
     @Override
     public void save(
-        String emailKey, 
-        String email, 
-        String passwordHash, 
-        UserProfile profile, 
+        String emailKey,
+        String email,
+        String passwordHash,
+        UserProfile profile,
         String acceptanceVersion,
-        byte[] codeHash, 
+        byte[] codeHash,
         OffsetDateTime expiresAt
     ) {
         jdbc.sql("""
@@ -64,19 +64,19 @@ public class PendingRegistrationAdapter implements PendingRegistrationPort {
                 .param("c", emailKey)
                 .query(
                     (rs, i) -> new Pending(
-                        rs.getString(1), 
-                        rs.getString(2), 
+                        rs.getString(1),
+                        rs.getString(2),
                         rs.getString(3),
                         new UserProfile(
-                            rs.getString(4), 
-                            rs.getObject(5, LocalDate.class), 
-                            rs.getString(6), 
+                            rs.getString(4),
+                            rs.getObject(5, LocalDate.class),
+                            rs.getString(6),
                             UsageProfile.fromCode(rs.getString(7))
                         ),
-                        rs.getString(8), 
+                        rs.getString(8),
                         rs.getObject(9, OffsetDateTime.class),
-                        rs.getBytes(10), 
-                        rs.getInt(11), 
+                        rs.getBytes(10),
+                        rs.getInt(11),
                         rs.getObject(12, OffsetDateTime.class)
                     )
                 )

@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
-/*
+/**
  * Confirms a pending registration, creates the account and opens a session.
  * Invalid codes, expired registrations and exhausted attempts use the same
  * InvalidCodeException.
@@ -22,7 +22,7 @@ import java.time.ZoneOffset;
 @Component
 public class ConfirmRegistrationUsecase implements Usecase<ConfirmRegistrationUsecase.Input, AccountSessions.OpenSession> {
 
-    /* Carries the email, confirmation code and user agent for the new session. */
+    /** Carries the email, confirmation code and user agent for the new session. */
     public record Input(
         String email,
         String code,
@@ -34,7 +34,7 @@ public class ConfirmRegistrationUsecase implements Usecase<ConfirmRegistrationUs
     private final AccountSessions sessions;
     private final AccountParameters parameters;
 
-    /* Receives the registration store, user store, session opener and account settings. */
+    /** Receives the registration store, user store, session opener and account settings. */
     public ConfirmRegistrationUsecase(
         PendingRegistrationPort pendingCount,
         UserPort users,
@@ -47,14 +47,14 @@ public class ConfirmRegistrationUsecase implements Usecase<ConfirmRegistrationUs
         this.parameters = parameters;
     }
 
-    /* Counts a code mismatch and creates the account after a successful match. */
+    /** Counts a code mismatch and creates the account after a successful match. */
     @Override
     public AccountSessions.OpenSession execute(Input p) {
         String key = (NormalizedEmail.from(p.email())
             .map(NormalizedEmail::key)
             .orElseThrow(InvalidCodeException::new)
         );
-            
+
         PendingRegistrationPort.Pending pending = requireActivePending(key);
 
         boolean matches = VerificationCode.matches(
@@ -70,7 +70,7 @@ public class ConfirmRegistrationUsecase implements Usecase<ConfirmRegistrationUs
         }
 
         pendingCount.delete(key);
-        
+
         long id = users.create(
             pending.email(),
             pending.passwordHash(),
@@ -85,7 +85,7 @@ public class ConfirmRegistrationUsecase implements Usecase<ConfirmRegistrationUs
         return sessions.open(user, p.userAgent());
     }
 
-    /* Requires a pending registration whose expiration and attempt limit allow verification. */
+    /** Requires a pending registration whose expiration and attempt limit allow verification. */
     private PendingRegistrationPort.Pending requireActivePending(String key) {
         PendingRegistrationPort.Pending pending = pendingCount.find(key)
             .filter(

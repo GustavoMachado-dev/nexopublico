@@ -36,18 +36,18 @@ import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversions.days
 import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversions.indicator;
 import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversions.brl;
 
-/* Requests ↔ filters and query models ↔ responses of the other public queries. */
+/** Requests ↔ filters and query models ↔ responses of the other public queries. */
 public final class QueriesMapper {
 
-    /* Longest accepted date interval of a filter, in days. */
+    /** Longest accepted date interval of a filter, in days. */
     static final int MAX_INTERVAL_DAYS = 366;
 
-    /* Static helpers only; the class is not instantiated. */
+    /** Static helpers only; the class is not instantiated. */
     private QueriesMapper() {}
 
-    /* ---------------------------------------------------------------- spending */
+    /** ---------------------------------------------------------------- spending */
 
-    /* Request → spending filter; the year falls back to the supplied default. */
+    /** Request → spending filter; the year falls back to the supplied default. */
     public static SpendingQueries.Filter filter(QueriesRequest.Spending r, int defaultYear) {
         return new SpendingQueries.Filter(
             r.year() != null ? r.year() : defaultYear,
@@ -58,7 +58,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Request → supplier filter; the year falls back to the supplied default and the paging to Pagination. */
+    /** Request → supplier filter; the year falls back to the supplied default and the paging to Pagination. */
     public static SpendingQueries.SupplierFilter filter(QueriesRequest.Suppliers r, int defaultYear) {
         return new SpendingQueries.SupplierFilter(
             r.year() != null ? r.year() : defaultYear,
@@ -69,9 +69,9 @@ public final class QueriesMapper {
         );
     }
 
-    /* Spending overview of the filter period: totals, mean per deputy, monthly series and breakdowns. */
+    /** Spending overview of the filter period: totals, mean per deputy, monthly series and breakdowns. */
     public static QueriesResponse.SpendingOverview overview(SpendingQueries.Filter f, SpendingQueries.Overview p) {
-        /* The year and month come from the filter; the amounts are converted from cents to reais. */
+        /** The year and month come from the filter; the amounts are converted from cents to reais. */
         return new QueriesResponse.SpendingOverview(
             f.year(),
             f.month(),
@@ -129,7 +129,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Supplier listing entry, with the total in reais. */
+    /** Supplier listing entry, with the total in reais. */
     public static QueriesResponse.Supplier supplier(SpendingQueries.Supplier f) {
         return new QueriesResponse.Supplier(
             f.id(),
@@ -141,7 +141,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Supplier detail of a year: total, spending by deputy, monthly series and categories. */
+    /** Supplier detail of a year: total, spending by deputy, monthly series and categories. */
     public static QueriesResponse.SupplierDetail supplier(SpendingQueries.SupplierDetail f) {
         return new QueriesResponse.SupplierDetail(
             f.id(),
@@ -165,7 +165,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Monthly total in reais. */
+    /** Monthly total in reais. */
     private static QueriesResponse.MonthValue monthAmount(SpendingQueries.MonthValue v) {
         return new QueriesResponse.MonthValue(
             v.month(),
@@ -173,7 +173,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Spending of an expense category, with the net total in reais. */
+    /** Spending of an expense category, with the net total in reais. */
     private static QueriesResponse.Category category(CategorySpending c) {
         return new QueriesResponse.Category(
             c.expenseKindId(),
@@ -183,7 +183,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Spending of a deputy, with the deputy reference and the total in reais. */
+    /** Spending of a deputy, with the deputy reference and the total in reais. */
     private static QueriesResponse.DeputySpending deputySpending(SpendingQueries.DeputySpending g) {
         return new QueriesResponse.DeputySpending(
             new Common.DeputyRef(
@@ -197,7 +197,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Mean in reais, rounded half up to 2 decimal places; null when the quantity is zero. */
+    /** Mean in reais, rounded half up to 2 decimal places; null when the quantity is zero. */
     private static BigDecimal mean(long totalCents, int quantity) {
         return quantity == 0
             ? null
@@ -208,9 +208,9 @@ public final class QueriesMapper {
             );
     }
 
-    /* ---------------------------------------------------------------- voting events */
+    /** ---------------------------------------------------------------- voting events */
 
-    /*
+    /**
      * Request → voting event filter. defaultEnd is the end when the request does not provide one: the most recent
      * voting event in the database (DefaultPeriod). Without a start, the window is DefaultPeriod.VOTING_DAYS days,
      * or DefaultPeriod.SEARCH_DAYS with a text or proposal search.
@@ -222,7 +222,7 @@ public final class QueriesMapper {
             ? r.startDate()
             : end.minusDays(search ? DefaultPeriod.SEARCH_DAYS : DefaultPeriod.VOTING_DAYS);
         validateInterval(start, end);
-        /* The result parameter becomes a VotingOutcome; the narrow flag is on only when the request sends true. */
+        /** The result parameter becomes a VotingOutcome; the narrow flag is on only when the request sends true. */
         return new VotingEventQueries.Filter(
             start,
             end,
@@ -237,7 +237,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Voting event listing entry, with the outcome and the vote tally. */
+    /** Voting event listing entry, with the outcome and the vote tally. */
     public static QueriesResponse.VotingEvent votingEvent(VotingEventQueries.Listing v) {
         return new QueriesResponse.VotingEvent(
             v.id(),
@@ -259,10 +259,10 @@ public final class QueriesMapper {
         );
     }
 
-    /* Voting event detail: guidances, party results with their cohesion, individual votes and dissenters. */
+    /** Voting event detail: guidances, party results with their cohesion, individual votes and dissenters. */
     public static QueriesResponse.VotingEventDetail votingEvent(AnalyzedVotingEventDTO a) {
         VotingEventQueries.Detail d = a.detail();
-        /* The cohesion of each party is looked up by its acronym in the analysis results. */
+        /** The cohesion of each party is looked up by its acronym in the analysis results. */
         return new QueriesResponse.VotingEventDetail(
             d.id(),
             d.date(),
@@ -320,7 +320,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Individual vote, with the deputy reference. */
+    /** Individual vote, with the deputy reference. */
     private static QueriesResponse.IndividualVote individualVote(VotingEventQueries.IndividualVote v) {
         return new QueriesResponse.IndividualVote(
             new Common.DeputyRef(
@@ -333,15 +333,15 @@ public final class QueriesMapper {
         );
     }
 
-    /* ---------------------------------------------------------------- legislative proposals */
+    /** ---------------------------------------------------------------- legislative proposals */
 
-    /* Request → proposal filter, after checking that the submission interval is not inverted. */
+    /** Request → proposal filter, after checking that the submission interval is not inverted. */
     public static LegislativeProposalQueries.Filter filter(QueriesRequest.LegislativeProposals r) {
         if (r.submissionStart() != null && r.submissionEnd() != null
                 && r.submissionEnd().isBefore(r.submissionStart())) {
             throw new InvalidParameterException("apresentacaoFim", "deve ser igual ou posterior a apresentacaoInicio");
         }
-        /* Without a known sort key, a text search sorts by relevance and anything else by submission date. */
+        /** Without a known sort key, a text search sorts by relevance and anything else by submission date. */
         LegislativeProposalQueries.SortOrder order = switch (r.sortBy() == null ? "" : r.sortBy()) {
             case "relevancia" -> LegislativeProposalQueries.SortOrder.RELEVANCE;
             case "apresentacao" -> LegislativeProposalQueries.SortOrder.PRESENTATION_DATE;
@@ -368,7 +368,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Proposal listing entry, with the days since the last proceeding. */
+    /** Proposal listing entry, with the days since the last proceeding. */
     public static QueriesResponse.LegislativeProposal proposal(LegislativeProposalQueries.Listing p) {
         return new QueriesResponse.LegislativeProposal(
             p.id(),
@@ -384,9 +384,9 @@ public final class QueriesMapper {
         );
     }
 
-    /* Proposal detail: keywords, references, authors, themes, proceedings and voting events. */
+    /** Proposal detail: keywords, references, authors, themes, proceedings and voting events. */
     public static QueriesResponse.LegislativeProposalDetail proposal(LegislativeProposalQueries.Detail d) {
-        /* Keywords come as one text separated by commas or semicolons; missing keywords give an empty list. */
+        /** Keywords come as one text separated by commas or semicolons; missing keywords give an empty list. */
         List<String> words = d.keywords() == null
             ? List.of()
             : Arrays.stream(d.keywords().split("[,;]"))
@@ -457,9 +457,9 @@ public final class QueriesMapper {
         );
     }
 
-    /* ---------------------------------------------------------------- parties */
+    /** ---------------------------------------------------------------- parties */
 
-    /* Party listing entry: cohesion, alignment with the government, total spending and mean per deputy with spending. */
+    /** Party listing entry: cohesion, alignment with the government, total spending and mean per deputy with spending. */
     public static QueriesResponse.Party party(PartyQueries.Listing p) {
         return new QueriesResponse.Party(
             p.id(),
@@ -479,10 +479,10 @@ public final class QueriesMapper {
         );
     }
 
-    /* Party detail: summary, members, arrivals, departures and caucus size per month. */
+    /** Party detail: summary, members, arrivals, departures and caucus size per month. */
     public static QueriesResponse.PartyDetail party(PartyQueries.Detail d) {
         String acronym = d.summary().acronym();
-        /* Members are referenced with the party's own acronym. */
+        /** Members are referenced with the party's own acronym. */
         return new QueriesResponse.PartyDetail(
             party(d.summary()),
             d.electoralNumber(),
@@ -522,7 +522,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Party change of a deputy, with the other party and the date; the deputy reference has no party or state. */
+    /** Party change of a deputy, with the other party and the date; the deputy reference has no party or state. */
     private static QueriesResponse.Migration migration(PartyQueries.Migration m) {
         return new QueriesResponse.Migration(
             new Common.DeputyRef(
@@ -536,9 +536,9 @@ public final class QueriesMapper {
         );
     }
 
-    /* ---------------------------------------------------------------- legislative bodies and agenda */
+    /** ---------------------------------------------------------------- legislative bodies and agenda */
 
-    /* Request → legislative body filter; a missing activeOnes parameter counts as true. */
+    /** Request → legislative body filter; a missing activeOnes parameter counts as true. */
     public static LegislativeBodyQueries.Filter filter(QueriesRequest.LegislativeBodies r) {
         return new LegislativeBodyQueries.Filter(
             r.search(),
@@ -549,10 +549,10 @@ public final class QueriesMapper {
         );
     }
 
-    /* Request → agenda event filter. defaultStart is the start when the request does not provide one (DefaultPeriod.agendaStart). */
+    /** Request → agenda event filter. defaultStart is the start when the request does not provide one (DefaultPeriod.agendaStart). */
     public static LegislativeBodyQueries.LegislativeEventFilter filter(QueriesRequest.LegislativeEvents r, LocalDate defaultStart) {
         LocalDate start = r.startDate() != null ? r.startDate() : defaultStart;
-        /* Without an end, the window covers DefaultPeriod.AGENDA_DAYS days from the start. */
+        /** Without an end, the window covers DefaultPeriod.AGENDA_DAYS days from the start. */
         LocalDate end = r.endDate() != null
             ? r.endDate()
             : start.plusDays(DefaultPeriod.AGENDA_DAYS);
@@ -568,7 +568,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Legislative body listing entry, with the current member count. */
+    /** Legislative body listing entry, with the current member count. */
     public static QueriesResponse.LegislativeBody body(LegislativeBodyQueries.Listing o) {
         return new QueriesResponse.LegislativeBody(
             o.id(),
@@ -580,7 +580,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Legislative body detail: members, meeting figures and the most stalled proposals. */
+    /** Legislative body detail: members, meeting figures and the most stalled proposals. */
     public static QueriesResponse.LegislativeBodyDetail body(LegislativeBodyQueries.Detail d) {
         return new QueriesResponse.LegislativeBodyDetail(
             d.id(),
@@ -628,7 +628,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Agenda event of the legislative bodies. */
+    /** Agenda event of the legislative bodies. */
     public static QueriesResponse.LegislativeEvent event(LegislativeBodyQueries.LegislativeEvent e) {
         return new QueriesResponse.LegislativeEvent(
             e.id(),
@@ -643,9 +643,9 @@ public final class QueriesMapper {
         );
     }
 
-    /* ---------------------------------------------------------------- parliamentary fronts */
+    /** ---------------------------------------------------------------- parliamentary fronts */
 
-    /* Request → parliamentary front filter; the term falls back to the supplied default and the paging to Pagination. */
+    /** Request → parliamentary front filter; the term falls back to the supplied default and the paging to Pagination. */
     public static ParliamentaryFrontQueries.Filter filter(QueriesRequest.ParliamentaryFronts r, int defaultTerm) {
         return new ParliamentaryFrontQueries.Filter(
             r.term() != null ? r.term() : defaultTerm,
@@ -655,7 +655,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Parliamentary front listing entry. */
+    /** Parliamentary front listing entry. */
     public static QueriesResponse.ParliamentaryFront front(ParliamentaryFrontQueries.Listing f) {
         return new QueriesResponse.ParliamentaryFront(
             f.id(),
@@ -666,7 +666,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Parliamentary front detail: coordinator, members and member count by party. */
+    /** Parliamentary front detail: coordinator, members and member count by party. */
     public static QueriesResponse.ParliamentaryFrontDetail front(ParliamentaryFrontQueries.Detail d) {
         return new QueriesResponse.ParliamentaryFrontDetail(
             d.id(),
@@ -703,11 +703,11 @@ public final class QueriesMapper {
         );
     }
 
-    /* ---------------------------------------------------------------- analyses */
+    /** ---------------------------------------------------------------- analyses */
 
-    /* Proximity map: deputy points, clusterings by k with their silhouettes, the suggested k and party agreement. */
+    /** Proximity map: deputy points, clusterings by k with their silhouettes, the suggested k and party agreement. */
     public static QueriesResponse.ProximityMap map(AnalysisQueries.ProximityMap m) {
-        /* Agreement values that are NaN are sent as null (withoutNaN). */
+        /** Agreement values that are NaN are sent as null (withoutNaN). */
         return new QueriesResponse.ProximityMap(
             m.term(),
             m.votingEvents(),
@@ -784,12 +784,12 @@ public final class QueriesMapper {
         );
     }
 
-    /* JSON has no NaN: agreement with no pairs to measure becomes null. */
+    /** JSON has no NaN: agreement with no pairs to measure becomes null. */
     private static Double withoutNaN(double v) {
         return Double.isNaN(v) ? null : v;
     }
 
-    /* Visit counts by period, plus the visit origins and file accesses of the origins window. */
+    /** Visit counts by period, plus the visit origins and file accesses of the origins window. */
     public static QueriesResponse.Visits visits(VisitsResultDTO r) {
         Visits v = r.counts();
         OriginsAndAccesses o = r.origins();
@@ -829,7 +829,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Visits and pages of a period, from its start date. */
+    /** Visits and pages of a period, from its start date. */
     private static QueriesResponse.VisitsPeriod period(Visits.DatePeriod p) {
         return new QueriesResponse.VisitsPeriod(
             p.start(),
@@ -838,7 +838,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Source status: API and file targets, last data update, rejections and warnings. */
+    /** Source status: API and file targets, last data update, rejections and warnings. */
     public static QueriesResponse.SourceStatus source(ReferenceQueries.SourceStatus f) {
         return new QueriesResponse.SourceStatus(
             target(f.api()),
@@ -855,7 +855,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* State of a monitored target: since when, last check, latency, detail and response and publication times. */
+    /** State of a monitored target: since when, last check, latency, detail and response and publication times. */
     private static QueriesResponse.TargetState target(ReferenceQueries.TargetState a) {
         return new QueriesResponse.TargetState(
             a.state(),
@@ -868,7 +868,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Pending item (rejection or warning) of a resource, with the reason and the last good time. */
+    /** Pending item (rejection or warning) of a resource, with the reason and the last good time. */
     private static QueriesResponse.PendingItem pendingItem(ReferenceQueries.PendingItem p) {
         return new QueriesResponse.PendingItem(
             p.resource(),
@@ -880,24 +880,24 @@ public final class QueriesMapper {
         );
     }
 
-    /* Parameters accepted per method: fixed lists, so the lab's cache does not grow without bound. */
+    /** Parameters accepted per method: fixed lists, so the lab's cache does not grow without bound. */
     static final Map<OutlierDetection.DetectionMethod, List<Double>> OUTLIER_PARAMETERS = Map.of(
         OutlierDetection.DetectionMethod.MAD, List.of(2.5, 3.0, 3.5, 5.0),
         OutlierDetection.DetectionMethod.IQR, List.of(1.5, 3.0),
         OutlierDetection.DetectionMethod.PERCENTILE, List.of(95.0, 99.0, 99.5, 99.9)
     );
-    /* Parameter of each method when the request omits it. */
+    /** Parameter of each method when the request omits it. */
     private static final Map<OutlierDetection.DetectionMethod, Double> DEFAULT_PARAMETER = Map.of(
         OutlierDetection.DetectionMethod.MAD, 3.5,
         OutlierDetection.DetectionMethod.IQR, 1.5,
         OutlierDetection.DetectionMethod.PERCENTILE, 99.0
     );
 
-    /* Outlier criterion of the request; the method, the scale and the parameter must be accepted values. */
+    /** Outlier criterion of the request; the method, the scale and the parameter must be accepted values. */
     public static OutlierDetection.Criterion criterion(String method, Double parameter, String scale) {
         OutlierDetection.DetectionMethod m = enumOrError(OutlierDetection.DetectionMethod.class, "metodo", method);
         OutlierDetection.Scale e = enumOrError(OutlierDetection.Scale.class, "escala", scale);
-        /* Without a parameter, the method's default applies; a value outside the method's list is rejected. */
+        /** Without a parameter, the method's default applies; a value outside the method's list is rejected. */
         double p = parameter != null
             ? parameter
             : DEFAULT_PARAMETER.get(m);
@@ -910,7 +910,7 @@ public final class QueriesMapper {
         return new OutlierDetection.Criterion(m, p, e);
     }
 
-    /* Enum constant by its code, with the value uppercased; an unknown code is an invalid parameter that lists the accepted values. */
+    /** Enum constant by its code, with the value uppercased; an unknown code is an invalid parameter that lists the accepted values. */
     private static <E extends Enum<E> & CodedEnum> E enumOrError(Class<E> kind, String field, String value) {
         try {
             return CodedEnum.fromCode(
@@ -925,7 +925,7 @@ public final class QueriesMapper {
         }
     }
 
-    /* Outlier lab result: criterion, totals, summary of each category and histogram, with the amounts in reais. */
+    /** Outlier lab result: criterion, totals, summary of each category and histogram, with the amounts in reais. */
     public static QueriesResponse.OutlierLab outliers(AnalysisQueries.OutlierLab l) {
         return new QueriesResponse.OutlierLab(
             l.year(),
@@ -944,7 +944,7 @@ public final class QueriesMapper {
                 .map(
                     c -> {
                         OutlierDetection.Summary r = c.summary();
-                        /* A summary without a note sends null; otherwise the note goes as its code. */
+                        /** A summary without a note sends null; otherwise the note goes as its code. */
                         return new QueriesResponse.CategoryOutliers(
                             c.id(),
                             c.name(),
@@ -977,7 +977,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Unusual entry: the expense, the category limit and median, and the ratio of the value to each of them. */
+    /** Unusual entry: the expense, the category limit and median, and the ratio of the value to each of them. */
     public static QueriesResponse.UnusualEntry unusualEntry(SpendingQueries.UnusualEntry l) {
         return new QueriesResponse.UnusualEntry(
             new Common.DeputyRef(
@@ -1008,14 +1008,14 @@ public final class QueriesMapper {
         );
     }
 
-    /* Value divided by base, rounded to 2 decimal places; 0 when the base is not positive. */
+    /** Value divided by base, rounded to 2 decimal places; 0 when the base is not positive. */
     private static double ratio(long value, long base) {
         return base <= 0
             ? 0
             : Math.round(value * 100.0 / base) / 100.0;
     }
 
-    /* Overlap of two parliamentary fronts: Jaccard index, members in common and the size of each front. */
+    /** Overlap of two parliamentary fronts: Jaccard index, members in common and the size of each front. */
     public static QueriesResponse.Overlap overlap(AnalysisQueries.Overlap s) {
         return new QueriesResponse.Overlap(
             new Common.ParliamentaryFrontRef(
@@ -1033,7 +1033,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Bottleneck body: passages, median and 90th percentile of days, and what is stalled there now. */
+    /** Bottleneck body: passages, median and 90th percentile of days, and what is stalled there now. */
     public static QueriesResponse.Bottleneck bottleneck(AnalysisQueries.Bottleneck g) {
         return new QueriesResponse.Bottleneck(
             new Common.LegislativeBodyRef(
@@ -1048,9 +1048,9 @@ public final class QueriesMapper {
         );
     }
 
-    /* ---------------------------------------------------------------- references */
+    /** ---------------------------------------------------------------- references */
 
-    /* Reference data (terms, states, parties, themes, categories, kinds, situations and bodies) and the current term. */
+    /** Reference data (terms, states, parties, themes, categories, kinds, situations and bodies) and the current term. */
     public static QueriesResponse.References references(ReferenceQueries.References r, int currentTerm) {
         return new QueriesResponse.References(
             r.terms()
@@ -1099,7 +1099,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Global search result: the searched text and the matches of each kind. */
+    /** Global search result: the searched text and the matches of each kind. */
     public static QueriesResponse.Search search(String text, ReferenceQueries.GlobalSearch b) {
         return new QueriesResponse.Search(
             text,
@@ -1130,7 +1130,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Data status: latest data loads, database totals and the latest data dates. */
+    /** Data status: latest data loads, database totals and the latest data dates. */
     public static QueriesResponse.DataStatus situation(ReferenceQueries.DataStatus s) {
         ReferenceQueries.Totals t = s.totals();
         return new QueriesResponse.DataStatus(
@@ -1165,7 +1165,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Data load record: source, resource, origin, status, times, row counts and error. */
+    /** Data load record: source, resource, origin, status, times, row counts and error. */
     public static QueriesResponse.DataLoad load(ReferenceQueries.DataLoad c) {
         return new QueriesResponse.DataLoad(
             c.id(),
@@ -1181,9 +1181,9 @@ public final class QueriesMapper {
         );
     }
 
-    /* ---------------------------------------------------------------- */
+    /** ---------------------------------------------------------------- */
 
-    /* Rejects an end before the start and an interval longer than MAX_INTERVAL_DAYS. */
+    /** Rejects an end before the start and an interval longer than MAX_INTERVAL_DAYS. */
     static void validateInterval(LocalDate start, LocalDate end) {
         if (end.isBefore(start)) throw new InvalidParameterException("dataFim", "deve ser igual ou posterior a dataInicio");
         if (ChronoUnit.DAYS.between(start, end) > MAX_INTERVAL_DAYS) {
@@ -1191,7 +1191,7 @@ public final class QueriesMapper {
         }
     }
 
-    /* Public account usage: total, groups by state, bracket and profile, and the same groups for each action. */
+    /** Public account usage: total, groups by state, bracket and profile, and the same groups for each action. */
     public static QueriesResponse.PublicStats publicUsage(QueryPublicUsageUsecase.PublicStats p) {
         return new QueriesResponse.PublicStats(
             p.total(),
@@ -1213,7 +1213,7 @@ public final class QueriesMapper {
         );
     }
 
-    /* Published groups as response groups (key and account count). */
+    /** Published groups as response groups (key and account count). */
     private static List<QueriesResponse.PublicGroup> groups(List<PublishedGroups.Group> groups) {
         return groups
             .stream()

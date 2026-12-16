@@ -6,7 +6,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 import java.time.Duration;
 
-/*
+/**
  * Result of a data load.
  *
  * loadId identifies a row of controle.carga; it is null when nothing was written
@@ -30,22 +30,22 @@ public record DataLoadResultDTO(
     public enum Situation implements CodedEnum {
         COMPLETED("CONCLUIDA"),
 
-        /* The file is identical to the one of the last completed load; nothing was rewritten. */
+        /** The file is identical to the one of the last completed load; nothing was rewritten. */
         NO_CHANGES("SEM_MUDANCAS"),
 
-        /* The file does not exist yet (e.g. a year with no data). */
+        /** The file does not exist yet (e.g. a year with no data). */
         UNAVAILABLE("INDISPONIVEL"),
 
         FAILED("FALHOU"),
 
-        /* The file failed validation (format or sanity); the load was rolled back and the database is unchanged. */
+        /** The file failed validation (format or sanity); the load was rolled back and the database is unchanged. */
         REJECTED("RECUSADA");
 
         private final String code;
 
         Situation(String code) { this.code = code; }
 
-        /* Stored or published code: part of the contract, independent of the constant's name. */
+        /** Stored or published code: part of the contract, independent of the constant's name. */
         @JsonValue @Override public String code() { return code; }
         @Override public String toString() { return code; }
         public static Situation fromCode(String code) { return CodedEnum.fromCode(Situation.class, code); }

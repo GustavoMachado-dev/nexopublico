@@ -5,7 +5,7 @@ import br.dev.gfmachado.nexopublico.core.model.query.VotingEventQueries;
 import java.util.List;
 import java.util.Map;
 
-/*
+/**
  * Voting event detail with what is calculated from it.
  *
  * cohesion maps each party acronym to its Rice index, from 0 to 1; only parties

@@ -17,7 +17,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
-/*
+/**
  * Validates a registration request and prepares it for confirmation.
  * For a new address, saves a pending registration and attempts to send its code.
  * For an existing account, attempts to send a notice. Both paths return null
@@ -26,7 +26,7 @@ import java.time.ZoneOffset;
 @Component
 public class StartRegistrationUsecase implements Usecase<StartRegistrationUsecase.Input, Void> {
 
-    /*
+    /**
      * The IP key represents an IPv4 address or an IPv6 /64 prefix from IpAddress.
      * It is null when unknown. The Brasília date is used to validate age.
      */
@@ -49,7 +49,7 @@ public class StartRegistrationUsecase implements Usecase<StartRegistrationUsecas
     private final AccountMail mail;
     private final AccountParameters parameters;
 
-    /* Receives the account stores, password validator, limit checks and email service. */
+    /** Receives the account stores, password validator, limit checks and email service. */
     public StartRegistrationUsecase(
         UserPort users,
         PendingRegistrationPort pendingCount,
@@ -66,7 +66,7 @@ public class StartRegistrationUsecase implements Usecase<StartRegistrationUsecas
         this.parameters = parameters;
     }
 
-    /*
+    /**
      * Applies the password validation limit before the breach lookup and the
      * hash, and the code request limit before looking up the email address.
      */
@@ -80,7 +80,7 @@ public class StartRegistrationUsecase implements Usecase<StartRegistrationUsecas
                 )
             )
         );
-        
+
         String key = NormalizedEmail.key(email);
         UserProfile profile = ProfilePolicy.validate(
             p.name(),
@@ -113,7 +113,7 @@ public class StartRegistrationUsecase implements Usecase<StartRegistrationUsecas
         }
 
         limits.registration(p.ipKey());
-        
+
         String code = VerificationCode.generate();
         var codeHash = VerificationCode.hash(
             parameters.codesSecret(),
@@ -121,7 +121,7 @@ public class StartRegistrationUsecase implements Usecase<StartRegistrationUsecas
             key,
             code
         );
-        
+
         OffsetDateTime expiresAt = OffsetDateTime.now(ZoneOffset.UTC).plus(AccountCodes.VALIDITY);
 
         pendingCount.save(
