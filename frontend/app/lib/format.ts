@@ -195,6 +195,87 @@ export function category(name: string): string {
   return clean.charAt(0).toLocaleUpperCase("pt-BR") + clean.slice(1);
 }
 
+/** First letter in uppercase, the rest as is: "terça-feira" → "Terça-feira" (CSS `capitalize` would give "Terça-Feira"). */
+export function firstUpper(text: string): string {
+  return text.charAt(0).toLocaleUpperCase("pt-BR") + text.slice(1);
+}
+
+/** Named HTML entities the Chamber's texts use; the numeric ones (&#233; &#xE9;) are decoded by code. */
+const ENTITIES: Record<string, string> = {
+  nbsp: " ",
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  aacute: "á",
+  eacute: "é",
+  iacute: "í",
+  oacute: "ó",
+  uacute: "ú",
+  agrave: "à",
+  acirc: "â",
+  ecirc: "ê",
+  ocirc: "ô",
+  atilde: "ã",
+  otilde: "õ",
+  ccedil: "ç",
+  uuml: "ü",
+  Aacute: "Á",
+  Eacute: "É",
+  Iacute: "Í",
+  Oacute: "Ó",
+  Uacute: "Ú",
+  Agrave: "À",
+  Acirc: "Â",
+  Ecirc: "Ê",
+  Ocirc: "Ô",
+  Atilde: "Ã",
+  Otilde: "Õ",
+  Ccedil: "Ç",
+  Uuml: "Ü",
+  ordm: "º",
+  ordf: "ª",
+  deg: "°",
+  sect: "§",
+  ndash: "–",
+  mdash: "—",
+  hellip: "…",
+  ldquo: "“",
+  rdquo: "”",
+  lsquo: "‘",
+  rsquo: "’",
+  laquo: "«",
+  raquo: "»",
+  bull: "•",
+  middot: "·",
+};
+
+/**
+ * Text the Chamber publishes as HTML (the description of agenda events: "<p><strong>A - …</strong></p><p></p>…") as
+ * plain text, one block per line: paragraphs and <br> become line breaks, list items get a bullet, the other tags go
+ * away, entities are decoded, and empty lines are dropped. Text without tags only gets its spaces and lines tidied.
+ */
+export function htmlToText(html: string): string {
+  return html
+    .replace(/\r/g, "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<li[^>]*>/gi, "\n• ")
+    .replace(/<\/(p|div|li|h[1-6]|tr|ul|ol|blockquote)\s*>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&#x([0-9a-f]+);/gi, (s, hex: string) => safeCodePoint(parseInt(hex, 16)) ?? s)
+    .replace(/&#(\d+);/g, (s, dec: string) => safeCodePoint(Number(dec)) ?? s)
+    .replace(/&([a-z]+);/gi, (s, name: string) => ENTITIES[name] ?? s)
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
+function safeCodePoint(code: number): string | null {
+  return Number.isInteger(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : null;
+}
+
 /** "Frente Parlamentar Mista em Defesa da Saúde" → "Em Defesa da Saúde" (the prefix repeats on all of them). */
 export function frontTitle(title: string): string {
   const short = title.replace(/^Frente Parlamentar( Mista)?( do Congresso Nacional)?\s*/i, "").trim();

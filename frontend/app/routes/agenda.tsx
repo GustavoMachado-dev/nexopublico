@@ -15,7 +15,7 @@ import { Caveat, Section, Badge, CollapsibleText, PageTitle } from "~/components
 import { listEvents } from "~/server/bodies.server";
 import { withCache } from "~/lib/client-cache";
 import { dayOfWeek, todayInBrasilia, weekStart, addDays, valid } from "~/lib/dates";
-import { data } from "~/lib/format";
+import { data, firstUpper, htmlToText } from "~/lib/format";
 import type { LegislativeEvent } from "~/types/bodies";
 import { useLinkWithParameters } from "~/lib/use-parameters";
 import { useReferences } from "~/lib/use-references";
@@ -119,43 +119,47 @@ export default function Agenda({ loaderData }: Route.ComponentProps) {
           {[...byDay.entries()].map(([day, items]) => (
             <section key={day} aria-labelledby={`dia-${day}`}>
               <h2 id={`dia-${day}`} className="mb-2 flex items-baseline gap-2 font-semibold">
-                <span className="capitalize">{day === "sem data" ? day : dayOfWeek(day)}</span>
+                <span>{firstUpper(day === "sem data" ? day : dayOfWeek(day))}</span>
                 <span className="muted text-sm font-normal tabular-nums">{day !== "sem data" && data(day)}</span>
                 {day === today && <Badge tone="accent">hoje</Badge>}
               </h2>
               <ul className="space-y-2">
-                {items.map((e) => (
-                  <li key={e.id} className="card grid gap-3 p-4 sm:grid-cols-[6rem_1fr]">
-                    <div className="text-sm font-semibold tabular-nums">
-                      {e.inicio?.slice(11, 16) ?? "—"}
-                      {e.fim && <span className="muted font-normal"> – {e.fim.slice(11, 16)}</span>}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 text-sm">
-                        <span className="font-medium">{e.tipo ?? "Evento"}</span>
-                        {e.orgaos.map((o) => (
-                          <Badge key={o} tone="accent">
-                            {o}
-                          </Badge>
-                        ))}
-                        {e.situacao && <Badge tone={/cancelad/i.test(e.situacao) ? "warning" : "neutral"}>{e.situacao}</Badge>}
+                {items.map((e) => {
+                  const description = e.descricao ? htmlToText(e.descricao) : "";
+
+                  return (
+                    <li key={e.id} className="card grid gap-3 p-4 sm:grid-cols-[6rem_1fr]">
+                      <div className="text-sm font-semibold tabular-nums">
+                        {e.inicio?.slice(11, 16) ?? "—"}
+                        {e.fim && <span className="muted font-normal"> – {e.fim.slice(11, 16)}</span>}
                       </div>
-                      {e.descricao && (
-                        <div className="mt-1.5">
-                          <CollapsibleText text={e.descricao.replace(/\r/g, "")} rows={2} />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 text-sm">
+                          <span className="font-medium">{e.tipo ?? "Evento"}</span>
+                          {e.orgaos.map((o) => (
+                            <Badge key={o} tone="accent">
+                              {o}
+                            </Badge>
+                          ))}
+                          {e.situacao && <Badge tone={/cancelad/i.test(e.situacao) ? "warning" : "neutral"}>{e.situacao}</Badge>}
                         </div>
-                      )}
-                      <div className="muted mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                        {e.local && <span>{e.local}</span>}
-                        {externalLink(e.urlPauta) && (
-                          <a href={externalLink(e.urlPauta)} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
-                            <IconDocument className="size-3.5" /> Pauta <IconExternal className="size-3" />
-                          </a>
+                        {description && (
+                          <div className="mt-1.5">
+                            <CollapsibleText text={description} rows={2} />
+                          </div>
                         )}
+                        <div className="muted mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                          {e.local && <span>{e.local}</span>}
+                          {externalLink(e.urlPauta) && (
+                            <a href={externalLink(e.urlPauta)} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
+                              <IconDocument className="size-3.5" /> Pauta <IconExternal className="size-3" />
+                            </a>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           ))}
