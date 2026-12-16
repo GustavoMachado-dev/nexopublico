@@ -168,7 +168,7 @@ export default function Deputies({ loaderData }: Route.ComponentProps) {
                   {v === "grade" ? <IconGrid /> : <IconList />} {v === "grade" ? "Cartões" : "Tabela"}
                 </>
               ),
-              changes: { view: v === "grade" ? null : v, page: search.get("pagina") },
+              changes: { visao: v === "grade" ? null : v, pagina: search.get("pagina") },
               active: view === v,
             }))}
           />

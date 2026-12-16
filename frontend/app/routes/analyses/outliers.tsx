@@ -260,7 +260,7 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
                 options={ORDERS.map((o) => ({
                   paramKey: o.valor,
                   text: o.texto,
-                  changes: { order: o.valor === "razao" ? null : o.valor, page: null },
+                  changes: { ordem: o.valor === "razao" ? null : o.valor, pagina: null },
                   active: o.valor === order,
                 }))}
               />
