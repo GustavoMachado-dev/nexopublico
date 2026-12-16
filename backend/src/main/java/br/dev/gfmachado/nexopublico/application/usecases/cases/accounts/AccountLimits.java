@@ -12,7 +12,7 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
-/*
+/**
  * Applies in-memory limits to code requests, registrations and new password
  * validations according to section 2.5 of docs/spec-contas-ia-infra.md. The
  * per-IP limits also count each IPv6 /48 network as a whole. Password attempts
@@ -39,12 +39,12 @@ public class AccountLimits {
     private final Cache<String, Deque<Instant>> passwordChecksPerNetwork = window(CODE_WINDOW);
     private final Cache<String, Deque<Instant>> registrationsPerIp = window(REGISTRATION_WINDOW);
 
-    /* Uses the configured minimum interval between code requests for an email. */
+    /** Uses the configured minimum interval between code requests for an email. */
     public AccountLimits(AccountParameters parameters) {
         this.interval = parameters.codesInterval();
     }
 
-    /* Creates a bounded cache with expiration after a window of inactivity. */
+    /** Creates a bounded cache with expiration after a window of inactivity. */
     private static Cache<String, Deque<Instant>> window(Duration d) {
         return Caffeine.newBuilder()
             .expireAfterAccess(d)
@@ -52,7 +52,7 @@ public class AccountLimits {
             .build();
     }
 
-    /*
+    /**
      * Checks and records a code request for the email and, when available, its IP
      * and IPv6 /48 network. The lock covers the timestamp, cache lookups, checks
      * and all updates.
@@ -88,7 +88,7 @@ public class AccountLimits {
         }
     }
 
-    /*
+    /**
      * Checks and records a new password validation for the IP and its IPv6 /48
      * network. Runs before the breach lookup and the hash, which cost seconds of
      * waiting and CPU, so an anonymous client cannot repeat them at will.
@@ -125,7 +125,7 @@ public class AccountLimits {
         }
     }
 
-    /* Checks and records a registration when an IP key is available. */
+    /** Checks and records a registration when an IP key is available. */
     public void registration(String ipKey) {
         if (ipKey == null) {
             return;
@@ -146,7 +146,7 @@ public class AccountLimits {
         }
     }
 
-    /* Checks the email cooldown before applying the hourly quotas. */
+    /** Checks the email cooldown before applying the hourly quotas. */
     private void checkCodeLimits(
         Deque<Instant> forEmail,
         Deque<Instant> forIp,
@@ -170,14 +170,14 @@ public class AccountLimits {
         }
     }
 
-    /* Queue of the key in the cache, or null when there is no key. */
+    /** Queue of the key in the cache, or null when there is no key. */
     private static Deque<Instant> queue(Cache<String, Deque<Instant>> cache, String key) {
         return key == null
             ? null
             : cache.get(key, k -> new ArrayDeque<>());
     }
 
-    /* Removes timestamps strictly older than the start of the window. */
+    /** Removes timestamps strictly older than the start of the window. */
     private static void prune(Deque<Instant> queue, Instant beforeTime) {
         while (!queue.isEmpty() && queue.peekFirst().isBefore(beforeTime)) {
             queue.pollFirst();

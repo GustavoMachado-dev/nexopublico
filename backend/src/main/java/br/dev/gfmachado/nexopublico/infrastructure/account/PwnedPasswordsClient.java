@@ -19,7 +19,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-/*
+/**
  * Checks a password against Pwned Passwords using a SHA-1 hash prefix.
  * Sends five hexadecimal characters and compares the remaining characters
  * locally. An unavailable check follows the existing fail-open policy.
@@ -39,12 +39,12 @@ public class PwnedPasswordsClient implements LeakedPasswordPort {
         .build()
     );
 
-    /* Uses the account settings to determine whether the leak check is enabled. */
+    /** Uses the account settings to determine whether the leak check is enabled. */
     public PwnedPasswordsClient(AccountsProperties props) {
         this.props = props;
     }
 
-    /*
+    /**
      * Confirms exposure when a successful response contains the suffix with a
      * positive count. Bounds the wait for the complete response body.
      */
@@ -104,7 +104,7 @@ public class PwnedPasswordsClient implements LeakedPasswordPort {
         }
     }
 
-    /* Requests a padded range for the hash prefix. */
+    /** Requests a padded range for the hash prefix. */
     private static HttpRequest rangeRequest(String prefix) {
         return HttpRequest.newBuilder(
             URI.create(RANGE_ENDPOINT + prefix)
@@ -115,7 +115,7 @@ public class PwnedPasswordsClient implements LeakedPasswordPort {
         .build();
     }
 
-    /*
+    /**
      * Confirms a matching suffix only for a positive ASCII decimal count.
      * Padding, empty counts and malformed counts are ignored.
      */
@@ -138,7 +138,7 @@ public class PwnedPasswordsClient implements LeakedPasswordPort {
         return positive;
     }
 
-    /* Encodes the SHA-1 lookup digest as uppercase hexadecimal. */
+    /** Encodes the SHA-1 lookup digest as uppercase hexadecimal. */
     private static String sha1(String text) {
         try {
             byte[] digest = (MessageDigest.getInstance("SHA-1")

@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 
-/*
+/**
  * Updates the profile using the same validation rules as registration.
  * Requires explicit acceptance when the account lacks acceptance for the
  * current version of the terms.
@@ -20,7 +20,7 @@ import java.time.LocalDate;
 @Component
 public class UpdateProfileUsecase implements Usecase<UpdateProfileUsecase.Input, Void> {
 
-    /* Carries the profile fields and the Brasília date used to validate age. */
+    /** Carries the profile fields and the Brasília date used to validate age. */
     public record Input(
         long userId,
         String name,
@@ -33,16 +33,16 @@ public class UpdateProfileUsecase implements Usecase<UpdateProfileUsecase.Input,
 
     private final UserPort users;
 
-    /* Uses the account port for profile and acceptance updates. */
+    /** Uses the account port for profile and acceptance updates. */
     public UpdateProfileUsecase(UserPort users) {
         this.users = users;
     }
 
-    /* Validates the profile and any required acceptance before making updates. */
+    /** Validates the profile and any required acceptance before making updates. */
     @Override
     public Void execute(Input p) {
         long userId = p.userId();
-        
+
         User u = (users.byId(userId)
             .orElseThrow(InvalidCredentialsException::new)
             .user()
@@ -57,7 +57,7 @@ public class UpdateProfileUsecase implements Usecase<UpdateProfileUsecase.Input,
         );
 
         boolean inEffect = PrivacyPolicy.currentAcceptance(u.acceptanceVersion());
-        
+
         if (!inEffect && !p.acceptance()) {
             throw new InvalidDataException(
                 "aceite",
@@ -66,7 +66,7 @@ public class UpdateProfileUsecase implements Usecase<UpdateProfileUsecase.Input,
         }
 
         users.updateProfile(userId, profile);
-        
+
         if (!inEffect) {
             users.registerAcceptance(userId, PrivacyPolicy.VERSION);
         }

@@ -32,13 +32,13 @@ public class FollowAdapter implements FollowPort {
               FROM conta.seguimento s
             """;
     private static final RowMapper<Follow> LINE = (rs, i) -> new Follow(
-        rs.getLong(1), 
+        rs.getLong(1),
         FollowTargetType.fromCode(rs.getString(2)),
-        rs.getString(3), 
-        rs.getString(4), 
-        rs.getObject(5, OffsetDateTime.class), 
-        rs.getInt(6), 
-        rs.getInt(7), 
+        rs.getString(3),
+        rs.getString(4),
+        rs.getObject(5, OffsetDateTime.class),
+        rs.getInt(6),
+        rs.getInt(7),
         rs.getInt(8),
         rs.getString(9)
     );

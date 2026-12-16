@@ -211,7 +211,7 @@ public class GenerateProximityMapUsecase implements Usecase<Integer, AnalysisQue
 
             int medoidId = matrix.deputyInIndex(included[a.medoids()[g]]);
             AnalysisQueries.DeputyRef info = data.deputies().get(medoidId);
-            
+
             groups.add(
                 new AnalysisQueries.Group(
                     g,

@@ -10,13 +10,13 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
-/* HTTP conversions of data load results to the admin responses. */
+/** HTTP conversions of data load results to the admin responses. */
 public final class DataLoadResultMapper {
 
-    /* Static helpers only; the class is not instantiated. */
+    /** Static helpers only; the class is not instantiated. */
     private DataLoadResultMapper() {}
 
-    /* Maps a data load result; the situation is sent as its code and the duration in milliseconds. */
+    /** Maps a data load result; the situation is sent as its code and the duration in milliseconds. */
     public static DataLoadResultResponse toResponse(DataLoadResultDTO r) {
         return new DataLoadResultResponse(
             r.loadId(),
@@ -31,9 +31,9 @@ public final class DataLoadResultMapper {
         );
     }
 
-    /* Maps the queue state: the running task, the pending tasks and the completed tasks. */
+    /** Maps the queue state: the running task, the pending tasks and the completed tasks. */
     public static QueueStateResponse toResponse(DataLoadQueue.State e) {
-        /* With no task running, the running task is sent as null. */
+        /** With no task running, the running task is sent as null. */
         return new QueueStateResponse(
             e.running() == null
                 ? null
@@ -49,7 +49,7 @@ public final class DataLoadResultMapper {
         );
     }
 
-    /* Maps a queue task with its steps; the kind code is sent in lowercase and the instants as UTC date-times. */
+    /** Maps a queue task with its steps; the kind code is sent in lowercase and the instants as UTC date-times. */
     public static DataLoadTaskResponse toResponse(DataLoadQueue.Task t) {
         return new DataLoadTaskResponse(
             t.id(),
@@ -69,7 +69,7 @@ public final class DataLoadResultMapper {
         );
     }
 
-    /* Instant as a UTC date-time; a missing instant stays null. */
+    /** Instant as a UTC date-time; a missing instant stays null. */
     private static OffsetDateTime toDateTime(Instant i) {
         return i == null
             ? null

@@ -9,14 +9,14 @@ import br.dev.gfmachado.nexopublico.core.port.account.CodePort;
 import br.dev.gfmachado.nexopublico.core.port.account.UserPort;
 import org.springframework.stereotype.Component;
 
-/*
+/**
  * Confirms an email change using the code sent to the new address.
  * Attempts to notify the previous address after the update succeeds.
  */
 @Component
 public class ConfirmEmailChangeUsecase implements Usecase<ConfirmEmailChangeUsecase.Input, Void> {
 
-    /* Carries the account ID and the verification code for the email change. */
+    /** Carries the account ID and the verification code for the email change. */
     public record Input(
         long userId,
         String code
@@ -27,7 +27,7 @@ public class ConfirmEmailChangeUsecase implements Usecase<ConfirmEmailChangeUsec
     private final AccountMail mail;
     private final AccountParameters parameters;
 
-    /* Receives the account store, code verifier, notification sender and account settings. */
+    /** Receives the account store, code verifier, notification sender and account settings. */
     public ConfirmEmailChangeUsecase(
         UserPort users,
         AccountCodes codes,
@@ -40,11 +40,11 @@ public class ConfirmEmailChangeUsecase implements Usecase<ConfirmEmailChangeUsec
         this.parameters = parameters;
     }
 
-    /* Uses the address from the consumed code for the update and the notification text. */
+    /** Uses the address from the consumed code for the update and the notification text. */
     @Override
     public Void execute(Input p) {
         long userId = p.userId();
-        
+
         User before = users.byId(userId)
              .orElseThrow(InvalidCodeException::new)
              .user();
@@ -54,9 +54,9 @@ public class ConfirmEmailChangeUsecase implements Usecase<ConfirmEmailChangeUsec
             VerificationPurpose.TROCA_EMAIL,
             p.code()
         );
-        
+
         var newEmail = c.datum();
-        
+
         if (!users.changeEmail(userId, newEmail)) {
             throw new InvalidCodeException();
         }

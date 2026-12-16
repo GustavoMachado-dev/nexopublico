@@ -13,23 +13,23 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.util.stream.IntStream;
 
-/* DeputySpendingRequest → DeputySpendingFilterDTO and DeputySpendingResultDTO → DeputySpendingResponse. */
+/** DeputySpendingRequest → DeputySpendingFilterDTO and DeputySpendingResultDTO → DeputySpendingResponse. */
 @Component
 public class DeputySpendingMapper {
 
-    /* Page used when the request omits it. */
+    /** Page used when the request omits it. */
     static final int DEFAULT_PAGE = 1;
-    /* Page size used when the request omits it. */
+    /** Page size used when the request omits it. */
     static final int DEFAULT_ITEMS = 20;
 
     private final DefaultPeriods defaults;
 
-    /* Receives the provider of the default expenses year. */
+    /** Receives the provider of the default expenses year. */
     public DeputySpendingMapper(DefaultPeriods defaults) {
         this.defaults = defaults;
     }
 
-    /* Request → spending filter of a deputy; year, page and page size fall back to their defaults when omitted. */
+    /** Request → spending filter of a deputy; year, page and page size fall back to their defaults when omitted. */
     public DeputySpendingFilterDTO toDto(int chamberId, DeputySpendingRequest r) {
         return new DeputySpendingFilterDTO(
             chamberId,
@@ -41,10 +41,10 @@ public class DeputySpendingMapper {
         );
     }
 
-    /* Spending result → response: deputy, period, summary, categories, months and the page of entries. */
+    /** Spending result → response: deputy, period, summary, categories, months and the page of entries. */
     public DeputySpendingResponse toResponse(DeputySpendingResultDTO r) {
         Page<AssessedExpense> p = r.entriesPage();
-        /* A missing annual chamber median stays null; each month is numbered from 1 by its position in the list. */
+        /** A missing annual chamber median stays null; each month is numbered from 1 by its position in the list. */
         return new DeputySpendingResponse(
             new DeputySpendingResponse.Deputy(
                 r.deputy().chamberId(),
@@ -96,7 +96,7 @@ public class DeputySpendingMapper {
         );
     }
 
-    /* Expense entry with its amounts in reais and the flag of an amount above normal. */
+    /** Expense entry with its amounts in reais and the flag of an amount above normal. */
     private static DeputySpendingResponse.Entry entry(AssessedExpense a) {
         Expense d = a.expense();
         return new DeputySpendingResponse.Entry(
@@ -115,7 +115,7 @@ public class DeputySpendingMapper {
         );
     }
 
-    /* Cents → reais with 2 decimal places, without floating-point error. */
+    /** Cents → reais with 2 decimal places, without floating-point error. */
     static BigDecimal brl(long cents) {
         return BigDecimal.valueOf(cents, 2);
     }

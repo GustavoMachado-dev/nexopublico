@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/** Implements {@link DeputiesApi}: converts each request into a DTO, calls the service and maps the result. */
 @RestController
 public class DeputiesController implements DeputiesApi {
 
@@ -24,8 +25,11 @@ public class DeputiesController implements DeputiesApi {
     private final ReferencesService references;
     private final DeputySpendingMapper spendingMapper;
 
-    public DeputiesController(DeputiesService service, ReferencesService references,
-                               DeputySpendingMapper spendingMapper) {
+    public DeputiesController(
+        DeputiesService service,
+        ReferencesService references,
+        DeputySpendingMapper spendingMapper)
+    {
         this.service = service;
         this.references = references;
         this.spendingMapper = spendingMapper;
@@ -33,8 +37,12 @@ public class DeputiesController implements DeputiesApi {
 
     @Override
     public PageResponse<DeputiesResponse.Listing> list(QueriesRequest.Deputies request) {
-        return Conversions.page(service.list(DeputiesMapper.filter(request, references.currentTerm())),
-                DeputiesMapper::listing);
+        return Conversions.page(
+            service.list(
+                DeputiesMapper.filter(request, references.currentTerm())
+            ),
+            DeputiesMapper::listing
+        );
     }
 
     @Override
@@ -49,16 +57,33 @@ public class DeputiesController implements DeputiesApi {
 
     @Override
     public PageResponse<DeputiesResponse.Vote> votingEvents(int id, QueriesRequest.DeputyVotes r) {
-        return Conversions.page(service.votes(new DeputyQueries.VoteFilter(id, r.year(),
-                        Boolean.TRUE.equals(r.divergences()), Pagination.page(r.page()), Pagination.items(r.items()))),
-                DeputiesMapper::vote);
+        return Conversions.page(
+            service.votes(
+                new DeputyQueries.VoteFilter(id,
+                    r.year(),
+                    Boolean.TRUE.equals(r.divergences()),
+                    Pagination.page(r.page()),
+                    Pagination.items(r.items())
+                )
+            ),
+            DeputiesMapper::vote
+        );
     }
 
     @Override
     public PageResponse<DeputiesResponse.Authorship> proposals(int id, QueriesRequest.DeputyProposals r) {
-        return Conversions.page(service.authorships(new DeputyQueries.AuthorshipFilter(id, r.kind(), r.proponent(),
-                        Pagination.page(r.page()), Pagination.items(r.items()))),
-                DeputiesMapper::authorship);
+        return Conversions.page(
+            service.authorships(
+                new DeputyQueries.AuthorshipFilter(
+                    id,
+                    r.kind(),
+                    r.proponent(),
+                    Pagination.page(r.page()),
+                    Pagination.items(r.items())
+                )
+            ),
+            DeputiesMapper::authorship
+        );
     }
 
     @Override

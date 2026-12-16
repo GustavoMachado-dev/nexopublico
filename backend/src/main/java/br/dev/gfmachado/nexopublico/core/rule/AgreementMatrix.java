@@ -28,7 +28,7 @@ public final class AgreementMatrix {
 
     /** Bit vectors for each deputy's "voted Sim" history. Defined by the pair (deputy, voting_event). */
     private final long[][] yes;
-    
+
     /** Bit vectors for each deputy's "voted Não" history. Defined by the pair (deputy, voting_event). */
     private final long[][] no;
 
@@ -67,7 +67,7 @@ public final class AgreementMatrix {
         Map<Integer, Integer> iDep = IntStream.range(0, deps.length)
             .boxed()
         .collect(Collectors.toMap(i -> deps[i], i -> i));
-        
+
         /** Map each voting event ID to its bit position in the vectors. */
         Map<Integer, Integer> iVote = (IntStream.range(0, votes.length)
             .boxed()

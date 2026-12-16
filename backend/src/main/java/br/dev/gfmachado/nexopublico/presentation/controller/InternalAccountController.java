@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/*
+/**
  * Implements the internal account routes called by the site's server.
  * The controller translates requests into use-case inputs and maps application
  * results to API responses. Spring registers it only when accounts are enabled.
@@ -40,24 +40,24 @@ import java.util.List;
 @ConditionalOnProperty(name = "nexopublico.contas.habilitado", havingValue = "true")
 public class InternalAccountController implements InternalAccountApi {
 
-    /* Number of UTC calendar days covered by the API key usage page. */
+    /** Number of UTC calendar days covered by the API key usage page. */
     static final int USAGE_WINDOW_DAYS = 30;
 
     private final AccountsService accounts;
     private final AlertsService alerts;
     private final ApiKeysService keys;
 
-    /* Stores the application services injected by Spring for the internal routes. */
+    /** Stores the application services injected by Spring for the internal routes. */
     public InternalAccountController(AccountsService accounts, AlertsService alerts, ApiKeysService keys) {
         this.accounts = accounts;
         this.alerts = alerts;
         this.keys = keys;
     }
 
-    /* Starts registration with the submitted details, the request IP key and the current date. */
+    /** Starts registration with the submitted details, the request IP key and the current date. */
     @Override
     public ResponseEntity<Void> registration(Registration c) {
-        /* Only an explicit true value counts as acceptance. */
+        /** Only an explicit true value counts as acceptance. */
         accounts.startRegistration(
             new StartRegistrationUsecase.Input(
                 c.email(),
@@ -74,7 +74,7 @@ public class InternalAccountController implements InternalAccountApi {
         return ResponseEntity.accepted().build();
     }
 
-    /* Confirms registration with the email and code and returns the opened session. */
+    /** Confirms registration with the email and code and returns the opened session. */
     @Override
     public AccountResponse.OpenSession confirmRegistration(ConfirmRegistration c) {
         return AccountMapper.session(
@@ -88,7 +88,7 @@ public class InternalAccountController implements InternalAccountApi {
         );
     }
 
-    /* Signs in with the supplied credentials and passes the IP key and user agent to the use case. */
+    /** Signs in with the supplied credentials and passes the IP key and user agent to the use case. */
     @Override
     public AccountResponse.OpenSession entry(SignIn e) {
         return AccountMapper.session(
@@ -103,7 +103,7 @@ public class InternalAccountController implements InternalAccountApi {
         );
     }
 
-    /* Resolves the supplied session and returns its account details. */
+    /** Resolves the supplied session and returns its account details. */
     @Override
     public AccountResponse.User session(Session s) {
         return AccountMapper.user(
@@ -111,7 +111,7 @@ public class InternalAccountController implements InternalAccountApi {
         );
     }
 
-    /* Updates the signed-in account's profile using the current date and the same acceptance rule as registration. */
+    /** Updates the signed-in account's profile using the current date and the same acceptance rule as registration. */
     @Override
     public ResponseEntity<Void> profile(Profile p) {
         long id = accounts.requireSession(p.session()).id();
@@ -130,7 +130,7 @@ public class InternalAccountController implements InternalAccountApi {
         return ResponseEntity.noContent().build();
     }
 
-    /* Signs out the supplied session or all sessions, according to the request flag. */
+    /** Signs out the supplied session or all sessions, according to the request flag. */
     @Override
     public ResponseEntity<Void> signOut(SignOut s) {
         accounts.signOut(
@@ -142,7 +142,7 @@ public class InternalAccountController implements InternalAccountApi {
         return ResponseEntity.noContent().build();
     }
 
-    /* Lists sessions for the account and supplies the current session token to the use case. */
+    /** Lists sessions for the account and supplies the current session token to the use case. */
     @Override
     public List<AccountResponse.ListedSession> sessions(Session s) {
         long id = accounts.requireSession(s.session()).id();
@@ -158,7 +158,7 @@ public class InternalAccountController implements InternalAccountApi {
             .toList();
     }
 
-    /* Ends the requested session for the signed-in account. */
+    /** Ends the requested session for the signed-in account. */
     @Override
     public ResponseEntity<Void> endSession(EndSession e) {
         long id = accounts.requireSession(e.session()).id();
@@ -172,7 +172,7 @@ public class InternalAccountController implements InternalAccountApi {
         return ResponseEntity.noContent().build();
     }
 
-    /* Starts password recovery for the supplied email and passes the request IP key to the use case. */
+    /** Starts password recovery for the supplied email and passes the request IP key to the use case. */
     @Override
     public ResponseEntity<Void> recoverPassword(Recovery r) {
         accounts.startRecovery(
@@ -184,7 +184,7 @@ public class InternalAccountController implements InternalAccountApi {
         return ResponseEntity.accepted().build();
     }
 
-    /* Completes password recovery using the email, confirmation code and new password. */
+    /** Completes password recovery using the email, confirmation code and new password. */
     @Override
     public ResponseEntity<Void> confirmRecovery(ConfirmRecovery c) {
         accounts.confirmRecovery(
@@ -197,7 +197,7 @@ public class InternalAccountController implements InternalAccountApi {
         return ResponseEntity.noContent().build();
     }
 
-    /* Starts an email change for the signed-in account using its current password. */
+    /** Starts an email change for the signed-in account using its current password. */
     @Override
     public ResponseEntity<Void> changeEmail(EmailChange t) {
         long id = accounts.requireSession(t.session()).id();
@@ -213,7 +213,7 @@ public class InternalAccountController implements InternalAccountApi {
         return ResponseEntity.accepted().build();
     }
 
-    /* Confirms the pending email change using the current account ID and supplied code. */
+    /** Confirms the pending email change using the current account ID and supplied code. */
     @Override
     public ResponseEntity<Void> confirmEmailChange(Code c) {
         long id = accounts.requireSession(c.session()).id();
@@ -227,7 +227,7 @@ public class InternalAccountController implements InternalAccountApi {
         return ResponseEntity.noContent().build();
     }
 
-    /* Starts account deletion using the current account ID, password and request IP key. */
+    /** Starts account deletion using the current account ID, password and request IP key. */
     @Override
     public ResponseEntity<Void> remove(AccountDeletion e) {
         long id = accounts.requireSession(e.session()).id();
@@ -241,7 +241,7 @@ public class InternalAccountController implements InternalAccountApi {
         return ResponseEntity.accepted().build();
     }
 
-    /* Confirms account deletion using the current account ID and supplied code. */
+    /** Confirms account deletion using the current account ID and supplied code. */
     @Override
     public ResponseEntity<Void> confirmDeletion(Code c) {
         long id = accounts.requireSession(c.session()).id();
@@ -254,7 +254,7 @@ public class InternalAccountController implements InternalAccountApi {
         return ResponseEntity.noContent().build();
     }
 
-    /* Returns the items followed by the signed-in account, each with its recent news. */
+    /** Returns the items followed by the signed-in account, each with its recent news. */
     @Override
     public AccountResponse.Following follows(Session s) {
         return AccountMapper.following(
@@ -265,7 +265,7 @@ public class InternalAccountController implements InternalAccountApi {
         );
     }
 
-    /* Adds the item identified by its kind and target to the signed-in account's follows. */
+    /** Adds the item identified by its kind and target to the signed-in account's follows. */
     @Override
     public ResponseEntity<Void> follow(Item i) {
         long id = accounts.requireSession(i.session()).id();
@@ -279,7 +279,7 @@ public class InternalAccountController implements InternalAccountApi {
         return ResponseEntity.noContent().build();
     }
 
-    /* Removes the item identified by its kind and target from the signed-in account's follows. */
+    /** Removes the item identified by its kind and target from the signed-in account's follows. */
     @Override
     public ResponseEntity<Void> unfollow(Item i) {
         long id = accounts.requireSession(i.session()).id();
@@ -293,7 +293,7 @@ public class InternalAccountController implements InternalAccountApi {
         return ResponseEntity.noContent().build();
     }
 
-    /* Lists the API keys registered to the signed-in account. */
+    /** Lists the API keys registered to the signed-in account. */
     @Override
     public List<AccountResponse.ApiKey> keys(Session s) {
         return keys.list(
@@ -304,7 +304,7 @@ public class InternalAccountController implements InternalAccountApi {
             .toList();
     }
 
-    /* Creates an API key for the current account and returns the generated key, its ID and prefix. */
+    /** Creates an API key for the current account and returns the generated key, its ID and prefix. */
     @Override
     public AccountResponse.CreatedKey createKey(NewApiKey c) {
         var created = keys.create(
@@ -320,7 +320,7 @@ public class InternalAccountController implements InternalAccountApi {
         );
     }
 
-    /* Revokes the requested API key for the current account. */
+    /** Revokes the requested API key for the current account. */
     @Override
     public ResponseEntity<Void> revokeKey(KeyId c) {
         keys.revoke(
@@ -332,11 +332,11 @@ public class InternalAccountController implements InternalAccountApi {
         return ResponseEntity.noContent().build();
     }
 
-    /* Combines API key details and recent usage for the account's usage page. */
+    /** Combines API key details and recent usage for the account's usage page. */
     @Override
     public AccountResponse.AccountUsage usage(Session s) {
         long id = accounts.requireSession(s.session()).id();
-        /* The inclusive window ends on the current UTC date. */
+        /** The inclusive window ends on the current UTC date. */
         java.time.LocalDate since = java.time.LocalDate.now(java.time.ZoneOffset.UTC)
             .minusDays(USAGE_WINDOW_DAYS - 1L);
         return AccountMapper.usage(
@@ -346,7 +346,7 @@ public class InternalAccountController implements InternalAccountApi {
         );
     }
 
-    /* Exports account data, followed items and API keys. */
+    /** Exports account data, followed items and API keys. */
     @Override
     public AccountResponse.Data export(Session s) {
         long id = accounts.requireSession(s.session()).id();
@@ -357,7 +357,7 @@ public class InternalAccountController implements InternalAccountApi {
         );
     }
 
-    /*
+    /**
      * Trims the supplied address and derives the key used by per-IP limits.
      * IPv6 addresses share a key within the same /64. A missing or blank
      * address yields null, which skips the per-IP limit.

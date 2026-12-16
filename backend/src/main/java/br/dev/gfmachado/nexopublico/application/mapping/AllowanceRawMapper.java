@@ -8,19 +8,19 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.Optional;
 
-/* Converts a row from the CEAP allowance file into an AllowanceEntry. */
+/** Converts a row from the CEAP allowance file into an AllowanceEntry. */
 public final class AllowanceRawMapper {
 
-    /*
+    /**
      * Stored in controle.carga to identify data loads that require reprocessing.
      * Increment this version whenever a conversion rule changes.
      */
     public static final int VERSION = 1;
 
-    /* Prevents direct instantiation of the mapper. */
+    /** Prevents direct instantiation of the mapper. */
     private AllowanceRawMapper() {}
 
-    /*
+    /**
      * Rows without a deputy ID produce an empty result.
      * This includes leadership entries such as "LID.GOV-CD".
      */
@@ -51,7 +51,7 @@ public final class AllowanceRawMapper {
         );
     }
 
-    /*
+    /**
      * Rounds half up to two decimal places and converts the result to cents.
      * For example, "1148.7" becomes 114870. Missing or blank values yield zero.
      */
@@ -66,7 +66,7 @@ public final class AllowanceRawMapper {
             .longValueExact();
     }
 
-    /*
+    /**
      * Parses the date portion of values such as "2024-02-07T00:00:00".
      * Missing or blank values yield null.
      */
@@ -81,7 +81,7 @@ public final class AllowanceRawMapper {
         );
     }
 
-    /* Keeps the digits of the supplier's CPF or CNPJ and yields null when none remain. */
+    /** Keeps the digits of the supplier's CPF or CNPJ and yields null when none remain. */
     static String digitsOnly(String value) {
         if (value == null) {
             return null;
@@ -91,7 +91,7 @@ public final class AllowanceRawMapper {
         return digits.isEmpty() ? null : digits;
     }
 
-    /*
+    /**
      * Uppercases and keeps state codes with two characters.
      * Missing or blank values, other lengths and the NA leadership marker yield null.
      */
@@ -104,17 +104,17 @@ public final class AllowanceRawMapper {
         return v.length() == 2 && !v.equals("NA") ? v : null;
     }
 
-    /* Returns null for a missing or blank optional field and trims other values. */
+    /** Returns null for a missing or blank optional field and trims other values. */
     private static String trimToNull(String value) {
         return empty(value) ? null : value.trim();
     }
 
-    /* Trims and parses an integer field that requires a value. */
+    /** Trims and parses an integer field that requires a value. */
     private static int parseRequiredInt(String value) {
         return Integer.parseInt(value.trim());
     }
 
-    /* Treats missing and whitespace-only fields as empty. */
+    /** Treats missing and whitespace-only fields as empty. */
     private static boolean empty(String value) {
         return value == null || value.isBlank();
     }

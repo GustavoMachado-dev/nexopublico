@@ -11,7 +11,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-/*
+/**
  * Publishes audience and feature usage statistics for accounts with a complete
  * profile. Totals and groups by state, age bracket and usage profile use the
  * same minimum account count.
@@ -19,10 +19,10 @@ import java.util.Map;
 @Component
 public class QueryPublicUsageUsecase implements Usecase<LocalDate, QueryPublicUsageUsecase.PublicStats> {
 
-    /* Minimum account count required for publication. */
+    /** Minimum account count required for publication. */
     public static final int MIN = 5;
 
-    /*
+    /**
      * Holds the overall audience breakdown.
      * When the total is below MIN, the total is null and all lists are empty.
      */
@@ -34,7 +34,7 @@ public class QueryPublicUsageUsecase implements Usecase<LocalDate, QueryPublicUs
         List<Usage> usage
     ) {}
 
-    /*
+    /**
      * Holds the breakdown for one feature.
      * When fewer than MIN accounts use it, the count is null and all groups are empty.
      */
@@ -48,12 +48,12 @@ public class QueryPublicUsageUsecase implements Usecase<LocalDate, QueryPublicUs
 
     private final UserPort users;
 
-    /* Uses the account port to retrieve counts by dimension. */
+    /** Uses the account port to retrieve counts by dimension. */
     public QueryPublicUsageUsecase(UserPort users) {
         this.users = users;
     }
 
-    /* Checks the audience total before querying feature usage and the other breakdowns. */
+    /** Checks the audience total before querying feature usage and the other breakdowns. */
     @Override
     public PublicStats execute(LocalDate today) {
         Map<String, Long> stateCode = users.countBy("uf", today);
@@ -88,7 +88,7 @@ public class QueryPublicUsageUsecase implements Usecase<LocalDate, QueryPublicUs
         );
     }
 
-    /* Checks the feature total before querying the age and profile breakdowns. */
+    /** Checks the feature total before querying the age and profile breakdowns. */
     private Usage usage(AccountFeatureUsage action, LocalDate today) {
         Map<String, Long> stateCode = users.countBy("uf", today, action);
         long accounts = sumCounts(stateCode);
@@ -118,7 +118,7 @@ public class QueryPublicUsageUsecase implements Usecase<LocalDate, QueryPublicUs
         );
     }
 
-    /* Sums the raw counts before applying the publication threshold. */
+    /** Sums the raw counts before applying the publication threshold. */
     private static long sumCounts(Map<String, Long> counts) {
         return counts.values()
             .stream()

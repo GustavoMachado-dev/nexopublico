@@ -29,7 +29,7 @@ record FollowedItem(
         }
 
         String a = target == null ? "" : target.strip();
-        
+
         if (!TARGET_FORMAT.matcher(a).matches()) {
             throw new InvalidDataException(
                 "alvo",

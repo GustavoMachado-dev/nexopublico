@@ -55,7 +55,7 @@ public class ReferencesQueryAdapter implements ReferencesQueryPort {
         .list();
 
         List<Refs.Item> themes = items("SELECT cod_camara::text, NULL, nome FROM core.tema ORDER BY nome");
-        
+
         List<Refs.Item> categories = items("SELECT id::text, NULL, nome FROM core.tipo_despesa ORDER BY nome");
 
         List<Refs.Item> kinds = items("""

@@ -10,7 +10,7 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
-/*
+/**
  * Opens sessions and returns the original token for the session cookie.
  * The session store receives the token's SHA-256 hash. ValidateSessionUsecase
  * renews the expiration when the session is used.
@@ -18,10 +18,10 @@ import java.time.ZoneOffset;
 @Component
 public class AccountSessions {
 
-    /* Initial validity period for a newly opened session. */
+    /** Initial validity period for a newly opened session. */
     public static final Duration VALIDITY = Duration.ofDays(30);
 
-    /* Carries the original token, its expiration and the signed-in user. */
+    /** Carries the original token, its expiration and the signed-in user. */
     public record OpenSession(
         String token,
         OffsetDateTime expiresAt,
@@ -30,12 +30,12 @@ public class AccountSessions {
 
     private final SessionPort sessions;
 
-    /* Receives the port used to persist sessions. */
+    /** Receives the port used to persist sessions. */
     public AccountSessions(SessionPort sessions) {
         this.sessions = sessions;
     }
 
-    /* Persists the session before returning its token to the caller. */
+    /** Persists the session before returning its token to the caller. */
     OpenSession open(User user, String userAgent) {
         String token = VerificationCode.token();
         OffsetDateTime expires = OffsetDateTime.now(ZoneOffset.UTC).plus(VALIDITY);

@@ -14,7 +14,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
 
-/*
+/**
  * Signs in with an email and password as defined by decision D-4.
  * Applies failed-attempt limits per account and IP. Within those limits,
  * a missing account and an incorrect password use the same credentials error.
@@ -23,12 +23,12 @@ import java.util.Optional;
 @Component
 public class SignInUsecase implements Usecase<SignInUsecase.Input, AccountSessions.OpenSession> {
 
-    /* Failed-attempt limits per account and IP within the same time window. */
+    /** Failed-attempt limits per account and IP within the same time window. */
     static final int PER_ACCOUNT = 10;
     static final int PER_IP = 30;
     static final Duration WINDOW = Duration.ofMinutes(15);
 
-    /* Carries the credentials, request IP key and session user agent. */
+    /** Carries the credentials, request IP key and session user agent. */
     public record Input(
         String email,
         String password,
@@ -42,7 +42,7 @@ public class SignInUsecase implements Usecase<SignInUsecase.Input, AccountSessio
     private final AccountSessions sessions;
     private volatile String dummyHash;
 
-    /* Receives the account store, password hasher, attempt store and session opener. */
+    /** Receives the account store, password hasher, attempt store and session opener. */
     public SignInUsecase(
         UserPort users,
         PasswordHashPort hash,
@@ -55,7 +55,7 @@ public class SignInUsecase implements Usecase<SignInUsecase.Input, AccountSessio
         this.sessions = sessions;
     }
 
-    /* Checks the attempt limits and credentials before opening a session. */
+    /** Checks the attempt limits and credentials before opening a session. */
     @Override
     public AccountSessions.OpenSession execute(Input p) {
         String ip = p.ipKey() == null ? "desconhecido" : p.ipKey();
@@ -95,7 +95,7 @@ public class SignInUsecase implements Usecase<SignInUsecase.Input, AccountSessio
         return sessions.open(user, p.userAgent());
     }
 
-    /*
+    /**
      * Performs a password hash check for a missing account and always rejects it.
      * The lock protects first-time hash generation. The check runs outside it.
      */
@@ -112,7 +112,7 @@ public class SignInUsecase implements Usecase<SignInUsecase.Input, AccountSessio
         return false;
     }
 
-    /* Returns the error and retry delay for an exceeded attempt limit. */
+    /** Returns the error and retry delay for an exceeded attempt limit. */
     private static LimitExceededException limit() {
         return new LimitExceededException(
             "Muitas tentativas. Tente novamente mais tarde ou recupere a senha.",

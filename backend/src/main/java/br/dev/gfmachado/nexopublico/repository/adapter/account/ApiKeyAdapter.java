@@ -59,9 +59,9 @@ public class ApiKeyAdapter implements ApiKeyPort {
                 .param("u", userId)
                 .query(
                     (rs, i) -> new ApiKey(
-                        rs.getLong(1), 
-                        rs.getString(2), 
-                        rs.getString(3), 
+                        rs.getLong(1),
+                        rs.getString(2),
+                        rs.getString(3),
                         rs.getObject(4, OffsetDateTime.class),
                         rs.getObject(5, OffsetDateTime.class)
                     )

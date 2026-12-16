@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
-/*
+/**
  * Counts requests by API key and UTC day for the account usage page.
  * Registration updates memory. A scheduled flush persists counts in batches.
  * Unpersisted counts can be lost if the process stops.
@@ -22,7 +22,7 @@ public class ApiKeyUsageCounter {
 
     private static final Logger log = LoggerFactory.getLogger(ApiKeyUsageCounter.class);
 
-    /* Identifies an API key and the UTC day when its requests occurred. */
+    /** Identifies an API key and the UTC day when its requests occurred. */
     private record Bucket(
         long keyId,
         LocalDate day
@@ -31,12 +31,12 @@ public class ApiKeyUsageCounter {
     private final ApiKeyUsagePort port;
     private final ConcurrentHashMap<Bucket, Long> accumulated = new ConcurrentHashMap<>();
 
-    /* Uses the supplied port to persist request counts. */
+    /** Uses the supplied port to persist request counts. */
     public ApiKeyUsageCounter(ApiKeyUsagePort port) {
         this.port = port;
     }
 
-    /* Records one authenticated request for the current UTC day in memory. */
+    /** Records one authenticated request for the current UTC day in memory. */
     public void register(long keyId) {
         Bucket bucket = new Bucket(
             keyId,
@@ -45,7 +45,7 @@ public class ApiKeyUsageCounter {
         accumulated.merge(bucket, 1L, Long::sum);
     }
 
-    /* Persists pending counts in a batch and requeues them after a failed write. */
+    /** Persists pending counts in a batch and requeues them after a failed write. */
     @Scheduled(
         fixedDelayString = "${nexopublico.uso.flush-intervalo:60s}",
         initialDelayString = "60s"
@@ -72,7 +72,7 @@ public class ApiKeyUsageCounter {
         }
     }
 
-    /*
+    /**
      * Removes each bucket's total atomically. A merge after the removal starts
      * a new total for a later flush.
      */
@@ -93,7 +93,7 @@ public class ApiKeyUsageCounter {
         return batch;
     }
 
-    /* Merges the failed batch with any counts registered since the drain. */
+    /** Merges the failed batch with any counts registered since the drain. */
     private void restoreBatch(List<ApiKeyUsagePort.Increment> batch) {
         for (ApiKeyUsagePort.Increment i : batch) {
             Bucket bucket = new Bucket(

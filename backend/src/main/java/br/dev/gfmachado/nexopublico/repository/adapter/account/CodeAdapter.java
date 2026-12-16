@@ -24,7 +24,7 @@ public class CodeAdapter implements CodePort {
                 .param("u", userId)
                 .param("f", purpose.name())
         .update();
-        
+
         jdbc.sql("""
                     INSERT INTO conta.codigo (usuario_id, finalidade, codigo_hash, dado, expira_em)
                     VALUES (:u, :f, :h, :d, :x)
@@ -49,12 +49,12 @@ public class CodeAdapter implements CodePort {
                     .param("agora", now)
                     .query(
                         (rs, i) -> new Code(
-                            rs.getLong(1), 
-                            rs.getLong(2), 
+                            rs.getLong(1),
+                            rs.getLong(2),
                             VerificationPurpose.valueOf(rs.getString(3)),
-                            rs.getBytes(4), 
+                            rs.getBytes(4),
                             rs.getString(5),
-                            rs.getInt(6), 
+                            rs.getInt(6),
                             rs.getObject(7, OffsetDateTime.class)
                         )
                     )

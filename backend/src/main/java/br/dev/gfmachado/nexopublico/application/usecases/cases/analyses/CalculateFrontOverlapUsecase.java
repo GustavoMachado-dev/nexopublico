@@ -63,7 +63,7 @@ public class CalculateFrontOverlapUsecase implements Usecase<CalculateFrontOverl
         );
 
         List<AnalysisQueries.Overlap> pairs = new ArrayList<>();
-        
+
         for (int i = 0; i < fronts.size(); i++) {
             for (int j = i + 1; j < fronts.size(); j++) {
                 AnalysisQueries.FrontMembers a = fronts.get(i);

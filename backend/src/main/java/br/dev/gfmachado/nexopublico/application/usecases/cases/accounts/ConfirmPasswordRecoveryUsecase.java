@@ -9,14 +9,14 @@ import br.dev.gfmachado.nexopublico.core.port.account.UserPort;
 import br.dev.gfmachado.nexopublico.core.rule.NormalizedEmail;
 import org.springframework.stereotype.Component;
 
-/*
+/**
  * Resets the password using a recovery code, closes all sessions and clears
  * password attempts. The user then signs in with the new password.
  */
 @Component
 public class ConfirmPasswordRecoveryUsecase implements Usecase<ConfirmPasswordRecoveryUsecase.Input, Void> {
 
-    /* Carries the account email, recovery code and new password to validate. */
+    /** Carries the account email, recovery code and new password to validate. */
     public record Input(
         String email,
         String code,
@@ -29,7 +29,7 @@ public class ConfirmPasswordRecoveryUsecase implements Usecase<ConfirmPasswordRe
     private final SessionPort sessions;
     private final PasswordAttemptPort attempts;
 
-    /* Receives account storage, code verification, password validation and session services. */
+    /** Receives account storage, code verification, password validation and session services. */
     public ConfirmPasswordRecoveryUsecase(
         UserPort users,
         AccountCodes codes,
@@ -44,7 +44,7 @@ public class ConfirmPasswordRecoveryUsecase implements Usecase<ConfirmPasswordRe
         this.attempts = attempts;
     }
 
-    /*
+    /**
      * Checks the recovery code before validating the new password, so the breach
      * lookup and the hash run only for whoever holds the code. The code is used
      * only after the password is accepted: a rejected password does not spend it.
@@ -69,7 +69,7 @@ public class ConfirmPasswordRecoveryUsecase implements Usecase<ConfirmPasswordRe
         return null;
     }
 
-    /* Resolves the account through its normalized email and raises an invalid code error if absent. */
+    /** Resolves the account through its normalized email and raises an invalid code error if absent. */
     private long requireUserId(String email) {
         return (NormalizedEmail.from(email)
             .map(NormalizedEmail::key)

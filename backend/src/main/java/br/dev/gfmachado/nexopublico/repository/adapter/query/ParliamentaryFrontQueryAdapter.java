@@ -31,22 +31,22 @@ public class ParliamentaryFrontQueryAdapter implements ParliamentaryFrontQueryPo
 
         p.put("leg", f.term());
         p.put("busca", emptyToNull(f.search()));
-        
+
         String fromWhere = """
                   FROM core.frente fr
                   LEFT JOIN core.deputado c ON c.id = fr.coordenador_id
                  WHERE fr.legislatura_id = :leg
                    AND (CAST(:busca AS text) IS NULL OR core.normalizar(fr.titulo) LIKE '%' || core.normalizar(:busca) || '%')
                 """;
-        
+
         long total = jdbc.sql("SELECT count(*) " + fromWhere)
                 .params(p)
                 .query(Long.class)
         .single();
-        
+
         p.put("limite", f.size());
         p.put("deslocamento", f.offset());
-        
+
         List<ParliamentaryFrontQueries.Listing> items = jdbc.sql("""
                         SELECT fr.id_camara, fr.titulo, fr.legislatura_id, c.nome_parlamentar,
                                (SELECT count(*) FROM core.membro_frente mf WHERE mf.frente_id = fr.id) AS membros
@@ -54,27 +54,27 @@ public class ParliamentaryFrontQueryAdapter implements ParliamentaryFrontQueryPo
                 .params(p)
                 .query(
                         (rs, i) -> new ParliamentaryFrontQueries.Listing(
-                                rs.getInt(1), 
-                                rs.getString(2), 
+                                rs.getInt(1),
+                                rs.getString(2),
                                 rs.getInt(3),
-                                rs.getString(4), 
+                                rs.getString(4),
                                 rs.getInt(5)
                         )
                 )
         .list();
-        
+
         return new Page<>(items, f.page(), f.size(), total);
     }
 
     @Override
     public Optional<ParliamentaryFrontQueries.Detail> detail(int id) {
-       
+
         record Cab(
-                int internal, 
-                int term, 
-                String title, 
-                LocalDate creation, 
-                String phone, 
+                int internal,
+                int term,
+                String title,
+                LocalDate creation,
+                String phone,
                 String situation,
                    String url, Refs.DeputyRef coordinator) {}
 
@@ -87,24 +87,24 @@ public class ParliamentaryFrontQueryAdapter implements ParliamentaryFrontQueryPo
                         .param("id", id)
                         .query(
                                 (rs, i) -> new Cab(
-                                        rs.getInt(1), 
-                                        rs.getInt(2), 
+                                        rs.getInt(1),
+                                        rs.getInt(2),
                                         rs.getString(3),
-                                        rs.getObject(4, LocalDate.class), 
-                                        rs.getString(5), 
-                                        rs.getString(6), 
+                                        rs.getObject(4, LocalDate.class),
+                                        rs.getString(5),
+                                        rs.getString(6),
                                         rs.getString(7),
-                                        rs.getObject(8) == null ? null 
+                                        rs.getObject(8) == null ? null
                                                 : new Refs.DeputyRef(
-                                                        rs.getInt(8), 
-                                                        rs.getString(9), 
-                                                        null, 
+                                                        rs.getInt(8),
+                                                        rs.getString(9),
+                                                        null,
                                                         null
                                                 )
                                 )
                         )
         .optional();
-        
+
         if (hdr.isEmpty()) return Optional.empty();
         Cab c = hdr.get();
 
@@ -124,39 +124,39 @@ public class ParliamentaryFrontQueryAdapter implements ParliamentaryFrontQueryPo
                 .param("leg", c.term())
                 .query(
                         (rs, i) -> new ParliamentaryFrontQueries.Member(
-                                rs.getInt(1), 
-                                rs.getString(2), 
+                                rs.getInt(1),
+                                rs.getString(2),
                                 rs.getString(3),
-                                rs.getString(4), 
+                                rs.getString(4),
                                 rs.getString(5)
                         )
                 )
         .list();
 
         Map<String, Integer> counted = new java.util.TreeMap<>();
-        
+
         members.forEach(m -> counted.merge(m.party() == null ? "Sem partido" : m.party(), 1, Integer::sum));
-        
+
         List<ParliamentaryFrontQueries.PartyCount> byParty = counted.entrySet().stream()
                 .map(e -> new ParliamentaryFrontQueries.PartyCount(e.getKey(), e.getValue()))
                 .sorted(
                         (a, b) -> Integer.compare(
-                                b.members(), 
+                                b.members(),
                                 a.members()
                                 )
                         )
                 .toList();
 
         return Optional.of(new ParliamentaryFrontQueries.Detail(
-                id, 
-                c.title(), 
-                c.term(), 
-                c.creation(), 
+                id,
+                c.title(),
+                c.term(),
+                c.creation(),
                 c.phone(),
-                c.situation(), 
-                c.url(), 
-                c.coordinator(), 
-                members, 
+                c.situation(),
+                c.url(),
+                c.coordinator(),
+                members,
                 byParty
                 )
         );

@@ -26,29 +26,29 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/*
+/**
  * Groups the public query controllers, with one class per QueriesApi interface.
  * Each controller delegates queries to application services and maps the results
  * to API responses.
  */
 public final class QueriesController {
 
-    /* The outer class serves as a namespace for the nested controllers. */
+    /** The outer class serves as a namespace for the nested controllers. */
     private QueriesController() {}
 
-    /* Exposes public queries for spending totals and suppliers. */
+    /** Exposes public queries for spending totals and suppliers. */
     @RestController
     public static class Spending implements QueriesApi.Spending {
         private final SpendingService service;
         private final DefaultPeriods defaults;
 
-        /* Receives the spending service and the provider of default periods. */
+        /** Receives the spending service and the provider of default periods. */
         public Spending(SpendingService service, DefaultPeriods defaults) {
             this.service = service;
             this.defaults = defaults;
         }
 
-        /* Uses the same spending filter to run the query and build the overview. */
+        /** Uses the same spending filter to run the query and build the overview. */
         @Override
         public QueriesResponse.SpendingOverview overview(QueriesRequest.Spending request) {
             SpendingQueries.Filter filter = QueriesMapper.filter(
@@ -61,7 +61,7 @@ public final class QueriesController {
             );
         }
 
-        /* Lists suppliers using the request filters and the default expenses year. */
+        /** Lists suppliers using the request filters and the default expenses year. */
         @Override
         public PageResponse<QueriesResponse.Supplier> suppliers(QueriesRequest.Suppliers request) {
             return Conversions.page(
@@ -75,7 +75,7 @@ public final class QueriesController {
             );
         }
 
-        /* Loads a supplier by ID, using the default expenses year when the year is omitted. */
+        /** Loads a supplier by ID, using the default expenses year when the year is omitted. */
         @Override
         public QueriesResponse.SupplierDetail supplier(int id, Integer year) {
             return QueriesMapper.supplier(
@@ -87,19 +87,19 @@ public final class QueriesController {
         }
     }
 
-    /* Exposes public voting event queries. */
+    /** Exposes public voting event queries. */
     @RestController
     public static class VotingEvents implements QueriesApi.VotingEvents {
         private final VotingEventsService service;
         private final DefaultPeriods defaults;
 
-        /* Receives the voting event service and the provider of the default voting end date. */
+        /** Receives the voting event service and the provider of the default voting end date. */
         public VotingEvents(VotingEventsService service, DefaultPeriods defaults) {
             this.service = service;
             this.defaults = defaults;
         }
 
-        /* Lists voting events using the request filters and the default end date. */
+        /** Lists voting events using the request filters and the default end date. */
         @Override
         public PageResponse<QueriesResponse.VotingEvent> list(QueriesRequest.VotingEvents request) {
             return Conversions.page(
@@ -113,7 +113,7 @@ public final class QueriesController {
             );
         }
 
-        /* Returns the details of the voting event identified by the request. */
+        /** Returns the details of the voting event identified by the request. */
         @Override
         public QueriesResponse.VotingEventDetail detail(String id) {
             return QueriesMapper.votingEvent(
@@ -122,17 +122,17 @@ public final class QueriesController {
         }
     }
 
-    /* Exposes public legislative proposal queries. */
+    /** Exposes public legislative proposal queries. */
     @RestController
     public static class LegislativeProposals implements QueriesApi.LegislativeProposals {
         private final LegislativeProposalsService service;
 
-        /* Receives the service used to list and look up legislative proposals. */
+        /** Receives the service used to list and look up legislative proposals. */
         public LegislativeProposals(LegislativeProposalsService service) {
             this.service = service;
         }
 
-        /* Applies the request filters and maps the proposal results to a page. */
+        /** Applies the request filters and maps the proposal results to a page. */
         @Override
         public PageResponse<QueriesResponse.LegislativeProposal> list(QueriesRequest.LegislativeProposals request) {
             return Conversions.page(
@@ -143,7 +143,7 @@ public final class QueriesController {
             );
         }
 
-        /* Looks up the proposal by ID and passes the supplied client value to the service. */
+        /** Looks up the proposal by ID and passes the supplied client value to the service. */
         @Override
         public QueriesResponse.LegislativeProposalDetail detail(int id, String client) {
             return QueriesMapper.proposal(
@@ -155,19 +155,19 @@ public final class QueriesController {
         }
     }
 
-    /* Exposes public party queries by legislative term. */
+    /** Exposes public party queries by legislative term. */
     @RestController
     public static class Parties implements QueriesApi.Parties {
         private final PartiesService service;
         private final ReferencesService references;
 
-        /* Receives the party service and the reference service used to resolve the current term. */
+        /** Receives the party service and the reference service used to resolve the current term. */
         public Parties(PartiesService service, ReferencesService references) {
             this.service = service;
             this.references = references;
         }
 
-        /* Lists parties for the selected term, defaulting to the current term. */
+        /** Lists parties for the selected term, defaulting to the current term. */
         @Override
         public List<QueriesResponse.Party> list(Integer term) {
             return service.list(
@@ -178,7 +178,7 @@ public final class QueriesController {
                 .toList();
         }
 
-        /* Loads a party by ID for the selected term, defaulting to the current term. */
+        /** Loads a party by ID for the selected term, defaulting to the current term. */
         @Override
         public QueriesResponse.PartyDetail detail(int id, Integer term) {
             return QueriesMapper.party(
@@ -190,19 +190,19 @@ public final class QueriesController {
         }
     }
 
-    /* Exposes public queries for legislative bodies and their events. */
+    /** Exposes public queries for legislative bodies and their events. */
     @RestController
     public static class LegislativeBodies implements QueriesApi.LegislativeBodies {
         private final LegislativeBodiesService service;
         private final DefaultPeriods defaults;
 
-        /* Receives the legislative body service and the provider of default event periods. */
+        /** Receives the legislative body service and the provider of default event periods. */
         public LegislativeBodies(LegislativeBodiesService service, DefaultPeriods defaults) {
             this.service = service;
             this.defaults = defaults;
         }
 
-        /* Applies the request filters and maps the matching legislative bodies to a page. */
+        /** Applies the request filters and maps the matching legislative bodies to a page. */
         @Override
         public PageResponse<QueriesResponse.LegislativeBody> list(QueriesRequest.LegislativeBodies request) {
             return Conversions.page(
@@ -213,7 +213,7 @@ public final class QueriesController {
             );
         }
 
-        /* Loads a legislative body by ID and uses the default events year when the year is omitted. */
+        /** Loads a legislative body by ID and uses the default events year when the year is omitted. */
         @Override
         public QueriesResponse.LegislativeBodyDetail detail(int id, Integer year) {
             return QueriesMapper.body(
@@ -224,7 +224,7 @@ public final class QueriesController {
             );
         }
 
-        /* Lists legislative events using the request filters and the default agenda start date. */
+        /** Lists legislative events using the request filters and the default agenda start date. */
         @Override
         public PageResponse<QueriesResponse.LegislativeEvent> events(QueriesRequest.LegislativeEvents request) {
             return Conversions.page(
@@ -239,19 +239,19 @@ public final class QueriesController {
         }
     }
 
-    /* Exposes public parliamentary front queries. */
+    /** Exposes public parliamentary front queries. */
     @RestController
     public static class ParliamentaryFronts implements QueriesApi.ParliamentaryFronts {
         private final ParliamentaryFrontsService service;
         private final ReferencesService references;
 
-        /* Receives the parliamentary front service and the reference service for term defaults. */
+        /** Receives the parliamentary front service and the reference service for term defaults. */
         public ParliamentaryFronts(ParliamentaryFrontsService service, ReferencesService references) {
             this.service = service;
             this.references = references;
         }
 
-        /* Lists parliamentary fronts using the request filters and the current term as a default. */
+        /** Lists parliamentary fronts using the request filters and the current term as a default. */
         @Override
         public PageResponse<QueriesResponse.ParliamentaryFront> list(QueriesRequest.ParliamentaryFronts request) {
             return Conversions.page(
@@ -265,7 +265,7 @@ public final class QueriesController {
             );
         }
 
-        /* Loads the details of the parliamentary front identified by the request. */
+        /** Loads the details of the parliamentary front identified by the request. */
         @Override
         public QueriesResponse.ParliamentaryFrontDetail detail(int id) {
             return QueriesMapper.front(
@@ -274,21 +274,21 @@ public final class QueriesController {
         }
     }
 
-    /* Exposes proximity, front overlap, spending outlier and bottleneck analyses. */
+    /** Exposes proximity, front overlap, spending outlier and bottleneck analyses. */
     @RestController
     public static class Analyses implements QueriesApi.Analyses {
         private final AnalysisService service;
         private final ReferencesService references;
         private final DefaultPeriods defaults;
 
-        /* Receives the analysis and reference services along with the default period provider. */
+        /** Receives the analysis and reference services along with the default period provider. */
         public Analyses(AnalysisService service, ReferencesService references, DefaultPeriods defaults) {
             this.service = service;
             this.references = references;
             this.defaults = defaults;
         }
 
-        /* Returns the proximity map for the selected legislative term, defaulting to the current term. */
+        /** Returns the proximity map for the selected legislative term, defaulting to the current term. */
         @Override
         public QueriesResponse.ProximityMap proximity(Integer term) {
             return QueriesMapper.map(
@@ -298,7 +298,7 @@ public final class QueriesController {
             );
         }
 
-        /* Lists front overlaps for the selected term using the requested member threshold and limit. */
+        /** Lists front overlaps for the selected term using the requested member threshold and limit. */
         @Override
         public List<QueriesResponse.Overlap> fronts(Integer term, int minMembers, int limit) {
             return service.frontOverlap(
@@ -311,7 +311,7 @@ public final class QueriesController {
                 .toList();
         }
 
-        /* Returns spending outlier results using the validated category and the requested criterion. */
+        /** Returns spending outlier results using the validated category and the requested criterion. */
         @Override
         public QueriesResponse.OutlierLab outliers(Integer year, Integer category, String method, Double parameter,
                                                    String scale) {
@@ -328,7 +328,7 @@ public final class QueriesController {
             );
         }
 
-        /*
+        /**
          * Checks the category against the expense categories for the current term.
          * A missing or unlisted category becomes null so the outlier analysis skips
          * the histogram and avoids a separate cache entry for each unknown ID.
@@ -345,7 +345,7 @@ public final class QueriesController {
             return known ? category : null;
         }
 
-        /* Returns a page of unusual entries using the same category and criterion rules as the outlier query. */
+        /** Returns a page of unusual entries using the same category and criterion rules as the outlier query. */
         @Override
         public PageResponse<QueriesResponse.UnusualEntry> unusualEntries(
                 Integer year, Integer category, String method, Double parameter, String scale, String order,
@@ -369,7 +369,7 @@ public final class QueriesController {
             );
         }
 
-        /*
+        /**
          * Lists bottlenecks using the requested year and minimum number of passages.
          * Defaults to the proceedings year when none is supplied and passes an empty
          * list to the service when no kinds are specified.
@@ -387,7 +387,7 @@ public final class QueriesController {
         }
     }
 
-    /* Exposes reference data, search, data and source status, and public usage statistics. */
+    /** Exposes reference data, search, data and source status, and public usage statistics. */
     @RestController
     public static class References implements QueriesApi.References {
         private final ReferencesService service;
@@ -395,7 +395,7 @@ public final class QueriesController {
         private final VisitsService visits;
         private final AccountsService accounts;
 
-        /* Receives the services for reference data, source status, visits and account usage. */
+        /** Receives the services for reference data, source status, visits and account usage. */
         public References(ReferencesService service, SourceService source, VisitsService visits, AccountsService accounts) {
             this.service = service;
             this.source = source;
@@ -403,7 +403,7 @@ public final class QueriesController {
             this.accounts = accounts;
         }
 
-        /* Loads reference data for the requested term and includes the current term in the response. */
+        /** Loads reference data for the requested term and includes the current term in the response. */
         @Override
         public QueriesResponse.References references(Integer term) {
             int current = service.currentTerm();
@@ -415,7 +415,7 @@ public final class QueriesController {
             );
         }
 
-        /* Runs the search with the requested limit and includes the query text in the response. */
+        /** Runs the search with the requested limit and includes the query text in the response. */
         @Override
         public QueriesResponse.Search find(String q, int limit) {
             return QueriesMapper.search(
@@ -427,7 +427,7 @@ public final class QueriesController {
             );
         }
 
-        /* Maps the data status reported by the reference service to the public response. */
+        /** Maps the data status reported by the reference service to the public response. */
         @Override
         public QueriesResponse.DataStatus dataStatus() {
             return QueriesMapper.situation(
@@ -435,7 +435,7 @@ public final class QueriesController {
             );
         }
 
-        /* Returns the status reported by the source service. */
+        /** Returns the status reported by the source service. */
         @Override
         public QueriesResponse.SourceStatus sourceStatus() {
             return QueriesMapper.source(
@@ -443,7 +443,7 @@ public final class QueriesController {
             );
         }
 
-        /* Returns visit statistics using the current application date as the query reference. */
+        /** Returns visit statistics using the current application date as the query reference. */
         @Override
         public QueriesResponse.Visits visits() {
             return QueriesMapper.visits(
@@ -451,7 +451,7 @@ public final class QueriesController {
             );
         }
 
-        /* Returns public account usage statistics using the current application date as the query reference. */
+        /** Returns public account usage statistics using the current application date as the query reference. */
         @Override
         public QueriesResponse.PublicStats publicUsage() {
             return QueriesMapper.publicUsage(
