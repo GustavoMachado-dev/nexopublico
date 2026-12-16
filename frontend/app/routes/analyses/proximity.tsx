@@ -116,7 +116,7 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
                 ...map.agrupamentos.map((a) => ({
                   paramKey: String(a.k),
                   text: `${a.k}${a.k === map.kSugerido ? " (sugerido)" : ""}`,
-                  changes: { groups: a.k === map.kSugerido ? null : a.k },
+                  changes: { grupos: a.k === map.kSugerido ? null : a.k },
                   active: a.k === k,
                   title: `Silhueta ${index(a.silhueta)}`,
                 })),

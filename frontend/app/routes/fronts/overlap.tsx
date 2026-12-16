@@ -168,7 +168,7 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
             options={MATRIX_SIZES.map((t) => ({
               paramKey: String(t),
               text: String(t),
-              changes: { matrix: t === MATRIX_SIZES[0] ? null : t },
+              changes: { matriz: t === MATRIX_SIZES[0] ? null : t },
               active: t === size,
             }))}
           />
