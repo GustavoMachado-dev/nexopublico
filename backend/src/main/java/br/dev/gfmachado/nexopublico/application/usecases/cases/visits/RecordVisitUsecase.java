@@ -9,8 +9,10 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 
 /**
- * Records a page view and, if it is the browser's first of the day, a visit. Automated accesses
- * do not count. The IP and the User-Agent only go into the hash and are not stored.
+ * Identifies the browser of the day and, if it is its first page of the day, records a visit and its origin.
+ * Automated accesses do not count. The IP and the User-Agent only go into the hash and are not stored. The
+ * page views and visits themselves are counted in memory by VisitCounter (see VisitsService) and written in
+ * batch.
  *
  * Cap: each IP (IPv6 by /64) adds at most {@link DailySalt#MAX_BROWSERS_PER_IP} visits per day.
  * Without it, a loop changing the User-Agent would add a visit on every request. Above the cap,
@@ -84,11 +86,7 @@ public class RecordVisitUsecase implements Usecase<RecordVisitUsecase.Input, Rec
             visits.deleteHashesBefore(input.day());
         }
 
-        boolean created = visits.register(
-            input.day(),
-            id.hash(),
-            salt.belowCap(id.ipKey())
-        );
+        boolean created = salt.belowCap(id.ipKey()) && visits.newBrowser(input.day(), id.hash());
 
         if (!created) {
             return Situation.PAGE_VIEW;

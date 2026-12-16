@@ -13,12 +13,17 @@ import java.util.List;
 public interface VisitPort {
 
     /**
-     * Counts a page view for the day and, if the hash has not appeared yet that day and {@code acceptNewVisit},
-     * a visit.
+     * Registers the browser hash for the day.
      *
-     * @return true if it counted a visit.
+     * @return true if the hash had not appeared yet that day (a new visit).
      */
-    boolean register(LocalDate day, byte[] hash, boolean acceptNewVisit);
+    boolean newBrowser(LocalDate day, byte[] hash);
+
+    /** Visits and page views of a day, counted in memory and added in one write. */
+    record Increment(LocalDate day, long visits, long pages) {}
+
+    /** Adds, in batch, the visits and page views of each day to its total. */
+    void accumulate(List<Increment> batch);
 
     Visits counts(LocalDate today);
 

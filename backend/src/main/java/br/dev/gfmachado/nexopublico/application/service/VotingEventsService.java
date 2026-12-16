@@ -5,6 +5,7 @@ import br.dev.gfmachado.nexopublico.application.usecases.cases.voting.FindVoting
 import br.dev.gfmachado.nexopublico.application.usecases.cases.voting.ListVotingEventsUsecase;
 import br.dev.gfmachado.nexopublico.core.model.Page;
 import br.dev.gfmachado.nexopublico.core.model.query.VotingEventQueries;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,12 +23,17 @@ public class VotingEventsService {
         this.detail = detail;
     }
 
-    /** One page of voting events matching the filter. */
+    /** One page of voting events matching the filter; cached when there is no text search (free text). */
+    @Cacheable(
+        value = "votacoes-lista",
+        condition = "#filter.search() == null || #filter.search().isBlank()"
+    )
     public Page<VotingEventQueries.Listing> list(VotingEventQueries.Filter filter) {
         return list.execute(filter);
     }
 
-    /** Detail of a voting event, with cohesion and dissenters. */
+    /** Detail of a voting event, with cohesion and dissenters, cached until the next data load. */
+    @Cacheable("votacao")
     public AnalyzedVotingEventDTO detail(String id) {
         return detail.execute(id);
     }

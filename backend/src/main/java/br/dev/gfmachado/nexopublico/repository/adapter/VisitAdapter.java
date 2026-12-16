@@ -6,6 +6,8 @@ import br.dev.gfmachado.nexopublico.core.rule.VisitOrigin;
 import br.dev.gfmachado.nexopublico.core.port.VisitPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -24,30 +26,41 @@ public class VisitAdapter implements VisitPort {
     }
 
     /**
-     * Counts a page view and, when the hash is new on the day and new visits are accepted, a visit.
+     * Registers the browser hash for the day.
      *
-     * @return whether a new visit was counted
+     * @return whether the hash is new on the day (a new visit)
      */
     @Override
-    public boolean register(LocalDate day, byte[] hash, boolean acceptNewVisit) {
-        // A single command: a new hash becomes a visit; every call is a page view. Concurrency is
-        // resolved by the keys.
+    public boolean newBrowser(LocalDate day, byte[] hash) {
+        // Concurrency is resolved by the key: of two equal hashes, only one is inserted.
         return jdbc.sql("""
-                    WITH novo AS (
-                        INSERT INTO controle.visita_hash (dia, hash) SELECT :dia, :hash WHERE :aceitar
-                        ON CONFLICT DO NOTHING RETURNING 1
-                    ), contagem AS (
-                        INSERT INTO leitura.visitas_dia AS v (dia, visitas, paginas)
-                        VALUES (:dia, (SELECT count(*) FROM novo), 1)
-                        ON CONFLICT (dia) DO UPDATE SET visitas = v.visitas + EXCLUDED.visitas, paginas = v.paginas + 1
-                    )
-                    SELECT EXISTS (SELECT 1 FROM novo)
+                    INSERT INTO controle.visita_hash (dia, hash) VALUES (:dia, :hash)
+                    ON CONFLICT DO NOTHING
                 """)
                 .param("dia", day)
                 .param("hash", hash)
-                .param("aceitar", acceptNewVisit)
-                .query(Boolean.class)
-        .single();
+        .update() == 1;
+    }
+
+    /**
+     * Adds each day's visits and page views to its row, in a transaction of its own: the counts are also written
+     * right before a read-only query of the visits.
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void accumulate(List<Increment> batch) {
+        // One row per day in the batch: the upsert adds to the existing total.
+        for (Increment i : batch) {
+            jdbc.sql("""
+                        INSERT INTO leitura.visitas_dia AS v (dia, visitas, paginas) VALUES (:dia, :visitas, :paginas)
+                        ON CONFLICT (dia) DO UPDATE
+                        SET visitas = v.visitas + EXCLUDED.visitas, paginas = v.paginas + EXCLUDED.paginas
+                    """)
+                    .param("dia", i.day())
+                    .param("visitas", i.visits())
+                    .param("paginas", i.pages())
+            .update();
+        }
     }
 
     /** Visits and page views of today, the current week, month and year, and the total since the first day. */

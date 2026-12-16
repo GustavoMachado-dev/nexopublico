@@ -1,9 +1,11 @@
 package br.dev.gfmachado.nexopublico.presentation.controller;
 
 import br.dev.gfmachado.nexopublico.IntegrationTest;
+import br.dev.gfmachado.nexopublico.application.service.VisitCounter;
 import br.dev.gfmachado.nexopublico.presentation.mapping.Dates;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -20,8 +22,13 @@ class VisitsIntegrationTest extends IntegrationTest {
     private static final String FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0";
     private static final String CHROME = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36";
 
+    @Autowired
+    private VisitCounter counter;
+
     @AfterEach
     void clear() {
+        // Counts still in memory would be written into the next test's day.
+        counter.flush();
         jdbc.sql("DELETE FROM controle.visita_hash").update();
         jdbc.sql("DELETE FROM leitura.visitas_dia").update();
         jdbc.sql("DELETE FROM leitura.origens_dia").update();

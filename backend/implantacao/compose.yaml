@@ -6,7 +6,8 @@
 # Os dois repositórios ficam lado a lado (NEXO_FRONTEND_DIR muda isso). Passo a passo em README.md.
 #
 # O backend guarda em memória o cache das análises, o limite de requisições e o sal das visitas: roda uma
-# única instância, sem réplicas.
+# única instância, sem réplicas. O frontend roda em NEXO_FRONTEND_REPLICAS processos (2 por padrão), um por núcleo:
+# a renderização do HTML ocupa um núcleo por processo (relatório 24, seção 4).
 
 name: nexopublico
 
@@ -90,6 +91,9 @@ services:
       NEXO_SMTP_PORTA: ${NEXO_SMTP_PORTA:-587}
       NEXO_SMTP_USUARIO: ${NEXO_SMTP_USUARIO:-}
       NEXO_SMTP_SENHA: ${NEXO_SMTP_SENHA:-}
+      # Limpeza do cache do Cloudflare ao fim de cada carga (README, seção "Cache na borda"). Sem os dois, desligada.
+      NEXO_CLOUDFLARE_ZONA: ${NEXO_CLOUDFLARE_ZONA:-}
+      NEXO_CLOUDFLARE_TOKEN: ${NEXO_CLOUDFLARE_TOKEN:-}
     # Arquivos da Câmara (bruto) e base para download: num volume do Docker ou, com NEXO_PASTA_BRUTO e
     # NEXO_PASTA_EXPORTACAO, numa pasta escolhida do servidor (README, seção "Pasta dos arquivos").
     volumes:
@@ -139,6 +143,12 @@ services:
       # Cloudflare Turnstile no cadastro e na recuperação de senha: liga só com as duas chaves.
       NEXO_TURNSTILE_CHAVE: ${NEXO_TURNSTILE_CHAVE:-}
       NEXO_TURNSTILE_SEGREDO: ${NEXO_TURNSTILE_SEGREDO:-}
+      # Segundos que o Cloudflare pode guardar cada página pública (README, seção "Cache na borda"). 0: desligado.
+      NEXO_CACHE_BORDA: ${NEXO_CACHE_BORDA:-0}
+    # Processos iguais atrás do Caddy, que manda cada visitante sempre ao mesmo (Caddyfile): o limite por visitante,
+    # o bloqueio e a sessão do painel ficam na memória de cada processo. Medido no relatório 21: até 171 MiB cada.
+    deploy:
+      replicas: ${NEXO_FRONTEND_REPLICAS:-2}
     mem_limit: 512m
     networks: [interna]
 

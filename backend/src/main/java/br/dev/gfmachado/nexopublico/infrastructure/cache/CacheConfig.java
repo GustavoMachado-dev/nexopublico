@@ -3,6 +3,7 @@ package br.dev.gfmachado.nexopublico.infrastructure.cache;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.cache.CacheManager;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
 import org.springframework.context.annotation.Bean;
@@ -13,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Configures in-memory caches for reference data and expensive analyses.
+ * Configures in-memory caches for reference data, expensive analyses and the most visited public queries.
  * SynchronizationService clears the caches after each data load.
  *
  * Per-cache entry limits bound growth from keys derived from API parameters.
@@ -21,6 +22,7 @@ import java.util.Set;
  */
 @Configuration
 @EnableCaching
+@EnableConfigurationProperties(EdgeCacheProperties.class)
 public class CacheConfig {
 
     static final Duration VALIDITY = Duration.ofHours(24);
@@ -42,7 +44,18 @@ public class CacheConfig {
             Map.entry("distribuicao-deputados", 8),
             Map.entry("fornecedores", 500),
             Map.entry("indice", 1),
-            Map.entry("indice-pagina", 200));
+            Map.entry("indice-pagina", 200),
+            Map.entry("deputados-lista", 200),
+            Map.entry("deputado-perfil", 1000),
+            Map.entry("deputado-gastos", 1000),
+            Map.entry("deputado-votos", 1000),
+            Map.entry("deputado-autorias", 1000),
+            Map.entry("deputado-atuacao", 1000),
+            Map.entry("deputado-trajetoria", 1000),
+            Map.entry("votacoes-lista", 300),
+            Map.entry("votacao", 500),
+            Map.entry("proposicoes-lista", 300),
+            Map.entry("partido", 100));
 
     @Bean
     CacheManager cacheManager() {
