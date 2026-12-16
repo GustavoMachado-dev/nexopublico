@@ -65,6 +65,13 @@ class AlertsIntegrationTest extends AccountIntegrationTest {
         assertThat(votes.getFirst()).contains("Votação nominal de teste nº 35");
         assertThat(votes.getLast()).contains("Votação nominal de teste nº 26");
         assertThat(news).extracting(NewsPort.NewsItem::path).contains("/votacoes/50001-35");
+        assertThat(news)
+            .filteredOn(n -> n.kind() == NewsPort.NewsKind.VOTE)
+            .allSatisfy(n -> {
+                assertThat(n.vote()).isNotBlank();
+                assertThat(n.body()).isNotBlank();
+                assertThat(n.summary()).isNotBlank();
+            });
 
         account("/exportar", Map.of("sessao", session)).andExpect(jsonPath("$.alertas.itens[0].tipo").value("DEPUTADO"));
     }
