@@ -1,17 +1,18 @@
 package br.dev.gfmachado.nexopublico.application.usecases.cases.source;
 
+import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.FindMissingDataUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.contracts.Usecase;
 import br.dev.gfmachado.nexopublico.core.model.SourceCheck;
 import br.dev.gfmachado.nexopublico.core.model.query.ReferenceQueries;
-import br.dev.gfmachado.nexopublico.core.port.DataCoveragePort;
 import br.dev.gfmachado.nexopublico.core.port.SourceCheckPort;
 import br.dev.gfmachado.nexopublico.core.port.query.ReferencesQueryPort;
+import br.dev.gfmachado.nexopublico.core.rule.ChamberCalendar;
 import br.dev.gfmachado.nexopublico.core.rule.DataCoverage;
 import br.dev.gfmachado.nexopublico.core.rule.SourceStatus;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.util.List;
 
 /**
@@ -24,30 +25,30 @@ public class FindSourceStatusUsecase implements Usecase<Void, ReferenceQueries.S
     /** Assessment window: one hour of checks every 5 minutes. */
     static final int WINDOW = 12;
 
-    /** Time zone of the Chamber's calendar, for the missing years. */
-    static final ZoneId BRASILIA = ZoneId.of("America/Sao_Paulo");
-
     private final SourceCheckPort verifications;
     private final ReferencesQueryPort references;
-    private final DataCoveragePort coverage;
+    private final FindMissingDataUsecase missing;
+    private final Clock clock;
 
-    /** Receives the check store, the reference queries with the data load status and the data coverage. */
-    public FindSourceStatusUsecase(SourceCheckPort verifications, ReferencesQueryPort references, DataCoveragePort coverage) {
+    /** Receives the check store, the reference queries with the data load status, the missing data and the clock. */
+    public FindSourceStatusUsecase(
+        SourceCheckPort verifications,
+        ReferencesQueryPort references,
+        FindMissingDataUsecase missing,
+        Clock clock
+    ) {
         this.verifications = verifications;
         this.references = references;
-        this.coverage = coverage;
+        this.missing = missing;
+        this.clock = clock;
     }
 
     /** Assesses the API and the file portal at the same moment, alongside the data load status. */
     @Override
     public ReferenceQueries.SourceStatus execute(Void entry) {
-        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime now = OffsetDateTime.now(clock);
         ReferenceQueries.DataLoadsStatus loads = references.loadsStatus();
-        DataCoverage.Gap gap = DataCoverage.missing(
-            now.atZoneSameInstant(BRASILIA).toLocalDate(),
-            coverage.loadedTerms(),
-            coverage.loadedYears()
-        );
+        DataCoverage.Gap gap = missing.execute(ChamberCalendar.today(clock));
 
         return new ReferenceQueries.SourceStatus(
             state(SourceCheck.Target.API, now),
