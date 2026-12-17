@@ -6,98 +6,67 @@
  * @module ~/components/visits
  * @layer presentation
  */
+import { HorizontalBars, type Bar } from "./charts";
 import { data, fraction, number } from "~/lib/format";
 import { profileTitle, STATES } from "~/lib/profile";
 import type { PublicGroup, VisitOrigins, VisitsPeriod, PublicStats, PublicUsage, Visits } from "~/types/references";
 
 const PERIODS: { key: keyof Omit<Visits, "desde" | "origens">; label: string }[] = [
   { key: "hoje", label: "Hoje" },
-  { key: "semana", label: "Semana corrente" },
-  { key: "mes", label: "Mês corrente" },
-  { key: "ano", label: "Ano corrente" },
-  { key: "total", label: "Total" },
+  { key: "semana", label: "Esta semana" },
+  { key: "mes", label: "Este mês" },
+  { key: "ano", label: "Este ano" },
+  { key: "total", label: "Desde o início" },
 ];
 
 interface VisitsBoardProps {
   visits: Visits;
 }
 
-/** Full panel with method and limitations, on the Sobre (about) page. */
+/** Visits and page views per period, as figures, with the counting method folded away (Sobre page). */
 export function VisitsBoard({ visits }: VisitsBoardProps) {
   return (
-    <div className="space-y-5">
-      <table className="w-full max-w-2xl text-sm">
-        <caption className="sr-only">Visitas e páginas vistas por período</caption>
-        <thead>
-          <tr className="muted border-b border-slate-200 text-left dark:border-slate-700">
-            <th scope="col" className="py-2 font-medium">
-              Período
-            </th>
-            <th scope="col" className="py-2 font-medium">
-              Desde
-            </th>
-            <th scope="col" className="py-2 text-right font-medium">
-              Visitas
-            </th>
-            <th scope="col" className="py-2 text-right font-medium">
-              Páginas vistas
-            </th>
-            <th scope="col" className="py-2 text-right font-medium">
-              Páginas por visita
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {PERIODS.map(({ key, label }) => {
-            const p: VisitsPeriod = visits[key];
-            return (
-              <tr key={key} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
-                <th scope="row" className="py-2 text-left font-medium">
-                  {label}
-                </th>
-                <td className="muted py-2 tabular-nums">{key === "hoje" ? "—" : data(p.inicio)}</td>
-                <td className="py-2 text-right tabular-nums">{number(p.visitas)}</td>
-                <td className="py-2 text-right tabular-nums">{number(p.paginas)}</td>
-                <td className="py-2 text-right tabular-nums">
-                  {p.visitas ? (p.paginas / p.visitas).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "—"}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-
-      <div className="grid gap-4 text-sm leading-relaxed md:grid-cols-2">
-        <div>
-          <h3 className="font-semibold">Definições</h3>
-          <dl className="muted mt-1 space-y-1">
-            <div>
-              <dt className="inline font-medium text-slate-800 dark:text-slate-200">Visita: </dt>
-              <dd className="inline">
-                um navegador distinto num dia, contado uma vez qualquer que seja o número de páginas abertas. Num período maior que um dia, é a soma
-                das visitas diárias: a mesma pessoa em dois dias conta duas vezes. O número de pessoas distintas no período não é medido.
+    <div className="space-y-4">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {PERIODS.map(({ key, label }) => {
+          const p: VisitsPeriod = visits[key];
+          return (
+            <div
+              key={key}
+              className={`rounded-lg border border-slate-200 p-4 dark:border-slate-700 ${key === "total" ? "col-span-2 sm:col-span-1" : ""}`}
+            >
+              <dt className="muted text-xs">
+                {label}
+                {key === "total" && p.inicio && <span className="block">desde {data(p.inicio)}</span>}
+              </dt>
+              <dd className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{number(p.visitas)}</dd>
+              <dd className="muted text-xs tabular-nums">
+                {number(p.paginas)} {p.paginas === 1 ? "página vista" : "páginas vistas"}
               </dd>
             </div>
-            <div>
-              <dt className="inline font-medium text-slate-800 dark:text-slate-200">Página vista: </dt>
-              <dd className="inline">cada página servida pelo servidor do site, inclusive a navegação entre páginas.</dd>
-            </div>
-            <div>
-              <dt className="inline font-medium text-slate-800 dark:text-slate-200">Períodos: </dt>
-              <dd className="inline">de calendário, no horário de Brasília; a semana começa na segunda-feira.</dd>
-            </div>
-          </dl>
-        </div>
-        <div>
-          <h3 className="font-semibold">Método e limitações</h3>
-          <ul className="muted mt-1 list-disc space-y-1 pl-5">
-            <li>A contagem é feita no servidor, sem cookies; visitas de dias diferentes não são associadas entre si.</li>
-            <li>Acessos automatizados conhecidos (robôs de busca e pré-visualização de links) são excluídos.</li>
-            <li>É uma estimativa: robôs não identificados podem aumentá-la, e vários navegadores numa mesma rede podem ser contados como um só.</li>
-            {visits.desde && <li>Contagem iniciada em {data(visits.desde)}.</li>}
-          </ul>
-        </div>
-      </div>
+          );
+        })}
+      </dl>
+
+      <details className="text-sm">
+        <summary className="cursor-pointer font-medium">Como contamos</summary>
+        <ul className="muted mt-2 list-disc space-y-1.5 pl-5 leading-relaxed">
+          <li>
+            <strong className="font-medium text-slate-800 dark:text-slate-200">Visita</strong> é um navegador diferente num mesmo dia, não importa
+            quantas páginas ele abra. Em períodos maiores, os dias se somam: quem volta em outro dia conta de novo.
+          </li>
+          <li>
+            <strong className="font-medium text-slate-800 dark:text-slate-200">Página vista</strong> é cada página aberta, inclusive ao navegar de uma
+            para outra.
+          </li>
+          <li>Sem cookies e sem identificar ninguém: a contagem é feita no servidor, e um dia não é ligado ao outro.</li>
+          <li>
+            Robôs conhecidos, como buscadores e prévias de links, ficam de fora. Ainda assim é uma estimativa: robôs disfarçados podem somar, e várias
+            pessoas na mesma rede podem contar como uma.
+          </li>
+          <li>Dias e semanas seguem o horário de Brasília; a semana começa na segunda-feira.</li>
+        </ul>
+      </details>
     </div>
   );
 }
@@ -127,8 +96,8 @@ const DETAIL_LABELS: Record<string, string> = {
 };
 
 function originName(origin: string, min: number) {
-  if (origin === "") return "Direta ou desconhecida";
-  if (origin === "*") return `Outras (menos de ${min} visitas cada)`;
+  if (origin === "") return "Direto ou desconhecido";
+  if (origin === "*") return `Outros sites (menos de ${min} visitas cada)`;
   return origin;
 }
 
@@ -136,133 +105,73 @@ interface OriginsBoardProps {
   origins: VisitOrigins;
 }
 
-/** Origin of visits and file downloads over the last 30 days, with definitions and limitations (Sobre page). */
+/** Where the visits came from over the last 30 days, as a ranking, with files and method folded away (Sobre page). */
 export function OriginsBoard({ origins: o }: OriginsBoardProps) {
-  // One row per origin, with visits to site pages and to embedded charts.
+  // One bar per origin: visits to site pages plus visits that started on an embedded chart.
   const byOrigin = new Map<string, { pagina: number; incorporado: number }>();
   for (const v of o.visitas) {
     const line = byOrigin.get(v.origem) ?? { pagina: 0, incorporado: 0 };
     line[v.tipo] += v.visitas;
     byOrigin.set(v.origem, line);
   }
-  const rows = [...byOrigin.entries()].sort((a, b) => b[1].pagina + b[1].incorporado - (a[1].pagina + a[1].incorporado));
-  const period = `${data(o.inicio)} a ${data(o.fim)}`;
+  const bars: Bar[] = [...byOrigin.entries()]
+    .map(([origin, n]) => ({
+      key: origin || "direto",
+      label: <span className="break-all">{originName(origin, o.minimoPorOrigem)}</span>,
+      value: n.pagina + n.incorporado,
+      text: number(n.pagina + n.incorporado),
+      detail: n.incorporado ? `${number(n.incorporado)} por gráfico incorporado` : undefined,
+    }))
+    .sort((a, b) => b.value - a.value);
+  const requests = o.arquivos.reduce((sum, a) => sum + a.requisicoes, 0);
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-6 lg:grid-cols-2">
-        <table className="w-full text-sm">
-          <caption className="mb-2 text-left font-semibold">Origem das visitas, {period}</caption>
-          <thead>
-            <tr className="muted border-b border-slate-200 text-left dark:border-slate-700">
-              <th scope="col" className="py-2 font-medium">
-                Origem
-              </th>
-              <th scope="col" className="py-2 text-right font-medium">
-                Visitas ao site
-              </th>
-              <th scope="col" className="py-2 text-right font-medium">
-                Gráficos incorporados
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={3} className="muted py-2">
-                  Nenhuma visita no período.
-                </td>
-              </tr>
-            )}
-            {rows.map(([origin, n]) => (
-              <tr key={origin} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
-                <th scope="row" className="py-2 text-left font-medium break-all">
-                  {originName(origin, o.minimoPorOrigem)}
-                </th>
-                <td className="py-2 text-right tabular-nums">{number(n.pagina)}</td>
-                <td className="py-2 text-right tabular-nums">{number(n.incorporado)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className="space-y-4">
+      <p className="muted text-xs tabular-nums">
+        De {data(o.inicio)} a {data(o.fim)}.
+      </p>
+      {bars.length ? <HorizontalBars bars={bars} wideLabel /> : <p className="muted text-sm">Nenhuma visita no período.</p>}
 
-        <table className="w-full text-sm">
-          <caption className="mb-2 text-left font-semibold">Arquivos que não são páginas, {period}</caption>
-          <thead>
-            <tr className="muted border-b border-slate-200 text-left dark:border-slate-700">
-              <th scope="col" className="py-2 font-medium">
-                Arquivo
-              </th>
-              <th scope="col" className="py-2 font-medium">
-                Plataforma, feed ou conjunto
-              </th>
-              <th scope="col" className="py-2 text-right font-medium">
-                Requisições
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {o.arquivos.length === 0 && (
-              <tr>
-                <td colSpan={3} className="muted py-2">
-                  Nenhuma requisição no período.
-                </td>
-              </tr>
-            )}
-            {o.arquivos.map((a) => (
-              <tr key={`${a.tipo}-${a.detalhe}`} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
-                <th scope="row" className="py-2 text-left font-medium">
-                  {FILE_LABELS[a.tipo] ?? a.tipo}
-                </th>
-                <td className="py-2">{DETAIL_LABELS[a.detalhe] ?? a.detalhe}</td>
-                <td className="py-2 text-right tabular-nums">{number(a.requisicoes)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {o.arquivos.length > 0 && (
+        <details className="text-sm">
+          <summary className="cursor-pointer font-medium">
+            Prévias, sitemaps, feeds e downloads <span className="muted font-normal tabular-nums">({number(requests)} pedidos)</span>
+          </summary>
+          <p className="muted mt-2 text-xs">
+            Pedidos feitos sobretudo por robôs de plataformas e buscadores, não por pessoas. Uma plataforma pode buscar a prévia uma vez e mostrá-la a
+            muita gente.
+          </p>
+          <table className="mt-2 w-full max-w-xl text-sm">
+            <caption className="sr-only">Pedidos de arquivos que não são páginas</caption>
+            <tbody>
+              {o.arquivos.map((a) => (
+                <tr key={`${a.tipo}-${a.detalhe}`} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
+                  <th scope="row" className="py-1.5 text-left font-medium">
+                    {FILE_LABELS[a.tipo] ?? a.tipo}
+                  </th>
+                  <td className="muted py-1.5">{DETAIL_LABELS[a.detalhe] ?? a.detalhe}</td>
+                  <td className="py-1.5 text-right tabular-nums">{number(a.requisicoes)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      )}
 
-      <div className="grid gap-4 text-sm leading-relaxed md:grid-cols-2">
-        <div>
-          <h3 className="font-semibold">Definições</h3>
-          <dl className="muted mt-1 space-y-1">
-            <div>
-              <dt className="inline font-medium text-slate-800 dark:text-slate-200">Origem: </dt>
-              <dd className="inline">
-                o site indicado pelo cabeçalho Referer na primeira página do dia de cada visita, sem “www.”. Cada visita tem uma origem só.
-              </dd>
-            </div>
-            <div>
-              <dt className="inline font-medium text-slate-800 dark:text-slate-200">Gráficos incorporados: </dt>
-              <dd className="inline">visitas cuja primeira página do dia foi um gráfico exibido dentro de outro site; a origem é esse site.</dd>
-            </div>
-            <div>
-              <dt className="inline font-medium text-slate-800 dark:text-slate-200">Requisição: </dt>
-              <dd className="inline">
-                cada pedido de um arquivo. Imagens de prévia e sitemaps são pedidos por robôs de plataformas e buscadores, não por pessoas.
-              </dd>
-            </div>
-          </dl>
-        </div>
-        <div>
-          <h3 className="font-semibold">Limitações</h3>
-          <ul className="muted mt-1 list-disc space-y-1 pl-5">
-            <li>
-              O Referer falta com frequência: aplicativos de mensagem e de e-mail não o enviam, e navegadores e extensões podem suprimi-lo. “Direta ou
-              desconhecida” inclui esses casos e não significa que o endereço foi digitado.
-            </li>
-            <li>O Referer é enviado pelo navegador e pode ser falsificado.</li>
-            <li>
-              Origens com menos de {o.minimoPorOrigem} visitas no período aparecem somadas em “outras”, para não expor endereços de pouca circulação,
-              como a rede interna de uma empresa.
-            </li>
-            <li>
-              Uma plataforma pode buscar a imagem de prévia uma vez e reutilizá-la para todos que veem o link: o número de prévias não é o número de
-              pessoas que viram o link.
-            </li>
-          </ul>
-        </div>
-      </div>
+      <details className="text-sm">
+        <summary className="cursor-pointer font-medium">Como a origem é identificada</summary>
+        <ul className="muted mt-2 list-disc space-y-1.5 pl-5 leading-relaxed">
+          <li>A origem é o site informado pelo navegador (cabeçalho Referer) ao abrir a primeira página do dia. Cada visita tem uma origem só.</li>
+          <li>
+            “Direto ou desconhecido” inclui quem digitou o endereço e quem veio de aplicativos de mensagem e de e-mail, que não informam a origem.
+          </li>
+          <li>
+            Sites com menos de {o.minimoPorOrigem} visitas no período são somados em “Outros sites”, para não expor endereços pouco conhecidos, como a
+            rede interna de uma empresa.
+          </li>
+          <li>O navegador pode omitir ou falsificar essa informação; trate os números como indicação, não como medida exata.</li>
+        </ul>
+      </details>
     </div>
   );
 }
