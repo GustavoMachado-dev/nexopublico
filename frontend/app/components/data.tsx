@@ -171,7 +171,12 @@ export function BaseDataset({ dataset: c, publicApi }: BaseDatasetProps) {
           </span>
           <IconChevron className="size-4 text-slate-400 transition-transform group-open:rotate-180" />
         </summary>
-        <div className="overflow-x-auto border-t border-slate-200 dark:border-slate-700">
+        <div
+          className="overflow-x-auto border-t border-slate-200 dark:border-slate-700"
+          tabIndex={0}
+          role="region"
+          aria-label="Tabela com rolagem lateral"
+        >
           <table className="w-full text-sm">
             <thead>
               <tr className="muted bg-slate-50 text-left dark:bg-slate-900/60">

@@ -335,7 +335,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
             }
           >
             {situation ? (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela com rolagem lateral">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="muted border-b border-slate-200 text-left dark:border-slate-700">
