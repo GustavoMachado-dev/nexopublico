@@ -17,6 +17,8 @@ import { pngImage, ServerBusy } from "~/lib/image.server";
 import { itemPreview } from "~/server/sharing.server";
 import { dataStatus } from "~/server/references.server";
 
+const CACHE_CONTROL = "public, max-age=3600, s-maxage=86400";
+
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = /^(.{1,40})\.png$/.exec(params.arquivo ?? "")?.[1];
   const item = id ? await itemPreview(params.tipo ?? "", id, new URL(request.url).searchParams) : null;
@@ -25,19 +27,17 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const version = await dataVersion();
   const key = [params.tipo, id, ...Object.entries(item.parameters).map(([k, v]) => `${k}=${v}`), version ?? ""].join("|");
   const etag = `W/"${Buffer.from(key).toString("base64url")}"`;
+  // A 304 repeats the 200's caching headers: a cache replaces the stored ones with those of the 304 (RFC 9111, 4.3.4).
+  const caching = { "Cache-Control": CACHE_CONTROL, ETag: etag };
   recordAccess(request, "imagem");
-  if (request.headers.get("If-None-Match") === etag) return new Response(null, { status: 304, headers: { ETag: etag } });
+  if (request.headers.get("If-None-Match") === etag) return new Response(null, { status: 304, headers: caching });
 
   const domain = config.siteUrl ? new URL(config.siteUrl).host : "NexoPúblico";
   const footer = `Dados: Câmara dos Deputados${version ? ` · carga de ${abntDate(version)}` : ""} · ${domain}`;
   try {
     const png = await pngImage(key, item.preview, footer);
     return new Response(png, {
-      headers: {
-        "Content-Type": "image/png",
-        "Cache-Control": "public, max-age=3600, s-maxage=86400",
-        ETag: etag,
-      },
+      headers: { "Content-Type": "image/png", ...caching },
     });
   } catch (e) {
     if (!(e instanceof ServerBusy)) throw e;

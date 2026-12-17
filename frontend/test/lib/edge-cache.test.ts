@@ -43,6 +43,12 @@ describe("cacheAtEdge", () => {
     expect(reply.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
+  it("leaves a 304 as it is: a cache copies its headers onto the stored response", async () => {
+    const { cacheAtEdge } = await loadEdgeCache("3600");
+    const reply = await cacheAtEdge(get(), async () => new Response(null, { status: 304, headers: { ETag: 'W/"x"' } }));
+    expect(reply.headers.has("Cache-Control")).toBe(false);
+  });
+
   it("does not share a response that sets a cookie or answers a form", async () => {
     const { cacheAtEdge } = await loadEdgeCache("3600");
     const withCookie = await cacheAtEdge(get(), page({ headers: { "Set-Cookie": "nexo=1" } }));

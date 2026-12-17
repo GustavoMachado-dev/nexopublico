@@ -7,7 +7,8 @@
  * A response that already carries a Cache-Control keeps it: the panel, files, feeds and a proposal still waiting for
  * the Chamber. Personal pages are made private by lib/account.server.ts, the middleware around this one, which wins.
  * Any other response that is not a successful page gets `no-store`, with or without the edge cache, so an error page
- * or a 503 from load shedding is never kept by a proxy.
+ * or a 503 from load shedding is never kept by a proxy. A 304 is left as it is: a cache copies its headers onto the
+ * stored response, so `no-store` there would drop a cached image or feed on every revalidation.
  *
  * @module ~/lib/edge-cache.server
  * @layer application
@@ -35,7 +36,7 @@ export function edgePolicy(seconds: number): string {
  */
 export async function cacheAtEdge(request: Request, nextOne: () => Promise<Response>): Promise<Response> {
   const reply = await nextOne();
-  if (reply.headers.has("Cache-Control")) return reply;
+  if (reply.status === 304 || reply.headers.has("Cache-Control")) return reply;
   if (reply.status !== 200) reply.headers.set("Cache-Control", "no-store");
   else if (config.edgeCacheSeconds > 0 && shareable(request, reply)) reply.headers.set("Cache-Control", edgePolicy(config.edgeCacheSeconds));
   return reply;
