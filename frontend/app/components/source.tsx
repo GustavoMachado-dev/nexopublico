@@ -117,10 +117,8 @@ export function SourceNotice({ source }: SourceNoticeProps) {
         {missing.length > 0 && (
           <p>
             <span className="font-semibold">Dados em atualização.</span>{" "}
-            {missing.length === 1
-              ? `O ano de ${missing[0]} ainda está sendo carregado`
-              : `Os anos de ${yearList(missing)} ainda estão sendo carregados`}{" "}
-            da Câmara; até lá, as páginas e os totais desse período podem aparecer vazios ou incompletos.
+            {missing.length === 1 ? `O ano de ${missing[0]} ainda não está` : `Os anos de ${yearList(missing)} ainda não estão`} na base do site, que
+            os busca na Câmara automaticamente; até lá, as páginas e os totais desse período podem aparecer vazios ou incompletos.
           </p>
         )}
         {source.recusas.length > 0 && (
