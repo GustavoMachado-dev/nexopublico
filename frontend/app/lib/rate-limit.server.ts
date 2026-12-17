@@ -28,6 +28,8 @@ const CLEAN_ABOVE = 10_000;
 type Bucket = { tokens: number; updatedAt: number };
 // Process singleton: the visitors' buckets survive module re-evaluation in development (core/singleton).
 const buckets = singleton("rate-limit.buckets", () => new Map<string, Bucket>());
+/** Buckets of the view beacons (POST /visita), apart from the pages': one page view sends one beacon. */
+const beaconBuckets = singleton("rate-limit.beacons", () => new Map<string, Bucket>());
 let lastCleanup = 0;
 
 /** Wait seconds of rejected requests, passed from limitPages to rejectIfLimited. */
@@ -66,16 +68,24 @@ export function rejectIfLimited(request: Request) {
   );
 }
 
+/**
+ * Spends one of the visitor's view-beacon tokens (resources/visit.ts), at the same rate as the pages: without it, a
+ * loop of beacons would inflate the page views and keep the backend busy. False when the visitor has none left.
+ */
+export function allowBeacon(request: Request): boolean {
+  return consume(request, beaconBuckets) === 0;
+}
+
 /** Spends one of the visitor's tokens: 0 if a token was available (or the visitor is unknown); else wait seconds. */
-function consume(request: Request): number {
+function consume(request: Request, from: Map<string, Bucket> = buckets): number {
   const ip = visitorIp(request);
   if (!ip) return 0;
   const now = Date.now();
-  clearIfNeeded(now);
+  clearIfNeeded(from, now);
   const key = ipKey(ip);
-  const bucket = buckets.get(key) ?? { tokens: BURST, updatedAt: now };
+  const bucket = from.get(key) ?? { tokens: BURST, updatedAt: now };
   rebuild(bucket, now);
-  buckets.set(key, bucket);
+  from.set(key, bucket);
   if (bucket.tokens >= 1) {
     bucket.tokens -= 1;
     return 0;
@@ -90,12 +100,12 @@ function rebuild(bucket: Bucket, now: number) {
 }
 
 /** Above CLEAN_ABOVE visitors, removes the full buckets; at most once per second. */
-function clearIfNeeded(now: number) {
-  if (buckets.size <= CLEAN_ABOVE || now - lastCleanup < 1000) return;
+function clearIfNeeded(from: Map<string, Bucket>, now: number) {
+  if (from.size <= CLEAN_ABOVE || now - lastCleanup < 1000) return;
   lastCleanup = now;
-  for (const [key, bucket] of buckets) {
+  for (const [key, bucket] of from) {
     rebuild(bucket, now);
-    if (bucket.tokens >= BURST) buckets.delete(key);
+    if (bucket.tokens >= BURST) from.delete(key);
   }
 }
 
