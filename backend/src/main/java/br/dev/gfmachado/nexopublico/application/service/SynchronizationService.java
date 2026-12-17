@@ -21,12 +21,14 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
  * Coordinates bulk data loads and export generation. Each use case defines
  * the transactions for its steps. An instance-level lock protects bulk work
- * and the subsequent invalidation of read caches.
+ * and the subsequent invalidation of read caches, which only happens when the
+ * work wrote data (or failed midway).
  */
 @Service
 public class SynchronizationService {
@@ -93,7 +95,8 @@ public class SynchronizationService {
                     force
                 ),
                 progress
-            )
+            ),
+            SynchronizationService::anyCompleted
         );
     }
 
@@ -107,17 +110,20 @@ public class SynchronizationService {
 
     /** Reports progress during the annual load and generates exports after a completed step. */
     public List<DataLoadResultDTO> loadYear(int year, boolean force, Consumer<DataLoadResultDTO> progress) {
-        return exclusive(() -> {
-            List<DataLoadResultDTO> results = this.year.execute(
-                new LoadYearUsecase.Input(
-                    year,
-                    force
-                ),
-                progress
-            );
-            generateExportsIfCompleted(year, results);
-            return results;
-        });
+        return exclusive(
+            () -> {
+                List<DataLoadResultDTO> results = this.year.execute(
+                    new LoadYearUsecase.Input(
+                        year,
+                        force
+                    ),
+                    progress
+                );
+                generateExportsIfCompleted(year, results);
+                return results;
+            },
+            SynchronizationService::anyCompleted
+        );
     }
 
     /** Loads the year's proposals, authors, topics and processing steps, with summary updates if needed. */
@@ -142,21 +148,24 @@ public class SynchronizationService {
         boolean force,
         Consumer<DataLoadResultDTO> progress
     ) {
-        return exclusive(() -> {
-            List<DataLoadResultDTO> results = this.year.executeGroup(
-                year,
-                group,
-                force,
-                progress
-            );
-            generateExportsIfCompleted(year, results);
-            return results;
-        });
+        return exclusive(
+            () -> {
+                List<DataLoadResultDTO> results = this.year.executeGroup(
+                    year,
+                    group,
+                    force,
+                    progress
+                );
+                generateExportsIfCompleted(year, results);
+                return results;
+            },
+            SynchronizationService::anyCompleted
+        );
     }
 
     /** Rebuilds all exports for the year when at least one step reports completion. */
     private void generateExportsIfCompleted(int year, List<DataLoadResultDTO> results) {
-        if (results.stream().anyMatch(SynchronizationService::completed)) {
+        if (anyCompleted(results)) {
             exports.generate(
                 year,
                 EnumSet.allOf(ExportDataset.class)
@@ -166,33 +175,39 @@ public class SynchronizationService {
 
     /** Loads the year's expenses and rebuilds expense and deputy metrics exports on completion. */
     public DataLoadResultDTO loadExpenses(int year) {
-        return exclusive(() -> {
-            DataLoadResultDTO r = expenses.execute(year);
-            if (completed(r)) {
-                exports.generate(
-                    year,
-                    EnumSet.of(
-                        ExportDataset.EXPENSES,
-                        ExportDataset.DEPUTY_METRICS
-                    )
-                );
-            }
-            return r;
-        });
+        return exclusive(
+            () -> {
+                DataLoadResultDTO r = expenses.execute(year);
+                if (completed(r)) {
+                    exports.generate(
+                        year,
+                        EnumSet.of(
+                            ExportDataset.EXPENSES,
+                            ExportDataset.DEPUTY_METRICS
+                        )
+                    );
+                }
+                return r;
+            },
+            SynchronizationService::completed
+        );
     }
 
     /** Recalculates the year's summaries and rebuilds the deputy metrics export on completion. */
     public DataLoadResultDTO recalculateSummaries(int year) {
-        return exclusive(() -> {
-            DataLoadResultDTO r = summaries.execute(year);
-            if (completed(r)) {
-                exports.generate(
-                    year,
-                    EnumSet.of(ExportDataset.DEPUTY_METRICS)
-                );
-            }
-            return r;
-        });
+        return exclusive(
+            () -> {
+                DataLoadResultDTO r = summaries.execute(year);
+                if (completed(r)) {
+                    exports.generate(
+                        year,
+                        EnumSet.of(ExportDataset.DEPUTY_METRICS)
+                    );
+                }
+                return r;
+            },
+            SynchronizationService::completed
+        );
     }
 
     /** Regenerates all downloadable database files for the year from existing data. */
@@ -201,21 +216,36 @@ public class SynchronizationService {
             () -> exports.generate(
                 year,
                 EnumSet.allOf(ExportDataset.class)
-            )
+            ),
+            SynchronizationService::regenerated
         );
     }
 
     /**
      * Recreates registered export files that are missing from disk.
      * If the load lock is busy, the scheduler can retry on its next cycle.
+     * When nothing was missing, the caches and the edge are left alone.
      */
     public List<DatasetExport> repairExports() {
-        return exclusive(exports::repair);
+        return exclusive(
+            exports::repair,
+            SynchronizationService::regenerated
+        );
     }
 
     /** Checks whether a load result reports completion. */
     private static boolean completed(DataLoadResultDTO r) {
         return r.situation() == DataLoadResultDTO.Situation.COMPLETED;
+    }
+
+    /** Checks whether at least one step reports completion, that is, wrote new data. */
+    private static boolean anyCompleted(List<DataLoadResultDTO> results) {
+        return results.stream().anyMatch(SynchronizationService::completed);
+    }
+
+    /** Checks whether any export file was written. */
+    private static boolean regenerated(List<DatasetExport> files) {
+        return !files.isEmpty();
     }
 
     /**
@@ -250,22 +280,32 @@ public class SynchronizationService {
 
     /**
      * Holds the load lock through cache invalidation and always releases it.
-     * A cache failure is suppressed when the load has already failed.
+     * The read caches and the edge are invalidated only when {@code changed}
+     * accepts the result, or when the load threw: it may have written part of
+     * its data. A cache failure is suppressed when the load has already failed.
+     *
+     * @throws DataLoadInProgressException when another load holds the lock
      */
-    private <T> T exclusive(Supplier<T> load) {
+    private <T> T exclusive(Supplier<T> load, Predicate<? super T> changed) {
         if (!loading.tryLock()) {
             throw new DataLoadInProgressException();
         }
 
         Throwable loadFailure = null;
+        boolean invalidate = true;
+
         try {
-            return load.get();
+            T result = load.get();
+            invalidate = changed.test(result);
+            return result;
         } catch (RuntimeException | Error ex) {
             loadFailure = ex;
             throw ex;
         } finally {
             try {
-                clearCaches();
+                if (invalidate) {
+                    clearCaches();
+                }
             } catch (RuntimeException | Error cacheFailure) {
                 if (loadFailure == null) {
                     throw cacheFailure;
