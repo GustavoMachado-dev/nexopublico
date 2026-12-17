@@ -282,7 +282,7 @@ export function MobileHeader({ account }: MobileHeaderProps) {
   }, [local.pathname, local.search]);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-(--bar-border) bg-(--bar-bg) px-3 lg:hidden">
+    <header className="sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-3 border-b border-(--bar-border) bg-(--bar-bg) px-3 pt-[env(safe-area-inset-top)] lg:hidden">
       <details ref={menu} className="group">
         <summary className="list-none rounded-lg p-2 text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 [&::-webkit-details-marker]:hidden">
           <span className="sr-only">Menu</span>
@@ -291,7 +291,7 @@ export function MobileHeader({ account }: MobileHeaderProps) {
         </summary>
         <div
           id="menu-movel"
-          className="fixed inset-x-0 top-14 bottom-0 flex flex-col gap-6 overflow-y-auto border-t border-(--bar-border) bg-(--bar-bg) px-3 py-6"
+          className="fixed inset-x-0 top-[calc(3.5rem+env(safe-area-inset-top))] bottom-0 flex flex-col gap-6 overflow-y-auto border-t border-(--bar-border) bg-(--bar-bg) px-3 py-6"
         >
           <GlobalSearch />
           <SectionNav />

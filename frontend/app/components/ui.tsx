@@ -471,7 +471,10 @@ export function Tabs({ tabs, vertical = false }: TabsProps) {
   }
 
   return (
-    <nav aria-label="Abas" className="-mx-3 overflow-x-auto px-3 sm:mx-0 sm:px-0">
+    <nav
+      aria-label="Abas"
+      className="-mx-3 overflow-x-auto px-3 [mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]"
+    >
       <ul className="flex gap-1 border-b border-slate-200 dark:border-slate-700">
         {tabs.map((a) => (
           <li key={a.href}>
