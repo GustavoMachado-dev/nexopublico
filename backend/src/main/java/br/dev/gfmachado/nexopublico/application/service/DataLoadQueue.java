@@ -369,7 +369,7 @@ public class DataLoadQueue {
                 case PROPOSALS -> synchronization.loadProposals(t.value, t.force, progress);
                 case EVENTS -> synchronization.loadEvents(t.value, t.force, progress);
                 case VOTING_EVENTS -> synchronization.loadVotingEvents(t.value, t.force, progress);
-                case EXPENSES -> progress.accept(synchronization.loadExpenses(t.value));
+                case EXPENSES -> progress.accept(synchronization.loadExpenses(t.value, t.force));
                 case SUMMARIES -> progress.accept(synchronization.recalculateSummaries(t.value));
             }
 
