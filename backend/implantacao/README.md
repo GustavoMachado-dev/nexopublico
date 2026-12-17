@@ -117,6 +117,27 @@ O certificado de origem só é válido para o Cloudflare. Um navegador que acess
 
 O backend envia `no-store` em erros, 202 e 429, que portanto não ficam em cache. Respostas servidas do cache não chegam ao servidor e não gastam o limite de requisições.
 
+**Authenticated Origin Pulls (certificado próprio).** O firewall só deixa o Cloudflare chegar à porta 443, mas qualquer conta do Cloudflare sai pelos mesmos endereços. Com um certificado de cliente só seu, o Caddy recusa o que não vier da sua zona. O Caddyfile exige `certs/aop-ca.pem`: sem esse arquivo, o Caddy não sobe.
+1. No servidor, gere a autoridade e o certificado de cliente, e destrua a chave da autoridade. Sem ela, ninguém emite outro certificado aceito:
+
+```sh
+cd "$(mktemp -d)"
+openssl ecparam -genkey -name prime256v1 -noout -out aop-ca.key
+openssl req -x509 -new -key aop-ca.key -sha256 -days 5475 -subj "/CN=NexoPublico origin pull CA" \
+  -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign" -out aop-ca.pem
+openssl ecparam -genkey -name prime256v1 -noout -out aop-cliente.key
+openssl req -new -key aop-cliente.key -subj "/CN=origin pull" -out aop-cliente.csr
+printf 'basicConstraints=CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=clientAuth\n' > ext.cnf
+openssl x509 -req -in aop-cliente.csr -CA aop-ca.pem -CAkey aop-ca.key -CAcreateserial -days 5475 -sha256 \
+  -extfile ext.cnf -out aop-cliente.pem
+shred -u aop-ca.key
+sudo install -o root -g root -m 644 aop-ca.pem /srv/nexopublico/nexopublico-backend/implantacao/certs/
+```
+
+2. Crie um token de API só com *Zone → SSL and Certificates → Edit* e *Zone → Zone → Read*, restrito à zona e com validade de um dia. Grave-o no servidor sem passar por mensagens nem pelo histórico do shell (`read -rs`).
+3. Envie o certificado e a chave do cliente com `POST /zones/<zona>/origin_tls_client_auth` (campos `certificate` e `private_key`). Espere o status `active` e ligue a opção com `PUT /zones/<zona>/origin_tls_client_auth/settings` e `{"enabled": true}`. Depois apague `aop-cliente.key` e o token do servidor, e revogue o token: o Cloudflare guarda a sua cópia da chave.
+4. Só então suba o Caddy com este Caddyfile. Na ordem inversa, o site cai com erro 525 até o Cloudflare passar a apresentar o certificado.
+
 **Cache na borda (páginas).** Os dados só mudam nas cargas, por isso o Cloudflare pode guardar as páginas públicas e servi-las sem chegar ao servidor. É o que mais aumenta a capacidade do site (relatório 24, seção 5): a origem passa a receber cada endereço uma vez por período, e não cada visita.
 1. No `.env`, defina `NEXO_CACHE_BORDA` com os segundos que cada página pode ficar na borda. **3600** (1 hora) é o ponto de partida. O aviso de situação da Câmara no topo das páginas pode ficar até esse tempo atrasado. Com a limpeza do passo 3 funcionando, dá para subir até 86400 (1 dia).
 2. Crie uma segunda *Cache Rule*, abaixo da da API:
