@@ -12,6 +12,8 @@
  * @route /visita
  */
 import type { Route } from "./+types/visit";
+import { readLimited } from "~/infra/http/body.server";
+import { isSameOrigin } from "~/infra/http/origin.server";
 import { config } from "~/lib/config.server";
 import { allowBeacon } from "~/lib/rate-limit.server";
 import { notifyVisit } from "~/lib/visits.server";
@@ -20,6 +22,8 @@ const NO_STORE = { "Cache-Control": "no-store" };
 
 /** Longest path or referrer accepted, as in the Referer the server forwards. */
 const MAX_LENGTH = 2048;
+/** Largest body accepted: the beacon sends a path and a referrer, both at most MAX_LENGTH. */
+const MAX_BODY_BYTES = 4 * 1024;
 
 /** Only the beacon's POST exists here: any other method gets 405 with Allow, instead of a framework 400. */
 export function loader() {
@@ -34,23 +38,14 @@ export function loader() {
  */
 export async function action({ request }: Route.ActionArgs) {
   if (!config.internal || config.edgeCacheSeconds === 0) return new Response(null, { status: 404, headers: NO_STORE });
-  if (!fromTheSite(request)) return new Response(null, { status: 403, headers: NO_STORE });
+  if (!isSameOrigin(request)) return new Response(null, { status: 403, headers: NO_STORE });
   if (!allowBeacon(request)) return new Response(null, { status: 429, headers: NO_STORE });
-  const view = parse(await request.text());
+  const body = await readLimited(request, MAX_BODY_BYTES);
+  if (!body) return new Response(null, { status: 413, headers: NO_STORE });
+  const view = parse(new TextDecoder().decode(body));
   if (!view) return new Response(null, { status: 400, headers: NO_STORE });
   notifyVisit(request, view.path, view.referer);
   return new Response(null, { status: 204, headers: NO_STORE });
-}
-
-/** The beacon came from a page of the site: its Origin (or, without it, its Referer) is the site's. */
-function fromTheSite(request: Request): boolean {
-  const expected = new URL(config.siteUrl ?? request.url).origin;
-  const sent = request.headers.get("Origin") ?? request.headers.get("Referer");
-  try {
-    return sent !== null && new URL(sent).origin === expected;
-  } catch {
-    return false;
-  }
 }
 
 /** The page's path and referrer, or null when the body is not what the beacon sends. */

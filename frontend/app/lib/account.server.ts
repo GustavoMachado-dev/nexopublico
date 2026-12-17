@@ -15,6 +15,8 @@
 import { data, redirect } from "react-router";
 import { singleton } from "~/core/singleton";
 import { backend, logger } from "~/infra/container.server";
+import { readLimited } from "~/infra/http/body.server";
+import { isSameOrigin } from "~/infra/http/origin.server";
 import { userAgent, visitorIp } from "~/infra/http/visitor.server";
 import { config } from "./config.server";
 import type { Problem } from "./problem";
@@ -171,19 +173,9 @@ export function requireAccounts() {
   if (!config.accounts) throw data({ title: "Página não encontrada" }, { status: 404 });
 }
 
-/** Rejects (403) a POST whose origin is not the site itself. */
+/** Rejects (403) a POST whose origin is not the site itself (infra/http/origin.server). */
 export function requireSameOrigin(request: Request) {
-  const expected = new URL(config.siteUrl ?? request.url).origin;
-  const origin = request.headers.get("Origin") ?? refererOrigin(request.headers.get("Referer"));
-  if (origin !== expected) throw data({ title: "Origem não permitida", status: 403 } satisfies Problem, { status: 403 });
-}
-
-function refererOrigin(referer: string | null): string | null {
-  try {
-    return referer ? new URL(referer).origin : null;
-  } catch {
-    return null;
-  }
+  if (!isSameOrigin(request)) throw data({ title: "Origem não permitida", status: 403 } satisfies Problem, { status: 403 });
 }
 
 /** Return address after signing in: only paths on the site itself (no //other-site). */
@@ -236,32 +228,9 @@ export const MAX_FORM_BYTES = 64 * 1024;
  * oversized POST never sits whole in memory, even without Content-Length.
  */
 export async function readForm(request: Request): Promise<FormData> {
-  if (Number(request.headers.get("Content-Length") ?? 0) > MAX_FORM_BYTES) throw formTooLarge();
   const body = await readLimited(request, MAX_FORM_BYTES);
+  if (!body) throw formTooLarge();
   return new Response(body, { headers: { "Content-Type": request.headers.get("Content-Type") ?? "" } }).formData().catch(() => new FormData());
-}
-
-async function readLimited(request: Request, limit: number): Promise<Uint8Array<ArrayBuffer>> {
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  const reader = request.body?.getReader();
-  while (reader) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > limit) {
-      await reader.cancel();
-      throw formTooLarge();
-    }
-    chunks.push(value);
-  }
-  const body = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    body.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return body;
 }
 
 function formTooLarge() {
