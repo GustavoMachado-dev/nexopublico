@@ -8,6 +8,10 @@
  * Sec-Purpose: prefetch), errors, redirects, pages reopened from the browser cache (they never get here) and the
  * resource routes in app/resources/ (robots, sitemap, images, feeds), which the root middleware also sees.
  *
+ * With the edge cache on (NEXO_CACHE_BORDA), pages served by the CDN never reach this server: the browser reports
+ * each view instead (components/visit-beacon.tsx → resources/visit.ts → notifyVisit), and this middleware counts
+ * nothing.
+ *
  * @module ~/lib/visits.server
  * @layer application
  */
@@ -21,26 +25,36 @@ import { config } from "./config.server";
  * @param request - The request being served.
  * @param nextOne - The rest of the middleware chain.
  * @returns The response, unchanged.
- * @endpoint POST /interno/visitas
  * @privacy The IP and User-Agent go to the backend only for the daily hash; neither is stored.
  */
 export async function countVisit(request: Request, nextOne: () => Promise<Response>): Promise<Response> {
   const reply = await nextOne();
-  if (config.internal && shouldCount(request, reply)) {
-    // Fire-and-forget: the page does not depend on the record, and a failure here must not affect it.
-    backend.internal.notify("/interno/visitas", {
-      ip: visitorIp(request),
-      userAgent: userAgent(request),
-      referer: externalReferer(request),
-      tipo: new URL(request.url).pathname.startsWith("/incorporar/") ? "incorporado" : "pagina",
-    });
+  if (config.internal && config.edgeCacheSeconds === 0 && shouldCount(request, reply)) {
+    notifyVisit(request, new URL(request.url).pathname, request.headers.get("Referer"));
   }
   return reply;
 }
 
-/** The Referer, if it points to another site; navigation within the site is not an origin. */
-function externalReferer(request: Request): string | undefined {
-  const referer = request.headers.get("Referer");
+/**
+ * Sends one page view to the backend without waiting (fire-and-forget: the page does not depend on the record, and a
+ * failure here must not affect it).
+ *
+ * @param request - The request that carries the visitor's IP and User-Agent.
+ * @param path - Path of the page viewed; /incorporar/ pages count as 'incorporado'.
+ * @param referer - The page's referrer; kept only when it points to another site.
+ * @endpoint POST /interno/visitas
+ */
+export function notifyVisit(request: Request, path: string, referer: string | null): void {
+  backend.internal.notify("/interno/visitas", {
+    ip: visitorIp(request),
+    userAgent: userAgent(request),
+    referer: externalReferer(request, referer),
+    tipo: path.startsWith("/incorporar/") ? "incorporado" : "pagina",
+  });
+}
+
+/** The referrer, if it points to another site; navigation within the site is not an origin. */
+function externalReferer(request: Request, referer: string | null): string | undefined {
   if (!referer) return undefined;
   try {
     const own = new URL(config.siteUrl ?? request.url).host;
