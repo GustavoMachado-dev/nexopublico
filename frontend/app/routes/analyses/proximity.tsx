@@ -5,7 +5,7 @@
  * @layer presentation
  * @route /analises
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/proximity";
 import { GROUPS, GroupLegend, silhouetteReading, ScatterMap, GroupMark, GroupsTable, PartiesTable } from "~/components/analyses";
@@ -22,23 +22,34 @@ import { PageMeta } from "~/components/sharing";
 import { HowToCite } from "~/components/citation";
 import { termYears, SOURCES } from "~/lib/citation";
 import { useReferences } from "~/lib/use-references";
+import { packPoints, unpackPoints } from "~/lib/proximity";
 import type { ProximityMap } from "~/types/analyses";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const term = new URL(request.url).searchParams.get("legislatura");
-  const [map, refs] = await Promise.all([fetchProximityMap(request, term), references()]);
-  return { map, terms: refs.legislaturas.map((l) => l.id) };
+  const [{ pontos, ...map }, refs] = await Promise.all([fetchProximityMap(request, term), references()]);
+  // Points go in columns: a list of objects would cost about twice as much in the page's serialized data.
+  return { map, points: packPoints(pontos), terms: refs.legislaturas.map((l) => l.id) };
 }
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("analises/proximidade", args);
+// New cache name since the points went into columns: an entry saved by the previous version has the old shape.
+export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("analises/proximidade-colunas", args);
 
 export default function Proximity({ loaderData }: Route.ComponentProps) {
-  const { map, terms } = loaderData;
+  const { terms } = loaderData;
+  const map = useMemo(() => ({ ...loaderData.map, pontos: unpackPoints(loaderData.points) }), [loaderData.map, loaderData.points]);
   const references = useReferences();
   const [search] = useSearchParams();
   const [party, setParty] = useState("");
   const [name, setName] = useState("");
   const [acronyms, setAcronyms] = useState(true);
+  // The text list (569 deputies on the usual map) is only built when opened: it is most of the page's markup otherwise.
+  const list = useRef<HTMLDetailsElement>(null);
+  const [listOpen, setListOpen] = useState(false);
+  // Opened before hydration: the toggle event came before React was listening.
+  useEffect(() => {
+    if (list.current?.open) setListOpen(true);
+  }, []);
   // Groups hidden via the legend; they only apply to the number of groups for which they were chosen.
   const [hidden, setHidden] = useState<{ k: number; groups: ReadonlySet<number> }>({ k: 0, groups: new Set() });
 
@@ -176,7 +187,11 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
                 {fraction(map.varianciaY)}. Os eixos não têm nome nem sentido político pré-definido, e o sinal deles é arbitrário.
               </li>
               <li>As siglas marcam a posição média dos deputados de cada partido com pelo menos 6 deputados no mapa.</li>
-              <li>Passe o mouse sobre um ponto para ver o deputado; clique para abrir o perfil.</li>
+              <li>
+                Passe o mouse sobre um ponto para ver o deputado; clique para abrir o perfil. Na tela de toque, toque perto de um ponto para ver o
+                deputado e o link para o perfil.
+              </li>
+              <li>No celular, o mapa pode ficar de pé, com o eixo 1 na vertical; a escala continua a mesma nos dois eixos.</li>
             </ul>
           </div>
           <div>
@@ -253,35 +268,36 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
       </Section>
 
       <Section title="Os mesmos dados em lista" description="Deputados por partido, com a posição no mapa e o grupo.">
-        <details>
+        <details ref={list} onToggle={(e) => setListOpen(e.currentTarget.open)}>
           <summary className="link cursor-pointer text-sm">Mostrar a lista ({number(map.pontos.length)} deputados)</summary>
           <div className="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-            {[...parties, null].map((acronym) => {
-              const members = map.pontos.filter((p) => p.deputado.partido === acronym);
-              if (members.length === 0) return null;
-              return (
-                <div key={acronym ?? "-"}>
-                  <div className="label mb-1">{acronym ?? "Partido não informado"}</div>
-                  <ul className="space-y-0.5">
-                    {members.map((p) => (
-                      <li key={p.deputado.id}>
-                        <Link to={`/deputados/${p.deputado.id}`} className="link">
-                          {deputyName(p.deputado)}
-                        </Link>{" "}
-                        <span className="muted text-xs tabular-nums">
-                          ({decimal(p.x, 2)}; {decimal(p.y, 2)})
-                        </span>
-                        {grouping != null && (
-                          <span className="muted ml-1 text-xs">
-                            <GroupMark group={p.grupos[grouping]} />
+            {listOpen &&
+              [...parties, null].map((acronym) => {
+                const members = map.pontos.filter((p) => p.deputado.partido === acronym);
+                if (members.length === 0) return null;
+                return (
+                  <div key={acronym ?? "-"}>
+                    <div className="label mb-1">{acronym ?? "Partido não informado"}</div>
+                    <ul className="space-y-0.5">
+                      {members.map((p) => (
+                        <li key={p.deputado.id}>
+                          <Link to={`/deputados/${p.deputado.id}`} className="link">
+                            {deputyName(p.deputado)}
+                          </Link>{" "}
+                          <span className="muted text-xs tabular-nums">
+                            ({decimal(p.x, 2)}; {decimal(p.y, 2)})
                           </span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
+                          {grouping != null && (
+                            <span className="muted ml-1 text-xs">
+                              <GroupMark group={p.grupos[grouping]} />
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
           </div>
         </details>
       </Section>
