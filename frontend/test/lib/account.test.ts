@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_FORM_BYTES, SESSION_COOKIE, readForm, sessionToken, safeReturnTo } from "./account.server";
+import { MAX_FORM_BYTES, SESSION_COOKIE, readForm, sessionToken, safeReturnTo } from "~/lib/account.server";
 
 const withCookie = (cookie: string) => new Request("http://localhost/", { headers: { Cookie: cookie } });
 

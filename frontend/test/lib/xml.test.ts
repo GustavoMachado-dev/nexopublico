@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { w3cDate, escapeXml } from "./xml";
+import { w3cDate, escapeXml } from "~/lib/xml";
 
 describe("xml", () => {
   it("escapes the five reserved characters", () => {

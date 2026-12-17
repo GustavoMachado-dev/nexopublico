@@ -63,7 +63,7 @@ export default tseslint.config(
   {
     // Logs go through the Logger port (infra/container.server); only its adapter writes to the console.
     files: ["app/**/*.{ts,tsx}"],
-    ignores: ["app/infra/log/**", "app/**/*.test.{ts,tsx}"],
+    ignores: ["app/infra/log/**"],
     rules: { "no-console": "error" },
   },
   {
@@ -87,7 +87,6 @@ export default tseslint.config(
   {
     // In the application, also module docs, documented exports and documented backend endpoints.
     files: ["app/**/*.{ts,tsx}"],
-    ignores: ["app/**/*.test.{ts,tsx}"],
     rules: { "nexodoc/module-doc": "error", "nexodoc/require-doc": "error", "nexodoc/endpoint-tag": "error" },
   },
   prettier,

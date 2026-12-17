@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { proposalSteps, cameFromSenate } from "./steps";
+import { proposalSteps, cameFromSenate } from "~/lib/steps";
 
 const states = (e: ReturnType<typeof proposalSteps>) => e?.map((x) => `${x.name}:${x.state[0]}`).join(" ");
 

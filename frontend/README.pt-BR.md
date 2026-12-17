@@ -85,7 +85,7 @@ app/
 | `npm run dev`                 | Servidor de desenvolvimento                           |
 | `npm run build` / `npm start` | Build de produção e servidor                          |
 | `npm run typecheck`           | Tipos das rotas e `tsc`                               |
-| `npm test`                    | Testes das funções puras (`app/**/*.test.ts`, Vitest) |
+| `npm test`                    | Testes unitários em `test/`, que espelha `app/` (Vitest) |
 
 ## Variáveis de ambiente
 

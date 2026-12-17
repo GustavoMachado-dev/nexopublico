@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageAddress } from "./url";
+import { pageAddress } from "~/lib/url";
 
 const input = (path: string) => new Request(`http://localhost${path}`);
 

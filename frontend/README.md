@@ -52,7 +52,7 @@ On Windows, `dev.ps1` starts the dev server with user accounts enabled (pair it 
 | `npm run typecheck` | Route types + `tsc` |
 | `npm run lint` | ESLint (correctness rules) |
 | `npm run format:check` / `npm run format` | Prettier |
-| `npm test` | Unit tests (Vitest) |
+| `npm test` | Unit tests in `test/`, which mirrors `app/` (Vitest) |
 
 ## Project structure
 

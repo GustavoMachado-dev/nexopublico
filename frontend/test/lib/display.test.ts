@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rootSource, TEXT_SIZE_SCRIPT } from "./display";
+import { rootSource, TEXT_SIZE_SCRIPT } from "~/lib/display";
 
 describe("rootSource", () => {
   it("scale relative to the browser's size", () => {

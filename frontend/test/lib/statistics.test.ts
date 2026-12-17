@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kernelDensityEstimate, fractionBelow, silvermanBandwidth, quantile } from "./statistics";
+import { kernelDensityEstimate, fractionBelow, silvermanBandwidth, quantile } from "~/lib/statistics";
 
 describe("quantile", () => {
   it("interpolates between neighbors (type 7)", () => {

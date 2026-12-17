@@ -10,7 +10,7 @@ async function loadTurnstile(on: boolean) {
   vi.resetModules();
   vi.stubEnv("NEXO_TURNSTILE_CHAVE", on ? "chave-do-site" : "");
   vi.stubEnv("NEXO_TURNSTILE_SEGREDO", on ? "segredo" : "");
-  return import("./turnstile.server");
+  return import("~/lib/turnstile.server");
 }
 
 const answered = (answer = "resposta-do-widget") => {

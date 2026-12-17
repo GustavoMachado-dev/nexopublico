@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shortStatus, votingTitle } from "./voting";
+import { shortStatus, votingTitle } from "~/lib/voting";
 
 const dtq = { id: 2597605, titulo: "DTQ 11/0", ementa: "Destaque de Emenda - PLP 128/2025" };
 const plp = { id: 2520670, titulo: "PLP 128/2025", ementa: "Altera a Lei Complementar nº 200, de 30 de agosto de 2023..." };

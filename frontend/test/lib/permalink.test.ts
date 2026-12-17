@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { permalink } from "./permalink";
+import { permalink } from "~/lib/permalink";
 
 const SITE = "https://nexopublico.app.br";
 

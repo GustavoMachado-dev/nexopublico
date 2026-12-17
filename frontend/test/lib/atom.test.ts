@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateAtom, idTag, rfc3339Instant } from "./atom";
+import { generateAtom, idTag, rfc3339Instant } from "~/lib/atom";
 
 const FEED = {
   id: "feed/votacoes",

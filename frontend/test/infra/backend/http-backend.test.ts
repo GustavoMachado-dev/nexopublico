@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Caller } from "~/core/ports/backend";
 import type { Logger } from "~/core/ports/logger";
-import { HttpBackend, queryString, type HttpBackendOptions } from "./http-backend.server";
+import { HttpBackend, queryString, type HttpBackendOptions } from "~/infra/backend/http-backend.server";
 
 const silent: Logger = { debug() {}, info() {}, warn() {}, error() {}, child: () => silent };
 

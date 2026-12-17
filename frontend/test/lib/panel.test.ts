@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resetSingletons } from "~/core/singleton";
-import { panelPassword } from "./config.server";
+import { panelPassword } from "~/lib/config.server";
 
 vi.mock("~/infra/container.server", () => {
   const silent = { debug() {}, info() {}, warn() {}, error() {}, child: (): unknown => silent };
@@ -16,7 +16,7 @@ async function loadPanel({ restart = true } = {}) {
   vi.stubEnv("NEXO_PAINEL_SENHA", PASSWORD);
   vi.stubEnv("NEXO_ADMIN_PASSWORD", "admin-secreto");
   vi.stubEnv("NEXO_CABECALHO_IP", "X-Real-IP");
-  return import("./panel.server");
+  return import("~/lib/panel.server");
 }
 
 const request = (ip: string, cookie?: string) =>
