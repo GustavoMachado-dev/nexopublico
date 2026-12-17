@@ -30,7 +30,8 @@ type Bucket = { tokens: number; updatedAt: number };
 const buckets = singleton("rate-limit.buckets", () => new Map<string, Bucket>());
 /** Buckets of the view beacons (POST /visita), apart from the pages': one page view sends one beacon. */
 const beaconBuckets = singleton("rate-limit.beacons", () => new Map<string, Bucket>());
-let lastCleanup = 0;
+/** Last cleanup of each bucket map, so cleaning one does not postpone the other. */
+const lastCleanup = new Map<Map<string, Bucket>, number>();
 
 /** Wait seconds of rejected requests, passed from limitPages to rejectIfLimited. */
 const rejected = new WeakMap<Request, number>();
@@ -41,6 +42,9 @@ const rejected = new WeakMap<Request, number>();
  * header is set here because the headers of an error thrown in middleware do not reach the page response.
  */
 export async function limitPages(request: Request, nextOne: () => Promise<Response>): Promise<Response> {
+  // The view beacon is not a page: it has its own allowance (allowBeacon), and counting it here too would halve
+  // the page allowance of every visitor once the edge cache is on.
+  if (request.method === "POST" && new URL(request.url).pathname === "/visita") return nextOne();
   const seconds = consume(request);
   recordInHour(request, seconds > 0);
   if (seconds > 0) rejected.set(request, seconds);
@@ -101,8 +105,8 @@ function rebuild(bucket: Bucket, now: number) {
 
 /** Above CLEAN_ABOVE visitors, removes the full buckets; at most once per second. */
 function clearIfNeeded(from: Map<string, Bucket>, now: number) {
-  if (from.size <= CLEAN_ABOVE || now - lastCleanup < 1000) return;
-  lastCleanup = now;
+  if (from.size <= CLEAN_ABOVE || now - (lastCleanup.get(from) ?? 0) < 1000) return;
+  lastCleanup.set(from, now);
   for (const [key, bucket] of from) {
     rebuild(bucket, now);
     if (bucket.tokens >= BURST) from.delete(key);
