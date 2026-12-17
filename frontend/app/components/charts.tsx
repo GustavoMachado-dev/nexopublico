@@ -67,7 +67,8 @@ interface MonthlyColumnsProps {
 }
 
 /**
- * Columns per month (Jan–Dec), with the value written above each column (formatarCurto). Months without a value
+ * Columns per month (Jan–Dec), with the value written above each column (formatarCurto) from sm up; on a phone the
+ * columns are too narrow for it, and the value stays in the tooltip and the screen-reader text. Months without a value
  * stay empty. With hrefMes, each month is a link (e.g. to filter the page by month); mesDestacado dims the others.
  */
 export function MonthlyColumns({ series, format, formatAxis = format, formatShort, highlightedMonth, monthHref }: MonthlyColumnsProps) {
@@ -100,7 +101,7 @@ export function MonthlyColumns({ series, format, formatAxis = format, formatShor
               <div className="flex h-44 flex-col items-stretch justify-end border-b border-slate-300 bg-[linear-gradient(to_bottom,var(--color-slate-200)_1px,transparent_1px)] bg-[length:100%_50%] dark:border-slate-600 dark:bg-[linear-gradient(to_bottom,var(--color-slate-800)_1px,transparent_1px)]">
                 {formatShort && value != null && value > 0 && (
                   <span
-                    className={`pb-0.5 text-center text-[10px] font-medium whitespace-nowrap tabular-nums ${emphasis ? "" : "muted"}`}
+                    className={`hidden pb-0.5 text-center text-[10px] font-medium whitespace-nowrap tabular-nums sm:block ${emphasis ? "" : "muted"}`}
                     aria-hidden="true"
                   >
                     {formatShort(value)}
@@ -122,7 +123,7 @@ export function MonthlyColumns({ series, format, formatAxis = format, formatShor
                 <Link
                   to={monthHref(i + 1)}
                   preventScrollReset
-                  className="flex flex-col"
+                  className="flex min-w-0 flex-col"
                   aria-current={highlightedMonth === i + 1 ? "true" : undefined}
                 >
                   {column}

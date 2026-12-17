@@ -23,6 +23,8 @@ const SIZES = {
   p: "size-8 text-xs",
   m: "size-12 text-sm",
   g: "size-24 text-2xl",
+  /** Large from sm up and medium-large on a phone, beside the name in the profile header. */
+  r: "size-16 text-lg sm:size-24 sm:text-2xl",
 } as const;
 
 interface AvatarProps {

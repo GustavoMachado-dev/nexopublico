@@ -265,7 +265,7 @@ export function DotChart({ points, reference, format, formatAxis = format }: Dot
         {ticks.map((t, i) => (
           <span
             key={t}
-            className={`muted absolute text-[11px] whitespace-nowrap tabular-nums ${i === 0 ? "" : i === ticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2"}`}
+            className={`muted absolute text-[11px] whitespace-nowrap tabular-nums ${i === 0 ? "" : i === ticks.length - 1 ? "-translate-x-full" : "hidden -translate-x-1/2 sm:inline"}`}
             style={{ left: `${pos(t, lo, hi)}%` }}
           >
             {formatAxis(t)}

@@ -70,27 +70,28 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       />
 
       <section className="mx-auto max-w-3xl pt-4 pb-10 text-center sm:pt-10">
-        {/* Full logo; in dark mode, the version with "Nexo" and the tagline in light green. */}
+        {/* Full logo, from sm up (on a phone the header already shows the brand); in dark mode, the version with "Nexo"
+            and the tagline in light green. */}
         <img
           src="/marca/logo.webp"
           alt="NexoPúblico: gastos públicos mais transparentes"
           width={720}
           height={166}
-          className="mx-auto mb-9 h-auto w-full max-w-md dark:hidden"
+          className="mx-auto mb-9 hidden h-auto w-full max-w-md sm:block sm:dark:hidden"
         />
         <img
           src="/marca/logo-escuro.webp"
           alt="NexoPúblico: gastos públicos mais transparentes"
           width={720}
           height={166}
-          className="mx-auto mb-9 hidden h-auto w-full max-w-md dark:block"
+          className="mx-auto mb-9 hidden h-auto w-full max-w-md sm:dark:block"
         />
         <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-5xl">Dados abertos da Câmara dos Deputados</h1>
-        <p className="muted mx-auto mt-4 max-w-2xl text-lg text-pretty">
+        <p className="muted mx-auto mt-4 max-w-2xl text-base text-pretty sm:text-lg">
           Despesas da cota parlamentar, votações nominais, proposições e tramitações, carregadas dos arquivos públicos da Câmara. Cada métrica informa
           a regra de cálculo, as ressalvas e a fonte.
         </p>
-        <div className="mx-auto mt-9 max-w-2xl text-left">
+        <div className="mx-auto mt-6 max-w-2xl text-left sm:mt-9">
           <GlobalSearch large />
         </div>
         <Form action="/deputados" method="get" className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">

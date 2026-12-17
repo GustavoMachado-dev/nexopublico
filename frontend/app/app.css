@@ -254,7 +254,7 @@
 
 /* Menu item (the ⋯ actions menu and dropdown lists). */
 @utility menu-item {
-  @apply flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800;
+  @apply flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100 pointer-coarse:min-h-11 dark:text-slate-200 dark:hover:bg-slate-800;
 }
 
 /* Card: lighter surface (in the dark theme, lighter than the background), visible border and a two-layer shadow. */
@@ -277,16 +277,17 @@
   @apply text-slate-600 dark:text-slate-400;
 }
 
+/* Touch screens (pointer: coarse): fields, buttons, menu items and segments reach 44 px, the minimum touch target. */
 @utility field {
-  @apply rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100;
+  @apply rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 pointer-coarse:min-h-11 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100;
 }
 
 @utility btn {
-  @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-xs hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800;
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-xs hover:bg-slate-100 disabled:opacity-50 pointer-coarse:min-h-11 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800;
 }
 
 @utility btn-primary {
-  @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-transparent bg-brand-700 px-3 py-1.5 text-sm font-semibold text-white shadow-xs hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 dark:hover:bg-brand-300;
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-transparent bg-brand-700 px-3 py-1.5 text-sm font-semibold text-white shadow-xs hover:bg-brand-800 pointer-coarse:min-h-11 dark:bg-brand-400 dark:text-slate-950 dark:hover:bg-brand-300;
 }
 
 @utility chip {
@@ -311,7 +312,7 @@
 }
 
 @utility segment {
-  @apply flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 py-1 text-sm font-medium whitespace-nowrap text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100;
+  @apply flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 py-1 text-sm font-medium whitespace-nowrap text-slate-600 hover:text-slate-900 pointer-coarse:min-h-10 dark:text-slate-400 dark:hover:text-slate-100;
 
   &:has(:checked),
   &[aria-current] {

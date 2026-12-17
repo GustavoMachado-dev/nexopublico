@@ -146,7 +146,9 @@ export function Layout({ children }: LayoutProps) {
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* viewport-fit=cover: with the translucent status bar of the installed app (iPhone), the page starts under the
+            clock; the insets (env(safe-area-inset-*)) let the header and the side margins stay clear of it. */}
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="color-scheme" content="light dark" />
         <meta name="theme-color" media="(prefers-color-scheme: light)" content="#0f5737" />
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#083626" />
@@ -166,7 +168,7 @@ export function Layout({ children }: LayoutProps) {
         {/* Sidebar (14.5 rem, 232 px at the default text size, from lg up) and the content column, which clips
             horizontally the extended background of the page bar (barra-pagina). Content spans the full column width,
             left-aligned; margins of 12 and 24 px. */}
-        <div className="min-h-dvh lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">
+        <div className="min-h-dvh pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">
           <Sidebar account={account} />
           <div className="flex min-h-dvh min-w-0 flex-col overflow-x-clip bottom-nav-pad">
             <MobileHeader account={account} />

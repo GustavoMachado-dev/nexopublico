@@ -92,7 +92,7 @@ export default function Spending({ loaderData }: Route.ComponentProps) {
         </Section>
       ) : (
         <div className="space-y-6">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <MetricCard
               label={`Total em ${period}`}
               value={compactCurrency(p.total)}

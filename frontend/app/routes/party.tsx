@@ -53,7 +53,7 @@ export default function PartyPage({ loaderData }: Route.ComponentProps) {
       />
 
       <div className="space-y-6">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <MetricCard label="Bancada" value={number(p.bancada)} detail="deputados em exercício" />
           <MetricCard label="Coesão média" value={index(p.coesaoMedia)} detail="0 = dividida, 1 = unânime" metric="coesao" period={period} />
           <MetricCard

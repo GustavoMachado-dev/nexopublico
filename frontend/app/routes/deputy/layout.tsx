@@ -136,8 +136,8 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
 
       {/* 3:6:9 grid: identification 9 + mandate 3; metrics 6 + 3 + 3 and 3 + 3 + 6, mirrored. */}
       <div className="grid-12 mb-6">
-        <div className="card s9 flex flex-col gap-6 p-3 sm:flex-row sm:items-center sm:p-6">
-          <Avatar name={p.nome} photoUrl={p.urlFoto} size="g" />
+        <div className="card s9 flex items-start gap-4 p-3 sm:items-center sm:gap-6 sm:p-6">
+          <Avatar name={p.nome} photoUrl={p.urlFoto} size="r" />
           <div className="flex min-w-0 flex-col gap-1.5">
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{p.nome}</h1>
             <div className="flex flex-wrap items-center gap-2 text-sm">
