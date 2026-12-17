@@ -12,7 +12,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param codesSecret         HMAC secret for the verification codes (32 random bytes, in base64 or text).
  *                            Required when accounts are enabled.
  * @param codesInterval       Minimum interval between two codes for the same e-mail.
- * @param senderEmail         Sender of the e-mails, e.g. "NexoPúblico <nao-responda@nexopub.gfmachado.dev.br>".
+ * @param senderEmail         Sender of the e-mails, e.g. "NexoPúblico <nao-responda@nexopublico.app.br>".
  * @param emailDailyCap       Sends per day (UTC), below the e-mail service's free plan. Codes for existing accounts
  *                            may use up to the cap; registration codes and notices, up to the cap minus
  *                            {@code emailReservaCodigos}.
@@ -32,5 +32,5 @@ public record AccountsProperties(
         @Name("emailReservaCodigos") @DefaultValue("50") int codesFallbackEmail,
         @Name("verificarSenhaVazada") @DefaultValue("true") boolean checkLeakedPassword,
         @DefaultValue("http://localhost:3000") String siteUrl,
-        @DefaultValue("privacidade@gfmachado.dev.br") String privacyEmail
+        @DefaultValue("privacidade@nexopublico.app.br") String privacyEmail
 ) {}

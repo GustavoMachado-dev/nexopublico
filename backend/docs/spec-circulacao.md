@@ -66,7 +66,7 @@ no way to obtain a complete dataset without crawling the API. There is also no w
 Previews, sitemaps, feeds and citations need absolute URLs. Today the frontend only knows the public URL
 of the API (`NEXO_API_PUBLICA_URL`).
 
-- New variable `NEXO_SITE_URL` (`https://nexopub.gfmachado.dev.br`), read in
+- New variable `NEXO_SITE_URL` (`https://nexopublico.app.br`), read in
   `app/lib/config.server.ts` as `config.siteUrl`, without a trailing slash.
 - In production, without the variable, the server logs a warning at startup (as it already does with
   `NEXO_CABECALHO_IP`) and the features that depend on it return 404 (`sitemap.xml`, feeds) or omit
@@ -784,7 +784,7 @@ Made on 2026-10-21.
 
 | Id | Decision | Choice |
 |---|---|---|
-| D-1 | Public domain (`NEXO_SITE_URL`) | `https://nexopub.gfmachado.dev.br`. Not yet deployed: the steps in Cloudflare, Search Console and Bing go into a deployment checklist |
+| D-1 | Public domain (`NEXO_SITE_URL`) | `https://nexopublico.app.br`. Not yet deployed: the steps in Cloudflare, Search Console and Bing go into a deployment checklist |
 | D-2 | License of the derived data (F4) and of the images (F1) | CC BY 4.0, with the Chamber of Deputies cited as the source. Check the terms of use of the Chamber's Open Data before publishing the dataset |
 | D-3 | Author in citations (F2) | NexoPúblico as institutional author and Gustavo Machado as the responsible person (`editor` in BibTeX) |
 | D-4 | Supplier with CPF (F1, F3, F4) | Excluded from the sitemap, previews and feeds; CPF masked (`***.456.789-**`) in the downloadable dataset, with the name kept. The site stays as it is |

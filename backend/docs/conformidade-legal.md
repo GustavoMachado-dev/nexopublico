@@ -52,7 +52,7 @@ resolutions, against secondary sources (law firms), because the full text was no
 | Decision | Choice | Basis |
 |---|---|---|
 | Minimum age for an account | 18 years (`ProfilePolicy.MIN_AGE`) | At 16, the service would be "de acesso provável" (likely to be accessed) by adolescents (Lei 15.211/2025, art. 1º) and would have to offer parental supervision and age verification beyond self-declaration. The public site remains open to everyone, without signing up. |
-| Data protection officer (DPO, encarregado) | Exempted; channel `privacidade@gfmachado.dev.br` (`NEXO_EMAIL_PRIVACIDADE`) | Res. CD/ANPD 2/2022, for small-scale processing agents (includes a natural person acting as controller); LGPD, art. 41, § 3º |
+| Data protection officer (DPO, encarregado) | Exempted; channel `privacidade@nexopublico.app.br` (`NEXO_EMAIL_PRIVACIDADE`) | Res. CD/ANPD 2/2022, for small-scale processing agents (includes a natural person acting as controller); LGPD, art. 41, § 3º |
 | Legal basis for the profile (name, date of birth, state (UF), usage profile) | Consent (art. 7º, I), with prominent notice that it is a condition for the account (art. 9º, § 3º; Marco Civil, art. 7º, IX) | Purpose: aggregate audience statistics. Consent is revoked by deleting the account. |
 | Proof of consent | Version and moment of acceptance stored per account | LGPD, art. 8º, § 2º (the burden of proof lies with the controller) |
 | Access logs (Marco Civil, art. 15) | Does not apply: the controller is a natural person without economic purposes | Art. 15 applies to legal entities with economic purposes; court orders and precautionary requests (§§ 1º and 2º) remain possible. |
@@ -77,7 +77,7 @@ Every statement in the documents must remain true. When changing the code below,
 | Alerts with consent, revocable from the email (5) | `FollowUsecase`; `UnsubscribeUsecase` and `UnsubscribeToken`; `List-Unsubscribe` headers in `SmtpEmailSender`; `/descadastro` page |
 | Statistics and usage metrics only with groups of 5 or more (5) | `QueryPublicUsageUsecase`, `PublishedGroups`; `GET /api/sobre/publico` |
 | Accounts only from age 18 (6) | `ProfilePolicy.MIN_AGE`; `app/lib/profile.ts` (`MIN_AGE`) |
-| Processors: Hetzner Online GmbH (EU), Sendinblue SAS/Brevo (France), Cloudflare, Inc. (USA) (7) | Decisions D-1 to D-3 of `spec-contas-ia-infra.md`; `implantacao/` |
+| Processors: Hostear Brasil LTDA (Brazil), Sendinblue SAS/Brevo (France), Cloudflare, Inc. (USA) (7) | Decisions D-1 to D-3 of `spec-contas-ia-infra.md`; `implantacao/` |
 | AI reports: call from the browser to Anthropic, with the user's key; nothing saved unless requested (8) | `app/lib/report/provider.ts`; CSP for `/relatorios` in the `Caddyfile`; `SaveReportUsecase` (only the data's origin) |
 | Single cookie `__Host-nexo_sessao`, 30 days, renewed; Anthropic key only in browser storage (10) | `app/lib/account.server.ts`; `AccountSessions.VALIDITY`; `app/routes/reports.tsx` (`sessionStorage`, or `localStorage` with "Lembrar" (Remember)) |
 | Unconfirmed registration and codes: up to 24 h; sessions: 7 days after expiring; IP of attempts: 1 day; sending logs: 90 days (11) | `CleanUpAccountsUsecase`, scheduled in `AccountCleanup` (04:30) |
@@ -105,6 +105,6 @@ Every statement in the documents must remain true. When changing the code below,
 
 Tracked in `docs/pendencias.md`:
 - legal review of both documents before enabling accounts in production;
-- confirm that the data processing agreements (DPAs) of Hetzner, Brevo and Cloudflare incorporate the standard
+- confirm that the data processing agreements (DPAs) of Brevo and Cloudflare (Hostear is in Brazil: no international transfer) incorporate the standard
   clauses of Res. CD/ANPD 19/2024, or sign them; until then, clause 9 of the Policy does not match the facts;
 - keep the simplified record of processing operations (Res. CD/ANPD 2/2022).
