@@ -70,13 +70,13 @@ per-IP limit (personal key) and a way to produce texts from the data with a lang
 
 ### 2.1 Lowest-cost infrastructure (I0)
 
-Today the project has the domain `gfmachado.dev.br` and the initial Cloudflare configuration. `implantacao/README.md`
+The project has the domain `nexopublico.app.br` on Cloudflare. `implantacao/README.md`
 already describes a single server with Docker Compose (Postgres, backend, frontend, Caddy) behind Cloudflare. What
 still has to be contracted or configured:
 
 | Need | Recommendation | Alternatives | Estimated cost | Limit that matters |
 |---|---|---|---|---|
-| **Server** (Postgres, backend, frontend, Caddy, data loads) | **Chosen (D-1): Hetzner CAX11** (ARM, 2 vCPU, 4 GB of RAM, 40 GB of disk) | Oracle Cloud Always Free (ARM, free, subject to availability and reclamation of idle instances); Contabo; DigitalOcean (more expensive) | € 4–6/month | memory: the limits in `compose.yaml` add up to 2 GB; Postgres and the system get the rest |
+| **Server** (Postgres, backend, frontend, Caddy, data loads) | **Chosen (D-1, changed on 2026-12-16): Hostear Enterprise KVM H4** (x86, 2 vCPU, 4 GB of RAM, 60 GB NVMe, São Paulo); Hetzner CAX11 was the first choice | Oracle Cloud Always Free (ARM, free, subject to availability and reclamation of idle instances); Contabo; DigitalOcean (more expensive) | R$ 69,90/month | memory: the limits in `compose.yaml` add up to 2 GB; Postgres and the system get the rest |
 | **DNS, edge TLS, CDN, protection** | Cloudflare Free (already in place) | — | 0 | cache and rate-limit rules counted against the free plan |
 | **Transactional email** (codes, alerts) | **Chosen (D-2): Brevo**, free plan | Resend (free with a lower daily limit); Amazon SES (cheaper at volume, requires an AWS account and leaving the sandbox) | 0 at first | the free plan has a daily sending cap: the code respects a configurable cap below it (2.4) |
 | **Receiving email** (contact, privacy) | Cloudflare Email Routing: `contato@` and `privacidade@` forwarded to the personal inbox | — | 0 | only receives and forwards |
@@ -96,7 +96,7 @@ ARM (CAX11, chosen) is cheaper, and all the images used (`eclipse-temurin`, `nod
 
 Configuration needed in Cloudflare's DNS for email: SPF and DKIM records (provided by the sending service)
 and DMARC (`p=quarantine` after a period on `p=none`) for the domain used as the sender (e.g.
-`nao-responda@nexopub.gfmachado.dev.br`). Without them, the codes end up in spam.
+`nao-responda@nexopublico.app.br`). Without them, the codes end up in spam.
 
 ### 2.2 The `conta` data schema
 
@@ -675,7 +675,7 @@ Console (spec-circulacao F0 and F3).
 | Variable | Where | Use |
 |---|---|---|
 | `NEXO_SMTP_HOST`, `NEXO_SMTP_PORTA`, `NEXO_SMTP_USUARIO`, `NEXO_SMTP_SENHA` | backend | email service |
-| `NEXO_EMAIL_REMETENTE` | backend | e.g. `NexoPúblico <nao-responda@nexopub.gfmachado.dev.br>` |
+| `NEXO_EMAIL_REMETENTE` | backend | e.g. `NexoPúblico <nao-responda@nexopublico.app.br>` |
 | `NEXO_EMAIL_TETO_DIARIO` | backend | 2.4 (default 250) |
 | `NEXO_SEGREDO_CODIGOS` | backend | HMAC of the codes (32 random bytes) |
 | `NEXO_LIMITE_CHAVE_POR_MINUTO`, `NEXO_LIMITE_CHAVE_RAJADA` | backend | C3 |
@@ -706,7 +706,7 @@ Made on 2026-10-21, with the pros and cons of each option presented.
 
 | Id | Decision | Choice | Recorded consequence |
 |---|---|---|---|
-| D-1 | Server | Hetzner CAX11 (ARM) | images built for arm64 (on the server or with `buildx`); European latency offset by Cloudflare's cache |
+| D-1 | Server | Hostear Enterprise KVM H4 (x86, São Paulo), since 2026-12-16; Hetzner CAX11 (ARM) before | Brazilian provider with monthly billing in BRL; Hetzner's sign-up asked for a document and prepaid credit, and Oracle Always Free requires a CNPJ in Brazil |
 | D-2 | Email service | Brevo, free plan | daily cap in the code (2.4); switch via SMTP variables if the volume grows |
 | D-3 | Off-server backup | Cloudflare R2 | `rclone` with `crypt`; 10 GB free allowance; DNS and backup with the same provider |
 | D-4 | 6-digit code | only at registration (and for recovery, email change and deletion) | sign-in without a second factor: limits per account and per IP, rejection of leaked passwords and a list of sessions that can be ended (2.5, 3.1) |

@@ -15,7 +15,7 @@ services:
   postgres:
     image: postgres:18
     restart: unless-stopped
-    # Memória e custos para a CAX11 (2 vCPU, 4 GB, NVMe), ponto de partida medido no relatório 22:
+    # Memória e custos para 2 vCPU, 4 GB e NVMe (Hostear Enterprise KVM H4), ponto de partida medido no relatório 22:
     #   shared_buffers 1GB e effective_cache_size 2560MB: o banco (3,2 GB) não cabe todo na memória; manter
     #     quentes os índices e as páginas mais lidas, e dizer ao planejador quanto cache de disco existe;
     #   work_mem 16MB: as junções por hash (votos do deputado) deixam de transbordar para o disco;
@@ -86,7 +86,7 @@ services:
       NEXO_EMAIL_REMETENTE: ${NEXO_EMAIL_REMETENTE:-}
       NEXO_EMAIL_TETO_DIARIO: ${NEXO_EMAIL_TETO_DIARIO:-250}
       NEXO_SITE_URL: https://${NEXO_DOMINIO}
-      NEXO_EMAIL_PRIVACIDADE: ${NEXO_EMAIL_PRIVACIDADE:-privacidade@gfmachado.dev.br}
+      NEXO_EMAIL_PRIVACIDADE: ${NEXO_EMAIL_PRIVACIDADE:-privacidade@nexopublico.app.br}
       NEXO_SMTP_HOST: ${NEXO_SMTP_HOST:-}
       NEXO_SMTP_PORTA: ${NEXO_SMTP_PORTA:-587}
       NEXO_SMTP_USUARIO: ${NEXO_SMTP_USUARIO:-}
@@ -134,7 +134,7 @@ services:
       NEXO_CABECALHO_IP: X-Real-IP
       NEXO_REPOSITORIO_URL: ${NEXO_REPOSITORIO_URL:-}
       NEXO_CONTAS: ${NEXO_CONTAS:-false}
-      NEXO_EMAIL_PRIVACIDADE: ${NEXO_EMAIL_PRIVACIDADE:-privacidade@gfmachado.dev.br}
+      NEXO_EMAIL_PRIVACIDADE: ${NEXO_EMAIL_PRIVACIDADE:-privacidade@nexopublico.app.br}
       # Painel de administração isolado (/painel): liga só com NEXO_PAINEL_SENHA. Com ela, o servidor do site
       # usa a credencial de /admin (NEXO_ADMIN_PASSWORD, a mesma do backend) para disparar as cargas pela rede
       # interna. Sem NEXO_PAINEL_SENHA, /painel responde 404.

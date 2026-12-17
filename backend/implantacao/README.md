@@ -117,7 +117,7 @@ openssl rand -hex 32   # uma vez para cada senha
 
 | Variável | Uso |
 |---|---|
-| `NEXO_DOMINIO` | domínio público, sem `https://` (ex.: `nexopub.gfmachado.dev.br`). Vira também `NEXO_SITE_URL` do frontend: endereço canônico, prévias, sitemap, feeds e citações. Fica gravado na imagem do frontend (origem aceita nos formulários atrás do Caddy): ao mudar o domínio, `docker compose build frontend` |
+| `NEXO_DOMINIO` | domínio público, sem `https://` (ex.: `nexopublico.app.br`). Vira também `NEXO_SITE_URL` do frontend: endereço canônico, prévias, sitemap, feeds e citações. Fica gravado na imagem do frontend (origem aceita nos formulários atrás do Caddy): ao mudar o domínio, `docker compose build frontend` |
 | `NEXO_DB_ADMIN_PASSWORD` | superusuário `postgres`: só para manutenção, nunca usado pela aplicação |
 | `NEXO_DB_PASSWORD` | `nexopublico`, dono do banco e dos esquemas: usado só pelas migrações (Flyway) e pelo backup |
 | `NEXO_DB_APP_PASSWORD` | `nexopublico_app`, a conexão da aplicação: lê e grava dados, sem criar nem alterar tabelas |
@@ -148,7 +148,7 @@ docker compose logs -f backend    # migrações do Flyway e início da aplicaç�
 ```
 
 Na primeira subida:
-1. O Postgres roda `postgres/01-papeis.sh`, que cria os papéis `nexopublico` e `nexopublico_app` e a extensão `pg_stat_statements` (custo de cada consulta: `SELECT calls, total_exec_time, shared_blk_read_time, query FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20`, como `postgres`). Esse script só roda com o volume vazio. A memória do Postgres (`shared_buffers`, `work_mem` e afins) fica no `command` do `compose.yaml`, ajustada para a CAX11.
+1. O Postgres roda `postgres/01-papeis.sh`, que cria os papéis `nexopublico` e `nexopublico_app` e a extensão `pg_stat_statements` (custo de cada consulta: `SELECT calls, total_exec_time, shared_blk_read_time, query FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20`, como `postgres`). Esse script só roda com o volume vazio. A memória do Postgres (`shared_buffers`, `work_mem` e afins) fica no `command` do `compose.yaml`, ajustada para 2 vCPU e 4 GB (Hostear Enterprise KVM H4).
 2. O Flyway cria o esquema no banco, conectado como `nexopublico`.
 
 Os dois papéis usados pelo backend não são superusuários. O da aplicação não consegue criar, alterar ou apagar tabelas, nem executar programas pelo banco (`COPY ... PROGRAM`).
@@ -301,7 +301,7 @@ Passos fora do código para as funcionalidades de circulação (`docs/spec-circu
 3. Cache: a regra de `/api/` (seção 3) já cobre os arquivos `/api/dados/*.csv.gz`, que têm `ETag` e `Cache-Control` público. Para imagens de prévia, sitemaps e feeds, que o site serve com `Cache-Control` público, crie uma segunda *Cache Rule* para os caminhos `/imagens/`, `/sitemap`, `/sitemaps/` e `/feeds/`, com *Eligible for cache* e o TTL do cabeçalho.
 
 **Buscadores.**
-1. Google Search Console: adicione a propriedade de domínio `nexopub.gfmachado.dev.br`, verifique com o registro TXT no DNS do Cloudflare e envie `https://nexopub.gfmachado.dev.br/sitemap.xml`.
+1. Google Search Console: adicione a propriedade de domínio `nexopublico.app.br`, verifique com o registro TXT no DNS do Cloudflare e envie `https://nexopublico.app.br/sitemap.xml`.
 2. Bing Webmaster Tools: o mesmo, ou importe a propriedade do Search Console.
 3. As impressões e os cliques ficam nesses painéis. O site mede só o que chega a ele (seção "De onde vêm as visitas" em `/sobre`).
 
@@ -325,19 +325,19 @@ Passos para ligar as contas de usuário (`NEXO_CONTAS=true`). Sem eles, o site f
 
 **Envio pelo Brevo** (decisão D-2 de `docs/spec-contas-ia-infra.md`).
 1. Crie a conta gratuita em brevo.com. O plano gratuito tem um teto diário de envios; `NEXO_EMAIL_TETO_DIARIO` (padrão 250) fica abaixo dele.
-2. Em *Senders, Domains & Dedicated IPs → Domains*, adicione o domínio de envio `nexopub.gfmachado.dev.br` e escolha a autenticação manual. A automática pode substituir um DMARC existente.
+2. Em *Senders, Domains & Dedicated IPs → Domains*, adicione o domínio de envio `nexopublico.app.br` e escolha a autenticação manual. A automática pode substituir um DMARC existente.
 3. O Brevo mostra os registros a criar no Cloudflare (*DNS → Records*), com valores próprios de cada conta:
 
 | Tipo | Nome | Valor | Proxy |
 |---|---|---|---|
-| TXT | `nexopub` | `brevo-code:…` (prova de que o domínio é seu) | — |
-| CNAME | `brevo1._domainkey.nexopub` | `b1.….dkim.brevo.com` | desligado (nuvem cinza) |
-| CNAME | `brevo2._domainkey.nexopub` | `b2.….dkim.brevo.com` | desligado (nuvem cinza) |
-| TXT | `_dmarc.nexopub` | `v=DMARC1; p=none; rua=mailto:privacidade@gfmachado.dev.br` | — |
+| TXT | `@` | `brevo-code:…` (prova de que o domínio é seu) | — |
+| CNAME | `brevo1._domainkey` | `b1.….dkim.brevo.com` | desligado (nuvem cinza) |
+| CNAME | `brevo2._domainkey` | `b2.….dkim.brevo.com` | desligado (nuvem cinza) |
+| TXT | `_dmarc` (editar o existente) | `v=DMARC1; p=none; rua=mailto:privacidade@nexopublico.app.br` | — |
 
    - Se o Brevo mostrar o DKIM como um único TXT, use o TXT no lugar dos dois CNAME.
    - O Brevo não exige SPF para autenticar o domínio. Se o painel pedir um, inclua `include:spf.brevo.com` no SPF que já existir no nome, sem criar um segundo registro SPF.
-   - Depois de algumas semanas sem falhas nos relatórios do DMARC, troque `p=none` por `p=quarantine`.
+   - Enquanto o domínio não envia e-mail, o DMARC fica em `p=reject`. Ao ligar o Brevo, troque pelo valor da tabela; depois de algumas semanas sem falhas nos relatórios, passe a `p=quarantine`.
 4. Clique em *Authenticate this domain* no Brevo. A propagação pode levar até 48 horas.
 5. Em *SMTP & API → SMTP*, gere uma chave SMTP. O servidor é `smtp-relay.brevo.com`, porta 587, com STARTTLS; o usuário é o login SMTP mostrado na mesma página.
 6. Grave as credenciais **só** no `.env` do servidor, editando o arquivo no próprio servidor:
@@ -352,10 +352,10 @@ NEXO_SEGREDO_CODIGOS=<openssl rand -hex 32>
 
    `chmod 600 .env`. As credenciais não vão para o git, para mensagens nem para tickets.
 
-**Recebimento pelo Cloudflare Email Routing.** O site cita `privacidade@gfmachado.dev.br` como canal dos titulares (LGPD).
-1. Em *Email → Email Routing* da zona `gfmachado.dev.br`, ative o serviço e aceite os registros MX e TXT que o Cloudflare propõe.
+**Recebimento pelo Cloudflare Email Routing.** O site cita `privacidade@nexopublico.app.br` como canal dos titulares (LGPD).
+1. Na zona `nexopublico.app.br`, apague antes o MX nulo (`0 .`) e o TXT `v=spf1 -all`, se existirem: com eles o Cloudflare recusa ativar o Email Routing. Depois, em *Email → Email Routing*, ative o serviço e aceite os registros MX e TXT que o Cloudflare propõe.
 2. Em *Destination addresses*, cadastre a caixa pessoal do responsável e confirme pelo link recebido.
-3. Em *Routing rules*, crie `privacidade@gfmachado.dev.br` (e, se quiser, `contato@`) encaminhando para essa caixa.
+3. Em *Routing rules*, crie `privacidade@nexopublico.app.br` (e, se quiser, `contato@`) encaminhando para essa caixa.
 4. Teste enviando uma mensagem de outra conta.
 
 **Ligar e conferir.**
