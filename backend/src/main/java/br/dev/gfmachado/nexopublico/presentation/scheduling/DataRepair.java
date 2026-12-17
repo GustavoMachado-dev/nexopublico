@@ -1,0 +1,96 @@
+package br.dev.gfmachado.nexopublico.presentation.scheduling;
+
+import br.dev.gfmachado.nexopublico.application.dto.DataLoadResultDTO;
+import br.dev.gfmachado.nexopublico.application.service.SynchronizationService;
+import br.dev.gfmachado.nexopublico.core.rule.DataCoverage;
+import br.dev.gfmachado.nexopublico.presentation.mapping.Dates;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
+
+/**
+ * Automatic repair of the data: shortly after startup and every few minutes, checks which legislative terms and
+ * years the database should have and does not (core/rule/DataCoverage) and loads one of them, reference data first
+ * and then the years, newest first. A new server, a lost volume or a partial restore rebuilds itself without anyone
+ * triggering data loads; when nothing is missing, each round is one read of the data load record.
+ *
+ * An item is tried at most once per {@link #RETRY}, so a Chamber outage or a file still unpublished is not hammered.
+ * Enabled with the automatic data loads (nexopublico.agendamento.habilitado), so it does not download data in
+ * development.
+ *
+ * Thread safety: the attempts are only touched by the scheduler thread.
+ */
+@Configuration
+@EnableScheduling
+@ConditionalOnProperty(name = "nexopublico.agendamento.habilitado", havingValue = "true")
+public class DataRepair {
+
+    private static final Logger log = LoggerFactory.getLogger(DataRepair.class);
+
+    /** Wait before the same item is tried again. */
+    static final Duration RETRY = Duration.ofHours(1);
+
+    private final SynchronizationService synchronization;
+
+    /** Last attempt of each item ("legislatura 57", "ano 2019"). */
+    private final Map<String, Instant> attempts = new HashMap<>();
+
+    /** Uses the synchronization service to find and load what is missing. */
+    public DataRepair(SynchronizationService synchronization) {
+        this.synchronization = synchronization;
+    }
+
+    /** Loads the first missing item not tried in the last {@link #RETRY}; one item per round. */
+    @Scheduled(initialDelayString = "60s", fixedDelayString = "${nexopublico.reparo.intervalo:2m}")
+    public void repair() {
+        DataCoverage.Gap gap = synchronization.missingData(Dates.today());
+        if (gap.isEmpty()) return;
+
+        Instant now = Instant.now();
+
+        // Reference data first: the annual files refer to its terms, deputies and bodies.
+        for (int term : gap.terms()) {
+            if (attempt("legislatura " + term, now, () -> synchronization.loadRegistries(term, false))) return;
+        }
+        for (int year : gap.years()) {
+            if (attempt("ano " + year, now, () -> synchronization.loadYear(year, false))) return;
+        }
+    }
+
+    /**
+     * Loads the item unless it was tried less than {@link #RETRY} ago.
+     *
+     * @return whether this round is used up (the item ran, failed or found another data load in progress)
+     */
+    private boolean attempt(String item, Instant now, Supplier<List<DataLoadResultDTO>> load) {
+        Instant last = attempts.get(item);
+        if (last != null && last.plus(RETRY).isAfter(now)) return false;
+
+        attempts.put(item, now);
+        try {
+            List<DataLoadResultDTO> results = load.get();
+            long failures = results.stream()
+                .filter(r -> r.situation() == DataLoadResultDTO.Situation.FAILED)
+                .count();
+
+            log.warn("Data repair ({}): the item was missing; {} steps, {} failures", item, results.size(), failures);
+        } catch (SynchronizationService.DataLoadInProgressException e) {
+            // Another data load holds the lock: the item goes back to the line for the next round.
+            attempts.remove(item);
+            log.info("Data repair ({}) postponed: a data load is in progress", item);
+        } catch (RuntimeException e) {
+            log.error("Data repair ({}) failed", item, e);
+        }
+        return true;
+    }
+}

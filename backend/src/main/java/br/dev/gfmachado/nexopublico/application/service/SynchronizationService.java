@@ -7,12 +7,15 @@ import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.L
 import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.LoadReferenceDataUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.LoadYearExpensesUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.CleanUpOnDemandQueueUsecase;
+import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.FindMissingDataUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.ProcessOnDemandQueueUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.RecalculateYearSummariesUsecase;
 import br.dev.gfmachado.nexopublico.core.port.EdgeCachePort;
+import br.dev.gfmachado.nexopublico.core.rule.DataCoverage;
 import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
@@ -42,6 +45,7 @@ public class SynchronizationService {
     private final RecalculateYearSummariesUsecase summaries;
     private final ProcessOnDemandQueueUsecase queue;
     private final CleanUpOnDemandQueueUsecase clearQueue;
+    private final FindMissingDataUsecase missing;
     private final DatasetExportService exports;
     private final CacheManager caches;
     private final EdgeCachePort edge;
@@ -55,6 +59,7 @@ public class SynchronizationService {
         RecalculateYearSummariesUsecase summaries,
         ProcessOnDemandQueueUsecase queue,
         CleanUpOnDemandQueueUsecase clearQueue,
+        FindMissingDataUsecase missing,
         DatasetExportService exports,
         CacheManager caches,
         EdgeCachePort edge
@@ -62,6 +67,7 @@ public class SynchronizationService {
         this.exports = exports;
         this.queue = queue;
         this.clearQueue = clearQueue;
+        this.missing = missing;
         this.registrations = registrations;
         this.year = year;
         this.expenses = expenses;
@@ -227,6 +233,14 @@ public class SynchronizationService {
     /** Deletes queue requests resolved more than the given number of days ago. */
     public int clearQueue(int days) {
         return clearQueue.execute(days);
+    }
+
+    /**
+     * Legislative terms and years the database should have and does not, newest first. Read without the load lock:
+     * it only reads the data load record.
+     */
+    public DataCoverage.Gap missingData(LocalDate today) {
+        return missing.execute(today);
     }
 
     /** Reports whether the bulk load lock is currently held. */

@@ -51,9 +51,11 @@ public final class ReferenceQueries {
      * @param dataUpdatedAt Latest completed data load of any dataset: how far the displayed data goes.
      * @param rejections            Files whose latest data load was rejected (format or sanity).
      * @param warnings             Files whose latest completed data load recorded a header difference.
+     * @param missingYears         Years not loaded yet (core/rule/DataCoverage), newest first: the automatic repair is
+     *                             loading them and their pages show zeros or nothing meanwhile.
      */
     public record SourceStatus(TargetState api, TargetState files, OffsetDateTime dataUpdatedAt,
-                                List<PendingItem> rejections, List<PendingItem> warnings) {}
+                                List<PendingItem> rejections, List<PendingItem> warnings, List<Integer> missingYears) {}
 
     /**
      * @param state      ONLINE, LENTA, INSTAVEL, FORA or SEM_DADOS.

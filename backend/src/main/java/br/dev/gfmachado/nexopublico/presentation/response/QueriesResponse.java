@@ -272,9 +272,11 @@ public final class QueriesResponse {
      * @param dataUpdatedAt Last completed data load: how far the displayed data goes.
      * @param rejections    Files whose last data load was rejected; their data stops at {@code ultimaBoaEm}.
      * @param warnings      Files whose last data load recorded a header change, without blocking the data load.
+     * @param missingYears  Years not loaded yet, newest first; the automatic repair is loading them.
      */
     public record SourceStatus(TargetState api, @JsonProperty("arquivos") TargetState files, @JsonProperty("dadosAtualizadosEm") OffsetDateTime dataUpdatedAt,
-                                @JsonProperty("recusas") List<PendingItem> rejections, @JsonProperty("avisos") List<PendingItem> warnings) {}
+                                @JsonProperty("recusas") List<PendingItem> rejections, @JsonProperty("avisos") List<PendingItem> warnings,
+                                @JsonProperty("anosFaltando") List<Integer> missingYears) {}
 
     /**
      * @param state       ONLINE, LENTA, INSTAVEL, FORA or SEM_DADOS (no recent check).

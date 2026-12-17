@@ -838,7 +838,7 @@ public final class QueriesMapper {
         );
     }
 
-    /** Source status: API and file targets, last data update, rejections and warnings. */
+    /** Source status: API and file targets, last data update, rejections, warnings and missing years. */
     public static QueriesResponse.SourceStatus source(ReferenceQueries.SourceStatus f) {
         return new QueriesResponse.SourceStatus(
             target(f.api()),
@@ -851,7 +851,8 @@ public final class QueriesMapper {
             f.warnings()
                 .stream()
                 .map(QueriesMapper::pendingItem)
-                .toList()
+                .toList(),
+            f.missingYears()
         );
     }
 
