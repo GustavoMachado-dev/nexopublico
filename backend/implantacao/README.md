@@ -58,6 +58,43 @@ Por que a porta 443 aceita só o Cloudflare:
 
 A porta 8080 do backend fica presa ao loopback (`127.0.0.1`) e não precisa de regra.
 
+**Sem firewall no provedor: `firewall-cloudflare.sh`.** O script baixa a lista do Cloudflare e monta a cadeia `NEXO-CF` (chamada pela `DOCKER-USER`) e as regras do `ufw` para a 443. Ele também mantém `cloudflare-ips.caddy`, o trecho do Caddyfile com as faixas em que o Caddy confia, e reinicia o Caddy quando a lista muda. Instale-o para rodar ao subir o Docker e toda semana:
+
+```sh
+sudo install -m 755 firewall-cloudflare.sh /usr/local/sbin/nexo-firewall-cloudflare
+sudo tee /etc/systemd/system/nexo-firewall-cloudflare.service >/dev/null <<'EOF'
+[Unit]
+Description=Porta 443 apenas para o Cloudflare
+After=docker.service network-online.target
+Wants=network-online.target
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/nexo-firewall-cloudflare
+
+[Install]
+WantedBy=multi-user.target docker.service
+EOF
+sudo tee /etc/systemd/system/nexo-firewall-cloudflare.timer >/dev/null <<'EOF'
+[Unit]
+Description=Atualiza semanalmente as faixas do Cloudflare
+
+[Timer]
+OnCalendar=weekly
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable --now nexo-firewall-cloudflare.service nexo-firewall-cloudflare.timer
+```
+
+Confira com `sudo iptables -n -L NEXO-CF` (uma linha `RETURN` por faixa e, por último, `DROP`). A porta 443 é publicada só em IPv4 (`compose.yaml`), e o domínio não tem registro `AAAA`.
+
 ## 3. Cloudflare
 
 **DNS.** Crie um registro `A` do domínio para o IPv4 do servidor, com o proxy ligado (nuvem laranja), e um `CNAME` de `www` para o domínio. Não crie `AAAA`: o Caddy só escuta em IPv4 (`compose.yaml`), e os visitantes continuam chegando por IPv6 aos endereços do próprio Cloudflare.
