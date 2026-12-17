@@ -13,6 +13,8 @@ class AutomatedAccessTest {
 
         assertThat(AutomatedAccess.is("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)")).isTrue();
         assertThat(AutomatedAccess.is("WhatsApp/2.24.1 A")).isTrue();
+        assertThat(AutomatedAccess.is("k6/0.54.0 (https://k6.io/)")).isTrue();
+        assertThat(AutomatedAccess.is("Mozilla/5.0 (Linux; Android 7.0; Lenovo K6 Power) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36")).isFalse();
         assertThat(AutomatedAccess.is("curl/8.9.1")).isTrue();
         assertThat(AutomatedAccess.is("Mozilla/5.0 HeadlessChrome/140.0")).isTrue();
         assertThat(AutomatedAccess.is("")).isTrue();

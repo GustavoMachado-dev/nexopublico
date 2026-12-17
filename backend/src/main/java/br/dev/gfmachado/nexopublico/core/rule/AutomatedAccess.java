@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 public final class AutomatedAccess {
 
     private static final Pattern AUTOMATED = Pattern.compile(
-            "bot|crawl|spider|slurp|archiver|monitor|uptime|preview|headless|lighthouse|pagespeed|"
+            "bot|crawl|spider|slurp|archiver|monitor|uptime|preview|headless|lighthouse|pagespeed|\\bk6[/-]|jmeter|gatling|locust|autocannon|"
                     + "curl|wget|python|java/|okhttp|go-http|httpclient|axios|node-fetch|undici|postman|insomnia|"
                     + "facebookexternalhit|whatsapp|telegram|slack|discord|embedly|bingpreview|google-inspectiontool",
             Pattern.CASE_INSENSITIVE);
