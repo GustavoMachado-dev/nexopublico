@@ -21,6 +21,11 @@ const NO_STORE = { "Cache-Control": "no-store" };
 /** Longest path or referrer accepted, as in the Referer the server forwards. */
 const MAX_LENGTH = 2048;
 
+/** Only the beacon's POST exists here: any other method gets 405 with Allow, instead of a framework 400. */
+export function loader() {
+  return new Response(null, { status: 405, headers: { ...NO_STORE, Allow: "POST" } });
+}
+
 /**
  * Receives `{ pagina, referer }` (text sent by navigator.sendBeacon) and counts the view without waiting.
  *

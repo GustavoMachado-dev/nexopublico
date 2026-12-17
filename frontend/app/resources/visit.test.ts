@@ -77,6 +77,13 @@ describe("POST /visita", () => {
     expect(statuses.at(-1)).toBe(429);
   });
 
+  it("answers 405 to GET", async () => {
+    const { loader } = await loadVisit("3600");
+    const reply = loader();
+    expect(reply.status).toBe(405);
+    expect(reply.headers.get("Allow")).toBe("POST");
+  });
+
   it("rejects a body that is not what the beacon sends", async () => {
     const { action } = await loadVisit("3600");
     for (const body of ["não é json", JSON.stringify({ pagina: "deputados" }), JSON.stringify({ pagina: 3 })]) {
