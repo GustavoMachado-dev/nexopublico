@@ -14,15 +14,15 @@
  * @module ~/lib/rate-limit.server
  * @layer infra
  */
-import { isIPv6 } from "node:net";
 import { data } from "react-router";
 import { singleton } from "~/core/singleton";
 import { logger } from "~/infra/container.server";
-import { userAgent, visitorIp } from "~/infra/http/visitor.server";
+import { ipKey, userAgent, visitorIp } from "~/infra/http/visitor.server";
+import { config } from "./config.server";
 import type { Problem } from "./problem";
 
-const PER_MINUTE = Number(process.env.NEXO_LIMITE_PAGINAS_POR_MINUTO ?? 60);
-const BURST = Number(process.env.NEXO_LIMITE_PAGINAS_RAJADA ?? 30);
+const PER_MINUTE = config.pageLimit.perMinute;
+const BURST = config.pageLimit.burst;
 const CLEAN_ABOVE = 10_000;
 
 type Bucket = { tokens: number; updatedAt: number };
@@ -134,16 +134,18 @@ type Hour = {
   /** Rejected address -> User-Agents it used in the hour (up to MAX_BROWSERS). */
   browsers: Map<string, Set<string>>;
 };
-let hour: Hour | null = null;
+/** The hour being counted, a process singleton like the buckets so a module re-evaluation does not lose it. */
+const hourly = singleton("rate-limit.hour", () => ({ current: null as Hour | null }));
 
 function recordInHour(request: Request, rejected: boolean) {
   const ip = visitorIp(request);
   if (!ip) return;
   const start = Math.floor(Date.now() / HOUR_MS) * HOUR_MS;
-  if (hour?.start !== start) {
-    if (hour) writeSummary(hour);
-    hour = { start, pages: 0, rejected: 0, addresses: new Set(), browsers: new Map() };
+  if (hourly.current?.start !== start) {
+    if (hourly.current) writeSummary(hourly.current);
+    hourly.current = { start, pages: 0, rejected: 0, addresses: new Set(), browsers: new Map() };
   }
+  const hour = hourly.current;
   const key = ipKey(ip);
   hour.pages += 1;
   if (hour.addresses.size < MAX_KEYS_PER_HOUR) hour.addresses.add(key);
@@ -171,23 +173,4 @@ function writeSummary(h: Hour) {
     rejectedAddresses: h.browsers.size,
     rejectedWithTwoOrMoreUserAgents: withMany,
   });
-}
-
-/** IPv4: the address; IPv6: the /64 prefix (the first 4 groups), as in the backend (IpAddress). */
-export function ipKey(ip: string): string {
-  if (!isIPv6(ip)) return ip;
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
-  if (mapped) return mapped[1];
-  const [left, right = ""] = ip.split("::");
-  const groups = left ? left.split(":") : [];
-  if (ip.includes("::")) {
-    const after = right ? right.split(":") : [];
-    groups.push(...Array(8 - groups.length - after.length).fill("0"), ...after);
-  }
-  return (
-    groups
-      .slice(0, 4)
-      .map((g) => g.padStart(4, "0").toLowerCase())
-      .join("") + "::/64"
-  );
 }
