@@ -25,11 +25,12 @@
 	# Turnstile da Cloudflare (script e frame), usado no cadastro e na recuperação de senha quando
 	# NEXO_TURNSTILE_* está definido. As fontes são servidas pelo próprio site.
 	header {
-		Strict-Transport-Security "max-age=31536000"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 		-Server
+		-Via
 	}
 
 	# A CSP depende do caminho, com matchers que não se sobrepõem (a ordem entre diretivas header não decide).
@@ -49,8 +50,10 @@
 
 	# Painel de administração (/painel): só para os IPs ou faixas de NEXO_PAINEL_IPS (separados por espaço).
 	# Sem a variável, fechado para todos de fora (só o loopback, que nunca é o IP de um visitante).
+	# Inclui /painel.data, os dados da página que o React Router busca à parte, e qualquer caixa (/Painel), que o
+	# React Router aceita como a mesma rota.
 	@painel_bloqueado {
-		path /painel /painel/*
+		path_regexp painel (?i)^/painel(\.data)?(/|$)
 		not client_ip {$NEXO_PAINEL_IPS:127.0.0.1/32}
 	}
 	handle @painel_bloqueado {
@@ -62,6 +65,7 @@
 	handle @api {
 		# A API pública é só leitura: outro método nem chega ao backend.
 		@escrita not method GET HEAD
+		header @escrita Allow "GET, HEAD"
 		respond @escrita 405
 		# O limite corta corpos grandes antes de chegarem ao backend.
 		request_body {
@@ -78,6 +82,9 @@
 			header_up X-Real-IP {client_ip}
 			# Id de correlação dos logs (RequestIdFilter no backend); também sobrescreve o do cliente.
 			header_up X-Request-Id {http.request.uuid}
+			# O HTTP Basic é só de /admin e /interno, que não passam por aqui: um endereço com outra caixa (/API/...)
+			# não abre a janela de login do navegador no domínio do site.
+			header_down -WWW-Authenticate
 		}
 	}
 
@@ -109,5 +116,10 @@
 # www leva ao domínio principal, com o mesmo caminho. O certificado de origem cobre *.{$NEXO_DOMINIO}.
 www.{$NEXO_DOMINIO} {
 	tls /certs/origem.pem /certs/origem.key
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
 	redir https://{$NEXO_DOMINIO}{uri} permanent
 }
