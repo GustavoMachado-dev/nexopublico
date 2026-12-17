@@ -16,7 +16,7 @@ const PERIODS: { key: keyof Omit<Visits, "desde" | "origens">; label: string }[]
   { key: "semana", label: "Esta semana" },
   { key: "mes", label: "Este mês" },
   { key: "ano", label: "Este ano" },
-  { key: "total", label: "Desde o início" },
+  { key: "total", label: "Total" },
 ];
 
 interface VisitsBoardProps {
