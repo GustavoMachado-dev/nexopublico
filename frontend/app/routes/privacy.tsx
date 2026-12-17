@@ -1,6 +1,6 @@
 /**
  * Privacy policy. Every piece of data, retention period and processor matches what the system actually does (`conta`
- * schema, V9 to V11; AccountCleanup; lib/visits.server.ts; implantacao/: Hetzner, Brevo, Cloudflare and 14-day
+ * schema, V9 to V11; AccountCleanup; lib/visits.server.ts; implantacao/: Hostear, Brevo, Cloudflare and 14-day
  * backups). When the processing changes, change this text and the version (lib/terms.ts and PrivacyPolicy.VERSION),
  * which asks accounts for a new acceptance.
  *
@@ -190,7 +190,7 @@ function clauses(contact: string): Clause[] {
             <LegalTable
               columns={["Operador", "Atividade", "Localização"]}
               rows={[
-                ["Hetzner Online GmbH", "Hospedagem da aplicação e do banco de dados", "União Europeia (Alemanha ou Finlândia)"],
+                ["Hostear Brasil LTDA (CNPJ 60.969.014/0001-40)", "Hospedagem da aplicação e do banco de dados", "Brasil (São Paulo)"],
                 ["Sendinblue SAS, sob o nome comercial Brevo", "Envio de e-mails transacionais", "União Europeia (França)"],
                 [
                   "Cloudflare, Inc.",
@@ -208,7 +208,7 @@ function clauses(contact: string): Clause[] {
       id: "transferencia",
       title: "Transferência internacional",
       items: [
-        "Em razão da localização dos Operadores indicados na cláusula 7, os dados pessoais são armazenados e tratados fora do Brasil, na União Europeia e nos Estados Unidos.",
+        "Em razão da localização dos Operadores indicados na cláusula 7, a hospedagem ocorre no Brasil, mas parte dos dados pessoais é tratada fora do País, na União Europeia (envio de e-mails) e nos Estados Unidos e na rede global do Cloudflare (DNS, proteção de rede, entrega de conteúdo e cópias de segurança).",
         "A transferência internacional é realizada com fundamento no art. 33, II, “b”, da LGPD, mediante a adoção das cláusulas-padrão contratuais aprovadas pela Resolução CD/ANPD nº 19/2024 (Regulamento de Transferência Internacional de Dados), que asseguram nível de proteção compatível com a legislação brasileira.",
       ],
     },
@@ -336,7 +336,7 @@ function clauses(contact: string): Clause[] {
 }
 
 export default function Privacy() {
-  const contact = useRouteLoaderData<typeof rootLoader>("root")?.privacyEmail ?? "privacidade@gfmachado.dev.br";
+  const contact = useRouteLoaderData<typeof rootLoader>("root")?.privacyEmail ?? "privacidade@nexopublico.app.br";
 
   return (
     <>
