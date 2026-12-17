@@ -11,10 +11,22 @@
 
 name: nexopublico
 
+# Comum a todos os serviços: logs com rotação (sem ela, os logs do Docker crescem até encher o disco) e nenhum
+# processo ganha privilégios depois de iniciado, nem por um executável setuid.
+x-comum: &comum
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+  security_opt:
+    - no-new-privileges:true
+
 services:
   postgres:
+    <<: *comum
     image: postgres:18
-    restart: unless-stopped
     # Memória e custos para 2 vCPU, 4 GB e NVMe (Hostear Enterprise KVM H4), ponto de partida medido no relatório 22:
     #   shared_buffers 1GB e effective_cache_size 2560MB: o banco (3,2 GB) não cabe todo na memória; manter
     #     quentes os índices e as páginas mais lidas, e dizer ao planejador quanto cache de disco existe;
@@ -63,8 +75,10 @@ services:
     networks: [interna]
 
   backend:
+    <<: *comum
     build: ..
-    restart: unless-stopped
+    # Roda como usuário comum (Dockerfile) e não precisa de nenhuma capacidade do kernel.
+    cap_drop: [ALL]
     depends_on:
       postgres:
         condition: service_healthy
@@ -120,7 +134,8 @@ services:
       # domínio, reconstruir (docker compose build frontend).
       args:
         NEXO_SITE_URL: https://${NEXO_DOMINIO:?defina NEXO_DOMINIO no .env}
-    restart: unless-stopped
+    <<: *comum
+    cap_drop: [ALL]
     depends_on:
       backend:
         condition: service_healthy
@@ -137,9 +152,9 @@ services:
       NEXO_EMAIL_PRIVACIDADE: ${NEXO_EMAIL_PRIVACIDADE:-privacidade@nexopublico.app.br}
       # Painel de administração isolado (/painel): liga só com NEXO_PAINEL_SENHA. Com ela, o servidor do site
       # usa a credencial de /admin (NEXO_ADMIN_PASSWORD, a mesma do backend) para disparar as cargas pela rede
-      # interna. Sem NEXO_PAINEL_SENHA, /painel responde 404.
+      # interna. Sem NEXO_PAINEL_SENHA, /painel responde 404 e a credencial de /admin nem chega ao frontend.
       NEXO_PAINEL_SENHA: ${NEXO_PAINEL_SENHA:-}
-      NEXO_ADMIN_PASSWORD: ${NEXO_ADMIN_PASSWORD}
+      NEXO_ADMIN_PASSWORD: ${NEXO_PAINEL_SENHA:+${NEXO_ADMIN_PASSWORD}}
       # Cloudflare Turnstile no cadastro e na recuperação de senha: liga só com as duas chaves.
       NEXO_TURNSTILE_CHAVE: ${NEXO_TURNSTILE_CHAVE:-}
       NEXO_TURNSTILE_SEGREDO: ${NEXO_TURNSTILE_SEGREDO:-}
@@ -153,8 +168,12 @@ services:
     networks: [interna]
 
   caddy:
+    <<: *comum
     image: caddy:2
-    restart: unless-stopped
+    # Roda como root na imagem oficial; da lista de capacidades, só precisa abrir a porta 443.
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 256m
     depends_on: [frontend]
     environment:
       NEXO_DOMINIO: ${NEXO_DOMINIO}

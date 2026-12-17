@@ -60,11 +60,20 @@
 	# API pública e documentação OpenAPI.
 	@api path /api/* /swagger-ui.html /swagger-ui/* /v3/api-docs /v3/api-docs/*
 	handle @api {
-		# A API pública só aceita GET; o limite corta corpos grandes antes de chegarem ao backend.
+		# A API pública é só leitura: outro método nem chega ao backend.
+		@escrita not method GET HEAD
+		respond @escrita 405
+		# O limite corta corpos grandes antes de chegarem ao backend.
 		request_body {
 			max_size 1MB
 		}
 		reverse_proxy backend:8080 {
+			# Sem Authorization: as senhas do backend (admin e interno) não podem ser testadas pela API pública, e o
+			# navegador não abre a janela de login do HTTP Basic. As chaves de API vão em X-Nexo-Chave.
+			header_up -Authorization
+			# Cabeçalhos da conversa entre o site e o backend: nunca vêm de um visitante.
+			header_up -X-Nexo-Interno
+			header_up -X-Nexo-Visitante
 			# Sobrescreve qualquer valor enviado pelo cliente.
 			header_up X-Real-IP {client_ip}
 			# Id de correlação dos logs (RequestIdFilter no backend); também sobrescreve o do cliente.
@@ -88,9 +97,17 @@
 			lb_policy client_ip_hash
 			lb_retries 1
 			fail_duration 10s
+			header_up -X-Nexo-Interno
+			header_up -X-Nexo-Visitante
 			header_up X-Real-IP {client_ip}
 			# O site registra este id nos logs e o repassa ao backend em cada chamada (infra/request-context).
 			header_up X-Request-Id {http.request.uuid}
 		}
 	}
+}
+
+# www leva ao domínio principal, com o mesmo caminho. O certificado de origem cobre *.{$NEXO_DOMINIO}.
+www.{$NEXO_DOMINIO} {
+	tls /certs/origem.pem /certs/origem.key
+	redir https://{$NEXO_DOMINIO}{uri} permanent
 }
