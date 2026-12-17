@@ -92,6 +92,13 @@ describe("POST /visita", () => {
     expect(notify).not.toHaveBeenCalled();
   });
 
+  it("refuses a body larger than the beacon sends (413), without counting it", async () => {
+    const { action } = await loadVisit("3600");
+    const reply = await action(args(beacon(JSON.stringify({ pagina: "/" + "a".repeat(5000) }))));
+    expect(reply.status).toBe(413);
+    expect(notify).not.toHaveBeenCalled();
+  });
+
   it("answers 404 without the edge cache: the server counts the pages it serves", async () => {
     const { action } = await loadVisit();
     expect((await action(args(beacon(JSON.stringify({ pagina: "/" }))))).status).toBe(404);

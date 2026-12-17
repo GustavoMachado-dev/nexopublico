@@ -18,6 +18,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { data, redirect } from "react-router";
 import { singleton } from "~/core/singleton";
 import { backend, logger } from "~/infra/container.server";
+import { isSameOrigin } from "~/infra/http/origin.server";
 import { ipKey, visitorIp } from "~/infra/http/visitor.server";
 import { config } from "./config.server";
 
@@ -164,19 +165,9 @@ export function panelPasswordCorrect(password: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Rejects (403) a panel POST whose origin is not the site itself. */
+/** Rejects (403) a panel POST whose origin is not the site itself (infra/http/origin.server). */
 export function requirePanelSameOrigin(request: Request): void {
-  const expected = new URL(config.siteUrl ?? request.url).origin;
-  const referer = request.headers.get("Referer");
-  let origin = request.headers.get("Origin");
-  if (!origin && referer) {
-    try {
-      origin = new URL(referer).origin;
-    } catch {
-      origin = null;
-    }
-  }
-  if (origin !== expected) throw data({ title: "Origem não permitida", status: 403 }, { status: 403 });
+  if (!isSameOrigin(request)) throw data({ title: "Origem não permitida", status: 403 }, { status: 403 });
 }
 
 /** Safe return path after login (only /painel paths). */
