@@ -40,6 +40,8 @@ const panelSecret = panelPassword(process.env.NEXO_PAINEL_SENHA);
  * @env NEXO_API_URL
  * @env NEXO_INTERNO_SENHA
  * @env NEXO_CABECALHO_IP
+ * @env NEXO_LIMITE_PAGINAS_POR_MINUTO
+ * @env NEXO_LIMITE_PAGINAS_RAJADA
  * @env NEXO_CONTAS
  * @env NEXO_PAINEL_SENHA
  * @env NEXO_TURNSTILE_CHAVE
@@ -85,6 +87,14 @@ export const config = {
    * request limit and for visit counting. Without it, the visitor's IP is unknown.
    */
   ipHeader: process.env.NEXO_CABECALHO_IP || null,
+  /**
+   * Per-visitor page limit (lib/rate-limit.server.ts): pages refilled per minute and the burst a visitor may use at
+   * once. An invalid or non-positive value falls back to the default, so a typo cannot reject every request.
+   */
+  pageLimit: {
+    perMinute: positive(process.env.NEXO_LIMITE_PAGINAS_POR_MINUTO, 60),
+    burst: positive(process.env.NEXO_LIMITE_PAGINAS_RAJADA, 30),
+  },
   /** User accounts (docs/spec-contas-ia-infra.md). When disabled, the account pages respond 404. */
   accounts: process.env.NEXO_CONTAS === "true",
   /**
