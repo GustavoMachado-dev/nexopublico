@@ -177,8 +177,8 @@ services:
     depends_on: [frontend]
     environment:
       NEXO_DOMINIO: ${NEXO_DOMINIO}
-      # IPs ou faixas que podem abrir /painel, separados por espaço. Vazio: todos.
-      NEXO_PAINEL_IPS: ${NEXO_PAINEL_IPS:-0.0.0.0/0 ::/0}
+      # IPs ou faixas que podem abrir /painel, separados por espaço. Vazio: ninguém de fora.
+      NEXO_PAINEL_IPS: ${NEXO_PAINEL_IPS:-127.0.0.1/32}
     # Só 443: o Cloudflare redireciona HTTP para HTTPS na borda e fala com a origem em HTTPS.
     ports:
       - "443:443"
