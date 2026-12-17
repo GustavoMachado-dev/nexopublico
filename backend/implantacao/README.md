@@ -324,7 +324,15 @@ cd /srv/nexopublico/nexopublico-frontend && git pull
 cd /srv/nexopublico/nexopublico-backend/implantacao && docker compose up -d --build
 ```
 
-O Compose só recria os serviços cuja imagem ou configuração mudou.
+O Compose só recria os serviços cuja imagem ou configuração mudou. Se o Caddyfile mudou, rode também `docker compose restart caddy`: o arquivo é montado direto, e o Caddy segue com o conteúdo antigo até reiniciar.
+
+**Com o cache na borda ligado, limpe-o depois de atualizar o frontend.** As páginas guardadas no Cloudflare apontam para os arquivos JavaScript da versão anterior, que deixam de existir no build novo. Sem a limpeza, elas ficam sem interatividade por até `NEXO_CACHE_BORDA` segundos. Use o mesmo token do backend, lido do `.env`:
+
+```sh
+set -a; . ./.env; set +a
+curl -s -X POST "https://api.cloudflare.com/client/v4/zones/$NEXO_CLOUDFLARE_ZONA/purge_cache" \
+  -H "Authorization: Bearer $NEXO_CLOUDFLARE_TOKEN" -H "Content-Type: application/json" --data '{"purge_everything":true}'
+```
 
 **Estado em memória que se perde quando o backend reinicia:**
 
