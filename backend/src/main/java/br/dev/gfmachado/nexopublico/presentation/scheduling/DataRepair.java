@@ -24,11 +24,14 @@ import java.util.function.Supplier;
  * and then the years, newest first. A new server, a lost volume or a partial restore rebuilds itself without anyone
  * triggering data loads; when nothing is missing, each round is one read of the data load record.
  *
- * An item is tried at most once per {@link #RETRY}, so a Chamber outage or a file still unpublished is not hammered.
+ * An item that keeps failing (a Chamber outage, a file not published yet or rejected) waits longer after each
+ * failure: {@link #RETRY}, then twice that, up to {@link #MAX_WAIT}. Each attempt downloads the files again and
+ * clears the caches, so a lasting failure must not repeat every hour.
  * Enabled with the automatic data loads (nexopublico.agendamento.habilitado), so it does not download data in
  * development.
  *
- * Thread safety: the attempts are only touched by the scheduler thread.
+ * Thread safety: the maps are only touched by repair(), which never overlaps itself (fixed delay: each round starts
+ * after the previous one ended), even when the scheduler pool runs other jobs alongside it.
  */
 @Configuration
 @EnableScheduling
@@ -37,20 +40,26 @@ public class DataRepair {
 
     private static final Logger log = LoggerFactory.getLogger(DataRepair.class);
 
-    /** Wait before the same item is tried again. */
+    /** Wait after the first failed attempt of an item; it doubles after each further failure. */
     static final Duration RETRY = Duration.ofHours(1);
+
+    /** Longest wait between two attempts of the same item. */
+    static final Duration MAX_WAIT = Duration.ofHours(24);
 
     private final SynchronizationService synchronization;
 
-    /** Last attempt of each item ("legislatura 57", "ano 2019"). */
-    private final Map<String, Instant> attempts = new HashMap<>();
+    /** Earliest next attempt of each item ("legislatura 57", "ano 2019") that was already tried. */
+    private final Map<String, Instant> nextAttempt = new HashMap<>();
+
+    /** Attempts of each item so far, for the growing wait. */
+    private final Map<String, Integer> tries = new HashMap<>();
 
     /** Uses the synchronization service to find and load what is missing. */
     public DataRepair(SynchronizationService synchronization) {
         this.synchronization = synchronization;
     }
 
-    /** Loads the first missing item not tried in the last {@link #RETRY}; one item per round. */
+    /** Loads the first missing item whose wait is over; one item per round. */
     @Scheduled(initialDelayString = "60s", fixedDelayString = "${nexopublico.reparo.intervalo:2m}")
     public void repair() {
         DataCoverage.Gap gap = synchronization.missingData(Dates.today());
@@ -68,15 +77,20 @@ public class DataRepair {
     }
 
     /**
-     * Loads the item unless it was tried less than {@link #RETRY} ago.
+     * Loads the item unless its wait is not over. Whether it worked shows in the next round: a loaded item is no
+     * longer missing, and one still missing waits {@link #RETRY} times 2^(attempts - 1), up to {@link #MAX_WAIT}.
      *
      * @return whether this round is used up (the item ran, failed or found another data load in progress)
      */
     private boolean attempt(String item, Instant now, Supplier<List<DataLoadResultDTO>> load) {
-        Instant last = attempts.get(item);
-        if (last != null && last.plus(RETRY).isAfter(now)) return false;
+        Instant next = nextAttempt.get(item);
+        if (next != null && next.isAfter(now)) return false;
 
-        attempts.put(item, now);
+        int count = tries.merge(item, 1, Integer::sum);
+        Duration wait = RETRY.multipliedBy(1L << Math.min(count - 1, 5));
+        nextAttempt.put(item, now.plus(wait.compareTo(MAX_WAIT) > 0 ? MAX_WAIT : wait));
+        if (count == 4) log.error("Data repair ({}): still missing after {} attempts; check the data loads", item, count);
+
         try {
             List<DataLoadResultDTO> results = load.get();
             long failures = results.stream()
@@ -86,7 +100,8 @@ public class DataRepair {
             log.warn("Data repair ({}): the item was missing; {} steps, {} failures", item, results.size(), failures);
         } catch (SynchronizationService.DataLoadInProgressException e) {
             // Another data load holds the lock: the item goes back to the line for the next round.
-            attempts.remove(item);
+            nextAttempt.remove(item);
+            tries.merge(item, -1, Integer::sum);
             log.info("Data repair ({}) postponed: a data load is in progress", item);
         } catch (RuntimeException e) {
             log.error("Data repair ({}) failed", item, e);
