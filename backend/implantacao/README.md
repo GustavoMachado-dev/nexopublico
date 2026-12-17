@@ -68,7 +68,7 @@ A porta 8080 do backend fica presa ao loopback (`127.0.0.1`) e não precisa de r
 3. Salve no servidor:
    - o certificado em `implantacao/certs/origem.pem`;
    - a chave em `implantacao/certs/origem.key`.
-4. Ajuste as permissões: `chmod 600 certs/origem.key`.
+4. Ajuste as permissões: `sudo chown -R root:root certs && sudo chmod 700 certs && sudo chmod 600 certs/origem.key && sudo chmod 644 certs/origem.pem`. O Caddy roda como root, mas sem a capacidade de ler arquivos de outro dono (`cap_drop` no `compose.yaml`): com a pasta de outro usuário, ele não sobe e o site fica com erro 521.
 5. Em *SSL/TLS → Edge Certificates*, ligue **Always Use HTTPS**. O redirecionamento de HTTP para HTTPS acontece no Cloudflare, por isso o servidor não expõe a porta 80.
 
 O certificado de origem só é válido para o Cloudflare. Um navegador que acessasse o servidor direto o recusaria. Isso não é problema, porque o firewall não permite esse acesso.
