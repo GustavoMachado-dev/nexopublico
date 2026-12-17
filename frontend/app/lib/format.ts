@@ -163,6 +163,14 @@ export function plural(n: number, singular: string, pluralForm: string): string 
   return `${number(n)} ${n === 1 ? singular : pluralForm}`;
 }
 
+/** Years as text: a run of consecutive years as "2008 a 2011", otherwise "2009, 2012 e 2015" (any order in). */
+export function yearList(years: number[]): string {
+  const sorted = [...years].sort((a, b) => a - b);
+  if (sorted.length === 1) return String(sorted[0]);
+  if (sorted.every((y, i) => i === 0 || y === sorted[i - 1] + 1)) return `${sorted[0]} a ${sorted[sorted.length - 1]}`;
+  return `${sorted.slice(0, -1).join(", ")} e ${sorted[sorted.length - 1]}`;
+}
+
 /** Display name when the API does not have the deputy's name (neutral: the sex is unknown here). */
 export function deputyName(d: { id: number; nome: string | null }): string {
   return d.nome ?? `Parlamentar ${d.id}`;

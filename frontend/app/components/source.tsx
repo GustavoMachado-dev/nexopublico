@@ -1,14 +1,14 @@
 /**
  * Source status (the Chamber): the site always serves from its own database; these components say whether the
- * Chamber is responding, how recent the displayed data is and whether any data load was rejected. The status always
- * comes with an icon and text, never color alone.
+ * Chamber is responding, how recent the displayed data is, whether any data load was rejected and which years are
+ * still being loaded. The status always comes with an icon and text, never color alone.
  *
  * @module ~/components/source
  * @layer presentation
  */
 import { Link } from "react-router";
 import { IconAlert, IconOk, IconClock } from "./icons";
-import { instant, number, plural } from "~/lib/format";
+import { instant, number, plural, yearList } from "~/lib/format";
 import { resourceName } from "~/lib/resources";
 import type { TargetState, PendingItem, SourceStatus } from "~/types/references";
 
@@ -46,7 +46,12 @@ const STATES: Record<TargetState["estado"], { text: string; tone: string; Icon: 
 
 /** There is something that readers of the data need to know right now. */
 export function hasProblem(f: SourceStatus) {
-  return f.arquivos.estado === "FORA" || f.api.estado === "FORA" || f.recusas.length > 0;
+  return f.arquivos.estado === "FORA" || f.api.estado === "FORA" || f.recusas.length > 0 || missingYears(f).length > 0;
+}
+
+/** Years the database does not have yet (the backend's automatic repair is loading them); empty when complete. */
+function missingYears(f: SourceStatus): number[] {
+  return f.anosFaltando ?? [];
 }
 
 interface StateProps {
@@ -90,10 +95,11 @@ interface SourceNoticeProps {
   source: SourceStatus;
 }
 
-/** Notice at the top of the pages, only when the Chamber is down or some data load was rejected. */
+/** Notice at the top of the pages, only when the Chamber is down, some data load was rejected or years are missing. */
 export function SourceNotice({ source }: SourceNoticeProps) {
   if (!hasProblem(source)) return null;
   const outside = source.arquivos.estado === "FORA" ? source.arquivos : source.api.estado === "FORA" ? source.api : null;
+  const missing = missingYears(source);
 
   return (
     <div
@@ -106,6 +112,15 @@ export function SourceNotice({ source }: SourceNoticeProps) {
           <p>
             <span className="font-semibold">A Câmara não responde{outside.desde ? ` desde ${instant(outside.desde)}` : ""}.</span> O site continua
             funcionando com a base própria, com dados atualizados até {instant(source.dadosAtualizadosEm)}.
+          </p>
+        )}
+        {missing.length > 0 && (
+          <p>
+            <span className="font-semibold">Dados em atualização.</span>{" "}
+            {missing.length === 1
+              ? `O ano de ${missing[0]} ainda está sendo carregado`
+              : `Os anos de ${yearList(missing)} ainda estão sendo carregados`}{" "}
+            da Câmara; até lá, as páginas e os totais desse período podem aparecer vazios ou incompletos.
           </p>
         )}
         {source.recusas.length > 0 && (
