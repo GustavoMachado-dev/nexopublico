@@ -48,10 +48,10 @@
 	}
 
 	# Painel de administração (/painel): só para os IPs ou faixas de NEXO_PAINEL_IPS (separados por espaço).
-	# Sem a variável, aberto a todos, protegido só pela senha e pelo bloqueio por tentativas do frontend.
+	# Sem a variável, fechado para todos de fora (só o loopback, que nunca é o IP de um visitante).
 	@painel_bloqueado {
 		path /painel /painel/*
-		not client_ip {$NEXO_PAINEL_IPS:0.0.0.0/0 ::/0}
+		not client_ip {$NEXO_PAINEL_IPS:127.0.0.1/32}
 	}
 	handle @painel_bloqueado {
 		respond 404

@@ -124,7 +124,7 @@ openssl rand -hex 32   # uma vez para cada senha
 | `NEXO_ADMIN_PASSWORD` | senha de `/admin` (usuário `admin`) |
 | `NEXO_INTERNO_SENHA` | credencial entre o frontend e o backend: registro de visitas e limite por visitante |
 | `NEXO_PAINEL_SENHA` | senha do painel `/painel` (opcional; vazio desliga o painel). Mínimo de 20 caracteres: com menos, o frontend não sobe. Após 5 senhas erradas em 15 min, o IP espera o fim da janela |
-| `NEXO_PAINEL_IPS` | IPs ou faixas que podem abrir `/painel`, separados por espaço (opcional). Para os outros, o Caddy responde 404. Vazio: todos |
+| `NEXO_PAINEL_IPS` | IPs ou faixas que podem abrir `/painel`, separados por espaço (opcional). Para os outros, o Caddy responde 404. Vazio: ninguém de fora, mesmo com `NEXO_PAINEL_SENHA`; `0.0.0.0/0 ::/0` abre a todos |
 | `NEXO_TURNSTILE_CHAVE`, `NEXO_TURNSTILE_SEGREDO` | Cloudflare Turnstile no cadastro e na recuperação de senha (opcional; liga só com as duas). Impede que robôs esgotem o teto diário de e-mails |
 | `NEXO_CACHE_BORDA` | segundos que o Cloudflare pode guardar cada página pública (seção 3, "Cache na borda"). `0` (padrão) desliga; recomendado: `3600` |
 | `NEXO_CLOUDFLARE_ZONA`, `NEXO_CLOUDFLARE_TOKEN` | limpeza do cache do Cloudflare ao fim de cada carga (opcional; liga só com os dois). O token deve ter só a permissão *Cache Purge* da zona |
