@@ -60,7 +60,7 @@ A porta 8080 do backend fica presa ao loopback (`127.0.0.1`) e não precisa de r
 
 ## 3. Cloudflare
 
-**DNS.** Crie um registro `A` (e `AAAA`, se o servidor tiver IPv6) do domínio para o IP do servidor, com o proxy ligado (nuvem laranja).
+**DNS.** Crie um registro `A` do domínio para o IPv4 do servidor, com o proxy ligado (nuvem laranja), e um `CNAME` de `www` para o domínio. Não crie `AAAA`: o Caddy só escuta em IPv4 (`compose.yaml`), e os visitantes continuam chegando por IPv6 aos endereços do próprio Cloudflare.
 
 **SSL/TLS.**
 1. Em *SSL/TLS → Overview*, escolha o modo **Full (strict)**.
