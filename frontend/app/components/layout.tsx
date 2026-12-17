@@ -22,6 +22,7 @@ import {
   IconSpending,
   IconGithub,
   IconInfo,
+  IconInstitution,
   IconMoon,
   IconMenu,
   IconParties,
@@ -50,6 +51,7 @@ const GROUPS = [
     items: [
       { href: "/partidos", title: "Partidos", Icon: IconParties },
       { href: "/frentes", title: "Frentes", Icon: IconLayers },
+      { href: "/orgaos", title: "Órgãos", Icon: IconInstitution },
       { href: "/agenda", title: "Agenda", Icon: IconAgenda },
       { href: "/analises", title: "Análises", Icon: IconAnalyses },
     ],
