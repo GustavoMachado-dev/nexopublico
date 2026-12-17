@@ -10,10 +10,21 @@
 	}
 }
 
+(aop) {
+	client_auth {
+		mode require_and_verify
+		trust_pool file /certs/aop-ca.pem
+	}
+}
+
 {$NEXO_DOMINIO} {
 	# Certificado de origem do Cloudflare (ver README.md). Só o Cloudflare confia nele, o que basta: nenhuma
-	# conexão chega ao servidor por outro caminho.
-	tls /certs/origem.pem /certs/origem.key
+	# conexão chega ao servidor por outro caminho. Authenticated Origin Pulls: o Cloudflare apresenta um certificado
+	# de cliente emitido pela nossa autoridade (aop-ca.pem), e conexões sem ele são recusadas. Isso barra até outra
+	# conta do Cloudflare apontada para este IP, que passaria pelo firewall (README, seção 3).
+	tls /certs/origem.pem /certs/origem.key {
+		import aop
+	}
 
 	encode zstd gzip
 
@@ -115,7 +126,9 @@
 
 # www leva ao domínio principal, com o mesmo caminho. O certificado de origem cobre *.{$NEXO_DOMINIO}.
 www.{$NEXO_DOMINIO} {
-	tls /certs/origem.pem /certs/origem.key
+	tls /certs/origem.pem /certs/origem.key {
+		import aop
+	}
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
