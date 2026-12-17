@@ -14,7 +14,7 @@ async function loadVisit(edgeSeconds?: string) {
   vi.stubEnv("NEXO_CABECALHO_IP", "X-Real-IP");
   vi.stubEnv("NEXO_SITE_URL", "https://nexo.exemplo.dev");
   if (edgeSeconds !== undefined) vi.stubEnv("NEXO_CACHE_BORDA", edgeSeconds);
-  return import("./visit");
+  return import("~/resources/visit");
 }
 
 const beacon = (body: string) =>

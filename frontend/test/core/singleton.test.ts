@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { resetSingletons, singleton } from "./singleton";
+import { resetSingletons, singleton } from "~/core/singleton";
 
 describe("singleton", () => {
   afterEach(resetSingletons);
@@ -13,7 +13,7 @@ describe("singleton", () => {
   it("keeps the instance when the module is evaluated again (HMR)", async () => {
     const first = singleton("y", () => ({}));
     vi.resetModules();
-    const again = await import("./singleton");
+    const again = await import("~/core/singleton");
     expect(again.singleton("y", () => ({}))).toBe(first);
   });
 

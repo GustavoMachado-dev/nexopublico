@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { abnt, termYears, apa, bibtex, bibtexKey, datasetsSummary, selectLoads, type DataLoad, type Citation } from "./citation";
+import { abnt, termYears, apa, bibtex, bibtexKey, datasetsSummary, selectLoads, type DataLoad, type Citation } from "~/lib/citation";
 
 const SHA = "4f1c".padEnd(64, "0");
 const LOADS: DataLoad[] = [

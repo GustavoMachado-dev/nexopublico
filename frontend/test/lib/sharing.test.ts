@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { truncate, previewDescription, deputyPreview, sectionPreview, votingPreview, altText } from "./sharing";
+import { truncate, previewDescription, deputyPreview, sectionPreview, votingPreview, altText } from "~/lib/sharing";
 import type { Profile } from "~/types/deputies";
 import type { VotingEventDetail } from "~/types/voting";
 

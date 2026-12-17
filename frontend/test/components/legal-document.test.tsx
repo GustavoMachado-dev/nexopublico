@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { LegalDocument } from "./legal-document";
+import { LegalDocument } from "~/components/legal-document";
 
 const html = () =>
   renderToStaticMarkup(

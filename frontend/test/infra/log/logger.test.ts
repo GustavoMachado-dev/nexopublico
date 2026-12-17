@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LogLevel } from "~/core/ports/logger";
-import { createLogger, type LoggerOptions } from "./logger.server";
+import { createLogger, type LoggerOptions } from "~/infra/log/logger.server";
 
 function capture(options: Partial<LoggerOptions> = {}) {
   const lines: { level: LogLevel; line: string }[] = [];

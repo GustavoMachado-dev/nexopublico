@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compactCurrency, deputyName, deputyTitle, firstUpper, htmlToText, yearList } from "./format";
+import { compactCurrency, deputyName, deputyTitle, firstUpper, htmlToText, yearList } from "~/lib/format";
 
 const bare = (s: string) => s.replace(/\u00a0/g, " ");
 

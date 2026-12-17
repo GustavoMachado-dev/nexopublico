@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ExpiringPromiseCache } from "./expiring-promise-cache";
+import { ExpiringPromiseCache } from "~/core/concurrency/expiring-promise-cache";
 
 describe("ExpiringPromiseCache", () => {
   it("shares one execution between concurrent callers (single flight)", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ipKey } from "./visitor.server";
+import { ipKey } from "~/infra/http/visitor.server";
 
 describe("ipKey", () => {
   it("keeps IPv4, also when written inside IPv6", () => {

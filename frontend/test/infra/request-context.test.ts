@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REQUEST_ID_HEADER, currentRequestId, withRequestContext } from "./request-context.server";
+import { REQUEST_ID_HEADER, currentRequestId, withRequestContext } from "~/infra/request-context.server";
 
 const serve = (headers: Record<string, string> = {}) => {
   let seen: string | undefined;

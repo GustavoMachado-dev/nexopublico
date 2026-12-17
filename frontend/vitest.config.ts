@@ -1,8 +1,8 @@
 import { defineConfig } from "vitest/config";
 
-// Tests for the pure functions in app/lib and for rendering isolated components. No React Router plugin: it is only
-// needed to build the pages.
+// Unit tests live in test/, mirroring app/ (test/lib/format.test.ts tests app/lib/format.ts) and importing through ~/.
+// No React Router plugin: it is only needed to build the pages.
 export default defineConfig({
   resolve: { tsconfigPaths: true },
-  test: { include: ["app/**/*.test.ts", "app/**/*.test.tsx", "tools/**/*.test.mjs"] },
+  test: { include: ["test/**/*.test.ts", "test/**/*.test.tsx", "tools/**/*.test.mjs"] },
 });

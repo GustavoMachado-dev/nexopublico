@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { Semaphore, SemaphoreSaturatedError, SemaphoreTimeoutError } from "./semaphore";
+import { Semaphore, SemaphoreSaturatedError, SemaphoreTimeoutError } from "~/core/concurrency/semaphore";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 

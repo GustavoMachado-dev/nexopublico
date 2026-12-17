@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 async function loadEdgeCache(seconds?: string) {
   vi.resetModules();
   if (seconds !== undefined) vi.stubEnv("NEXO_CACHE_BORDA", seconds);
-  return import("./edge-cache.server");
+  return import("~/lib/edge-cache.server");
 }
 
 const page = (init?: ResponseInit) => async () => new Response("<html></html>", { status: 200, ...init });
