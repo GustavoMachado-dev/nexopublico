@@ -179,9 +179,11 @@ services:
       NEXO_DOMINIO: ${NEXO_DOMINIO}
       # IPs ou faixas que podem abrir /painel, separados por espaço. Vazio: ninguém de fora.
       NEXO_PAINEL_IPS: ${NEXO_PAINEL_IPS:-127.0.0.1/32}
-    # Só 443: o Cloudflare redireciona HTTP para HTTPS na borda e fala com a origem em HTTPS.
+    # Só 443: o Cloudflare redireciona HTTP para HTTPS na borda e fala com a origem em HTTPS. Só em IPv4: em IPv6, o
+    # Docker entrega a conexão pelo docker-proxy, e o Caddy a veria vindo da rede interna, sem confiar no
+    # CF-Connecting-IP (todos os visitantes com o mesmo IP no limite). Por isso o domínio não tem registro AAAA.
     ports:
-      - "443:443"
+      - "0.0.0.0:443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./certs:/certs:ro
