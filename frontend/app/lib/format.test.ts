@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compactCurrency, deputyName, deputyTitle, firstUpper, htmlToText } from "./format";
+import { compactCurrency, deputyName, deputyTitle, firstUpper, htmlToText, yearList } from "./format";
 
 const bare = (s: string) => s.replace(/\u00a0/g, " ");
 
@@ -54,6 +54,18 @@ describe("htmlToText", () => {
 
   it("leaves unknown entities as they are", () => {
     expect(htmlToText("a &foo; b &#0; c")).toBe("a &foo; b &#0; c");
+  });
+});
+
+describe("yearList", () => {
+  it("joins a run of consecutive years into a range, in any order", () => {
+    expect(yearList([2011, 2010, 2009, 2008])).toBe("2008 a 2011");
+    expect(yearList([2019])).toBe("2019");
+  });
+
+  it("lists separate years", () => {
+    expect(yearList([2015, 2009, 2012])).toBe("2009, 2012 e 2015");
+    expect(yearList([2021, 2023])).toBe("2021 e 2023");
   });
 });
 

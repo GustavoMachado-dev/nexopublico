@@ -77,13 +77,15 @@ export type PendingItem = {
   ultimaBoaEm: string | null;
 };
 
-/** Status of the Chamber as a source (/api/sobre/fonte): API, file portal and rejected loads. */
+/** Status of the Chamber as a source (/api/sobre/fonte): API, file portal, rejected loads and missing years. */
 export type SourceStatus = {
   api: TargetState;
   arquivos: TargetState;
   dadosAtualizadosEm: string | null;
   recusas: PendingItem[];
   avisos: PendingItem[];
+  /** Years not loaded yet, newest first: the backend's automatic repair is loading them. Absent in older backends. */
+  anosFaltando?: number[];
 };
 
 /** Visits: distinct browsers per day; over a longer period, the sum of the days. Pages: pages served. */
