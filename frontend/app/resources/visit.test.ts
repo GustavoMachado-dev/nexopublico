@@ -21,7 +21,7 @@ const beacon = (body: string) =>
   new Request("http://localhost/visita", {
     method: "POST",
     body,
-    headers: { "X-Real-IP": "203.0.113.7", "User-Agent": "Firefox/140.0" },
+    headers: { "X-Real-IP": "203.0.113.7", "User-Agent": "Firefox/140.0", Origin: "https://nexo.exemplo.dev" },
   });
 
 /** The action's arguments: only the request matters to it. */
@@ -47,6 +47,34 @@ describe("POST /visita", () => {
 
     await action(args(beacon(JSON.stringify({ pagina: "/incorporar/gastos", referer: "https://nexo.exemplo.dev/gastos" }))));
     expect(notify).toHaveBeenLastCalledWith("/interno/visitas", expect.objectContaining({ referer: undefined, tipo: "incorporado" }));
+  });
+
+  it("refuses beacons from other sites or without an origin", async () => {
+    const { action } = await loadVisit("3600");
+    const body = JSON.stringify({ pagina: "/deputados" });
+    const foreign = new Request("http://localhost/visita", {
+      method: "POST",
+      body,
+      headers: { "X-Real-IP": "203.0.113.8", Origin: "https://outro.exemplo" },
+    });
+    const anonymous = new Request("http://localhost/visita", { method: "POST", body, headers: { "X-Real-IP": "203.0.113.8" } });
+    expect((await action(args(foreign))).status).toBe(403);
+    expect((await action(args(anonymous))).status).toBe(403);
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it("limits each visitor to the page allowance", async () => {
+    const { action } = await loadVisit("3600");
+    const send = () =>
+      new Request("http://localhost/visita", {
+        method: "POST",
+        body: JSON.stringify({ pagina: "/deputados" }),
+        headers: { "X-Real-IP": "198.51.100.9", Origin: "https://nexo.exemplo.dev" },
+      });
+    const statuses: number[] = [];
+    for (let i = 0; i < 35; i++) statuses.push((await action(args(send()))).status);
+    expect(statuses.filter((s) => s === 204)).toHaveLength(30);
+    expect(statuses.at(-1)).toBe(429);
   });
 
   it("rejects a body that is not what the beacon sends", async () => {
