@@ -13,6 +13,9 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -138,6 +141,57 @@ class SynchronizationServiceTest {
         assertThat(cache().get("chave")).isNull();
         assertThat(purges).hasValue(1);
         assertThat(synchronization.inProgress()).isFalse();
+    }
+
+    @Test
+    void scheduledLoadWaitsForTheLoadInProgress() throws InterruptedException {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+
+        yearLoad = () -> {
+            started.countDown();
+            awaitQuietly(release);
+            return List.of();
+        };
+
+        Thread repair = new Thread(() -> synchronization.loadYear(YEAR, false));
+        repair.start();
+        started.await();
+        yearLoad = List::of;
+
+        assertThatThrownBy(() -> synchronization.loadYear(YEAR, false))
+            .isInstanceOf(SynchronizationService.DataLoadInProgressException.class);
+
+        assertThatThrownBy(
+            () -> synchronization.waitingForLock(
+                Duration.ofMillis(50),
+                () -> synchronization.loadYear(YEAR, false)
+            )
+        )
+            .isInstanceOf(SynchronizationService.DataLoadInProgressException.class);
+
+        CompletableFuture.runAsync(
+            release::countDown,
+            CompletableFuture.delayedExecutor(100, TimeUnit.MILLISECONDS)
+        );
+
+        List<DataLoadResultDTO> results = synchronization.waitingForLock(
+            Duration.ofSeconds(30),
+            () -> synchronization.loadYear(YEAR, false)
+        );
+
+        repair.join();
+
+        assertThat(results).isEmpty();
+        assertThat(synchronization.inProgress()).isFalse();
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            latch.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private Cache cache() {

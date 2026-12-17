@@ -15,10 +15,12 @@ import br.dev.gfmachado.nexopublico.core.rule.DataCoverage;
 import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -290,6 +292,32 @@ public class SynchronizationService {
     /** Reports whether the bulk load lock is currently held. */
     public boolean inProgress() {
         return loading.isLocked();
+    }
+
+    /**
+     * Runs a bulk load of a scheduled job once the load lock is free, waiting up to {@code timeout} for the load in
+     * progress (a data repair can hold the lock for hours). The admin and HTTP paths do not wait: their loads throw
+     * {@link DataLoadInProgressException} at once.
+     *
+     * @param load calls one of this service's bulk loads, which takes the lock again on the same thread (the lock
+     *             is reentrant) and invalidates the caches as usual
+     * @throws DataLoadInProgressException when the lock is still held after the timeout, or the wait is interrupted
+     */
+    public <T> T waitingForLock(Duration timeout, Supplier<T> load) {
+        try {
+            if (!loading.tryLock(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
+                throw new DataLoadInProgressException();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new DataLoadInProgressException();
+        }
+
+        try {
+            return load.get();
+        } finally {
+            loading.unlock();
+        }
     }
 
     /**

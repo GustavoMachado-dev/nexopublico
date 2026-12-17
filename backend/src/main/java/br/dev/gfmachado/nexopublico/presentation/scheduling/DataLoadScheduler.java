@@ -11,6 +11,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -23,12 +24,18 @@ import java.util.function.Supplier;
  *                   are skipped.
  *   weekly (Sunday 04:00): reference data (deputies, history, legislative bodies, parliamentary fronts) of the
  *                   legislative term in progress.
+ *
+ * A job that finds another data load running (the data repair can hold the lock for hours) waits for it up to
+ * {@link #LOCK_WAIT} instead of skipping until its next run.
  */
 @Configuration
 @EnableScheduling
 @ConditionalOnProperty(name = "nexopublico.agendamento.habilitado", havingValue = "true")
 public class DataLoadScheduler {
     private static final Logger log = LoggerFactory.getLogger(DataLoadScheduler.class);
+
+    /** Longest wait for a data load in progress; well below a day, so a job never runs into its next run. */
+    static final Duration LOCK_WAIT = Duration.ofHours(3);
 
     private final SynchronizationService synchronization;
     private final Clock clock;
@@ -52,13 +59,17 @@ public class DataLoadScheduler {
 
     private void execute(String jobName, Supplier<List<DataLoadResultDTO>> load) {
         try {
-            List<DataLoadResultDTO> results = load.get();
+            List<DataLoadResultDTO> results = synchronization.waitingForLock(LOCK_WAIT, load);
             long failures = results.stream().filter(r -> r.situation() == DataLoadResultDTO.Situation.FAILED).count();
             long completedCount = results.stream().filter(r -> r.situation() == DataLoadResultDTO.Situation.COMPLETED).count();
             log.info("Scheduled data load ({}): {} steps, {} with new data, {} failures", jobName, results.size(),
                     completedCount, failures);
         } catch (SynchronizationService.DataLoadInProgressException e) {
-            log.warn("Scheduled data load ({}) skipped: a data load was already in progress", jobName);
+            log.warn(
+                "Scheduled data load ({}) skipped: another data load was still in progress after {}",
+                jobName,
+                LOCK_WAIT
+            );
         } catch (RuntimeException e) {
             log.error("Scheduled data load ({}) failed", jobName, e);
         }
