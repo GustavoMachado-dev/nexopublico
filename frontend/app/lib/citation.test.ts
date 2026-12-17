@@ -11,7 +11,7 @@ const LOADS: DataLoad[] = [
 
 const CITATION: Citation = {
   title: "Fulano (PL-SP): gastos da cota parlamentar em 2025",
-  link: "https://nexopub.gfmachado.dev.br/deputados/220593?ano=2025&legislatura=57",
+  link: "https://nexopublico.app.br/deputados/220593?ano=2025&legislatura=57",
   accessedAt: "2026-10-21",
   loads: selectLoads(LOADS, ["deputados", "despesas"], [2025]),
 };
@@ -31,7 +31,7 @@ describe("formats", () => {
     expect(abnt(CITATION)).toBe(
       "NEXOPÚBLICO. Fulano (PL-SP): gastos da cota parlamentar em 2025. Responsável: Gustavo Machado. [S. l.], 2026. " +
         "Dados da Câmara dos Deputados (Deputados; Despesas da cota 2025), carga de 19 out. 2026. " +
-        "Disponível em: https://nexopub.gfmachado.dev.br/deputados/220593?ano=2025&legislatura=57. Acesso em: 21 out. 2026.",
+        "Disponível em: https://nexopublico.app.br/deputados/220593?ano=2025&legislatura=57. Acesso em: 21 out. 2026.",
     );
   });
 
@@ -39,7 +39,7 @@ describe("formats", () => {
     expect(apa(CITATION)).toBe(
       "NexoPúblico. (2026). Fulano (PL-SP): gastos da cota parlamentar em 2025 " +
         "[Dados da Câmara dos Deputados (Deputados; Despesas da cota 2025), carga de 19 de outubro de 2026]. " +
-        "Recuperado em 21 de outubro de 2026, de https://nexopub.gfmachado.dev.br/deputados/220593?ano=2025&legislatura=57",
+        "Recuperado em 21 de outubro de 2026, de https://nexopublico.app.br/deputados/220593?ano=2025&legislatura=57",
     );
   });
 
@@ -48,7 +48,7 @@ describe("formats", () => {
     expect(b).toContain("@misc{nexopublico-deputados-220593-ano-2025-legislatura-57,");
     expect(b).toContain("title = {{Gastos de 100\\% \\& mais\\_um \\{x\\}}},");
     expect(b).toContain("editor = {Machado, Gustavo},");
-    expect(b).toContain("url = {https://nexopub.gfmachado.dev.br/deputados/220593?ano=2025&legislatura=57},");
+    expect(b).toContain("url = {https://nexopublico.app.br/deputados/220593?ano=2025&legislatura=57},");
     expect(b).toContain(`Despesas da cota 2025: SHA-256 ${SHA}`);
     expect(b.trim().endsWith("}")).toBe(true);
   });

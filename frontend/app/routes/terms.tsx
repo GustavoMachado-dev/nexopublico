@@ -226,7 +226,7 @@ function clauses(contact: string): Clause[] {
 }
 
 export default function Terms() {
-  const contact = useRouteLoaderData<typeof rootLoader>("root")?.privacyEmail ?? "privacidade@gfmachado.dev.br";
+  const contact = useRouteLoaderData<typeof rootLoader>("root")?.privacyEmail ?? "privacidade@nexopublico.app.br";
 
   return (
     <>

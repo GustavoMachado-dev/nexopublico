@@ -67,7 +67,7 @@ export const config = {
     waitMs: positive(process.env.NEXO_API_ESPERA_MS, 10_000),
   },
   /**
-   * Public address of the site (e.g. https://nexopub.gfmachado.dev.br), for absolute links: canonical,
+   * Public address of the site (e.g. https://nexopublico.app.br), for absolute links: canonical,
    * share previews, sitemap, feeds and citations. Never inferred from the Host header, which comes from the
    * client. Without it, those parts are left out.
    */
@@ -119,5 +119,5 @@ export const config = {
    */
   edgeCacheSeconds: Math.floor(positive(process.env.NEXO_CACHE_BORDA, 0)),
   /** Contact channel for data subjects (LGPD), in the Privacy Policy. */
-  privacyEmail: process.env.NEXO_EMAIL_PRIVACIDADE || "privacidade@gfmachado.dev.br",
+  privacyEmail: process.env.NEXO_EMAIL_PRIVACIDADE || "privacidade@nexopublico.app.br",
 };

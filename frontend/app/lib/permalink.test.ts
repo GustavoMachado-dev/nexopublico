@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { permalink } from "./permalink";
 
-const SITE = "https://nexopub.gfmachado.dev.br";
+const SITE = "https://nexopublico.app.br";
 
 describe("permalink", () => {
   it("adds the effective values of missing parameters", () => {
