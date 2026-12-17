@@ -6,29 +6,20 @@
  * @layer presentation
  */
 import { bytes, instant, number } from "~/lib/format";
+import { checksums, filesSummary, latestFile, type PageCatalog, type PageDataset, type SourceFile } from "~/lib/datasets";
 import { resourceName } from "~/lib/resources";
 import { externalLink } from "~/lib/url";
-import type { DataCatalog, Dataset } from "~/types/data";
 import { IconDownload, IconChevron, IconDocument, IconArrow } from "./icons";
 import { CopyText, Section } from "./ui";
 
-/** Total bytes and year range of a dataset's files. */
-function extension(files: { ano: number; bytes: number }[]) {
-  const years = files.map((a) => a.ano);
-  return {
-    years: years.length ? (Math.min(...years) === Math.max(...years) ? `${years[0]}` : `${Math.min(...years)}–${Math.max(...years)}`) : null,
-    bytes: files.reduce((s, a) => s + a.bytes, 0),
-  };
-}
-
 interface BaseSummaryProps {
-  catalog: DataCatalog;
+  catalog: PageCatalog;
 }
 
 /** Database summary: datasets, years covered, files and size, license. */
 export function BaseSummary({ catalog }: BaseSummaryProps) {
   const files = catalog.conjuntos.flatMap((c) => c.arquivos);
-  const { years, bytes: total } = extension(files);
+  const { years, bytes: total } = filesSummary(files);
   const items: [string, string, string?][] = [
     ["Conjuntos", number(catalog.conjuntos.length)],
     ["Anos", years ?? "—"],
@@ -52,27 +43,27 @@ export function BaseSummary({ catalog }: BaseSummaryProps) {
 }
 
 interface DatasetIndexProps {
-  datasetList: Dataset[];
+  datasetList: PageDataset[];
 }
 
-/** Dataset index: one card per dataset, with an anchor to its section. */
+/** Dataset index: one card per dataset, with an anchor to its section; on phones, without the description. */
 export function DatasetIndex({ datasetList }: DatasetIndexProps) {
   return (
     <nav aria-label="Conjuntos">
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {datasetList.map((c) => {
-          const { years, bytes: total } = extension(c.arquivos);
+          const { years, bytes: total } = filesSummary(c.arquivos);
           return (
             <li key={c.conjunto}>
               <a
                 href={`#${c.conjunto}`}
-                className="card group flex h-full flex-col gap-2 p-4 transition-colors hover:border-brand-400 dark:hover:border-brand-600"
+                className="card group flex h-full flex-col gap-2 p-3 transition-colors hover:border-brand-400 sm:p-4 dark:hover:border-brand-600"
               >
                 <span className="flex items-start justify-between gap-3">
                   <span className="font-semibold group-hover:text-brand-800 dark:group-hover:text-brand-300">{c.titulo}</span>
                   <IconArrow className="mt-1 size-4 shrink-0 rotate-90 text-slate-400 group-hover:text-brand-600" />
                 </span>
-                <span className="muted line-clamp-2 text-sm">{c.descricao}</span>
+                <span className="muted line-clamp-2 text-sm max-sm:hidden">{c.descricao}</span>
                 <span className="mt-auto flex flex-wrap gap-1.5 pt-1">
                   {years && <span className="chip tabular-nums">{years}</span>}
                   <span className="chip tabular-nums">{c.campos.length} colunas</span>
@@ -87,13 +78,48 @@ export function DatasetIndex({ datasetList }: DatasetIndexProps) {
   );
 }
 
+interface SourceFilesProps {
+  origins: SourceFile[];
+}
+
+/** Chamber files a download was generated from: a link to the file, or the resource name when it came from the API. */
+function SourceFiles({ origins }: SourceFilesProps) {
+  return origins.map((o, i) => {
+    const url = externalLink(o.origem);
+    return (
+      <span key={`${o.recurso}-${o.ano}-${o.origem}`} className="break-words">
+        {i > 0 && " · "}
+        {url ? (
+          <a href={url} className="link" rel="noreferrer">
+            {url.split("/").at(-1)}
+          </a>
+        ) : (
+          <>
+            {resourceName(o.recurso)}
+            {o.ano != null && ` ${o.ano}`} (API)
+          </>
+        )}
+      </span>
+    );
+  });
+}
+
 interface BaseDatasetProps {
-  dataset: Dataset;
+  dataset: PageDataset;
   publicApi: string;
 }
 
-/** One dataset of the database: one card per year (download, verification and origin) and the data dictionary. */
+/**
+ * One dataset of the database: a summary with the latest year's download and the data package, then, collapsed in
+ * native <details> (they work without JavaScript), every file by year with its Chamber origins and checksums, and
+ * the data dictionary. Collapsed, the six datasets fit in a few screens on a phone.
+ */
 export function BaseDataset({ dataset: c, publicApi }: BaseDatasetProps) {
+  const latest = latestFile(c.arquivos);
+  const { years, bytes: total } = filesSummary(c.arquivos);
+  const files = [...c.arquivos].sort((a, b) => b.ano - a.ano);
+  const sums = checksums(c.conjunto, c.arquivos);
+
   return (
     <Section id={c.conjunto} className="scroll-mt-24" title={c.titulo} description={c.descricao}>
       {c.observacoes.length > 0 && (
@@ -104,119 +130,132 @@ export function BaseDataset({ dataset: c, publicApi }: BaseDatasetProps) {
         </ul>
       )}
 
-      {c.arquivos.length === 0 ? (
+      {latest == null ? (
         <p className="muted text-sm">Ainda sem arquivos.</p>
       ) : (
-        <ul className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))]" aria-label={`Arquivos de ${c.titulo} por ano`}>
-          {c.arquivos.map((a) => (
-            <li
-              key={a.ano}
-              className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white/60 p-3 dark:border-slate-700 dark:bg-slate-900/40"
-            >
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-xl font-semibold tracking-tight tabular-nums">{a.ano}</span>
-                <span className="muted text-xs tabular-nums">{bytes(a.bytes)}</span>
-              </div>
-              <div className="muted -mt-2 text-xs tabular-nums">
-                {number(a.linhas)} linhas · {instant(a.geradaEm).slice(0, 10)}
-              </div>
-              <a href={`${publicApi}${a.url}`} className="btn-primary w-full" download>
-                <IconDownload /> Baixar CSV
-              </a>
-              <details className="group text-xs">
-                <summary className="muted flex cursor-pointer list-none items-center gap-1 hover:text-slate-900 dark:hover:text-slate-100 [&::-webkit-details-marker]:hidden">
-                  <IconChevron className="size-3 -rotate-90 transition-transform group-open:rotate-0" /> Verificação e origem
-                </summary>
-                <div className="mt-2 space-y-2">
-                  <div>
-                    <div className="muted">SHA-256</div>
-                    <code className="block font-mono break-all text-[0.6875rem] leading-snug">{a.sha256}</code>
-                    <CopyText value={a.sha256} text="Copiar" copied="Copiado" className="link mt-0.5 inline-flex items-center gap-1" />
-                  </div>
-                  {a.origens.length > 0 && (
-                    <div>
-                      <div className="muted">Arquivos da Câmara</div>
-                      <ul className="mt-0.5 space-y-0.5">
-                        {a.origens.map((o) => {
-                          const url = externalLink(o.origem);
-                          return (
-                            <li key={o.cargaId} className="break-words">
-                              {url ? (
-                                <a href={url} className="link" rel="noreferrer">
-                                  {url.split("/").at(-1)}
-                                </a>
-                              ) : (
-                                <>
-                                  {resourceName(o.recurso)}
-                                  {o.ano != null && ` ${o.ano}`} (API)
-                                </>
-                              )}
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              </details>
-            </li>
-          ))}
-        </ul>
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <a href={`${publicApi}${latest.url}`} className="btn-primary" download>
+              <IconDownload /> Baixar {latest.ano}
+              {/* On phones the size goes away so that both buttons fit on one line; the list by year has it. */}
+              <span className="font-normal tabular-nums opacity-80 max-sm:hidden">· {bytes(latest.bytes)}</span>
+            </a>
+            <a href={`${publicApi}${c.dicionario}`} className="btn">
+              <IconDocument /> Pacote de dados
+            </a>
+            <span className="flex flex-wrap gap-1.5">
+              {years && <span className="chip tabular-nums">{years}</span>}
+              <span className="chip tabular-nums">{bytes(total)}</span>
+              <span className="chip tabular-nums">{c.campos.length} colunas</span>
+            </span>
+          </div>
+        </>
       )}
 
-      <details className="group mt-4 rounded-lg border border-slate-200 dark:border-slate-700">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
-          <span>
-            Dicionário de dados <span className="muted font-normal">· {c.campos.length} colunas</span>
-          </span>
-          <IconChevron className="size-4 text-slate-400 transition-transform group-open:rotate-180" />
-        </summary>
-        <div
-          className="overflow-x-auto border-t border-slate-200 dark:border-slate-700"
-          tabIndex={0}
-          role="region"
-          aria-label="Tabela com rolagem lateral"
-        >
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="muted bg-slate-50 text-left dark:bg-slate-900/60">
-                <th scope="col" className="px-3 py-2 font-medium">
-                  Coluna
-                </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  Tipo
-                </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  Descrição
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {c.campos.map((field) => (
-                <tr key={field.nome} className="border-t border-slate-200 align-top dark:border-slate-700">
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs dark:bg-slate-800">{field.nome}</code>
-                  </td>
-                  <td className="muted px-3 py-2 font-mono text-xs">{field.tipo}</td>
-                  <td className="px-3 py-2">{field.descricao}</td>
-                </tr>
+      <div className="mt-4 divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-slate-700 dark:border-slate-700">
+        {latest != null && (
+          <details data-files className="group">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+              <span>
+                Arquivos por ano <span className="muted font-normal">· {number(c.arquivos.length)} anos, CSV comprimido</span>
+              </span>
+              <IconChevron className="size-4 text-slate-400 transition-transform group-open:rotate-180" />
+            </summary>
+            <ul
+              className="divide-y divide-slate-200 border-t border-slate-200 dark:divide-slate-700 dark:border-slate-700"
+              aria-label={`Arquivos de ${c.titulo} por ano`}
+            >
+              {files.map((a) => (
+                <li key={a.ano} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+                  <span className="w-11 font-semibold tabular-nums">{a.ano}</span>
+                  <span className="muted min-w-0 flex-1 text-xs tabular-nums">
+                    {bytes(a.bytes)} · {number(a.linhas)} linhas · {instant(a.geradaEm).slice(0, 10)}
+                  </span>
+                  <a href={`${publicApi}${a.url}`} className="btn" download aria-label={`Baixar CSV de ${a.ano}`}>
+                    CSV
+                  </a>
+                  {a.origens.length > 0 && (
+                    <span className="muted basis-full text-xs">
+                      Câmara: <SourceFiles origins={a.origens} />
+                    </span>
+                  )}
+                </li>
               ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="muted border-t border-slate-200 px-3 py-2.5 text-xs dark:border-slate-700">
-          <a href={`${publicApi}${c.dicionario}`} className="link inline-flex items-center gap-1">
-            <IconDocument className="size-3.5" /> datapackage.json
-          </a>{" "}
-          · o mesmo dicionário em formato legível por máquina (Frictionless Data Package)
-        </p>
-      </details>
+            </ul>
+            <div className="space-y-3 border-t border-slate-200 px-3 py-3 text-xs dark:border-slate-700">
+              {c.origensComuns.length > 0 && (
+                <p>
+                  <span className="muted">Arquivos da Câmara usados em todos os anos: </span>
+                  <SourceFiles origins={c.origensComuns} />
+                </p>
+              )}
+              <div>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="muted">SHA-256 dos arquivos (confira com sha256sum -c)</span>
+                  <CopyText value={sums} text="Copiar" copied="Copiado" className="link inline-flex items-center gap-1" />
+                </div>
+                <pre className="mt-1 rounded bg-slate-50 p-2 font-mono text-[0.6875rem] leading-snug break-all whitespace-pre-wrap dark:bg-slate-900/60">
+                  {sums}
+                </pre>
+              </div>
+            </div>
+          </details>
+        )}
+
+        <details className="group">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+            <span>
+              Dicionário de dados <span className="muted font-normal">· {c.campos.length} colunas</span>
+            </span>
+            <IconChevron className="size-4 text-slate-400 transition-transform group-open:rotate-180" />
+          </summary>
+          <div
+            className="overflow-x-auto border-t border-slate-200 dark:border-slate-700"
+            tabIndex={0}
+            role="region"
+            aria-label="Tabela com rolagem lateral"
+          >
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="muted bg-slate-50 text-left dark:bg-slate-900/60">
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    Coluna
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    Tipo
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    Descrição
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {c.campos.map((field) => (
+                  <tr key={field.nome} className="border-t border-slate-200 align-top dark:border-slate-700">
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs dark:bg-slate-800">{field.nome}</code>
+                    </td>
+                    <td className="muted px-3 py-2 font-mono text-xs">{field.tipo}</td>
+                    <td className="px-3 py-2">{field.descricao}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="muted border-t border-slate-200 px-3 py-2.5 text-xs dark:border-slate-700">
+            <a href={`${publicApi}${c.dicionario}`} className="link inline-flex items-center gap-1">
+              <IconDocument className="size-3.5" /> datapackage.json
+            </a>{" "}
+            · o mesmo dicionário em formato legível por máquina (Frictionless Data Package)
+          </p>
+        </details>
+      </div>
     </Section>
   );
 }
 
 interface StructuredDataProps {
-  catalog: DataCatalog;
+  catalog: PageCatalog;
   siteUrl: string;
   publicApi: string;
 }
