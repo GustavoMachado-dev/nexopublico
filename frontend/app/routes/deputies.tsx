@@ -183,7 +183,7 @@ export default function Deputies({ loaderData }: Route.ComponentProps) {
           <Table items={page.itens} columns={columns} rowKey={(d) => d.id} sorting={{ field: sortBy ?? "nome", order }} caption="Deputados" />
         </div>
       ) : (
-        <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="grid gap-3 sm:grid-cols-2 sm:gap-6 xl:grid-cols-4">
           {page.itens.map((d) => (
             <li key={d.id}>
               <DeputyCard d={d} />
