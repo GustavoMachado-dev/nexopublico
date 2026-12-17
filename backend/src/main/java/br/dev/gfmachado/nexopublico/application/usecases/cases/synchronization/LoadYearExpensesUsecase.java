@@ -33,7 +33,8 @@ import java.util.stream.Stream;
  * Loads one year of expenses from the annual parliamentary expense allowance (CEAP) file.
  *
  * Pipeline:
- *   1. downloads the file and calculates the SHA-256; if it matches the last completed load's, stops here
+ *   1. downloads the file and calculates the SHA-256; if it matches the last completed load's and the load is not
+ *      forced, stops here
  *   2. opens the data load in {@code controle.carga}
  *   3. streams the CSV, converts each line (ignores leadership entries) and replaces the year in the database
  *   4. calculates each category's statistics (median, MAD, p90) in memory
@@ -43,7 +44,17 @@ import java.util.stream.Stream;
  * Each write step is atomic; the data load only becomes COMPLETED after all of them.
  */
 @Component
-public class LoadYearExpensesUsecase implements Usecase<Integer, DataLoadResultDTO> {
+public class LoadYearExpensesUsecase implements Usecase<LoadYearExpensesUsecase.Input, DataLoadResultDTO> {
+
+    /**
+     * Carries the year and whether to load it again when the file has not changed.
+     *
+     * @param force reloads even if the file has not changed (e.g. after changing the converter)
+     */
+    public record Input(
+        int year,
+        boolean force
+    ) {}
 
     /** Name of the resource in {@code controle.carga}. */
     static final String RESOURCE = "despesas";
@@ -69,12 +80,13 @@ public class LoadYearExpensesUsecase implements Usecase<Integer, DataLoadResultD
     }
 
     /**
-     * Runs the pipeline above for the year. An unavailable or unchanged file returns without opening
-     * a data load; a rejected file returns REJECTED, and any other failure marks the data load as
-     * failed and is thrown.
+     * Runs the pipeline above for the year. An unavailable file, or an unchanged one when the load is
+     * not forced, returns without opening a data load; a rejected file returns REJECTED, and any other
+     * failure marks the data load as failed and is thrown.
      */
     @Override
-    public DataLoadResultDTO execute(Integer year) {
+    public DataLoadResultDTO execute(Input input) {
+        int year = input.year();
         Instant start = Instant.now();
         LocalDate referenceStart = LocalDate.of(year, 1, 1);
 
@@ -99,7 +111,9 @@ public class LoadYearExpensesUsecase implements Usecase<Integer, DataLoadResultD
 
         Optional<DataLoadPort.LatestDataLoad> previous = loads.lastCompleted(RESOURCE, downloaded.url());
 
-        if (previous.isPresent() && Arrays.equals(previous.get().hash(), downloaded.sha256())) {
+        if (!input.force()
+            && previous.isPresent()
+            && Arrays.equals(previous.get().hash(), downloaded.sha256())) {
             log.info("Expenses of {}: file identical to the last data load, nothing to do", year);
 
             return DataLoadResultDTO.unchanged(

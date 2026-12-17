@@ -173,11 +173,25 @@ public class SynchronizationService {
         }
     }
 
-    /** Loads the year's expenses and rebuilds expense and deputy metrics exports on completion. */
+    /** Loads the year's expenses unless the file has not changed. */
     public DataLoadResultDTO loadExpenses(int year) {
+        return loadExpenses(year, false);
+    }
+
+    /**
+     * Loads the year's expenses and rebuilds expense and deputy metrics exports on completion.
+     *
+     * @param force reloads even if the file has not changed
+     */
+    public DataLoadResultDTO loadExpenses(int year, boolean force) {
         return exclusive(
             () -> {
-                DataLoadResultDTO r = expenses.execute(year);
+                DataLoadResultDTO r = expenses.execute(
+                    new LoadYearExpensesUsecase.Input(
+                        year,
+                        force
+                    )
+                );
                 if (completed(r)) {
                     exports.generate(
                         year,

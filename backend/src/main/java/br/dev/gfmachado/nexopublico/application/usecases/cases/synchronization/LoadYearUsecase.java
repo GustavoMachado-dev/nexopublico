@@ -71,7 +71,14 @@ public class LoadYearUsecase implements Usecase<LoadYearUsecase.Input, List<Data
                 )
             );
 
-        steps.add(() -> expenses.execute(input.year()));
+        steps.add(
+            () -> expenses.execute(
+                new LoadYearExpensesUsecase.Input(
+                    input.year(),
+                    input.force()
+                )
+            )
+        );
 
         return withSummaries(
             input.year(),
