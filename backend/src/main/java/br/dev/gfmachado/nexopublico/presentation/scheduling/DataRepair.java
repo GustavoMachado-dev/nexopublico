@@ -2,8 +2,8 @@ package br.dev.gfmachado.nexopublico.presentation.scheduling;
 
 import br.dev.gfmachado.nexopublico.application.dto.DataLoadResultDTO;
 import br.dev.gfmachado.nexopublico.application.service.SynchronizationService;
+import br.dev.gfmachado.nexopublico.core.rule.ChamberCalendar;
 import br.dev.gfmachado.nexopublico.core.rule.DataCoverage;
-import br.dev.gfmachado.nexopublico.presentation.mapping.Dates;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
@@ -46,7 +47,16 @@ public class DataRepair {
     /** Longest wait between two attempts of the same item. */
     static final Duration MAX_WAIT = Duration.ofHours(24);
 
+    /** Cap on the doublings of {@link #RETRY}; it only keeps the shift small, {@link #MAX_WAIT} caps the wait first. */
+    static final int MAX_DOUBLINGS = 5;
+
+    /** Attempt at which an item still missing is logged as an error, once: 1 + 2 + 4 hours after the first one. */
+    static final int ALERT_ATTEMPT = 4;
+
     private final SynchronizationService synchronization;
+
+    /** Source of today's date and of the attempt times. */
+    private final Clock clock;
 
     /** Earliest next attempt of each item ("legislatura 57", "ano 2019") that was already tried. */
     private final Map<String, Instant> nextAttempt = new HashMap<>();
@@ -55,17 +65,18 @@ public class DataRepair {
     private final Map<String, Integer> tries = new HashMap<>();
 
     /** Uses the synchronization service to find and load what is missing. */
-    public DataRepair(SynchronizationService synchronization) {
+    public DataRepair(SynchronizationService synchronization, Clock clock) {
         this.synchronization = synchronization;
+        this.clock = clock;
     }
 
     /** Loads the first missing item whose wait is over; one item per round. */
     @Scheduled(initialDelayString = "60s", fixedDelayString = "${nexopublico.reparo.intervalo:2m}")
     public void repair() {
-        DataCoverage.Gap gap = synchronization.missingData(Dates.today());
+        DataCoverage.Gap gap = synchronization.missingData(ChamberCalendar.today(clock));
         if (gap.isEmpty()) return;
 
-        Instant now = Instant.now();
+        Instant now = clock.instant();
 
         // Reference data first: the annual files refer to its terms, deputies and bodies.
         for (int term : gap.terms()) {
@@ -87,9 +98,14 @@ public class DataRepair {
         if (next != null && next.isAfter(now)) return false;
 
         int count = tries.merge(item, 1, Integer::sum);
-        Duration wait = RETRY.multipliedBy(1L << Math.min(count - 1, 5));
-        nextAttempt.put(item, now.plus(wait.compareTo(MAX_WAIT) > 0 ? MAX_WAIT : wait));
-        if (count == 4) log.error("Data repair ({}): still missing after {} attempts; check the data loads", item, count);
+        Duration wait = RETRY.multipliedBy(1L << Math.min(count - 1, MAX_DOUBLINGS));
+        nextAttempt.put(
+            item,
+            now.plus(wait.compareTo(MAX_WAIT) > 0 ? MAX_WAIT : wait)
+        );
+        if (count == ALERT_ATTEMPT) {
+            log.error("Data repair ({}): still missing after {} attempts; check the data loads", item, count);
+        }
 
         try {
             List<DataLoadResultDTO> results = load.get();
@@ -97,7 +113,12 @@ public class DataRepair {
                 .filter(r -> r.situation() == DataLoadResultDTO.Situation.FAILED)
                 .count();
 
-            log.warn("Data repair ({}): the item was missing; {} steps, {} failures", item, results.size(), failures);
+            log.warn(
+                "Data repair ({}): the item was missing; {} steps, {} failures",
+                item,
+                results.size(),
+                failures
+            );
         } catch (SynchronizationService.DataLoadInProgressException e) {
             // Another data load holds the lock: the item goes back to the line for the next round.
             nextAttempt.remove(item);

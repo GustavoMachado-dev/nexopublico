@@ -24,6 +24,10 @@ public class FindMissingDataUsecase implements Usecase<LocalDate, DataCoverage.G
     /** What is missing on the given day (Brasília), newest first. */
     @Override
     public DataCoverage.Gap execute(LocalDate today) {
-        return DataCoverage.missing(today, coverage.loadedTerms(), coverage.loadedYears());
+        return DataCoverage.missing(
+            today,
+            coverage.loadedTerms(),
+            coverage.loadedYears()
+        );
     }
 }
