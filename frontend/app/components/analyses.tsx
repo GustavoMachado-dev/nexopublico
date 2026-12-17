@@ -1,13 +1,15 @@
 /**
  * Voting proximity map: scatter plot with scaled axes, groups by shape and color, a legend that
- * toggles groups on and off, and hover by nearest point (the points are small and numerous).
+ * toggles groups on and off, and hover by nearest point (the points are small and numerous). On touch screens a
+ * tap selects the point nearest to the finger; on phones the map stands upright, with axis 1 vertical.
  *
  * @module ~/components/analyses
  * @layer presentation
  */
-import { useMemo, useRef, useState, type PointerEvent } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { decimal, fraction, deputyName, number, partyState } from "~/lib/format";
+import { MARGIN, WIDE_FRAME, narrowFrame, nearestPoint, type Frame } from "~/lib/proximity";
 import type { ProximityMap } from "~/types/analyses";
 
 type MapPoint = ProximityMap["pontos"][number];
@@ -20,16 +22,29 @@ export const GROUPS = [
   { name: "Grupo 3", shape: "triangle", fill: "fill-cluster-3", background: "bg-cluster-3" },
 ] as const;
 
-const L = 1000;
-const A = 660;
-const LEFT_MARGIN = 48;
-const RIGHT_MARGIN = 16;
-const TOP = 16;
-const BASE = 32;
-/** Maximum distance (in SVG units) for the hover to find a point. */
+/** Maximum distance (in SVG units) for the mouse hover to find a point. */
 const REACH = 24;
+/** Maximum distance (in CSS pixels) between a finger and the point a tap selects: about half a fingertip. */
+const TOUCH_REACH = 28;
 /** Parties with fewer members on the map get no label (the label would sit on top of just a few points). */
 const MIN_LABEL = 6;
+/** Grid step on both axes. */
+const STRIDE = 0.1;
+/** Below Tailwind's `sm` breakpoint, where the map switches to the portrait frame. */
+const NARROW_SCREEN = "(width < 40rem)";
+
+/** Whether the screen is below `sm`. False in the server HTML and during hydration (the server does not know the screen). */
+function useNarrowScreen() {
+  return useSyncExternalStore(
+    (notify) => {
+      const m = matchMedia(NARROW_SCREEN);
+      m.addEventListener("change", notify);
+      return () => m.removeEventListener("change", notify);
+    },
+    () => matchMedia(NARROW_SCREEN).matches,
+    () => false,
+  );
+}
 
 /** Predicate that tells which points of the proximity map to highlight (party or name filter). */
 export type PointHighlight = (p: MapPoint) => boolean;
@@ -44,34 +59,60 @@ interface ScatterMapProps {
   acronyms: boolean;
 }
 
-/** Voting proximity map: one point per deputy, colored and shaped by voting group, with a tooltip and links. */
+/**
+ * Voting proximity map: one point per deputy, colored and shaped by voting group. With a mouse, hovering shows a
+ * tooltip and a click opens the profile; with a finger, a tap selects the nearest point and the panel below the map
+ * shows it with the link to the profile.
+ */
 export function ScatterMap({ map, grouping, hiddenItems, highlighted, acronyms }: ScatterMapProps) {
   const navigate = useNavigate();
   const svg = useRef<SVGSVGElement>(null);
-  const [focus, setFocus] = useState<ScreenPoint | null>(null);
-  const { points, xAxis, yAxis, labels } = useMemo(() => project(map.pontos), [map.pontos]);
+  // Kind and position of the last pointer press: the tap is resolved on click, from where the finger touched.
+  const press = useRef({ type: "mouse", clientX: 0, clientY: 0 });
+  const [focusId, setFocusId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const narrow = useNarrowScreen();
+  const limits = useMemo(() => axisLimits(map.pontos), [map.pontos]);
+  const portrait = useMemo(() => narrowFrame(2 * limits.maxX, 2 * limits.maxY), [limits]);
+  const frame = narrow ? portrait : WIDE_FRAME;
+  const { points, xAxis, yAxis, labels } = useMemo(() => project(map.pontos, frame, limits), [map.pontos, frame, limits]);
+  const byId = useMemo(() => new Map(points.map((p) => [p.deputado.id, p])), [points]);
   const groupOf = (p: MapPoint) => (grouping == null ? null : p.grupos[grouping]);
   const visible = (p: MapPoint) => {
     const g = groupOf(p);
     return g == null || !hiddenItems.has(g);
   };
+  const focus = focusId == null ? null : (byId.get(focusId) ?? null);
+  const selected = selectedId == null ? null : (byId.get(selectedId) ?? null);
+  // Hiding a group in the legend also hides its selected point.
+  const chosen = selected && visible(selected) ? selected : null;
+
+  function nearest(e: { clientX: number; clientY: number }, touch: boolean) {
+    const matrix = svg.current?.getScreenCTM();
+    if (!matrix) return null;
+    const local = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
+    // A finger's reach is fixed in screen pixels, whatever the map's size; `a` is the scale from SVG units to pixels.
+    const reach = touch ? TOUCH_REACH / matrix.a : REACH;
+    const i = nearestPoint(points, local.x, local.y, reach, (n) => visible(points[n]));
+    return i < 0 ? null : points[i];
+  }
 
   function onMove(e: PointerEvent<SVGSVGElement>) {
-    const matrix = svg.current?.getScreenCTM();
-    if (!matrix) return;
-    const local = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
-    let best: ScreenPoint | null = null;
-    let smallest = REACH;
-    for (const p of points) {
-      if (!visible(p)) continue;
-      const d = Math.hypot(p.px - local.x, p.py - local.y);
-      if (d < smallest) {
-        smallest = d;
-        best = p;
-      }
-    }
+    // Touch and pen have no hover: a tap selects (onClick), and the finger stays free to scroll the page.
+    if (e.pointerType !== "mouse") return;
     // Only re-renders when the focused point changes: staying still or over empty space leaves the SVG alone.
-    setFocus((current) => ((best?.deputado.id ?? null) === (current?.deputado.id ?? null) ? current : best));
+    setFocusId(nearest(e, false)?.deputado.id ?? null);
+  }
+
+  function onClick() {
+    if (press.current.type === "mouse") {
+      if (focus) navigate(`/deputados/${focus.deputado.id}`);
+      return;
+    }
+    // A tap selects the point nearest to the finger, or clears the selection on empty space. The profile link sits in
+    // the panel below, so a tap slightly off target never leaves the page. It uses where the finger touched, not the
+    // click's position: the browser may move a tap's click toward a nearby clickable element.
+    setSelectedId(nearest(press.current, true)?.deputado.id ?? null);
   }
 
   // Base layer of the points: it does not depend on the focus, so hovering does not re-render it (it only changes
@@ -90,96 +131,141 @@ export function ScatterMap({ map, grouping, hiddenItems, highlighted, acronyms }
             x={p.px}
             y={p.py}
             r={highlighted && active ? 6.5 : 5}
-            className={`${color} stroke-slate-50 dark:stroke-slate-950 ${active ? "" : "opacity-50"}`}
+            className={active ? color : `${color} opacity-50`}
           />
         );
       }),
     [points, grouping, hiddenItems, highlighted],
   );
 
-  const markFocus =
-    focus &&
-    (() => {
-      const g = groupOf(focus);
-      const active = visible(focus) && (highlighted ? highlighted(focus) : true);
-      const color = !active ? "fill-slate-300 dark:fill-slate-700" : g == null ? "fill-slate-500 dark:fill-slate-400" : GROUPS[g].fill;
-      return (
-        <Mark
-          shape={g == null ? "circle" : GROUPS[g].shape}
-          x={focus.px}
-          y={focus.py}
-          r={8}
-          className={`${color} stroke-slate-50 dark:stroke-slate-950`}
-        />
-      );
-    })();
+  const enlarged = (p: ScreenPoint) => {
+    const g = groupOf(p);
+    const active = visible(p) && (highlighted ? highlighted(p) : true);
+    const color = !active ? "fill-slate-300 dark:fill-slate-700" : g == null ? "fill-slate-500 dark:fill-slate-400" : GROUPS[g].fill;
+    return <Mark shape={g == null ? "circle" : GROUPS[g].shape} x={p.px} y={p.py} r={8} className={color} />;
+  };
 
   const description =
     `Dispersão com ${number(map.deputados)} deputados e ${number(map.votacoes)} votações. ` +
     `Eixo 1 mostra ${fraction(map.varianciaX)} da variação; eixo 2, ${fraction(map.varianciaY)}. ` +
     "A tabela abaixo traz os mesmos dados em texto.";
+  const share = (axis: 1 | 2) => `${fraction(axis === 1 ? map.varianciaX : map.varianciaY)} da variação`;
+  const [across, upright] = frame.transposed ? ([2, 1] as const) : ([1, 2] as const);
+  // On a phone one line would cross the dense middle of the map: the name and the share go on two short lines.
+  const axisName = (axis: 1 | 2) => (narrow ? [`Eixo ${axis}`, share(axis)] : [`Eixo ${axis} · ${share(axis)}`]);
+  // The box takes the size of each frame from CSS, before hydration: the switch to the portrait frame on a phone
+  // then redraws the map without pushing the rest of the page down.
+  const box = {
+    "--wide-width": `min(100%, calc((100svh - 15rem) * ${WIDE_FRAME.width / WIDE_FRAME.height}))`,
+    "--narrow-ratio": `${portrait.width} / ${portrait.height}`,
+  } as CSSProperties;
+  const chosenGroup = chosen && groupOf(chosen);
 
   return (
-    // The height follows the width (same scale on both axes); the width is capped so the chart fits on the
-    // screen together with the filters above it.
-    <div className="relative mx-auto" style={{ width: `min(100%, calc((100svh - 15rem) * ${L / A}))` }}>
-      <svg
-        ref={svg}
-        viewBox={`0 0 ${L} ${A}`}
-        className="h-auto w-full touch-none rounded-lg bg-slate-50 select-none dark:bg-slate-950/60"
-        role="img"
-        aria-label={description}
-        onPointerMove={onMove}
-        onPointerLeave={() => setFocus(null)}
-        onClick={() => focus && navigate(`/deputados/${focus.deputado.id}`)}
-        style={{ cursor: focus ? "pointer" : "default" }}
-      >
-        <Grid xAxis={xAxis} yAxis={yAxis} />
-
-        {baseMarks}
-        {markFocus}
-
-        <CentralAxes xAxis={xAxis} yAxis={yAxis} varianceX={map.varianciaX} varianceY={map.varianciaY} />
-
-        {acronyms &&
-          labels.map((r) => (
-            <text
-              key={r.party}
-              x={r.x}
-              y={r.y}
-              textAnchor="middle"
-              dominantBaseline="middle"
-              className="pointer-events-none fill-slate-900 text-[15px] font-semibold dark:fill-slate-100"
-              style={{ paintOrder: "stroke", stroke: "var(--halo)", strokeWidth: 4 }}
-            >
-              {r.party}
-            </text>
-          ))}
-      </svg>
-
-      {focus && (
-        <div
-          className="pointer-events-none absolute z-10 w-60 -translate-x-1/2 -translate-y-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm shadow-lg dark:border-slate-700 dark:bg-slate-900"
-          style={{ left: `${(focus.px / L) * 100}%`, top: `calc(${(focus.py / A) * 100}% - 12px)` }}
+    <div>
+      {/* Height follows width (same scale on both axes); wide screens cap the width to fit the filters, phones span the card. */}
+      <div className="relative mx-auto w-(--wide-width) max-sm:-mx-3 max-sm:aspect-(--narrow-ratio) max-sm:w-auto" style={box}>
+        <svg
+          ref={svg}
+          viewBox={`0 0 ${frame.width} ${frame.height}`}
+          className="h-auto w-full touch-manipulation rounded-lg bg-slate-50 select-none max-sm:rounded-none dark:bg-slate-950/60"
+          role="img"
+          aria-label={description}
+          onPointerDown={(e) => {
+            press.current = { type: e.pointerType, clientX: e.clientX, clientY: e.clientY };
+          }}
+          onPointerMove={onMove}
+          onPointerLeave={() => setFocusId(null)}
+          onClick={onClick}
+          style={{ cursor: focus ? "pointer" : "default" }}
         >
-          <div className="font-semibold">{deputyName(focus.deputado)}</div>
-          <div className="muted text-xs">{partyState(focus.deputado) || "Partido não informado"}</div>
-          <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-2 text-xs tabular-nums">
-            {groupOf(focus) != null && (
+          <Grid xAxis={xAxis} yAxis={yAxis} />
+
+          <g className="stroke-slate-50 dark:stroke-slate-950" strokeWidth={1.5} strokeLinejoin="round">
+            {baseMarks}
+            {focus && enlarged(focus)}
+            {chosen && (
               <>
-                <dt className="muted">Grupo</dt>
-                <dd>{GROUPS[groupOf(focus)!].name}</dd>
+                {enlarged(chosen)}
+                <circle cx={chosen.px} cy={chosen.py} r={13} className="fill-none stroke-slate-900 dark:stroke-slate-100" strokeWidth={2} />
               </>
             )}
-            <dt className="muted">Votações</dt>
-            <dd>{number(focus.votacoes)}</dd>
-            <dt className="muted">Eixo 1</dt>
-            <dd>{decimal(focus.x, 2)}</dd>
-            <dt className="muted">Eixo 2</dt>
-            <dd>{decimal(focus.y, 2)}</dd>
-          </dl>
-        </div>
-      )}
+          </g>
+
+          <CentralAxes xAxis={xAxis} yAxis={yAxis} horizontal={axisName(across)} vertical={axisName(upright)} />
+
+          {acronyms &&
+            labels.map((r) => (
+              <text
+                key={r.party}
+                x={r.x}
+                y={r.y}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                className="pointer-events-none fill-slate-900 text-[15px] font-semibold dark:fill-slate-100"
+                style={{ paintOrder: "stroke", stroke: "var(--halo)", strokeWidth: 4 }}
+              >
+                {r.party}
+              </text>
+            ))}
+        </svg>
+
+        {focus && (
+          <div
+            className="pointer-events-none absolute z-10 w-60 -translate-x-1/2 -translate-y-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm shadow-lg dark:border-slate-700 dark:bg-slate-900"
+            style={{ left: `${(focus.px / frame.width) * 100}%`, top: `calc(${(focus.py / frame.height) * 100}% - 12px)` }}
+          >
+            <div className="font-semibold">{deputyName(focus.deputado)}</div>
+            <div className="muted text-xs">{partyState(focus.deputado) || "Partido não informado"}</div>
+            <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-2 text-xs tabular-nums">
+              {groupOf(focus) != null && (
+                <>
+                  <dt className="muted">Grupo</dt>
+                  <dd>{GROUPS[groupOf(focus)!].name}</dd>
+                </>
+              )}
+              <dt className="muted">Votações</dt>
+              <dd>{number(focus.votacoes)}</dd>
+              <dt className="muted">Eixo 1</dt>
+              <dd>{decimal(focus.x, 2)}</dd>
+              <dt className="muted">Eixo 2</dt>
+              <dd>{decimal(focus.y, 2)}</dd>
+            </dl>
+          </div>
+        )}
+      </div>
+
+      {/* Touch selection: always on phones (hint while empty, fixed minimum height); on wider screens only after a tap. */}
+      <div
+        data-selection
+        aria-live="polite"
+        className={`mt-2 flex min-h-16 items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 ${chosen ? "" : "sm:hidden"}`}
+      >
+        {chosen ? (
+          <>
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-semibold">{deputyName(chosen.deputado)}</div>
+              <div className="muted text-xs tabular-nums">
+                {[
+                  partyState(chosen.deputado) || "Partido não informado",
+                  chosenGroup != null && GROUPS[chosenGroup].name,
+                  `${number(chosen.votacoes)} votações`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </div>
+            </div>
+            <Link to={`/deputados/${chosen.deputado.id}`} className="btn shrink-0">
+              Ver perfil
+            </Link>
+          </>
+        ) : (
+          <p className="muted text-xs">
+            Toque perto de um ponto para ver o deputado.
+            {frame.transposed && ` Nesta tela, o mapa fica de pé: o eixo ${upright} está na vertical.`}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -244,18 +330,24 @@ interface MarkProps {
   className: string;
 }
 
+/** A point's shape. The stroke comes from the enclosing group (on the map; the legend has none). */
 function Mark({ shape, x, y, r, className }: MarkProps) {
   if (shape === "square") {
     const side = r * 1.7;
-    return <rect x={x - side / 2} y={y - side / 2} width={side} height={side} rx={1} className={className} strokeWidth={1.5} />;
+    return <rect x={tenth(x - side / 2)} y={tenth(y - side / 2)} width={side} height={side} rx={1} className={className} />;
   }
   if (shape === "triangle") {
     const h = r * 2.1;
-    const points = `${x},${y - h * 0.6} ${x + h * 0.55},${y + h * 0.4} ${x - h * 0.55},${y + h * 0.4}`;
-    return <polygon points={points} className={className} strokeWidth={1.5} strokeLinejoin="round" />;
+    const points = `${x},${tenth(y - h * 0.6)} ${tenth(x + h * 0.55)},${tenth(y + h * 0.4)} ${tenth(x - h * 0.55)},${tenth(y + h * 0.4)}`;
+    return <polygon points={points} className={className} />;
   }
 
-  return <circle cx={x} cy={y} r={r} className={className} strokeWidth={1.5} />;
+  return <circle cx={x} cy={y} r={r} className={className} />;
+}
+
+/** Rounds to one decimal: a tenth of an SVG unit is below a pixel, and short numbers keep the map's markup small. */
+function tenth(v: number) {
+  return Math.round(v * 10) / 10;
 }
 
 type Axis = { min: number; max: number; marks: number[]; to: (v: number) => number };
@@ -298,22 +390,23 @@ function Grid({ xAxis, yAxis }: GridProps) {
 interface CentralAxesProps {
   xAxis: Axis;
   yAxis: Axis;
-  varianceX: number;
-  varianceY: number;
+  /** Name of the horizontal axis, one line per item (two on phones, where one line does not fit). */
+  horizontal: readonly string[];
+  /** Name of the vertical axis, one line per item. */
+  vertical: readonly string[];
 }
 
 /**
  * Central axes, above the points: they cross at the origin (0; 0), which sits at the center of the chart, with an
  * arrow and a name at the positive end of each one.
  */
-function CentralAxes({ xAxis, yAxis, varianceX, varianceY }: CentralAxesProps) {
+function CentralAxes({ xAxis, yAxis, horizontal, vertical }: CentralAxesProps) {
   const ox = xAxis.to(0);
   const oy = yAxis.to(0);
   const x0 = xAxis.to(xAxis.min);
   const x1 = xAxis.to(xAxis.max);
   const y0 = yAxis.to(yAxis.min);
   const y1 = yAxis.to(yAxis.max);
-  const halo = { paintOrder: "stroke" as const, stroke: "var(--halo)", strokeWidth: 5 };
 
   return (
     <g aria-hidden="true" className="pointer-events-none">
@@ -321,39 +414,70 @@ function CentralAxes({ xAxis, yAxis, varianceX, varianceY }: CentralAxesProps) {
       <line x1={ox} x2={ox} y1={y0} y2={y1 + 2} className="stroke-slate-600 dark:stroke-slate-300" strokeWidth={2} />
       <polygon points={`${x1},${oy} ${x1 - 11},${oy - 6} ${x1 - 11},${oy + 6}`} className="fill-slate-600 dark:fill-slate-300" />
       <polygon points={`${ox},${y1} ${ox - 6},${y1 + 11} ${ox + 6},${y1 + 11}`} className="fill-slate-600 dark:fill-slate-300" />
-      <text x={x1 - 14} y={oy + 24} textAnchor="end" className="fill-slate-900 text-[15px] font-semibold dark:fill-slate-100" style={halo}>
-        Eixo 1 · {fraction(varianceX)} da variação
-      </text>
-      <text x={ox + 12} y={y1 + 16} className="fill-slate-900 text-[15px] font-semibold dark:fill-slate-100" style={halo}>
-        Eixo 2 · {fraction(varianceY)} da variação
-      </text>
+      <AxisName x={x1 - 14} y={oy + 24} lines={horizontal} end />
+      <AxisName x={ox + 12} y={y1 + 16} lines={vertical} />
     </g>
   );
 }
 
-/** Maps the coordinates into the SVG with the same scale on both axes (does not distort distances). */
-function project(raw: readonly MapPoint[]) {
-  const xs = raw.map((p) => p.x);
-  const ys = raw.map((p) => p.y);
-  const stride = 0.1;
-  // Symmetric range on each axis: the origin (0; 0) sits at the center of the chart.
-  const limit = (v: number[]) => Math.max(stride, Math.ceil(Math.max(...v.map(Math.abs)) / stride - 1e-9) * stride);
-  const [maxX, maxY] = [limit(xs), limit(ys)];
-  const [minX, minY] = [-maxX, -maxY];
-  const usableWidth = L - LEFT_MARGIN - RIGHT_MARGIN;
-  const usableHeight = A - TOP - BASE;
-  const scale = Math.min(usableWidth / (maxX - minX || 1), usableHeight / (maxY - minY || 1));
-  const spareX = (usableWidth - (maxX - minX) * scale) / 2;
-  const spareY = (usableHeight - (maxY - minY) * scale) / 2;
-  const toX = (v: number) => LEFT_MARGIN + spareX + (v - minX) * scale;
-  const toY = (v: number) => A - BASE - spareY - (v - minY) * scale;
-  const marks = (min: number, max: number) => {
+interface AxisNameProps {
+  x: number;
+  y: number;
+  lines: readonly string[];
+  /** Anchors the text by its end (the name ends at `x`). */
+  end?: boolean;
+}
+
+/** Name of a central axis, with a halo so it stays legible over the points. */
+function AxisName({ x, y, lines, end = false }: AxisNameProps) {
+  return (
+    <text
+      x={x}
+      y={y}
+      textAnchor={end ? "end" : undefined}
+      className="fill-slate-900 text-[15px] font-semibold dark:fill-slate-100"
+      style={{ paintOrder: "stroke", stroke: "var(--halo)", strokeWidth: 5 }}
+    >
+      {lines.map((line, i) => (
+        <tspan key={line} x={x} dy={i === 0 ? undefined : 18}>
+          {line}
+        </tspan>
+      ))}
+    </text>
+  );
+}
+
+type Limits = { maxX: number; maxY: number };
+
+/** Symmetric range of each axis, rounded up to the grid step: the origin (0; 0) sits at the center of the chart. */
+function axisLimits(raw: readonly MapPoint[]): Limits {
+  const limit = (v: number[]) => Math.max(STRIDE, Math.ceil(Math.max(...v.map(Math.abs)) / STRIDE - 1e-9) * STRIDE);
+  return { maxX: limit(raw.map((p) => p.x)), maxY: limit(raw.map((p) => p.y)) };
+}
+
+/** Maps the coordinates into the frame with the same scale on both axes (does not distort distances). */
+function project(raw: readonly MapPoint[], frame: Frame, limits: Limits) {
+  const { width, height, transposed } = frame;
+  // In the portrait frame axis 1 runs vertically, and the screen's horizontal shows axis 2.
+  const [maxH, maxV] = transposed ? [limits.maxY, limits.maxX] : [limits.maxX, limits.maxY];
+  const usableWidth = width - MARGIN.left - MARGIN.right;
+  const usableHeight = height - MARGIN.top - MARGIN.bottom;
+  const scale = Math.min(usableWidth / (2 * maxH), usableHeight / (2 * maxV));
+  const spareX = (usableWidth - 2 * maxH * scale) / 2;
+  const spareY = (usableHeight - 2 * maxV * scale) / 2;
+  const toX = (v: number) => MARGIN.left + spareX + (v + maxH) * scale;
+  const toY = (v: number) => height - MARGIN.bottom - spareY - (v + maxV) * scale;
+  const marks = (max: number) => {
     const items: number[] = [];
-    for (let v = min; v <= max + 1e-9; v += stride) items.push(Math.round(v * 10) / 10);
+    for (let v = -max; v <= max + 1e-9; v += STRIDE) items.push(Math.round(v * 10) / 10);
     return items;
   };
 
-  const points: ScreenPoint[] = raw.map((p) => ({ ...p, px: toX(p.x), py: toY(p.y) }));
+  const points: ScreenPoint[] = raw.map((p) => ({
+    ...p,
+    px: tenth(toX(transposed ? p.y : p.x)),
+    py: tenth(toY(transposed ? p.x : p.y)),
+  }));
   const groups = new Map<string, ScreenPoint[]>();
   for (const p of points) {
     if (!p.deputado.partido) continue;
@@ -367,12 +491,13 @@ function project(raw: readonly MapPoint[]) {
         x: items.reduce((s, p) => s + p.px, 0) / items.length,
         y: items.reduce((s, p) => s + p.py, 0) / items.length,
       })),
+    frame,
   );
   return {
     points,
     labels,
-    xAxis: { min: minX, max: maxX, marks: marks(minX, maxX), to: toX },
-    yAxis: { min: minY, max: maxY, marks: marks(minY, maxY), to: toY },
+    xAxis: { min: -maxH, max: maxH, marks: marks(maxH), to: toX },
+    yAxis: { min: -maxV, max: maxV, marks: marks(maxV), to: toY },
   };
 }
 
@@ -381,7 +506,7 @@ function project(raw: readonly MapPoint[]) {
  * Pushes the labels apart (along the axis of smallest overlap), keeping them close to the party's
  * actual center.
  */
-function spreadLabels<T extends { party: string; x: number; y: number }>(labels: T[]): T[] {
+function spreadLabels<T extends { party: string; x: number; y: number }>(labels: T[], frame: Frame): T[] {
   const LABEL_HEIGHT = 20;
   const adjusted = labels.map((r) => ({ ...r, width: r.party.length * 8.5 + 14 }));
 
@@ -413,8 +538,8 @@ function spreadLabels<T extends { party: string; x: number; y: number }>(labels:
     if (!overlaps) break;
   }
   for (const r of adjusted) {
-    r.x = Math.min(L - RIGHT_MARGIN - 20, Math.max(LEFT_MARGIN + 20, r.x));
-    r.y = Math.min(A - BASE - 10, Math.max(TOP + 10, r.y));
+    r.x = Math.min(frame.width - MARGIN.right - 20, Math.max(MARGIN.left + 20, r.x));
+    r.y = Math.min(frame.height - MARGIN.bottom - 10, Math.max(MARGIN.top + 10, r.y));
   }
   return adjusted;
 }
