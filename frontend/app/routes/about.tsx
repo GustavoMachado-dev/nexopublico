@@ -59,10 +59,10 @@ const AUTHOR = {
 };
 
 const FLOW = [
-  { icon: IconInstitution, title: "Câmara dos Deputados", text: "Arquivos anuais em massa (CSV/JSON) e a API REST de Dados Abertos." },
-  { icon: IconDownload, title: "Ingestão", text: "Download, hash do arquivo (pula se não mudou), COPY para tabelas de carga e scripts SQL." },
-  { icon: IconDatabase, title: "PostgreSQL", text: "Núcleo normalizado (core) e tabelas de resumo (leitura) prontas para consulta." },
-  { icon: IconNetwork, title: "Análise em memória", text: "Matriz de votos por legislatura: proximidade, fidelidade e coesão." },
+  { icon: IconInstitution, title: "Câmara dos Deputados", text: "Arquivos anuais (CSV e JSON) e a API de Dados Abertos." },
+  { icon: IconDownload, title: "Ingestão", text: "Baixa cada arquivo, pula os que não mudaram (pelo hash) e grava no banco com COPY e scripts SQL." },
+  { icon: IconDatabase, title: "PostgreSQL", text: "Dados normalizados e tabelas de resumo, prontas para consulta." },
+  { icon: IconNetwork, title: "Análise em memória", text: "Os votos de cada legislatura numa matriz: proximidade, fidelidade e coesão." },
   { icon: IconCode, title: "API REST", text: "Java 21 e Spring Boot 4: validação, limite de requisições, cache e OpenAPI." },
   { icon: IconScreen, title: "Este site", text: "React Router 8 com renderização no servidor e Tailwind CSS 4." },
 ];
@@ -192,7 +192,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
       <PageTitle
         overline="Projeto independente"
         title="Sobre o projeto"
-        description="Origem dos dados, regras de cálculo, limitações conhecidas e arquitetura do NexoPúblico."
+        description="De onde vêm os dados, como cada número é calculado, o que ele não mostra e como o site funciona."
       />
 
       <div className="grid-12">
@@ -205,23 +205,23 @@ export default function About({ loaderData }: Route.ComponentProps) {
               <div>
                 <h2 className="label">Objetivo</h2>
                 <p className="mt-2 text-lg leading-relaxed text-pretty">
-                  Reunir os dados disponibilizados pela API da Câmara dos Deputados em uma base consultável: despesas da cota parlamentar, votos,
-                  proposições, tramitações e presenças.
+                  Reunir num só lugar os dados públicos da Câmara dos Deputados (gastos da cota parlamentar, votos, proposições, tramitações e
+                  presenças) e torná-los fáceis de consultar e comparar.
                 </p>
                 <p className="muted mt-3 text-sm leading-relaxed">
-                  Na origem, esses dados estão distribuídos em dezenas de endpoints e arquivos anuais, com identificadores diferentes entre si, o que
-                  dificulta cruzá-los.
+                  Na Câmara, esses dados ficam espalhados em dezenas de arquivos e serviços, com identificadores diferentes entre si, o que dificulta
+                  cruzá-los.
                 </p>
               </div>
               <div>
                 <h2 className="label">Critérios</h2>
                 <ul className="mt-2 space-y-2 text-sm leading-relaxed">
                   {[
-                    "Cada métrica segue uma regra descrita nesta página.",
-                    "Os valores são apresentados com a mediana da Câmara como referência, a fonte e as ressalvas.",
-                    "Os textos descrevem o que foi registrado, sem avaliar deputados ou partidos.",
+                    "Toda métrica segue uma regra publicada nesta página.",
+                    "Cada número vem com uma referência (a mediana da Câmara), a fonte e as ressalvas.",
+                    "Os textos descrevem o que foi registrado, sem julgar deputados ou partidos.",
                     "Nenhuma cor representa partido.",
-                    "O projeto não tem vínculo com a Câmara dos Deputados.",
+                    "Projeto independente, sem vínculo com a Câmara dos Deputados.",
                   ].map((c) => (
                     <li key={c} className="flex gap-2">
                       <IconOk className="mt-0.5 size-4 shrink-0 text-brand-600 dark:text-brand-400" />
@@ -281,7 +281,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
           <Chapter number={1} title="Métricas" />
           <section id="metodologia" className="scroll-mt-20">
             <h3 className="mb-1 text-base font-semibold">Metodologia</h3>
-            <p className="muted mb-4 text-sm">Como cada métrica é calculada.</p>
+            <p className="muted mb-4 text-sm">Como cada número do site é calculado e o que ele não mostra.</p>
             <ul className="grid gap-3 md:grid-cols-2">
               {Object.entries(DEFINITIONS).map(([key, d]) => (
                 <li key={key} className="card flex flex-col p-4">
@@ -365,7 +365,8 @@ export default function About({ loaderData }: Route.ComponentProps) {
               <p className="muted text-sm">A situação das cargas está indisponível agora.</p>
             )}
             <p className="muted mt-4 text-xs">
-              Fora do escopo: Senado, dados eleitorais (TSE) e emendas orçamentárias. Um dado corrigido pela Câmara aparece aqui na próxima carga.
+              Não cobre o Senado, os dados eleitorais (TSE) nem as emendas ao orçamento. Quando a Câmara corrige um dado, a correção aparece aqui na
+              atualização seguinte.
             </p>
           </Section>
 
@@ -385,17 +386,16 @@ export default function About({ loaderData }: Route.ComponentProps) {
               </a>
               <div className="space-y-3 text-sm leading-relaxed">
                 <p>
-                  Os dados deste site vêm do portal de Dados Abertos da Câmara dos Deputados: a API REST (versão 2), para cadastros e atualizações
-                  recentes, e os arquivos anuais em massa, para o histórico. Os registros são os publicados pela Câmara; totais, medianas, percentis e
-                  índices são calculados por este projeto, com as regras descritas em{" "}
+                  Os registros são os publicados pela Câmara no portal de Dados Abertos: os arquivos anuais, para o histórico, e a API (versão 2),
+                  para completar o que ainda não chegou neles. Totais, medianas, percentis e índices são calculados por este projeto, com as regras da{" "}
                   <a href="#metodologia" className="link">
                     Metodologia
                   </a>
                   .
                 </p>
                 <p>
-                  O NexoPúblico é um projeto independente, sem vínculo com a Câmara dos Deputados, que não revisa nem endossa este site. Os logotipos
-                  acima identificam a fonte e pertencem à Câmara dos Deputados.
+                  O NexoPúblico é independente: a Câmara não revisa nem endossa este site. Os logotipos acima identificam a fonte e pertencem à Câmara
+                  dos Deputados.
                 </p>
                 <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-900/40">
                   <h3 className="label mb-1">Como citar a fonte</h3>
@@ -416,7 +416,12 @@ export default function About({ loaderData }: Route.ComponentProps) {
             </div>
           </Section>
 
-          <Section id="fonte" className="scroll-mt-20" title="Situação da fonte" description="Disponibilidade da fonte e situação das atualizações.">
+          <Section
+            id="fonte"
+            className="scroll-mt-20"
+            title="Situação da fonte"
+            description="Se a Câmara está respondendo e quando os dados foram atualizados pela última vez."
+          >
             {source ? <SourceCard source={source} /> : <p className="muted text-sm">A situação da fonte está indisponível agora.</p>}
           </Section>
 
@@ -428,7 +433,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
             title="Visitas"
             description={
               <>
-                Contagem agregada, sem cookies. Ver também a{" "}
+                Quantas vezes o site foi visitado, sem cookies e sem identificar ninguém. Mais na{" "}
                 <Link to="/privacidade" className="link">
                   Política de privacidade
                 </Link>
@@ -446,12 +451,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
           )}
 
           {count?.origens && (
-            <Section
-              id="origens"
-              className="scroll-mt-20"
-              title="Origem das visitas"
-              description="Sites de origem das visitas e pedidos de arquivos (prévias, sitemaps, feeds, downloads) nos últimos 30 dias."
-            >
+            <Section id="origens" className="scroll-mt-20" title="Origem das visitas" description="De onde vieram as visitas nos últimos 30 dias.">
               <OriginsBoard origins={count.origens} />
             </Section>
           )}

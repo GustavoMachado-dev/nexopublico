@@ -149,33 +149,32 @@ export function SourceCard({ source }: SourceCardProps) {
   return (
     <div className="space-y-5">
       <p className="text-sm leading-relaxed">
-        As páginas são respondidas a partir da base própria do projeto, atualizada periodicamente com os dados da Câmara. Em caso de indisponibilidade
-        da fonte, o site mantém os últimos dados válidos.
+        O site responde sempre a partir da própria base, atualizada todos os dias com os dados da Câmara. Se a Câmara sair do ar, o site continua
+        funcionando com os últimos dados válidos.
       </p>
       <div className="grid gap-3 md:grid-cols-2">
         <Target title="Portal de arquivos em massa" description="Origem de quase todos os dados do site." target={source.arquivos} />
         <Target title="API de Dados Abertos" description="Usada para proposições pedidas que ainda não estão na base." target={source.api} />
       </div>
       <p className="text-sm">
-        Dados exibidos atualizados até <span className="font-semibold tabular-nums">{instant(source.dadosAtualizadosEm)}</span> (última carga
-        concluída).
+        Última atualização dos dados: <span className="font-semibold tabular-nums">{instant(source.dadosAtualizadosEm)}</span>.
       </p>
       {source.recusas.length > 0 && (
         <PendingList
           title="Atualizações recusadas"
-          description="O arquivo não passou na validação e nada dele foi gravado. Os dados desses conjuntos param na última carga válida."
+          description="O arquivo não passou na conferência e nada dele foi gravado. Esses conjuntos ficam com os dados da última atualização válida."
           items={source.recusas}
         />
       )}
       {source.avisos.length > 0 && (
         <PendingList
           title="Mudanças de formato sem impacto"
-          description="O cabeçalho do arquivo mudou, mas as colunas usadas continuam lá; a carga foi concluída."
+          description="O arquivo mudou de formato, mas as colunas usadas continuam lá, e a atualização foi concluída."
           items={source.avisos}
         />
       )}
       {source.recusas.length === 0 && source.avisos.length === 0 && (
-        <p className="muted text-sm">Nenhuma atualização recusada e nenhuma mudança de formato nas últimas cargas.</p>
+        <p className="muted text-sm">Nenhuma atualização recusada e nenhuma mudança de formato nas últimas atualizações.</p>
       )}
     </div>
   );
