@@ -343,13 +343,14 @@ curl -sI https://<domínio>/admin/cargas        # 404: não exposto
 curl -s  https://<domínio>/robots.txt
 ```
 
-Para conferir se o IP do visitante chega certo, envie mais de 40 requisições seguidas, cada uma com um `X-Real-IP` forjado diferente. Um parâmetro diferente em cada uma evita que o cache do Cloudflare responda no lugar do servidor:
+Para conferir se o IP do visitante chega certo, envie 80 requisições ao mesmo tempo, cada uma com um `X-Real-IP` forjado diferente. Um parâmetro diferente em cada uma evita que o cache do Cloudflare responda no lugar do servidor. Em sequência não serve: o limite repõe 2 requisições por segundo e acompanha o ritmo.
 
 ```sh
-for i in $(seq 45); do curl -s -o /dev/null -w '%{http_code} ' -H "X-Real-IP: 10.0.0.$i" "https://<domínio>/api/sobre/dados?n=$i"; done
+seq 80 | xargs -P 40 -I{} curl -s -o /dev/null -w '%{http_code}
+' -H "X-Real-IP: 10.0.0.{}" "https://<domínio>/api/sobre/dados?n={}" | sort | uniq -c
 ```
 
-A partir da 41ª, a resposta deve ser 429. Isso mostra que o cabeçalho enviado pelo cliente é ignorado e que todas as requisições caíram no mesmo balde, o do IP real. Uma regra de limite no Cloudflare pode responder 429 antes disso.
+Umas 40 respostas devem ser 200 e o restante 429. Isso mostra que o cabeçalho enviado pelo cliente é ignorado e que todas as requisições caíram no mesmo balde, o do IP real. Uma regra de limite no Cloudflare pode responder 429 antes disso.
 
 ## 10. Circulação: depois de implantar
 
