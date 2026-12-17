@@ -152,7 +152,7 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
       {comparison && deputies.length >= 2 && (
         <div className="space-y-6">
           <Section title="Métricas lado a lado" description={`${comparison.legislatura}ª legislatura.`}>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela com rolagem lateral">
               <table className="w-full min-w-[36rem] text-sm">
                 <thead>
                   <tr>

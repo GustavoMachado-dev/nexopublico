@@ -201,7 +201,7 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
             <div className="mb-3">
               <SequentialScale label="Índice de Jaccard" min={min} max={max} color={(v) => heatColor(heat(v))} format={index} />
             </div>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela com rolagem lateral">
               <table className="border-separate border-spacing-0.5 text-xs">
                 <thead>
                   <tr>

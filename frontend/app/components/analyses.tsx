@@ -447,7 +447,7 @@ export function GroupsTable({ map, grouping }: GroupsTableProps) {
   const medoidName = (id: number) => map.pontos.find((p) => p.deputado.id === id)?.deputado;
 
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela com rolagem lateral">
       <table className="w-full text-sm font-stretch-semi-condensed">
         <thead>
           <tr className="muted border-b border-slate-200 text-left align-bottom dark:border-slate-700">
@@ -515,7 +515,7 @@ export function PartiesTable({ map, grouping }: PartiesTableProps) {
   });
 
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela com rolagem lateral">
       <table className="w-full text-sm font-stretch-semi-condensed">
         <thead>
           <tr className="muted border-b border-slate-200 text-left align-bottom dark:border-slate-700">

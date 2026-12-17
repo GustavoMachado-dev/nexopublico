@@ -60,7 +60,7 @@ export function Table<T>({ items, columns, rowKey: key, sorting, caption: legend
 
   return (
     <>
-      <div className="hidden overflow-x-auto md:block">
+      <div className="hidden overflow-x-auto md:block" tabIndex={0} role="region" aria-label="Tabela com rolagem lateral">
         <table className="w-full text-sm font-stretch-semi-condensed">
           {legend && <caption className="sr-only">{legend}</caption>}
           <thead>
