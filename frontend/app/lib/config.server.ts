@@ -44,6 +44,7 @@ const panelSecret = panelPassword(process.env.NEXO_PAINEL_SENHA);
  * @env NEXO_PAINEL_SENHA
  * @env NEXO_TURNSTILE_CHAVE
  * @env NEXO_TURNSTILE_SEGREDO
+ * @env NEXO_CACHE_BORDA
  */
 export const config = {
   /** Application log (infra/log): minimum level and format. JSON lines in production, readable text otherwise. */
@@ -110,6 +111,13 @@ export const config = {
     process.env.NEXO_TURNSTILE_CHAVE && process.env.NEXO_TURNSTILE_SEGREDO
       ? { siteKey: process.env.NEXO_TURNSTILE_CHAVE, secret: process.env.NEXO_TURNSTILE_SEGREDO }
       : null,
+  /**
+   * Edge cache (Cloudflare): how many seconds the CDN may keep a public page (`s-maxage`, lib/edge-cache.server.ts);
+   * the backend purges the CDN at the end of each data load (NEXO_CLOUDFLARE_*). 0, the default, turns it off: pages
+   * go out without Cache-Control, as before. When on, the browser reports the page views (components/visit-beacon),
+   * since a page served from the edge never reaches this server.
+   */
+  edgeCacheSeconds: Math.floor(positive(process.env.NEXO_CACHE_BORDA, 0)),
   /** Contact channel for data subjects (LGPD), in the Privacy Policy. */
   privacyEmail: process.env.NEXO_EMAIL_PRIVACIDADE || "privacidade@gfmachado.dev.br",
 };

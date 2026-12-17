@@ -7,7 +7,7 @@
  * @route /proposicoes/:id
  */
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, data as reply } from "react-router";
 import type { Route } from "./+types/proposal";
 import { AwaitingChamber } from "~/components/states";
 import { FollowButton } from "~/components/account";
@@ -28,7 +28,13 @@ import { SOURCES } from "~/lib/citation";
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = routeId(params.id);
   const [result, following] = await Promise.all([fetchProposal(request, id), isFollowing(request, "PROPOSICAO", id)]);
-  return { result, following, attempt: Date.now() };
+  const page = { result, following, attempt: Date.now() };
+  // Still waiting for the Chamber: the edge must not keep this page (lib/edge-cache.server.ts) until the next load.
+  return result.loading ? reply(page, { headers: { "Cache-Control": "no-store" } }) : page;
+}
+
+export function headers({ loaderHeaders }: Route.HeadersArgs) {
+  return loaderHeaders;
 }
 
 const INITIAL_PROCEEDINGS = 12;

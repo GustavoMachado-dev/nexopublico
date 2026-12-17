@@ -20,6 +20,8 @@ import { Sidebar, ProgressBar, MobileHeader, BottomNav, ServiceWorkerRegistrar, 
 import { TEXT_SIZE_SCRIPT } from "./lib/display";
 import { config } from "./lib/config.server";
 import { countVisit } from "./lib/visits.server";
+import { cacheAtEdge } from "./lib/edge-cache.server";
+import { VisitBeacon } from "./components/visit-beacon";
 import { withRequestContext } from "./infra/request-context.server";
 import { keepSession, requestUser } from "./lib/account.server";
 import { limitPages, rejectIfLimited } from "./lib/rate-limit.server";
@@ -43,11 +45,13 @@ export const links: Route.LinksFunction = () => [
  * Request context first (infra/request-context.server.ts): everything after it — loaders, backend calls, logs —
  * shares the request id. Then the per-visitor page limit (lib/rate-limit.server.ts) and visit counting for every page
  * served (lib/visits.server.ts). The rejection (429) is thrown after counting, which only counts 200 responses. With a
- * session cookie, the response becomes private and the cookie is renewed or deleted (lib/account.server.ts).
+ * session cookie, the response becomes private and the cookie is renewed or deleted (lib/account.server.ts); that
+ * middleware wraps the cache policy (lib/edge-cache.server.ts), so a personal page is never public.
  */
 export const middleware: Route.MiddlewareFunction[] = [
   ({ request }, nextOne) => withRequestContext(request, nextOne),
   ({ request }, nextOne) => keepSession(request, nextOne),
+  ({ request }, nextOne) => cacheAtEdge(request, nextOne),
   ({ request }, nextOne) => limitPages(request, nextOne),
   ({ request }, nextOne) => countVisit(request, nextOne),
   ({ request }) => rejectIfLimited(request),
@@ -81,6 +85,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     siteUrl: config.siteUrl,
     accounts: config.accounts,
     privacyEmail: config.privacyEmail,
+    // With the edge cache, the browser reports the page views (components/visit-beacon.tsx).
+    visitBeacon: config.internal != null && config.edgeCacheSeconds > 0,
     // Only the e-mail goes to the page (header); the token stays in the HttpOnly cookie.
     user: user.status === "fulfilled" && user.value ? { email: user.value.email } : null,
   };
@@ -184,8 +190,13 @@ export function Layout({ children }: LayoutProps) {
   );
 }
 
-export default function App() {
-  return <Outlet />;
+export default function App({ loaderData }: Route.ComponentProps) {
+  return (
+    <>
+      <VisitBeacon enabled={loaderData?.visitBeacon ?? false} />
+      <Outlet />
+    </>
+  );
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {

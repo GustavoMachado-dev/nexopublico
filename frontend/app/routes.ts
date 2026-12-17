@@ -93,6 +93,7 @@ export default [
   route("feeds/temas/:arquivo", "resources/feed.ts", { id: "feed-tema" }),
   route("conta/exportar", "resources/account-export.ts"),
   route("conta/seguimentos", "resources/account-follows.ts"),
+  route("visita", "resources/visit.ts"),
 
   route("*", "routes/not-found.tsx"),
 ] satisfies RouteConfig;
