@@ -184,6 +184,8 @@ Cada ano leva minutos, e o `-m 900` dá até 15 minutos à requisição.
 - todo dia às 05:30, o ano corrente;
 - todo domingo às 04:00, os cadastros da legislatura atual.
 
+**Reparo automático** (também com `NEXO_AGENDAMENTO=true`). Um minuto depois de subir e a cada 2 minutos (`nexopublico.reparo.intervalo`), o backend confere no registro de cargas quais legislaturas e anos, de 2008 até o ano corrente, ainda não estão no banco, e carrega um por vez: primeiro os cadastros, depois os anos, do mais recente para o mais antigo. Em janeiro, o ano novo fica com a carga diária. Um servidor novo ou um banco perdido se reconstrói sozinho em algumas horas, sem a primeira carga manual. Um item que falha só é tentado de novo depois de 1 hora. Enquanto faltar algum ano, o site mostra no topo das páginas o aviso "Dados em atualização", com os anos que faltam (`anosFaltando` em `/api/sobre/fonte`). Com tudo carregado, cada rodada é uma leitura do registro de cargas.
+
 Uma carga que encontra o arquivo da Câmara fora do formato ou dos limites de sanidade fica como **RECUSADA**. Nesse caso, o banco mantém a última carga válida.
 
 **Pasta dos arquivos.** Os arquivos baixados da Câmara (`bruto`, cerca de 430 MB por ano, medidos com 2025) e a base
