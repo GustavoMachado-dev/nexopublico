@@ -99,7 +99,13 @@ interface DeputyCardProps {
   d: DeputyListing;
 }
 
-/** Deputy listing card (grid view), with the main metrics. */
+/** Card metric: label over value on a phone, label and value on the same row from sm up. */
+const METRIC_ROW = "flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:justify-between sm:gap-3";
+
+/** Card metric label: smaller on a phone, where the three labels share one row. */
+const METRIC_LABEL = "muted text-xs sm:text-sm";
+
+/** Deputy listing card (grid view), with the main metrics (no monthly chart on a phone). */
 export function DeputyCard({ d }: DeputyCardProps) {
   const m = d.metricas;
 
@@ -120,32 +126,34 @@ export function DeputyCard({ d }: DeputyCardProps) {
         </div>
       </div>
       {outOfOffice(d) ? (
-        <p className="muted mt-6 flex items-center gap-1.5 border-t border-slate-200 pt-3 text-sm dark:border-slate-700">
+        <p className="muted mt-3 flex items-center gap-1.5 border-t border-slate-200 pt-3 text-sm sm:mt-6 dark:border-slate-700">
           <IconClock className="size-3.5" /> Fora de exercício no período
         </p>
       ) : (
-        // One row per metric (label on the left, value on the right): values never compete for the card's width.
-        <dl className="mt-6 flex flex-col gap-1.5 border-t border-slate-200 pt-3 text-sm dark:border-slate-700">
-          <div className="flex items-baseline justify-between gap-3">
-            <dt className="muted">Gasto</dt>
+        // Phone: the three metrics side by side (label over value); from sm up, one row per metric (label on the left,
+        // value on the right), so values never compete for the card's width.
+        <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-200 pt-2 text-sm sm:mt-6 sm:flex sm:flex-col sm:gap-1.5 sm:pt-3 dark:border-slate-700">
+          <div className={METRIC_ROW}>
+            <dt className={METRIC_LABEL}>Gasto</dt>
             <dd className="font-semibold whitespace-nowrap tabular-nums">{compactCurrency(m.gasto)}</dd>
           </div>
-          <div className="flex items-baseline justify-between gap-3">
-            <dt className="muted">Presença</dt>
+          <div className={METRIC_ROW}>
+            <dt className={METRIC_LABEL}>Presença</dt>
             <dd className="font-semibold tabular-nums">
               <IndicatorValue indicator={m.presencaVotacoes} />
             </dd>
           </div>
-          <div className="flex items-baseline justify-between gap-3">
-            <dt className="muted">Fidelidade</dt>
+          <div className={METRIC_ROW}>
+            <dt className={METRIC_LABEL}>Fidelidade</dt>
             <dd className="font-semibold tabular-nums">
               <IndicatorValue indicator={m.fidelidadePartidaria} />
             </dd>
           </div>
         </dl>
       )}
+      {/* The monthly mini-chart only from sm up: on a phone it would double the card's height. */}
       {d.gastoMensal && !outOfOffice(d) && (
-        <div className="mt-6">
+        <div className="mt-6 hidden sm:block">
           <SpendingByMonth values={d.gastoMensal.valores} year={d.gastoMensal.ano} format={compactCurrency} />
         </div>
       )}
