@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compactCurrency, deputyName, deputyTitle, firstUpper, htmlToText, yearList } from "~/lib/format";
+import { cnpjCpf, compactCurrency, deputyName, deputyTitle, firstUpper, htmlToText, isCpf, yearList } from "~/lib/format";
 
 const bare = (s: string) => s.replace(/\u00a0/g, " ");
 
@@ -80,5 +80,26 @@ describe("deputyName", () => {
   it("neutral fallback without the name", () => {
     expect(deputyName({ id: 7, nome: null })).toBe("Parlamentar 7");
     expect(deputyName({ id: 7, nome: "Ana" })).toBe("Ana");
+  });
+});
+
+describe("cnpjCpf and isCpf", () => {
+  it("formats a CNPJ and a CPF from their digits, with or without punctuation", () => {
+    expect(cnpjCpf("12345678000195")).toBe("12.345.678/0001-95");
+    expect(cnpjCpf("12.345.678/0001-95")).toBe("12.345.678/0001-95");
+    expect(cnpjCpf("12345678909")).toBe("123.456.789-09");
+  });
+
+  it("keeps any other value as it came and shows a dash for a missing one", () => {
+    expect(cnpjCpf("EX-0001")).toBe("EX-0001");
+    expect(cnpjCpf("")).toBe("—");
+    expect(cnpjCpf(null)).toBe("—");
+  });
+
+  it("tells a CPF (11 digits) from a CNPJ and from nothing", () => {
+    expect(isCpf("123.456.789-09")).toBe(true);
+    expect(isCpf("12345678000195")).toBe(false);
+    expect(isCpf("")).toBe(false);
+    expect(isCpf(undefined)).toBe(false);
   });
 });
