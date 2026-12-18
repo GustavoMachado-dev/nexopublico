@@ -8,7 +8,7 @@
 **NexoPúblico** is a civic-tech platform that turns the Brazilian Chamber of Deputies' open data into
 explainable metrics — expenses, roll-call votes, bills, parliamentary fronts and statistical analyses — with the
 source of every number. This repository is the API and data pipeline; the website lives in
-[`nexopublico-frontend`](../nexopublico-frontend).
+[`frontend/`](../frontend).
 
 **Live site:** https://nexopublico.app.br · API docs: https://nexopublico.app.br/swagger-ui.html
 
@@ -111,7 +111,10 @@ Single VPS with Docker Compose behind Cloudflare; only Caddy has a public port. 
 | [`docs/desempenho.md`](docs/desempenho.md) | Performance analysis and the optimizations applied |
 | [`docs/cargas.md`](docs/cargas.md) | Data loading from the Chamber |
 | [`docs/conformidade-legal.md`](docs/conformidade-legal.md) | LGPD (Brazilian data-protection law) compliance |
-| [`docs/spec-contas-ia-infra.md`](docs/spec-contas-ia-infra.md) | Accounts and API keys (the AI reports were removed on 2026-11-29) |
+| [`docs/camara-api-er.md`](docs/camara-api-er.md) | How the Chamber API organizes its data |
+| [`docs/relatorio-api-camara-modelagem.pdf`](docs/relatorio-api-camara-modelagem.pdf) | Research on the Chamber API and the proposed data model |
+| [`docs/spec-circulacao.md`](docs/spec-circulacao.md) | Previews, citation, sitemap, downloadable datasets, embeddable charts and feeds |
+| [`docs/spec-contas-ia-infra.md`](docs/spec-contas-ia-infra.md) | Accounts, followed items, personal API keys and the infrastructure shape |
 
 ## Language
 

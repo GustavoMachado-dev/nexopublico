@@ -1,6 +1,6 @@
 # Contas de usuário e e-mail
 
-Passos para ligar as contas (`NEXO_CONTAS=true`). Hoje estão desligadas, e o site funciona sem elas. Ligue-as só depois da revisão jurídica dos Termos de uso e da Política de privacidade (`docs/pendencias.md`).
+Passos para ligar as contas (`NEXO_CONTAS=true`). Hoje estão desligadas, e o site funciona sem elas. Ligue-as só depois da revisão jurídica dos Termos de uso e da Política de privacidade (`docs/conformidade-legal.md`, seção 6).
 
 ## Envio pelo Brevo
 

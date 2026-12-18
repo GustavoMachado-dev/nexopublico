@@ -12,7 +12,7 @@
     codigos de verificacao chegam na caixa http://localhost:18025 (nada sai de verdade).
     Se o Docker Desktop estiver parado, inicia-o e aguarda o daemon antes de rodar o Maven.
 
-    Para subir o frontend com contas ligadas tambem, use o dev.ps1 do nexopublico-frontend:
+    Para subir o frontend com contas ligadas tambem, use o frontend/dev.ps1:
     o NEXO_INTERNO_SENHA tem que ser o MESMO valor nos dois.
 #>
 $ErrorActionPreference = 'Stop'

@@ -1,8 +1,8 @@
 # NexoPúblico — frontend
 
 Site do NexoPúblico em React Router 8 com renderização no servidor. Lê só a API do próprio projeto
-(`nexopublico-backend`); nenhuma página chama a Câmara. A arquitetura do backend e as especificações estão em
-`nexopublico-backend/docs/`.
+(`backend/`); nenhuma página chama a Câmara. A arquitetura do backend e as especificações estão em
+`backend/docs/`.
 
 **No ar:** https://nexopublico.app.br
 
@@ -58,7 +58,7 @@ app/
   publicado pela Câmara (`deputyTitle`, neutro quando falta).
 - **Termos de uso e Política de privacidade:** `routes/terms.tsx` e `routes/privacy.tsx`, montados com
   `components/legal-document.tsx`. Ao mudar o texto, mudar a versão em `lib/terms.ts` e em
-  `PrivacyPolicy.VERSION` no backend; fundamentação e procedimento em `nexopublico-backend/docs/conformidade-legal.md`.
+  `PrivacyPolicy.VERSION` no backend; fundamentação e procedimento em `backend/docs/conformidade-legal.md`.
 - **Chamadas à API:** sempre pelo `backend` de `infra/container.server.ts`, tipado pelo contrato `BackendGateway`
   (`core/ports/backend.ts`): `backend.get` (em nome do visitante, sujeita ao limite por IP da API),
   `backend.getShared` (compartilhada entre visitantes, em memória por alguns minutos, com chamadas simultâneas
@@ -90,7 +90,7 @@ app/
 
 ## Variáveis de ambiente
 
-Lidas em `app/lib/config.server.ts`. Em produção, os valores vêm de `nexopublico-backend/implantacao/compose.yaml` e do
+Lidas em `app/lib/config.server.ts`. Em produção, os valores vêm de `backend/implantacao/compose.yaml` e do
 `.env` do servidor.
 
 | Variável                                                        | Uso                                                                                                                                                                                   | Padrão                                          |
@@ -115,7 +115,7 @@ Lidas em `app/lib/config.server.ts`. Em produção, os valores vêm de `nexopubl
 | `NEXO_TURNSTILE_CHAVE` / `NEXO_TURNSTILE_SEGREDO`               | Cloudflare Turnstile no cadastro e na recuperação de senha; liga só com as duas                                                                                                       | sem: formulários sem Turnstile                  |
 | `NEXO_CACHE_BORDA`                                              | Segundos que o Cloudflare pode guardar cada página pública (`s-maxage`); ligado, o navegador avisa as visitas                                                                         | `0`: desligado                                  |
 
-`NEXO_PAINEL_IPS` não é lida aqui: o Caddy (`implantacao/Caddyfile`) só deixa os IPs dela chegarem a `/painel`.
+`NEXO_PAINEL_IPS` não é lida aqui: o Caddy (`backend/implantacao/Caddyfile`) só deixa os IPs dela chegarem a `/painel`.
 
 ## Painel de administração (`/painel`)
 
@@ -127,10 +127,10 @@ progresso e checklist por recurso).
 Dá para cancelar tarefas pendentes e ver o histórico. O navegador nunca fala com o `/admin` do backend — só o
 servidor do site, pela rede interna (fila em `/admin/cargas/fila`). Enfileirar e cancelar são `<Form method="post">`
 (funcionam sem JavaScript); o acompanhamento ao vivo é a melhoria com JS. Liga com `NEXO_PAINEL_SENHA` + a credencial
-de `/admin`; detalhes das cargas em [`nexopublico-backend/docs/cargas.md`](../nexopublico-backend/docs/cargas.md).
+de `/admin`; detalhes das cargas em [`backend/docs/cargas.md`](../backend/docs/cargas.md).
 
 ## Implantação
 
 Imagem pelo `Dockerfile`: Node 24 no Alpine, só dependências de produção, com o usuário sem privilégios `node`. O
 `compose.yaml`, o `Caddyfile` e o script de atualização do servidor (`atualizar.sh`) ficam em
-`nexopublico-backend/implantacao/`. Para desenvolver, use o Node 24.
+`backend/implantacao/`. Para desenvolver, use o Node 24.

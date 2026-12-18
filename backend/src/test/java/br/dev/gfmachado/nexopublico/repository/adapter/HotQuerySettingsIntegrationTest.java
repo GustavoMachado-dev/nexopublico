@@ -8,7 +8,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * What the hot queries depend on (V18 and the connection options; docs/relatorios/22): a later migration or a change in
+ * What the hot queries depend on (V18 and the connection options): a later migration or a change in
  * the datasource properties must not undo them unnoticed. The test dataset is too small for the planner to pick the
  * same plans as with real data, so the test checks the settings, not the plans.
  */

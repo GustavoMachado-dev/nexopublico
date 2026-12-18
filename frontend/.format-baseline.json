@@ -1,8 +1,0 @@
-{
-  "schemaVersion": 1,
-  "source": "O0 source snapshot 20261115-013255, frontend HEAD 5342179baa20156de9d1edc6ff8671f38172ba5e plus pre-existing local changes",
-  "policy": "Existing unformatted files are allowed only with identical SHA-256 bytes. Entries may only be removed, never added or updated against the base commit.",
-  "files": {
-    "README.md": "e68d68cebde87ede556820fa9ebafe895b3c6bdf0b2a56a2f224ac85f52bf6b9"
-  }
-}

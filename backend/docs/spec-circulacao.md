@@ -6,25 +6,21 @@ that shows whether this actually happens. It follows [`arquitetura.md`](arquitet
 endpoint checklist apply here without exception. Where this specification needs a new convention, it is declared
 in section 2 and goes into `arquitetura.md` together with the code.
 
-Status: approved on 2026-10-21, with the decisions in section 11. Implemented on 2026-10-21; results, measurements and deviations in section 13.
+Status: implemented, with the decisions in section 10; results, measurements and deviations from the text in section 12.
 
 ---
 
 ## 0. Summary
 
-| Id | Feature | For site users | For the project's visibility | Effort |
-|---|---|---|---|---|
-| F0 | Visit origins and file accesses | Transparency about the site itself (About page) | Measures the effect of F1 to F6 | M |
-| F1 | Share preview (Open Graph) | The link shows the content before it is opened | Every posted link becomes a card with the project's name | M |
-| F2 | How to cite and permalink | Citation with source, data-load date and hash of the source file | Citations in news articles and academic work | S |
-| F3 | Sitemap and indexing | The page shows up in search engines | Organic traffic | M |
-| F4 | Downloadable dataset | Complete CSV datasets with a data dictionary | Indexing in dataset search engines and academic reuse | L |
-| F5 | Embeddable charts | News articles and blogs show the chart with current data | Every embed shows the project as the source | M |
-| F6 | Atom feeds | Follow voting events, deputies and topics without coming back to the site | Feed readers and automatic republishing | M |
-
-Effort: **S** up to 1 day of work; **M** 2 to 4 days; **L** 5 days or more. Estimates, not measurements.
-
-Recommended order (section 10): common base and F0 → F1, F2 and F3 → F4 → F5 and F6.
+| Id | Feature | For site users | For the project's visibility |
+|---|---|---|---|
+| F0 | Visit origins and file accesses | Transparency about the site itself (About page) | Measures the effect of F1 to F6 |
+| F1 | Share preview (Open Graph) | The link shows the content before it is opened | Every posted link becomes a card with the project's name |
+| F2 | How to cite and permalink | Citation with source, data-load date and hash of the source file | Citations in news articles and academic work |
+| F3 | Sitemap and indexing | The page shows up in search engines | Organic traffic |
+| F4 | Downloadable dataset | Complete CSV datasets with a data dictionary | Indexing in dataset search engines and academic reuse |
+| F5 | Embeddable charts | News articles and blogs show the chart with current data | Every embed shows the project as the source |
+| F6 | Atom feeds | Follow voting events, deputies and topics without coming back to the site | Feed readers and automatic republishing |
 
 ---
 
@@ -32,9 +28,10 @@ Recommended order (section 10): common base and F0 → F1, F2 and F3 → F4 → 
 
 ### 1.1 Goal
 
-Today, NexoPúblico's content is seen only by people who open the site. There is no preview when a link is shared
-(no page has `og:*`), there is no `sitemap.xml`, there is no structured way to cite a page, and there is
-no way to obtain a complete dataset without crawling the API. There is also no way to know where visitors come from.
+Before these features, NexoPúblico's content was seen only by people who opened the site. There was no preview when a
+link was shared (no page had `og:*`), there was no `sitemap.xml`, there was no structured way to cite a page, and there
+was no way to obtain a complete dataset without crawling the API. There was also no way to know where visitors came
+from.
 
 ### 1.2 Out of scope
 
@@ -55,7 +52,7 @@ no way to obtain a complete dataset without crawling the API. There is also no w
    finite set (existing ids, legislative terms and years in the database). Every expensive process has a concurrency cap.
 4. **Works without JavaScript** wherever there is an interface (citation, embedding, feed links), like the filters.
 5. **Personal data.** A supplier identified by CPF (individual taxpayer ID, i.e. a natural person; 214 of the 22,219
-   suppliers in the local 2025 database) does not go into sitemaps, previews or feeds, and in the downloadable dataset the CPF is masked (decision D-4, section 11).
+   suppliers in the local 2025 database) does not go into sitemaps, previews or feeds, and in the downloadable dataset the CPF is masked (decision D-4, section 10).
 
 ---
 
@@ -63,7 +60,7 @@ no way to obtain a complete dataset without crawling the API. There is also no w
 
 ### 2.1 Public site URL: `NEXO_SITE_URL`
 
-Previews, sitemaps, feeds and citations need absolute URLs. Today the frontend only knows the public URL
+Previews, sitemaps, feeds and citations need absolute URLs. Before them, the frontend only knew the public URL
 of the API (`NEXO_API_PUBLICA_URL`).
 
 - New variable `NEXO_SITE_URL` (`https://nexopublico.app.br`), read in
@@ -93,7 +90,7 @@ URL path (`route("sitemap.xml", "resources/sitemap.ts")`).
 
 ### 2.3 Visit counting excludes resource routes
 
-The root middleware (`root.tsx`) also runs for the routes in `app/resources/`. Today `countVisit` counts
+The root middleware (`root.tsx`) also runs for the routes in `app/resources/`. Before F1, `countVisit` counted
 any `GET` with a 200 that is not a prefetch. With F1, every image fetched by WhatsApp would count as a
 page view.
 
@@ -120,7 +117,7 @@ Several pages have default values that change over time: `/deputados/220593` sho
 
 ### 2.5 Page metadata: one component, no loose `<title>`
 
-Today 25 of the 31 files in `app/routes/` write `<title>` in JSX (React 19 moves it into `<head>`); the others do not define their own title. F1 and F3 add
+Before this specification, 25 of the 31 files in `app/routes/` wrote `<title>` in JSX (React 19 moves it into `<head>`); the others did not define their own title. F1 and F3 add
 description, canonical, Open Graph, `robots` and the feed `alternate`. To avoid repeating this block in 25
 routes, a component replaces `<title>`:
 
@@ -135,7 +132,6 @@ routes, a component replaces `<title>`:
 />
 ```
 
-The replacement is mechanical and goes in its own commit, before F1 (section 10).
 
 ### 2.6 Measuring before and after
 
@@ -294,8 +290,7 @@ image (`npm ci --omit=dev`).
 - Response: `Content-Type: image/png`, `Cache-Control: public, max-age=3600, s-maxage=86400`,
   `ETag` = hash of the key. Cloudflare stores the image; the server only renders on each
   platform's first fetch.
-- Measure to record during implementation: render time (median and p95) and PNG size per type, on the
-  local stack, to confirm the cap.
+- Render time (median and p95) and PNG size, measured on the local stack to confirm the cap, are in section 12.
 
 ### 4.4 Tags
 
@@ -360,9 +355,9 @@ works without JavaScript) with:
 
 Example (ABNT):
 
-> NEXOPÚBLICO. **Fulano (PL-SP): gastos da cota parlamentar na 57ª legislatura**. Dados da Câmara dos
-> Deputados, arquivo Ano-2025.csv.zip, carga de 19 out. 2026 (SHA-256 4f1c…9a2e). Disponível em:
-> https://…/deputados/220593?legislatura=57. Acesso em: 21 out. 2026.
+NEXOPÚBLICO. **Fulano (PL-SP): gastos da cota parlamentar na 57ª legislatura**. Dados da Câmara dos
+Deputados, arquivo Ano-2025.csv.zip, carga de 19 out. 2026 (SHA-256 4f1c…9a2e). Disponível em:
+https://…/deputados/220593?legislatura=57. Acesso em: 21 out. 2026.
 
 ### 5.2 Backend
 
@@ -589,8 +584,8 @@ GET /api/dados/{conjunto}/datapackage.json
 2. Download quota: `DownloadsPerClient` (same design as `RequestsPerClient`), 15 files per IP per
    hour, 429 with `limite: "cota"`. Without it, the general limit (120 req/min) would let a single IP transfer
    gigabytes per minute. Cloudflare caches the files (stable URL, `ETag`), which reduces the transfers
-   that reach the server; check at deployment whether the `.gz` extension is among those it caches by
-   default, or create a Cache Rule.
+   that reach the server; if the `.gz` extension is not among those it caches by default, a Cache Rule
+   covers it.
 
 ### 7.4 Frontend
 
@@ -645,7 +640,7 @@ Optional parameters: `tema=claro|escuro` (light|dark; default: the reader's syst
 
 ### 8.3 Caddy
 
-Today every response has `frame-ancestors 'none'`. The embed pages must be displayable in an
+Every other response has `frame-ancestors 'none'`. The embed pages must be displayable in an
 `<iframe>` by any site:
 
 ```caddy
@@ -711,104 +706,34 @@ No change in the backend: the listings already have the necessary filters (`orga
 
 ---
 
-## 10. Delivery plan
-
-Each row is one commit (or a few), with the suite passing, as in the security fixes. Backend and
-frontend are separate repositories; the order respects the dependencies.
-
-### Phase A — common base (S/M)
-
-| # | Repo | Deliverable | Depends on |
-|---|---|---|---|
-| A1 | frontend | `NEXO_SITE_URL` in `config.server.ts`, startup warning, `siteUrl` in the root loader | — |
-| A2 | frontend | `PageMeta` with only title and description; replacement of the 25 `<title>`s; `noindex` on the pages listed in 6.3 | A1 |
-| A3 | frontend | `app/resources/` and `robots.ts` (removes `public/robots.txt`) | A1 |
-| A4 | frontend | `countVisit` only for documents and `.data` (2.3) | A3 |
-| A5 | frontend | `permalink.ts`; Vitest configured (the `effective` values come with F2 and F5, where they are used) | — |
-| A6 | both | `NEXO_SITE_URL` in `compose.yaml` (derived from `NEXO_DOMINIO`); frontend conventions (`app/resources/`, `PageMeta`, permalink, tests) in the frontend `README` | A2–A5 |
-
-### Phase B — measurement (F0, M)
-
-| # | Repo | Deliverable |
-|---|---|---|
-| B1 | backend | `VisitOrigin`, `PreviewPlatform` and tests |
-| B2 | backend | V7, ports, adapters, `RecordVisitUsecase` with origin, `RecordFileAccessUsecase`, `/interno/acessos` |
-| B3 | backend | `/api/sobre/visitas` with origins and accesses (threshold of 5) |
-| B4 | frontend | sending `referer` and `tipo`; `accesses.server.ts`; tables on `/sobre` |
-
-Phase B comes before F1–F6 so that there is a reference period without the new features.
-
-### Phase C — preview, citation and indexing (F1, F2, F3)
-
-| # | Repo | Deliverable |
-|---|---|---|
-| C1 | backend | `LatestDataLoad` with `loadId`, `origin`, `sha256` (F2) |
-| C2 | frontend | `citation.ts`, `HowToCite` on the pages with data (F2) |
-| C3 | frontend | dependencies, fonts, `image.server.tsx`, image route, templates per type, cache and cap (F1) |
-| C4 | frontend | complete `PageMeta` (Open Graph and Twitter) with the images (F1) |
-| C5 | backend | `/interno/indice` (F3) |
-| C6 | frontend | `sitemap.ts`, `xml.ts`, `Sitemap:` line in robots (F3) |
-| C7 | — | Search Console and Bing (6.4), validations from 4.6 and 6.5 in the deployment |
-
-### Phase D — downloadable dataset (F4, L)
-
-| # | Repo | Deliverable |
-|---|---|---|
-| D1 | backend | V8, ports, `DiskExportStorage`, `DatasetExportAdapter` and the first dataset (`metricas-deputados`) |
-| D2 | backend | remaining datasets (one commit per dataset, with the `.sql` and the count test) |
-| D3 | backend | `DataApi`, exclusion in `CacheHttpFilter`, `DownloadsPerClient`, `/admin/exportacoes` |
-| D4 | backend | trigger in `SynchronizationService`; `datapackage.json` |
-| D5 | frontend | `/dados` with dictionary, JSON-LD and citation |
-| D6 | deployment | export volume in `compose.yaml`; Cloudflare Cache Rule, if needed |
-
-### Phase E — embedding and feeds (F5, F6)
-
-| # | Repo | Deliverable |
-|---|---|---|
-| E1 | frontend | `handle.frame` in `root.tsx`; `routes/embed/` with the three pages |
-| E2 | backend | `Caddyfile` with the policy in 8.3 |
-| E3 | frontend | `Embed` on the source pages; height via `postMessage` |
-| E4 | frontend | `atom.ts`, `feed.ts`, discovery links and "Acompanhar (Atom)" |
-
-### Documentation
-
-Along with each phase: `arquitetura.md` (`export` packages, file routes, error table with the download 429),
-the `README` of both repositories (variables `NEXO_SITE_URL` and `NEXO_DIRETORIO_EXPORTACAO`) and
-`/sobre` (method of each new F0 measure and of the downloadable dataset).
-
----
-
-## 11. Decisions
-
-Made on 2026-10-21.
+## 10. Decisions
 
 | Id | Decision | Choice |
 |---|---|---|
-| D-1 | Public domain (`NEXO_SITE_URL`) | `https://nexopublico.app.br`. Not yet deployed: the steps in Cloudflare, Search Console and Bing go into a deployment checklist |
-| D-2 | License of the derived data (F4) and of the images (F1) | CC BY 4.0, with the Chamber of Deputies cited as the source. Check the terms of use of the Chamber's Open Data before publishing the dataset |
+| D-1 | Public domain (`NEXO_SITE_URL`) | `https://nexopublico.app.br` |
+| D-2 | License of the derived data (F4) and of the images (F1) | CC BY 4.0, with the Chamber of Deputies cited as the source |
 | D-3 | Author in citations (F2) | NexoPúblico as institutional author and Gustavo Machado as the responsible person (`editor` in BibTeX) |
 | D-4 | Supplier with CPF (F1, F3, F4) | Excluded from the sitemap, previews and feeds; CPF masked (`***.456.789-**`) in the downloadable dataset, with the name kept. The site stays as it is |
 | D-5 | Visit origins on `/sobre` (F0) | Published, only those with 5 or more visits in 30 days |
-| D-6 | Embedding by any site (F5) | `frame-ancestors *` (recommendation, no objection recorded) |
+| D-6 | Embedding by any site (F5) | `frame-ancestors *` |
 | D-7 | Text in the dataset CSVs (F4) | Unaltered, with a warning in the data dictionary |
 
-## 12. Risks and limitations
+## 11. Risks and limitations
 
 | Risk | Effect | Mitigation |
 |---|---|---|
-| Image rendering slower than expected (WASM) | 503 on previews at peaks | Three-level cache (LRU, Cloudflare, platform); concurrency cap; p95 measured in C3 |
+| Image rendering slower than expected (WASM) | 503 on previews at peaks | Three-level cache (LRU, Cloudflare, platform); concurrency cap; p95 measured (section 12) |
 | Duplicate content for search engines (deputy tabs with similar content) | Partial indexing | Canonical URL per page; distinct titles and descriptions per tab |
 | Downloadable dataset used to republish without attribution | Loss of credit | License with attribution (D-2), ready-made citation and SHA-256 for verification |
 | Forged Referer inflates an origin | Distorted F0 measure | Origin only on each browser's first page of the day; cap of 500 origins; publication threshold |
 | Data corrected by the Chamber after a citation | Citation points to a value that has changed | File hash in the citation and explicit warning (5.1) |
-| Export volume grows every year | Disk | One version per dataset and year; size measured in D1 and recorded in the `README` |
+| Export volume grows every year | Disk | One version per dataset and year; size measured (section 12) |
 
 ---
 
-## 13. Implementation status
+## 12. Implementation status
 
-Implemented on 2026-10-21, in phases A to E, with one commit per item. Measurements on the local stack (laptop, Postgres
-and backend in Docker, 2025 data loaded), without Cloudflare.
+Measurements on the local stack (laptop, Postgres and backend in Docker, 2025 data loaded), without Cloudflare.
 
 | Id | Result | Measurement |
 |---|---|---|

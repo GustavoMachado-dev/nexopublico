@@ -3,7 +3,8 @@
 #   visitante → Cloudflare → Caddy ─┬→ frontend (páginas) ─→ backend
 #                                   └→ backend (/api, documentação OpenAPI)
 #
-# Os dois repositórios ficam lado a lado (NEXO_FRONTEND_DIR muda isso). Passo a passo em README.md.
+# Monorepo: este arquivo fica em backend/implantacao e o frontend em ../../frontend (NEXO_FRONTEND_DIR muda isso).
+# Passo a passo em README.md.
 #
 # O backend guarda em memória o cache das análises, o limite de requisições e o sal das visitas: roda uma
 # única instância, sem réplicas. O frontend roda em NEXO_FRONTEND_REPLICAS processos (2 por padrão), um por núcleo:
@@ -139,7 +140,7 @@ services:
 
   frontend:
     build:
-      context: ${NEXO_FRONTEND_DIR:-../../nexopublico-frontend}
+      context: ${NEXO_FRONTEND_DIR:-../../frontend}
       # Gravado na imagem: o React Router aceita as actions vindas deste endereço atrás do Caddy. Mudou o
       # domínio, reconstruir (docker compose build frontend).
       args:

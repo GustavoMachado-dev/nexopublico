@@ -19,7 +19,7 @@
  *
  * Notifications wait in a queue of their own: the page never awaits them, so a short wait costs it nothing and keeps
  * visit counts accurate while the backend is merely slow; only a full queue or an expired wait (real overload) drops
- * a record. Measured in docs/relatorios/09: without the queue, 10–18% of visits were lost under normal load.
+ * a record. Measured under load: without the queue, 10–18% of visits were lost under normal load.
  *
  * The wait for a slot observes the visitor's AbortSignal: whoever left the page stops waiting at once. Errors become
  * route errors with Problem Details (RFC 9457), which the route's ErrorBoundary shows (404, 400, 429 with Retry-After,

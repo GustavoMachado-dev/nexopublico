@@ -20,7 +20,7 @@ além do Node e do Chrome instalados.
 4. Para cada cenário: `curl localhost:8090/__reset`, depois `node tools/bench/load.mjs …` e `curl localhost:8090/__stats`.
    Alternar as versões (A B A B) dilui efeitos de ordem e de cache.
 
-Cenários usados no relatório 08/09 (`docs/relatorios/` na pasta raiz do NexoPúblico):
+Cenários usados nas medições:
 
 | Cenário  | Usuários | Duração | Extra                                                                  |
 | -------- | -------- | ------- | ---------------------------------------------------------------------- |

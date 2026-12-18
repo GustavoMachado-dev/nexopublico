@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Atualiza o site no servidor (README, seção 8): baixa os dois repositórios, reconstrói as imagens que mudaram, sobe
+# Atualiza o site no servidor (README, seção 8): baixa o repositório, reconstrói as imagens que mudaram, sobe
 # os contêineres, reinicia o Caddy se o Caddyfile mudou e limpa o cache do Cloudflare se o frontend mudou.
 #
 # Uso, como o usuário dono dos repositórios e do grupo docker:  ./atualizar.sh [--forcar]
@@ -24,27 +24,21 @@ env_valor() {
   printf '%s' "$v"
 }
 
-BACKEND=$(git rev-parse --show-toplevel)
-frontend_rel=$(env_valor NEXO_FRONTEND_DIR)
-FRONTEND=$(cd "${frontend_rel:-../../nexopublico-frontend}" && pwd)
+REPO=$(git rev-parse --show-toplevel)
+antes=$(git -C "$REPO" rev-parse HEAD)
+git -C "$REPO" pull --ff-only
+depois=$(git -C "$REPO" rev-parse HEAD)
 
-backend_antes=$(git -C "$BACKEND" rev-parse HEAD)
-frontend_antes=$(git -C "$FRONTEND" rev-parse HEAD)
-git -C "$BACKEND" pull --ff-only
-git -C "$FRONTEND" pull --ff-only
-backend_depois=$(git -C "$BACKEND" rev-parse HEAD)
-frontend_depois=$(git -C "$FRONTEND" rev-parse HEAD)
+# Pasta mudou entre os dois commits: o diff só olha o que veio no pull.
+mudou() { [ "$antes" != "$depois" ] && ! git -C "$REPO" diff --quiet "$antes" "$depois" -- "$@"; }
 
 backend_mudou=false; frontend_mudou=false; caddy_mudou=false
-[ "$backend_antes" != "$backend_depois" ] && backend_mudou=true
-[ "$frontend_antes" != "$frontend_depois" ] && frontend_mudou=true
-if $backend_mudou && ! git -C "$BACKEND" diff --quiet "$backend_antes" "$backend_depois" -- \
-    implantacao/Caddyfile implantacao/cloudflare-ips.caddy; then
-  caddy_mudou=true
-fi
+mudou backend && backend_mudou=true
+mudou frontend && frontend_mudou=true
+mudou backend/implantacao/Caddyfile backend/implantacao/cloudflare-ips.caddy && caddy_mudou=true
 
 if ! $backend_mudou && ! $frontend_mudou && ! $forcar; then
-  echo "nada novo nos repositórios"
+  echo "nada novo no repositório"
   exit 0
 fi
 

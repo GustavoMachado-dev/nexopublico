@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * NexoDoc in the Java sources (the project's comment standard, nexopublico-frontend/docs/padrao-documentacao.md,
+ * NexoDoc in the Java sources (the project's comment standard, frontend/docs/padrao-documentacao.md,
  * section 6). A comment stands on its own line above what it explains: {@code //} for a step, Javadoc above a
  * declaration. There are no comments at the end of a code line, no {@code /* *}{@code /} blocks, and every
  * top-level type has a Javadoc.
