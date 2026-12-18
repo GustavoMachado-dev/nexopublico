@@ -118,13 +118,6 @@ export const IconArrow = (p: P) => (
   </Icon>
 );
 
-/** Icon: left arrow (back). */
-export const IconBack = (p: P) => (
-  <Icon {...p}>
-    <path d="M19 12H5M11 18l-6-6 6-6" />
-  </Icon>
-);
-
 /** Icon: sort arrows, with the active direction emphasized. */
 export const IconSort = (p: P & { sortDirection?: "asc" | "desc" | null }) => {
   const { sortDirection: direction, ...rest } = p;
@@ -176,13 +169,6 @@ export const IconClock = (p: P) => (
   <Icon {...p}>
     <circle cx="12" cy="12" r="9" />
     <path d="M12 7v5l3 2" />
-  </Icon>
-);
-
-/** Icon: bookmark (follow, saved). */
-export const IconBookmark = (p: P) => (
-  <Icon {...p}>
-    <path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z" />
   </Icon>
 );
 

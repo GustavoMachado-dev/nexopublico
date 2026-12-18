@@ -418,12 +418,6 @@ export function SortField({ name = "ordem", current, alphabetical }: SortFieldPr
 
 // ---------------------------------------------------------------- common options
 
-/** Items with an acronym show it and, in the list, the name beside it (e.g. body "CCJC" — Constituição e Justiça). */
-export const itemOptions = (items: readonly Item[], withAcronym = false): SelectOption[] =>
-  items.map((i) =>
-    withAcronym || !i.sigla ? { value: withAcronym && i.sigla ? i.sigla : i.id, text: i.nome } : { value: i.id, text: i.sigla, detail: i.nome },
-  );
-
 /** The value is the acronym (e.g. party "PT"); the list shows the name beside it. */
 export const acronymOptions = (items: readonly Item[]): SelectOption[] =>
   items.map((i) => ({ value: i.sigla ?? i.id, text: i.sigla ?? i.nome, detail: i.sigla ? i.nome : undefined }));

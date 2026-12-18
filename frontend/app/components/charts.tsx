@@ -193,37 +193,6 @@ export function SeriesLine({ points, format, xLabel }: SeriesLineProps) {
   );
 }
 
-/** One slice of a stacked bar: label, value and color class. */
-export type Slice = { key: string; label: string; value: number; color: string };
-
-interface StackedBarProps {
-  slices: readonly Slice[];
-  format?: (v: number) => string;
-  height?: string;
-}
-
-/** Stacked bar with a legend and values as text (e.g. a Sim/Não/Abstenção/Obstrução vote tally). */
-export function StackedBar({ slices, format = String, height = "h-3" }: StackedBarProps) {
-  const total = slices.reduce((s, f) => s + f.value, 0);
-
-  return (
-    <div>
-      {/* Segments separated by a 2px gap, so neighboring colors do not blend together. */}
-      <div
-        className={`flex w-full gap-0.5 overflow-hidden rounded-full ${total === 0 ? "bg-slate-100 dark:bg-slate-800" : ""} ${height}`}
-        aria-hidden="true"
-      >
-        {slices.map((f) =>
-          f.value > 0 ? (
-            <div key={f.key} className={`basis-0 ${f.color}`} style={{ flexGrow: f.value }} title={`${f.label}: ${format(f.value)}`} />
-          ) : null,
-        )}
-      </div>
-      <Legend items={slices.map((f) => ({ color: f.color, label: `${f.label}: ${format(f.value)}` }))} className="mt-2" />
-    </div>
-  );
-}
-
 interface LegendProps {
   items: readonly { color: string; label: ReactNode }[];
   className?: string;

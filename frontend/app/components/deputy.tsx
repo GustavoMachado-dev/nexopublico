@@ -68,9 +68,6 @@ export function Avatar({ name, photoUrl, size = "m" }: AvatarProps) {
   );
 }
 
-/** Chamber photo from the id (for lists that only carry the deputy reference). */
-export const deputyPhoto = (id: number) => `https://www.camara.leg.br/internet/deputado/bandep/${id}.jpg`;
-
 interface DeputyLinkProps {
   deputy: DeputyRef;
   showParty?: boolean;

@@ -30,11 +30,6 @@ import { validYear, validTerm } from "./references.server";
 
 const TTL = 600;
 
-/** Kinds of page that have a preview image, as they appear in /imagens/:tipo/:id.png. */
-export const PREVIEW_KINDS = ["deputados", "votacoes", "proposicoes", "partidos", "frentes", "orgaos", "fornecedores", "secao"] as const;
-/** One kind of page with a preview image. */
-export type PreviewKind = (typeof PREVIEW_KINDS)[number];
-
 /**
  * Preview and the parameters that define it (for the cache key); null if the item does not exist or has no preview.
  *

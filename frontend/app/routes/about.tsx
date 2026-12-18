@@ -27,6 +27,7 @@ import { SourceCard } from "~/components/source";
 import { OriginsBoard, PublicBoard, VisitsBoard } from "~/components/visits";
 import { Section, PageTitle } from "~/components/ui";
 import { publicStats, dataStatus, sourceStatus, visits } from "~/server/references.server";
+import { latestLoad } from "~/lib/citation";
 import { config } from "~/lib/config.server";
 import { data, instant, number } from "~/lib/format";
 import { DEFINITIONS, GENERAL_CAVEATS } from "~/lib/metrics";
@@ -140,7 +141,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
     if (c.concluidaEm && (!current.completedAt || c.concluidaEm > current.completedAt)) current.completedAt = c.concluidaEm;
     latest.set(c.recurso, current);
   }
-  const lastLoad = [...latest.values()].reduce<string | null>((m, u) => (u.completedAt && (!m || u.completedAt > m) ? u.completedAt : m), null);
+  const lastLoad = latestLoad((situation?.cargas ?? []).filter((c) => DISPLAYED_RESOURCES.has(c.recurso)));
 
   const totals = situation?.totais;
   const baseYears = [...latest.values()].flatMap((u) => u.years);

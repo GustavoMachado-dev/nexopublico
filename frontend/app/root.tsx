@@ -27,6 +27,7 @@ import { keepSession, requestUser } from "./lib/account.server";
 import { limitPages, rejectIfLimited } from "./lib/rate-limit.server";
 import { missingReferences } from "./lib/use-references";
 import { todayInBrasilia } from "./lib/dates";
+import { latestLoad } from "./lib/citation";
 import type { References } from "./types/references";
 import { SourceNotice, hasProblem } from "./components/source";
 import { PageMeta } from "./components/sharing";
@@ -65,14 +66,7 @@ export const middleware: Route.MiddlewareFunction[] = [
  */
 export async function loader({ request }: Route.LoaderArgs) {
   const [situation, refs, source, user] = await Promise.allSettled([dataStatus(), references(), sourceStatus(), requestUser(request)]);
-  const updatedAt =
-    situation.status === "fulfilled"
-      ? (situation.value.cargas
-          .map((c) => c.concluidaEm)
-          .filter((c): c is string => c != null)
-          .sort()
-          .at(-1) ?? null)
-      : null;
+  const updatedAt = situation.status === "fulfilled" ? latestLoad(situation.value.cargas) : null;
   return {
     updatedAt,
     // For page citations (HowToCite): which Chamber file each dataset comes from, and the access date.
