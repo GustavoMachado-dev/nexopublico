@@ -6,7 +6,7 @@
  * @layer presentation
  */
 import { bytes, instant, number } from "~/lib/format";
-import { checksums, filesSummary, latestFile, type PageCatalog, type PageDataset, type SourceFile } from "~/lib/datasets";
+import { checksums, downloadName, filesSummary, latestFile, type PageCatalog, type PageDataset, type SourceFile } from "~/lib/datasets";
 import { resourceName } from "~/lib/resources";
 import { externalLink } from "~/lib/url";
 import { IconDownload, IconChevron, IconDocument, IconArrow } from "./icons";
@@ -289,7 +289,7 @@ export function StructuredData({ catalog, siteUrl, publicApi }: StructuredDataPr
         variableMeasured: c.campos.map((field) => field.nome),
         distribution: c.arquivos.map((a) => ({
           "@type": "DataDownload",
-          name: `${c.conjunto}-${a.ano}.csv.gz`,
+          name: downloadName(c.conjunto, a.ano),
           encodingFormat: "text/csv",
           contentUrl: `${publicApi}${a.url}`,
           contentSize: bytes(a.bytes),

@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Form, Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import type { Item } from "~/types/common";
+import { todayInBrasilia } from "~/lib/dates";
 import { withParameters, type Changes } from "~/lib/url";
 import { useLinkWithParameters } from "~/lib/use-parameters";
 import { useHydrated } from "~/lib/use-hydrated";
@@ -429,7 +430,7 @@ export const acronymOptions = (items: readonly Item[]): SelectOption[] =>
 
 /** Years with data; the current one is marked as partial (the Chamber is still publishing expense entries). */
 export const yearOptions = (years: readonly number[]): SelectOption[] => {
-  const current = new Date().getFullYear();
+  const current = Number(todayInBrasilia().slice(0, 4));
   return years.map((a) => ({ value: String(a), text: String(a), detail: a === current ? "parcial" : undefined }));
 };
 
