@@ -50,16 +50,30 @@ public class SecurityConfig {
         return new Sha256PasswordEncoder();
     }
 
+    /**
+     * The admin and internal users, each created only when its password is set.
+     *
+     * @throws IllegalStateException when both are set with the same name (user names ignore case): one name
+     *     would hold two roles, and the boot would fail later with an unclear message
+     */
     @Bean
     UserDetailsService users(AdminProperties admin, InternalProperties internal, PasswordEncoder encoder) {
+        boolean withAdmin = admin.password() != null && !admin.password().isBlank();
+        boolean withInternal = internal.password() != null && !internal.password().isBlank();
+        if (withAdmin && withInternal && admin.user().equalsIgnoreCase(internal.user())) {
+            throw new IllegalStateException(
+                "NEXO_ADMIN_USER e NEXO_INTERNO_USUARIO precisam ser diferentes (ambos são \"" + admin.user() + "\")"
+            );
+        }
+
         InMemoryUserDetailsManager users = new InMemoryUserDetailsManager();
-        if (admin.password() != null && !admin.password().isBlank()) {
+        if (withAdmin) {
             users.createUser(User.withUsername(admin.user())
                     .password(encoder.encode(admin.password()))
                     .roles("ADMIN")
                     .build());
         }
-        if (internal.password() != null && !internal.password().isBlank()) {
+        if (withInternal) {
             users.createUser(User.withUsername(internal.user())
                     .password(encoder.encode(internal.password()))
                     .roles("INTERNO")
