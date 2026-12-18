@@ -10,8 +10,9 @@ import br.dev.gfmachado.nexopublico.presentation.response.DeputySpendingResponse
 import br.dev.gfmachado.nexopublico.presentation.response.PageResponse;
 import org.springframework.stereotype.Component;
 
-import java.math.BigDecimal;
 import java.util.stream.IntStream;
+
+import static br.dev.gfmachado.nexopublico.presentation.mapping.Conversions.brl;
 
 /** DeputySpendingRequest → DeputySpendingFilterDTO and DeputySpendingResultDTO → DeputySpendingResponse. */
 @Component
@@ -113,10 +114,5 @@ public class DeputySpendingMapper {
             d.documentUrl(),
             a.aboveNormal()
         );
-    }
-
-    /** Cents → reais with 2 decimal places, without floating-point error. */
-    static BigDecimal brl(long cents) {
-        return BigDecimal.valueOf(cents, 2);
     }
 }

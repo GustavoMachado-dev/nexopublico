@@ -116,7 +116,7 @@ public final class OutlierDetection {
         Note obs = null;
         long limit;
         switch (criterion.method()) {
-            case PERCENTILE -> limit = percentile(v, criterion.parameter());
+            case PERCENTILE -> limit = Statistics.percentile(v, criterion.parameter());
             case IQR -> limit = criterion.scale() == Scale.LOG
                     ? floor(q3 * Math.pow((double) q3 / q1, criterion.parameter()))
                     : floor(q3 + criterion.parameter() * (q3 - q1));
@@ -181,12 +181,6 @@ public final class OutlierDetection {
         }
 
         return result;
-    }
-
-    /** Fractional percentile (e.g. 99.5) by the nearest-rank method, like {@link Statistics#percentile}. */
-    static long percentile(long[] sorted, double p) {
-        int rank = (int) Math.ceil(p / 100.0 * sorted.length);
-        return sorted[Math.min(sorted.length, Math.max(rank, 1)) - 1];
     }
 
     /** MAD of the logarithms. */
