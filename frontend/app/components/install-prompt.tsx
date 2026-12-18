@@ -117,7 +117,7 @@ export function InstallPrompt() {
   return (
     <aside
       aria-label="Instalar o NexoPúblico"
-      className="card fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex items-start gap-3 p-4 shadow-lg lg:hidden"
+      className="card fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex items-start gap-3 p-4 shadow-lg backdrop-blur lg:hidden"
     >
       <img src="/marca/emblema.webp" alt="" width={40} height={40} className="size-10 shrink-0 rounded-lg" />
       <div className="min-w-0 flex-1">
