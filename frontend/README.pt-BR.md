@@ -4,16 +4,18 @@ Site do NexoPúblico em React Router 8 com renderização no servidor. Lê só a
 (`nexopublico-backend`); nenhuma página chama a Câmara. A arquitetura do backend e as especificações estão em
 `nexopublico-backend/docs/`.
 
+**No ar:** https://nexopublico.app.br
+
 ## Estrutura
 
 ```
 app/
 ├── routes/       Páginas (componente + loader). Rotas aninhadas são pastas com layout.tsx; nenhum arquivo
-│                 com ponto no nome. routes/incorporar/: gráficos para outros sites, sem cabeçalho e rodapé.
-├── arquivos/     Rotas de recurso: devolvem um arquivo, sem página (robots.txt, sitemap, imagens de prévia,
-│                 feeds Atom). Registradas em routes.ts como as páginas.
-├── redirecionamentos/  Endereços antigos que mudaram: só um redirecionamento 301, sem página.
-├── components/   Componentes por domínio (deputado.tsx, tabela.tsx, filtros.tsx...).
+│                 com ponto no nome. routes/embed/: gráficos para outros sites (/incorporar), sem cabeçalho e rodapé.
+├── resources/    Rotas de recurso: devolvem um arquivo, sem página (robots.txt, sitemap, imagens de prévia,
+│                 feeds Atom, aviso de visita, exportação da conta). Registradas em routes.ts como as páginas.
+├── redirects/    Endereços antigos que mudaram: só um redirecionamento 301, sem página.
+├── components/   Componentes por domínio (deputy.tsx, table.tsx, filters.tsx...).
 ├── core/         Contratos (ports/: BackendGateway, Logger) e primitivas puras (concurrency/: Semaphore,
 │                 ExpiringPromiseCache; singleton.ts). Não importa nada de fora de core/ (verificado pelo lint).
 ├── infra/        Adaptadores: gateway HTTP do backend com bulkheads, logger estruturado, contexto da requisição
@@ -71,8 +73,7 @@ app/
 - **Código:** props de componentes e hooks em `interface XxxProps`, declarada acima do JSDoc do componente (nunca
   um tipo inline na assinatura); desestruturação e objetos sem repetir o nome (`{ title }`, não `{ title: title }`);
   linha em branco antes do `return` do componente. As duas primeiras regras são verificadas pelo `npm run lint`.
-  Ressalvas que se repetem entre métricas e páginas ficam em `SHARED_CAVEATS` (`lib/metrics.ts`); ao mudar
-  `DEFINITIONS` ou as ressalvas, mudar `SYSTEM_VERSION` (o prompt dos relatórios é montado a partir delas).
+  Ressalvas que se repetem entre métricas e páginas ficam em `SHARED_CAVEATS` (`lib/metrics.ts`).
 - **Comentários e documentação (NexoDoc):** só `//` na linha acima do código e `/** */` acima da declaração; todo
   módulo abre com um doc com `@module`, `@layer` e, nas rotas, `@route`; todo export tem resumo; funções que chamam
   o backend declaram `@endpoint`, conferido contra o código. Padrão completo em `docs/padrao-documentacao.md`,
@@ -80,14 +81,17 @@ app/
 
 ## Comandos
 
-| Comando                       | Uso                                                   |
-| ----------------------------- | ----------------------------------------------------- |
-| `npm run dev`                 | Servidor de desenvolvimento                           |
-| `npm run build` / `npm start` | Build de produção e servidor                          |
-| `npm run typecheck`           | Tipos das rotas e `tsc`                               |
+| Comando                       | Uso                                                      |
+| ----------------------------- | -------------------------------------------------------- |
+| `npm run dev`                 | Servidor de desenvolvimento                              |
+| `npm run build` / `npm start` | Build de produção e servidor                             |
+| `npm run typecheck`           | Tipos das rotas e `tsc`                                  |
 | `npm test`                    | Testes unitários em `test/`, que espelha `app/` (Vitest) |
 
 ## Variáveis de ambiente
+
+Lidas em `app/lib/config.server.ts`. Em produção, os valores vêm de `nexopublico-backend/implantacao/compose.yaml` e do
+`.env` do servidor.
 
 | Variável                                                        | Uso                                                                                                                                                                                   | Padrão                                          |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
@@ -108,6 +112,10 @@ app/
 | `NEXO_PAINEL_SENHA`                                             | Liga o painel de administração isolado (`/painel`), por onde o admin dispara e acompanha as cargas de dados. Exige também a credencial de `/admin` abaixo                             | sem: `/painel` responde 404                     |
 | `NEXO_ADMIN_SENHA`                                              | Senha de `/admin` do backend (o mesmo valor do `NEXO_ADMIN_PASSWORD` do backend), com que o servidor do site chama as cargas pela rede interna. Aceita `NEXO_ADMIN_PASSWORD` no lugar | sem: `/painel` desligado                        |
 | `NEXO_ADMIN_USUARIO`                                            | Usuário de `/admin` do backend                                                                                                                                                        | `admin`                                         |
+| `NEXO_TURNSTILE_CHAVE` / `NEXO_TURNSTILE_SEGREDO`               | Cloudflare Turnstile no cadastro e na recuperação de senha; liga só com as duas                                                                                                       | sem: formulários sem Turnstile                  |
+| `NEXO_CACHE_BORDA`                                              | Segundos que o Cloudflare pode guardar cada página pública (`s-maxage`); ligado, o navegador avisa as visitas                                                                         | `0`: desligado                                  |
+
+`NEXO_PAINEL_IPS` não é lida aqui: o Caddy (`implantacao/Caddyfile`) só deixa os IPs dela chegarem a `/painel`.
 
 ## Painel de administração (`/painel`)
 
@@ -123,5 +131,6 @@ de `/admin`; detalhes das cargas em [`nexopublico-backend/docs/cargas.md`](../ne
 
 ## Implantação
 
-Imagem pelo `Dockerfile` (usuário `node`, só dependências de produção). O `compose.yaml` e o `Caddyfile` de
-produção ficam em `nexopublico-backend/implantacao/`.
+Imagem pelo `Dockerfile`: Node 24 no Alpine, só dependências de produção, com o usuário sem privilégios `node`. O
+`compose.yaml`, o `Caddyfile` e o script de atualização do servidor (`atualizar.sh`) ficam em
+`nexopublico-backend/implantacao/`. Para desenvolver, use o Node 24.
