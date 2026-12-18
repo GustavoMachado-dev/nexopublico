@@ -17,6 +17,8 @@ import "@fontsource/ibm-plex-serif/600.css";
 import "./app.css";
 import { RouteError } from "./components/states";
 import { Sidebar, ProgressBar, MobileHeader, BottomNav, ServiceWorkerRegistrar, Footer, THEME_SCRIPT } from "./components/layout";
+import { InstallPrompt } from "./components/install-prompt";
+import { INSTALL_SCRIPT } from "./lib/install";
 import { TEXT_SIZE_SCRIPT } from "./lib/display";
 import { config } from "./lib/config.server";
 import { countVisit } from "./lib/visits.server";
@@ -150,7 +152,7 @@ export function Layout({ children }: LayoutProps) {
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="NexoPúblico" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + TEXT_SIZE_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + TEXT_SIZE_SCRIPT + INSTALL_SCRIPT }} />
         <Meta />
         <Links />
       </head>
@@ -178,6 +180,7 @@ export function Layout({ children }: LayoutProps) {
           </div>
         </div>
         <BottomNav account={account} />
+        <InstallPrompt />
         <ServiceWorkerRegistrar />
         <ScrollRestoration />
         <Scripts />
