@@ -103,7 +103,7 @@ services:
       # O Caddy sobrescreve este cabeçalho em toda requisição, e o backend não tem porta pública.
       NEXO_CABECALHO_IP: X-Real-IP
       NEXO_AGENDAMENTO: ${NEXO_AGENDAMENTO:-true}
-      # Contas de usuário (docs/spec-contas-ia-infra.md). Desligadas por padrão.
+      # Contas de usuário (contas-email.md). Desligadas por padrão.
       NEXO_CONTAS: ${NEXO_CONTAS:-false}
       NEXO_SEGREDO_CODIGOS: ${NEXO_SEGREDO_CODIGOS:-}
       NEXO_EMAIL_REMETENTE: ${NEXO_EMAIL_REMETENTE:-}
