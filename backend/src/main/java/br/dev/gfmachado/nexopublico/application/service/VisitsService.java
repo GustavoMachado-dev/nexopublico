@@ -6,7 +6,9 @@ import br.dev.gfmachado.nexopublico.application.usecases.cases.visits.QueryVisit
 import br.dev.gfmachado.nexopublico.application.usecases.cases.visits.RecordFileAccessUsecase;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.visits.RecordVisitUsecase;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 
@@ -20,19 +22,29 @@ public class VisitsService {
     private final QueryOriginsUsecase origins;
     private final VisitCounter counter;
 
-    /** Receives the recording and query use cases of visits and file accesses, and the in-memory counter. */
+    /** Read-only transaction of up to 5 s around the reading of the counts, opened after the flush. */
+    private final TransactionTemplate reading;
+
+    /**
+     * Receives the recording and query use cases of visits and file accesses, the in-memory counter and the
+     * transaction manager of the reading.
+     */
     public VisitsService(
         RecordVisitUsecase register,
         RecordFileAccessUsecase recordAccess,
         QueryVisitsUsecase runQuery,
         QueryOriginsUsecase origins,
-        VisitCounter counter
+        VisitCounter counter,
+        PlatformTransactionManager transactions
     ) {
         this.register = register;
         this.recordAccess = recordAccess;
         this.runQuery = runQuery;
         this.origins = origins;
         this.counter = counter;
+        this.reading = new TransactionTemplate(transactions);
+        this.reading.setReadOnly(true);
+        this.reading.setTimeout(5);
     }
 
     /**
@@ -59,14 +71,18 @@ public class VisitsService {
     /**
      * Visit counts (today, week, month, year and total) and the recent origins, read-only. Writes the counts still
      * in memory first, so the reading includes every page view already registered.
+     *
+     * The flush runs before the read-only transaction opens. Inside it, readings waiting for a flush in progress
+     * held every connection of the pool while the flush waited for one of its own, until the pool's timeout.
      */
-    @Transactional(readOnly = true, timeout = 5)
     public VisitsResultDTO runQuery(LocalDate today) {
         counter.flush();
 
-        return new VisitsResultDTO(
-            runQuery.execute(today),
-            origins.execute(today)
+        return reading.execute(
+            status -> new VisitsResultDTO(
+                runQuery.execute(today),
+                origins.execute(today)
+            )
         );
     }
 }

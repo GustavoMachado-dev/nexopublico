@@ -9,6 +9,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -62,6 +67,38 @@ class VisitsIntegrationTest extends IntegrationTest {
         mvc.perform(get("/api/sobre/visitas"))
                 .andExpect(jsonPath("$.hoje.visitas").value(31))
                 .andExpect(jsonPath("$.hoje.paginas").value(36));
+    }
+
+    @Test
+    void readingsWaitingForFlushHoldNoConnection() throws Exception {
+        // More readings than the pool's 10 connections, all waiting for a flush in progress (the test holds the
+        // counter's lock). A reading that held a connection while it waited left none for the flush.
+        counter.register(Dates.today(), true);
+        List<Thread> readers = new ArrayList<>();
+        List<Integer> statuses = Collections.synchronizedList(new ArrayList<>());
+        synchronized (counter) {
+            for (int i = 0; i < 12; i++) {
+                Thread reader = new Thread(() -> {
+                    try {
+                        statuses.add(mvc.perform(get("/api/sobre/visitas")).andReturn().getResponse().getStatus());
+                    } catch (Exception e) {
+                        statuses.add(-1);
+                    }
+                });
+                reader.start();
+                readers.add(reader);
+            }
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (readers.stream().anyMatch(t -> t.getState() != Thread.State.BLOCKED) && System.nanoTime() < deadline) {
+                Thread.sleep(10);
+            }
+        }
+        for (Thread reader : readers) {
+            reader.join(15_000);
+        }
+
+        assertThat(statuses).hasSize(12).containsOnly(200);
+        mvc.perform(get("/api/sobre/visitas")).andExpect(jsonPath("$.hoje.visitas").value(1));
     }
 
     @Test

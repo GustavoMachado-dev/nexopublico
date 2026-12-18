@@ -43,8 +43,8 @@ public class VisitAdapter implements VisitPort {
     }
 
     /**
-     * Adds each day's visits and page views to its row, in a transaction of its own: the counts are also written
-     * right before a read-only query of the visits.
+     * Adds each day's visits and page views to its row, in a transaction of its own: the batch is written whole or
+     * not at all, and never joins a caller's transaction (a failed write returns the batch to memory).
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
