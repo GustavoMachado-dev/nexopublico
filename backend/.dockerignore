@@ -1,7 +1,10 @@
 target
 .git
+.github
 .idea
 .vscode
 docs
 implantacao
+tools
+dev.ps1
 *.md
