@@ -26,6 +26,14 @@ export type DataLoad = {
   sha256?: string | null;
 };
 
+/**
+ * When the most recent completed data load finished (ISO instant), or null when none has: the site's "data updated
+ * on" date, in the footer, on /sobre, in citations and in the share images' footer and cache key.
+ */
+export function latestLoad(loads: readonly Pick<DataLoad, "concluidaEm">[]): string | null {
+  return loads.reduce<string | null>((latest, c) => (c.concluidaEm && (!latest || c.concluidaEm > latest) ? c.concluidaEm : latest), null);
+}
+
 /** Chamber datasets used by each group of pages (the `recurso` values of `controle.carga`). */
 export const SOURCES = {
   deputados: ["deputados", "deputados_historico"],
@@ -111,12 +119,10 @@ export function longDate(iso: string): string {
 
 /** Date range of the data loads, as YYYY-MM-DD; null without dated loads. */
 function loadsPeriod(loads: readonly DataLoad[]): { start: string; end: string } | null {
-  const days = loads
-    .map((c) => c.concluidaEm)
-    .filter((c): c is string => !!c)
-    .map(day)
-    .sort();
-  return days.length ? { start: days[0], end: days[days.length - 1] } : null;
+  const end = latestLoad(loads);
+  if (!end) return null;
+  const start = loads.reduce((earliest, c) => (c.concluidaEm && c.concluidaEm < earliest ? c.concluidaEm : earliest), end);
+  return { start: day(start), end: day(end) };
 }
 
 /** "Despesas da cota 2024–2025; Deputados" — datasets and years, without repeating each file's name. */

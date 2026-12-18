@@ -12,7 +12,7 @@
 import type { Route } from "./+types/image";
 import { recordAccess } from "~/lib/accesses.server";
 import { config } from "~/lib/config.server";
-import { abntDate } from "~/lib/citation";
+import { abntDate, latestLoad } from "~/lib/citation";
 import { pngImage, ServerBusy } from "~/lib/image.server";
 import { itemPreview } from "~/server/sharing.server";
 import { dataStatus } from "~/server/references.server";
@@ -48,14 +48,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 /** Date of the latest completed data load: part of the cache key and of the image footer. */
 async function dataVersion(): Promise<string | null> {
   try {
-    const { cargas: loads } = await dataStatus();
-    return (
-      loads
-        .map((c) => c.concluidaEm)
-        .filter((c): c is string => !!c)
-        .sort()
-        .at(-1) ?? null
-    );
+    return latestLoad((await dataStatus()).cargas);
   } catch {
     return null;
   }

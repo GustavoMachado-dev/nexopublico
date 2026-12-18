@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { abnt, termYears, apa, bibtex, bibtexKey, datasetsSummary, selectLoads, type DataLoad, type Citation } from "~/lib/citation";
+import { abnt, termYears, apa, bibtex, bibtexKey, datasetsSummary, latestLoad, selectLoads, type DataLoad, type Citation } from "~/lib/citation";
 
 const SHA = "4f1c".padEnd(64, "0");
 const LOADS: DataLoad[] = [
@@ -78,5 +78,22 @@ describe("helpers", () => {
 
   it("BibTeX key without accents", () => {
     expect(bibtexKey("https://x.dev/votações/2589598-15")).toBe("nexopublico-votacoes-2589598-15");
+  });
+});
+
+describe("latestLoad", () => {
+  it("is the most recent completion time, skipping loads that have not finished", () => {
+    const loads = [
+      { concluidaEm: "2026-12-15T10:00:00Z" },
+      { concluidaEm: null },
+      { concluidaEm: "2026-12-16T18:00:00Z" },
+      { concluidaEm: "2026-12-14T23:59:00Z" },
+    ];
+    expect(latestLoad(loads)).toBe("2026-12-16T18:00:00Z");
+  });
+
+  it("is null without a finished load", () => {
+    expect(latestLoad([])).toBeNull();
+    expect(latestLoad([{ concluidaEm: null }])).toBeNull();
   });
 });
