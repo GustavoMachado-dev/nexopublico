@@ -70,6 +70,45 @@ class OutlierDetectionTest {
     }
 
     @Test
+    void madOnLogScaleIsARatioAroundTheMedian() {
+        // Powers of two: the logarithms are 1·ln 2 … n·ln 2, so the MAD of the logarithms is exactly 8·ln 2 for
+        // both 31 values (odd count, middle deviation) and 32 values (even count, mean of the two middle ones).
+        double ratio = Math.pow(2, 8 / OutlierDetection.NORMAL_CONSTANT);
+        Criterion madLog = new Criterion(DetectionMethod.MAD, 1, Scale.LOG);
+
+        long[] odd = LongStream.rangeClosed(1, 31).map(i -> 1L << i).toArray();
+        OutlierDetection.Summary r = OutlierDetection.summarize(odd, madLog);
+        assertThat(r.median()).isEqualTo(1L << 16);
+        assertThat(r.limit()).isBetween((long) (65_536 * ratio) - 1, (long) (65_536 * ratio) + 1);
+        assertThat(r.above()).isEqualTo(4);
+        assertThat(r.note()).isNull();
+
+        long[] even = LongStream.rangeClosed(1, 32).map(i -> 1L << i).toArray();
+        OutlierDetection.Summary e = OutlierDetection.summarize(even, madLog);
+        // The median of the values (98,304) is the center; only the spread comes from the logarithms.
+        assertThat(e.median()).isEqualTo(98_304);
+        assertThat(e.limit()).isBetween((long) (98_304 * ratio) - 1, (long) (98_304 * ratio) + 1);
+        assertThat(e.above()).isEqualTo(4);
+    }
+
+    @Test
+    void madOnLogScaleIgnoresLongTailAndFallsBackWhenZero() {
+        Random random = new Random(11);
+        long[] v = LongStream.range(0, 5_000).map(i -> Math.round(Math.exp(9 + 1.2 * random.nextGaussian()))).toArray();
+        OutlierDetection.Summary value = OutlierDetection.summarize(v, new Criterion(DetectionMethod.MAD, 3.5, Scale.VALUE));
+        OutlierDetection.Summary log = OutlierDetection.summarize(v, new Criterion(DetectionMethod.MAD, 3.5, Scale.LOG));
+        assertThat(value.above()).isGreaterThan(v.length / 20);
+        assertThat(log.above()).isLessThan(v.length / 100);
+
+        // Most values equal: the MAD of the logarithms is zero, as on the value scale.
+        long[] repeated = LongStream.concat(LongStream.generate(() -> 5_000).limit(90), LongStream.rangeClosed(1, 10).map(i -> 10_000 * i)).toArray();
+        OutlierDetection.Summary zero = OutlierDetection.summarize(repeated, new Criterion(DetectionMethod.MAD, 3.5, Scale.LOG));
+        assertThat(zero.note()).isEqualTo(Note.MAD_ZERO_USED_P90);
+        assertThat(zero.limit()).isEqualTo(5_000);
+        assertThat(zero.above()).isEqualTo(10);
+    }
+
+    @Test
     void smallGroupIsNotEvaluated() {
         OutlierDetection.Summary r = OutlierDetection.summarize(LongStream.rangeClosed(1, 29).toArray(), Criterion.DEFAULT);
         assertThat(r.limit()).isNull();

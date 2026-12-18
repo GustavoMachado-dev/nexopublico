@@ -8,6 +8,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -271,6 +272,45 @@ class AccountsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void endingOwnSessionInvalidatesItsToken() throws Exception {
+        String email = signUp();
+        String a = signIn(email, PASSWORD, "198.51.100.50");
+        String b = signIn(email, PASSWORD, "198.51.100.50");
+        String idB = sessionId(a, b);
+
+        account("/sessoes/encerrar", Map.of("sessao", a, "id", idB)).andExpect(status().isNoContent());
+
+        account("/sessao", Map.of("sessao", b)).andExpect(status().isUnauthorized());
+        account("/sessao", Map.of("sessao", a)).andExpect(status().isOk());
+        account("/sessoes/encerrar", Map.of("sessao", a, "id", idB)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anotherUsersSessionIsNotFoundAndStaysValid() throws Exception {
+        String owner = signIn(signUp(), PASSWORD, "198.51.100.51");
+        String other = signIn(signUp(), PASSWORD, "198.51.100.52");
+        String idOwner = sessionId(owner, owner);
+
+        account("/sessoes/encerrar", Map.of("sessao", other, "id", idOwner))
+                .andExpect(status().isNotFound());
+
+        account("/sessao", Map.of("sessao", owner)).andExpect(status().isOk());
+        assertThat(sessionIds(owner)).contains(idOwner);
+    }
+
+    @Test
+    void malformedSessionIdIsNotFound() throws Exception {
+        String session = signIn(signUp(), PASSWORD, "198.51.100.53");
+        String id = sessionId(session, session);
+
+        // Uppercase, shorter (a broader prefix) and non-hex ids never reach the prefix search.
+        for (String malformed : List.of(id.toUpperCase(), id.substring(0, 6), "zzzzzzzzzzzz", "%%%%%%%%%%%%")) {
+            account("/sessoes/encerrar", Map.of("sessao", session, "id", malformed)).andExpect(status().isNotFound());
+        }
+        account("/sessao", Map.of("sessao", session)).andExpect(status().isOk());
+    }
+
+    @Test
     void requiresInternalCredential() throws Exception {
         mvc.perform(post("/interno/conta/sessao").contentType(MediaType.APPLICATION_JSON).content("{\"sessao\":\"x\"}"))
                 .andExpect(status().isUnauthorized());
@@ -313,6 +353,22 @@ class AccountsIntegrationTest extends IntegrationTest {
         String body = account("/entrada", Map.of("email", email, "senha", password, "ip", ip))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return JsonPath.read(body, "$.sessao");
+    }
+
+    /** Displayed ids of the open sessions, as listed with {@code session}. */
+    private List<String> sessionIds(String session) throws Exception {
+        String body = account("/sessoes", Map.of("sessao", session))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return JsonPath.read(body, "$[*].id");
+    }
+
+    /** Displayed id of {@code target}, listed with {@code session} (the same account). */
+    private String sessionId(String session, String target) throws Exception {
+        String body = account("/sessoes", Map.of("sessao", target))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        List<String> current = JsonPath.read(body, "$[?(@.atual == true)].id");
+        assertThat(sessionIds(session)).contains(current.getFirst());
+        return current.getFirst();
     }
 
     private ResultActions account(String path, Map<String, ?> body) throws Exception {
