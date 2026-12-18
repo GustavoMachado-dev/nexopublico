@@ -28,13 +28,6 @@
 
 	encode zstd gzip
 
-	# Cabeçalhos de segurança de todas as respostas.
-	# CSP: os scripts inline de hidratação do React Router mudam a cada página, então script-src mantém
-	# 'unsafe-inline' (uma CSP estrita exigiria nonce gerado pelo frontend). Valem mesmo assim: nada de
-	# plugins (object-src), <base> ou formulários para outros sites, o site não pode ser exibido em frames
-	# (frame-ancestors), e só duas origens externas: as fotos dos deputados, no site da Câmara, e o
-	# Turnstile da Cloudflare (script e frame), usado no cadastro e na recuperação de senha quando
-	# NEXO_TURNSTILE_* está definido. As fontes são servidas pelo próprio site.
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
@@ -44,6 +37,12 @@
 		-Via
 	}
 
+	# CSP: os scripts inline de hidratação do React Router mudam a cada página, então script-src mantém
+	# 'unsafe-inline' (uma CSP estrita exigiria nonce gerado pelo frontend). Valem mesmo assim: nada de
+	# plugins (object-src), <base> ou formulários para outros sites, o site não pode ser exibido em frames
+	# (frame-ancestors), e só duas origens externas: as fotos dos deputados, no site da Câmara, e o
+	# Turnstile da Cloudflare (script e frame), usado no cadastro e na recuperação de senha quando
+	# NEXO_TURNSTILE_* está definido. As fontes são servidas pelo próprio site.
 	# A CSP depende do caminho, com matchers que não se sobrepõem (a ordem entre diretivas header não decide).
 	# Gráficos incorporados (/incorporar/*): qualquer site pode exibi-los em iframe (frame-ancestors *). Só leem
 	# dados públicos, sem sessão, formulário ou ação com efeito, por isso o risco de clickjacking é baixo.
@@ -71,14 +70,12 @@
 		respond 404
 	}
 
-	# API pública e documentação OpenAPI.
 	@api path /api/* /swagger-ui.html /swagger-ui/* /v3/api-docs /v3/api-docs/*
 	handle @api {
 		# A API pública é só leitura: outro método nem chega ao backend.
 		@escrita not method GET HEAD
 		header @escrita Allow "GET, HEAD"
 		respond @escrita 405
-		# O limite corta corpos grandes antes de chegarem ao backend.
 		request_body {
 			max_size 1MB
 		}

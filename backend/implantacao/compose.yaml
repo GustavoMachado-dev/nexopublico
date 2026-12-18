@@ -7,7 +7,7 @@
 #
 # O backend guarda em memória o cache das análises, o limite de requisições e o sal das visitas: roda uma
 # única instância, sem réplicas. O frontend roda em NEXO_FRONTEND_REPLICAS processos (2 por padrão), um por núcleo:
-# a renderização do HTML ocupa um núcleo por processo (relatório 24, seção 4).
+# a renderização do HTML ocupa um núcleo por processo.
 
 name: nexopublico
 
@@ -121,7 +121,6 @@ services:
     # NEXO_PASTA_EXPORTACAO, numa pasta escolhida do servidor (README, seção "Pasta dos arquivos").
     volumes:
       - ${NEXO_PASTA_BRUTO:-bruto}:/dados/bruto
-      # Base para download: os arquivos gerados ao fim das cargas; o registro deles fica no banco.
       - ${NEXO_PASTA_EXPORTACAO:-exportacao}:/dados/exportacao
     # /admin e /interno não passam pelo Caddy. A porta fica só no loopback do servidor, para as cargas manuais
     # por túnel SSH (ssh -L 8080:localhost:8080 servidor).
