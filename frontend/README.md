@@ -10,8 +10,10 @@ The website of **NexoPúblico**, a civic-tech platform that turns the Brazilian 
 explainable metrics. Server-rendered with React Router 8; it talks only to the project's own API
 ([`nexopublico-backend`](../nexopublico-backend)) — no page calls the Chamber directly.
 
-> 🇧🇷 The interface is in Portuguese (it serves Brazilian citizens). The original developer guide, with every
-> convention in detail, is in [`README.pt-BR.md`](README.pt-BR.md).
+**Live site:** https://nexopublico.app.br
+
+The interface is in Portuguese (it serves Brazilian citizens). The developer guide, with every convention in detail, is
+in [`README.pt-BR.md`](README.pt-BR.md).
 
 ## Engineering highlights
 
@@ -36,7 +38,7 @@ React Router 8 (framework mode, SSR) · React 19 · TypeScript · Tailwind CSS 4
 
 ## Getting started
 
-**Prerequisites:** Node.js 22+ and the backend running on http://localhost:8080.
+**Prerequisites:** Node.js 24 (the version in the `Dockerfile`) and the backend running on http://localhost:8080.
 
 ```sh
 npm install
@@ -45,43 +47,43 @@ npm run dev
 
 On Windows, `dev.ps1` starts the dev server with user accounts enabled (pair it with the backend's `dev.ps1`).
 
-| Command | Purpose |
-|---|---|
-| `npm run dev` | Development server |
-| `npm run build` / `npm start` | Production build and server |
-| `npm run typecheck` | Route types + `tsc` |
-| `npm run lint` | ESLint (correctness rules) |
-| `npm run format:check` / `npm run format` | Prettier |
-| `npm test` | Unit tests in `test/`, which mirrors `app/` (Vitest) |
+| Command                                   | Purpose                                              |
+| ----------------------------------------- | ---------------------------------------------------- |
+| `npm run dev`                             | Development server                                   |
+| `npm run build` / `npm start`             | Production build and server                          |
+| `npm run typecheck`                       | Route types + `tsc`                                  |
+| `npm run lint`                            | ESLint (correctness rules)                           |
+| `npm run format:check` / `npm run format` | Prettier                                             |
+| `npm test`                                | Unit tests in `test/`, which mirrors `app/` (Vitest) |
 
 ## Project structure
 
 ```
 app/
-├── routes/        pages (component + loader); nested routes are folders with a layout.tsx
-├── arquivos/      resource routes: robots.txt, sitemap, preview images, Atom feeds
+├── routes/        pages (component + loader); nested routes are folders with a layout.tsx;
+│                  routes/embed/ holds the charts other sites can embed
+├── resources/     resource routes: robots.txt, sitemap, preview images, Atom feeds, visit beacon, account export
+├── redirects/     old addresses that moved: a 301 redirect, no page
 ├── components/    UI components by domain
+├── core/          contracts (ports/) and pure primitives (concurrency/); imports nothing outside core/
+├── infra/         adapters: backend HTTP gateway, structured logger, request context, composition root
 ├── lib/           functions and hooks; *.server.ts runs only on the server
-├── server/        API calls by domain
+├── server/        use cases by domain, which depend only on the BackendGateway contract
 └── types/         API response types
 public/            static assets, PWA manifest, service worker, offline page
 ```
 
 ## Configuration
 
-Key environment variables (the full table is in [`README.pt-BR.md`](README.pt-BR.md)):
-
-| Variable | Purpose |
-|---|---|
-| `NEXO_API_URL` | Internal API address (default `http://localhost:8080`) |
-| `NEXO_SITE_URL` | Public site URL: canonical links, previews, sitemap, feeds |
-| `NEXO_INTERNO_SENHA` | Shared credential for the backend's `/interno` routes |
-| `NEXO_CONTAS` | `true` enables sign-up, sign-in and the account area |
+Every environment variable is read, with its default, in [`app/lib/config.server.ts`](app/lib/config.server.ts); the
+table with all of them is in [`README.pt-BR.md`](README.pt-BR.md#variáveis-de-ambiente). Production values come from
+`nexopublico-backend/implantacao/compose.yaml` and its `.env.exemplo`.
 
 ## Deployment
 
-Built from the `Dockerfile` (runs as the `node` user, production dependencies only). The production Compose file
-and Caddyfile live in [`nexopublico-backend/implantacao/`](../nexopublico-backend/implantacao).
+Built from the `Dockerfile`: Node 24 on Alpine, production dependencies only, started with `node` directly as the
+unprivileged `node` user. The production Compose file, the Caddyfile and the update script live in
+[`nexopublico-backend/implantacao/`](../nexopublico-backend/implantacao).
 
 ## License
 
