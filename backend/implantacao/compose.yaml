@@ -23,26 +23,32 @@ x-comum: &comum
   security_opt:
     - no-new-privileges:true
 
+# Memória: servidor de 3,7 GiB com 2 GiB de swap. Tetos (mem_limit): Postgres e backend 1,5 GiB cada, frontend
+# 384 MiB por réplica (pico medido: 171 MiB), Caddy 256 MiB. Somam mais que a RAM porque não são atingidos ao mesmo
+# tempo; servem para que um serviço descontrolado não tome a memória dos outros.
+#   Postgres: 768 MB de shared_buffers e o restante do teto como cache de disco (effective_cache_size); work_mem 16MB
+#     mantém as junções por hash (votos do deputado) na memória; 40 conexões cobrem o pool do backend (10), o Flyway
+#     e a manutenção; random_page_cost e effective_io_concurrency de NVMe; pg_stat_statements mede cada consulta.
+#   Backend: heap em 60% do teto (Dockerfile).
+
 services:
   postgres:
     <<: *comum
     image: postgres:18
-    # Memória e custos para 2 vCPU, 4 GB e NVMe (Hostear Enterprise KVM H4), ponto de partida medido no relatório 22:
-    #   shared_buffers 1GB e effective_cache_size 2560MB: o banco (3,2 GB) não cabe todo na memória; manter
-    #     quentes os índices e as páginas mais lidas, e dizer ao planejador quanto cache de disco existe;
-    #   work_mem 16MB: as junções por hash (votos do deputado) deixam de transbordar para o disco;
-    #   random_page_cost 1.1 e effective_io_concurrency 200: em NVMe, leitura fora de ordem custa quase o mesmo;
-    #   pg_stat_statements com track_io_timing: o custo de cada consulta, com o tempo de leitura separado.
     command:
       - postgres
       - -c
-      - shared_buffers=1GB
+      - shared_buffers=768MB
       - -c
-      - effective_cache_size=2560MB
+      - effective_cache_size=1536MB
       - -c
       - work_mem=16MB
       - -c
       - maintenance_work_mem=256MB
+      - -c
+      - autovacuum_work_mem=64MB
+      - -c
+      - max_connections=40
       - -c
       - random_page_cost=1.1
       - -c
@@ -51,6 +57,9 @@ services:
       - shared_preload_libraries=pg_stat_statements
       - -c
       - track_io_timing=on
+    mem_limit: 1536m
+    # Consultas paralelas trocam dados por /dev/shm, que o Docker limita a 64 MB.
+    shm_size: 256m
     # O Docker mata o contêiner 10 s depois do pedido de parada. Com gigabytes de dados, o encerramento do Postgres
     # (checkpoint final) pode passar disso; morto no meio, ele perde as estatísticas de uso das tabelas, que o
     # autovacuum usa para decidir quando agir.
@@ -160,11 +169,10 @@ services:
       NEXO_TURNSTILE_SEGREDO: ${NEXO_TURNSTILE_SEGREDO:-}
       # Segundos que o Cloudflare pode guardar cada página pública (README, seção "Cache na borda"). 0: desligado.
       NEXO_CACHE_BORDA: ${NEXO_CACHE_BORDA:-0}
-    # Processos iguais atrás do Caddy, que manda cada visitante sempre ao mesmo (Caddyfile): o limite por visitante,
-    # o bloqueio e a sessão do painel ficam na memória de cada processo. Medido no relatório 21: até 171 MiB cada.
+    # Processos iguais atrás do Caddy, que manda cada visitante sempre ao mesmo (Caddyfile).
     deploy:
       replicas: ${NEXO_FRONTEND_REPLICAS:-2}
-    mem_limit: 512m
+    mem_limit: 384m
     networks: [interna]
 
   caddy:
