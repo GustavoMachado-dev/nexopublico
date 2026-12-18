@@ -46,6 +46,21 @@ describe("pageCatalog", () => {
     ]);
   });
 
+  it("lists a Chamber file brought by two loads once, in the file and among the shared ones", () => {
+    const registry = "https://dadosabertos.camara.leg.br/arquivos/deputados/csv/deputados.csv";
+    const [dataset] = pageCatalog(
+      catalog([
+        file(2023, [origin(2, "deputados", null, registry), origin(5, "deputados", null, registry)]),
+        file(2024, [origin(7, "deputados", null, registry), origin(9, "votacoes", 2024, null), origin(12, "votacoes", 2024, null)]),
+      ]),
+    ).conjuntos;
+    expect(dataset.origensComuns).toEqual([{ recurso: "deputados", ano: null, origem: registry }]);
+    expect(dataset.arquivos.map((a) => a.origens)).toEqual([[], [{ recurso: "votacoes", ano: 2024, origem: null }]]);
+
+    const [single] = pageCatalog(catalog([file(2024, [origin(9, "votacoes", 2024, null), origin(12, "votacoes", 2024, null)])])).conjuntos;
+    expect(single.arquivos[0].origens).toEqual([{ recurso: "votacoes", ano: 2024, origem: null }]);
+  });
+
   it("drops the load id, hash and time of the Chamber files and keeps the file fields", () => {
     const [dataset] = pageCatalog(catalog([file(2024, [origin(3, "votacoes", 2024, null)])])).conjuntos;
     const [a] = dataset.arquivos;

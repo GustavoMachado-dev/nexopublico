@@ -22,6 +22,11 @@ export type PageCatalog = Omit<DataCatalog, "conjuntos"> & { conjuntos: PageData
 /** Identity of a Chamber file: the same resource, year and address, whatever load brought it. */
 const sourceKey = (o: SourceFile) => `${o.recurso}|${o.ano ?? ""}|${o.origem ?? ""}`;
 
+/** The Chamber files without repeats: the same file brought by two loads is listed once. */
+function distinct(origins: SourceFile[]): SourceFile[] {
+  return [...new Map(origins.map((o) => [sourceKey(o), o] as const)).values()];
+}
+
 /**
  * Trims the catalog to what the page renders, so the HTML and the hydration data do not carry the rest: drops the
  * load id, SHA-256 and time of each Chamber file, and lists once, on the dataset, the Chamber files shared by every
@@ -36,7 +41,7 @@ export function pageCatalog(catalog: DataCatalog): PageCatalog {
     conjuntos: catalog.conjuntos.map(({ arquivos, ...dataset }) => {
       const files = arquivos.map((a) => ({
         ...a,
-        origens: a.origens.map(({ recurso, ano, origem }) => ({ recurso, ano, origem })),
+        origens: distinct(a.origens.map(({ recurso, ano, origem }) => ({ recurso, ano, origem }))),
       }));
       // A single file keeps its own origins: "shared by every year" only means something with two or more.
       const shared = files.length < 2 ? [] : files[0].origens.filter((o) => files.every((a) => a.origens.some((x) => sourceKey(x) === sourceKey(o))));
