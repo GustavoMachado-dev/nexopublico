@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resetSingletons } from "~/core/singleton";
 import { panelPassword } from "~/lib/config.server";
+import { clearedPanelCookie, panelCookie, panelReturnTo } from "~/lib/panel.server";
 
 vi.mock("~/infra/container.server", () => {
   const silent = { debug() {}, info() {}, warn() {}, error() {}, child: (): unknown => silent };
@@ -77,5 +78,64 @@ describe("panelPassword", () => {
     expect(() => panelPassword("curta-demais")).toThrow(/mínimo é 20/);
     expect(panelPassword("x".repeat(20))).toBe("x".repeat(20));
     expect(panelPassword(undefined)).toBeUndefined();
+  });
+});
+
+describe("requirePanel", () => {
+  it("redirects to the panel login with the requested page, encoded, as volta", async () => {
+    const panel = await loadPanel();
+    let thrown: unknown;
+    try {
+      panel.requirePanel(new Request("http://localhost/painel/cargas?x=1&y=2"));
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).toBeInstanceOf(Response);
+    expect((thrown as Response).headers.get("Location")).toBe(`/painel/entrar?volta=${encodeURIComponent("/painel/cargas?x=1&y=2")}`);
+  });
+
+  it("lets a valid session through", async () => {
+    const panel = await loadPanel();
+    const cookie = `__Host-nexo_painel=${panel.createPanelToken()}`;
+    expect(() => panel.requirePanel(request("203.0.113.12", cookie))).not.toThrow();
+  });
+
+  it("answers 404 when the panel is disabled", async () => {
+    vi.resetModules();
+    vi.stubEnv("NEXO_PAINEL_SENHA", "");
+    const panel = await import("~/lib/panel.server");
+    expect(() => panel.requirePanel(request("203.0.113.13"))).toThrow(expect.objectContaining({ init: { status: 404 } }));
+  });
+});
+
+describe("panelReturnTo", () => {
+  it("accepts the panel's own pages", () => {
+    for (const v of ["/painel", "/painel/cargas", "/painel/cargas?x=1"]) expect(panelReturnTo(v)).toBe(v);
+  });
+
+  it("falls back to /painel for another site, the login page or a look-alike path", () => {
+    for (const v of [
+      "//evil.example",
+      "https://evil.example/painel",
+      "/painel/entrar",
+      "/painel/entrar?volta=/painel",
+      "/painelX",
+      "/painel\\x",
+      "/painel/ x",
+      "",
+      null,
+      undefined,
+    ]) {
+      expect(panelReturnTo(v)).toBe("/painel");
+    }
+  });
+});
+
+describe("panelCookie", () => {
+  it("is HttpOnly, Secure, SameSite=Lax, for the whole site and 8 hours; the cleared one expires now", () => {
+    const parts = panelCookie("abc.def").split("; ");
+    expect(parts[0]).toBe("__Host-nexo_painel=abc.def");
+    expect(parts.slice(1).sort()).toEqual(["HttpOnly", "Max-Age=28800", "Path=/", "SameSite=Lax", "Secure"]);
+    expect(clearedPanelCookie()).toMatch(/^__Host-nexo_painel=; .*Max-Age=0/);
   });
 });

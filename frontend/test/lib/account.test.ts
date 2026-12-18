@@ -1,5 +1,27 @@
-import { describe, expect, it } from "vitest";
-import { MAX_FORM_BYTES, SESSION_COOKIE, readForm, sessionToken, safeReturnTo } from "~/lib/account.server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { resetSingletons } from "~/core/singleton";
+import { MAX_FORM_BYTES, SESSION_COOKIE, clearedSessionCookie, readForm, sessionCookie, sessionToken, safeReturnTo } from "~/lib/account.server";
+
+const post = vi.fn<(path: string, body: unknown) => Promise<Response>>();
+
+vi.mock("~/infra/container.server", () => {
+  const silent = { debug() {}, info() {}, warn() {}, error() {}, child: (): unknown => silent };
+  return { logger: silent, backend: { internal: { post: (path: string, body: unknown) => post(path, body) } } };
+});
+
+/** account.server read again from the environment, with accounts on and the site at NEXO_SITE_URL. */
+async function loadAccount() {
+  vi.resetModules();
+  resetSingletons();
+  vi.stubEnv("NEXO_CONTAS", "true");
+  vi.stubEnv("NEXO_SITE_URL", "https://nexo.exemplo.dev");
+  return import("~/lib/account.server");
+}
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  post.mockReset();
+});
 
 const withCookie = (cookie: string) => new Request("http://localhost/", { headers: { Cookie: cookie } });
 
@@ -64,5 +86,102 @@ describe("safeReturnTo", () => {
     for (const v of ["//exemplo.com", "https://exemplo.com", "/\\exemplo.com", "conta", "", null, undefined]) {
       expect(safeReturnTo(v)).toBe("/conta");
     }
+  });
+});
+
+const TOKEN = "t".repeat(43);
+const signedIn = (path = "/conta", token = TOKEN) =>
+  new Request(`https://nexo.exemplo.dev${path}`, { headers: { Cookie: `${SESSION_COOKIE}=${token}` } });
+const user = { id: 1, email: "pessoa@exemplo.dev", nome: "Pessoa" };
+
+describe("sessionCookie", () => {
+  it("is HttpOnly, Secure, SameSite=Lax, for the whole site and 30 days; the cleared one expires now", () => {
+    const parts = sessionCookie(TOKEN).split("; ");
+    expect(parts[0]).toBe(`${SESSION_COOKIE}=${TOKEN}`);
+    expect(parts.slice(1).sort()).toEqual(["HttpOnly", "Max-Age=2592000", "Path=/", "SameSite=Lax", "Secure"]);
+    expect(clearedSessionCookie()).toMatch(new RegExp(`^${SESSION_COOKIE}=; .*Max-Age=0`));
+  });
+});
+
+describe("requireSameOrigin", () => {
+  it("lets the site's own POST through and refuses another origin with 403", async () => {
+    const account = await loadAccount();
+    const from = (origin: string) => new Request("http://interno:3000/conta/perfil", { method: "POST", headers: { Origin: origin } });
+    expect(() => account.requireSameOrigin(from("https://nexo.exemplo.dev"))).not.toThrow();
+    expect(() => account.requireSameOrigin(from("https://outro.exemplo"))).toThrow(expect.objectContaining({ init: { status: 403 } }));
+    expect(() => account.requireSameOrigin(new Request("http://interno:3000/conta", { method: "POST" }))).toThrow(
+      expect.objectContaining({ init: { status: 403 } }),
+    );
+  });
+});
+
+describe("keepSession", () => {
+  const page = async () => new Response("<html></html>");
+
+  it("leaves a response without a session cookie untouched", async () => {
+    const account = await loadAccount();
+    const reply = await account.keepSession(new Request("https://nexo.exemplo.dev/"), page);
+    expect(reply.headers.has("Cache-Control")).toBe(false);
+    expect(reply.headers.has("Set-Cookie")).toBe(false);
+  });
+
+  it("makes a page with a session cookie private and no-store, and renews a valid session", async () => {
+    const account = await loadAccount();
+    post.mockResolvedValue(Response.json(user));
+    const request = signedIn();
+    const reply = await account.keepSession(request, async () => {
+      expect(await account.requestUser(request)).toEqual(user);
+      return page();
+    });
+    expect(post).toHaveBeenCalledWith("/interno/conta/sessao", { sessao: TOKEN });
+    expect(reply.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(reply.headers.get("Set-Cookie")).toBe(sessionCookie(TOKEN));
+  });
+
+  it("deletes the cookie of a token the backend rejected, and of one in a format it never issues", async () => {
+    const account = await loadAccount();
+    post.mockResolvedValue(Response.json({ title: "Sessão inválida" }, { status: 401 }));
+    const request = signedIn();
+    const reply = await account.keepSession(request, async () => {
+      expect(await account.requestUser(request)).toBeNull();
+      return page();
+    });
+    expect(reply.headers.get("Set-Cookie")).toBe(clearedSessionCookie());
+
+    const forged = await account.keepSession(signedIn("/", "curto"), page);
+    expect(forged.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(forged.headers.get("Set-Cookie")).toBe(clearedSessionCookie());
+  });
+
+  it("keeps the cookie when the backend is down, and keeps a Set-Cookie the action wrote", async () => {
+    const account = await loadAccount();
+    post.mockRejectedValue(new Error("backend fora"));
+    const request = signedIn();
+    const reply = await account.keepSession(request, async () => {
+      await account.requestUser(request);
+      return page();
+    });
+    expect(reply.headers.has("Set-Cookie")).toBe(false);
+
+    const signOut = await account.keepSession(signedIn(), async () => new Response(null, { headers: { "Set-Cookie": "saiu=1" } }));
+    expect(signOut.headers.get("Set-Cookie")).toBe("saiu=1");
+  });
+});
+
+describe("requireUser", () => {
+  it("redirects to /entrar with the requested page, encoded, as volta", async () => {
+    const account = await loadAccount();
+    const thrown = await account
+      .requireUser(new Request("https://nexo.exemplo.dev/conta/seguindo.data?tipo=deputado&x=1&_routes=r"))
+      .catch((e: unknown) => e);
+    expect(thrown).toBeInstanceOf(Response);
+    expect((thrown as Response).status).toBe(302);
+    expect((thrown as Response).headers.get("Location")).toBe(`/entrar?volta=${encodeURIComponent("/conta/seguindo?tipo=deputado&x=1")}`);
+  });
+
+  it("returns the user and the token of a valid session", async () => {
+    const account = await loadAccount();
+    post.mockResolvedValue(Response.json(user));
+    expect(await account.requireUser(signedIn())).toEqual({ user, token: TOKEN });
   });
 });
