@@ -10,15 +10,17 @@ explainable metrics — expenses, roll-call votes, bills, parliamentary fronts a
 source of every number. This repository is the API and data pipeline; the website lives in
 [`nexopublico-frontend`](../nexopublico-frontend).
 
-> 🇧🇷 Product and domain docs are in Portuguese (the product serves Brazilian citizens). An English translation of
-> the code is on the roadmap — see [Language](#language).
+**Live site:** https://nexopublico.app.br · API docs: https://nexopublico.app.br/swagger-ui.html
+
+Code and docs are in English; the interface and the deployment guide are in Portuguese, since the product serves
+Brazilian citizens (see [Language](#language)).
 
 ## Engineering highlights
 
 - **Hexagonal architecture (Ports & Adapters).** Domain rules in `core`, use cases in `application`, adapters in
   `infrastructure` / `repository`, HTTP in `presentation`. Dependencies point inward.
 - **Anti-corruption layer.** The Chamber's API speaks Portuguese and its own model; raw DTOs stay isolated in
-  `infrastructure/camara` and are mapped into the internal domain at the boundary.
+  `infrastructure/chamber` and are mapped into the internal domain at the boundary.
 - **Security-first.** Argon2id password hashing; HMAC-SHA256 verification codes with constant-time comparison;
   stateless Spring Security; token-bucket rate limiting; a BFF pattern where the session token never reaches the
   browser; least-privilege database roles (the app role cannot run DDL); admin/internal routes never exposed at the edge.
@@ -27,7 +29,7 @@ source of every number. This repository is the API and data pipeline; the websit
 - **Performance under load.** Bounded Caffeine caches, `@Cacheable(sync = true)` to collapse concurrent identical work,
   a semaphore that protects the connection pool from CPU-heavy analyses, cache warm-up on boot, and DB reads split
   from CPU computation so connections are released early. See [`docs/desempenho.md`](docs/desempenho.md).
-- **Well tested.** 57 test classes — unit tests plus integration tests against an embedded PostgreSQL, including
+- **Well tested.** About 70 test classes — unit tests plus integration tests against an embedded PostgreSQL, including
   security and concurrency scenarios.
 - **Standard APIs.** REST + OpenAPI (Swagger UI), errors as RFC 9457 Problem Details, per-route `Cache-Control`.
 
@@ -91,15 +93,15 @@ src/main/java/br/dev/gfmachado/nexopublico/
 ├── infrastructure/  Chamber API client, security, cache, accounts
 ├── repository/      persistence adapters
 └── presentation/    REST controllers, filters, request/response mapping, schedulers
-src/main/resources/db/migration/   Flyway migrations (V1…V15)
+src/main/resources/db/migration/   Flyway migrations (V1…V18)
 implantacao/                       production Compose, Caddyfile and deployment guide
 docs/                              architecture, specs, performance and data-loading notes
 ```
 
 ## Deployment
 
-Single VPS with Docker Compose behind Cloudflare; only Caddy has a public port. The full guide is in
-[`implantacao/README.md`](implantacao/README.md).
+Single VPS with Docker Compose behind Cloudflare; only Caddy has a public port. The full guide, in Portuguese, is in
+[`implantacao/README.md`](implantacao/README.md); `implantacao/atualizar.sh` updates the server.
 
 ## Documentation
 
@@ -113,9 +115,10 @@ Single VPS with Docker Compose behind Cloudflare; only Caddy has a public port. 
 
 ## Language
 
-Identifiers and comments are currently in Portuguese. The plan is to translate the internal code to English while
-keeping the Chamber's Portuguese vocabulary confined to the external DTOs — the anti-corruption layer makes that
-boundary explicit. User-facing text stays in Portuguese.
+Identifiers and comments are in English. The Chamber's Portuguese vocabulary stays confined to the external DTOs in
+`infrastructure/chamber`, behind the anti-corruption layer; [`docs/GLOSSARY.md`](docs/GLOSSARY.md) maps the
+Portuguese domain terms to the English names. User-facing text and the deployment guide (`implantacao/`) stay in
+Portuguese.
 
 ## License
 
