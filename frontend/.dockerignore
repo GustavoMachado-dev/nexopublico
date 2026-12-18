@@ -1,8 +1,15 @@
 .react-router
 build
 node_modules
-README.md
 .git
+.github
+.vscode
+.claude
+.agents
 .env
 .env.*
+docs
+tools
 test
+README.md
+README.pt-BR.md
