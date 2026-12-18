@@ -23,7 +23,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * with the scheduled loads and the accounts turned off.
  *
  * Thread safety: each day's total is merged and removed atomically; flushes run one at a time, so a reading that
- * flushes first waits for a flush already in progress.
+ * flushes first waits for a flush already in progress. That reading calls the flush before opening its
+ * transaction: while it waits, it holds no connection of the pool.
  */
 @Component
 @EnableScheduling
