@@ -1,4 +1,11 @@
-/mvnw text eol=lf
+* text=auto eol=lf
 *.cmd text eol=crlf
+*.ico binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.gz binary
+*.zip binary
+*.jar binary
 # Arquivos de teste servidos como os da Câmara: mesmos bytes em qualquer sistema
 src/test/resources/arquivos-camara/** text eol=lf
