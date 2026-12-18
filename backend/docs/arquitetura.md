@@ -1,68 +1,61 @@
-# NexoPúblico — backend goals and architecture
+# NexoPúblico — backend architecture
 
-This document defines **what the project is for**, **the contract of each layer** and **how a request
-travels through the architecture**. It is the reference for writing new code: when in doubt about where
-something belongs, the answer is here.
+What the backend is for, the contract of each layer and how data moves through it. When in doubt about where new
+code belongs, the answer should be here.
 
 Related documents:
 
-- [`camara-api-er.md`](camara-api-er.md): how the Chamber API organizes its data.
-- `relatorio-api-camara-modelagem.pdf`: research on the API and the proposed data model.
-- [`spec-circulacao.md`](spec-circulacao.md): previews, citation, sitemap, downloadable dataset, embeddable
-  charts, feeds and visit origin.
+- [`camara-api-er.md`](camara-api-er.md): how the Chamber API organizes its data and how the database stores it.
+- [`relatorio-api-camara-modelagem.pdf`](relatorio-api-camara-modelagem.pdf) (Portuguese): the initial research on
+  the API and the data model.
+- [`spec-circulacao.md`](spec-circulacao.md): previews, citation, sitemap, downloadable dataset, embeddable charts,
+  feeds and visit origin.
 - [`spec-contas-ia-infra.md`](spec-contas-ia-infra.md): accounts, followed items, personal API key and the shape of
   the production infrastructure.
+- [`cargas.md`](cargas.md): running and checking data loads.
+- [`desempenho.md`](desempenho.md): performance bottlenecks and the optimizations applied.
 
 ---
 
-## 1. Project goals
+## 1. Goals
 
 ### 1.1 The product
 
-**NexoPúblico** turns the open data of Brazil's Chamber of Deputies (Câmara dos Deputados) into searches and
-metrics that are easy to understand: how much each deputy spends, how they vote, what they propose and how
-bills move forward. Anyone can search with filters (deputy, party, state (UF), topic, period, text) and every
-number comes with an explanation of how it was calculated.
+**NexoPúblico** turns the open data of Brazil's Chamber of Deputies (Câmara dos Deputados) into searches and metrics
+that are easy to understand: how much each deputy spends, how they vote, what they propose and how bills move
+forward. Anyone can search with filters (deputy, party, state (UF), topic, period, text), and every number comes with
+an explanation of how it was calculated.
 
-### 1.2 The portfolio
+It is also a portfolio project, which adds two constraints: anyone must be able to use it without signing up, and the
+reason behind each technical choice must be written down (this folder and the site's "Sobre o projeto" page).
 
-The project is also the technical showcase of a backend developer. Therefore:
+### 1.2 Where each concern lives
 
-- **It must really work and be open:** whoever evaluates it must be able to use the application in a
-  few clicks, without signing up.
-- **It must show engineering decisions, not just code:** a layered architecture with clear
-  contracts, a data model designed for querying, ingestion of public data at volume, efficient
-  numerical analysis and traceability of every piece of data back to its source.
-- **It must be explainable:** the "Sobre o projeto" (About the project) page and this `docs/` folder explain
-  the reason behind each choice.
-
-### 1.3 What it demonstrates
-
-| Skill | Where it appears |
+| Concern | Where |
 |---|---|
-| Layered architecture with controlled dependencies | Sections 3 and 4 of this document |
-| Integration with an external API | `infrastructure/chamber`: DTOs for the 79 endpoints, clients, tests against the real API |
-| Data ingestion at volume | The Chamber's annual files via `COPY` + SQL scripts; daily reload of the current year, skipped by hash when nothing changed (section 4.2) |
-| Modeling for querying | `controle` / `core` / `leitura` schemas, integer keys, partitions, summaries |
-| Numerical processing | In-memory vote matrix (proximity, party loyalty, cohesion) |
-| Secure public API | Validation, rate limiting, timeouts, bounded pagination, OpenAPI documentation |
-| Integration tests | Real embedded Postgres and the Chamber's files served locally: API and ingestion tested without Docker or internet (section 7) |
+| Layered architecture with controlled dependencies | Sections 2 and 3 |
+| Integration with an external API | `infrastructure/chamber`: `Raw` DTOs for the 79 endpoints, one client per API section, tests against the real API |
+| Data ingestion at volume | The Chamber's bulk files loaded with `COPY` + SQL scripts, validated before they replace data, skipped by hash when unchanged (section 4.2) |
+| Modeling for querying | `controle` / `core` / `leitura` / `conta` schemas, integer keys, partitioned fact tables, summary tables ([`camara-api-er.md`](camara-api-er.md), section 9) |
+| Numerical processing | In-memory vote matrix with bitsets (`core/rule/AgreementMatrix`): proximity, party loyalty, cohesion, clustering |
+| Public API under load | Validation, per-IP token bucket, transaction timeouts, bounded pagination, a cap on concurrent heavy queries, caches |
+| Integration tests | Embedded Postgres and the Chamber's files served locally: no Docker, no internet (section 7) |
 
 ---
 
 ## 2. Principles
 
-1. **The database is the application's source, not a cache.** The Chamber API only feeds the database. A
-   visitor's search **never** calls the Chamber directly.
-2. **Dependencies point inward.** `core` depends on nothing; whatever is outside depends on what is
-   inside (section 3.2).
-3. **Each layer has its own data format.** HTTP uses `Request`/`Response`, the application uses
-   `DTO`, the domain uses `core` models, the database uses JPA entities, the Chamber uses `Raw`. Conversion
-   between them is explicit, done by mappers.
-4. **One use case = one class = one operation.** Each use case is a short pipeline of steps,
-   testable in isolation.
-5. **Business rules live in `core`, pure.** Calculations such as party loyalty, cohesion and "above the
-   baseline" are functions without Spring, without a database and without HTTP.
+1. **The database is the application's source, not a cache.** The Chamber only feeds the database. A visitor's
+   search never calls the Chamber; the one exception is the on-demand queue (section 4.2), which runs in the
+   background.
+2. **Dependencies point inward.** `core` depends on nothing in the project; the other layers depend on it
+   (section 3.2).
+3. **Each boundary has its own data format.** HTTP uses `Request`/`Response` records, the Chamber uses `Raw` records
+   and JPA uses entities. Inside, services and use cases exchange `core` models and application DTOs. Conversion at
+   each boundary is explicit, done by mappers.
+4. **One use case = one class = one operation.** Each use case is a short pipeline of steps, testable in isolation.
+5. **Business rules live in `core/rule`, pure.** Party loyalty, cohesion, outliers and the other calculations are
+   functions without Spring, a database or HTTP.
 
 ---
 
@@ -72,38 +65,40 @@ The project is also the technical showcase of a backend developer. Therefore:
 
 ```
 br.dev.gfmachado.nexopublico
-├── presentation            Inbound adapters (HTTP and scheduling)
-│   ├── scheduling          Scheduled data loads and the on-demand queue consumer
+├── presentation            Inbound adapters: HTTP and the clock
 │   ├── api                 Endpoint interfaces: routes + OpenAPI documentation
 │   ├── controller          Implementations of the api interfaces
-│   ├── mapping             HTTP conversions: Request→DTO and ResultDTO→Response
+│   ├── filter              ApiKeyFilter (personal API key; needs the application layer)
+│   ├── mapping             Request→input and result→Response conversions
 │   ├── request             XRequest: incoming parameters
 │   ├── response            XResponse: returned JSON
-│   └── validation          Custom validators and global error handling
+│   ├── scheduling          Scheduled jobs (section 4.4)
+│   └── validation          ErrorHandling (Problem Details) and parameter errors
 ├── application             Orchestration
-│   ├── dto                 XDTO: input and output of services and use cases
-│   ├── mapping             Conversions of external input: Chamber Raw→core model
-│   ├── service             Facade per feature: transaction, cache, choice of use case
+│   ├── dto                 Inputs and outputs that are not core models
+│   ├── mapping             Chamber Raw→core model conversions
+│   ├── service             One facade per feature: transaction, cache, choice of use case
 │   └── usecases
-│       ├── contracts       Generic use case contract
-│       └── cases           One class per use case, grouped by feature
+│       ├── contracts       Usecase<E, S>
+│       └── cases           One class per operation, grouped by feature
 ├── core                    Pure domain
-│   ├── model               Domain models (records and classes without framework annotations)
-│   ├── rule                Rules and calculations (party loyalty, cohesion, outliers...)
-│   ├── port                Interfaces the core needs (e.g. repositories)
+│   ├── model               Domain models; model/query holds the read models of the searches
+│   ├── rule                Rules and calculations
+│   ├── port                Interfaces the core needs (port/query: searches; port/account: accounts)
 │   └── exception           Domain exceptions
-├── repository              Persistence (implements the core ports)
-│   ├── entity              JPA entities
-│   ├── jpa                 Spring Data repositories
-│   ├── mapping             JPA entity ↔ core model
-│   └── adapter             Implementations of the core ports
-└── infrastructure          External integrations and technical configuration
-    ├── chamber             Clients and Raw DTOs of the Chamber API (chamber/files: bulk annual files)
-    ├── cache               In-memory cache of expensive reads (cleared at the end of each data load)
+├── repository              Persistence: implements the database ports
+│   ├── adapter             Port implementations (adapter/query, adapter/account)
+│   ├── entity, jpa         JPA entities and Spring Data repositories (four small tables)
+│   └── mapping             Entity ↔ core model
+└── infrastructure          Technical adapters and configuration
+    ├── account             Argon2id hashing, Pwned Passwords client, SMTP sender
+    ├── cache               Caffeine caches, Cache-Control per route, Cloudflare purge
+    ├── chamber             Chamber API clients and Raw DTOs; chamber/files: bulk files and the allowance file
     ├── documentation       OpenAPI header (springdoc): /swagger-ui.html and /v3/api-docs
     ├── export              Downloadable dataset files on disk (atomic publication)
-    ├── logging             Request correlation: X-Request-Id in the MDC of every log line and in the response
-    └── security            Spring Security: public /api (GET), /admin and /interno with authentication; per-IP limit
+    ├── logging             X-Request-Id in the MDC of every log line and in the response
+    ├── security            Spring Security, per-IP and per-key rate limit
+    └── time                The application Clock
 ```
 
 ### 3.2 Dependency rule
@@ -111,133 +106,99 @@ br.dev.gfmachado.nexopublico
 ```mermaid
 flowchart LR
     P[presentation] --> A[application]
-    A --> C[core]
+    P --> C[core]
+    A --> C
+    A --> CH[infrastructure/chamber]
     R[repository] --> C
-    A --> I[infrastructure/chamber]
-    P -.-> C
+    I[infrastructure] --> C
 ```
 
 | Layer | May depend on | May not depend on |
 |---|---|---|
-| `presentation` | `application`; `core` exceptions (to translate them into HTTP) | `repository`, `infrastructure` |
-| `application` | `core`, `infrastructure/chamber` (only in the synchronization use cases) | `presentation`, `repository` (it uses the `core` ports) |
-| `core` | nothing beyond the JDK | any other layer, Spring, JPA, Jackson |
-| `repository` | `core` (implements the ports) | `application`, `presentation` |
-| `infrastructure` | external libraries | `application`, `presentation`, `repository` |
+| `presentation` | `application`; `core` models, rules and exceptions | `repository`, `infrastructure` |
+| `application` | `core`; `infrastructure/chamber` (synchronization use cases and the `Raw` mappers only) | `presentation`, `repository` |
+| `core` | the JDK (enums with a published code carry Jackson's `@JsonValue`) | any other layer, Spring, JPA |
+| `repository` | `core` (implements its ports) | `application`, `presentation`, `infrastructure` |
+| `infrastructure` | `core` (implements ports such as `EdgeCachePort`, `PasswordHashPort`, `EmailSendingPort`, `SourceProbePort`, `ExportStoragePort`) | `application`, `presentation`, `repository` |
 
-`application` sees the database **only through the `core` ports**; Spring injects the implementations from
-`repository/adapter`.
+`application` sees the database and the outside world only through `core` ports; Spring injects the
+implementations from `repository/adapter` and `infrastructure`. The rule is kept by review, not by an automated
+test. One known exception: `DataApi` and `QueriesApi` read the request attribute name
+`RateLimitFilter.CLIENT_ATTRIBUTE` from `infrastructure/security`.
 
 ### 3.3 Contract of each layer
 
-#### presentation/api
+#### presentation/api and presentation/controller
 
-One interface per feature with the routes, parameters and OpenAPI documentation (springdoc generates the
-Swagger UI from them). It has no logic. `@ParameterObject` makes each field of the `Request` appear as
-a query param in the documentation.
+One interface per feature holds the routes, parameters and OpenAPI annotations (springdoc builds the Swagger UI from
+them); it has no logic. `@ParameterObject` shows each field of the `Request` as a query parameter. `QueriesApi`
+groups the public searches other than deputies as nested interfaces, one per feature, implemented by the nested
+classes of `QueriesController`.
 
-```java
-@Tag(name = "Deputados")
-@RequestMapping("/api/deputados")
-public interface DeputiesApi {
-
-    @Operation(summary = "Gastos da cota parlamentar")
-    @GetMapping("/{id}/gastos")
-    DeputySpendingResponse spending(@PathVariable int id, @Valid @ParameterObject DeputySpendingRequest request);
-}
-```
-
-#### presentation/controller
-
-Implements the `api` interface. It does only three things: converts the `Request` into a `DTO`, calls the
-service and converts the result into a `Response`.
+A controller does three things: converts the `Request` into the service's input, calls the service and converts
+the result into a `Response`.
 
 ```java
 @RestController
 public class DeputiesController implements DeputiesApi {
 
-    private final DeputiesService service;
-    private final DeputySpendingMapper mapper;
-
     @Override
     public DeputySpendingResponse spending(int id, DeputySpendingRequest request) {
-        DeputySpendingFilterDTO filter = mapper.toDto(id, request);
-        return mapper.toResponse(service.spending(filter));
+        return spendingMapper.toResponse(service.spending(spendingMapper.toDto(id, request)));
     }
 }
 ```
 
-- **Must not:** contain business rules, access ports/repositories, build queries.
+- **Must not:** contain business rules, access ports, build queries.
 
-#### presentation/request and presentation/response
+#### presentation/request, response and mapping
 
-Immutable records that mirror the public HTTP contract. Declarative validation (Bean Validation) on the
-`Request`. The `Response` is what the frontend consumes: it changes only with API versioning. Fields are named
-in English; `@BindParam` (and `@Parameter` in the documentation) keeps the public parameter names in Portuguese.
+Immutable records that mirror the public HTTP contract, with Bean Validation on the `Request`. Fields are named in
+English; `@BindParam` and `@Parameter` keep the public names in Portuguese, and `PublishedNames` makes validation
+errors point at the published name.
 
 ```java
 public record DeputySpendingRequest(
-        @BindParam("ano") @Min(2008) @Max(2100) Integer year,
-        @BindParam("mes") @Min(1) @Max(12) Integer month,
-        @BindParam("categoria") @Min(1) Integer category,
-        @BindParam("pagina") @Min(1) Integer page,
-        @BindParam("itens") @Min(1) @Max(50) Integer items
+        @BindParam("ano") @Parameter(name = "ano") @Min(2008) @Max(2100) Integer year,
+        @BindParam("mes") @Parameter(name = "mes") @Min(1) @Max(12) Integer month,
+        @BindParam("categoria") @Parameter(name = "categoria") @Min(1) Integer category,
+        @BindParam("pagina") @Parameter(name = "pagina") @Min(1) Integer page,
+        @BindParam("itens") @Parameter(name = "itens") @Min(1) @Max(50) Integer items
 ) {}
 ```
 
+The mappers in `presentation/mapping` convert a `Request` into the input the service takes (an application DTO, a
+use case's `Input` record or a read model's `Filter`) and the result into a `Response`. `application` never sees a
+`Request` or a `Response`.
+
 #### presentation/validation
 
-Custom validators (e.g. a valid date range, a year within the legislative term) and the
-`@RestControllerAdvice` that translates exceptions into error responses (section 5).
-
-#### application/dto
-
-Records that are the input and output of services and use cases. They are independent of HTTP: the same DTO
-serves a controller, a scheduled job or a test.
-
-#### application/mapping
-
-Explicit conversions, without business rules:
-
-| Mapper | Package | Converts |
-|---|---|---|
-| `XMapper` (read) | `presentation/mapping` | `XRequest` → `XDTO`; `XResultDTO` → `XResponse` |
-| `XRawMapper` (synchronization) | `application/mapping` | Chamber `*Raw` → `core` models (URI→id, acronym→id, text→numeric type) |
-
-The HTTP mappers live in `presentation`, not in `application`: `application` must not know
-`Request`/`Response` (rule in section 3.2). Every `XRawMapper` has a `VERSION` constant, stored in
-`controle.carga.versao_mapeamento`; when you change a conversion rule, increment it.
+`ErrorHandling` (`@RestControllerAdvice`) translates exceptions into Problem Details (section 5).
+`InvalidParameterException` covers parameter combinations that annotations cannot express, such as a date range.
 
 #### application/service
 
-One service per product feature (`DeputiesService`, `SpendingService`, `VotingEventsService`,
-`LegislativeProposalsService`, `PartiesService`, `AnalysisService`, `SynchronizationService`). It is the
-application's facade:
+One service per feature (`DeputiesService`, `SpendingService`, `VotingEventsService`, `AnalysisService`,
+`SynchronizationService`, `AccountsService`...). It is the application's facade:
 
-- defines the **transaction** (`@Transactional(readOnly = true)` for reads);
-- applies **caching** where it makes sense;
-- chooses and calls the use case; it may chain more than one when the operation requires it.
+- defines the **transaction** (reads: `@Transactional(readOnly = true, timeout = 10)`);
+- applies **caching** with `@Cacheable` where results are stable between data loads;
+- chooses and calls the use case, chaining more than one when the operation requires it.
 
-- **Must not:** contain the step-by-step of the operation (that belongs to the use case), know `Request`/`Response`.
+- **Must not:** contain the steps of the operation (they belong to the use case) or know `Request`/`Response`.
 
 #### application/usecases
 
-`contracts` holds the generic contract; `cases` holds one class per operation, grouped by
-feature.
+`contracts` holds `Usecase<E, S>`; `cases` holds one `@Component` per operation, grouped by feature. Names follow
+**verb + object + `Usecase`**: `FindDeputySpendingUsecase`, `CompareDeputiesUsecase`, `SyncPartiesUsecase`.
 
 ```java
-// usecases/contracts
 public interface Usecase<E, S> {
     S execute(E entry);
 }
 
-// usecases/cases/deputies
 @Component
 public class FindDeputySpendingUsecase implements Usecase<DeputySpendingFilterDTO, DeputySpendingResultDTO> {
-
-    private final DeputyPort deputies;
-    private final ExpensePort expenses;
-    private final SpendingSummaryPort summaries;
 
     @Override
     public DeputySpendingResultDTO execute(DeputySpendingFilterDTO filter) {
@@ -245,75 +206,59 @@ public class FindDeputySpendingUsecase implements Usecase<DeputySpendingFilterDT
                 .orElseThrow(() -> new ResourceNotFoundException("deputado", filter.chamberId()));
         Page<Expense> page = expenses.list(filter.toCriterion(deputy.id()));
         Map<Integer, CategoryStatistics> statistics = summaries.statistics(filter.year());
-        List<AssessedExpense> evaluated = SpendingAssessment.evaluate(page.items(), statistics);   // core/rule
-        return new DeputySpendingResultDTO(deputy, /* year, totals, median... */
-                new Page<>(evaluated, page.page(), page.size(), page.total()));
+        List<AssessedExpense> evaluated = SpendingAssessment.evaluate(page.items(), statistics);
+        return new DeputySpendingResultDTO(deputy, /* year, totals, median... */ evaluated);
     }
 }
 ```
 
-- Name in the format **verb + object + `Usecase`**: `FindDeputySpendingUsecase`,
-  `CompareDeputiesUsecase`, `SyncPartiesUsecase`.
-- **Must not:** know HTTP, JPA entities or Spring Data. It accesses data only through the `core` ports.
+- **Must not:** know HTTP, JPA or Spring Data. Data comes only through `core` ports.
+
+#### application/mapping
+
+`AllowanceRawMapper` (allowance file) and `LegislativeProposalApiMapper` (on-demand proposal) convert Chamber
+`Raw` records into `core` models in Java. Each has a `VERSION` constant, stored in `controle.carga.versao_mapeamento`;
+the bulk-file SQL scripts share `ChamberFile.SCRIPTS_VERSION`. Increment the version when a conversion rule changes:
+validation only compares a load with previous loads of the same version.
 
 #### core
 
-Pure domain, without framework annotations:
-
-- **`model`**: `DeputySummary`, `Party`, `LegislativeTerm`, `RollCallVote`, `Expense`, `CompleteProposal`… and
-  values (`Page<T>`).
-- **`rule`**: calculations and rules (`VotingBehaviorCalculation`, `VotingCohesion`, `SpendingAssessment`, `AgreementMatrix`).
-- **`port`**: interfaces the domain needs (`DeputyPort`, `ExpensePort`, `DataLoadPort`…).
-- **`exception`**: `ResourceNotFoundException`, `InvalidDataException`…
+- **`model`**: `DeputySummary`, `Party`, `RollCallVote`, `Expense`, `Page<T>`...; `model/query` holds the read
+  models of the searches (`VotingEventQueries.Filter`, `VotingEventQueries.Listing`...).
+- **`rule`**: calculations and policies (`AgreementMatrix`, `VotingCohesion`, `SpendingAssessment`,
+  `OutlierDetection`, `DataLoadValidation`, `PasswordPolicy`...).
+- **`port`**: write-side ports (`DeputyPort`, `ExpensePort`, `DataLoadPort`...), search ports in `port/query`
+  (`VotingEventQueryPort`...) and account ports in `port/account`.
+- **`exception`**: `ResourceNotFoundException`, `InvalidDataException`, `LimitExceededException`...
 
 #### repository
 
-Implements the `core` ports with JPA:
-
-- **`entity`**: JPA entities, mirroring the tables (`controle`, `core`, `leitura` schemas).
-- **`jpa`**: Spring Data interfaces and queries (projections for lists and searches).
-- **`mapping`**: entity ↔ `core` model.
-- **`adapter`**: classes that implement the ports, using `jpa` + `mapping`.
-
-**JPA or plain SQL?** JPA for small tables and per-entity operations (deputy, party, data load).
-For large, partitioned tables (`despesa`, `voto`), the adapter uses `JdbcClient` with only the columns it
-needs and, when loading, `COPY` into a temporary table followed by an `INSERT ... SELECT` that resolves
-ids set-based. Example: `ExpenseAdapter` writes 232 thousand entries in a few seconds.
-
-For lists and searches, the adapter can query **projections** (only the columns it needs) and
-convert them straight into the `core` read model, without loading the whole entity.
-
-#### Internal routes (/interno)
-
-`InternalApi` serves only the site's server (HTTP Basic, role INTERNO), outside the public documentation:
-recording visits and file accesses, and the index of detail pages for the sitemap (10,000 ids per
-page, which the public listings, capped at 50, do not allow).
-
-`InternalAccountApi` (`/interno/conta/*`, same credential, only with `nexopublico.contas.habilitado=true`) serves
-the site's account pages: registration (with the profile: name, date of birth, state (UF) and usage profile, V10)
-and confirmation, profile, sign-in, session, sign-out, sessions, password recovery, email
-change, deletion and export; following (`/seguir`, `/deixar-de-seguir` and `/seguimentos`, the last with each
-item's recent news; V12, V17); API keys (`/chaves`, `/chaves/criar`,
-`/chaves/revogar`; V14). All are POST with a JSON body; the session token goes in the body, never in the URL. The
-browser never talks to these routes: the site keeps the token in the `__Host-nexo_sessao` cookie (HttpOnly) and
-sends it on each call. The data lives in the `conta` schema (V9), separate from the Chamber's data.
-
-**Following (C2).** There are no alert e-mails (removed on 2026-11-29; migration V17). `/seguimentos` returns each
-followed item with its news of the last 30 days, the 10 most recent per kind of fact (`ListFollowsUsecase`,
-`NewsPort`), and the site shows them on the following page. The watermarks (`conta.seguimento.marca_*`) stay in the
-table, unused for now.
-
-**API key (C3).** `presentation/filter/ApiKeyFilter` checks `X-Nexo-Chave` through the application
-(`ApiKeysService`, 1-minute cache) and leaves on the request either the key id or the rejected-key marker;
-`RateLimitFilter` (infrastructure), which runs right after it, picks the key's bucket (`chave:id`,
-`NEXO_LIMITE_CHAVE_POR_MINUTO`/`_RAJADA`, default 600/100) or responds 401. The two agree only on the attribute
-names, with no dependency between the layers.
+JPA covers four small tables with per-entity operations (deputy, party, legislative term, data load). Everything
+else uses `JdbcClient` with only the columns it needs: the search adapters in `adapter/query` map rows straight into
+the `core` read models, and loads use `COPY` into a temporary table followed by an `INSERT ... SELECT` that resolves
+ids set-based (`FileImportAdapter`, `ExpenseAdapter`).
 
 #### infrastructure/chamber
 
-`ChamberConfig`, `ChamberHttpClient`, one client per section of the API and the `*Raw` DTOs; in `chamber/files`,
-downloading the bulk files (with resume and SHA-256) and reading the allowance file. Used only by the
-**synchronization** use cases.
+`ChamberConfig`, `ChamberHttpClient`, one client per API section and the `Raw` DTOs; `ChamberProbe` feeds the source
+status notice. In `chamber/files`, the bulk file download (resume and SHA-256) and the allowance file reader.
+Application code uses it only in synchronization.
+
+#### Internal routes (/interno)
+
+Routes called only by the site's server (HTTP Basic, role `INTERNO`), outside the public documentation:
+
+- `InternalApi`: visit and file-access recording, and the sitemap index (10,000 ids per page, which the public
+  listings, capped at 50, do not allow).
+- `InternalAccountApi` (`/interno/conta/*`, only with `nexopublico.contas.habilitado=true`): registration and
+  confirmation, sign-in, sessions, profile, password recovery, email change, deletion, data export, followed items
+  (`/seguir`, `/deixar-de-seguir`, `/seguimentos`), API keys (`/chaves`, `/chaves/criar`, `/chaves/revogar`) and key
+  usage (`/uso`). All are POST with a JSON body, and the session token goes in the body, never in the URL. The
+  browser never calls these routes: the site keeps the token in the `__Host-nexo_sessao` cookie (HttpOnly) and
+  forwards it. Account data lives in the `conta` schema, apart from the Chamber's data.
+
+`/seguimentos` returns each followed item with its news of the last 30 days, at most 10 per item
+(`ListFollowsUsecase`, `NewsPort`); there are no alert emails.
 
 ### 3.4 Naming conventions
 
@@ -323,41 +268,32 @@ downloading the bulk files (with resume and SHA-256) and reading the allowance f
 | Controller | `Controller` | `presentation/controller` | `DeputiesController` |
 | HTTP parameters | `Request` | `presentation/request` | `DeputySpendingRequest` |
 | HTTP response | `Response` | `presentation/response` | `DeputySpendingResponse` |
-| Application input | `FilterDTO` / `DTO` | `application/dto` | `DeputySpendingFilterDTO` |
-| Application output | `ResultDTO` | `application/dto` | `DeputySpendingResultDTO` |
+| Application input / output | `FilterDTO` / `ResultDTO` | `application/dto` | `DeputySpendingFilterDTO` |
 | HTTP mapper | `Mapper` | `presentation/mapping` | `DeputySpendingMapper` |
-| External-source mapper | `RawMapper` | `application/mapping` | `AllowanceRawMapper` |
+| Chamber mapper | `RawMapper` / `ApiMapper` | `application/mapping` | `AllowanceRawMapper` |
 | Service | `Service` | `application/service` | `DeputiesService` |
 | Use case | `Usecase` | `application/usecases/cases/<feature>` | `FindDeputySpendingUsecase` |
-| Port | `Port` | `core/port` | `ExpensePort` |
+| Port | `Port` / `QueryPort` | `core/port`, `core/port/query` | `ExpensePort` |
+| Port adapter | `Adapter` / `QueryAdapter` | `repository/adapter`, `repository/adapter/query` | `ExpenseAdapter` |
 | JPA entity | `Entity` | `repository/entity` | `DeputyEntity` |
 | Spring Data repository | `JpaRepository` | `repository/jpa` | `DeputyJpaRepository` |
-| Port adapter | `Adapter` | `repository/adapter` | `ExpenseAdapter` |
 | Chamber DTO | `Raw` | `infrastructure/chamber/dto` | `VotacoesRaw` |
 
-### 3.5 Code comments (NexoDoc)
+### 3.5 Code comments
 
-The project's comment standard, shared with the frontend (`frontend/docs/padrao-documentacao.md`):
-
-- **Two forms only.** Javadoc (`/** */`) right above the declaration it documents; `//` on its own line right above
-  the step it explains. No comment at the end of a code line and no `/* */` block.
-- **Every top-level type has a Javadoc** whose first sentence summarizes its role. Methods are documented when the
-  name and types do not say enough (preconditions, units, `null`, side effects, thread safety).
-- **Standard tags** with the same meaning as in the frontend: `@param`, `@return`, `@throws`, `@see`, `{@link}`;
-  `@implNote` for an implementation decision. Thread safety goes in the description ("Thread safety: …").
-
-`DocumentationConventionTest` enforces the forms in `src/main/java` and `src/test/java` and the type Javadoc in
-`src/main/java`; its scanner skips string literals, char literals and text blocks.
+The backend follows NexoDoc, the comment standard shared with the frontend:
+[`frontend/docs/padrao-documentacao.md`](../../frontend/docs/padrao-documentacao.md), section 6.
+`DocumentationConventionTest` enforces it.
 
 ---
 
 ## 4. Flows
 
-The application has **two independent flows**. They meet only in the database.
+The read flow and the synchronization flow are independent and meet only in the database.
 
-### 4.1 Read: the visitor searches
+### 4.1 Read: a visitor searches
 
-Example: `GET /api/deputados/204554/gastos?ano=2024&categoria=COMBUSTIVEL&pagina=1`
+Example: `GET /api/deputados/204554/gastos?ano=2024&pagina=1`
 
 ```mermaid
 sequenceDiagram
@@ -376,12 +312,12 @@ sequenceDiagram
     C->>M: toDto(id, request)
     M-->>C: DeputySpendingFilterDTO
     C->>S: spending(filter)
-    Note over S: @Transactional(readOnly = true)
+    Note over S: @Cacheable("deputado-gastos"), read-only transaction
     S->>U: execute(filter)
     U->>P: deputies.findByChamberId(id)
     P->>DB: SELECT core.deputado
-    U->>P: expenses.list(criterion)
-    P->>DB: SELECT core.despesa (filtered, paginated)
+    U->>P: expenses.totalsByCategory / list(criterion)
+    P->>DB: SELECT leitura.gasto_mensal, core.despesa (filtered, paginated)
     U->>P: summaries.statistics(year)
     P->>DB: SELECT leitura.estatistica_categoria
     U->>R: SpendingAssessment.evaluate(expenses, statistics)
@@ -393,132 +329,162 @@ sequenceDiagram
     C-->>H: 200 OK + JSON
 ```
 
-The shape of the data at each step:
-
-```
-DeputySpendingRequest → DeputySpendingFilterDTO → [DeputySummary, Page<Expense>, category statistics]
-  → List<AssessedExpense> → DeputySpendingResultDTO → DeputySpendingResponse
-```
-
 Rules of the read flow:
 
-- It reads only our database. **No calls to the Chamber.**
-- Expensive aggregates come ready-made from the tables in the `leitura` schema; they are not recalculated per request.
-- Pagination is always bounded (maximum of 50 items).
+- It reads only our database.
+- Expensive aggregates come ready-made from the `leitura` schema; they are not recalculated per request.
+- Pagination is bounded: 20 items by default, at most 50.
 
 ### 4.2 Synchronization: bulk files, scheduled or on demand
 
-The Chamber publishes bulk files (CSV) and regenerates the current year's files every day. That is why loading
-the history and the daily synchronization are **the same flow**: download the file, compare the hash and, if it
-changed, import it. The API is used only where there is no file, or for a single item.
+The Chamber publishes bulk files (CSV) and regenerates the current year's files every day. Loading the history and
+the daily synchronization are therefore **the same flow**: download the file, compare its hash with the last
+completed load and, if it changed, import it. The API is used only where there is no file, or for a single item.
 
 | Data | Source | When |
 |---|---|---|
-| Legislative terms and parties | API | reference data: weekly (Sunday) |
-| Deputies and history, legislative bodies and members, parliamentary fronts and members | single files | reference data: weekly |
-| Legislative proposals (authors, topics, processing steps), events (bodies, attendance), voting events (votes, caucus guidance, objects) | per-year files | current year: daily; in January, also the previous year |
-| Parliamentary expense allowance (CEAP) expenses | annual file (zip) | together with the year |
-| Requested proposal that did not come in the loads | API | on-demand queue, every 15 s |
+| Legislative terms, parties | API | weekly (Sunday 04:00), reference data |
+| Deputies and history, legislative bodies and members, parliamentary fronts and members | single files (bodies' members per term) | weekly, reference data |
+| Proposals (authors, topics, processing steps), events (bodies, attendance), voting events (votes, caucus guidance, objects, proposals) | per-year files | daily (05:30): the current year and, in January, the previous one |
+| Parliamentary allowance (CEAP) expenses | annual zip | with the year |
+| A requested proposal that is not in the database | API | on-demand queue, every 15 s |
 
-Example: the daily load of one of the year's files (`LoadYearUsecase` repeats this for each file).
+Example: the daily load of a year.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant J as DataLoadScheduler (cron)
+    participant J as DataLoadScheduler
     participant S as SynchronizationService
+    participant Y as LoadYearUsecase
     participant U as LoadFileUsecase
     participant K as ChamberFilesClient
     participant P as Ports (DataLoadPort, FileImportPort)
     participant DB as Postgres
 
-    J->>S: loadYear(2026)
-    S->>U: execute(VOTACOES, 2026)
-    U->>K: download(url)
-    K-->>U: local file + SHA-256
-    U->>P: loads.lastCompleted(resource, url)
-    alt same hash as the last completed load
-        U-->>S: SEM_MUDANCAS (nothing is rewritten)
-    else new file
-        U->>P: loads.start(ARQUIVO_ANUAL, resource, url, hash...)
-        P->>DB: INSERT controle.carga (own transaction)
-        U->>P: fileImport.importFile(resource, csv)
-        P->>DB: CREATE TEMP TABLE stg + COPY stg FROM STDIN
-        P->>DB: carga/votacoes.sql: INSERT ... SELECT with ids resolved set-based
-        U->>P: loads.complete(rowsRead, rowsWritten)
+    J->>S: waitingForLock(3 h, loadYear(2026))
+    S->>Y: execute(2026)
+    loop each file of the year (ChamberFile order)
+        Y->>U: execute(file, 2026)
+        U->>K: download(url)
+        K-->>U: local file + SHA-256
+        U->>P: loads.lastCompleted(resource, url)
+        alt same hash as the last completed load
+            U-->>Y: SEM_MUDANCAS
+        else new file
+            U->>P: loads.start(...)
+            P->>DB: INSERT controle.carga (own transaction)
+            U->>P: fileImport.importFile(...)
+            P->>DB: COPY into a temp table, validate, run carga/{resource}.sql
+            U->>P: loads.complete(...) or loads.reject(...)
+        end
     end
-    S->>S: the year's expenses (if anything changed, RecalculateYearSummariesUsecase)
-    S->>S: clears the read caches
+    Y->>Y: expenses (LoadYearExpensesUsecase); summaries if anything changed
+    S->>S: dataset exports for the year (section 4.3)
+    S->>S: clear the Caffeine caches and purge the Cloudflare cache
 ```
 
 Rules of the synchronization flow:
 
-- Every run creates a row in `controle.carga` (source, resource, origin, API version, mapping
-  version, period, hash, counts, status). Root entities receive `carga_id`.
-- **Set-based conversion:** for files, the CSV goes raw into the temporary table and the script
-  `resources/carga/{resource}.sql` converts everything at once (URI→id with `core.id_da_uri`, acronym→id, text→type).
-  For the API and the allowance file, conversion is done in Java by the `XRawMapper`s.
-- At the end, it recalculates only the summaries of the affected year (`leitura.*`). Roll-call attendance uses as
-  its denominator the Plenary roll-call voting events held during the mandate in office (`core.deputado_mandato`).
-  The Chamber's history sometimes leaves the last mandate open as "Exercício" (in office) after the deputy leaves
-  (e.g. resigning to become a mayor); that is why a year with no votes and no meeting attendance at all is removed
-  from the denominator (`ActivitySummaryAdapter.recalculateAttendanceAndOutput`).
-- Voting outcome (`resultado`: `APROVADA`, `REJEITADA`, `TEXTO_MANTIDO`, `TEXTO_SUPRIMIDO` or null): the
-  approval reported by the Chamber; without it (separate-vote requests, text votes), the description ("Mantido o
-  texto", "Suprimido o texto"...). Rule in `core.model.VotingOutcome`, repeated in SQL for the filter
-  (`VotingEventQueryAdapter.RESULT`); an integration test checks that the two agree.
-- **Transactions per step:** the record in `controle.carga` uses its own transaction (`REQUIRES_NEW`), so
-  that a failure is recorded as `FALHOU`. Each write step (replacing the data, recalculating
-  summaries) is atomic, and the data load only becomes `CONCLUIDA` after all of them.
-- **One data load at a time:** `SynchronizationService` holds a lock; a second load gets 409.
-- **Same file, load skipped:** if the SHA-256 of the downloaded file equals that of the last completed
-  load from the same URL, nothing is rewritten. The raw file stays on disk (`nexopublico.arquivos.diretorio-bruto`),
-  outside the database, so it can be reprocessed without downloading again.
-- **Triggering:** scheduled (`DataLoadScheduler`, enabled by `NEXO_AGENDAMENTO=true`) or manual
-  (`/admin/cargas`, with authentication).
-- **On demand:** when someone opens a proposal that is not in the database, `FindLegislativeProposalUsecase`
-  records the request in `controle.fila_sob_demanda` and the API responds 202 with `Retry-After`. The consumer
-  (`QueueProcessing`) fetches the proposal from the Chamber API and stores it, with a `SOB_DEMANDA` data load.
+- **Traceability.** Every run creates a row in `controle.carga` (source, resource, origin URL, API and mapping
+  versions, period, hash, row counts, status). Root entities keep `carga_id`.
+- **Set-based conversion.** The CSV goes raw into a temporary table and `resources/carga/{resource}.sql` converts
+  everything at once (URI→id with `core.id_da_uri`, acronym→id, text→type). The API and the allowance file are
+  converted in Java by the mappers of section 3.3.
+- **Validation before replacing data** (`DataLoadValidation`). A file missing columns the script uses, empty, with
+  fewer than half the previous load's rows, or whose conversion drops far more rows than before is rejected: the
+  transaction rolls back, the load is recorded as `RECUSADA` and the database keeps the last good data.
+- **Transactions per step.** `controle.carga` rows are written in their own transaction (`REQUIRES_NEW`), so a
+  failure is still recorded as `FALHOU`. Each import is one transaction.
+- **Unchanged file, load skipped.** The raw file stays on disk (`nexopublico.arquivos.diretorio-bruto`), outside the
+  database, so it can be reprocessed without downloading again.
+- **Summaries.** After the files, only the affected year's `leitura` summaries are recalculated. Roll-call
+  attendance uses as its denominator the Plenary roll-call votes held while the deputy was in office
+  (`core.deputado_mandato`). The Chamber's history sometimes leaves a mandate open as "Exercício" after the deputy
+  leaves, so a year with no vote and no meeting attendance at all is left out of the denominator
+  (`ActivitySummaryAdapter`).
+- **Voting outcome** (`APROVADA`, `REJEITADA`, `TEXTO_MANTIDO`, `TEXTO_SUPRIMIDO` or null) is derived, not stored:
+  the approval reported by the Chamber or, without it, the description ("Mantido o texto"...). The rule lives in
+  `core.model.VotingOutcome` and again in SQL for the filter (`VotingEventQueryAdapter.RESULT`); an integration test
+  checks that both agree.
+- **One bulk load at a time.** `SynchronizationService` holds a `ReentrantLock`. Admin calls fail at once with 409
+  when it is taken; scheduled jobs wait up to 3 hours. The admin panel queue (`DataLoadQueue`) runs its tasks one at
+  a time on a single thread.
+- **Caches after a load.** Only a load that wrote data (or failed midway) clears the Caffeine caches and purges the
+  Cloudflare cache, still inside the lock.
+- **On demand.** When someone opens a proposal that is not in the database, `FindLegislativeProposalUsecase`
+  records it in `controle.fila_sob_demanda` (deduplicated; at most 200 pending and a per-client hourly quota) and
+  the API responds 202 with `Retry-After`.
+  `QueueProcessing` fetches it from the Chamber API outside the bulk lock and stores it with a `SOB_DEMANDA` load.
 
 ### 4.3 Downloadable dataset
 
-At the end of a data load that wrote data (`loadYear`, `loadExpenses`, `recalculateSummaries`), inside the same
-lock, `SynchronizationService` calls `GenerateDatasetExportsUsecase` for the year. For each dataset
-(`ExportDataset`), `DatasetExportAdapter` runs `resources/exportacao/{dataset}.sql` with
-`COPY ... TO STDOUT`; the use case compresses it with gzip, calculates the SHA-256 of the compressed file,
-publishes it by atomic rename (`DiskExportStorage`), records it in `controle.exportacao` and only then deletes the
-previous version. A failure in one dataset is logged and keeps the previous version published; the data load is
-not undone. Each dataset's dictionary sits next to its SQL (`{dataset}.json`), and a test checks that the CSV
-header matches the dictionary's columns.
+At the end of a load that wrote data, still inside the lock, `SynchronizationService` asks `DatasetExportService`
+to regenerate the year's files. For each `ExportDataset`, `DatasetExportAdapter` runs
+`resources/exportacao/{dataset}.sql` with `COPY ... TO STDOUT`; `GenerateDatasetExportsUsecase` compresses it with
+gzip, computes the SHA-256 of the compressed file, publishes it by atomic rename (`DiskExportStorage`), records it in
+`controle.exportacao` and only then deletes the previous version. A failing dataset is logged and keeps its previous
+version; the load is not undone. Each dataset's dictionary sits next to its SQL (`{dataset}.json`), and a test checks
+that the CSV header matches it.
 
-`DataApi` serves the catalog, the data package (Frictionless) and the files. The files are served straight from
-disk (`Resource`, with Range and ETag = SHA-256) and bypass `CacheHttpFilter`, which would hold the whole body in
-memory. Details in [`spec-circulacao.md`](spec-circulacao.md), F4.
+`DataApi` serves the catalog, the Frictionless data package and the files, straight from disk (`Resource`, with
+Range and ETag = SHA-256). Details in [`spec-circulacao.md`](spec-circulacao.md), F4.
+
+### 4.4 Scheduled jobs
+
+| Job | When | Enabled by |
+|---|---|---|
+| `DataLoadScheduler` | daily 05:30 (year files) and Sunday 04:00 (reference data), Brasília time | `NEXO_AGENDAMENTO=true` |
+| `DataRepair`: loads terms and years the database should have and does not (`DataCoverage`), with growing backoff on failures | every 2 min | `NEXO_AGENDAMENTO=true` |
+| `QueueProcessing`: on-demand queue; old requests deleted daily at 04:15 | every 15 s | on by default (`NEXO_FILA`) |
+| `PeriodicSourceCheck`: Chamber API and file portal availability, for the site notice | every 5 min | on by default (`NEXO_VERIFICACAO`) |
+| `DatasetExportRepair`: regenerates dataset files missing from disk | every 6 h | on by default |
+| `AccountCleanup`: account data retention | daily 04:30 | accounts enabled |
+| `CacheWarmUp`: computes the proximity map and the outlier lab once after boot | at startup | on by default (`NEXO_AQUECIMENTO_CACHES`) |
+| `VisitCounter`, `ApiKeyUsageCounter`: write counts kept in memory | every 15 s / 60 s | always |
+
+The scheduler has four threads (`spring.task.scheduling.pool.size`), so a load that holds one for hours does not
+stop the queue, the source check or the counters.
 
 ---
 
-## 5. Errors
+## 5. Errors and limits
 
-Exceptions originate in `core` (or in `application`) and are translated into HTTP **only** in the
-`@RestControllerAdvice` of `presentation/validation`. The body follows the Problem Details standard
-(RFC 9457).
+Exceptions originate in `core` or `application` and become HTTP responses only in `ErrorHandling`. The body follows
+Problem Details (RFC 9457).
 
 | Situation | Exception | HTTP |
 |---|---|---|
-| Invalid parameter | `MethodArgumentNotValidException` / validation | 400 |
-| Resource not found in the database | `ResourceNotFoundException` | 404 |
-| Data still being loaded (on demand) | `DataBeingLoadedException` | 202, with `Retry-After` |
-| Data load triggered while another is running (`/admin`) | `DataLoadInProgressException` | 409 |
-| Request limit | (rate-limit filter) | 429, with `Retry-After` and `"limite": "requisicoes"` |
-| A use case's quota (proposals requested from the Chamber, dataset downloads) | `LimitExceededException` | 429, with `Retry-After` and `"limite": "cota"` |
-| Query exceeded the time limit | `QueryTimeoutException`: the read transaction's `timeout` cancels the statement in the database | 503, with `Retry-After` |
-| Invalid account data (short or leaked password, malformed email) | `InvalidDataException` | 400, with `erros` |
+| Invalid parameter | Bean Validation / `InvalidParameterException` | 400 |
+| Resource not found, or a followed item or key of another account | `ResourceNotFoundException` | 404 |
+| Proposal requested from the Chamber, not loaded yet | `DataBeingLoadedException` | 202, `Retry-After` |
+| Bulk load triggered while another runs (`/admin`) | `SynchronizationService.DataLoadInProgressException` | 409 |
+| Request rate above the bucket | (`RateLimitFilter`) | 429, `Retry-After`, `"limite": "requisicoes"` |
+| A per-client quota in a use case (on-demand proposals, dataset downloads, account actions) | `LimitExceededException` | 429, `Retry-After`, `"limite": "cota"` |
+| Query over its transaction timeout | `QueryTimeoutException` / `TransactionTimedOutException` | 503, `Retry-After` |
+| No free heavy-query slot; on-demand queue full; code email above the daily cap or failed | `ServiceBusyException` | 503, `Retry-After` |
+| Invalid account data (short or leaked password, malformed email) | `InvalidDataException` | 400 |
 | Wrong, expired or exhausted verification code | `InvalidCodeException` | 400 |
-| Wrong email or password; nonexistent or expired session | `InvalidCredentialsException` | 401, same message for a nonexistent account |
-| Code sending above the daily email cap, or failed | `ServiceBusyException` (`AccountMail`) | 503, with `Retry-After` |
-| Nonexistent or revoked API key in `X-Nexo-Chave` | (rate-limit filter) | 401; consumes one token from the IP's bucket |
-| Followed item, report or key that does not exist or belongs to another account | `ResourceNotFoundException` | 404 |
+| Wrong email or password; unknown or expired session | `InvalidCredentialsException` | 401, same message for an unknown account |
+| Unknown or revoked key in `X-Nexo-Chave` | (`RateLimitFilter`) | 401, after spending a token from the IP's bucket |
 | Unexpected error | any other | 500, without internal details |
+
+Request handling, in filter order: `RequestIdFilter` (correlation id), `ApiKeyFilter` (only with accounts),
+`RateLimitFilter`, `CacheHttpFilter`, then Spring Security.
+
+- **Security.** `GET`/`HEAD` on `/api/**` and the OpenAPI pages are public; `/admin/**` requires HTTP Basic with role
+  `ADMIN` and `/interno/**` with role `INTERNO`, each user created only when its password is set; anything else is
+  denied. Stateless: no session, no cookies, no CSRF.
+- **Rate limit.** A token bucket per IP (IPv6 per /64) on `/api/**`: 120 per minute, bursts of 40
+  (`NEXO_LIMITE_POR_MINUTO`, `NEXO_LIMITE_RAJADA`). A valid personal key gets its own bucket (600/100). The site's
+  server authenticates with the internal password and passes the visitor's IP, so each visitor keeps their own
+  bucket. In memory, per instance.
+- **Heavy queries.** `HeavyQueries` lets at most 2 analyses compute at once (`nexopublico.pesadas.simultaneas`) and
+  takes the slot before opening the transaction, so waiting requests hold no connection; with no slot within 2 s the
+  response is 503. With the 10-connection pool, the rest of the site keeps working.
+- **Caches.** Caffeine caches with a size cap per cache and a 24 h expiry as a fallback (`CacheConfig`);
+  `sync = true` on the analyses collapses identical concurrent requests. `CacheHttpFilter` sets `Cache-Control` per
+  route.
 
 ---
 
@@ -526,10 +492,11 @@ Exceptions originate in `core` (or in `application`) and are translated into HTT
 
 1. Interface in `presentation/api` with route and documentation.
 2. `XRequest` with validation and `XResponse` in `presentation`.
-3. `XFilterDTO` and `XResultDTO` in `application/dto`.
-4. `XMapper` in `presentation/mapping` (Request→DTO, DTO→Response).
+3. Input and output: an application DTO, a use case `Input` record or a `core/model/query` read model.
+4. Mapper in `presentation/mapping` (Request→input, result→Response).
 5. Use case in `application/usecases/cases/<feature>`, implementing `Usecase<E, S>`.
-6. Method in the feature's service, with a transaction.
+6. Method in the feature's service, with a transaction (and `@Cacheable` if the result is stable between loads; add
+   the cache and its size cap to `CacheConfig`).
 7. New rules in `core/rule`, with a pure unit test.
 8. Port in `core/port` (if it does not exist yet) and adapter in `repository/adapter`.
 9. Controller implementing the interface.
@@ -544,40 +511,38 @@ Nothing requires Docker or internet access, except the tests tagged `camara`.
 
 | Type | How | Command |
 |---|---|---|
-| Unit | `core` rules and use cases with mocked ports | `mvnw test` |
-| Integration | Subclasses of `IntegrationTest`: the whole application with MockMvc | `mvnw test` |
-| Real Chamber API | `ChamberClientsTest` (`@Tag("camara")`, needs internet) | `mvnw test -Dgroups=camara -DexcludedGroups=` |
+| Unit | `core` rules and use cases with mocked ports | `./mvnw test` |
+| Integration | Subclasses of `IntegrationTest`: the whole application with MockMvc | `./mvnw test` |
+| Compatibility | Applied migrations unchanged, HTTP contract, codes already stored in the database | `./mvnw test` |
+| Real Chamber API | `ChamberClientsTest` (`@Tag("camara")`) | `./mvnw test -Dgroups=camara -DexcludedGroups=` |
 
-Integration tests run against a **real, embedded Postgres 18** (`EmbeddedPostgresDatabase`, zonky binaries
-downloaded by Maven, with `pg_trgm` and `unaccent`). Each Spring context gets a fresh database,
-Flyway applies the migrations and `TestDataLoad` loads a **fictitious** dataset:
+Integration tests run against a **real embedded Postgres 18** (`EmbeddedPostgresDatabase`, zonky binaries from
+Maven, with `pg_trgm` and `unaccent`). Each Spring context gets a fresh database, Flyway applies the migrations and
+`TestDataLoad` loads a **fictitious** dataset:
 
 - reference data, proposals, events and voting events via SQL (`src/test/resources/fixtures/base.sql`);
-- parliamentary fronts and expenses through the **real ingestion path** (download, hash, `COPY`, scripts and
-  summaries), downloading from `ChamberFileServer`, a local HTTP server that serves `src/test/resources/arquivos-camara`
-  in place of the Chamber's servers.
+- parliamentary fronts and expenses through the **real ingestion path** (download, hash, `COPY`, scripts),
+  downloading from `ChamberFileServer`, a local HTTP server that serves `src/test/resources/arquivos-camara`;
+- activity summaries through the real recalculation.
 
-Tests with the same configuration share the context and the database; that is why they do not modify the data.
+Tests with the same configuration share the context and the database, so they must not modify the data.
 
-**Local app without Docker:** `mvnw spring-boot:test-run` starts the application with embedded Postgres on port
-55432, with the data kept between runs in `%TEMP%/nexopublico/pgdata` (`$TMPDIR` outside Windows).
-To load data, set `NEXO_ADMIN_PASSWORD` and call `/admin/cargas` (reference data, then each year).
-The API documentation is at `/swagger-ui.html`.
+**Local app without Docker:** `./mvnw spring-boot:test-run` starts the application with embedded Postgres on port
+55432. The data stays between runs in `~/.local/share/nexopublico` (`NEXO_DIRETORIO_DADOS` changes it). To load data,
+set `NEXO_ADMIN_PASSWORD` and follow [`cargas.md`](cargas.md). The API documentation is at `/swagger-ui.html`.
 
-**Accounts when running locally:** `docker compose up -d mailpit` starts Mailpit, a test SMTP server that
-keeps emails instead of delivering them; the inbox is at http://localhost:18025, where the
-verification codes appear. The application needs:
+**Accounts locally:** `docker compose up -d mailpit` starts Mailpit, an SMTP server that keeps emails instead of
+delivering them (inbox at http://localhost:18025, where the verification codes appear). On Windows, `dev.ps1` sets
+these variables; elsewhere:
 
 | Variable | Local value |
 |---|---|
 | `NEXO_CONTAS` | `true` |
 | `NEXO_SEGREDO_CODIGOS` | any text with 32 or more characters (`openssl rand -hex 32`) |
-| `NEXO_SITE_URL` | address of the local frontend (e.g. `http://localhost:5173`) |
-| `NEXO_SMTP_HOST` / `NEXO_SMTP_PORTA` | `localhost` / `1025` (`mailpit` / `1025` if the backend runs in a container on the same network) |
+| `NEXO_SITE_URL` | address of the local frontend (`http://localhost:5173`) |
+| `NEXO_SMTP_HOST` / `NEXO_SMTP_PORTA` | `localhost` / `1025` (`mailpit` / `1025` from a container on the same network) |
 | `NEXO_SMTP_AUTENTICAR` / `NEXO_SMTP_STARTTLS` | `false` / `false` |
+| `NEXO_INTERNO_SENHA` | any value, the same in the frontend |
 
-The frontend needs `NEXO_CONTAS=true`, `NEXO_SITE_URL` (its own address, for the forms' origin
-check) and `NEXO_INTERNO_SENHA` equal to the backend's. Legal requirements for accounts: `docs/conformidade-legal.md`.
-
-To see the news of a followed item locally: follow it on the site and open the following page; only facts of the
-last 30 days show up.
+The frontend needs `NEXO_CONTAS=true`, `NEXO_SITE_URL` (its own address, for the forms' origin check) and the same
+`NEXO_INTERNO_SENHA`. Legal requirements for accounts: [`conformidade-legal.md`](conformidade-legal.md).

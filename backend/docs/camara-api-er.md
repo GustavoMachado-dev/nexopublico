@@ -4,8 +4,8 @@ Map of how API v2 (`https://dadosabertos.camara.leg.br/api/v2`) organizes its da
 the 79 endpoints, the `infrastructure/chamber/dto/*Raw.java` DTOs (which mirror the real JSON) and calls
 to the API on 2026-10-09.
 
-Entity and attribute names are **the API's**, with no translation or normalization: this document is the
-starting point for the internal model, not the internal model itself.
+Entity and attribute names are **the API's**, with no translation or normalization. Sections 1 to 8 describe the
+API; [section 9](#9-how-the-database-stores-it) shows what the database keeps and how it resolves the findings.
 
 Diagram conventions:
 
@@ -545,13 +545,13 @@ erDiagram
         long idOrgao FK "id only in the detail; the list has uri/sigla"
         string siglaOrgao
         long idEvento FK "id only in the detail; the list has uri"
-        string proposicaoObjeto "e.g. PL 1234/2024"
-        string uriProposicaoObjeto FK "uri; may be null"
+        string proposicaoObjeto "list only; e.g. PL 1234/2024"
+        string uriProposicaoObjeto FK "list only; uri, may be null"
         string descricao
         int aprovacao "1, 0 or null"
         string descUltimaAberturaVotacao
         datetime dataHoraUltimaAberturaVotacao
-        string ultimaApresentacaoProposicao "object: data, descricao, cited uri"
+        string ultimaApresentacaoProposicao "object: dataHoraRegistro, descricao, uriProposicaoCitada"
     }
     VOTACAO_PROPOSICAO {
         string idVotacao FK
@@ -637,17 +637,15 @@ The aggregators `/referencias/deputados`, `/referencias/eventos`, `/referencias/
    group booleans come as `"0"`/`"1"`.
 5. **The same entity appears in several summarized formats.** The "summarized deputy"
    (`id, nome, siglaPartido, siglaUf, idLegislatura, urlFoto...`) appears in ~10 endpoints with
-   small variations; the same goes for proposal, body and voting event. In the database, store it once and
-   reference it.
+   small variations; the same goes for proposal, body and voting event.
 6. **Implicit entities, with no endpoint of their own:** FORNECEDOR (CNPJ/CPF of the expenses), TEMA,
-   GABINETE, LOCAL_CAMARA, event phase. Supplier and topic are good candidates for tables
-   of their own, for search.
+   GABINETE, LOCAL_CAMARA, event phase.
 7. **Associations with validity periods.** Body, Mesa, leadership, front and group memberships have
    `dataInicio`/`dataFim` (null = current); the deputy's and the party's status change per legislative term.
-   A model with history (validity periods) answers "who was X on a given date".
+   Only a model with validity periods answers "who was X on a given date".
 8. **Time-window defaults.** Without filters, `/eventos` returns ±5 days, `/proposicoes` and
    `/votacoes` only the last 30 days, and `/votacoes` requires `dataInicio`/`dataFim` in the same year.
-   A full data load has to iterate over windows.
+   Loading the history through the API means iterating over windows.
 9. **Pagination** through `links[]` (`self`, `next`, `first`, `last`), with `?pagina=` and `?itens=`
    (voting events: max. 100). `/votacoes/{id}/votos` is not paginated.
 10. **Special responses.** `/proposicoes/{id}/votacoes` responds **404** when there are no voting events
@@ -656,3 +654,45 @@ The aggregators `/referencias/deputados`, `/referencias/eventos`, `/referencias/
     guidance only exists in Plenary voting events.
 11. **Duplicates within the API itself:** `historico` vs `historico-old`, pairs of `/referencias`
     endpoints with the same content, and `/eventos/{id}/orgaos` identical to the event's `orgaos` field.
+
+---
+
+## 9. How the database stores it
+
+The history and the daily updates come from the Chamber's bulk files (`dadosabertos.camara.leg.br/arquivos`, CSV),
+not from the API: one file per resource and year replaces thousands of paginated calls and avoids the time windows
+of finding 8. The API is used for legislative terms, parties and single proposals requested on demand. The bulk
+files carry the same entities with flatter columns (for example `idPartido` in the deputies' history, which avoids
+finding 2 there). The schema is in `backend/src/main/resources/db/migration` (V1 and V2 for the Chamber's data).
+
+| API entity | Table in `core` | Notes |
+|---|---|---|
+| LEGISLATURA | `legislatura` | The term number is the key (57) |
+| PARTIDO | `partido` | `sigla` indexed, not unique |
+| DEPUTADO, DEPUTADO_STATUS | `deputado`, `deputado_mandato` | Status history with `inicio`/`fim` (null = current); `deputado.email` is the GABINETE email |
+| ORGAO, ORGAO_MEMBRO | `orgao`, `membro_orgao` | Membership with `inicio`/`fim` |
+| FRENTE, FRENTE_MEMBRO | `frente`, `membro_frente` | No membership dates: the API sends them null |
+| PROPOSICAO | `proposicao` | The last processing step is copied into it (`situacao_id`, `orgao_atual_id`, `relator_atual_id`...) to filter without joining `tramitacao`; full-text index on `ementa` + `keywords` |
+| TRAMITACAO, PROPOSICAO_AUTOR, PROPOSICAO_TEMA | `tramitacao`, `autoria`, `proposicao_tema` | Authors that are neither a deputy nor a body keep only the name |
+| EVENTO, EVENTO_ORGAO, EVENTO_DEPUTADO | `evento`, `evento_orgao`, `presenca_evento` | Type and status stored by description, as the files carry them |
+| VOTACAO, VOTACAO_PROPOSICAO | `votacao`, `votacao_proposicao` | `papel` 1 = afetada, 2 = objeto possível |
+| VOTO | `voto` | Partitioned by legislative term; keeps the deputy's party on the date of the vote |
+| ORIENTACAO | `orientacao` | `sigla` + `tipo_lideranca`; `partido_id` only for party guidance (type P) |
+| DESPESA, FORNECEDOR | `despesa`, `fornecedor` | Partitioned by year, amounts in cents; supplier by CNPJ/CPF digits |
+| References, TEMA | `uf`, `opcao_voto`, `tipo_despesa`, `tipo_proposicao`, `situacao_proposicao`, `tipo_tramitacao`, `tipo_autor`, `tipo_orgao`, `tipo_evento`, `situacao_evento`, `tema` | `smallint` keys |
+
+Not stored: BLOCO, GRUPO, LIDERANCA, MESA_MEMBRO, DISCURSO, MANDATO_EXTERNO, OCUPACAO, PROFISSAO, PAUTA_ITEM,
+EVENTO_REQUERIMENTO and PROPOSICAO_RELACIONADA (of the links between proposals, only `uriPropPrincipal` is kept,
+as `proposicao.proposicao_principal_id`).
+
+How the findings are handled:
+
+- **Keys (1, 4).** Every Chamber entity has an internal integer key plus `id_camara` (unique); the voting-event id
+  stays as text only in `votacao.id_camara`. Load scripts extract ids from URIs with `core.id_da_uri` and convert
+  numbers sent as text into numeric types.
+- **Acronyms (2, 3).** Guidance keeps the bloc or leadership acronym as text and links to a party only by its URI.
+  The allowance file has only the party acronym, so each expense takes the most recent party with that acronym.
+- **Repeated summaries (5, 6).** Each entity is stored once and referenced by key. Supplier and topic have tables of
+  their own; supplier, deputy and front names have trigram indexes for accent- and typo-tolerant search.
+- **Validity (7).** `deputado_mandato` answers "which party and state on a given date" and is the base of roll-call
+  attendance (only periods in office count).
