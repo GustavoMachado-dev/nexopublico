@@ -12,7 +12,7 @@ visitante → Cloudflare → Caddy (443) ─┬→ frontend (páginas) ─→ ba
 
 ## 1. Servidor do zero
 
-Servidor atual: Hostear Enterprise KVM H4, Ubuntu 24.04 (x86), 2 vCPU, 3,7 GiB de RAM, 60 GB NVMe. Com os anos de 2008 a 2026 carregados, o disco usado fica em cerca de 16 GB (banco, arquivos da Câmara e imagens Docker).
+Servidor de referência: VPS KVM x86 com 2 vCPU, 4 GB de RAM e 60 GB NVMe, Ubuntu 24.04. Com os anos de 2008 a 2026 carregados, o disco usado fica em cerca de 16 GB (banco, arquivos da Câmara e imagens Docker).
 
 Na ordem. O passo 1 roda como root (console do provedor ou primeiro acesso SSH); os demais, como `nexo`.
 
@@ -54,14 +54,13 @@ echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-nexo.conf && sudo sysctl --s
 6. Atualizações automáticas de segurança: `sudo apt-get install -y unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades`.
 7. IPv6: se `ping -6 -c1 cloudflare.com` falha porque o gateway do provedor fica fora do prefixo do servidor, acrescente `on-link: true` à rota `to: default` com o gateway IPv6 em `/etc/netplan/*.yaml` e aplique com `sudo netplan try`. O script do firewall usa essa rota para achar a interface.
 8. Docker Engine e plugin Compose pelo repositório oficial (https://docs.docker.com/engine/install/ubuntu/). Depois, `sudo usermod -aG docker nexo` e entre de novo.
-9. Código: repositórios bare no servidor, que recebem o push da máquina de desenvolvimento (remoto `servidor`), e uma cópia de trabalho de cada, lado a lado. Com outra estrutura, defina `NEXO_FRONTEND_DIR` no `.env`.
+9. Código: um repositório bare no servidor, que recebe o push da máquina de desenvolvimento (remoto `servidor`), e uma cópia de trabalho dele. O compose acha o frontend em `../../frontend`; com outra estrutura, defina `NEXO_FRONTEND_DIR` no `.env`.
 
 ```sh
 sudo install -d -o nexo -g nexo /srv/nexopublico && cd /srv/nexopublico
-git init --bare git/backend.git && git init --bare git/frontend.git
-# na sua máquina, em cada repositório: git push servidor translate/en
-git clone -b translate/en git/backend.git nexopublico-backend
-git clone -b translate/en git/frontend.git nexopublico-frontend
+git init --bare git/nexopublico.git
+# na sua máquina: git push servidor main
+git clone git/nexopublico.git nexopublico
 ```
 
 ## 2. Firewall
@@ -69,7 +68,7 @@ git clone -b translate/en git/frontend.git nexopublico-frontend
 A porta 443 aceita só as faixas do Cloudflare: ninguém contorna o cache e o limite do Cloudflare chamando o servidor direto. Portas publicadas pelo Docker não passam pelas regras do `ufw`, por isso `firewall-cloudflare.sh` monta a cadeia `NEXO-CF` (chamada pela `DOCKER-USER`) além das regras do `ufw`. O script também mantém `cloudflare-ips.caddy`, as faixas em que o Caddy confia para ler `CF-Connecting-IP`, e reinicia o Caddy quando a lista muda. Instale-o para rodar ao subir o Docker e toda semana:
 
 ```sh
-cd /srv/nexopublico/nexopublico-backend/implantacao
+cd /srv/nexopublico/nexopublico/backend/implantacao
 sudo install -m 755 firewall-cloudflare.sh /usr/local/sbin/nexo-firewall-cloudflare
 printf '[Unit]\nDescription=Porta 443 apenas para o Cloudflare\nAfter=docker.service network-online.target\nWants=network-online.target\nPartOf=docker.service\n\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/local/sbin/nexo-firewall-cloudflare\n\n[Install]\nWantedBy=multi-user.target docker.service\n' | sudo tee /etc/systemd/system/nexo-firewall-cloudflare.service
 printf '[Unit]\nDescription=Atualiza as faixas do Cloudflare\n\n[Timer]\nOnCalendar=weekly\nRandomizedDelaySec=1h\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n' | sudo tee /etc/systemd/system/nexo-firewall-cloudflare.timer
@@ -103,7 +102,7 @@ printf 'basicConstraints=CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedK
 openssl x509 -req -in aop-cliente.csr -CA aop-ca.pem -CAkey aop-ca.key -CAcreateserial -days 5475 -sha256 \
   -extfile ext.cnf -out aop-cliente.pem
 shred -u aop-ca.key
-sudo install -o root -g root -m 644 aop-ca.pem /srv/nexopublico/nexopublico-backend/implantacao/certs/
+sudo install -o root -g root -m 644 aop-ca.pem /srv/nexopublico/nexopublico/backend/implantacao/certs/
 ```
 
 2. Crie um token de API com *Zone → SSL and Certificates → Edit* e *Zone → Zone → Read*, restrito à zona e válido por um dia. Leia-o com `read -rs`, sem passar pelo histórico do shell.
@@ -124,7 +123,7 @@ Para conferir, abra uma página duas vezes: a segunda resposta traz `cf-cache-st
 ## 4. Variáveis
 
 ```sh
-cd /srv/nexopublico/nexopublico-backend/implantacao
+cd /srv/nexopublico/nexopublico/backend/implantacao
 cp .env.exemplo .env && chmod 600 .env
 openssl rand -hex 32   # uma vez para cada senha
 ```
@@ -173,7 +172,7 @@ Tudo o que vem da Câmara pode ser recarregado (em horas); a contagem de visitas
 **Diário, no servidor, guardando 14 dias:**
 ```sh
 sudo mkdir -p /srv/nexopublico/backups
-echo '15 3 * * * root cd /srv/nexopublico/nexopublico-backend/implantacao && docker compose exec -T postgres pg_dump -U nexopublico -Fc nexopublico > /srv/nexopublico/backups/nexopublico-$(date +\%F).dump && find /srv/nexopublico/backups -name "*.dump" -mtime +14 -delete' | sudo tee /etc/cron.d/nexopublico-backup
+echo '15 3 * * * root cd /srv/nexopublico/nexopublico/backend/implantacao && docker compose exec -T postgres pg_dump -U nexopublico -Fc nexopublico > /srv/nexopublico/backups/nexopublico-$(date +\%F).dump && find /srv/nexopublico/backups -name "*.dump" -mtime +14 -delete' | sudo tee /etc/cron.d/nexopublico-backup
 ```
 
 **Cópia cifrada no Cloudflare R2**, contra a perda do servidor:
@@ -198,13 +197,13 @@ docker compose start backend frontend
 
 ## 8. Atualização
 
-Na sua máquina, `git push servidor translate/en` nos dois repositórios. No servidor:
+Na sua máquina, `git push servidor main`. No servidor:
 
 ```sh
-cd /srv/nexopublico/nexopublico-backend/implantacao && ./atualizar.sh
+cd /srv/nexopublico/nexopublico/backend/implantacao && ./atualizar.sh
 ```
 
-O script baixa os dois repositórios, reconstrói um de cada vez o que mudou, sobe os contêineres e espera todos ficarem saudáveis, reinicia o Caddy se o `Caddyfile` mudou e limpa o cache do Cloudflare se o frontend mudou (sem isso, as páginas guardadas apontam para os arquivos JavaScript do build anterior). `--forcar` refaz tudo sem commits novos. Se o `git pull` recusar por `cloudflare-ips.caddy` alterado pelo firewall, rode `git checkout -- cloudflare-ips.caddy`, repita e depois `sudo systemctl restart nexo-firewall-cloudflare`.
+O script baixa o repositório, reconstrói um de cada vez o que mudou (backend, depois frontend), sobe os contêineres e espera todos ficarem saudáveis, reinicia o Caddy se o `Caddyfile` mudou e limpa o cache do Cloudflare se o frontend mudou (sem isso, as páginas guardadas apontam para os arquivos JavaScript do build anterior). `--forcar` refaz tudo sem commits novos. Se o `git pull` recusar por `cloudflare-ips.caddy` alterado pelo firewall, rode `git checkout -- cloudflare-ips.caddy`, repita e depois `sudo systemctl restart nexo-firewall-cloudflare`.
 
 **Uma vez por mês**, as correções das imagens base, que chegam sob a mesma versão:
 ```sh

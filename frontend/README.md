@@ -8,7 +8,7 @@
 
 The website of **NexoPúblico**, a civic-tech platform that turns the Brazilian Chamber of Deputies' open data into
 explainable metrics. Server-rendered with React Router 8; it talks only to the project's own API
-([`nexopublico-backend`](../nexopublico-backend)) — no page calls the Chamber directly.
+([`backend/`](../backend)) — no page calls the Chamber directly.
 
 **Live site:** https://nexopublico.app.br
 
@@ -77,13 +77,13 @@ public/            static assets, PWA manifest, service worker, offline page
 
 Every environment variable is read, with its default, in [`app/lib/config.server.ts`](app/lib/config.server.ts); the
 table with all of them is in [`README.pt-BR.md`](README.pt-BR.md#variáveis-de-ambiente). Production values come from
-`nexopublico-backend/implantacao/compose.yaml` and its `.env.exemplo`.
+`backend/implantacao/compose.yaml` and its `.env.exemplo`.
 
 ## Deployment
 
 Built from the `Dockerfile`: Node 24 on Alpine, production dependencies only, started with `node` directly as the
 unprivileged `node` user. The production Compose file, the Caddyfile and the update script live in
-[`nexopublico-backend/implantacao/`](../nexopublico-backend/implantacao).
+[`backend/implantacao/`](../backend/implantacao).
 
 ## License
 

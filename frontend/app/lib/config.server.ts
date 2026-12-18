@@ -58,8 +58,8 @@ export const config = {
    * Backend address and the limits of the calls this server makes to it (infra/backend). `concurrency` is the
    * bulkhead for the visitors' calls: above it, calls wait up to `waitMs` for a free slot and then answer 503.
    *
-   * @remarks The default, 16, is about 1.6× the backend's connection pool (10). Measured with real data
-   * (docs/relatorios/09): above the pool size, extra calls only queue inside the backend, where the API's other
+   * @remarks The default, 16, is about 1.6× the backend's connection pool (10). Measured with real data:
+   * above the pool size, extra calls only queue inside the backend, where the API's other
    * consumers wait behind them.
    */
   backend: {

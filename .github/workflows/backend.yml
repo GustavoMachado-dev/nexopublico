@@ -1,17 +1,23 @@
-name: CI
+name: Backend
 
 on:
   push:
     branches: [main]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
   pull_request:
     branches: [main]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: backend-${{ github.ref }}
   cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: backend
 
 jobs:
   build-test:
@@ -26,17 +32,18 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-
-      - name: Verify tests and package
-        run: ./mvnw --batch-mode --no-transfer-progress verify
+          cache-dependency-path: backend/pom.xml
 
       - name: Code hygiene (Spotless)
         run: ./mvnw --batch-mode --no-transfer-progress spotless:check
+
+      - name: Verify tests and package
+        run: ./mvnw --batch-mode --no-transfer-progress verify
 
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: surefire-reports
-          path: target/surefire-reports/
+          path: backend/target/surefire-reports/
           if-no-files-found: ignore

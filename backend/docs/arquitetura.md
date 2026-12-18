@@ -8,11 +8,10 @@ Related documents:
 
 - [`camara-api-er.md`](camara-api-er.md): how the Chamber API organizes its data.
 - `relatorio-api-camara-modelagem.pdf`: research on the API and the proposed data model.
-- `relatorio-filtros-e-metricas.pdf`: filters and metrics the application offers.
 - [`spec-circulacao.md`](spec-circulacao.md): previews, citation, sitemap, downloadable dataset, embeddable
   charts, feeds and visit origin.
-- [`spec-contas-ia-infra.md`](spec-contas-ia-infra.md): accounts, email alerts, API key and the lowest-cost
-  infrastructure (proposal). Its AI reports chapter was removed from the product on 2026-11-29.
+- [`spec-contas-ia-infra.md`](spec-contas-ia-infra.md): accounts, followed items, personal API key and the shape of
+  the production infrastructure.
 
 ---
 
@@ -338,7 +337,7 @@ downloading the bulk files (with resume and SHA-256) and reading the allowance f
 
 ### 3.5 Code comments (NexoDoc)
 
-The project's comment standard, shared with the frontend (`nexopublico-frontend/docs/padrao-documentacao.md`):
+The project's comment standard, shared with the frontend (`frontend/docs/padrao-documentacao.md`):
 
 - **Two forms only.** Javadoc (`/** */`) right above the declaration it documents; `//` on its own line right above
   the step it explains. No comment at the end of a code line and no `/* */` block.

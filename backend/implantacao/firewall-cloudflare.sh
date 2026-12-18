@@ -7,7 +7,7 @@
 set -e
 DIR=/etc/nexo
 # Trecho que o Caddyfile importa (trusted_proxies), na pasta de implantação do servidor.
-TRECHO=${NEXO_TRECHO_CADDY:-/srv/nexopublico/nexopublico-backend/implantacao/cloudflare-ips.caddy}
+TRECHO=${NEXO_TRECHO_CADDY:-/srv/nexopublico/nexopublico/backend/implantacao/cloudflare-ips.caddy}
 mkdir -p "$DIR"
 
 # Lista publicada pelo Cloudflare; sem acesso a ela, fica a última baixada.

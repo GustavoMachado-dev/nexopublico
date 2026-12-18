@@ -33,7 +33,7 @@ loads, reviews and updates without building requests by hand:
 
 ```powershell
 $env:NEXO_ADMIN_PASSWORD = 'a-local-password'   # the same one the backend was started with
-cd nexopublico-backend\implantacao
+cd backend\implantacao
 .\carga.ps1 cadastros 57
 .\carga.ps1 ano 2025
 .\carga.ps1 status
@@ -48,7 +48,7 @@ The no-terminal way. The frontend has an isolated area at **`/painel`** (admin o
 own password) where you can **queue several data loads** and follow **each step
 live**. The loads run one at a time on the server; the site uses the backend's queue
 (`/admin/cargas/fila`, below). It is enabled with `NEXO_PAINEL_SENHA` in the frontend; details in
-`../../nexopublico-frontend/README.md`.
+`../../frontend/README.md`.
 
 ## 1. Enable `/admin`
 

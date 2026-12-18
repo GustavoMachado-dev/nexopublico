@@ -4,8 +4,8 @@ Legal basis for the documents published at `/termos` and `/privacidade` (fronten
 `app/routes/privacy.tsx`, component `app/components/legal-document.tsx`), the decisions taken, the sources
 checked and the correspondence between what the documents state and what the system does.
 
-> This document records the reasoning used when drafting. It does not replace a legal opinion: review by a
-> lawyer is among the open items (`docs/pendencias.md`).
+This document records the reasoning used when drafting. It does not replace a legal opinion: review by a lawyer
+is among the open items (section 6).
 
 ## 1. Current version
 
@@ -61,8 +61,7 @@ resolutions, against secondary sources (law firms), because the full text was no
 | International transfer | Art. 33, II, "b": standard clauses of Res. 19/2024 | Pending confirmation in the processors' contracts (section 6) |
 | Venue | The user's domicile | Favorable to the user and compatible with the CDC |
 | Publication of audience statistics | Only groups with 5 accounts or more; smaller ones added up under "Outros" (Others) | `QueryPublicUsageUsecase.MIN`, `PublishedGroups` |
-| Legal basis for alerts | Consent (art. 7º, I), given when following each item; revocable in Minha conta (My account) and through the one-click link in every email | Opt-in per item, as the specification (2.6) foresaw; sending is not required for the account to exist |
-| AI reports | NexoPúblico is neither controller nor processor of the call to Anthropic: it leaves the user's browser, with the user's own key and account | The key never reaches the server (`lib/report/provider.ts`); only public data, without individual expense entries, goes to the browser (`/relatorios/dados`) |
+| Legal basis for followed items | Consent (art. 7º, I), given when following each item; revocable in Minha conta (My account) | Opt-in per item; news appears only on the site, no email is sent; following is not required for the account to exist |
 | Usage metrics | Same consent and same threshold as the audience statistics; a feature with fewer than 5 accounts is not published | `QueryPublicUsageUsecase` (`AccountFeatureUsage`) |
 
 ## 4. What the documents state and where it is in the system
@@ -72,21 +71,20 @@ Every statement in the documents must remain true. When changing the code below,
 | Statement (Policy clause) | Implementation |
 |---|---|
 | Account data: name, email, date of birth, state (UF), profile, password as an irreversible hash, sessions, IP of attempts, sending logs, acceptance (3) | `V9__contas.sql`, `V10__perfil_usuario.sql`, `V11__aceite_e_publico.sql`; password in Argon2id (`Argon2PasswordHash`) |
-| Alerts, saved reports and API keys (3) | `V12__alertas.sql`, `V13__relatorios.sql`, `V14__chaves_api.sql` (key stored only as SHA-256 and prefix) |
+| Followed items and API keys (3) | `V12__alertas.sql`, `V14__chaves_api.sql` (key stored only as SHA-256 and prefix); saved reports (`V13__relatorios.sql`) were dropped in `V16__remove_relatorios.sql` |
 | Supplier CPF left out of the sitemap, previews and feeds; masked in downloads (4) | `spec-circulacao.md`, decision D-4 |
-| Alerts with consent, revocable from the email (5) | `FollowUsecase`; `UnsubscribeUsecase` and `UnsubscribeToken`; `List-Unsubscribe` headers in `SmtpEmailSender`; `/descadastro` page |
+| Following an item is opt-in and can be undone (5) | `FollowUsecase`, `UnfollowUsecase`; email alerts removed in `V17__remove_alertas_por_email.sql` |
 | Statistics and usage metrics only with groups of 5 or more (5) | `QueryPublicUsageUsecase`, `PublishedGroups`; `GET /api/sobre/publico` |
 | Accounts only from age 18 (6) | `ProfilePolicy.MIN_AGE`; `app/lib/profile.ts` (`MIN_AGE`) |
 | Processors: Hostear Brasil LTDA (Brazil), Sendinblue SAS/Brevo (France), Cloudflare, Inc. (USA) (7) | Decisions D-1 to D-3 of `spec-contas-ia-infra.md`; `implantacao/` |
-| AI reports: call from the browser to Anthropic, with the user's key; nothing saved unless requested (8) | `app/lib/report/provider.ts`; CSP for `/relatorios` in the `Caddyfile`; `SaveReportUsecase` (only the data's origin) |
-| Single cookie `__Host-nexo_sessao`, 30 days, renewed; Anthropic key only in browser storage (10) | `app/lib/account.server.ts`; `AccountSessions.VALIDITY`; `app/routes/reports.tsx` (`sessionStorage`, or `localStorage` with "Lembrar" (Remember)) |
+| Single cookie `__Host-nexo_sessao`, 30 days, renewed (10) | `app/lib/account.server.ts`; `AccountSessions.VALIDITY` |
 | Unconfirmed registration and codes: up to 24 h; sessions: 7 days after expiring; IP of attempts: 1 day; sending logs: 90 days (11) | `CleanUpAccountsUsecase`, scheduled in `AccountCleanup` (04:30) |
-| Followed items, reports and keys: until removed by the user or the account is deleted (11) | `ON DELETE CASCADE` in V12, V13 and V14 |
+| Followed items and keys: until removed by the user or the account is deleted (11) | `ON DELETE CASCADE` in V12 and V14 |
 | 12 months of inactivity, notice 30 days before deletion (11) | `CleanUpAccountsUsecase.INACTIVITY`, `DEADLINE_AFTER_NOTICE` |
 | Immediate deletion on request; sending logs unlinked (11) | `ConfirmAccountDeletionUsecase`; `ON DELETE CASCADE` and `ON DELETE SET NULL` (V9) |
 | Encrypted backups, up to 14 days (11, 12) | `implantacao/README.md`, section 7 (`find -mtime +14`; `rclone crypt` on R2, `--min-age 14d`) |
 | Passwords, sessions, codes and API keys stored only as hashes; leaked-password check without sending the password; attempt limits (12) | `Argon2PasswordHash`, `VerificationCode`, `GeneratedApiKey`, `PwnedPasswordsClient` (k-anonymity), `AccountLimits`, `SignInUsecase` |
-| Export, correction and deletion in Minha conta (My account) (13) | `/conta/dados`, `/conta/perfil`; `ExportAccountDataUsecase` and `InternalAccountController.export` (includes alerts, reports and keys) |
+| Export, correction and deletion in Minha conta (My account) (13) | `/conta/dados`, `/conta/perfil`; `ExportAccountDataUsecase` and `InternalAccountController.export` (includes followed items and keys) |
 | New acceptance when the version changes (14) | `PrivacyPolicy`, `UpdateProfileUsecase`, `incompleteAccount` in the frontend |
 
 ## 5. Points for the legal review
@@ -96,14 +94,10 @@ Every statement in the documents must remain true. When changing the code below,
 2. Classification of the controller (a natural person) as a small-scale processing agent and the DPO exemption.
 3. The statement that art. 15 of the Marco Civil does not apply.
 4. Handling of the CPF of suppliers who are natural persons shown on the site (the downloadable dataset already masks it).
-5. Limitation of liability clauses in light of the CDC, including regarding text generated by language
-   models and charges from the AI provider.
-6. Classification of the AI reports feature: the statement that NexoPúblico is neither controller nor
-   processor of the call the user's browser makes to Anthropic with the user's own key.
+5. Limitation of liability clauses in light of the CDC.
 
 ## 6. Legal open items
 
-Tracked in `docs/pendencias.md`:
 - legal review of both documents before enabling accounts in production;
 - confirm that the data processing agreements (DPAs) of Brevo and Cloudflare (Hostear is in Brazil: no international transfer) incorporate the standard
   clauses of Res. CD/ANPD 19/2024, or sign them; until then, clause 9 of the Policy does not match the facts;
