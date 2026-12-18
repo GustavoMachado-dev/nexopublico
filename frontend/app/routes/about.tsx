@@ -77,6 +77,7 @@ const STACK = [
   ["React 19", "interface"],
   ["React Router 8", "rotas, carregamento de dados e SSR"],
   ["Tailwind CSS 4", "estilo, modo claro e escuro"],
+  ["PWA", "app instalável no celular: manifesto e service worker"],
 ];
 
 const DECISIONS = [
@@ -107,6 +108,10 @@ const DECISIONS = [
   {
     title: "Carga sob demanda",
     text: "Uma proposição que ainda não está na base é pedida à Câmara por uma fila; a página informa a espera e consulta de novo (HTTP 202 + Retry-After).",
+  },
+  {
+    title: "Aplicativo instalável, sem lojas",
+    text: "O mesmo site se instala no celular como app (PWA): ícone na tela de início, tela cheia e atalhos, sem App Store nem Google Play. Não há revisão de loja nem versão a manter para cada sistema, e a atualização chega no próximo acesso. O service worker guarda só a parte estática e mostra um aviso sem conexão; os dados vêm sempre do servidor, porque mudam a cada carga.",
   },
   {
     title: "Estado na URL e no servidor",
