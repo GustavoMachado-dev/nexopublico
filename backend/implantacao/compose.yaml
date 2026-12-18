@@ -34,7 +34,7 @@ x-comum: &comum
 services:
   postgres:
     <<: *comum
-    image: postgres:18
+    image: postgres:18.7
     command:
       - postgres
       - -c
@@ -186,7 +186,7 @@ services:
 
   caddy:
     <<: *comum
-    image: caddy:2
+    image: caddy:2.11
     # Roda como root na imagem oficial; da lista de capacidades, só precisa abrir a porta 443.
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
