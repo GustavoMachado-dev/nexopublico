@@ -8,7 +8,7 @@
 
 The website of **NexoPúblico**, a civic-tech platform that turns the Brazilian Chamber of Deputies' open data into
 explainable metrics. Server-rendered with React Router 8; it talks only to the project's own API
-([`backend/`](../backend)) — no page calls the Chamber directly.
+([`backend/`](../backend)) — no page fetches Chamber data directly.
 
 **Live site:** https://nexopublico.app.br
 
@@ -31,6 +31,8 @@ in [`README.pt-BR.md`](README.pt-BR.md).
   hover instead of ~500).
 - **Data UX.** Dark mode, adjustable text size, dense tables with CSV export, and a "how to cite" block with the
   exact Chamber datasets behind each page.
+- **Tested.** 243 Vitest tests (December 2026); CI runs typecheck, lint, format check, tests and build on every push
+  and pull request to `main` that touches `frontend/`.
 
 ## Tech stack
 
@@ -41,7 +43,7 @@ React Router 8 (framework mode, SSR) · React 19 · TypeScript · Tailwind CSS 4
 **Prerequisites:** Node.js 24 (the version in the `Dockerfile`) and the backend running on http://localhost:8080.
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
@@ -52,7 +54,7 @@ On Windows, `dev.ps1` starts the dev server with user accounts enabled (pair it 
 | `npm run dev`                             | Development server                                   |
 | `npm run build` / `npm start`             | Production build and server                          |
 | `npm run typecheck`                       | Route types + `tsc`                                  |
-| `npm run lint`                            | ESLint (correctness rules)                           |
+| `npm run lint`                            | ESLint (correctness, layer imports, NexoDoc)         |
 | `npm run format:check` / `npm run format` | Prettier                                             |
 | `npm test`                                | Unit tests in `test/`, which mirrors `app/` (Vitest) |
 
@@ -68,7 +70,7 @@ app/
 ├── core/          contracts (ports/) and pure primitives (concurrency/); imports nothing outside core/
 ├── infra/         adapters: backend HTTP gateway, structured logger, request context, composition root
 ├── lib/           functions and hooks; *.server.ts runs only on the server
-├── server/        use cases by domain, which depend only on the BackendGateway contract
+├── server/        use cases by domain; they reach the API only through the BackendGateway contract
 └── types/         API response types
 public/            static assets, PWA manifest, service worker, offline page
 ```
@@ -87,4 +89,4 @@ unprivileged `node` user. The production Compose file, the Caddyfile and the upd
 
 ## License
 
-[MIT](LICENSE) © 2026 Gustavo Machado
+[MIT](../LICENSE) © 2026 Gustavo Machado

@@ -26,7 +26,7 @@ flowchart LR
     V[Visitor] --> CF[Cloudflare] --> C[Caddy]
     C -->|pages| FE[frontend<br/>SSR + BFF]
     C -->|/api| BE[backend<br/>Spring Boot]
-    FE -->|/api + /interno| BE
+    FE -->|/api, /interno, /admin| BE
     BE --> PG[(PostgreSQL 18)]
     BE -->|scheduled loads| CAM[Chamber of Deputies<br/>Open Data]
 ```
@@ -34,14 +34,15 @@ flowchart LR
 ## Highlights
 
 - **Hexagonal backend** with an anti-corruption layer over the Chamber's API, bulk loads with PostgreSQL `COPY`,
-  a year-partitioned expenses table and automatic repair of missing years.
-- **Server-rendered frontend** that works without JavaScript, a BFF that keeps the session token out of the
-  browser, and an installable PWA.
+  a year-partitioned expenses table and automatic repair of missing terms and years.
+- **Server-rendered frontend** that works without JavaScript, a BFF whose session token lives in an `HttpOnly`
+  cookie that page scripts cannot read (only the site's server sends it to the API), and an installable PWA.
 - **Security in layers:** Argon2id, HMAC verification codes, same-origin checks, rate limits, least-privilege
   database roles, admin routes never exposed at the edge, an origin that accepts only Cloudflare with
   Authenticated Origin Pulls.
-- **Tested:** about 395 backend tests (unit and integration against an embedded PostgreSQL) and 240 frontend
-  tests, run by CI on every push.
+- **Tested:** 395 backend tests (unit and integration against an embedded PostgreSQL) and 243 frontend tests
+  (Vitest), counted in December 2026. CI runs them on every push and pull request to `main` that touches the
+  folder.
 
 Each folder has its own README with the details: [backend](backend/README.md) · [frontend](frontend/README.md).
 
