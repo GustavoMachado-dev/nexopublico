@@ -32,12 +32,12 @@ public final class Statistics {
         return median(deviations);
     }
 
-    /** Percentile by the nearest-rank method (always an observed value). */
-    public static long percentile(long[] sorted, int p) {
+    /** Percentile by the nearest-rank method (always an observed value); {@code p} may be fractional (e.g. 99.5). */
+    public static long percentile(long[] sorted, double p) {
         requireNonEmpty(sorted);
         if (p < 0 || p > 100) throw new IllegalArgumentException("Percentil fora de 0..100: " + p);
         int rank = (int) Math.ceil(p / 100.0 * sorted.length);
-        return sorted[Math.max(rank, 1) - 1];
+        return sorted[Math.min(sorted.length, Math.max(rank, 1)) - 1];
     }
 
     /** Rejects an empty array: there is no median or percentile of nothing. */

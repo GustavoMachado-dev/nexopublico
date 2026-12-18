@@ -261,8 +261,8 @@ public class ReferencesQueryAdapter implements ReferencesQueryPort {
                         .optional()
         .orElse(null);
 
-        // Per file (resource + URL), the most recent data load that finished:
-        // se foi recusada, ou se registrou aviso.
+        // Per file (resource + URL), the most recent data load that finished, when it was rejected or
+        // recorded a warning.
         List<Map.Entry<String, ReferenceQueries.PendingItem>> pendingItems = jdbc.sql("""
                         WITH ultima AS (
                             SELECT DISTINCT ON (recurso, origem) recurso, origem, referencia_inicio, status, motivo,

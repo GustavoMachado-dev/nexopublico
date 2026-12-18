@@ -27,6 +27,10 @@ class StatisticsTest {
         assertThat(Statistics.percentile(values, 90)).isEqualTo(90);
         assertThat(Statistics.percentile(values, 100)).isEqualTo(100);
         assertThat(Statistics.percentile(values, 0)).isEqualTo(10);
+        // Fractional p (outlier criterion): rank ceil(0.995 × 10) = 10; ceil(0.155 × 10) = 2.
+        assertThat(Statistics.percentile(values, 99.5)).isEqualTo(100);
+        assertThat(Statistics.percentile(values, 15.5)).isEqualTo(20);
+        assertThatThrownBy(() -> Statistics.percentile(values, 100.1)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
