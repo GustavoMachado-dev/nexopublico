@@ -115,7 +115,7 @@ export const config = {
       : null,
   /**
    * Cloudflare Turnstile on sign-up and password recovery, the forms that send e-mails to any address: a bot cannot
-   * use up the daily e-mail cap (security report 20, M2). Enabled only with both keys; without them, nothing changes.
+   * use up the daily e-mail cap. Enabled only with both keys; without them, nothing changes.
    */
   turnstile:
     process.env.NEXO_TURNSTILE_CHAVE && process.env.NEXO_TURNSTILE_SEGREDO

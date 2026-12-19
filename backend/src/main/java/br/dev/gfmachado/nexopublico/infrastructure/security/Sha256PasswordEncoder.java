@@ -12,7 +12,7 @@ import java.util.HexFormat;
  *
  * A slow hash (bcrypt) protects a stored hash that leaks. Here the hash lives only in memory, built at startup from
  * the same environment variable that holds the password, so a slow hash protects nothing and costs tens of
- * milliseconds of CPU on every call from the site's server (security report 20, M1). The passwords are long random
+ * milliseconds of CPU on every call from the site's server. The passwords are long random
  * values (implantacao/README.md), which a fast hash does not weaken.
  */
 final class Sha256PasswordEncoder implements PasswordEncoder {

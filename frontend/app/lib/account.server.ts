@@ -7,7 +7,7 @@
  * addition to the cookie's SameSite=Lax (CSRF protection). Form bodies above 64 KB are refused before being read whole.
  *
  * Cost of a forged cookie: only a token in the exact format the backend issues reaches it, and a token it rejected is
- * not sent again for a minute (security report 20, M1).
+ * not sent again for a minute.
  *
  * @module ~/lib/account.server
  * @layer application

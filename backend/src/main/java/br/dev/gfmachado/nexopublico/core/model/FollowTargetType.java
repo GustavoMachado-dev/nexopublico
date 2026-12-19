@@ -3,7 +3,7 @@ package br.dev.gfmachado.nexopublico.core.model;
 import com.fasterxml.jackson.annotation.JsonValue;
 
 /**
- * What an account can follow to receive alerts (docs/spec-contas-ia-infra.md, 4.1).
+ * What an account can follow to see its news on the site (docs/spec-contas-ia-infra.md, 4.1).
  *
  *   DEPUTY     roll-call votes and authored legislative proposals
  *   PROPOSAL   processing steps and voting events of the proposal

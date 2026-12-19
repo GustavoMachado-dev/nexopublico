@@ -1,6 +1,6 @@
 /**
  * Server-side check of the Cloudflare Turnstile answer on the forms that send e-mails to any address: sign-up and
- * password recovery. Without it, a bot can use up the daily e-mail cap and mail strangers (security report 20, M2).
+ * password recovery. Without it, a bot can use up the daily e-mail cap and mail strangers.
  * Off without NEXO_TURNSTILE_CHAVE and NEXO_TURNSTILE_SEGREDO: then every form passes, as before. The visitor's IP is
  * not sent; Cloudflare already sees the browser when the widget loads.
  *
