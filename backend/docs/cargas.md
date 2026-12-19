@@ -1,122 +1,136 @@
-# Data loading (admin)
+# Data loading
 
-Operational guide to how the administrator loads and updates the Chamber's data. The
-architecture behind it is in [`arquitetura.md`](arquitetura.md); the production
-steps, in [`../implantacao/README.md`](../implantacao/README.md), section 6.
+How the Chamber's data gets into the database, automatically and by hand. The architecture behind it is in
+[`arquitetura.md`](arquitetura.md); the production steps are in
+[`../implantacao/README.md`](../implantacao/README.md), section 6.
 
-## How it works (the essentials)
+## How it works
 
-- **The database is the source, not a cache.** The Chamber API only **feeds the database**. A
-  visitor's search never calls the Chamber — it reads only what has already been loaded.
-- **Two families of data loads:** **reference data** (`cadastros`: deputies, parties, legislative bodies,
-  parliamentary fronts — valid for the whole legislative term) and **years** (legislative proposals, events,
-  voting events and expenses of one year, plus the summaries).
-- **Idempotent by hash.** Each downloaded file is compared by **SHA-256** with the last
-  data load; if it has not changed, the load is skipped (`SEM_MUDANCAS`) and nothing is rewritten.
-- **One data load at a time.** If one is already running, the new one gets **409**
-  (`DataLoadInProgressException`). The calls are **synchronous**: they respond when they finish.
-- **Everything is recorded** in `controle.carga` (see `GET /admin/cargas`).
+- **The database is the source, not a cache.** The Chamber API and file portal only feed the database. A visitor's
+  request never calls the Chamber; it reads what has already been loaded.
+- **Two families of data loads.** **Reference data** (`cadastros`) of a legislative term: terms, parties (of the term
+  and the two before it), deputies and their history, legislative bodies and membership, parliamentary fronts and
+  members. **Years**: the year's legislative proposals, events, voting events and expenses, then the summaries
+  (attendance, party loyalty, government alignment, legislative output). The years depend on the reference data.
+- **Idempotent by hash.** Each downloaded file is compared by SHA-256 with the last completed load of the same file.
+  When it has not changed, the step returns `SEM_MUDANCAS` without opening a load or rewriting anything. `forcar=true`
+  reloads anyway (for example, after changing an import script).
+- **Validated and atomic.** A bulk file is copied into a staging area (`COPY`) and imported by its SQL script in one
+  transaction, with format and sanity checks against the last completed load; the expense file is streamed and
+  replaces the year's rows. A file that fails validation is `RECUSADA` and the database is unchanged. A sequence of steps stops at the first failure, because later steps depend on earlier
+  ones.
+- **One data load at a time.** An instance-level lock (`SynchronizationService`) serializes the loads. A manual call
+  that finds a load running gets **409** at once; the scheduled jobs wait for it (see below). The calls are
+  **synchronous**: they respond when the load ends.
+- **After a load that wrote data**, the backend clears its read caches, purges the Cloudflare cache when configured,
+  and regenerates the year's downloadable dataset files. A load that changed nothing leaves them alone.
+- **Recorded.** Each import of a file or API resource is recorded in `controle.carga` with its outcome (completed,
+  rejected or failed); see `GET /admin/cargas`.
 
-## Quick way: the `carga` scripts
+## Automatic loads
 
-In [`../implantacao/`](../implantacao) there are two shortcuts that read the admin credential from the
-**environment itself** (`NEXO_ADMIN_USER`, `NEXO_ADMIN_PASSWORD`, `NEXO_API_URL`) and trigger
-loads, reviews and updates without building requests by hand:
+Enabled with `NEXO_AGENDAMENTO=true` (off by default, so development never downloads data; the production Compose
+file turns it on). Times are Brasília time.
 
-| Action | PowerShell (Windows/local) | Bash (server) |
+| Job | When | What |
 |---|---|---|
-| Review status | `.\carga.ps1 status` | `./carga.sh status` |
-| Load reference data | `.\carga.ps1 cadastros 57` | `./carga.sh cadastros 57` |
-| Load a year | `.\carga.ps1 ano 2025` | `./carga.sh ano 2025` |
-| Update (force) | `.\carga.ps1 ano 2025 -Forcar` | `./carga.sh ano 2025 --forcar` |
-| Recalculate summaries | `.\carga.ps1 resumos 2025` | `./carga.sh resumos 2025` |
+| `DataRepair` | 60 s after startup, then every 2 min | Loads **one** missing item per round: first the reference data of each legislative term since the one in progress in 2008, then each year from 2008 to the current one, newest first (in January the current year is left to the daily job). A new server or a lost volume rebuilds itself. An item that keeps failing waits 1 h, then twice as long after each failure, up to 24 h; the 4th attempt logs an error. |
+| `DataLoadScheduler`, daily | 05:30 | The current year (in January, also the previous one, which still receives December data). Unchanged files are skipped. |
+| `DataLoadScheduler`, weekly | Sunday 04:00 | Reference data of the current legislative term. |
+| `DatasetExportRepair` | 30 s after startup, then every 6 h | Regenerates downloadable dataset files that are recorded but missing from disk. On by default (`nexopublico.exportacao.reparo`), independent of `NEXO_AGENDAMENTO`. |
 
-```powershell
-$env:NEXO_ADMIN_PASSWORD = 'a-local-password'   # the same one the backend was started with
-cd backend\implantacao
-.\carga.ps1 cadastros 57
-.\carga.ps1 ano 2025
-.\carga.ps1 status
-```
+A scheduled job that finds another load running waits up to 3 hours for the lock (a repair can hold it that long);
+the repair simply tries again in its next round.
 
-The rest of this guide details the endpoints behind these scripts, for those who prefer to
-call them directly or automate.
+## Manual loads: enabling `/admin`
 
-## From the site: the `/painel` panel
-
-The no-terminal way. The frontend has an isolated area at **`/painel`** (admin only, with its
-own password) where you can **queue several data loads** and follow **each step
-live**. The loads run one at a time on the server; the site uses the backend's queue
-(`/admin/cargas/fila`, below). It is enabled with `NEXO_PAINEL_SENHA` in the frontend; details in
-`../../frontend/README.md`.
-
-## 1. Enable `/admin`
-
-The data load endpoints live under `/admin`, protected by **HTTP Basic**. Without a password,
-**no user is created and `/admin` is unreachable**. Set the password before starting the
-backend:
+The data load endpoints live under `/admin`, protected by HTTP Basic. Without a password, no user is created and
+`/admin` is unreachable.
 
 | Variable | Role | Default |
 |---|---|---|
 | `NEXO_ADMIN_USER` | Basic user | `admin` |
-| `NEXO_ADMIN_PASSWORD` | Basic password; **empty = `/admin` disabled** | — |
+| `NEXO_ADMIN_PASSWORD` | Basic password; empty disables `/admin` | empty |
 
-```powershell
-# local development (PowerShell), before ./mvnw spring-boot:run
-$env:NEXO_ADMIN_PASSWORD = 'a-local-password'
-.\mvnw spring-boot:run
+In production the password goes in `.env`. Caddy answers 404 for `/admin`; the backend port listens only on the
+server's loopback, so manual loads go through an SSH tunnel:
+
+```sh
+ssh -N -L 8080:localhost:8080 nexo@<server>      # leave it running, then call localhost:8080 as below
 ```
 
-In production, the password goes in `.env` (see deployment). `/admin` is **not** exposed by
-Caddy: it can only be reached from the server itself (section 5).
+## The `carga` scripts
 
-## 2. Endpoints
+[`../implantacao/carga.sh`](../implantacao/carga.sh) (Bash) and [`carga.ps1`](../implantacao/carga.ps1)
+(PowerShell) read the credential and the base URL from the environment (`NEXO_ADMIN_USER`, `NEXO_ADMIN_PASSWORD`,
+`NEXO_API_URL`, default `http://localhost:8080`) and print one line per step.
 
-All under `/admin/cargas`, all require Basic auth. `forcar=true` reloads even if the
-file has not changed (ignores the SHA-256).
+| Action | Bash | PowerShell |
+|---|---|---|
+| Recent loads | `./carga.sh status` | `.\carga.ps1 status` |
+| Reference data of a term | `./carga.sh cadastros 57` | `.\carga.ps1 cadastros 57` |
+| A whole year | `./carga.sh ano 2025` | `.\carga.ps1 ano 2025` |
+| Reload unchanged files | `./carga.sh ano 2025 --forcar` | `.\carga.ps1 ano 2025 -Forcar` |
+| Only the expenses | `./carga.sh despesas 2025` | `.\carga.ps1 despesas 2025` |
+| Recalculate summaries | `./carga.sh resumos 2025` | `.\carga.ps1 resumos 2025` |
+| Regenerate the downloadable dataset | `./carga.sh exportacoes 2025` | `.\carga.ps1 exportacoes 2025` |
 
-| Method and route | What it loads |
-|---|---|
-| `POST /admin/cargas/cadastros?legislatura={n}&forcar=false` | legislative terms, parties, deputies (+history), legislative bodies (+membership), parliamentary fronts (+members) |
-| `POST /admin/cargas/anos/{ano}?forcar=false` | the year's legislative proposals, events, voting events and expenses, and the summaries |
-| `POST /admin/cargas/despesas/{ano}` | only the year's allowance (CEAP) expenses |
-| `POST /admin/cargas/resumos/{ano}` | recalculates only the summaries (attendance, party loyalty, government alignment, legislative output) |
-| `POST /admin/cargas/exportacoes/{ano}` | regenerates the year's downloadable dataset (without downloading data) |
-| `GET  /admin/cargas?limite=50` | status of recent data loads (from `controle.carga`) |
+```sh
+read -rs NEXO_ADMIN_PASSWORD && export NEXO_ADMIN_PASSWORD   # without leaving it in the shell history
+./carga.sh cadastros 57
+./carga.sh ano 2025
+```
 
-For the panel, there is a background **queue**: it queues several data loads, which run
-**one at a time**, each one reporting its **steps live** (each resource).
+## Endpoints
+
+All under `/admin/cargas`, all with Basic auth. They are left out of the public OpenAPI document;
+`presentation/api/AdminDataLoadsApi.java` declares them.
 
 | Method and route | What it does |
 |---|---|
-| `POST /admin/cargas/fila?tipo={cadastros\|ano\|proposicoes\|eventos\|votacoes\|despesas\|resumos}&valor={n}&forcar=false` | queues a data load (**202**); `valor` is the legislative term (`cadastros`) or the year (the others). The `proposicoes`/`eventos`/`votacoes` groups load only that set for the year (and recalculate the summaries) |
-| `GET  /admin/cargas/fila` | queue state: running (with steps), pending and finished |
-| `DELETE /admin/cargas/fila/{id}` | cancels a task that is still **pending** |
-| `POST /admin/cargas/fila/limpar-historico` | clears the history of finished tasks (in memory) |
+| `POST /admin/cargas/cadastros?legislatura=57&forcar=false` | Reference data of a legislative term |
+| `POST /admin/cargas/anos/{ano}?forcar=false` | The year's files, expenses and, if anything changed, the summaries |
+| `POST /admin/cargas/despesas/{ano}` | Only the year's allowance (CEAP) expenses, skipped if unchanged |
+| `POST /admin/cargas/resumos/{ano}` | Recalculates only the year's summaries |
+| `POST /admin/cargas/exportacoes/{ano}` | Regenerates the year's downloadable dataset from the database (no download); returns the files |
+| `GET /admin/cargas?limite=50` | Recent loads from `controle.carga` (`limite` 1 to 500) |
 
-## 3. First load (empty database)
+The admin panel uses a background queue on top of the same lock: tasks run one at a time on a single thread and
+report each step as it ends. The queue lives in memory and is lost on a restart; `controle.carga` keeps the
+definitive history.
 
-Mandatory order: **reference data first, then the years** (from the most recent to the
-oldest). The legislative terms currently open are **57, 56, 55**.
+| Method and route | What it does |
+|---|---|
+| `POST /admin/cargas/fila?tipo={tipo}&valor={n}&forcar=false` | Queues a task and answers **202**. `tipo` (any case): `cadastros` (`valor` = legislative term), or `ano`, `proposicoes`, `eventos`, `votacoes`, `despesas`, `resumos` (`valor` = year). `proposicoes`, `eventos` and `votacoes` load only that group of the year's files, then the summaries if anything changed |
+| `GET /admin/cargas/fila` | Running task with its steps, pending tasks and the last 30 finished |
+| `DELETE /admin/cargas/fila/{id}` | Cancels a task that is still pending |
+| `POST /admin/cargas/fila/limpar-historico` | Clears the finished tasks |
 
-### PowerShell (Windows, local development)
+## Reading the result
 
-```powershell
-$cred = @{ Authorization = 'Basic ' + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes('admin:a-local-password')) }
+Each load returns one item per step:
 
-# 1) Reference data for the current legislative term (fast, ~30 s)
-Invoke-RestMethod -Method Post -Headers $cred -TimeoutSec 600 `
-  'http://localhost:8080/admin/cargas/cadastros?legislatura=57'
-
-# 2) One year at a time (most recent first). It downloads a lot; give it time.
-Invoke-RestMethod -Method Post -Headers $cred -TimeoutSec 1800 `
-  'http://localhost:8080/admin/cargas/anos/2025'
-
-# Status of the data loads
-Invoke-RestMethod -Headers $cred 'http://localhost:8080/admin/cargas'
+```json
+[
+  { "cargaId": 412, "recurso": "votacoes", "referencia": 2025, "situacao": "CONCLUIDA",
+    "linhasLidas": 13827, "linhasGravadas": 13803, "linhasIgnoradas": 0, "duracaoMs": 1200, "erro": null }
+]
 ```
 
-### curl (Git Bash, Linux, server)
+| `situacao` | Meaning |
+|---|---|
+| `CONCLUIDA` | Imported |
+| `SEM_MUDANCAS` | Same file as the last completed load; nothing was rewritten |
+| `INDISPONIVEL` | The Chamber has not published the file yet (e.g. a year without data) |
+| `RECUSADA` | Failed format or sanity validation; rolled back, database unchanged; reason in `erro` |
+| `FALHOU` | Unexpected error; reason in `erro` |
+
+A difference between `linhasLidas` and `linhasGravadas` is normal: repeated and out-of-scope rows are ignored.
+
+## First load in development
+
+Development runs with the automatic loads off, so load by hand: reference data first, then the years, newest first.
+The reference data of the current term and one year are enough for a usable site.
 
 ```sh
 curl -u admin -X POST 'http://localhost:8080/admin/cargas/cadastros?legislatura=57' -m 600
@@ -124,64 +138,24 @@ curl -u admin -X POST  http://localhost:8080/admin/cargas/anos/2025 -m 1800
 curl -u admin          http://localhost:8080/admin/cargas
 ```
 
-> `curl -u admin` (without the password on the command line) makes curl **prompt** for the password, without
-> leaving it in the shell history. In PowerShell, `curl` is an alias for `Invoke-WebRequest` and does not accept
-> `-u`; use the `Invoke-RestMethod` above.
+`curl -u admin` without the password makes curl prompt for it. In Windows PowerShell, `curl` is an alias of
+`Invoke-WebRequest`; use `carga.ps1` instead.
 
-For a usable site, the **reference data** (fills the lists of deputies, legislative bodies
-and parliamentary fronts) and **one year** (fills voting events, proposals and spending) are enough. Load more years
-later, one by one.
+## From the site: `/painel`
 
-## 4. Reading the result
+The frontend has an isolated admin area at `/painel`, with its own password, where the admin queues loads (also over
+a range of years) and follows each step live through the queue above. It is off without `NEXO_PAINEL_SENHA`; see
+[`../../frontend/README.pt-BR.md`](../../frontend/README.pt-BR.md#painel-de-administração-painel).
 
-Each data load returns a list, one item per resource:
+## Where the files live
 
-```json
-[
-  { "recurso": "votacoes",  "referencia": 2025, "situacao": "CONCLUIDA",
-    "linhasLidas": 13827, "linhasGravadas": 13803, "linhasIgnoradas": 0,
-    "duracaoMs": 1200, "erro": null }
-]
-```
-
-| Status (`situacao`) | Meaning |
-|---|---|
-| `CONCLUIDA` | imported successfully |
-| `SEM_MUDANCAS` | file identical to the one in the last data load; nothing was rewritten |
-| `INDISPONIVEL` | the file does not exist at the Chamber yet (e.g. a year without data) |
-| `RECUSADA` | failed validation (format/sanity); the data load was **rolled back** and the database did not change — reason in `erro` |
-| `FALHOU` | unexpected error during the data load — reason in `erro` |
-
-A difference between `linhasLidas` and `linhasGravadas` is normal: repeated or out-of-scope
-rows are ignored.
-
-## 5. In production (SSH tunnel)
-
-`/admin` only responds to requests from the server itself. From your machine, open a tunnel and
-trigger through `localhost`:
-
-```sh
-ssh -N -L 8080:localhost:8080 user@server      # leave it running in a terminal
-# in another terminal, the same curl commands from section 3
-```
-
-## 6. Updates and maintenance
-
-- **Reload a year whose hash has not changed:** add `?forcar=true`.
-- **Only the expenses** (without reprocessing voting events/proposals): `POST /admin/cargas/despesas/{ano}`.
-- **Recalculate summaries** after a change to a calculation rule: `POST /admin/cargas/resumos/{ano}`.
-- **Automatic data loads** (`NEXO_AGENDAMENTO=true`, Brasília time): every day at
-  **05:30** the current year; every Sunday at **04:00** the reference data for the current legislative term.
-  Disabled by default in development.
-
-## 7. Where the files live
-
-The files downloaded from the Chamber (`bruto`, i.e. raw, ~430 MB per year) and the downloadable dataset
-(`exportacao`) live **outside the database**, so they can be reprocessed without downloading again:
+The files downloaded from the Chamber (`bruto`) and the downloadable dataset (`exportacao`) live outside the database,
+so a load can be reprocessed and the dataset served without touching the database.
 
 | Environment | Variables | Default |
 |---|---|---|
-| Outside Docker (Maven) | `NEXO_DIRETORIO_BRUTO`, `NEXO_DIRETORIO_EXPORTACAO` | `~/nexopublico-dados/{bruto,exportacao}` |
-| Docker / production | `NEXO_PASTA_BRUTO`, `NEXO_PASTA_EXPORTACAO` | Docker volumes |
+| Outside Docker (Maven) | `NEXO_DIRETORIO_BRUTO`, `NEXO_DIRETORIO_EXPORTACAO` | `~/nexopublico-dados/bruto`, `~/nexopublico-dados/exportacao` |
+| Production Compose | `NEXO_PASTA_BRUTO`, `NEXO_PASTA_EXPORTACAO` (host folders) | Docker volumes |
 
-Deleting these folders does not delete the database; it only forces a new download on the next data load.
+Deleting these folders does not touch the database: the next load downloads its files again, and
+`DatasetExportRepair` regenerates the missing dataset files.
