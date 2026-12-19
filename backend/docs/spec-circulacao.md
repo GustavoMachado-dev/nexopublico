@@ -1,143 +1,108 @@
-# NexoPúblico — specification: circulation and visibility
+# NexoPúblico — circulation and visibility
 
-This document specifies seven features that make NexoPúblico's content circulate outside the site
-(shared links, citations, search engines, downloaded datasets, embedded charts and feeds) and a measurement
-that shows whether this actually happens. It follows [`arquitetura.md`](arquitetura.md): layers, names and the
-endpoint checklist apply here without exception. Where this specification needs a new convention, it is declared
-in section 2 and goes into `arquitetura.md` together with the code.
-
-Status: implemented, with the decisions in section 10; results, measurements and deviations from the text in section 12.
+Seven features that let the content leave the site (shared links, citations, search engines, downloaded datasets,
+embedded charts and feeds) and a measurement of whether that happens. Layers and names follow
+[`arquitetura.md`](arquitetura.md); this document records what each feature does, where it lives and why it was built
+that way.
 
 ---
 
 ## 0. Summary
 
-| Id | Feature | For site users | For the project's visibility |
-|---|---|---|---|
-| F0 | Visit origins and file accesses | Transparency about the site itself (About page) | Measures the effect of F1 to F6 |
-| F1 | Share preview (Open Graph) | The link shows the content before it is opened | Every posted link becomes a card with the project's name |
-| F2 | How to cite and permalink | Citation with source, data-load date and hash of the source file | Citations in news articles and academic work |
-| F3 | Sitemap and indexing | The page shows up in search engines | Organic traffic |
-| F4 | Downloadable dataset | Complete CSV datasets with a data dictionary | Indexing in dataset search engines and academic reuse |
-| F5 | Embeddable charts | News articles and blogs show the chart with current data | Every embed shows the project as the source |
-| F6 | Atom feeds | Follow voting events, deputies and topics without coming back to the site | Feed readers and automatic republishing |
+| Id | Feature | Where |
+|---|---|---|
+| F0 | Visit origins and file accesses | `/sobre` ("Origem das visitas"), `/api/sobre/visitas` |
+| F1 | Share preview (Open Graph image and tags) | `/imagens/:tipo/:id.png`, `PageMeta` |
+| F2 | How to cite and permalink | "Como citar esta página" on 20 pages |
+| F3 | Sitemap and indexing | `/robots.txt`, `/sitemap.xml`, `/sitemaps/*` |
+| F4 | Downloadable datasets | `/dados`, `/api/dados` |
+| F5 | Embeddable charts | `/incorporar/*` |
+| F6 | Atom feeds | `/feeds/*` |
 
 ---
 
-## 1. Goal, scope and criteria
+## 1. Scope and criteria
 
 ### 1.1 Goal
 
-Before these features, NexoPúblico's content was seen only by people who opened the site. There was no preview when a
-link was shared (no page had `og:*`), there was no `sitemap.xml`, there was no structured way to cite a page, and there
-was no way to obtain a complete dataset without crawling the API. There was also no way to know where visitors came
-from.
+Make every page shareable, citable and indexable, offer complete datasets without crawling the API, and measure where
+visitors come from, without adding servers or third-party trackers.
 
 ### 1.2 Out of scope
 
-- User accounts, email alerts or push notifications (they would require storing personal data).
+- User accounts, email alerts or push notifications here: they require storing personal data. Accounts exist as a
+  separate, optional feature ([`spec-contas-ia-infra.md`](spec-contas-ia-infra.md)).
 - Rankings or "who spends the most" highlights in previews, feeds or images.
-- Third-party tools to measure access (Google Analytics and similar): counting stays on the
-  project's own server, without cookies (see V6).
-- Historical versions of the data: the database keeps only the current state of each dataset (limitation declared in F2).
+- Third-party analytics (Google Analytics and similar): counting stays on the project's own server, without cookies.
+- Historical versions of the data: the database keeps only the current state of each dataset (see F2).
 
-### 1.3 Criteria that apply to every feature
+### 1.3 Criteria for every feature
 
-1. **Scientific tone.** Every number published outside the site (image, feed, citation, dataset) carries unit,
-   period, source and data-load date. No evaluative adjectives. Comparison, when there is one, is with the median,
-   as on the pages.
-2. **The database is the source.** No feature calls the Chamber. Images, feeds and sitemaps read the
-   project's own API.
-3. **Cost bounded by construction.** Every cache key that comes from a URL is validated against a
-   finite set (existing ids, legislative terms and years in the database). Every expensive process has a concurrency cap.
-4. **Works without JavaScript** wherever there is an interface (citation, embedding, feed links), like the filters.
-5. **Personal data.** A supplier identified by CPF (individual taxpayer ID, i.e. a natural person; 214 of the 22,219
-   suppliers in the local 2025 database) does not go into sitemaps, previews or feeds, and in the downloadable dataset the CPF is masked (decision D-4, section 10).
+1. **Scientific tone.** Every number published outside the site (image, feed, citation, dataset) carries unit, period,
+   source and data-load date. No evaluative adjectives.
+2. **The database is the source.** No feature calls the Chamber; images, feeds and sitemaps read the project's API.
+3. **Cost bounded by construction.** Every cache key that comes from a URL is validated against a finite set (existing
+   ids, legislative terms and years in the database), and every expensive process has a concurrency cap.
+4. **Works without JavaScript** wherever there is an interface (citation, embedding, feed links).
+5. **Personal data.** A supplier identified by CPF (a natural person) does not go into sitemaps, previews or feeds, and
+   the CPF is masked in the downloadable datasets (decision D-4).
 
 ---
 
-## 2. Cross-cutting decisions
+## 2. Cross-cutting pieces
 
 ### 2.1 Public site URL: `NEXO_SITE_URL`
 
-Previews, sitemaps, feeds and citations need absolute URLs. Before them, the frontend only knew the public URL
-of the API (`NEXO_API_PUBLICA_URL`).
+Previews, sitemaps, feeds and citations need absolute URLs. `NEXO_SITE_URL` is read in
+`frontend/app/lib/config.server.ts` as `config.siteUrl`. Without it, the server logs `config.site_url_missing` at
+startup, `PageMeta` omits the canonical URL and the preview tags, and the sitemaps and feeds respond 404. The request's
+`Host` header is never used: the client controls it.
 
-- New variable `NEXO_SITE_URL` (`https://nexopublico.app.br`), read in
-  `app/lib/config.server.ts` as `config.siteUrl`, without a trailing slash.
-- In production, without the variable, the server logs a warning at startup (as it already does with
-  `NEXO_CABECALHO_IP`) and the features that depend on it return 404 (`sitemap.xml`, feeds) or omit
-  the tags (`og:*`). Never use the request's `Host` header: it is controlled by the client.
-- The root loader passes `siteUrl` to the pages, as it already passes `publicApi`.
+### 2.2 Resource routes: `app/resources/`
 
-### 2.2 Routes that return files: `app/resources/`
-
-The frontend rule is "`app/routes/` contains only pages". Images, XML and `robots.txt` are resource
-routes (only a `loader`, no component) and therefore **do not** live in `app/routes/`:
-
-```
-app/
-├── routes/      pages (component + loader)                 — unchanged
-└── resources/   resource routes: return a file, no component
-    ├── robots.ts          /robots.txt          (F3; replaces public/robots.txt)
-    ├── sitemap.ts         /sitemap.xml and /sitemaps/:arquivo (F3)
-    ├── image.ts           /imagens/:tipo/:id.png              (F1)
-    └── feed.ts            /feeds/...                          (F6)
-```
-
-Registered in `app/routes.ts` like the pages. No file has a dot in its name; the dot appears only in the
-URL path (`route("sitemap.xml", "resources/sitemap.ts")`).
+`app/routes/` holds only pages. Routes that return a file (only a `loader`, no component) live in
+`frontend/app/resources/` and are registered in `app/routes.ts` like the pages: `robots.ts`, `sitemap.ts`, `image.ts`,
+`feed.ts` (and, outside this document, `visit.ts` and the account resources).
 
 ### 2.3 Visit counting excludes resource routes
 
-The root middleware (`root.tsx`) also runs for the routes in `app/resources/`. Before F1, `countVisit` counted
-any `GET` with a 200 that is not a prefetch. With F1, every image fetched by WhatsApp would count as a
-page view.
+The root middleware also runs for resource routes. `frontend/app/lib/visits.server.ts` counts only `GET` responses with
+status 200 that are documents (`Content-Type: text/html`) or navigations (path ending in `.data`), and never prefetches.
+Otherwise every preview image fetched by a messaging app would count as a page view. Resource routes are counted
+separately as file accesses (F0); the per-visitor page limit (`lib/rate-limit.server.ts`) still applies to them.
 
-New rule in `app/lib/visits.server.ts`: count only **document** responses (`Content-Type: text/html`) and
-**navigation** responses (path ending in `.data`). Resource routes are measured separately (F0, "file
-accesses"). The per-visitor page limit still applies to them: a burst of images or feeds from
-the same IP is limited like a burst of pages.
+With the edge cache on (`NEXO_CACHE_BORDA`), pages served by Cloudflare never reach the server, so the page reports the
+view itself (`components/visit-beacon.tsx` → `POST /visita` → the same `notifyVisit`), with its own same-origin check
+and rate limit.
 
 ### 2.4 Permalink: effective parameters
 
-Several pages have default values that change over time: `/deputados/220593` shows the current legislative term,
-`/gastos` shows the current year. A link without parameters, cited today, shows different content in 2027.
+Several pages have defaults that change over time (`/deputados/220593` shows the current legislative term, `/gastos`
+the current year), so a link without parameters cited today shows other content next year.
 
-- **Permalink** = path + all parameters that define the content, **with defaults resolved**
-  (e.g. `/deputados/220593?legislatura=57`), in alphabetical order. Used in citations (F2), embeds (F5) and
-  in the preview (F1; not in `og:url`, see 4.4).
-- The default value is resolved in different places (in the loader, like the year of `/gastos`, or in the backend, like the
-  deputy's legislative term), but the responses already return the effective value (`perfil.legislatura`,
-  `panorama.ano`, `periodo.ano`). Each page passes these values (`effective`) to the components that build the
-  permalink; no page recalculates a default.
-- Pure function `permalink(siteUrl, path, current, effective)` in `app/lib/permalink.ts`, with a
-  test: URL parameters take precedence, effective values fill in the missing ones, empty ones are dropped, and the order is
-  alphabetical.
+- **Permalink** = path + every parameter that defines the content, **with defaults resolved**, in alphabetical order
+  (e.g. `/deputados/220593?legislatura=57`). Used in citations (F2), embeds (F5) and preview images (F1).
+- The API responses return the effective value (`perfil.legislatura`, `panorama.ano`, `periodo.ano`); each page passes
+  it on, and no page recalculates a default.
+- Pure function `permalink(siteUrl, path, current, effective)` in `frontend/app/lib/permalink.ts`, tested in
+  `permalink.test.ts`.
 
-### 2.5 Page metadata: one component, no loose `<title>`
+### 2.5 Page metadata: `PageMeta`
 
-Before this specification, 25 of the 31 files in `app/routes/` wrote `<title>` in JSX (React 19 moves it into `<head>`); the others did not define their own title. F1 and F3 add
-description, canonical, Open Graph, `robots` and the feed `alternate`. To avoid repeating this block in 25
-routes, a component replaces `<title>`:
+Every page uses `PageMeta` (`frontend/app/components/sharing.tsx`) instead of writing `<title>` and `<meta>` tags: title
+(suffixed "— NexoPúblico"), description, canonical URL, `robots`, Open Graph and X card, and the feed `alternate` link.
 
 ```tsx
-// app/components/sharing.tsx
 <PageMeta
-  title="Fulano (PL-SP) — 57ª legislatura"          // becomes "… — NexoPúblico" in <title>
-  description="Gasto da cota de R$ 1.234.567 na 57ª legislatura até 19/10/2026 (mediana da Câmara: R$ 1.100.000). Dados da Câmara dos Deputados."
-  image={{ path: "/imagens/deputados/220593.png", parameters: { legislatura: "57" }, alt: "…" }}
-  index                                                  // false → <meta name="robots" content="noindex">
+  title="Fulano (PL-SP) — 57ª legislatura"
+  description="Gasto da cota de R$ 1.234.567 na 57ª legislatura… Dados da Câmara dos Deputados."
+  image={previewImage("deputados", 220593, preview, { legislatura: 57 })}
   feed={{ path: "/feeds/deputados/220593.xml", title: "Votos e proposições de Fulano" }}
 />
 ```
 
-
-### 2.6 Measuring before and after
-
-Each feature has a technical acceptance criterion and a usage measure defined in F0. The effect of a
-feature can only be estimated by comparing periods, and the comparison is biased (seasonality of political
-news, external promotion). Texts reporting results must state this.
+`index={false}` emits `noindex` and drops the preview: `/busca`, page not found, error pages, suppliers with a CPF,
+`/incorporar/*`, and the account and panel pages.
 
 ---
 
@@ -147,85 +112,48 @@ news, external promotion). Texts reporting results must state this.
 
 | Measure | Unit | Definition |
 |---|---|---|
-| Visits by origin | visit (a distinct browser in one day, as in V6) | A visit whose **first page of the day** arrived with a `Referer` header from another domain. The origin is the host name of the `Referer`, without `www.` and without the port. Without a `Referer`, the origin is "direct or unknown". |
-| Embedded visits by origin | visit | Same, but on `/incorporar/*` pages (F5): the origin is the site that embedded the chart. |
-| Previews generated | request | Requests to `/imagens/*` (F1), by platform (User-Agent of the preview bot). |
-| Feed reads | request | Requests to `/feeds/*` (F6) with a 200 or 304 response, by feed. |
-| Sitemaps read | request | Requests to `/sitemap.xml` and `/sitemaps/*` (F3), by search engine. |
-| Downloads | request | Requests for dataset files (F4) with a 200 or 206 response, by dataset. |
+| Visits by origin | visit (a distinct browser in one day) | A visit whose **first page of the day** arrived with a `Referer` from another domain. The origin is the `Referer` host, lowercased, without `www.` and port. Without a usable `Referer`, the origin is "direct or unknown". |
+| Embedded visits by origin | visit | Same, for `/incorporar/*` pages (F5): the origin is the site that embedded the chart. |
+| File accesses | request | Preview images and sitemaps by platform (inferred from the User-Agent); feed reads by feed; dataset downloads by dataset. |
 
-**Limitations, published together with the measures:**
-- The `Referer` is frequently missing: apps (WhatsApp, Instagram, email clients) do not send it, and
-  browsers and extensions may suppress it. "Direct or unknown" includes these cases and does not mean
-  "typed the address".
-- The `Referer` is sent by the client and can be forged.
-- Previews count requests from the platforms' bots, not people. A platform may fetch the
-  image once and keep it for everyone who saw the link.
+Limitations, stated on `/sobre`: the `Referer` is often missing (messaging apps, email clients, privacy settings), so
+"direct or unknown" does not mean "typed the address"; the `Referer` can be forged; previews count platform bots, not
+people, and a platform may fetch an image once for everyone who sees the link.
 
 ### 3.2 Backend
 
-**Migration `V7__origem_das_visitas.sql`** (header comment in the V6 format, with the units):
-
-```sql
-CREATE TABLE leitura.origens_dia (
-    dia      date     NOT NULL,
-    tipo     text     NOT NULL CHECK (tipo IN ('pagina', 'incorporado')),
-    origem   text     NOT NULL,               -- host normalizado; '' = direta ou desconhecida; '*' = outras
-    visitas  integer  NOT NULL DEFAULT 0,
-    PRIMARY KEY (dia, tipo, origem)
-);
-
-CREATE TABLE leitura.acessos_arquivo_dia (
-    dia         date     NOT NULL,
-    tipo        text     NOT NULL CHECK (tipo IN ('imagem', 'feed', 'sitemap', 'download')),
-    detalhe     text     NOT NULL,            -- plataforma, feed, buscador ou conjunto (valores finitos)
-    requisicoes integer  NOT NULL DEFAULT 0,
-    PRIMARY KEY (dia, tipo, detalhe)
-);
-```
-
-**Cardinality cap.** The host comes from the client: without a cap, a loop with a random `Referer` would create one row
-per request. Up to 500 distinct origins per day and kind; above that, the visit counts under `origem = '*'`.
-The cap is applied in the `INSERT` (counting the day's rows), like the queue cap in `OnDemandQueueAdapter`.
-
-**Layers:**
+Migration `V7__origem_das_visitas.sql` creates `leitura.origens_dia (dia, tipo, origem, visitas)` and
+`leitura.acessos_arquivo_dia (dia, tipo, detalhe, requisicoes)`. No IP is stored.
 
 | Layer | Element | Responsibility |
 |---|---|---|
-| `core/rule` | `VisitOrigin.from(String referer)` | Extracts the host; lowercases it; removes `www.` and the port; validates the format (labels `[a-z0-9-]`, up to 253 characters); returns `""` when it is missing, not http(s), an IP literal or invalid. No Spring. The site's server only sends the Referer when it points to another site. |
-| `core/rule` | `PreviewPlatform.from(String userAgent)` | `whatsapp`, `facebook`, `x`, `linkedin`, `telegram`, `slack`, `discord`, `bluesky`, `google`, `bing` or `outra` (other), by fixed User-Agent patterns (list in the code, with the reference for each pattern). |
-| `core/port` | `VisitPort.recordOrigin(LocalDate day, String kind, String origin, int originsCap)` | New method. |
-| `core/port` | `FileAccessPort.register(LocalDate day, String kind, String detail)` | New port. |
-| `application/usecases/cases/visits` | `RecordVisitUsecase` | `Input` gains `origin` and `kind`. On `VISITA_NOVA`, calls `recordOrigin`. |
-| `application/usecases/cases/visits` | `RecordFileAccessUsecase` | Validates `kind` and `detail` against the finite sets and records the access. |
-| `application/usecases/cases/visits` | `QueryOriginsUsecase` | Last 30 days: visits by kind and origin (origins with fewer than 5 visits summed into `*`) and requests by kind and detail. `VisitsService.runQuery` returns `VisitsResultDTO` (counts + origins). |
-| `repository/adapter` | `VisitAdapter`, `FileAccessAdapter` | `INSERT … ON CONFLICT DO UPDATE SET visitas = visitas + 1`. |
-| `presentation/api` | `InternalApi` | `Visit` gains `@Size(max = 2048) String referer` and `@Pattern(regexp = "pagina\|incorporado") String kind` (JSON key `tipo`). New `POST /interno/acessos` with `{tipo, detalhe}` (always 204). |
-| `presentation/response` | response of `/api/sobre/visitas` | New field `origens` with `inicio`, `fim`, `minimoPorOrigem`, `visitas` and `arquivos`. Existing fields unchanged. |
+| `core/rule` | `VisitOrigin.from(referer)` | Normalized host, or `""` when missing, not http(s), an IP literal or not a domain name. |
+| `core/rule` | `PreviewPlatform.from(userAgent)` | `whatsapp`, `telegram`, `discord`, `slack`, `linkedin`, `x`, `bluesky`, `facebook`, `google`, `bing` or `outra`, by fixed patterns. |
+| `core/rule` | `FileAccess` | The finite set of kinds (`imagem`, `sitemap`, `feed`; `download` is recorded by the backend itself) and details. |
+| `application/usecases/cases/visits` | `RecordVisitUsecase`, `RecordFileAccessUsecase`, `QueryOriginsUsecase` | Record the origin on a new visit; record an access; publish the last 30 days. |
+| `repository/adapter` | `VisitAdapter`, `FileAccessAdapter` | `INSERT … ON CONFLICT DO UPDATE` counters. |
+| `presentation/api` | `InternalApi` | `POST /interno/visitas` (with `referer` and `tipo`) and `POST /interno/acessos` (`tipo`, `detalhe`, `userAgent`). |
 
-The threshold of 5 visits per origin for publication avoids exposing internal or low-traffic domains (for
-example, a company's intranet). It applies only to what is published on `/sobre`; the database keeps all
-origins within the cap.
+**Cardinality cap.** The host comes from the client: without a cap, a loop with random `Referer` values would create one
+row per request. Up to 500 distinct origins per day and kind (`RecordVisitUsecase.ORIGINS_CAP_PER_DAY`); above that, the
+visit counts under `*`.
+
+**Publication threshold.** `/api/sobre/visitas` (field `origens`) names an origin only with 5 or more visits in 30 days
+(`QueryOriginsUsecase.MIN_PER_ORIGIN`, decision D-5), so internal or low-traffic domains (an intranet, for example) are
+not exposed. The database keeps every origin within the cap.
 
 ### 3.3 Frontend
 
-- `app/lib/visits.server.ts`: sends `referer` only when its host differs from the host of `NEXO_SITE_URL`
-  (cut at 2048 characters), plus `tipo` (`incorporado` on the `/incorporar/*` paths, see F5; the middleware does not
-  know the route's `handle`). Normalization belongs to the backend (`VisitOrigin`), so the rule lives in one place.
-- `app/lib/accesses.server.ts`: `recordAccess(kind, detail)`, called by the routes in `app/resources/`
-  after building the response, without waiting (`void … .catch(() => {})`), like `countVisit`.
-- `/sobre`, section "Visitas ao site" (site visits): two new tables, "Origem das visitas (30 dias)" and "Acessos a
-  arquivos (30 dias)", with the definitions and limitations of 3.1 in the section text. Reuses `Table` from
-  `components/table.tsx`.
+- `lib/visits.server.ts` sends the `Referer` only when its host differs from the site's (cut at 2048 characters), and
+  `tipo = incorporado` on `/incorporar/*` paths (the middleware does not know the route's `handle`). Normalization is
+  the backend's (`VisitOrigin`), so the rule lives in one place.
+- `lib/accesses.server.ts` (`recordAccess`) is called by the resource routes without waiting; it sends only the kind,
+  the feed and the User-Agent.
+- `/sobre` shows the section "Origem das visitas" (`components/visits.tsx`) with the definitions and limitations
+  above.
 
-### 3.4 Tests and acceptance
-
-- `VisitOriginTest`, `PreviewPlatformTest`: input/output tables, including an invalid
-  `Referer`, an IP literal, IDN (`xn--`), the site's own host and a port.
-- `VisitsIntegrationTest`: the first page of the day records the origin; the second, from another origin, does not; above
-  500 origins in the day, the count goes to `*`; `/api/sobre/visitas` omits origins with fewer than 5 visits.
-- Acceptance: on the local stack, a page opened from an external `Referer` shows up on `/sobre` (after the
-  threshold), and an image requested with WhatsApp's User-Agent counts under "Previews generated", not under visits.
+Tests: `VisitOriginTest`, `PreviewPlatformTest`, `VisitsIntegrationTest` (first page of the day only, cap of 500,
+threshold of 5).
 
 ---
 
@@ -233,105 +161,50 @@ origins within the cap.
 
 ### 4.1 Behavior
 
-When the link of a NexoPúblico page is pasted into WhatsApp, Telegram, X, Bluesky, LinkedIn, Facebook, Slack or
-Discord, a card appears with a title, a one-sentence description and a 1200×630 image with the page's numbers,
-the source and the data-load date.
+A link pasted into WhatsApp, Telegram, X, Bluesky, LinkedIn, Facebook, Slack or Discord shows a card with a title, a
+one-sentence description and a 1200×630 image with the page's numbers, the source and the data-load date. The image
+and the description say the same thing; every number has a period and a reference.
 
-### 4.2 Content by page type
+Types: `deputados`, `votacoes`, `proposicoes`, `partidos`, `frentes`, `orgaos`, `fornecedores` (CNPJ only) and `secao`
+(listings, analyses, About). A supplier with a CPF gets no preview and its page is `noindex` (D-4). The deputy's photo
+is not used: fetching it would mean calling another server during rendering, with no control over time or content.
 
-Image and description say the same thing. Every number has a period and a reference; no text evaluates.
-
-| Page | Image title | Data lines | Footer (all) |
-|---|---|---|---|
-| Deputy (`/deputados/:id`, tabs) | Name, party-state | Legislative term and period covered; allowance spending in the period and the Chamber median; attendance at roll-call votes (part/total and %) and median | "Dados: Câmara dos Deputados · carga de dd/mm/aaaa · domínio" (data: Chamber of Deputies · data load of dd/mm/yyyy · domain) |
-| Voting event | Proposal (acronym no./year) or description | Date and legislative body; outcome as recorded; tally `Sim` / `Não` / others | same |
-| Legislative proposal | Acronym no./year | Summary (`ementa`; up to 220 characters, cut at a word boundary, with "…"); status; date of introduction | same |
-| Party | Acronym and name | Legislative term; current caucus; number of deputies who passed through the party in the term | same |
-| Parliamentary front | Title | Legislative term; number of members | same |
-| Legislative body | Acronym and name | Type; number of members | same |
-| Supplier with CNPJ | Name | CNPJ; total received in the year and number of deputies | same |
-| Supplier with CPF | — | Generic section image; page with `noindex` | — |
-| Listings, analyses, About | Section name | A fixed sentence about what the section shows | same |
-
-`og:image:alt` and `<meta name="description">` repeat the data lines as running text, with at most 160
-characters in the description.
-
-### 4.3 Image generation
+### 4.2 Image generation
 
 **Decision:** a JSX template converted to SVG by `satori` and rasterized to PNG by `@resvg/resvg-wasm`.
 
 | Alternative | Reason for not using it |
 |---|---|
-| Fixed image per section | Does not show the page's content, which is the goal. |
+| Fixed image per section | Does not show the page's content, which is the point. |
 | SVG as `og:image` | WhatsApp, X, LinkedIn and Facebook do not accept SVG. |
-| Hand-built SVG + rasterizer | Text line wrapping (summaries, long names) would have to be implemented and tested separately; `satori` does the layout with flexbox. |
-| Headless browser (Playwright) | Hundreds of MB in the image and one browser process per render. |
-| `@resvg/resvg-js` (native) | One binary per platform; the `node:24-alpine` image (musl) requires the right package. The WASM version runs on any platform, at a higher CPU cost, offset by the cache. |
+| Hand-built SVG + rasterizer | Line wrapping of long names and summaries would have to be written and tested; `satori` lays out with flexbox. |
+| Headless browser | Hundreds of MB in the image and one browser process per render. |
+| `@resvg/resvg-js` (native) | One binary per platform (the image is `node:24-alpine`, musl); the WASM build runs anywhere, at a CPU cost the cache absorbs. |
 
-New dependencies (`dependencies`): `satori` and `@resvg/resvg-wasm` (both MPL-2.0). Fonts: Inter 400 and 700 in
-TTF (OFL), in `fontes/` at the frontend root, copied by the `Dockerfile` (`COPY fontes /app/fontes`) and read
-once at startup. The `.wasm` file is read from `node_modules/@resvg/resvg-wasm/`, present in the final
-image (`npm ci --omit=dev`).
-
-**Files:**
+Fonts: IBM Plex Sans 400 and 700 from `@fontsource/ibm-plex-sans` (WOFF, OFL), read once per process with the WASM file.
+`satori` is pinned at 0.33.5 and `fflate` is overridden to 0.7.5 (GHSA-px8p-9vwx-vf98) in `frontend/package.json`.
 
 | File | Content |
 |---|---|
-| `app/resources/image.ts` | Route `imagens/:tipo/:id.png`. Validates `tipo` (closed list), `id` (integer or voting-event id) and parameters (`legislatura` ∈ references, `ano` ∈ years in the database); otherwise, 404. Fetches the data, calls the renderer, responds with a PNG. |
-| `app/lib/image.server.tsx` | Templates (one component per type, same frame), loading of fonts and WASM, `render(element): Promise<Uint8Array>`, cache and concurrency cap. |
-| `app/server/sharing.server.ts` | Data for each type, only through `getWithCache` (no visitor: the platform's bot is not the visitor and must not spend anyone's quota). |
-| `app/components/sharing.tsx` | `PageMeta` (section 2.5). |
+| `app/resources/image.ts` | Route `imagens/:tipo/:arquivo` (`{id}.png`). Validates type, id and parameters (`legislatura` for deputies and parties, `ano` for bodies and suppliers) against the database; otherwise 404. |
+| `app/lib/image.server.tsx` | Templates, font and WASM loading, rendering, cache and concurrency cap. |
+| `app/server/sharing.server.ts` | Data for each type through `backend.getShared`: the platform's bot is not a visitor and must not spend anyone's API quota. |
+| `app/lib/sharing.ts` | Text of each preview (description, data lines), unit-tested in `sharing.test.ts`. |
 
-**Cache and cost:**
-- In-memory (LRU) cache of 300 images. Key: `kind:id:parameters:dataVersion`, where `dataVersion` is the
-  date of the latest data load (`dataStatus`). A new data load invalidates the images without an explicit process.
-- Cap of 2 simultaneous renders and a 2 s wait queue; above that, 503 with `Retry-After: 5` (the
-  same pattern as `HeavyQueries` in the backend).
-- Response: `Content-Type: image/png`, `Cache-Control: public, max-age=3600, s-maxage=86400`,
-  `ETag` = hash of the key. Cloudflare stores the image; the server only renders on each
-  platform's first fetch.
-- Render time (median and p95) and PNG size, measured on the local stack to confirm the cap, are in section 12.
+**Cost.** In-memory cache of the last 300 images, keyed by type, id, parameters and the date of the latest data load,
+so a new load invalidates old images without an explicit purge. At most 2 renders at a time; a request that waits more
+than 2 s gets 503 with `Retry-After: 5` (the pattern of `HeavyQueries` in the backend). Responses carry
+`Cache-Control: public, max-age=3600, s-maxage=86400` and an `ETag` derived from the key (304 on `If-None-Match`), so
+Cloudflare and each platform keep the image and the server renders only on first fetch.
 
-### 4.4 Tags
+### 4.3 Tags
 
-Emitted by `PageMeta`:
+`PageMeta` emits `description`, `canonical`, `og:site_name`, `og:locale` (`pt_BR`), `og:type`, `og:title`,
+`og:description`, `og:url`, `og:image` (with width, height and alt) and `twitter:card = summary_large_image`.
 
-```html
-<title>{title} — NexoPúblico</title>
-<meta name="description" content="{description}">
-<link rel="canonical" href="{siteUrl}{path without parameters}">
-<meta property="og:site_name" content="NexoPúblico">
-<meta property="og:locale" content="pt_BR">
-<meta property="og:type" content="website">
-<meta property="og:title" content="{title}">
-<meta property="og:description" content="{description}">
-<meta property="og:url" content="{siteUrl}{path without parameters}">
-<meta property="og:image" content="{siteUrl}/imagens/{tipo}/{id}.png?{effective parameters}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{alt}">
-<meta name="twitter:card" content="summary_large_image">
-```
-
-`canonical` and `og:url` are **without parameters**, because `robots.txt` excludes `/*?` from search engines and a
-canonical URL with parameters would point to a non-crawlable URL. The image, on the other hand, carries the effective
-parameters: whoever shares the 56th legislative term sees the image of the 56th.
-
-### 4.5 Security
-
-- The image route does not accept free text: all text in the image comes from the API, never from the URL.
-- The deputy's photo (served by `camara.leg.br`) does not go into the image: fetching it would require calling another
-  server during rendering, with no control over time or content.
-- The concurrency cap and the LRU limit CPU and memory; the per-visitor page limit (60/min) also applies
-  to `/imagens/*`.
-
-### 4.6 Tests and acceptance
-
-- Unit tests (Vitest, its first use in the frontend; script `"test": "vitest run"`): truncation of the summary,
-  building of the description for each type (no adjectives; with unit and period), parameter validation.
-- Rendering: a test generates the PNG for each type with fixed data and checks dimensions and the PNG signature.
-- Acceptance: Facebook's "Sharing Debugger" and LinkedIn's "Post Inspector" show the preview of a deputy,
-  voting-event and proposal page in the deployment; WhatsApp shows the card.
+`canonical` and `og:url` are **without parameters**, because `robots.txt` excludes `/*?` and a canonical URL with
+parameters would point to a non-crawlable URL. The image URL, on the other hand, carries the effective parameters:
+whoever shares the 56th legislative term sees the image of the 56th.
 
 ---
 
@@ -339,60 +212,29 @@ parameters: whoever shares the 56th legislative term sees the image of the 56th.
 
 ### 5.1 Behavior
 
-At the end of every page with data, a collapsible section "Como citar esta página" (how to cite this page; `<details>`,
-works without JavaScript) with:
+A collapsible section "Como citar esta página" (`<details>`, no JavaScript needed) at the end of 20 pages (detail
+pages, deputy tabs, analyses, spending, parties, comparison, `/dados`):
 
-1. **Permalink** (section 2.4), with a copy button.
-2. **Citation** in ABNT (NBR 6023:2018, online document), APA 7 and BibTeX, each in a `<pre>` with a
-   copy button and, for BibTeX, a link to download the `.bib`.
-3. **Data origin**: for each Chamber file used by the page, the dataset name, the year, the
-   file URL, the data-load date and the SHA-256 of the loaded file.
-4. **Limitation**, always visible: "O NexoPúblico guarda só a versão mais recente de cada conjunto. Se a
-   Câmara corrigir um dado, esta página passa a mostrar o valor corrigido, e o hash acima muda. Para
-   reproduzir um resultado, guarde o hash e baixe o arquivo da Câmara." (NexoPúblico keeps only the most recent
-   version of each dataset; if the Chamber corrects a value, this page shows the corrected value and the hash above
-   changes; to reproduce a result, keep the hash and download the Chamber's file.)
+1. the **permalink** (2.4), with a copy button;
+2. the **citation** in ABNT (NBR 6023:2018, online document), APA 7 and BibTeX, each with a copy button, and a `.bib`
+   download;
+3. the **data origin**: for each Chamber file the page uses, the dataset, year, file URL, data-load date and SHA-256 of
+   the loaded file;
+4. a permanent **limitation**: NexoPúblico keeps only the latest version of each dataset; if the Chamber corrects a
+   value, the page and the hash change, so reproducing a result requires keeping the hash and the Chamber's file.
 
-Example (ABNT):
+Search listings (voting events, proposals, bodies, agenda, fronts, deputies) have no citation: their default period
+is applied by the API and does not come back in the response, so the permalink could not pin it.
 
-NEXOPÚBLICO. **Fulano (PL-SP): gastos da cota parlamentar na 57ª legislatura**. Dados da Câmara dos
-Deputados, arquivo Ano-2025.csv.zip, carga de 19 out. 2026 (SHA-256 4f1c…9a2e). Disponível em:
-https://…/deputados/220593?legislatura=57. Acesso em: 21 out. 2026.
+### 5.2 Implementation
 
-### 5.2 Backend
-
-The hash and URL of each file are already recorded in `controle.carga` (`hash_conteudo`, `origem`), but they are
-not exposed by the API. Change to `/api/sobre/dados`:
-
-| Layer | Change |
-|---|---|
-| `core/model/query/ReferenceQueries` | `LatestDataLoad` gains `int loadId`, `String origin` (URL of the file or of the API) and `String sha256` (hexadecimal; null for loads through the API). |
-| `repository/adapter/query/ReferencesQueryAdapter.dataStatus()` | The `SELECT` adds `id, origem, encode(hash_conteudo, 'hex')`. Same `DISTINCT ON`. |
-| `presentation/response` + mapper | Three new fields in the response. The existing ones do not change. |
-| Cache | Unchanged: `situacao-dados` is already cleared at the end of each data load. |
-
-Test: `QueriesIntegrationTest` checks the new fields against the test database, whose parliamentary-front and
-expense files go through the real ingestion path and therefore have a hash.
-
-### 5.3 Frontend
-
-| File | Content |
-|---|---|
-| `app/lib/citation.ts` | Pure functions `abnt(c)`, `apa(c)`, `bibtex(c)` over a `Citation` type {title, permalink, accessedAt, files[]}. Dates in each standard's format (ABNT: "21 out. 2026"). BibTeX escaping (`{}`, `%`, `&`, `_`). |
-| `app/lib/citation.ts` | `RESOURCES_BY_PAGE`: map from each page to the `controle.carga` resources it uses (e.g. deputy spending → `despesas`; voting event → `votacoes`, `votacoes_votos`, `votacoes_orientacoes`). |
-| `app/components/citation.tsx` | `HowToCite`: the section in 5.1. Reuses `CopyLink` (generalized into `CopyText`) from `components/ui.tsx` and `downloadCsv` (generalized into `downloadFile`) from `lib/csv.ts`. |
-
-The citation title is the same as the one in `PageMeta`; the page passes a single object to both. The access date is
-the server's date in the Brasília time zone (`lib/dates.ts`), since it is the date the content was generated.
-
-Author: NexoPúblico, with Gustavo Machado as the responsible person (decision D-3).
-
-### 5.4 Tests and acceptance
-
-- `citation.test.ts`: the three formats for a deputy page and a voting-event page, compared with texts
-  written by hand from the standards; BibTeX with special characters.
-- `permalink.test.ts`: parameter order, resolved defaults, empty parameters omitted.
-- Acceptance: the downloaded `.bib` is read without errors by Zotero and by `biber`.
+- Backend: `/api/sobre/dados` returns, for each latest data load, `cargaId`, `origem` (file or API URL) and `sha256`
+  (hex; null for API loads), read from `controle.carga` (`ReferencesQueryAdapter`). Covered by
+  `QueriesIntegrationTest`.
+- Frontend: `lib/citation.ts` has the pure functions `abnt`, `apa`, `bibtex` (with BibTeX escaping) and the selection of
+  the loads a page uses; `components/citation.tsx` (`HowToCite`) receives the resources and years from each page. The
+  access date is the server's date in Brasília time. Author: NexoPúblico, with Gustavo Machado as the responsible person
+  (D-3). Tests: `citation.test.ts`, `permalink.test.ts`.
 
 ---
 
@@ -400,210 +242,120 @@ Author: NexoPúblico, with Gustavo Machado as the responsible person (decision D
 
 ### 6.1 Behavior
 
-`/sitemap.xml` is a sitemap index (sitemaps.org protocol 0.9). Each child sitemap has up to 10,000 URLs
-(the protocol limit is 50,000; the smaller size limits memory per request). `robots.txt` now
-points to the index.
+`/sitemap.xml` is a sitemap index (sitemaps.org 0.9). `/sitemaps/paginas.xml` lists the fixed pages and
+`/sitemaps/{tipo}-{n}.xml` the detail pages, 10,000 URLs per file (the protocol allows 50,000; the smaller size bounds
+memory per request). No `changefreq` or `priority`, which Google states it ignores. `/robots.txt` points to the index and
+excludes `/api/`, `/busca`, `/painel` and `/*?`.
 
-| File | Content | `lastmod` |
+| Kind | Included | `lastmod` |
 |---|---|---|
-| `/sitemaps/paginas.xml` | Fixed pages: `/`, listings, analyses, `/sobre`, `/dados` (F4) | date of the latest data load |
-| `/sitemaps/deputados-{n}.xml` | Deputies with a mandate in a legislative term that has voting events or expenses in the database | `concluida_em` of the data load in `core.deputado.carga_id` |
-| `/sitemaps/proposicoes-{n}.xml` | All proposals in the database | same, `core.proposicao.carga_id` |
-| `/sitemaps/votacoes-{n}.xml` | All voting events | same, `core.votacao.carga_id` |
-| `/sitemaps/partidos-{n}.xml`, `frentes-`, `orgaos-` | Parties and parliamentary fronts of the legislative terms in the database; legislative bodies with members or events in the database | same |
-| `/sitemaps/fornecedores-{n}.xml` | Only suppliers with a CNPJ (14 digits) and expenses in the database | latest expense data load in which they appear (`core.fornecedor` has no `carga_id`) |
+| Deputies | with a computed summary (a mandate in a loaded year) | completion of the data load in the row's `carga_id` |
+| Proposals, voting events | all in the database | same |
+| Parties, parliamentary fronts | of the legislative terms with computed summaries | same |
+| Legislative bodies | with members or events in the database | same |
+| Suppliers | CNPJ only (14 digits), with expenses in the database | latest expense load in which they appear |
 
-No `changefreq` or `priority`: Google states that it ignores both.
+### 6.2 Implementation
 
-### 6.2 Backend
-
-The sitemap needs every id, and the public API paginates at 50 items (108 thousand proposals in 2025 alone
-would require 2,200 calls). Hence an **internal** endpoint (outside the public documentation, with the `INTERNO`
-(internal) credential), with pages of 10,000:
+The public API paginates at 50 items, which would mean thousands of calls per sitemap. Hence an **internal** endpoint
+(`@Hidden`, `INTERNO` credential) with pages of 10,000:
 
 ```
-GET /interno/indice                     → { tipos: [ { tipo, total, atualizadoEm } ] }
-GET /interno/indice/{tipo}?pagina=1     → { itens: [ { id, atualizadoEm } ], pagina, totalPaginas }
+GET /interno/indice                     → kinds, totals and last update
+GET /interno/indice/{tipo}?pagina=1     → ids and last update, in id order
 ```
 
-| Layer | Element |
-|---|---|
-| `core/model/query` | `IndexQueries` with `Kind(kind, total, updatedAt)` and `Item(String id, OffsetDateTime updatedAt)` |
-| `core/port/query` | `IndexQueryPort`: `kinds()`, `items(IndexKind kind, int page, int items)` |
-| `core/model` | `enum IndexKind { DEPUTADOS, PROPOSICOES, VOTACOES, PARTIDOS, FRENTES, ORGAOS, FORNECEDORES }` |
-| `repository/adapter/query` | `IndexQueryAdapter`: one query per kind with the criterion of 6.1, `ORDER BY id LIMIT :itens OFFSET :deslocamento` (`OFFSET` over the primary key is enough for a few dozen pages) |
-| `application/usecases/cases/references` | `ListIndexUsecase` |
-| `application/service` | `ReferencesService.index(...)`, with `@Cacheable("indice")` (entry cap in `CacheConfig`; cleared at the end of data loads like the others) |
-| `presentation/api` | `InternalApi`: the two `GET`s above. `@Hidden`, like the rest of `/interno` |
+Backend: `IndexKind`, `IndexQueries`, `IndexQueryPort`, `IndexQueryAdapter` (the inclusion criteria above, in its
+Javadoc; `OFFSET` over the primary key is enough for a few dozen pages), `ListIndexUsecase`, `ReferencesService`
+(caches `indice` and `indice-pagina`, cleared at the end of data loads). Test: `IndexIntegrationTest`.
 
-The inclusion criterion for each kind is documented in the adapter's Javadoc and is the same as in 6.1.
-
-### 6.3 Frontend
-
-| File | Content |
-|---|---|
-| `app/resources/robots.ts` | `/robots.txt` with the current text of `public/robots.txt` plus `Sitemap: {siteUrl}/sitemap.xml`. `public/robots.txt` is removed. |
-| `app/resources/sitemap.ts` | `/sitemap.xml` (index, built from `/interno/indice`) and `/sitemaps/:arquivo` (validates `{tipo}-{n}.xml` or `paginas.xml`; otherwise, 404). XML with escaping of `&`, `<`, `>`, `'`, `"`. |
-| `app/lib/xml.ts` | XML escaping and building, shared with F6. |
-
-Response: `Content-Type: application/xml; charset=utf-8`, `Cache-Control: public, max-age=21600`. The
-sitemaps read the backend with the `INTERNO` credential, without a visitor.
-
-**`noindex`** (via `PageMeta index={false}`): `/busca`, page not found, error pages,
-supplier with CPF, `/incorporar/*` (F5).
-
-### 6.4 Actions outside the code (by the domain owner)
-
-1. Verify the domain in Google Search Console and Bing Webmaster Tools (TXT record in Cloudflare's DNS).
-2. Submit `/sitemap.xml` to both.
-3. The impression and click measures stay in those dashboards; they are not copied to the site.
-
-### 6.5 Tests and acceptance
-
-- `IndexIntegrationTest`: totals and pages per kind in the test database; supplier with CPF absent;
-  `pagina` beyond the total returns an empty list; without the credential, 401.
-- `xml.test.ts`: escaping.
-- Acceptance: the index and one child sitemap pass the Search Console validator; the number of URLs submitted
-  matches `total` from `/interno/indice`.
+Frontend: `resources/robots.ts`, `resources/sitemap.ts` (`application/xml`, `Cache-Control: public, max-age=21600`;
+503 with `Retry-After: 60` when the index is unavailable) and `lib/xml.ts` (escaping, shared with F6).
 
 ---
 
-## 7. F4 — Downloadable dataset
+## 7. F4 — Downloadable datasets
 
 ### 7.1 Behavior
 
-A `/dados` page with the available datasets, per year: `.csv.gz` file, number of rows, size, SHA-256,
-generation date and source data loads. Each dataset has a data dictionary (name, type, unit and definition
-of each column) on the page and in `datapackage.json` (Frictionless Data Package).
+`/dados` lists six datasets, one gzip-compressed CSV per year, with rows, size, SHA-256, generation date and source data
+loads, plus a data dictionary for each dataset on the page and in `datapackage.json` (Frictionless Data Package). The
+page also emits `schema.org/Dataset` JSON-LD for dataset search engines.
 
-### 7.2 Datasets
+| Dataset | Granularity | Source |
+|---|---|---|
+| `metricas-deputados` | deputy × year: spending and the **numerators and denominators** of attendance, party loyalty, government alignment and meeting attendance; proposals introduced and enacted | `leitura.resumo_deputado` |
+| `despesas` | allowance entry (CPF masked, D-4) | `core.despesa_*` |
+| `votacoes` | voting event | `core.votacao` |
+| `votos` | roll-call vote, with party and state on the date | `core.voto_*` |
+| `orientacoes` | guidance as published by the Chamber, per caucus | `votacoes_orientacoes` |
+| `proposicoes` | legislative proposal, by year of introduction | `core.proposicao` and child tables |
 
-| Dataset | Granularity | Partition | Main columns | Source |
-|---|---|---|---|---|
-| `metricas-deputados` | deputy × year | year | deputy id (Chamber), name, legislative term, party and state at year end, net spending (R$), entries, **numerators and denominators** of voting attendance, party loyalty, government alignment, meeting attendance; proposals introduced and enacted into law | `leitura.resumo_deputado` |
-| `despesas` | allowance entry | year | date, deputy, party and state on the date, category, supplier document, name, document amount, disallowed amount (`glosa`), net amount (R$), document URL | `core.despesa_*` |
-| `votacoes` | voting event | year | id, date, legislative body, description, proposal, outcome, tally | `core.votacao` |
-| `votos` | roll-call vote | year | voting-event id, deputy, party and state on the date, vote, party guidance, government guidance | `core.voto_*` |
-| `proposicoes` | legislative proposal | year of introduction | id, acronym, number, year, summary (`ementa`), status, date of introduction, topics (`\|`), ids of the deputy authors | `core.proposicao` and child tables |
+`metricas-deputados` exists only here; the others reorganize what the Chamber publishes, with keys resolved across files.
+Publishing numerators and denominators lets anyone redo the metrics with another criterion. Party guidance is a separate
+dataset, not a column of `votos`, because the Chamber publishes guidance per caucus and parties in a bloc follow the
+bloc's. `despesas` has no entry identifier: the internal id changes on every reload of the year.
 
-`metricas-deputados` is the dataset that exists only here: the others reorganize data that the Chamber already publishes,
-with keys resolved across files. Publishing numerators and denominators, and not only percentages, makes it possible to
-redo the metrics with another criterion.
+**Format:** CSV RFC 4180, UTF-8 without BOM, comma separator, decimal point, ISO 8601 dates, amounts in reais with two
+decimals, empty = missing. **Text is not altered** (D-7): the formula protection used in the site's table CSVs (an
+apostrophe before `= + - @`) would change the data, so the dictionary warns that text fields may start with these
+characters.
 
-**Format:** CSV RFC 4180, UTF-8 without BOM, comma separator, decimal point, ISO 8601 dates, amounts in
-reais with two decimal places (the database stores cents), empty = missing; compressed with gzip.
+### 7.2 Generation
 
-**Text values are not altered.** The formula protection used in the CSV of the site's tables (an apostrophe
-before `= + - @`) would change the data. The dictionary warns that text fields may start with these
-characters and recommends importing them as text in spreadsheets.
-
-### 7.3 Backend
-
-**Generation flow**, inside the data-load lock, after a data load that wrote something:
+Inside the data-load lock, `SynchronizationService` calls `DatasetExportService` after a step that finished as
+`CONCLUIDA` (not `SEM_MUDANCAS`): a year or a group of it (proposals, events, voting events) regenerates every
+dataset, `loadExpenses` regenerates `despesas` and `metricas-deputados`, `recalculateSummaries` only
+`metricas-deputados`. It also runs on demand (`POST /admin/exportacoes/{ano}`) and when the repair finds a missing file.
+A failed export is logged and does not undo the data load; the previous file stays published.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant S as SynchronizationService
     participant U as GenerateDatasetExportsUsecase
     participant A as ExportStoragePort (disk)
     participant E as DatasetExportPort (database)
     participant R as DatasetExportRecordPort
     participant DB as Postgres
 
-    S->>U: execute(year, affected datasets)
     loop each dataset
-        U->>A: newTemporaryFile()
+        U->>A: created(dataset, year): temporary file
         U->>E: write(dataset, year, gzip output + SHA-256)
         E->>DB: COPY (SELECT …) TO STDOUT WITH (FORMAT csv, HEADER)
-        U->>A: publish(temporary, dataset, year) — atomic rename
-        U->>R: register(dataset, year, rows, bytes, sha256, source data loads)
-        U->>A: deletePrevious(dataset, year)
+        U->>A: publish(writing, sha256): atomic rename
+        U->>R: register(export: rows, bytes, sha256, source loads)
+        U->>A: deletePrevious(dataset, year, current)
     end
 ```
 
-| Layer | Element | Responsibility |
-|---|---|---|
-| `core/model` | `ExportDataset` (enum), `DatasetExport` (record: dataset, year, rows, bytes, sha256, generatedAt, loads) | |
-| `core/port` | `DatasetExportPort.write(ExportDataset, int year, OutputStream)` → rows | Querying and writing the CSV |
-| `core/port` | `ExportStoragePort` | Temporary file, atomic publication, opening for reading, deleting previous versions |
-| `core/port` | `DatasetExportRecordPort` | `controle.exportacao`: record and list |
-| `repository/adapter` | `DatasetExportAdapter` | `COPY … TO STDOUT` via `PGConnection.getCopyAPI()`; one `SELECT` per dataset in `resources/exportacao/{conjunto}.sql` (like `resources/carga/`) |
-| `infrastructure/export` | `DiskExportStorage` | Directory `nexopublico.exportacao.diretorio` (`NEXO_DIRETORIO_EXPORTACAO`), files `{conjunto}-{ano}-{sha256[0..12]}.csv.gz` |
-| `application/usecases/cases/export` | `GenerateDatasetExportsUsecase`, `ListDatasetExportsUsecase`, `OpenDatasetExportUsecase` | |
-| `application/service` | `DatasetExportService` | Reading with `@Transactional(readOnly = true)`; generation called by `SynchronizationService` |
-| `presentation/api` | `DataApi` (`@Tag(name = "Base para download")`) | see the contract below |
-| `presentation/api` | `AdminDataLoadsApi` | `POST /admin/exportacoes/{ano}`: regenerates manually |
+- `ExportDataset` (enum) names each dataset and its source resources; the query and the dictionary live in
+  `backend/src/main/resources/exportacao/{dataset}.sql` and `.json`.
+- `DatasetExportPort` lives in `core` and knows nothing about PostgreSQL; `COPY` via `PGConnection.getCopyAPI()` is a
+  detail of `DatasetExportAdapter`, as in ingestion.
+- `DiskExportStorage` writes to `nexopublico.exportacao.diretorio` (`NEXO_DIRETORIO_EXPORTACAO`) as
+  `{dataset}-{year}-{first 12 hex of the SHA-256}.csv.gz`, so a download in progress keeps reading the old file.
+- `controle.exportacao` (migration `V8__exportacoes.sql`) records each file; a partial unique index keeps one current
+  row per dataset and year.
 
-The `DatasetExportPort` interface lives in `core` and knows nothing about PostgreSQL; `COPY` is an adapter detail, as
-in ingestion.
+### 7.3 HTTP
 
-**Migration `V8__exportacoes.sql`:**
-
-```sql
-CREATE TABLE controle.exportacao (
-    id          integer     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    conjunto    text        NOT NULL,
-    ano         smallint    NOT NULL,
-    arquivo     text        NOT NULL,
-    linhas      integer     NOT NULL,
-    bytes       bigint      NOT NULL,
-    sha256      bytea       NOT NULL,
-    cargas      integer[]   NOT NULL,       -- controle.carga de origem
-    gerada_em   timestamptz NOT NULL DEFAULT now(),
-    atual       boolean     NOT NULL DEFAULT true
-);
-CREATE UNIQUE INDEX exportacao_atual_idx ON controle.exportacao (conjunto, ano) WHERE atual;
-```
-
-**When it runs:** `SynchronizationService` calls `GenerateDatasetExportsUsecase` at the end of `loadYear`,
-`loadExpenses` and `recalculateSummaries`, only for the datasets whose data loads finished as `CONCLUIDA`
-(not `SEM_MUDANCAS`). A failure in the export is logged and does not undo the data load: the data in the database is
-already correct, and the previous export remains published.
-
-**HTTP contract:**
+`DataApi` (`@Tag "Base para download"`), documented in the OpenAPI page:
 
 ```
-GET /api/dados
-  → { conjuntos: [ { conjunto, titulo, descricao, anos: [ { ano, url, linhas, bytes, sha256, geradaEm,
-                     cargas: [ { cargaId, origem, sha256 } ] } ], dicionario: "/api/dados/{conjunto}/datapackage.json" } ] }
-
-GET /api/dados/{conjunto}/{ano}.csv.gz
-  → 200 application/gzip, Content-Disposition: attachment; filename="nexopublico-{conjunto}-{ano}.csv.gz"
-    ETag: "{sha256}", Cache-Control: public, max-age=3600, Accept-Ranges: bytes (206 for Range)
-
-GET /api/dados/{conjunto}/datapackage.json
-  → Data Package with resources (one per year), schema (Table Schema), sources (Chamber files + SHA-256),
-    licenses (decision D-2), created, version
+GET /api/dados                                  catalog: license, source, datasets, files per year and their source loads
+GET /api/dados/{conjunto}/{ano}.csv.gz          the file: ETag = SHA-256, Cache-Control public 1 h, Range (206), 304
+GET /api/dados/{conjunto}/datapackage.json      Data Package: resources, Table Schema, sources, license (D-2)
 ```
 
-**Two adjustments to the existing infrastructure:**
-1. `CacheHttpFilter` keeps the whole body in memory (`ContentCachingResponseWrapper`) to compute the
-   ETag. A file of tens of MB cannot go through it: `/api/dados/*/*.csv.gz` is excluded from the filter, and the
-   controller sets `ETag` (the SHA-256, already known) and `Cache-Control`.
-2. Download quota: `DownloadsPerClient` (same design as `RequestsPerClient`), 15 files per IP per
-   hour, 429 with `limite: "cota"`. Without it, the general limit (120 req/min) would let a single IP transfer
-   gigabytes per minute. Cloudflare caches the files (stable URL, `ETag`), which reduces the transfers
-   that reach the server; if the `.gz` extension is not among those it caches by default, a Cache Rule
-   covers it.
+Two constraints shape the file route:
 
-### 7.4 Frontend
+1. `CacheHttpFilter` buffers the whole body to compute an ETag; a file of tens of MB cannot go through it, so
+   `/api/dados/*/*.csv.gz` is excluded and the controller serves the file from disk with the known SHA-256 as ETag.
+2. Download quota: `DownloadsPerClient`, 15 file downloads per client per hour (IP, IPv6 by /64, or the personal API key
+   when one is sent), 429 with `limite: "cota"`. Without it, the general limit (120 requests per minute) would let one IP
+   transfer gigabytes per minute. Only a request that starts at byte zero uses the quota and counts as a download.
 
-- `app/routes/data.tsx`: table per dataset and year (reuses `Table`), dictionary for each dataset (read from
-  `datapackage.json`), button to copy the SHA-256, `HowToCite` (F2) and `PageMeta` (F1).
-- **JSON-LD `schema.org/Dataset`** on `/dados`, one per dataset: `name`, `description`, `creator`,
-  `license`, `temporalCoverage`, `spatialCoverage` ("Brasil"), `isBasedOn` (Chamber URLs) and
-  `distribution` (`DataDownload` with `contentUrl` and `encodingFormat`). This is what Google Dataset Search reads.
-- "Base para download" (downloadable dataset) link in the header of `/sobre` and in the footer.
-
-### 7.5 Tests and acceptance
-
-- `DatasetExportIntegrationTest`: generates the datasets from the test database; checks the header, the number of rows
-  (equal to the source's `count(*)`), the file's SHA-256, `ETag`, `Range` (206) and 304 with `If-None-Match`.
-- Round-trip test: re-reading the `metricas-deputados` CSV recalculates the metrics shown in
-  `/api/deputados/{id}` for the deputies in the test database.
-- Acceptance: Google's Rich Results Test recognizes the `Dataset`s on `/dados`; `datapackage.json` passes
-  `frictionless validate`.
+Test: `DatasetExportIntegrationTest` (header, row count against the source, SHA-256, ETag, Range and 304).
 
 ---
 
@@ -611,98 +363,58 @@ GET /api/dados/{conjunto}/datapackage.json
 
 ### 8.1 Behavior
 
-On pages with these charts, an "Incorporar" (embed) control (`<details>`) shows the `<iframe>` code and a
-preview. The embedded chart shows a title, the period, the chart, a caveat, "Fonte: Câmara dos Deputados ·
-NexoPúblico · dados de dd/mm/aaaa" (source: Chamber of Deputies · NexoPúblico · data as of dd/mm/yyyy) and a link to the full page (`target="_blank"`).
+Pages with these charts show an "Incorporar" control (`<details>`, `components/embed.tsx`) with the `<iframe>` code
+built from the permalink and a preview. The embedded page shows title, period, chart, caveat, "Fonte: Câmara dos
+Deputados · NexoPúblico · dados de dd/mm/aaaa" and a link to the full page.
 
-| Embed | URL | Chart reused |
+| Embed | URL | Chart |
 |---|---|---|
-| A deputy's monthly spending in a year | `/incorporar/deputados/:id/gastos?ano=` | `MonthlyColumns` |
-| Outcome of a voting event by party | `/incorporar/votacoes/:id` | `StackedBar` by party |
-| Monthly allowance series for the Chamber | `/incorporar/gastos?ano=` | `MonthlyColumns` |
+| A deputy's allowance spending by category in a year | `/incorporar/deputados/:id/gastos?ano=` | `HorizontalBars` |
+| Scoreboard of a roll-call voting event | `/incorporar/votacoes/:id` | `VotingScoreboard` |
+| The Chamber's monthly allowance series in a year (by reference month) | `/incorporar/gastos?ano=` | `MonthlyColumns` |
 
-Optional parameters: `tema=claro|escuro` (light|dark; default: the reader's system setting).
+Optional `tema=claro|escuro`; the default follows the reader's system theme.
 
-### 8.2 Frontend
+### 8.2 Implementation
 
-- **Routes** (they are pages, so they live in `app/routes/`): `app/routes/embed/layout.tsx` and one page per
-  embed, with no dotted names. The pages export `handle = { frame: false }`.
-- **`root.tsx`:** `Layout` reads `useMatches()`; if any route has `handle.frame === false`, it does not render
-  `Header`, `Footer`, `SourceNotice` or `ProgressBar`. This is the only change to the root layout.
-- **Data:** only `getWithCache` (10 min TTL), without a visitor: the readers of a news article do not spend their own
-  API quota when viewing the chart. The keys are bounded by validation (existing id, `ano` ∈ years in the database).
-- **No mandatory JavaScript:** the charts are SVG rendered on the server. With JavaScript, the page
-  sends its height to the host site via `postMessage({ tipo: "nexopublico:altura", altura })`; the code
-  snippet offered includes the optional listener, and without it the `<iframe>`'s fixed height applies.
-- **`components/embed.tsx`:** `Embed` (the control in 8.1), with the code built from the
-  permalink (section 2.4).
-- **Visits:** counted with `tipo = incorporado` (F0); the origin is the site that embedded the chart.
+- The embeds are pages, so they live in `app/routes/embed/`. `layout.tsx` exports `handle = { frame: false }`, and the
+  root layout then skips header, footer, source notice and progress bar.
+- Data only through `backend.getShared` (10 min TTL): readers of a news article do not spend their own API quota. Keys
+  are bounded by validation (existing id, year in the database). The shared cache holds at most 1000 entries, because
+  images, feeds and embeds key it with ids from the URL.
+- Charts are SVG rendered on the server. With JavaScript, the page sends its height to the host via
+  `postMessage({ tipo: "nexopublico:altura", altura })`; the offered snippet includes the optional listener, which checks
+  the message origin. Without it, the iframe's fixed height applies.
+- Visits count with `tipo = incorporado` (F0).
 
 ### 8.3 Caddy
 
-Every other response has `frame-ancestors 'none'`. The embed pages must be displayable in an
-`<iframe>` by any site:
-
-```caddy
-@incorporar path /incorporar/*
-header @incorporar Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors *"
-```
-
-and the general block now applies to `not path /incorporar/*`, so that the order of the `header` directives does not decide
-which policy wins. On embedded pages, `form-action 'none'`: they have no forms. The risk of
-*clickjacking* is low because the pages only read public data, with no session and no action with side effects.
-
-### 8.4 Tests and acceptance
-
-- Test of the `Caddyfile` on the local stack: `/incorporar/*` with `frame-ancestors *`, all other pages with `'none'`.
-- Acceptance: a local HTML page with the `<iframe>` shows the chart in light and dark mode; without JavaScript, the chart
-  appears at the fixed height; an embedded visit shows up in F0 with the host page's origin.
+Every other response has `frame-ancestors 'none'`. `backend/implantacao/Caddyfile` applies a separate CSP to
+`/incorporar/*` with `frame-ancestors *` (D-6) and `form-action 'none'`, and the general policy to
+`not path /incorporar/*`, so the order of the `header` directives cannot decide which one wins. The clickjacking risk is
+low: the embedded pages only read public data, with no session and no action with side effects.
 
 ---
 
 ## 9. F6 — Atom feeds
 
-### 9.1 Feeds
-
 | Feed | URL | Entries |
 |---|---|---|
-| Plenary voting events | `/feeds/votacoes.xml` | 50 most recent voting events with `orgao=PLEN` |
-| Deputy | `/feeds/deputados/:id.xml` | 50 most recent items among the deputy's votes and authored proposals, with `<category term="voto">` or `"proposicao"` |
+| Plenary voting events | `/feeds/votacoes.xml` | 50 most recent with `orgao=PLEN` in the last year of data |
+| Deputy | `/feeds/deputados/:id.xml` | 50 most recent among the deputy's votes and authored proposals |
 | Topic | `/feeds/temas/:tema.xml` | 50 most recent proposals on the topic (`ordenarPor=apresentacao`) |
 
-Atom 1.0 (RFC 4287) instead of RSS 2.0: dates in RFC 3339, a mandatory `id` per entry and typed content.
+Atom 1.0 (RFC 4287) rather than RSS 2.0: RFC 3339 dates, a mandatory id per entry and typed content. The voting feed
+asks for the last year explicitly, because the listing's default of 90 days would leave it empty during recesses.
 
-### 9.2 Format
-
-- `feed/id` and `entry/id`: `tag:` URIs (RFC 4151) with the fixed date of the feeds' first publication, a constant
-  in the code: `tag:{domain},2026-11-01:votacao/{id}`. An entry's `id` never changes.
-- `entry/updated`: date of the voting event or of the introduction; `feed/updated`: the latest among the entries.
-- `entry/title` and `entry/content type="text"`: facts, in the tone of the pages. E.g.: "Votou Sim em PL 1/2024 —
-  orientação do partido: Sim; do governo: Não; resultado: aprovada (Plenário, 20/10/2026)" (voted Yes on PL 1/2024 —
-  party guidance: Yes; government: No; outcome: approved).
-- `link rel="alternate"` to the entry's page; `link rel="self"` to the feed.
-- Each feed's footer (`subtitle`): source, update frequency ("uma carga por dia; a entrada aparece
-  depois da carga que a traz": one data load per day; an entry appears after the load that brings it) and a link to the methodology.
-
-### 9.3 Implementation
-
-| File | Content |
-|---|---|
-| `app/resources/feed.ts` | The three routes. Validates `id` and `tema` (against the references); otherwise, 404. |
-| `app/lib/atom.ts` | Builds the XML from `{ feed, entries[] }`, on top of `app/lib/xml.ts` (F3). Pure function, tested. |
-| `app/server/*.server.ts` | Reuses the existing functions (`listVotingEvents`, the deputy's votes and proposals, proposals by topic), in the `getWithCache` version (15 min TTL). |
-
-Response: `Content-Type: application/atom+xml; charset=utf-8`, `Cache-Control: public, max-age=900`, `ETag`
-and 304 for `If-None-Match` (feed readers poll periodically). Discovery: `PageMeta feed={…}` emits
-`<link rel="alternate" type="application/atom+xml">`, and the pages show the "Acompanhar (Atom)" (follow) link with a
-sentence explaining what a feed is.
-
-No change in the backend: the listings already have the necessary filters (`orgao`, `tema`, `ordenarPor`).
-
-### 9.4 Tests and acceptance
-
-- `atom.test.ts`: escaping, stable ids, entry order, `updated`.
-- Acceptance: the three feeds pass the W3C validator (validator.w3.org/feed) and are read by a common feed reader.
+- Ids are `tag:` URIs (RFC 4151) with a fixed date in `lib/atom.ts` (`tag:{domain},2026-11-01:votacao/{id}`): an entry's
+  id never changes.
+- Chamber dates and times without a time zone are treated as Brasília time.
+- Entry text states facts in the tone of the pages; each entry links to its page, the feed links to itself.
+- `resources/feed.ts` validates `id` and `tema` (otherwise 404); `server/feeds.server.ts` reads through
+  `backend.getShared` (15 min TTL). Response: `application/atom+xml`, `Cache-Control: public, max-age=900`, `ETag` and 304,
+  since feed readers poll. `PageMeta feed={…}` announces each feed, and `FeedLink` shows "Acompanhar (Atom)".
+- No backend change: the listings already filter by `orgao`, `tema` and `ordenarPor`. Test: `atom.test.ts`.
 
 ---
 
@@ -711,10 +423,10 @@ No change in the backend: the listings already have the necessary filters (`orga
 | Id | Decision | Choice |
 |---|---|---|
 | D-1 | Public domain (`NEXO_SITE_URL`) | `https://nexopublico.app.br` |
-| D-2 | License of the derived data (F4) and of the images (F1) | CC BY 4.0, with the Chamber of Deputies cited as the source |
+| D-2 | License of the derived data (F4) and of the images (F1) | CC BY 4.0, citing the Chamber of Deputies as the source |
 | D-3 | Author in citations (F2) | NexoPúblico as institutional author and Gustavo Machado as the responsible person (`editor` in BibTeX) |
-| D-4 | Supplier with CPF (F1, F3, F4) | Excluded from the sitemap, previews and feeds; CPF masked (`***.456.789-**`) in the downloadable dataset, with the name kept. The site stays as it is |
-| D-5 | Visit origins on `/sobre` (F0) | Published, only those with 5 or more visits in 30 days |
+| D-4 | Supplier with CPF (F1, F3, F4) | Excluded from the sitemap, previews and feeds; CPF masked (`***.456.789-**`) in the downloadable datasets, name kept. The site pages stay as they are |
+| D-5 | Visit origins on `/sobre` (F0) | Published only with 5 or more visits in 30 days |
 | D-6 | Embedding by any site (F5) | `frame-ancestors *` |
 | D-7 | Text in the dataset CSVs (F4) | Unaltered, with a warning in the data dictionary |
 
@@ -722,47 +434,21 @@ No change in the backend: the listings already have the necessary filters (`orga
 
 | Risk | Effect | Mitigation |
 |---|---|---|
-| Image rendering slower than expected (WASM) | 503 on previews at peaks | Three-level cache (LRU, Cloudflare, platform); concurrency cap; p95 measured (section 12) |
-| Duplicate content for search engines (deputy tabs with similar content) | Partial indexing | Canonical URL per page; distinct titles and descriptions per tab |
-| Downloadable dataset used to republish without attribution | Loss of credit | License with attribution (D-2), ready-made citation and SHA-256 for verification |
-| Forged Referer inflates an origin | Distorted F0 measure | Origin only on each browser's first page of the day; cap of 500 origins; publication threshold |
-| Data corrected by the Chamber after a citation | Citation points to a value that has changed | File hash in the citation and explicit warning (5.1) |
-| Export volume grows every year | Disk | One version per dataset and year; size measured (section 12) |
+| Image rendering (WASM) slower than expected | 503 on previews at peaks | Three cache levels (process, Cloudflare, platform); concurrency cap |
+| Similar content across deputy tabs | Partial indexing | Canonical URL per page; distinct titles and descriptions per tab |
+| Datasets republished without attribution | Loss of credit | License with attribution (D-2), ready-made citation, SHA-256 for verification |
+| Forged `Referer` inflates an origin | Distorted F0 measure | Only each browser's first page of the day; cap of 500 origins; publication threshold |
+| Data corrected by the Chamber after a citation | The citation points to a changed value | File hash in the citation and the explicit warning (5.1) |
+| Export volume grows every year | Disk | One file per dataset and year; previous versions deleted |
 
----
+## 12. Measurements
 
-## 12. Implementation status
+Local stack on 2026-10-21 (laptop, Postgres and backend in Docker, only 2025 loaded, no Cloudflare):
 
-Measurements on the local stack (laptop, Postgres and backend in Docker, 2025 data loaded), without Cloudflare.
+| Feature | Measurement |
+|---|---|
+| F1 | Rendering without cache: median 0.16 s, p95 0.18 s over 30 deputies; PNG of about 124 KB |
+| F3 | 144,569 URLs in 21 files; up to 0.55 s per index call |
+| F4 | One year generated in 3.3 s; 11 MB across the six files |
 
-| Id | Result | Measurement |
-|---|---|---|
-| F0 | Origins and accesses on `/sobre` ("De onde vêm as visitas"). | Cap of 500 origins and threshold of 5 visits covered by integration tests. |
-| F1 | Images for deputy, voting event, proposal, party, parliamentary front, legislative body, supplier with CNPJ and 13 sections. | Rendering without cache: median 0.16 s, p95 0.18 s (30 deputies); PNG of about 124 KB. |
-| F2 | "Como citar" on 20 pages (detail pages, deputy tabs, analyses, spending, parties, comparison, `/dados`). | — |
-| F3 | Internal index, `sitemap.xml` and sitemaps per kind. | 144,569 URLs in 21 files; up to 0.55 s per index call. |
-| F4 | Six datasets on `/dados` and `/api/dados`. | One year generated in 3.3 s, 11 MB across the six files. |
-| F5 | Three embeddable charts and the per-path Caddy CSP. | Checked on a host page (headless Chrome) and in Caddy 2.11. |
-| F6 | Three Atom feeds with discovery on the pages. | Well-formed XML; 304 with ETag. |
-
-**Deviations from the text above:**
-- F0: `VisitOrigin.from(referer)` does not receive the site's host; the site's server only sends the external Referer. The
-  'incorporado' kind is decided by the `/incorporar/*` path, because the middleware does not know the route's `handle`.
-- F1: `satori` pinned at 0.33.5 (2026-09-22), prior to the sequence of 58 versions published in October 2026;
-  `fflate` forced to 0.7.5 (fixes GHSA-px8p-9vwx-vf98; `satori` only uses `inflateSync`). Fonts from
-  `@fontsource/inter` (WOFF) instead of TTF in the repository. A symbolic (voice) vote is shown without a tally.
-- F2: search listings (voting events, proposals, legislative bodies, agenda, parliamentary fronts, deputies) have no "Como citar": their
-  default period is applied by the API and does not come back in the response, so the permalink could not pin it.
-- F3: `getWithCache` gained a cap of 1000 entries, because images, feeds and embedded charts use ids from the URL
-  as the key.
-- F4: six datasets, not five. Party guidance does not go into `votos`: the Chamber publishes guidance per
-  caucus, and parties in a bloc follow the bloc's guidance; the `orientacoes` dataset carries the guidance as published.
-  `despesas` has no entry identifier: the internal id changes on every reload of the year.
-- F5: the deputy chart is "spending by category in the year", because the API has no monthly series per deputy. In
-  the review, the description of the monthly series on `/gastos` was corrected: it is by reference (accrual) month, not by the
-  date of the fiscal document.
-- F6: the voting-events feed explicitly requests the last year (the listing's default is 90 days, which would leave the feed
-  empty during recesses). Chamber dates and times without a time zone are treated as Brasília time.
-
-**Outside the code:** the Cloudflare, search-engine and external-check steps are in
-`implantacao/README.md`, section 10.
+Cloudflare, search-engine and external-check steps are in [`implantacao/README.md`](../implantacao/README.md).
