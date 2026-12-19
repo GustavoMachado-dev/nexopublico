@@ -12,7 +12,7 @@ visitante → Cloudflare → Caddy (443) ─┬→ frontend (páginas) ─→ ba
 
 ## 1. Servidor do zero
 
-Servidor de referência: VPS KVM x86 com 2 vCPU, 4 GB de RAM e 60 GB NVMe, Ubuntu 24.04. Com os anos de 2008 a 2026 carregados, o disco usado fica em cerca de 16 GB (banco, arquivos da Câmara e imagens Docker).
+Servidor de referência: VPS KVM x86 com 2 vCPU, 4 GB de RAM e 60 GB NVMe, Ubuntu 24.04. Com os anos de 2008 a 2026 carregados (dezembro de 2026), o disco usado fica em cerca de 16 GB (banco, arquivos da Câmara e imagens Docker).
 
 Na ordem. O passo 1 roda como root (console do provedor ou primeiro acesso SSH); os demais, como `nexo`.
 
@@ -54,14 +54,18 @@ echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-nexo.conf && sudo sysctl --s
 6. Atualizações automáticas de segurança: `sudo apt-get install -y unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades`.
 7. IPv6: se `ping -6 -c1 cloudflare.com` falha porque o gateway do provedor fica fora do prefixo do servidor, acrescente `on-link: true` à rota `to: default` com o gateway IPv6 em `/etc/netplan/*.yaml` e aplique com `sudo netplan try`. O script do firewall usa essa rota para achar a interface.
 8. Docker Engine e plugin Compose pelo repositório oficial (https://docs.docker.com/engine/install/ubuntu/). Depois, `sudo usermod -aG docker nexo` e entre de novo.
-9. Código: um repositório bare no servidor, que recebe o push da máquina de desenvolvimento (remoto `servidor`), e uma cópia de trabalho dele. O compose acha o frontend em `../../frontend`; com outra estrutura, defina `NEXO_FRONTEND_DIR` no `.env`.
+9. Código: um repositório bare no servidor, que recebe o push da máquina de desenvolvimento, e uma cópia de trabalho dele (o monorepo, com `backend/` e `frontend/`). O `-b main` faz o clone abrir a branch enviada; sem ele, o Git do Ubuntu cria o repositório com `master` e o clone sai vazio.
 
 ```sh
 sudo install -d -o nexo -g nexo /srv/nexopublico && cd /srv/nexopublico
-git init --bare git/nexopublico.git
-# na sua máquina: git push servidor main
+git init --bare -b main git/nexopublico.git
+# na sua máquina, na pasta do monorepo:
+#   git remote add servidor nexo@<servidor>:/srv/nexopublico/git/nexopublico.git
+#   git push servidor main
 git clone git/nexopublico.git nexopublico
 ```
+
+O compose fica em `nexopublico/backend/implantacao` e acha o frontend em `../../frontend`; com outra estrutura, defina `NEXO_FRONTEND_DIR` no `.env`. Os comandos das seções seguintes rodam em `/srv/nexopublico/nexopublico/backend/implantacao`, salvo indicação.
 
 ## 2. Firewall
 
@@ -84,7 +88,7 @@ Confira com `sudo iptables -n -L NEXO-CF`: uma linha `RETURN` por faixa e, por �
 
 **SSL/TLS.**
 1. *SSL/TLS → Overview*: **Full (strict)**.
-2. *SSL/TLS → Origin Server*: crie um certificado de origem para o domínio e `*.` do domínio, em PEM. Salve o certificado em `implantacao/certs/origem.pem` e a chave em `implantacao/certs/origem.key`.
+2. *SSL/TLS → Origin Server*: crie um certificado de origem para o domínio e `*.` do domínio, em PEM. Salve o certificado em `certs/origem.pem` e a chave em `certs/origem.key` (pasta `certs` dentro de `backend/implantacao`, fora do Git).
 3. `sudo chown -R root:root certs && sudo chmod 700 certs && sudo chmod 600 certs/origem.key && sudo chmod 644 certs/origem.pem`. O Caddy roda como root sem a capacidade de ler arquivos de outro dono (`cap_drop`): com a pasta de outro usuário, ele não sobe e o site fica com erro 521.
 4. *SSL/TLS → Edge Certificates*: ligue **Always Use HTTPS**. O servidor não expõe a porta 80.
 
@@ -109,12 +113,12 @@ sudo install -o root -g root -m 644 aop-ca.pem /srv/nexopublico/nexopublico/back
 3. Envie o certificado e a chave do cliente com `POST /zones/<zona>/origin_tls_client_auth` (campos `certificate` e `private_key`). Com o status `active`, ligue com `PUT /zones/<zona>/origin_tls_client_auth/settings` e `{"enabled": true}`. Apague `aop-cliente.key` e o token do servidor, e revogue o token.
 4. Só então suba o Caddy. Na ordem inversa, o site cai com erro 525 até o Cloudflare apresentar o certificado.
 
-**Cache da API.** *Caching → Cache Rules*, regra 1: caminho começa com `/api/` → *Eligible for cache*, TTL da borda *Use cache-control header if present*. O backend envia `no-store` em erros, 202 e 429.
+**Cache da API.** *Caching → Cache Rules*, regra 1: caminho começa com `/api/` → *Eligible for cache*, TTL da borda *Use cache-control header if present*. O backend só marca como cacheáveis as respostas 200 de `GET`; as demais (erros, 202, 429) saem com `no-store`.
 
 **Cache na borda (páginas).** Os dados só mudam nas cargas, então o Cloudflare guarda as páginas públicas e a origem recebe cada endereço uma vez por período.
 1. Regra 2, abaixo da da API: o caminho **não** começa com `/api/`, `/painel`, `/conta`, `/entrar`, `/cadastro`, `/sair`, `/seguir`, `/recuperar-senha` nem `/visita`, **e** o cookie `__Host-nexo_sessao` não está presente → *Eligible for cache*; TTL da borda *Use cache-control header if present, bypass cache if not*; TTL do navegador *Respect origin*.
 2. No `.env`, `NEXO_CACHE_BORDA=3600` (segundos de cada página na borda).
-3. Token de API (*My Profile → API Tokens → Create Token → Custom*) só com **Zone → Cache Purge → Purge**, restrito à zona. No `.env`, `NEXO_CLOUDFLARE_TOKEN` e `NEXO_CLOUDFLARE_ZONA` (o *Zone ID*). Ao fim de cada carga, o backend limpa o cache (`Edge cache purged after the data load` no log), e `atualizar.sh` faz o mesmo quando o frontend muda.
+3. Token de API (*My Profile → API Tokens → Create Token → Custom*) só com **Zone → Cache Purge → Purge**, restrito à zona. No `.env`, `NEXO_CLOUDFLARE_TOKEN` e `NEXO_CLOUDFLARE_ZONA` (o *Zone ID*). Ao fim de cada carga que grava dados, o backend limpa o cache (`Edge cache purged` no log), e `atualizar.sh` faz o mesmo quando o frontend muda.
 4. *Caching → Tiered Cache*: ligue o *Smart Tiered Cache*.
 5. *Rules → Configuration Rules*: desligue o *Browser Integrity Check* para `/api/`, que bloquearia clientes da API sem navegador.
 
@@ -132,7 +136,7 @@ Preencha seguindo os comentários de `.env.exemplo`, que é a referência de cad
 
 ## 5. Subir
 
-Antes, na máquina de desenvolvimento, rode `./mvnw test`: a imagem é construída sem os testes, que dependem do Postgres embutido.
+Antes, na máquina de desenvolvimento, rode `./mvnw test` em `backend/`: a imagem é construída sem os testes, que dependem do Postgres embutido.
 
 ```sh
 docker compose build backend && docker compose build frontend   # um por vez, pela memória
@@ -145,9 +149,9 @@ Na primeira subida, o Postgres roda `postgres/01-papeis.sh`: cria `nexopublico` 
 
 ## 6. Cargas
 
-Não há primeira carga manual: com `NEXO_AGENDAMENTO=true`, o reparo automático carrega, um item por vez, os cadastros e os anos de 2008 até o corrente que faltam no banco. Um servidor novo se reconstrói em algumas horas. Depois, a carga diária (05:30) atualiza o ano corrente e a semanal (domingo, 04:00) os cadastros.
+Não há primeira carga manual: com `NEXO_AGENDAMENTO=true`, o reparo automático (`DataRepair`, a cada 2 minutos) carrega, um item por vez, o que falta no banco: primeiro os cadastros de cada legislatura desde a de 2008, depois os anos de 2008 até o corrente, do mais novo ao mais antigo. Um servidor novo se reconstrói em algumas horas. Depois, no horário de Brasília, a carga diária (05:30) atualiza o ano corrente (em janeiro, também o anterior) e a semanal (domingo, 04:00) os cadastros da legislatura atual. Detalhes em [`cargas.md`](../docs/cargas.md).
 
-Cargas manuais usam o `/admin`, alcançável só pelo próprio servidor. Da sua máquina, abra um túnel e use `carga.sh` (ou `carga.ps1` no Windows), que lê a senha de `NEXO_ADMIN_PASSWORD`:
+Cargas manuais usam o `/admin`, alcançável só pelo próprio servidor. Da sua máquina, abra um túnel e use, na pasta `backend/implantacao` da sua cópia, `carga.sh` (ou `carga.ps1` no Windows), que lê a senha de `NEXO_ADMIN_PASSWORD`:
 
 ```sh
 ssh -N -L 8080:localhost:8080 nexo@<servidor>
@@ -156,14 +160,17 @@ read -rs NEXO_ADMIN_PASSWORD && export NEXO_ADMIN_PASSWORD   # em outro terminal
 ./carga.sh ano 2026 --forcar
 ```
 
-**Pasta dos arquivos.** Os arquivos baixados da Câmara (`bruto`, cerca de 430 MB por ano) e a base para download (`exportacao`) ficam em volumes do Docker. Para usar uma pasta do servidor (outro disco, uma pasta no backup do provedor), copie antes os arquivos do volume antigo e:
+**Pasta dos arquivos.** Os arquivos baixados da Câmara (`bruto`) e a base para download (`exportacao`) ficam em volumes do Docker. Para usar uma pasta do servidor (outro disco, uma pasta no backup do provedor):
 
 ```sh
 sudo mkdir -p /srv/nexopublico-dados/bruto /srv/nexopublico-dados/exportacao
 sudo chown -R 10001 /srv/nexopublico-dados    # usuário do contêiner do backend
-printf 'NEXO_PASTA_BRUTO=/srv/nexopublico-dados/bruto\nNEXO_PASTA_EXPORTACAO=/srv/nexopublico-dados/exportacao\n' >> .env
+sed -i -e 's|^NEXO_PASTA_BRUTO=.*|NEXO_PASTA_BRUTO=/srv/nexopublico-dados/bruto|' \
+  -e 's|^NEXO_PASTA_EXPORTACAO=.*|NEXO_PASTA_EXPORTACAO=/srv/nexopublico-dados/exportacao|' .env
 docker compose up -d backend
 ```
+
+Copiar o conteúdo dos volumes antigos é opcional: 30 segundos depois de subir (e a cada 6 horas), o backend refaz os arquivos da base que faltam no disco (`DatasetExportRepair`), e os arquivos brutos são baixados de novo a cada carga.
 
 ## 7. Backup
 
@@ -186,12 +193,12 @@ sudo rclone config create r2cifrado crypt remote=r2:nexopublico-backups/pg --all
 echo '45 3 * * * root rclone copy /srv/nexopublico/backups r2cifrado: --include "*.dump" && rclone delete r2cifrado: --min-age 14d' | sudo tee /etc/cron.d/nexopublico-backup-r2
 ```
 
-3. Teste a restauração uma vez: `sudo rclone copy r2cifrado:nexopublico-<data>.dump /tmp/teste/` e `pg_restore --list /tmp/teste/nexopublico-<data>.dump`.
+3. Teste a leitura da cópia uma vez: `sudo rclone copy r2cifrado:nexopublico-<data>.dump /tmp/teste/` e `docker compose exec -T postgres pg_restore --list < /tmp/teste/nexopublico-<data>.dump | head`.
 
-**Restauração:**
+**Restauração** (como `postgres`: a extensão `pg_stat_statements` pertence ao superusuário, e o dono de cada objeto vem do próprio dump):
 ```sh
 docker compose stop backend frontend
-docker compose exec -T postgres pg_restore -U nexopublico -d nexopublico --clean --if-exists < arquivo.dump
+docker compose exec -T postgres pg_restore -U postgres -d nexopublico --clean --if-exists < arquivo.dump
 docker compose start backend frontend
 ```
 
@@ -203,7 +210,7 @@ Na sua máquina, `git push servidor main`. No servidor:
 cd /srv/nexopublico/nexopublico/backend/implantacao && ./atualizar.sh
 ```
 
-O script baixa o repositório, reconstrói um de cada vez o que mudou (backend, depois frontend), sobe os contêineres e espera todos ficarem saudáveis, reinicia o Caddy se o `Caddyfile` mudou e limpa o cache do Cloudflare se o frontend mudou (sem isso, as páginas guardadas apontam para os arquivos JavaScript do build anterior). `--forcar` refaz tudo sem commits novos. Se o `git pull` recusar por `cloudflare-ips.caddy` alterado pelo firewall, rode `git checkout -- cloudflare-ips.caddy`, repita e depois `sudo systemctl restart nexo-firewall-cloudflare`.
+O script baixa o repositório, reconstrói um de cada vez o que mudou (backend, depois frontend), sobe os contêineres e espera todos ficarem saudáveis, reinicia o Caddy se o `Caddyfile` ou o `cloudflare-ips.caddy` mudou e limpa o cache do Cloudflare se o frontend mudou (sem isso, as páginas guardadas apontam para os arquivos JavaScript do build anterior). `--forcar` refaz tudo sem commits novos. Se o `git pull` recusar por `cloudflare-ips.caddy` alterado pelo firewall, rode `git checkout -- cloudflare-ips.caddy`, repita e depois `sudo systemctl restart nexo-firewall-cloudflare`.
 
 **Uma vez por mês**, as correções das imagens base, que chegam sob a mesma versão:
 ```sh
