@@ -1,5 +1,5 @@
 /**
- * Embeddable chart of a deputy's monthly allowance spending in a year.
+ * Embeddable chart of a deputy's allowance spending by category in a year.
  *
  * @module ~/routes/embed/deputy-spending
  * @layer presentation

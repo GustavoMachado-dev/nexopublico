@@ -15,7 +15,7 @@
  *
  * The internal calls made on behalf of a signed-in person (the body carries the session token) use the session
  * bulkhead; sign-in, sign-up and recovery, the expensive account calls that anyone can repeat, use the internal one. A
- * burst of those cannot keep signed-in people from their pages (security report 20, M1).
+ * burst of those cannot keep signed-in people from their pages.
  *
  * Notifications wait in a queue of their own: the page never awaits them, so a short wait costs it nothing and keeps
  * visit counts accurate while the backend is merely slow; only a full queue or an expired wait (real overload) drops

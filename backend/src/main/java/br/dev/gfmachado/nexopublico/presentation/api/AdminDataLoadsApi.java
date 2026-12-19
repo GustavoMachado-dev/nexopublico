@@ -24,7 +24,7 @@ import java.util.List;
  * Order for an empty database: the legislative term's reference data, then each year.
  *
  * Left out of the public OpenAPI documentation, which only describes what a visitor can use. The routes and
- * parameters are in this interface and in implantacao/README.md.
+ * parameters are in this interface and in docs/cargas.md.
  */
 @Hidden
 @RequestMapping("/admin/cargas")

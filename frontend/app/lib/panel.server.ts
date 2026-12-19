@@ -9,7 +9,7 @@
  *
  * Sign-in: at most 5 wrong passwords per client (IP, or IPv6 /64) in 15 minutes; then the client waits out the window
  * without the password being checked. Every sign-in, failure and block goes to the log, without the IP. The proxy can
- * also restrict /painel to a list of IPs (NEXO_PAINEL_IPS in implantacao/Caddyfile). Security report 20, M3.
+ * also restrict /painel to a list of IPs (NEXO_PAINEL_IPS in implantacao/Caddyfile).
  *
  * @module ~/lib/panel.server
  * @layer application

@@ -67,7 +67,7 @@ public class AdminDataLoadsController implements AdminDataLoadsApi {
                 .orElseThrow(
                     () -> new InvalidParameterException(
                             "tipo",
-                            "tipo inválido: " + kind + " (cadastros, ano, despesas ou resumos)"
+                            "tipo inválido: " + kind + " (cadastros, ano, proposicoes, eventos, votacoes, despesas ou resumos)"
                         )
                 );
         if (value <= 0) throw new InvalidParameterException("valor", "valor inválido: " + value);

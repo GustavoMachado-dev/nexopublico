@@ -9,9 +9,8 @@ import org.springframework.stereotype.Component;
 import java.util.Locale;
 
 /**
- * Starts following a deputy, a legislative proposal, a topic or the Plenary voting events.
- * Only what appears in the database after that becomes an alert. The number of items per
- * account is capped: emails that are too long stop being read (spec C2, 4.1).
+ * Starts following a deputy, a legislative proposal, a topic or the Plenary voting events; their recent news
+ * then appears on the site. The number of items per account is capped (spec C2, 4.1).
  */
 @Component
 public class FollowUsecase implements Usecase<FollowUsecase.Input, Void> {

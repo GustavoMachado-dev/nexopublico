@@ -1,5 +1,5 @@
 /**
- * Static SVG charts of the benchmark results, for the report: grouped horizontal bars per metric (before, after with
+ * Static SVG charts of the benchmark results, to compare versions: grouped horizontal bars per metric (before, after with
  * the first limits, after calibration), with a legend and the value written next to each bar — a PDF has no hover,
  * so every number is visible. Colors are the site's validated categorical slots 1–3 (app.css); slot 3 is below 3:1
  * contrast, which the value labels and the report's tables compensate. Text uses ink colors, never series colors.
