@@ -6,10 +6,10 @@
  * @layer presentation
  * @route /proposicoes/:id
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, data as reply } from "react-router";
 import type { Route } from "./+types/proposal";
-import { AwaitingChamber } from "~/components/states";
+import { AwaitingChamber, focusHeading } from "~/components/states";
 import { FollowButton } from "~/components/account";
 import { IconDocument, IconExternal } from "~/components/icons";
 import { HowWeCalculate, Section, Badge, ResultBadge, PageTitle } from "~/components/ui";
@@ -41,11 +41,21 @@ const INITIAL_PROCEEDINGS = 12;
 
 export default function LegislativeProposalPage({ loaderData }: Route.ComponentProps) {
   const { result, following, attempt } = loaderData;
+  const waited = useRef(false);
+  // When the proposal arrives after the wait, the focus goes to its title, which a screen reader then reads.
+  useEffect(() => {
+    if (result.loading) waited.current = true;
+    else if (waited.current) {
+      waited.current = false;
+      focusHeading();
+    }
+  }, [result.loading]);
+
   if (result.loading) {
     return (
       <>
         <PageMeta title="Buscando na Câmara" index={false} />
-        <AwaitingChamber key={attempt} seconds={result.retryInSeconds} message={result.message} />
+        <AwaitingChamber attempt={attempt} seconds={result.retryInSeconds} message={result.message} />
       </>
     );
   }
@@ -84,6 +94,7 @@ function Detail({ p, following }: DetailProps) {
             {externalLink(p.urlInteiroTeor) && (
               <a href={externalLink(p.urlInteiroTeor)} target="_blank" rel="noreferrer" className="btn">
                 <IconDocument /> Inteiro teor <IconExternal className="size-3" />
+                <span className="sr-only"> (abre em nova aba)</span>
               </a>
             )}
           </>
