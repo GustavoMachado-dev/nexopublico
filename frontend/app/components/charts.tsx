@@ -273,6 +273,15 @@ export const VOTE_COLOR: Record<string, string> = {
 };
 
 /**
+ * Pattern drawn over the color of Abstenção (stripes) and Obstrução (dots), the votes that are not written next to
+ * every mark in the vote grid: they do not rely on color alone (WCAG 1.4.1).
+ */
+export const VOTE_PATTERN: Record<string, string> = {
+  Abstenção: "vote-stripes",
+  Obstrução: "vote-dots",
+};
+
+/**
  * Color class of a vote (Sim, Não, Abstenção, Obstrução, other).
  *
  * @param vote - The vote as the Chamber publishes it.
