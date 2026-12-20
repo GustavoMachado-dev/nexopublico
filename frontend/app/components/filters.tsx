@@ -1,6 +1,8 @@
 /**
  * Filter bar and fields. Filters are GET forms (they work without JavaScript); with JavaScript they submit on
- * change and omit empty fields. Active filters become removable chips.
+ * change and omit empty fields. Native selects and dates (phone, narrow or zoomed window) do not submit on change: the
+ * arrow keys change their value one option at a time, so they wait for the Filtrar button. Active filters become
+ * removable chips.
  *
  * @module ~/components/filters
  * @layer presentation
@@ -31,7 +33,8 @@ interface FilterBarProps {
 /**
  * Standard filter bar: a GET form (works without JavaScript) that, with JavaScript, submits on every
  * change and omits empty fields from the URL. Parameters outside the form (sorting, view) are kept.
- * Filters present in the URL appear as removable chips, with "Limpar tudo" (clear all).
+ * Filters present in the URL appear as removable chips, with "Limpar tudo" (clear all). The Filtrar button shows
+ * without JavaScript and with the native controls, which do not submit on change.
  */
 export function FilterBar({ children, filters, keep = ["ordenarPor", "ordem", "visao"], vertical = false }: FilterBarProps) {
   const [search] = useSearchParams();
@@ -39,6 +42,8 @@ export function FilterBar({ children, filters, keep = ["ordenarPor", "ordem", "v
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
+  const hydrated = useHydrated();
+  const isNative = useNative();
 
   function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -72,11 +77,17 @@ export function FilterBar({ children, filters, keep = ["ordenarPor", "ordem", "v
       >
         {keep.flatMap((p) => search.getAll(p).map((v) => <input key={p + v} type="hidden" name={p} value={v} />))}
         {children}
-        <noscript>
+        {hydrated && isNative ? (
           <button type="submit" className="btn-primary">
             Filtrar
           </button>
-        </noscript>
+        ) : (
+          <noscript>
+            <button type="submit" className="btn-primary">
+              Filtrar
+            </button>
+          </noscript>
+        )}
       </Form>
 
       {activeOnes.length > 0 && (
@@ -160,9 +171,13 @@ interface SelectFieldProps {
   className?: string;
 }
 
-/** URL-bound select that submits the form on choice. `columns` lays the options out in a grid (years). */
+/**
+ * URL-bound select that submits the form on choice (the native one waits for the Filtrar button). `columns` lays the
+ * options out in a grid (years).
+ */
 export function SelectField({ name, label, options, value, all = "Todos", columns, className }: SelectFieldProps) {
   const current = useUrlValue(name, value) ?? "";
+  const isNative = useNative();
 
   return (
     <SingleSelect
@@ -172,7 +187,7 @@ export function SelectField({ name, label, options, value, all = "Todos", column
       value={current}
       all={all}
       columns={columns}
-      onValueChange={submitForm}
+      onValueChange={isNative ? undefined : submitForm}
       className={className}
     />
   );
@@ -223,8 +238,14 @@ interface QuickFilterProps {
   columns?: number;
 }
 
-/** A single standalone filter at the top of the page: a GET form that navigates to the new URL on choice. */
+/**
+ * A single standalone filter at the top of the page: a GET form that navigates to the new URL on choice. The native
+ * select waits for the Ver button instead.
+ */
 export function QuickFilter({ name, label, options, value, action, visibleLabel = true, columns }: QuickFilterProps) {
+  const hydrated = useHydrated();
+  const isNative = useNative();
+
   return (
     <Form method="get" action={action} className="flex items-center gap-2">
       <SingleSelect
@@ -236,11 +257,15 @@ export function QuickFilter({ name, label, options, value, action, visibleLabel 
         columns={columns}
         arrangement="row"
         visibleLabel={visibleLabel}
-        onValueChange={submitForm}
+        onValueChange={isNative ? undefined : submitForm}
       />
-      <noscript>
+      {hydrated && isNative ? (
         <button className="btn">Ver</button>
-      </noscript>
+      ) : (
+        <noscript>
+          <button className="btn">Ver</button>
+        </noscript>
+      )}
     </Form>
   );
 }
@@ -271,10 +296,9 @@ export function TextField({ name, label, value, placeholder, kind = "search", cl
         placeholder={placeholder}
         maxLength={kind === "search" ? maxLength : undefined}
         min={kind === "number" ? 1 : undefined}
-        // Text submits on Enter or on blur; dates and numbers, on change.
-        onChange={kind === "date" ? submitOnChange : undefined}
+        // Submits on Enter or on blur. Not on change: typing a date fires a change per part (day, month, year).
         onBlur={(e) => {
-          if (kind !== "date" && e.currentTarget.value !== current) e.currentTarget.form?.requestSubmit();
+          if (e.currentTarget.value !== current) e.currentTarget.form?.requestSubmit();
         }}
         className="field"
       />

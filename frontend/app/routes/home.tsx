@@ -9,7 +9,7 @@ import { Suspense } from "react";
 import { Await, Form, Link } from "react-router";
 import type { Route } from "./+types/home";
 import { GlobalSearch } from "~/components/global-search";
-import { SingleSelect } from "~/components/controls";
+import { SingleSelect, useNative } from "~/components/controls";
 import { IconArrow } from "~/components/icons";
 import { MetricCard, Skeleton, Badge, ResultBadge } from "~/components/ui";
 import { MiniScoreboard } from "~/components/voting";
@@ -60,6 +60,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const { spending, spendingYear, proposalsYear } = loaderData;
   const { ufs: states } = useReferences();
   const lastMonth = spending.serieMensal.at(-1)?.mes;
+  const nativeSelect = useNative();
 
   return (
     <>
@@ -102,8 +103,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             all="Escolha a UF"
             required
             value=""
-            // With JavaScript, choosing goes straight to the list; the button stays for those browsing without it.
-            onValueChange={(stateCode, form) => stateCode && form?.requestSubmit()}
+            // The custom select goes straight to the list on a choice. The native one (no JavaScript, phone, zoomed
+            // window) waits for the button: its arrow keys would navigate on the first state.
+            onValueChange={nativeSelect ? undefined : (stateCode, form) => stateCode && form?.requestSubmit()}
             options={states.map((u) => ({ value: u.id, text: u.nome }))}
           />
           <input type="hidden" name="emExercicio" value="true" />
