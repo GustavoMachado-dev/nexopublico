@@ -1,24 +1,24 @@
 <#
-.SINOPSE
-    Sobe o backend em desenvolvimento com as CONTAS de usuario LIGADAS.
+.SYNOPSIS
+    Runs the backend in development with user ACCOUNTS ENABLED.
 
-.DESCRICAO
-    Define as variaveis que o backend le (application.properties) e roda o Maven wrapper.
-    Os valores aqui sao SO para desenvolvimento local -- nao sao segredos de producao.
+.DESCRIPTION
+    Sets the variables the backend reads (application.properties) and runs the Maven wrapper.
+    The values here are ONLY for local development -- they are not production secrets.
 
-    Em producao essas variaveis vem do ambiente/compose (ver implantacao/), nunca deste script.
+    In production these variables come from the environment/compose (see implantacao/), never from this script.
 
-    Mailpit (SMTP de teste) e o Postgres sobem junto pelo spring-boot-docker-compose: os
-    codigos de verificacao chegam na caixa http://localhost:18025 (nada sai de verdade).
-    Se o Docker Desktop estiver parado, inicia-o e aguarda o daemon antes de rodar o Maven.
+    Mailpit (test SMTP) and Postgres start along with it through spring-boot-docker-compose: the
+    verification codes arrive in the inbox at http://localhost:18025 (nothing is really sent).
+    If Docker Desktop is stopped, it starts it and waits for the daemon before running Maven.
 
-    Para subir o frontend com contas ligadas tambem, use o frontend/dev.ps1:
-    o NEXO_INTERNO_SENHA tem que ser o MESMO valor nos dois.
+    To run the frontend with accounts enabled too, use frontend/dev.ps1:
+    NEXO_INTERNO_SENHA must be the SAME value in both.
 #>
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
-# O cliente instalado nao garante que o daemon esteja pronto para subir Postgres/Mailpit.
+# An installed client does not mean the daemon is ready to start Postgres/Mailpit.
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
     $dockerBins = @(
         "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin"
@@ -26,14 +26,14 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
     )
     $dockerBin = $dockerBins | Where-Object { Test-Path -LiteralPath "$_\docker.exe" } | Select-Object -First 1
     if (-not $dockerBin) {
-        throw 'docker.exe nao encontrado. Instale o Docker Desktop e execute este script novamente.'
+        throw 'docker.exe not found. Install Docker Desktop and run this script again.'
     }
     $env:PATH = "$dockerBin;$env:PATH"
 }
 
 function Test-DockerReady {
-    # Windows PowerShell 5.1 trata stderr de programas nativos como erro: aqui a falha
-    # e esperada enquanto o Desktop inicia. A decisao vem do exit code, nao do stdout.
+    # Windows PowerShell 5.1 treats stderr of native programs as an error: here the failure
+    # is expected while Desktop starts. The decision comes from the exit code, not stdout.
     $ErrorActionPreference = 'Continue'
     & docker info --format '{{.ServerVersion}}' *> $null
     return ($LASTEXITCODE -eq 0)
@@ -46,17 +46,17 @@ if (-not (Test-DockerReady)) {
     )
     $dockerDesktop = $dockerDesktops | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if (-not $dockerDesktop) {
-        throw 'Docker instalado, mas o daemon nao responde. Inicie seu servico Docker e confira docker info.'
+        throw 'Docker is installed, but the daemon does not respond. Start your Docker service and check docker info.'
     }
     if (-not (Get-Process -Name 'Docker Desktop' -ErrorAction SilentlyContinue)) {
-        Write-Host 'Iniciando Docker Desktop...' -ForegroundColor Cyan
+        Write-Host 'Starting Docker Desktop...' -ForegroundColor Cyan
         Start-Process -FilePath $dockerDesktop -WindowStyle Hidden
     }
-    Write-Host 'Aguardando o daemon Docker (ate 120 segundos)...' -ForegroundColor Cyan
+    Write-Host 'Waiting for the Docker daemon (up to 120 seconds)...' -ForegroundColor Cyan
     $dockerWait = [System.Diagnostics.Stopwatch]::StartNew()
     while (-not (Test-DockerReady)) {
         if ($dockerWait.Elapsed.TotalSeconds -ge 120) {
-            throw 'O daemon Docker nao ficou pronto. Abra o Docker Desktop, confira o engine Linux e execute docker info para diagnosticar. Depois rode .\dev.ps1 novamente.'
+            throw 'The Docker daemon did not become ready. Open Docker Desktop, check the Linux engine and run docker info to diagnose. Then run .\dev.ps1 again.'
         }
         Start-Sleep -Seconds 2
     }
@@ -64,29 +64,29 @@ if (-not (Test-DockerReady)) {
 
 & docker compose version
 if ($LASTEXITCODE -ne 0) {
-    throw 'Docker Compose indisponivel. Habilite o Compose no Docker Desktop antes de iniciar o backend.'
+    throw 'Docker Compose is unavailable. Enable Compose in Docker Desktop before starting the backend.'
 }
 
-# Contas ligadas.
+# Accounts on.
 $env:NEXO_CONTAS = 'true'
-# Segredo do HMAC dos codigos (>= 32 caracteres; sem ele, com contas ligadas, o app nao sobe).
+# HMAC secret of the codes (>= 32 characters; without it, with accounts on, the app does not start).
 $env:NEXO_SEGREDO_CODIGOS = 'nexopublico-local-dev-segredo-codigos-0123456789'
-# Credencial /interno: o servidor do site chama o backend com ela. Tem que bater com o frontend.
+# /interno credential: the site's server calls the backend with it. It must match the frontend.
 $env:NEXO_INTERNO_SENHA = 'interno-local-dev'
 
-# E-mail dos codigos -> Mailpit (sobe junto via compose.yaml). Caixa de entrada: http://localhost:18025
+# Code e-mails -> Mailpit (started by compose.yaml). Inbox: http://localhost:18025
 $env:NEXO_SMTP_HOST = 'localhost'
 $env:NEXO_SMTP_PORTA = '1025'
 $env:NEXO_SMTP_AUTENTICAR = 'false'
 $env:NEXO_SMTP_STARTTLS = 'false'
 
-# Link dos e-mails aponta para o dev server do frontend (porta padrao do Vite).
+# E-mail links point to the frontend dev server (Vite's default port).
 $env:NEXO_SITE_URL = 'http://localhost:5173'
 
-# Pwned Passwords desligado SO no dev: a API externa (api.pwnedpasswords.com) e lenta desta rede e o
-# timeout de 3s somaria ate 3s a cada cadastro/troca de senha. Em producao fica ligada (padrao true).
+# Pwned Passwords off ONLY in development: the external API (api.pwnedpasswords.com) is slow from this network and
+# its 3 s timeout would add up to 3 s to every sign-up/password change. In production it stays on (default true).
 $env:NEXO_VERIFICAR_SENHA_VAZADA = 'false'
 
-Write-Host 'Backend com CONTAS ligadas.' -ForegroundColor Green
-Write-Host 'Codigos de verificacao (cadastro, recuperacao): http://localhost:18025' -ForegroundColor Cyan
+Write-Host 'Backend with ACCOUNTS on.' -ForegroundColor Green
+Write-Host 'Verification codes (sign-up, recovery): http://localhost:18025' -ForegroundColor Cyan
 .\mvnw.cmd spring-boot:run
