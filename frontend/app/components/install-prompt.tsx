@@ -42,6 +42,19 @@ export function InstallPrompt() {
   const promptEvent = useRef<BeforeInstallPromptEvent | null>(null);
   const [kind, setKind] = useState<InstallKind>(null);
   const [visible, setVisible] = useState(false);
+  const banner = useRef<HTMLElement>(null);
+  // Where focus came from when it entered the banner, to give it back when the banner goes away.
+  const cameFrom = useRef<HTMLElement | null>(null);
+  const [height, setHeight] = useState(0);
+
+  // The spacer below reserves the banner's height (plus its bottom gap), so it never covers the end of the page.
+  useEffect(() => {
+    const element = banner.current;
+    if (!visible || !element) return;
+    const observer = new ResizeObserver(() => setHeight(element.offsetHeight));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [visible, kind]);
 
   // Recomputed on every page and when the browser reports it can install.
   const evaluate = useCallback(() => {
@@ -96,9 +109,18 @@ export function InstallPrompt() {
     evaluate();
   }, [pathname, evaluate]);
 
+  /** Hides the banner; focus inside it goes back where it came from, or to the content. */
+  function hide() {
+    if (banner.current?.contains(document.activeElement)) {
+      const back = cameFrom.current?.isConnected ? cameFrom.current : document.getElementById("conteudo");
+      back?.focus({ preventScroll: true });
+    }
+    setVisible(false);
+  }
+
   function dismiss() {
     write(() => localStorage, DISMISSED_KEY, String(Date.now()));
-    setVisible(false);
+    hide();
   }
 
   async function install() {
@@ -109,40 +131,52 @@ export function InstallPrompt() {
     promptEvent.current = null;
     // Accepted: "appinstalled" follows. Refused in the browser's dialog: same 30 days as "Agora não".
     if (outcome === "dismissed") dismiss();
-    else setVisible(false);
+    else hide();
   }
 
   if (!visible || kind == null) return null;
 
   return (
-    <aside
-      aria-label="Instalar o NexoPúblico"
-      className="card fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex items-start gap-3 p-4 shadow-lg backdrop-blur lg:hidden"
-    >
-      <img src="/marca/emblema.webp" alt="" width={40} height={40} className="size-10 shrink-0 rounded-lg" />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">Adicione o NexoPúblico à tela de início</p>
-        <p className="muted mt-0.5 text-sm">
-          {kind === "ios" ? (
-            <>
-              Abre em tela cheia, como um app. Toque em <strong className="font-medium">Compartilhar</strong> e depois em{" "}
-              <strong className="font-medium">Adicionar à Tela de Início</strong>.
-            </>
-          ) : (
-            "Abre mais rápido e em tela cheia, como um app."
-          )}
-        </p>
-        <div className="mt-3 flex gap-2">
-          {kind === "prompt" && (
-            <button type="button" className="btn-primary" onClick={install}>
-              Instalar
+    <>
+      <div
+        aria-hidden="true"
+        className="lg:hidden"
+        style={{ height: height ? `calc(${height}px + 0.75rem + env(safe-area-inset-bottom))` : undefined }}
+      />
+      <aside
+        ref={banner}
+        onFocus={(e) => {
+          const from = e.relatedTarget as HTMLElement | null;
+          if (!e.currentTarget.contains(from)) cameFrom.current = from;
+        }}
+        aria-label="Instalar o NexoPúblico"
+        className="card fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex items-start gap-3 p-4 shadow-lg backdrop-blur lg:hidden"
+      >
+        <img src="/marca/emblema.webp" alt="" width={40} height={40} className="size-10 shrink-0 rounded-lg" />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">Adicione o NexoPúblico à tela de início</p>
+          <p className="muted mt-0.5 text-sm">
+            {kind === "ios" ? (
+              <>
+                Abre em tela cheia, como um app. Toque em <strong className="font-medium">Compartilhar</strong> e depois em{" "}
+                <strong className="font-medium">Adicionar à Tela de Início</strong>.
+              </>
+            ) : (
+              "Abre mais rápido e em tela cheia, como um app."
+            )}
+          </p>
+          <div className="mt-3 flex gap-2">
+            {kind === "prompt" && (
+              <button type="button" className="btn-primary" onClick={install}>
+                Instalar
+              </button>
+            )}
+            <button type="button" className="btn" onClick={dismiss}>
+              Agora não
             </button>
-          )}
-          <button type="button" className="btn" onClick={dismiss}>
-            Agora não
-          </button>
+          </div>
         </div>
-      </div>
-    </aside>
+      </aside>
+    </>
   );
 }

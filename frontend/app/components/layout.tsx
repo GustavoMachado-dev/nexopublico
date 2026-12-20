@@ -5,9 +5,10 @@
  * @module ~/components/layout
  * @layer presentation
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Form, Link, NavLink, useLocation, useNavigation } from "react-router";
 import { instant } from "~/lib/format";
+import { useHydrated } from "~/lib/use-hydrated";
 import { GlobalSearch } from "./global-search";
 import {
   IconAccount,
@@ -127,7 +128,10 @@ export function sectionFromPath(path: string): { href: string; title: string } |
 /** Script that runs before the first paint: applies the saved theme (or the system one) without flashing. */
 export const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("tema");var e=t?t==="escuro":matchMedia("(prefers-color-scheme: dark)").matches;var h=document.documentElement;h.classList.toggle("dark",e);}catch(_){}})();`;
 
-/** Light/dark theme switch; the choice stays in the browser (localStorage). */
+/**
+ * Light/dark theme switch; the choice stays in the browser (localStorage). The accessible name says what the button
+ * will do and follows the theme class through CSS, so it is right from the server HTML, before any JavaScript.
+ */
 export function ThemeToggle() {
   function toggle() {
     const dark = !document.documentElement.classList.contains("dark");
@@ -146,7 +150,8 @@ export function ThemeToggle() {
       className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
       title="Alternar modo claro/escuro"
     >
-      <span className="sr-only">Alternar modo claro/escuro</span>
+      <span className="sr-only dark:hidden">Ativar modo escuro</span>
+      <span className="hidden dark:block dark:sr-only">Ativar modo claro</span>
       <IconMoon className="size-5 dark:hidden" />
       <IconSun className="hidden size-5 dark:block" />
     </button>
@@ -162,10 +167,10 @@ export function ProgressBar() {
     <div
       role="progressbar"
       aria-label="Carregando"
-      className="fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden opacity-0"
-      style={{ animation: "appear 0s 150ms forwards" }}
+      className="fixed inset-x-0 top-0 z-50 h-0.5 animate-[appear_0s_150ms_forwards] overflow-hidden opacity-0"
     >
-      <div className="h-full w-2/5 bg-accent-500" style={{ animation: "progress-slide 1.1s ease-in-out infinite" }} />
+      {/* Reduced motion: a still, full-width bar instead of the sliding one. */}
+      <div className="h-full w-2/5 animate-[progress-slide_1.1s_ease-in-out_infinite] bg-accent-500 motion-reduce:w-full motion-reduce:animate-none" />
     </div>
   );
 }
@@ -251,21 +256,24 @@ interface SidebarProps {
   account: { email: string | null } | null;
 }
 
-/** Left column, from lg up: search, navigation and, at the bottom, account, sign out and theme. */
+/**
+ * Left column, from lg up: search, navigation and, at the bottom, account, sign out and theme. It is the site header
+ * (banner landmark) on desktop; below lg, MobileHeader takes that role.
+ */
 export function Sidebar({ account }: SidebarProps) {
   return (
-    <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto border-r border-(--bar-border) bg-(--bar-bg) px-3 py-6 lg:flex">
+    <header className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto border-r border-(--bar-border) bg-(--bar-bg) px-3 py-6 lg:flex">
       <div className="px-3">
         <Brand />
       </div>
-      <GlobalSearch />
+      <GlobalSearch searchLabel="Busca no site" />
       <SectionNav />
       <div className="mt-auto flex items-center gap-1 border-t border-(--bar-border) pt-3">
         {account ? <AccountLink account={account} /> : <span className="flex-1" />}
         {account?.email && <SignOutButton />}
         <ThemeToggle />
       </div>
-    </aside>
+    </header>
   );
 }
 
@@ -273,18 +281,61 @@ interface MobileHeaderProps {
   account: { email: string | null } | null;
 }
 
-/** Below lg: brand, theme, account and the menu (a <details>, opens without JavaScript) with search and sections. */
+/**
+ * Below lg: brand, theme, account and the menu (a <details>, opens without JavaScript) with search and sections.
+ * While the menu is open, the content behind it (elements marked data-menu-inert) is inert, so Tab stays in the menu;
+ * Esc closes it and returns focus to the button.
+ */
 export function MobileHeader({ account }: MobileHeaderProps) {
   const menu = useRef<HTMLDetailsElement>(null);
+  const button = useRef<HTMLElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const hydrated = useHydrated();
   const local = useLocation();
   useEffect(() => {
-    if (menu.current) menu.current.open = false;
+    const m = menu.current;
+    if (!m?.open) return;
+    const focusInside = m.contains(document.activeElement);
+    m.open = false;
+    // Focus would otherwise fall to <body>; on a new page, the route announcer then takes it to the heading.
+    if (focusInside) button.current?.focus();
   }, [local.pathname, local.search]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const behind = [...document.querySelectorAll<HTMLElement>("[data-menu-inert]")];
+    for (const element of behind) element.inert = true;
+    // From lg up the header is hidden: an open menu would leave the page inert.
+    const desktop = matchMedia("(min-width: 64rem)");
+    const close = () => {
+      if (desktop.matches && menu.current) menu.current.open = false;
+    };
+    desktop.addEventListener("change", close);
+    return () => {
+      desktop.removeEventListener("change", close);
+      for (const element of behind) element.inert = false;
+    };
+  }, [isOpen]);
 
   return (
     <header className="sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-3 border-b border-(--bar-border) bg-(--bar-bg) px-3 pt-[env(safe-area-inset-top)] lg:hidden">
-      <details ref={menu} className="group">
-        <summary className="list-none rounded-lg p-2 text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 [&::-webkit-details-marker]:hidden">
+      <details
+        ref={menu}
+        className="group"
+        onToggle={(e) => setIsOpen(e.currentTarget.open)}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape" || !menu.current?.open) return;
+          menu.current.open = false;
+          button.current?.focus();
+        }}
+      >
+        {/* Without JavaScript, the browser's own expanded state of <summary> applies. */}
+        <summary
+          ref={button}
+          aria-expanded={hydrated ? isOpen : undefined}
+          aria-controls="menu-movel"
+          className="list-none rounded-lg p-2 text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 [&::-webkit-details-marker]:hidden"
+        >
           <span className="sr-only">Menu</span>
           <IconMenu className="size-5 group-open:hidden" />
           <IconClose className="hidden size-5 group-open:block" />
@@ -293,7 +344,7 @@ export function MobileHeader({ account }: MobileHeaderProps) {
           id="menu-movel"
           className="fixed inset-x-0 top-[calc(3.5rem+env(safe-area-inset-top))] bottom-0 flex flex-col gap-6 overflow-y-auto border-t border-(--bar-border) bg-(--bar-bg) px-3 py-6"
         >
-          <GlobalSearch />
+          <GlobalSearch searchLabel="Busca no site" />
           <SectionNav />
           {account?.email && (
             <div className="mt-auto flex flex-col gap-0.5 border-t border-(--bar-border) pt-3">
@@ -329,7 +380,7 @@ interface FooterProps {
 /** Site footer: data update date, source status indicator, links and repository. */
 export function Footer({ updatedAt, repository, source }: FooterProps) {
   return (
-    <footer className="mt-9 border-t border-(--bar-border) text-sm">
+    <footer data-menu-inert className="mt-9 border-t border-(--bar-border) text-sm">
       <div className="muted flex flex-col gap-3 px-3 py-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 lg:px-6">
         <span>
           Dados atualizados em{" "}
