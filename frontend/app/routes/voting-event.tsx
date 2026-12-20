@@ -11,7 +11,7 @@ import { useLinkWithParameters } from "~/lib/use-parameters";
 import type { Route } from "./+types/voting-event";
 import { SingleSelect } from "~/components/controls";
 import { DeputyLink } from "~/components/deputy";
-import { IndexBar, VOTE_COLOR, voteColor, Legend, VoteMark } from "~/components/charts";
+import { IndexBar, VOTE_COLOR, VOTE_PATTERN, voteColor, Legend, VoteMark } from "~/components/charts";
 import { HowWeCalculate, Section, ResultBadge, PageTitle } from "~/components/ui";
 import { fetchVotingEvent } from "~/server/voting.server";
 import { withCache } from "~/lib/client-cache";
@@ -132,15 +132,20 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
                 </span>
               }
             >
-              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela com rolagem lateral">
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Votos por partido">
                 <table className="w-full text-sm">
+                  <caption className="sr-only">Votos por partido</caption>
                   <thead>
                     <tr className="muted border-b border-slate-200 text-left dark:border-slate-700">
                       <th className="py-2 pr-2 font-medium">Partido</th>
                       <th className="px-2 text-right font-medium">Sim</th>
                       <th className="px-2 text-right font-medium">Não</th>
-                      <th className="hidden px-2 text-right font-medium sm:table-cell">Abst.</th>
-                      <th className="hidden px-2 text-right font-medium sm:table-cell">Obstr.</th>
+                      <th className="px-2 text-right font-medium">
+                        <abbr title="Abstenção">Abst.</abbr>
+                      </th>
+                      <th className="px-2 text-right font-medium">
+                        <abbr title="Obstrução">Obstr.</abbr>
+                      </th>
                       <th className="px-2 font-medium">Orientou</th>
                       <th className="px-2 text-right font-medium">Coesão</th>
                     </tr>
@@ -151,8 +156,8 @@ export default function VotingEventPage({ loaderData }: Route.ComponentProps) {
                         <td className="py-1.5 pr-2 font-medium">{p.partido}</td>
                         <td className="px-2 text-right tabular-nums">{p.sim}</td>
                         <td className="px-2 text-right tabular-nums">{p.nao}</td>
-                        <td className="hidden px-2 text-right tabular-nums sm:table-cell">{p.abstencao}</td>
-                        <td className="hidden px-2 text-right tabular-nums sm:table-cell">{p.obstrucao}</td>
+                        <td className="px-2 text-right tabular-nums">{p.abstencao}</td>
+                        <td className="px-2 text-right tabular-nums">{p.obstrucao}</td>
                         <td className="px-2">
                           <VoteMark vote={p.orientacao} />
                         </td>
@@ -196,18 +201,34 @@ interface VoteGridProps {
   votes: IndividualVote[];
 }
 
+type Grouping = "voto" | "partido" | "lista";
+
+/** Short names of the votes in the per-party counts, with the full name in the abbr title. */
+const VOTE_ABBREVIATION: Record<string, string> = { Abstenção: "Abst.", Obstrução: "Obstr." };
+
+/** Count of each vote (Sim, Não, Abstenção, Obstrução and the others together), in tally order, without zeros. */
+function tally(items: readonly IndividualVote[]) {
+  return [...VOTE_ORDER, "Outros"]
+    .map((vote) => ({ vote, n: items.filter((v) => (vote === "Outros" ? voteIndex(v.voto) === VOTE_ORDER.length : v.voto === vote)).length }))
+    .filter((c) => c.n > 0);
+}
+
 /**
  * One square per deputy, grouped by vote or, with ?agrupar=partido, one row per party (largest to smallest) with the
- * votes in order. Filter by party (when grouping by vote) and highlight by name.
+ * votes in order and the count of each vote; ?agrupar=lista shows the same data as a table (name, party, vote). Filter
+ * by party (when grouping by vote or in the list) and highlight by name (in the list, filter by name).
  */
 function VoteGrid({ votes }: VoteGridProps) {
   const [search] = useSearchParams();
   const linkWith = useLinkWithParameters();
-  const byParty = search.get("agrupar") === "partido";
+  const param = search.get("agrupar");
+  const grouping: Grouping = param === "partido" || param === "lista" ? param : "voto";
+  const byParty = grouping === "partido";
   const [party, setParty] = useState("");
   const [name, setName] = useState("");
   const parties = useMemo(() => [...new Set(votes.map((v) => v.deputado.partido ?? "Sem partido"))].sort(), [votes]);
   const searchTerm = name.trim().toLocaleLowerCase("pt-BR");
+  const matches = (v: IndividualVote) => deputyName(v.deputado).toLocaleLowerCase("pt-BR").includes(searchTerm);
 
   const groups = useMemo(() => {
     const map = new Map<string, IndividualVote[]>();
@@ -225,17 +246,29 @@ function VoteGrid({ votes }: VoteGridProps) {
     return arrivals.sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
   }, [votes, party, byParty]);
 
+  const rows = useMemo(
+    () =>
+      grouping === "lista"
+        ? votes
+            .filter((v) => !party || (v.deputado.partido ?? "Sem partido") === party)
+            .sort((a, b) => deputyName(a.deputado).localeCompare(deputyName(b.deputado), "pt-BR"))
+        : [],
+    [votes, party, grouping],
+  );
+  const listed = searchTerm.length >= 2 ? rows.filter(matches) : rows;
+
+  // 20 px squares 4 px apart: each target keeps a 24 px circle free of its neighbors (WCAG 2.5.8).
   const squares = (items: IndividualVote[]) => (
     <ul className="flex flex-wrap gap-1">
       {items.map((v) => {
         const depName = deputyName(v.deputado);
-        const highlighted = searchTerm.length >= 2 && depName.toLocaleLowerCase("pt-BR").includes(searchTerm);
+        const highlighted = searchTerm.length >= 2 && matches(v);
         return (
           <li key={v.deputado.id}>
             <Link
               to={`/deputados/${v.deputado.id}`}
               title={`${depName} (${v.deputado.partido ?? "sem partido"}): ${v.voto}`}
-              className={`block size-4 rounded-[3px] ${voteColor(v.voto)} ${searchTerm.length >= 2 && !highlighted ? "opacity-20" : ""} ${
+              className={`block size-5 rounded-sm ${voteColor(v.voto)} ${VOTE_PATTERN[v.voto] ?? ""} ${searchTerm.length >= 2 && !highlighted ? "opacity-20" : ""} ${
                 highlighted ? "ring-2 ring-slate-900 ring-offset-1 dark:ring-white dark:ring-offset-slate-900" : "hover:ring-2 hover:ring-slate-400"
               }`}
             >
@@ -249,23 +282,34 @@ function VoteGrid({ votes }: VoteGridProps) {
     </ul>
   );
 
+  const groupingLink = (value: Grouping, text: string) => (
+    <Link
+      to={linkWith({ agrupar: value === "voto" ? null : value })}
+      preventScrollReset
+      replace
+      className="segment"
+      aria-current={grouping === value ? "true" : undefined}
+    >
+      {text}
+    </Link>
+  );
+
   return (
     <Section
       title="Como cada deputado votou"
       description={
-        byParty
-          ? "Uma linha por partido, do maior ao menor; ao lado, os votos Sim e Não. As cores indicam o voto, nunca o partido."
-          : "Cada quadrado é um deputado, agrupado pelo voto (as cores indicam o voto, nunca o partido). Passe o mouse para ver o nome; clique para abrir o perfil."
+        grouping === "lista"
+          ? "Um deputado por linha, em ordem alfabética, com o partido e o voto."
+          : byParty
+            ? "Uma linha por partido, do maior ao menor, com a contagem de cada voto. As cores indicam o voto, nunca o partido."
+            : "Cada quadrado é um deputado, agrupado pelo voto (as cores indicam o voto, nunca o partido). Passe o mouse para ver o nome; clique para abrir o perfil."
       }
       actions={
         <>
           <div className="segment-track" role="group" aria-label="Agrupar">
-            <Link to={linkWith({ agrupar: null })} preventScrollReset replace className="segment" aria-current={!byParty ? "true" : undefined}>
-              Por voto
-            </Link>
-            <Link to={linkWith({ agrupar: "partido" })} preventScrollReset replace className="segment" aria-current={byParty ? "true" : undefined}>
-              Por partido
-            </Link>
+            {groupingLink("voto", "Por voto")}
+            {groupingLink("partido", "Por partido")}
+            {groupingLink("lista", "Lista")}
           </div>
           {!byParty && (
             <SingleSelect
@@ -282,23 +326,62 @@ function VoteGrid({ votes }: VoteGridProps) {
             type="search"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Destacar pelo nome"
+            placeholder={grouping === "lista" ? "Filtrar pelo nome" : "Destacar pelo nome"}
             className="field w-44 py-1.5"
-            aria-label="Destacar deputado pelo nome"
+            aria-label={grouping === "lista" ? "Filtrar deputados pelo nome" : "Destacar deputado pelo nome"}
           />
         </>
       }
     >
-      {byParty ? (
-        <ul className="flex flex-col gap-1.5">
+      {grouping === "lista" ? (
+        listed.length === 0 ? (
+          <p className="muted text-sm">Nenhum deputado com esse nome.</p>
+        ) : (
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Votos dos deputados">
+            <table className="w-full text-sm">
+              <caption className="sr-only">Votos dos deputados</caption>
+              <thead>
+                <tr className="muted border-b border-slate-200 text-left dark:border-slate-700">
+                  <th scope="col" className="py-2 pr-2 font-medium">
+                    Deputado
+                  </th>
+                  <th scope="col" className="px-2 font-medium">
+                    Partido
+                  </th>
+                  <th scope="col" className="px-2 font-medium">
+                    Voto
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {listed.map((v) => (
+                  <tr key={v.deputado.id} className="border-b border-slate-200 last:border-0 dark:border-slate-700">
+                    <td className="py-1.5 pr-2">
+                      <DeputyLink deputy={v.deputado} showParty={false} />
+                    </td>
+                    <td className="px-2">{v.deputado.partido ?? "Sem partido"}</td>
+                    <td className="px-2">
+                      <VoteMark vote={v.voto} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      ) : byParty ? (
+        <ul className="flex flex-col gap-3 sm:gap-1.5">
           {groups.map(([acronym, items]) => (
-            <li key={acronym} className="grid grid-cols-[9rem_1fr] items-start gap-3">
-              <span className="flex items-baseline justify-between gap-2 text-sm">
-                <span className="truncate font-medium" title={acronym}>
-                  {acronym}
-                </span>
-                <span className="muted text-xs whitespace-nowrap tabular-nums">
-                  {items.filter((v) => v.voto === "Sim").length}–{items.filter((v) => v.voto === "Não").length}
+            <li key={acronym} className="grid items-start gap-x-3 gap-y-1 sm:grid-cols-[11rem_1fr]">
+              <span className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                <span className="font-medium">{acronym}</span>
+                <span className="muted text-xs tabular-nums">
+                  {tally(items).map((c, i) => (
+                    <span key={c.vote} className="whitespace-nowrap">
+                      {i > 0 && " · "}
+                      {c.n} {VOTE_ABBREVIATION[c.vote] ? <abbr title={c.vote}>{VOTE_ABBREVIATION[c.vote]}</abbr> : c.vote}
+                    </span>
+                  ))}
                 </span>
               </span>
               {squares(items)}
@@ -317,13 +400,15 @@ function VoteGrid({ votes }: VoteGridProps) {
           ))}
         </div>
       )}
-      <Legend
-        className="mt-6"
-        items={[...VOTE_ORDER, "Outro"].map((v) => ({
-          color: v === "Outro" ? "bg-vote-other" : VOTE_COLOR[v],
-          label: v === "Outro" ? "Outros (Art. 17 etc.)" : v,
-        }))}
-      />
+      {grouping !== "lista" && (
+        <Legend
+          className="mt-6"
+          items={[...VOTE_ORDER, "Outro"].map((v) => ({
+            color: v === "Outro" ? "bg-vote-other" : `${VOTE_COLOR[v]} ${VOTE_PATTERN[v] ?? ""}`,
+            label: v === "Outro" ? "Outros (Art. 17 etc.)" : v,
+          }))}
+        />
+      )}
     </Section>
   );
 }
