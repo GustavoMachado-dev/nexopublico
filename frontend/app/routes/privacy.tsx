@@ -86,10 +86,7 @@ function clauses(contact: string): Clause[] {
                 ["Identificação e contato", "Nome completo e endereço de e-mail"],
                 ["Perfil", "Data de nascimento, Unidade da Federação de residência e perfil de uso declarado"],
                 ["Autenticação", "Senha, armazenada exclusivamente sob forma de resumo criptográfico irreversível"],
-                [
-                  "Sessão e acesso",
-                  "Identificador de sessão, descrição do navegador e do sistema operacional, datas de criação, último acesso e expiração",
-                ],
+                ["Sessão e acesso", "Identificador de sessão, descrição do navegador e do sistema operacional, datas de criação e de expiração"],
                 ["Segurança", "Endereço IP associado a tentativas de autenticação"],
                 ["Comunicações", "Registro do tipo, data e situação dos e-mails enviados, sem o seu conteúdo"],
                 ["Consentimento", "Versão destes documentos aceita pelo Usuário e data e hora do aceite"],
@@ -167,7 +164,7 @@ function clauses(contact: string): Clause[] {
             </LegalNotice>
           ),
         },
-        "As estatísticas de público e de uso das funcionalidades da conta são divulgadas exclusivamente de forma agregada, por Unidade da Federação, faixa etária e perfil de uso, e somente para grupos com no mínimo 5 (cinco) contas. Grupos menores são agregados na categoria “Outros”, e funcionalidades utilizadas por menos de 5 (cinco) contas não são divulgadas. Nome, e-mail, data de nascimento, itens seguidos e conteúdo de relatórios nunca são divulgados.",
+        "As estatísticas de público e de uso das funcionalidades da conta são divulgadas exclusivamente de forma agregada, por Unidade da Federação, faixa etária e perfil de uso, e somente para grupos com no mínimo 5 (cinco) contas. Grupos menores são agregados na categoria “Outros”, e funcionalidades utilizadas por menos de 5 (cinco) contas não são divulgadas. Nome, e-mail, data de nascimento e itens seguidos nunca são divulgados.",
         "Os dados pessoais não são utilizados para publicidade, perfilamento comercial ou decisões tomadas unicamente com base em tratamento automatizado, nos termos do art. 20 da LGPD.",
       ],
     },
@@ -250,7 +247,7 @@ function clauses(contact: string): Clause[] {
                 ["Sessões", "Até 7 dias após o encerramento ou a expiração"],
                 ["Endereço IP de tentativas de autenticação", "1 dia"],
                 ["Registros de envio de e-mail", "90 dias, desvinculados da conta após a sua exclusão"],
-                ["Cópias de segurança", "Até 14 dias, de forma cifrada"],
+                ["Cópias de segurança", "Até 14 dias"],
               ]}
             />
           ),

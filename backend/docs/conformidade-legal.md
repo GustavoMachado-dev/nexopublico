@@ -12,7 +12,7 @@ public deployment (`NEXO_CONTAS=false`); the documents are published anyway, bec
 
 | Item | Value | Where |
 |---|---|---|
-| Version of both documents | `2026-12-16` | `core/rule/PrivacyPolicy.VERSION` (backend) and `TERMS_VERSION` in `app/lib/terms.ts` (frontend) |
+| Version of both documents | `2026-12-19` | `core/rule/PrivacyPolicy.VERSION` (backend) and `TERMS_VERSION` in `app/lib/terms.ts` (frontend) |
 | Record of acceptance | accepted version and its date and time, per account | `conta.usuario.aceite_versao` and `aceite_em` (V11) |
 
 **How to change a document:**
@@ -84,7 +84,7 @@ Every statement must remain true. When changing the code below, review the text.
 | Followed items and keys: until removed by the user or the account is deleted; revoked keys kept until deletion (10) | `ON DELETE CASCADE` in V12 and V14; `revogada_em` |
 | 12 months without sign-in: notice 30 days before deletion (10) | `CleanUpAccountsUsecase.INACTIVITY`, `DEADLINE_AFTER_NOTICE` |
 | Immediate deletion on request (10) | `ConfirmAccountDeletionUsecase`; `ON DELETE CASCADE` (V9) |
-| Backups up to 14 days, encrypted (10); encryption of backups stored off the main server (11) | `implantacao/README.md`, backups: daily `pg_dump` kept 14 days on the server (`find -mtime +14`) and copied to R2 through `rclone crypt` (`--min-age 14d`) |
+| Backups up to 14 days (10); copies stored off the main server are encrypted (11) | `implantacao/README.md`, backups: daily `pg_dump` kept 14 days on the server (`find -mtime +14`) and copied to R2 through `rclone crypt` (`--min-age 14d`) |
 | Passwords, sessions, codes and API keys stored only as hashes; leaked-password check without sending the password; attempt and code-request limits; account data in a separate schema (11) | `Argon2PasswordHash`, `VerificationCode` (HMAC), `GeneratedApiKey`, `PwnedPasswordsClient` (k-anonymity), `AccountLimits`, `SignInUsecase`; schema `conta` |
 | Access, correction, export and deletion in Minha conta (12) | `/conta/dados` (export and deletion), `/conta/perfil`; `ExportAccountDataUsecase` and `InternalAccountController.export` (includes followed items and keys) |
 | New acceptance when the version changes (13) | `PrivacyPolicy`, `UpdateProfileUsecase`, `incompleteAccount` |
