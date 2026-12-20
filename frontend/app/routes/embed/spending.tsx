@@ -28,7 +28,12 @@ export default function EmbeddedSpending({ loaderData }: Route.ComponentProps) {
         page={`/gastos?ano=${p.ano}`}
         caveat="A Câmara pode publicar lançamentos com atraso: os meses mais recentes podem estar incompletos."
       >
-        <MonthlyColumns series={p.serieMensal} format={currency} formatAxis={compactCurrency} />
+        <MonthlyColumns
+          series={p.serieMensal}
+          format={currency}
+          formatAxis={compactCurrency}
+          formatShort={(v) => `${(v / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mi`}
+        />
       </EmbeddedFrame>
     </>
   );

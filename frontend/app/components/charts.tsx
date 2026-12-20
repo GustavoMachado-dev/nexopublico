@@ -19,7 +19,7 @@ interface HorizontalBarsProps {
 }
 
 /** Ranking as horizontal bars. */
-export function HorizontalBars({ bars, color = "bg-accent-500/80 dark:bg-accent-400/70", wideLabel = false }: HorizontalBarsProps) {
+export function HorizontalBars({ bars, color = "bg-accent-500 dark:bg-accent-400", wideLabel = false }: HorizontalBarsProps) {
   const maxValue = Math.max(...bars.map((b) => b.value), 0) || 1;
 
   return (
@@ -38,8 +38,8 @@ export function HorizontalBars({ bars, color = "bg-accent-500/80 dark:bg-accent-
             key={b.key}
             className={`grid items-center gap-x-3 gap-y-1 text-sm ${wideLabel ? "sm:grid-cols-[minmax(0,22rem)_1fr]" : "sm:grid-cols-[minmax(0,11rem)_1fr]"}`}
           >
-            {/* Labels wrap onto at most two lines, not cut off (allowance categories have long, similar names). */}
-            <div className="line-clamp-2 min-w-0 leading-snug" title={typeof b.label === "string" ? b.label : undefined}>
+            {/* Labels wrap instead of being cut off (allowance categories have long, similar names). */}
+            <div className="min-w-0 leading-snug">
               {label}
               {b.detail && <span className="muted ml-1 text-xs">{b.detail}</span>}
             </div>
@@ -69,7 +69,8 @@ interface MonthlyColumnsProps {
 /**
  * Columns per month (Jan–Dec), with the value written above each column (formatarCurto) from sm up; on a phone the
  * columns are too narrow for it, and the value stays in the tooltip and the screen-reader text. Months without a value
- * stay empty. With hrefMes, each month is a link (e.g. to filter the page by month); mesDestacado dims the others.
+ * stay empty. With hrefMes, each month is a link (e.g. to filter the page by month); mesDestacado draws the others as
+ * gray outlined columns.
  */
 export function MonthlyColumns({ series, format, formatAxis = format, formatShort, highlightedMonth, monthHref }: MonthlyColumnsProps) {
   const byMonth = new Map(series.map((s) => [s.mes, s.total]));
@@ -81,7 +82,7 @@ export function MonthlyColumns({ series, format, formatAxis = format, formatShor
 
   return (
     <figure className="flex gap-2">
-      <div className="muted flex flex-col pb-5 text-right text-[11px] tabular-nums" aria-hidden="true">
+      <div className="muted flex flex-col pb-5 text-right text-[0.6875rem] tabular-nums" aria-hidden="true">
         <div className="flex h-44 flex-col justify-between">
           <span className="-translate-y-1/2">{formatAxis(maxValue)}</span>
           <span>{formatAxis(maxValue / 2)}</span>
@@ -101,18 +102,18 @@ export function MonthlyColumns({ series, format, formatAxis = format, formatShor
               <div className="flex h-44 flex-col items-stretch justify-end border-b border-slate-300 bg-[linear-gradient(to_bottom,var(--color-slate-200)_1px,transparent_1px)] bg-[length:100%_50%] dark:border-slate-600 dark:bg-[linear-gradient(to_bottom,var(--color-slate-800)_1px,transparent_1px)]">
                 {formatShort && value != null && value > 0 && (
                   <span
-                    className={`hidden pb-0.5 text-center text-[10px] font-medium whitespace-nowrap tabular-nums sm:block ${emphasis ? "" : "muted"}`}
+                    className={`hidden pb-0.5 text-center text-[0.625rem] font-medium whitespace-nowrap tabular-nums sm:block ${emphasis ? "" : "muted"}`}
                     aria-hidden="true"
                   >
                     {formatShort(value)}
                   </span>
                 )}
                 <div
-                  className={`w-full rounded-t-sm ${emphasis ? "bg-accent-500/85 group-hover:bg-accent-600 dark:bg-accent-400/80" : "bg-slate-300 dark:bg-slate-700"}`}
+                  className={`w-full rounded-t-sm ${emphasis ? "bg-accent-500 group-hover:bg-accent-600 dark:bg-accent-400" : "border border-b-0 border-slate-500 bg-slate-200 dark:border-slate-400 dark:bg-slate-800"}`}
                   style={{ height: `${height}%` }}
                 />
               </div>
-              <span className={`h-5 pt-1 text-center text-[11px] ${highlightedMonth === i + 1 ? "font-semibold" : "muted"}`} aria-hidden="true">
+              <span className={`h-5 pt-1 text-center text-[0.6875rem] ${highlightedMonth === i + 1 ? "font-semibold" : "muted"}`} aria-hidden="true">
                 {name}
               </span>
             </>
@@ -163,7 +164,7 @@ export function SeriesLine({ points, format, xLabel }: SeriesLineProps) {
   return (
     <figure>
       <div className="flex gap-2">
-        <div className="muted flex h-40 flex-col justify-between text-right text-[11px] tabular-nums" aria-hidden="true">
+        <div className="muted flex h-40 flex-col justify-between text-right text-[0.6875rem] tabular-nums" aria-hidden="true">
           <span>{format(high)}</span>
           <span>{format(low)}</span>
         </div>
@@ -185,7 +186,7 @@ export function SeriesLine({ points, format, xLabel }: SeriesLineProps) {
           />
         </svg>
       </div>
-      <div className="muted mt-1 flex justify-between pl-8 text-[11px]" aria-hidden="true">
+      <div className="muted mt-1 flex justify-between pl-8 text-[0.6875rem]" aria-hidden="true">
         <span>{xLabel(points[0].x)}</span>
         <span>{xLabel(points[points.length - 1].x)}</span>
       </div>

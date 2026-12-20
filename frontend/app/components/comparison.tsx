@@ -74,12 +74,12 @@ export function MetricComparison({ value, chamberMedian, partyMedian, partyAcron
         {items.map((i) => (
           <div key={i.label} className="contents">
             <dt className={i.highlight ? "font-medium" : "muted"}>{i.label}</dt>
-            <span className="h-2 rounded-sm bg-slate-200 dark:bg-slate-700" aria-hidden="true">
+            <dd className="h-2 rounded-sm bg-slate-200 dark:bg-slate-700" aria-hidden="true">
               <span
-                className={`block h-full rounded-sm ${i.highlight ? "bg-series-1" : "bg-slate-400 dark:bg-slate-500"}`}
+                className={`block h-full rounded-sm ${i.highlight ? "bg-series-1" : "bg-slate-500 dark:bg-slate-400"}`}
                 style={{ width: `${Math.max(0.5, Math.min(100, (i.value / max) * 100))}%` }}
               />
-            </span>
+            </dd>
             <dd className={`text-right tabular-nums ${i.highlight ? "font-semibold" : "font-medium"}`}>{format(i.value)}</dd>
           </div>
         ))}
@@ -165,14 +165,14 @@ export function DistributionCurve({ sorted, value, format, formatAxis, unit, ext
         {ticks.map((t, i) => (
           <span
             key={t}
-            className={`muted absolute pt-0.5 text-[10px] whitespace-nowrap tabular-nums ${i === 0 ? "" : X(t) > 95 ? "-translate-x-full" : "-translate-x-1/2"}`}
+            className={`muted absolute pt-0.5 text-[0.625rem] whitespace-nowrap tabular-nums ${i === 0 ? "" : X(t) > 95 ? "-translate-x-full" : "-translate-x-1/2"}`}
             style={{ left: `${X(t)}%` }}
           >
             {formatAxis(t)}
           </span>
         ))}
       </div>
-      <ul className="muted mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+      <ul className="muted mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[0.6875rem]">
         <li className="flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-3 rounded-sm bg-series-1/30" aria-hidden="true" /> metade central: {format(q1)} a {format(q3)}
         </li>
@@ -186,7 +186,7 @@ export function DistributionCurve({ sorted, value, format, formatAxis, unit, ext
           Maior que {percentage(below * 100, 0)} dos {number(sorted.length)} {unit}. A metade central vai de {format(q1)} a {format(q3)}; este
           deputado está {situation}.{extraComparison ? ` ${extraComparison}` : ""}
         </p>
-        <p className="muted text-[11px] leading-relaxed">
+        <p className="muted text-[0.6875rem] leading-relaxed">
           A curva é a densidade estimada a partir dos valores de todos os {unit} (não uma curva normal: os valores são assimétricos e têm teto).
         </p>
       </figcaption>
@@ -239,7 +239,7 @@ export function DotChart({ points, reference, format, formatAxis = format }: Dot
             );
             return (
               <li key={p.key} className="grid grid-cols-[7rem_1fr_6rem] items-center gap-0 text-sm sm:grid-cols-[9rem_1fr_6rem]">
-                <span className="truncate pr-3">
+                <span className="truncate pr-3" title={p.detail ? `${p.label} ${p.detail}` : p.label}>
                   {p.href ? (
                     <Link to={p.href} className="hover:underline">
                       {label}
@@ -265,7 +265,7 @@ export function DotChart({ points, reference, format, formatAxis = format }: Dot
         {ticks.map((t, i) => (
           <span
             key={t}
-            className={`muted absolute text-[11px] whitespace-nowrap tabular-nums ${i === 0 ? "" : i === ticks.length - 1 ? "-translate-x-full" : "hidden -translate-x-1/2 sm:inline"}`}
+            className={`muted absolute text-[0.6875rem] whitespace-nowrap tabular-nums ${i === 0 ? "" : i === ticks.length - 1 ? "-translate-x-full" : "hidden -translate-x-1/2 sm:inline"}`}
             style={{ left: `${pos(t, lo, hi)}%` }}
           >
             {formatAxis(t)}
@@ -329,19 +329,26 @@ export function Histogram({ values, formatRange, unit, bins = 12 }: HistogramPro
             className="flex h-full flex-1 flex-col items-center justify-end gap-0.5"
             title={`${formatRange(i * width)} a ${formatRange((i + 1) * width)}: ${number(c)} ${unit}`}
           >
-            {c > 0 && <span className="text-[10px] font-medium tabular-nums">{number(c)}</span>}
-            <span className="w-full rounded-t-sm bg-series-1/70" style={{ height: `${(c / largest) * 100}%` }} />
+            <span className="sr-only">
+              {formatRange(i * width)} a {formatRange((i + 1) * width)}: {number(c)} {unit}
+            </span>
+            {c > 0 && (
+              <span className="text-[0.625rem] font-medium tabular-nums" aria-hidden="true">
+                {number(c)}
+              </span>
+            )}
+            <span className="w-full rounded-t-sm bg-series-1" style={{ height: `${(c / largest) * 100}%` }} />
           </div>
         ))}
       </div>
       <div className="flex gap-0.5" aria-hidden="true">
         {counts.map((_, i) => (
-          <span key={i} className="muted flex-1 text-center text-[10px] whitespace-nowrap tabular-nums">
+          <span key={i} className="muted flex-1 text-center text-[0.625rem] whitespace-nowrap tabular-nums">
             {i % 2 === 0 ? formatRange(i * width) : ""}
           </span>
         ))}
       </div>
-      <figcaption className="muted text-[11px]">
+      <figcaption className="muted text-[0.6875rem]">
         Cada coluna é uma faixa de {formatRange(width)}; o número em cima é a quantidade de {unit} na faixa. O eixo mostra o início das faixas.
       </figcaption>
     </figure>
@@ -408,18 +415,18 @@ export function StateMap({ states, href, format, formatShort = format }: StateMa
           const [c, l] = STATE_POSITION[u.uf];
           const f = range(u.valor);
           return (
-            <Link
-              key={u.uf}
-              to={href(u.uf)}
-              preventScrollReset
-              role="listitem"
-              className="flex aspect-square flex-col justify-between rounded-md p-1.5 text-xs leading-none transition hover:ring-2 hover:ring-slate-900 dark:hover:ring-white"
-              style={{ gridColumn: c, gridRow: l, backgroundColor: HEAT_BINS[f - 1].background, color: HEAT_BINS[f - 1].text }}
-              title={`${u.uf}: ${format(u.valor)} por deputado (${number(u.deputados)} deputados)`}
-            >
-              <span className="font-semibold">{u.uf}</span>
-              <span className="hidden text-[10px] tabular-nums sm:block">{formatShort(u.valor)}</span>
-            </Link>
+            <div key={u.uf} role="listitem" className="aspect-square" style={{ gridColumn: c, gridRow: l }}>
+              <Link
+                to={href(u.uf)}
+                preventScrollReset
+                className="flex size-full flex-col justify-between rounded-md p-1 text-xs leading-none transition hover:ring-2 hover:ring-slate-900 sm:p-1.5 dark:hover:ring-white"
+                style={{ backgroundColor: HEAT_BINS[f - 1].background, color: HEAT_BINS[f - 1].text }}
+                title={`${u.uf}: ${format(u.valor)} por deputado (${number(u.deputados)} deputados)`}
+              >
+                <span className="font-semibold">{u.uf}</span>
+                <span className="text-[0.625rem] tracking-tight tabular-nums sm:tracking-normal">{formatShort(u.valor)}</span>
+              </Link>
+            </div>
           );
         })}
       </div>
@@ -433,14 +440,14 @@ export function StateMap({ states, href, format, formatShort = format }: StateMa
           ))}
         </ul>
         <dl className="flex flex-col gap-1 border-t border-slate-200 pt-3 text-xs dark:border-slate-700">
-          <dt className="label text-[11px]">Maiores médias</dt>
+          <dt className="label text-[0.6875rem]">Maiores médias</dt>
           {order.slice(0, 3).map((u) => (
             <dd key={u.uf} className="flex justify-between gap-3">
               <span>{u.uf}</span>
               <span className="font-medium tabular-nums">{format(u.valor)}</span>
             </dd>
           ))}
-          <dt className="label mt-2 text-[11px]">Menores médias</dt>
+          <dt className="label mt-2 text-[0.6875rem]">Menores médias</dt>
           {order
             .slice(-3)
             .reverse()
@@ -479,7 +486,7 @@ export function SpendingByMonth({ values, year, format }: SpendingByMonthProps) 
 
   return (
     <figure className="flex flex-col gap-1.5">
-      <figcaption className="flex flex-wrap justify-between gap-x-3 text-[11px]">
+      <figcaption className="flex flex-wrap justify-between gap-x-3 text-[0.6875rem]">
         <span className="font-medium">Gasto por mês em {year}</span>
         <span className="muted tabular-nums">
           média {format(mean)} · maior {FULL_MONTHS[largest].slice(0, 3).toLowerCase()}, {format(max)}
@@ -493,7 +500,7 @@ export function SpendingByMonth({ values, year, format }: SpendingByMonthProps) 
         {values.map((v, i) => (
           <span
             key={i}
-            className={`flex-1 rounded-t-sm ${i === largest ? "bg-series-1" : "bg-series-1/55"}`}
+            className={`flex-1 rounded-t-sm ${i === largest ? "bg-series-1" : "bg-slate-500 dark:bg-slate-400"}`}
             style={{ height: `${(v / max) * 100}%` }}
             title={`${FULL_MONTHS[i]} de ${year}: ${format(v)}`}
           />
@@ -501,7 +508,7 @@ export function SpendingByMonth({ values, year, format }: SpendingByMonthProps) 
       </div>
       <div className="flex gap-0.5" aria-hidden="true">
         {MONTH_INITIALS.map((l, i) => (
-          <span key={i} className="muted flex-1 text-center text-[10px]">
+          <span key={i} className="muted flex-1 text-center text-[0.625rem]">
             {l}
           </span>
         ))}

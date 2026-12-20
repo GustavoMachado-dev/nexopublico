@@ -154,7 +154,7 @@ export function CategoryDistribution({ lab }: CategoryDistributionProps) {
       <Legend
         className="mb-3"
         items={[
-          { color: "bg-slate-400 dark:bg-slate-500", label: "Linha: do menor ao maior lançamento" },
+          { color: "bg-slate-500", label: "Linha: do menor ao maior lançamento" },
           { color: `border ${BOX_COLOR}`, label: "Caixa: metade central (Q1 a Q3)" },
           { color: "bg-slate-900 dark:bg-slate-100", label: "Traço fino: mediana" },
           { color: "bg-accent-700 dark:bg-accent-300", label: "Barra grossa: limite (acima dele, incomum)" },
@@ -172,10 +172,10 @@ export function CategoryDistribution({ lab }: CategoryDistributionProps) {
                 title={categoryDescription(c)}
                 aria-current={active ? "true" : undefined}
               >
-                <span className="truncate">{categoryName(c.nome)}</span>
+                <span className="min-w-0 leading-snug">{categoryName(c.nome)}</span>
                 <span className="relative h-5" aria-hidden="true">
                   <span
-                    className="absolute top-1/2 h-px bg-slate-400 dark:bg-slate-500"
+                    className="absolute top-1/2 h-px bg-slate-500"
                     style={{ left: `${position(c.minimo)}%`, width: `${pct(position(c.maximo) - position(c.minimo))}%` }}
                   />
                   <span
@@ -206,7 +206,7 @@ export function CategoryDistribution({ lab }: CategoryDistributionProps) {
       </ol>
       <div className="mt-1 grid gap-x-3 sm:grid-cols-[minmax(0,17rem)_1fr_8.5rem]" aria-hidden="true">
         <span className="hidden sm:block" />
-        <span className="relative h-5 text-[11px]">
+        <span className="relative h-5 text-[0.6875rem]">
           {marks.map((m) => (
             <span key={m} className="muted absolute -translate-x-1/2 whitespace-nowrap tabular-nums" style={{ left: `${position(m)}%` }}>
               {axisValue(m)}
@@ -266,7 +266,7 @@ export function CategoryHistogram({ category, bins }: CategoryHistogramProps) {
       <Legend
         className="mb-3"
         items={[
-          { color: "bg-slate-400 dark:bg-slate-500", label: "Lançamentos dentro do limite" },
+          { color: "bg-slate-500", label: "Lançamentos dentro do limite" },
           { color: "bg-accent-600 dark:bg-accent-400", label: "Acima do limite (incomuns)" },
           {
             color: "bg-accent-700 dark:bg-accent-300",
@@ -275,7 +275,7 @@ export function CategoryHistogram({ category, bins }: CategoryHistogramProps) {
         ]}
       />
       <div className="flex gap-2">
-        <div className="muted flex h-48 flex-col justify-between text-right text-[11px] tabular-nums" aria-hidden="true">
+        <div className="muted flex h-48 flex-col justify-between text-right text-[0.6875rem] tabular-nums" aria-hidden="true">
           <span>{number(largest)}</span>
           <span>{number(Math.round(largest / 4))}</span>
           <span>0</span>
@@ -291,15 +291,16 @@ export function CategoryHistogram({ category, bins }: CategoryHistogramProps) {
                 <span className="sr-only">
                   {currency(f.inicio)} a {currency(f.fim)}: {number(f.total)} lançamentos, {number(f.acima)} acima do limite
                 </span>
+                {/* The bottom border, in the card color, separates the two stacked segments (WCAG 1.4.11). */}
                 {f.acima > 0 && (
                   <span
-                    className="w-full rounded-t-sm bg-accent-600 dark:bg-accent-400"
+                    className={`w-full rounded-t-sm bg-accent-600 dark:bg-accent-400 ${f.total > f.acima ? "border-b border-white dark:border-slate-900" : ""}`}
                     style={{ height: `${pct(height(f.total) * (f.acima / f.total))}%` }}
                   />
                 )}
                 {f.total - f.acima > 0 && (
                   <span
-                    className={`w-full bg-slate-400 dark:bg-slate-500 ${f.acima > 0 ? "" : "rounded-t-sm"}`}
+                    className={`w-full bg-slate-500 ${f.acima > 0 ? "" : "rounded-t-sm"}`}
                     style={{ height: `${pct(height(f.total) * ((f.total - f.acima) / f.total))}%` }}
                   />
                 )}
@@ -313,7 +314,7 @@ export function CategoryHistogram({ category, bins }: CategoryHistogramProps) {
               style={{ left: `${position(category.limite)}%` }}
             />
           )}
-          <div className="relative mt-1 h-4 text-[11px]" aria-hidden="true">
+          <div className="relative mt-1 h-4 text-[0.6875rem]" aria-hidden="true">
             {marks.map((m, i) => (
               <span
                 key={m}
