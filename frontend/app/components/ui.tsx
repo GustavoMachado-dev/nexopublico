@@ -407,6 +407,8 @@ export const copyAddress = () => copyText(window.location.href);
 interface CopyTextProps {
   value?: string;
   text?: string;
+  /** Accessible name when the visible text alone is ambiguous (several "Copiar" on one page); starts with it. */
+  label?: string;
   copied?: string;
   className?: string;
 }
@@ -418,7 +420,13 @@ interface CopyTextProps {
 const MenuAnnouncer = createContext<((message: string) => void) | null>(null);
 
 /** Copy button. Without `value`, copies the page's address. */
-export function CopyText({ value, text = "Copiar link desta pesquisa", copied: copiedText = "Link copiado", className = "btn" }: CopyTextProps) {
+export function CopyText({
+  value,
+  text = "Copiar link desta pesquisa",
+  label,
+  copied: copiedText = "Link copiado",
+  className = "btn",
+}: CopyTextProps) {
   const [copied, setCopied] = useState(false);
   const announce = useContext(MenuAnnouncer);
 
@@ -426,6 +434,7 @@ export function CopyText({ value, text = "Copiar link desta pesquisa", copied: c
     <button
       type="button"
       className={className}
+      aria-label={label}
       onClick={async () => {
         if (await (value == null ? copyAddress() : copyText(value))) {
           announce?.(copiedText);

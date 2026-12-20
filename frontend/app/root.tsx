@@ -15,7 +15,8 @@ import "@fontsource/ibm-plex-serif/400.css";
 import "@fontsource/ibm-plex-serif/400-italic.css";
 import "@fontsource/ibm-plex-serif/600.css";
 import "./app.css";
-import { RouteError } from "./components/states";
+import { RouteError, errorTitle } from "./components/states";
+import { describeError } from "./lib/problem";
 import { Sidebar, ProgressBar, MobileHeader, BottomNav, ServiceWorkerRegistrar, Footer, THEME_SCRIPT } from "./components/layout";
 import { InstallPrompt } from "./components/install-prompt";
 import { RouteAnnouncer } from "./components/route-announcer";
@@ -210,7 +211,7 @@ export default function App({ loaderData }: Route.ComponentProps) {
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   return (
     <>
-      <PageMeta title="Erro" index={false} />
+      <PageMeta title={errorTitle(describeError(error))} index={false} />
       <RouteError error={error} />
     </>
   );

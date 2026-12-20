@@ -19,6 +19,7 @@ export default function ParliamentaryFronts() {
         description="Grupos de deputados (e senadores) organizados em torno de um tema ou setor. Cada deputado pode participar de várias frentes."
       />
       <Tabs
+        label="Seções de frentes"
         tabs={[
           { href: "/frentes", title: "Lista de frentes", icon: IconList, active: pathname === "/frentes" },
           {

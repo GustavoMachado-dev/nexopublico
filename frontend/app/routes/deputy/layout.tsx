@@ -308,6 +308,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
       </div>
 
       <Tabs
+        label="Seções do deputado"
         tabs={[
           { href: base + suffix, title: "Gastos", icon: IconSpending, active: pathname === base },
           { href: `${base}/votacoes${suffix}`, title: "Votações", icon: IconVotingEvents, active: pathname.endsWith("/votacoes") },

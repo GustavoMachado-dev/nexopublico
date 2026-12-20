@@ -19,6 +19,7 @@ export default function Analyses() {
         description="Visões que cruzam os dados: quem vota com quem, onde os projetos param e quais gastos fogem do padrão. A sobreposição entre frentes fica em Frentes."
       />
       <Tabs
+        label="Seções de análises"
         tabs={[
           { href: "/analises", title: "Mapa de proximidade de voto", icon: IconNetwork, active: pathname === "/analises" },
           { href: "/analises/gargalos", title: "Gargalos da tramitação", icon: IconHourglass, active: pathname.startsWith("/analises/gargalos") },

@@ -71,7 +71,7 @@ export default function ParliamentaryFrontPage({ loaderData }: Route.ComponentPr
         <div className="grid gap-6 xl:grid-cols-[1fr_3fr]">
           <Section title="Membros por partido" description="Partido atual de cada deputado.">
             <HorizontalBars
-              color="bg-slate-500/70 dark:bg-slate-400/60"
+              color="bg-slate-500 dark:bg-slate-400"
               bars={f.porPartido.map((p) => ({ key: p.partido, label: p.partido, value: p.membros, text: number(p.membros) }))}
             />
           </Section>

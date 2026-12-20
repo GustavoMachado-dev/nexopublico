@@ -203,7 +203,13 @@ export function BaseDataset({ dataset: c, publicApi }: BaseDatasetProps) {
               <div>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="muted">SHA-256 dos arquivos (confira com sha256sum -c)</span>
-                  <CopyText value={sums} text="Copiar" copied="Copiado" className="link inline-flex items-center gap-1" />
+                  <CopyText
+                    value={sums}
+                    text="Copiar"
+                    label={`Copiar SHA-256 de ${c.titulo}`}
+                    copied="Copiado"
+                    className="link inline-flex items-center gap-1"
+                  />
                 </div>
                 <pre className="mt-1 rounded bg-slate-50 p-2 font-mono text-[0.6875rem] leading-snug break-all whitespace-pre-wrap dark:bg-slate-900/60">
                   {sums}
