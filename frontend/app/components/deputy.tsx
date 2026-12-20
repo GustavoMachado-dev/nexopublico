@@ -1,6 +1,6 @@
 /**
  * Deputy building blocks: photo with initials fallback, link, card, out-of-office notice and the deputy pages'
- * citation block.
+ * metadata and citation block.
  *
  * @module ~/components/deputy
  * @layer presentation
@@ -11,12 +11,14 @@ import type { loader as deputyLoader } from "~/routes/deputy/layout";
 import { termYears, SOURCES } from "~/lib/citation";
 import { compactCurrency, deputyName, partyState } from "~/lib/format";
 import type { Effective } from "~/lib/permalink";
+import { deputyPreview, previewDescription } from "~/lib/sharing";
 import { useReferences } from "~/lib/use-references";
 import type { DeputyRef } from "~/types/common";
 import type { DeputyListing } from "~/types/deputies";
 import { HowToCite } from "./citation";
 import { SpendingByMonth } from "./comparison";
 import { IconClock } from "./icons";
+import { PageMeta, previewImage } from "./sharing";
 import { Badge, IndicatorValue } from "./ui";
 
 const SIZES = {
@@ -149,12 +151,45 @@ export function DeputyCard({ d }: DeputyCardProps) {
         </dl>
       )}
       {/* The monthly mini-chart only from sm up: on a phone it would double the card's height. */}
+      {/* Hidden from screen readers: its month-by-month description would become part of the link's name. The
+          deputy's page has the same series in the Gastos tab. */}
       {d.gastoMensal && !outOfOffice(d) && (
-        <div className="mt-6 hidden sm:block">
+        <div className="mt-6 hidden sm:block" aria-hidden="true">
           <SpendingByMonth values={d.gastoMensal.valores} year={d.gastoMensal.ano} format={compactCurrency} />
         </div>
       )}
     </Link>
+  );
+}
+
+/**
+ * Title of a deputy page: "Nome (PT-SP)" on the profile (Gastos tab), with the tab in front on the others, so that
+ * each tab has its own title: "Votações — Nome (PT-SP)".
+ */
+export function deputyPageTitle(name: string, acronyms: string, tab?: string) {
+  const deputy = acronyms ? `${name} (${acronyms})` : name;
+  return tab ? `${tab} — ${deputy}` : deputy;
+}
+
+interface DeputyMetaProps {
+  /** Tab name; none on the profile's main tab. */
+  tab?: string;
+}
+
+/** Metadata of a deputy tab (title, description, preview image, feed), from the profile the layout loaded. */
+export function DeputyMeta({ tab }: DeputyMetaProps) {
+  const profile = useRouteLoaderData<typeof deputyLoader>("routes/deputy/layout")?.profile;
+  if (!profile) return null;
+  const preview = deputyPreview(profile);
+  const mandate = profile.mandatoAtual;
+
+  return (
+    <PageMeta
+      title={deputyPageTitle(profile.nome, partyState({ partido: mandate?.partido ?? null, uf: mandate?.uf ?? null }), tab)}
+      description={previewDescription(preview)}
+      image={previewImage("deputados", profile.id, preview, { legislatura: profile.legislatura })}
+      feed={{ path: `/feeds/deputados/${profile.id}.xml`, title: `${profile.nome}: votos e proposições` }}
+    />
   );
 }
 

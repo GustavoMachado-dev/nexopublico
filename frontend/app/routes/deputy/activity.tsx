@@ -16,7 +16,7 @@ import { data, number } from "~/lib/format";
 import type { Activity } from "~/types/deputies";
 import { routeId, integer } from "~/lib/url";
 import { SOURCES } from "~/lib/citation";
-import { HowToCiteDeputy } from "~/components/deputy";
+import { DeputyMeta, HowToCiteDeputy } from "~/components/deputy";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = routeId(params.id);
@@ -49,6 +49,7 @@ export default function DeputyActivity({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="space-y-6">
+      <DeputyMeta tab="Atuação" />
       <div className="grid-12">
         <MetricCard
           className="s3"

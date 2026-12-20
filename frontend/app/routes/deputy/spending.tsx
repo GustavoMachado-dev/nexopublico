@@ -22,7 +22,7 @@ import { useLinkWithParameters } from "~/lib/use-parameters";
 import type { Entry } from "~/types/deputies";
 import { routeId, integer, externalLink } from "~/lib/url";
 import { SOURCES } from "~/lib/citation";
-import { HowToCiteDeputy } from "~/components/deputy";
+import { DeputyMeta, HowToCiteDeputy } from "~/components/deputy";
 import { Embed } from "~/components/embed";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -44,6 +44,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => withCache("deputado/gastos", args);
+
+/** Screen-reader note of a Chamber document link: it opens in a new tab, and most are PDFs. */
+const newTabNote = (url: string | null) => (/\.pdf($|\?)/i.test(url ?? "") ? "(PDF, abre em nova aba)" : "(abre em nova aba)");
 
 const columns: Column<Entry>[] = [
   { title: "Data", cell: (l) => <span className="tabular-nums">{data(l.data)}</span>, csv: (l) => l.data },
@@ -79,6 +82,7 @@ const columns: Column<Entry>[] = [
       externalLink(l.urlDocumento) ? (
         <a href={externalLink(l.urlDocumento)} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1 text-xs">
           <IconDocument className="size-3.5" /> {l.numDocumento ? `nº ${l.numDocumento}` : "ver nota"}
+          <span className="sr-only"> {newTabNote(l.urlDocumento)}</span>
         </a>
       ) : (
         <span className="muted text-xs">{l.numDocumento ? `nº ${l.numDocumento}` : "—"}</span>
@@ -106,6 +110,7 @@ export default function DeputySpendingPanel({ loaderData }: Route.ComponentProps
   return (
     // Filters 3 + results 9 (the three figures in 3 + 3 + 3).
     <div className="grid-12">
+      <DeputyMeta />
       <div className="col-span-12 xl:col-span-3">
         <div className="xl:sticky xl:top-20">
           <FilterBar filters={filters} keep={["legislatura", "categoria"]} vertical>

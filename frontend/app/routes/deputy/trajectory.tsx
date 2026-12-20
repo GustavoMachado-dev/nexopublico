@@ -13,7 +13,7 @@ import { data } from "~/lib/format";
 import { fetchDeputyTrajectory } from "~/server/deputies.server";
 import type { Mandate } from "~/types/deputies";
 import { routeId } from "~/lib/url";
-import { HowToCiteDeputy } from "~/components/deputy";
+import { DeputyMeta, HowToCiteDeputy } from "~/components/deputy";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = routeId(params.id);
@@ -53,10 +53,18 @@ function organize(mandates: readonly Mandate[]): { term: number; periods: DatePe
 
 export default function Trajectory({ loaderData }: Route.ComponentProps) {
   const groups = organize(loaderData.mandates);
-  if (groups.length === 0) return <Empty title="Sem mandatos registrados" suggestion={null} />;
+  const meta = <DeputyMeta tab="Trajetória" />;
+  if (groups.length === 0)
+    return (
+      <>
+        {meta}
+        <Empty title="Sem mandatos registrados" suggestion={null} />
+      </>
+    );
 
   return (
     <>
+      {meta}
       <Section title="Trajetória na Câmara" description="Partido, UF e situação em cada legislatura, do mais recente ao mais antigo.">
         <ol className="relative ml-2 border-l border-slate-200 dark:border-slate-700">
           {groups.map((g) => (

@@ -123,6 +123,9 @@ export default function Outliers({ loaderData }: Route.ComponentProps) {
         externalLink(l.urlDocumento) ? (
           <a href={externalLink(l.urlDocumento)} target="_blank" rel="noreferrer" className="link">
             {l.numDocumento || "Abrir"}
+            <span className="sr-only">
+              {/\.pdf($|\?)/i.test(l.urlDocumento ?? "") ? " (documento em PDF, abre em nova aba)" : " (documento, abre em nova aba)"}
+            </span>
           </a>
         ) : (
           "—"
