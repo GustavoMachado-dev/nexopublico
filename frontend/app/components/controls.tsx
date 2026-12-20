@@ -371,7 +371,7 @@ function Dropdown({
         type="button"
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        aria-controls={listId}
+        aria-controls={isOpen ? listId : undefined}
         aria-labelledby={`${labelId} ${valueId}`}
         onClick={toggle}
         onKeyDown={(e) => {
@@ -404,7 +404,7 @@ function Dropdown({
               onKeyDown={keys}
               role="combobox"
               aria-expanded={isOpen}
-              aria-controls={listId}
+              aria-controls={isOpen ? listId : undefined}
               aria-activedescendant={withFocus}
               aria-autocomplete="list"
               aria-label={`Filtrar ${label.toLowerCase()}`}
@@ -467,9 +467,10 @@ function optionClass(grid: boolean, active: boolean, chosen: boolean) {
     ? "grid h-11 cursor-pointer place-content-center justify-items-center gap-0.5 rounded-md text-sm font-medium"
     : "flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm";
   if (grid && chosen) return `${base} bg-accent-700 text-white dark:bg-accent-500 dark:text-slate-950 ${active ? "ring-2 ring-accent-300" : ""}`;
-  const background = active ? "bg-slate-100 dark:bg-slate-800" : "";
+  // The active option (keyboard focus via aria-activedescendant) gets a ring, with the background as reinforcement.
+  const background = active ? "bg-slate-100 ring-2 ring-accent-500 ring-inset dark:bg-slate-800 dark:ring-accent-400" : "";
   const color = chosen ? "font-medium text-accent-700 dark:text-accent-300" : "";
-  return `${base} ${background} ${color} ${grid && active ? "ring-2 ring-accent-500/60" : ""}`;
+  return `${base} ${background} ${color}`;
 }
 
 // ---------------------------------------------------------------- action menu
@@ -538,7 +539,7 @@ export function Menu({ label = "Mais", items }: MenuProps) {
         type="button"
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        aria-controls={id}
+        aria-controls={isOpen ? id : undefined}
         onClick={toggle}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -564,7 +565,7 @@ export function Menu({ label = "Mais", items }: MenuProps) {
                 tabIndex={-1}
                 disabled={item.disabled}
                 onClick={() => choose(item)}
-                className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm outline-none hover:bg-slate-100 focus:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-800 dark:focus:bg-slate-800"
+                className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm outline-none hover:bg-slate-100 focus:bg-slate-100 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-inset disabled:opacity-40 dark:hover:bg-slate-800 dark:focus:bg-slate-800 dark:focus-visible:ring-accent-400"
               >
                 <item.icon className="text-slate-500 dark:text-slate-400" />
                 {item.text}
@@ -746,7 +747,19 @@ export function PeriodPicker({ label, names, value, onValueChange, empty = "Qual
         <input type="hidden" name={names[1]} value={value[1]} readOnly />
       </div>
 
-      <div ref={panel} {...panelAttributes} role="dialog" aria-label={`Escolher ${label.toLowerCase()}`} className="dropdown-panel" onKeyDown={keys}>
+      <div
+        ref={panel}
+        {...panelAttributes}
+        role="dialog"
+        aria-label={`Escolher ${label.toLowerCase()}`}
+        className="dropdown-panel"
+        onKeyDown={keys}
+        // Tab out of the panel closes it. A null target (a day re-rendered, a click on text) is not leaving.
+        onBlur={(e) => {
+          const target = e.relatedTarget as Node | null;
+          if (target && !e.currentTarget.contains(target) && !trigger.current?.contains(target)) close(false);
+        }}
+      >
         <div className="flex gap-4 p-2">
           <div className="flex w-36 flex-col gap-0.5 border-r border-slate-200 pr-3 dark:border-slate-700" role="group" aria-label="Atalhos">
             {shortcuts.map((a, i) => (
@@ -829,7 +842,8 @@ function Month({ first, today, start, rangeEnd, focus, previous, nextItem, choos
           <span className="size-7" />
         )}
       </div>
-      <div className="grid grid-cols-7 gap-y-0.5" role="grid" aria-label={`${MONTHS[month - 1]} de ${year}`}>
+      {/* A group, not a grid: there are no rows and cells, and each day button carries its full date. */}
+      <div className="grid grid-cols-7 gap-y-0.5" role="group" aria-label={`${MONTHS[month - 1]} de ${year}`}>
         {INITIALS.map((s, i) => (
           <span key={i} title={DAYS[i]} aria-hidden="true" className="grid h-6 place-items-center text-[11px] font-semibold text-slate-400">
             {s}
@@ -860,7 +874,7 @@ function Month({ first, today, start, rangeEnd, focus, previous, nextItem, choos
                 "relative h-9 text-[13px] tabular-nums outline-offset-[-2px]",
                 future ? "cursor-not-allowed text-slate-300 dark:text-slate-600" : "cursor-pointer",
                 tip
-                  ? "bg-accent-700 font-semibold text-white dark:bg-accent-500 dark:text-slate-950"
+                  ? "bg-accent-700 font-semibold text-white focus-visible:outline-white dark:bg-accent-500 dark:text-slate-950 dark:focus-visible:outline-slate-950"
                   : inRange
                     ? "bg-accent-100 dark:bg-accent-900"
                     : future
