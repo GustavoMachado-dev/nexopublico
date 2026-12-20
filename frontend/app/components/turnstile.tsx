@@ -1,12 +1,16 @@
 /**
  * Cloudflare Turnstile widget for the forms that send e-mails (sign-up, password recovery); lib/turnstile.server
  * checks its answer. Renders nothing without a site key. The script loads only on these pages, when the widget first
- * appears, and the widget puts its answer in the form as the hidden field cf-turnstile-response.
+ * appears, and the widget puts its answer in the form as the hidden field cf-turnstile-response. Without JavaScript, or
+ * when the script does not load (blocked by an extension or a network), a message says why the form cannot be sent and
+ * what to do, instead of a silent refusal.
  *
  * @module ~/components/turnstile
  * @layer presentation
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouteLoaderData } from "react-router";
+import type { loader as rootLoader } from "~/root";
 
 const SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
@@ -49,6 +53,8 @@ interface HumanCheckProps {
 /** Turnstile widget inside a form; nothing without a site key. */
 export function HumanCheck({ siteKey }: HumanCheckProps) {
   const box = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
+  const contact = useRouteLoaderData<typeof rootLoader>("root")?.privacyEmail;
 
   useEffect(() => {
     const element = box.current;
@@ -59,7 +65,9 @@ export function HumanCheck({ siteKey }: HumanCheckProps) {
       .then((api) => {
         if (!cancelled) widget = api.render(element, { sitekey: siteKey, language: "pt-br" });
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
     return () => {
       cancelled = true;
       if (widget) (window as WithTurnstile).turnstile?.remove(widget);
@@ -67,5 +75,37 @@ export function HumanCheck({ siteKey }: HumanCheckProps) {
   }, [siteKey]);
 
   if (!siteKey) return null;
-  return <div ref={box} className="min-h-[65px]" />;
+  const help = (
+    <>
+      {" "}
+      Se a página tiver um bloqueador de conteúdo, permita o endereço challenges.cloudflare.com e recarregue.
+      {contact && (
+        <>
+          {" "}
+          Se não der certo, escreva para{" "}
+          <a href={`mailto:${contact}`} className="link">
+            {contact}
+          </a>
+          .
+        </>
+      )}
+    </>
+  );
+
+  return (
+    <>
+      <div ref={box} className="min-h-[65px]" />
+      <noscript>
+        <p className="text-sm text-amber-800 dark:text-amber-200">
+          Este formulário confirma que você não é um robô (Cloudflare Turnstile), e a verificação precisa de JavaScript. Ative o JavaScript para
+          enviar.{help}
+        </p>
+      </noscript>
+      {failed && (
+        <p role="alert" className="text-sm text-amber-800 dark:text-amber-200">
+          Não foi possível carregar a verificação contra robôs (Cloudflare Turnstile), e sem ela o formulário não é aceito.{help}
+        </p>
+      )}
+    </>
+  );
 }

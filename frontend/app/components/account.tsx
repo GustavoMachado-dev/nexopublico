@@ -6,7 +6,7 @@
  * @module ~/components/account
  * @layer presentation
  */
-import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { Form, Link, useFetcher, useLocation, useNavigation, useRouteLoaderData } from "react-router";
 import type { loader as rootLoader } from "~/root";
 import { TEXT_SIZE_KEY, rootSource, TEXT_SIZES, type TextSize } from "~/lib/display";
@@ -19,6 +19,35 @@ import { IconAlert, IconKey, IconInfo, IconBell } from "./icons";
 export const MIN_PASSWORD = 10;
 /** Maximum password length, the same as `PasswordPolicy` in the backend. */
 export const MAX_PASSWORD = 128;
+/** How long an e-mailed code is valid, the same as `AccountCodes.VALIDITY` in the backend. */
+export const CODE_VALIDITY_MINUTES = 10;
+
+/** The e-mailed code as typed or pasted ("123 456"), without spaces. */
+export function verificationCode(typed: string) {
+  return typed.replace(/\s/g, "");
+}
+
+/**
+ * After a submission that came back with an error, moves the focus to the first invalid field or, without one, to the
+ * error message, so that keyboard and screen reader users land on what to fix. Returns the form's ref.
+ *
+ * @param reply - The action's reply: a new object on every submission.
+ * @param failed - Whether the reply carries an error.
+ */
+export function useErrorFocus(reply: unknown, failed: boolean) {
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const element = form.current;
+    if (!failed || !element) return;
+    const target =
+      element.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+      element.querySelector<HTMLElement>("[data-field-error]") ??
+      element.closest("main")?.querySelector<HTMLElement>('[role="alert"]');
+    target?.focus();
+  }, [reply, failed]);
+
+  return form;
+}
 
 interface AccountCardProps {
   title: string;
@@ -184,7 +213,8 @@ interface AccountFieldProps extends FieldError, InputHTMLAttributes<HTMLInputEle
 
 /** Labeled input of the account forms, with help text and the error the backend reported for the field. */
 export function AccountField({ label, help, error, ...input }: AccountFieldProps) {
-  const id = `campo-${input.name}`;
+  // Unique per field: a page can have two forms with the same field (Senha atual in both forms of /conta/dados).
+  const id = useId();
 
   return (
     <div className="flex flex-col gap-1">
@@ -207,8 +237,17 @@ interface PasswordFieldProps extends FieldError {
   help?: ReactNode;
 }
 
-/** Password input: current or new password (`newOne`), with the backend's length limits. */
-export function PasswordField({ name = "senha", label = "Senha", newOne = false, help, error }: PasswordFieldProps) {
+/**
+ * Password input: current or new password (`newOne`), with the backend's length limits. A new password states the
+ * minimum length below it, except in the confirmation field (`senha2`).
+ */
+export function PasswordField({
+  name = "senha",
+  label = "Senha",
+  newOne = false,
+  help = newOne && name !== "senha2" ? `Mínimo de ${MIN_PASSWORD} caracteres.` : undefined,
+  error,
+}: PasswordFieldProps) {
   return (
     <AccountField
       error={error}
@@ -259,6 +298,7 @@ interface ProfileFieldsProps {
  */
 export function ProfileFields({ values, errors = {} }: ProfileFieldsProps) {
   const today = useRouteLoaderData<typeof rootLoader>("root")?.today;
+  const id = useId();
 
   return (
     <div className="flex flex-col gap-4">
@@ -284,13 +324,18 @@ export function ProfileFields({ values, errors = {} }: ProfileFieldsProps) {
             value={values?.uf ?? ""}
             options={STATES.map((u) => ({ value: u.acronym, text: u.name, detail: u.acronym }))}
           />
-          {errors.uf && <p className="text-xs font-medium text-red-700 dark:text-red-300">{errors.uf}</p>}
+          {/* Focusable (useErrorFocus) because the select itself cannot be marked invalid. */}
+          {errors.uf && (
+            <p id={`${id}-uf-erro`} data-field-error tabIndex={-1} className="text-xs font-medium text-red-700 dark:text-red-300">
+              {errors.uf}
+            </p>
+          )}
         </div>
       </div>
-      <fieldset aria-describedby={errors.perfil ? "perfil-erro" : undefined}>
+      <fieldset aria-describedby={errors.perfil ? `${id}-perfil-erro` : undefined}>
         <legend className="text-sm font-medium">Perfil de uso</legend>
         {errors.perfil && (
-          <p id="perfil-erro" className="mt-1 text-xs font-medium text-red-700 dark:text-red-300">
+          <p id={`${id}-perfil-erro`} className="mt-1 text-xs font-medium text-red-700 dark:text-red-300">
             {errors.perfil}
           </p>
         )}
@@ -300,7 +345,15 @@ export function ProfileFields({ values, errors = {} }: ProfileFieldsProps) {
               key={p.value}
               className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm hover:border-accent-400 has-checked:border-accent-600 has-checked:bg-accent-50 dark:border-slate-700 dark:bg-slate-900 dark:has-checked:border-accent-400 dark:has-checked:bg-accent-950/60"
             >
-              <input type="radio" name="perfil" value={p.value} required defaultChecked={values?.perfil === p.value} className="accent-accent-700" />
+              <input
+                type="radio"
+                name="perfil"
+                value={p.value}
+                required
+                defaultChecked={values?.perfil === p.value}
+                aria-invalid={errors.perfil ? true : undefined}
+                className="accent-accent-700"
+              />
               <span className="font-medium">{p.title}</span>
             </label>
           ))}
@@ -310,17 +363,30 @@ export function ProfileFields({ values, errors = {} }: ProfileFieldsProps) {
   );
 }
 
-/** 6-digit code sent by e-mail (autocomplete one-time-code: the phone can suggest it). */
-export function CodeField() {
+interface CodeFieldProps extends FieldError {
+  /** The code typed before, kept when the form comes back for another field. */
+  value?: string;
+  autoFocus?: boolean;
+}
+
+/**
+ * 6-digit code sent by e-mail (autocomplete one-time-code: the phone can suggest it). Accepts the code pasted with a
+ * space in the middle ("123 456"); the action removes it with verificationCode.
+ */
+export function CodeField({ value, error, autoFocus }: CodeFieldProps) {
   return (
     <AccountField
-      label="Código de verificação"
+      label="Código de verificação (6 dígitos)"
       name="codigo"
       required
       inputMode="numeric"
-      pattern="[0-9]{6}"
-      maxLength={6}
+      pattern="\s*[0-9]{3}\s?[0-9]{3}\s*"
+      title="Os 6 dígitos do código enviado por e-mail, como 123456."
       autoComplete="one-time-code"
+      defaultValue={value}
+      autoFocus={autoFocus}
+      error={error}
+      help={`O código vale por ${CODE_VALIDITY_MINUTES} minutos.`}
       className="field w-full font-mono tracking-[0.3em]"
     />
   );
@@ -331,13 +397,14 @@ interface AccountMessageProps {
   children: ReactNode;
 }
 
-/** Error or warning shown above an account form. */
+/** Error or warning shown above an account form. An error can receive the focus (useErrorFocus). */
 export function AccountMessage({ tone, children }: AccountMessageProps) {
   const error = tone === "error";
 
   return (
     <div
       role={error ? "alert" : "status"}
+      tabIndex={error ? -1 : undefined}
       className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-sm ${
         error
           ? "border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200"
@@ -355,10 +422,12 @@ interface SubmitButtonProps {
   danger?: boolean;
   name?: string;
   value?: string;
+  /** Accessible name when the text repeats in a list ("Revogar" per key): starts with the text, then the item. */
+  label?: string;
 }
 
 /** Submit button; disabled while the form is being submitted (with JavaScript). */
-export function SubmitButton({ children, danger = false, name, value }: SubmitButtonProps) {
+export function SubmitButton({ children, danger = false, name, value, label }: SubmitButtonProps) {
   const sending = useNavigation().state === "submitting";
 
   return (
@@ -367,6 +436,7 @@ export function SubmitButton({ children, danger = false, name, value }: SubmitBu
       name={name}
       value={value}
       disabled={sending}
+      aria-label={label}
       className={
         danger
           ? "btn border-red-300 text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
@@ -380,23 +450,37 @@ export function SubmitButton({ children, danger = false, name, value }: SubmitBu
 
 /** Acceptance of the Termos de uso and the Política de privacidade (they open in another tab, so the form is kept). */
 export function AcceptanceField({ error }: FieldError) {
+  const id = useId();
+
   return (
     <div className="flex flex-col gap-1">
       <label className="flex items-start gap-2.5 text-sm">
-        <input type="checkbox" name="aceite" value="sim" required className="mt-0.5 accent-accent-700" aria-invalid={error ? true : undefined} />
+        <input
+          type="checkbox"
+          name="aceite"
+          value="sim"
+          required
+          className="mt-0.5 accent-accent-700"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-erro` : undefined}
+        />
         <span>
           Li e aceito os{" "}
           <Link to="/termos" target="_blank" className="link">
-            Termos de uso
+            Termos de uso<span className="sr-only"> (abre em nova aba)</span>
           </Link>{" "}
           e a{" "}
           <Link to="/privacidade" target="_blank" className="link">
-            Política de privacidade
+            Política de privacidade<span className="sr-only"> (abre em nova aba)</span>
           </Link>
           .
         </span>
       </label>
-      {error && <p className="text-xs font-medium text-red-700 dark:text-red-300">{error}</p>}
+      {error && (
+        <p id={`${id}-erro`} className="text-xs font-medium text-red-700 dark:text-red-300">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -417,6 +501,9 @@ interface FollowButtonProps {
  * by all buttons on the page and re-run after each submission.
  *
  * principal: the page's main action (filled button even before following).
+ *
+ * The text says the state ("Seguindo"), so the button is not a toggle (no aria-pressed, which would contradict the
+ * changing text); while following, its name adds what a click does.
  */
 export function FollowButton({ kind, target = "", following, description, principal = false }: FollowButtonProps) {
   const root = useRouteLoaderData<typeof rootLoader>("root");
@@ -441,12 +528,12 @@ export function FollowButton({ kind, target = "", following, description, princi
       <button
         type="submit"
         disabled={sending}
-        aria-pressed={following ?? false}
         title={following ? "Deixar de seguir este item" : description}
         className={`${following || principal ? "btn-primary" : "btn"} disabled:opacity-60`}
       >
         <IconBell className={following ? "fill-current" : undefined} />
         {following ? "Seguindo" : "Seguir"}
+        {following && <span className="sr-only">: deixar de seguir</span>}
       </button>
     </Form>
   );

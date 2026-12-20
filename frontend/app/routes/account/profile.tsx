@@ -10,7 +10,7 @@
 import { Form, redirect, useRouteLoaderData, useSearchParams } from "react-router";
 import type { Route } from "./+types/profile";
 import type { loader as accountLoader } from "./layout";
-import { SubmitButton, AcceptanceField, ProfileFields, AccountMessage } from "~/components/account";
+import { SubmitButton, AcceptanceField, ProfileFields, AccountMessage, useErrorFocus } from "~/components/account";
 import { PageMeta } from "~/components/sharing";
 import { Section } from "~/components/ui";
 import {
@@ -50,6 +50,7 @@ export default function Profile({ actionData }: Route.ComponentProps) {
   const r = actionData as ActionReply | undefined;
   const errors: Record<string, string> = r?.field && r.error ? { [r.field]: r.error } : {};
   const incomplete = user ? incompleteAccount(user) : false;
+  const form = useErrorFocus(r, !!r?.error);
 
   return (
     <>
@@ -68,6 +69,7 @@ export default function Profile({ actionData }: Route.ComponentProps) {
           action={`/conta/perfil${search.size ? `?${search}` : ""}`}
           className="flex max-w-2xl flex-col gap-5"
           key={JSON.stringify(user?.perfil)}
+          ref={form}
         >
           <ProfileFields values={r?.profile ?? user?.perfil ?? undefined} errors={errors} />
           {user?.aceitePendente && <AcceptanceField error={errors.aceite} />}

@@ -84,7 +84,9 @@ export default function Keys({ loaderData, actionData }: Route.ComponentProps) {
                     <Form method="post">
                       <input type="hidden" name="intencao" value="revogar" />
                       <input type="hidden" name="id" value={c.id} />
-                      <SubmitButton danger>Revogar</SubmitButton>
+                      <SubmitButton danger label={`Revogar a chave ${c.nome}`}>
+                        Revogar
+                      </SubmitButton>
                     </Form>
                   </li>
                 ))}

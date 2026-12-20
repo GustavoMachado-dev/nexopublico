@@ -19,7 +19,9 @@ const MAX_ANSWER_LENGTH = 2048;
 export const TURNSTILE_FIELD = "cf-turnstile-response";
 
 /** Message of a form that did not pass the check. */
-export const TURNSTILE_ERROR = "Não foi possível confirmar que você não é um robô. Aguarde a verificação e tente de novo.";
+export const TURNSTILE_ERROR =
+  "Não foi possível confirmar que você não é um robô. Espere a verificação abaixo do formulário terminar e envie de novo. Se ela não aparecer, " +
+  "permita o endereço challenges.cloudflare.com no bloqueador de conteúdo e recarregue a página.";
 
 const log = logger.child("turnstile");
 
