@@ -18,6 +18,7 @@ import "./app.css";
 import { RouteError } from "./components/states";
 import { Sidebar, ProgressBar, MobileHeader, BottomNav, ServiceWorkerRegistrar, Footer, THEME_SCRIPT } from "./components/layout";
 import { InstallPrompt } from "./components/install-prompt";
+import { RouteAnnouncer } from "./components/route-announcer";
 import { INSTALL_SCRIPT } from "./lib/install";
 import { TEXT_SIZE_SCRIPT } from "./lib/display";
 import { config } from "./lib/config.server";
@@ -169,11 +170,18 @@ export function Layout({ children }: LayoutProps) {
           <div className="flex min-h-dvh min-w-0 flex-col overflow-x-clip bottom-nav-pad">
             <MobileHeader account={account} />
             {data?.source && hasProblem(data.source) && (
-              <div className="px-3 pt-3 lg:px-6">
+              <div data-menu-inert className="px-3 pt-3 lg:px-6">
                 <SourceNotice source={data.source} />
               </div>
             )}
-            <main id="conteudo" className="w-full flex-1 px-3 pt-3 lg:px-6 lg:pt-6">
+            {/* tabIndex -1: the skip link and the route announcer can focus the content; the scroll margin keeps it
+                clear of the sticky mobile header. */}
+            <main
+              id="conteudo"
+              data-menu-inert
+              tabIndex={-1}
+              className="w-full flex-1 scroll-mt-[calc(3.5rem+env(safe-area-inset-top))] px-3 pt-3 outline-none lg:scroll-mt-0 lg:px-6 lg:pt-6"
+            >
               {children}
             </main>
             <Footer updatedAt={data?.updatedAt ?? null} repository={data?.repository ?? null} source={data?.source ?? null} />
@@ -181,6 +189,7 @@ export function Layout({ children }: LayoutProps) {
         </div>
         <BottomNav account={account} />
         <InstallPrompt />
+        <RouteAnnouncer />
         <ServiceWorkerRegistrar />
         <ScrollRestoration />
         <Scripts />
