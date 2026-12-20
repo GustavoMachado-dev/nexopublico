@@ -49,29 +49,30 @@
   --color-accent-950: #0e2130;
 
   /* Votes: no association with parties and no red/green; always with a label. Validated (color blindness,
-     normal vision and contrast) in tally order, in both themes; the dark variant is in html.dark. */
-  --color-vote-yes: #2a78d6;
+     normal vision and contrast) in tally order, in both themes; the dark variant is in html.dark. Light values reach
+     3:1 against the card (WCAG 1.4.11) and white text on Sim reaches 4.5:1. */
+  --color-vote-yes: #2470cc;
   --color-vote-no: #eb6834;
   --color-vote-abstention: #6250d6;
-  --color-vote-obstruction: #eda100;
-  --color-vote-other: #b6bfcc;
+  --color-vote-obstruction: #b38200;
+  --color-vote-other: #62748e;
 
   /* Categorical chart palette (no color represents a party). Fixed order, validated for adjacent pairs
      in both themes; the dark variant is in html.dark. */
-  --color-series-1: #2a78d6;
+  --color-series-1: #2470cc;
   --color-series-2: #eb6834;
-  --color-series-3: #1baf7a;
-  --color-series-4: #eda100;
-  --color-series-5: #e87ba4;
+  --color-series-3: #12a07f;
+  --color-series-4: #b38200;
+  --color-series-5: #d0577f;
   --color-series-6: #008300;
   --color-series-7: #6250d6;
   --color-series-8: #e34948;
 
   /* Proximity map clusters (scatter plot: at most 3, validated for every pair, in both themes).
      They never represent a party; they always come with a shape and a label. */
-  --color-cluster-1: #2a78d6;
+  --color-cluster-1: #2470cc;
   --color-cluster-2: #eb6834;
-  --color-cluster-3: #1baf7a;
+  --color-cluster-3: #12a07f;
 }
 
 @layer base {
@@ -103,6 +104,7 @@
     --color-vote-no: #d95926;
     --color-vote-abstention: #9085e9;
     --color-vote-obstruction: #c98500;
+    --color-vote-other: #b6bfcc;
     --color-series-1: #3987e5;
     --color-series-2: #d95926;
     --color-series-3: #199e70;
@@ -265,12 +267,13 @@
   box-shadow: var(--card-shadow);
 }
 
+/* Links inside text are always underlined: color alone does not tell them apart from the text (WCAG 1.4.1). */
 @utility link {
-  @apply font-medium text-accent-700 underline-offset-2 hover:underline dark:text-accent-300;
+  @apply font-medium text-accent-700 underline decoration-current/40 underline-offset-2 hover:decoration-current dark:text-accent-300;
 }
 
 @utility label {
-  @apply text-xs font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400;
+  @apply text-xs font-medium tracking-wide text-slate-600 uppercase dark:text-slate-400;
 }
 
 @utility muted {
@@ -279,7 +282,7 @@
 
 /* Touch screens (pointer: coarse): fields, buttons, menu items and segments reach 44 px, the minimum touch target. */
 @utility field {
-  @apply rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 pointer-coarse:min-h-11 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100;
+  @apply rounded-lg border border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs placeholder:text-slate-500 pointer-coarse:min-h-11 dark:border-slate-500 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400;
 }
 
 @utility btn {
@@ -296,7 +299,7 @@
 
 /* Switch: a native checkbox (works without JavaScript) styled as a toggle. */
 @utility switch {
-  @apply relative h-[22px] w-[38px] shrink-0 cursor-pointer appearance-none rounded-full bg-slate-300 transition-colors checked:bg-accent-700 motion-reduce:transition-none dark:bg-slate-700 dark:checked:bg-accent-500;
+  @apply relative h-[22px] w-[38px] shrink-0 cursor-pointer appearance-none rounded-full bg-slate-500 transition-colors checked:bg-accent-700 motion-reduce:transition-none dark:bg-slate-500 dark:checked:bg-accent-500;
 
   &::after {
     @apply absolute top-[3px] left-[3px] size-4 rounded-full bg-white shadow-sm transition-transform content-[''] motion-reduce:transition-none;
@@ -308,7 +311,7 @@
 
 /* Segmented control: radios (or links) side by side on a track; the selected one is raised. */
 @utility segment-track {
-  @apply flex gap-0.5 rounded-lg border border-slate-300 bg-slate-100 p-[3px] dark:border-slate-700 dark:bg-slate-800/60;
+  @apply flex gap-0.5 rounded-lg border border-slate-500 bg-slate-100 p-[3px] dark:border-slate-500 dark:bg-slate-800/60;
 }
 
 @utility segment {

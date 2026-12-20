@@ -20,7 +20,11 @@ export const HEAT_BINS = [
 
 const GREEN = HEAT_BINS[0].background;
 const YELLOW = HEAT_BINS[2].background;
-const RED = HEAT_BINS[4].background;
+/**
+ * End of the continuous scale: a lighter red than the last bin, so the dark text keeps at least 4.5:1 over the whole
+ * scale (white text on the orange stretch before the darkest red stayed near 3:1).
+ */
+const RED = "#e85a3a";
 
 /** Color of t (0 to 1) on the green → yellow → red scale. */
 export function heatColor(t: number): string {
@@ -30,7 +34,5 @@ export function heatColor(t: number): string {
     : `color-mix(in oklab, ${RED} ${Math.round((v - 0.5) * 200)}%, ${YELLOW})`;
 }
 
-/** Text color on top of heatColor(t): dark, except on the most intense red stretch. */
-export function heatText(t: number): string {
-  return t > 0.85 ? "#ffffff" : "#0f172a";
-}
+/** Text color on top of heatColor(t), for every t. */
+export const HEAT_TEXT = "#0f172a";
