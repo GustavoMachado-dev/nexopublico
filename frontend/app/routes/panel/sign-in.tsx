@@ -42,12 +42,27 @@ export default function PanelSignIn({ actionData }: Route.ComponentProps) {
         <p className="mt-1 text-sm muted">Entre com a senha do painel de administração.</p>
         <Form method="post" className="mt-5 flex flex-col gap-4">
           {actionData?.error && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">{actionData.error}</p>
+            <p
+              id="painel-senha-erro"
+              role="alert"
+              className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300"
+            >
+              {actionData.error}
+            </p>
           )}
           <input type="hidden" name="volta" value={search.get("volta") ?? ""} />
           <label className="flex flex-col gap-1.5">
             <span className="label">Senha do painel</span>
-            <input type="password" name="senha" autoComplete="current-password" autoFocus required className="field" />
+            <input
+              type="password"
+              name="senha"
+              autoComplete="current-password"
+              autoFocus
+              required
+              aria-invalid={actionData?.error ? true : undefined}
+              aria-describedby={actionData?.error ? "painel-senha-erro" : undefined}
+              className="field"
+            />
           </label>
           <button type="submit" className="btn-primary">
             Entrar
