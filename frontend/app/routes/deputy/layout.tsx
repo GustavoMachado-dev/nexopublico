@@ -21,8 +21,7 @@ import { references } from "~/server/references.server";
 import { data, compactCurrency, deputyName, number, partyState, percentage } from "~/lib/format";
 import { ifChanged } from "~/lib/revalidation";
 import { routeId, integer } from "~/lib/url";
-import { previewImage, FeedLink, PageMeta } from "~/components/sharing";
-import { previewDescription, deputyPreview } from "~/lib/sharing";
+import { FeedLink } from "~/components/sharing";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const id = routeId(params.id);
@@ -55,7 +54,6 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
   const mandate = p.mandatoAtual;
   const partyAcronym = mandate?.partido ?? "partido";
   const period = `${p.legislatura}ª legislatura`;
-  const preview = deputyPreview(p);
   const { pathname } = useLocation();
   const updatedAt = useRouteLoaderData<typeof rootLoader>("root")?.updatedAt;
   const [search] = useSearchParams();
@@ -98,13 +96,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <PageMeta
-        title={`${p.nome} (${partyState({ partido: mandate?.partido ?? null, uf: mandate?.uf ?? null })})`}
-        description={previewDescription(preview)}
-        image={previewImage("deputados", p.id, preview, { legislatura: p.legislatura })}
-        feed={{ path: `/feeds/deputados/${p.id}.xml`, title: `${p.nome}: votos e proposições` }}
-      />
-
+      {/* Each tab renders its own title (DeputyMeta), so that an error in a tab gets the error page's title. */}
       <PageBar
         goBack={{ href: "/deputados", text: "Deputados" }}
         actions={
@@ -128,6 +120,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
               <CopyText text="Copiar link do perfil" className="menu-item" />
               <a href={`https://www.camara.leg.br/deputados/${p.id}`} target="_blank" rel="noreferrer" className="menu-item">
                 <IconExternal /> Página na Câmara
+                <span className="sr-only"> (abre em nova aba)</span>
               </a>
             </ActionsMenu>
           </>
@@ -380,6 +373,7 @@ function ExternalLink({ href, children }: ExternalLinkProps) {
   return (
     <a href={url} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
       {children} <IconExternal className="size-3" />
+      <span className="sr-only"> (abre em nova aba)</span>
     </a>
   );
 }

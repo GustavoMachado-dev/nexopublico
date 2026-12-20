@@ -19,7 +19,7 @@ import { data } from "~/lib/format";
 import { SHARED_CAVEATS } from "~/lib/metrics";
 import type { DeputyVote } from "~/types/deputies";
 import { routeId } from "~/lib/url";
-import { HowToCiteDeputy } from "~/components/deputy";
+import { DeputyMeta, HowToCiteDeputy } from "~/components/deputy";
 import { SOURCES } from "~/lib/citation";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -86,6 +86,7 @@ export default function DeputyVotes({ loaderData, params }: Route.ComponentProps
 
   return (
     <>
+      <DeputyMeta tab="Votações" />
       <ListingSection
         title="Votos nas votações nominais"
         description={

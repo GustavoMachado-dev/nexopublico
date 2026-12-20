@@ -17,7 +17,7 @@ import { data, number, percentage } from "~/lib/format";
 import type { Authorship } from "~/types/deputies";
 import { routeId } from "~/lib/url";
 import { SOURCES } from "~/lib/citation";
-import { HowToCiteDeputy } from "~/components/deputy";
+import { DeputyMeta, HowToCiteDeputy } from "~/components/deputy";
 
 /** A deputy's most common authored proposal types (the full type list has over a hundred acronyms). */
 const KINDS = [
@@ -83,6 +83,7 @@ export default function DeputyProposals({ loaderData, params }: Route.ComponentP
 
   return (
     <div className="space-y-6">
+      <DeputyMeta tab="Proposições" />
       {m && (
         <div className="grid-12">
           <MetricCard
