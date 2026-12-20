@@ -81,7 +81,10 @@ export default function Bottlenecks({ loaderData }: Route.ComponentProps) {
               className="mb-3"
               items={[
                 { color: "bg-accent-600 dark:bg-accent-400", label: "Mediana: metade das passagens durou até aqui" },
-                { color: "bg-accent-200 dark:bg-accent-900", label: "Percentil 90: 90% das passagens duraram até aqui" },
+                {
+                  color: "border-2 border-accent-600 bg-accent-50 dark:border-accent-300 dark:bg-accent-950",
+                  label: "Percentil 90: 90% das passagens duraram até aqui",
+                },
               ]}
             />
             <ol className="space-y-3">
@@ -91,14 +94,12 @@ export default function Bottlenecks({ loaderData }: Route.ComponentProps) {
                     <Link to={`/orgaos/${g.orgao.id}`} className="link">
                       {g.orgao.sigla}
                     </Link>
-                    <p className="muted truncate text-xs" title={g.orgao.nome}>
-                      {g.orgao.nome}
-                    </p>
+                    <p className="muted text-xs">{g.orgao.nome}</p>
                   </div>
                   <div>
                     <div className="relative h-4 rounded-sm bg-slate-100 dark:bg-slate-800" aria-hidden="true">
                       <div
-                        className="absolute inset-y-0 left-0 rounded-sm bg-accent-200 dark:bg-accent-900"
+                        className="absolute inset-y-0 left-0 rounded-sm border-2 border-accent-600 bg-accent-50 dark:border-accent-300 dark:bg-accent-950"
                         style={{ width: `${(g.p90Dias / max) * 100}%` }}
                       />
                       <div

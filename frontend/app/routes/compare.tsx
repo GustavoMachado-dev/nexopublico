@@ -152,8 +152,9 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
       {comparison && deputies.length >= 2 && (
         <div className="space-y-6">
           <Section title="Métricas lado a lado" description={`${comparison.legislatura}ª legislatura.`}>
-            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela com rolagem lateral">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Métricas lado a lado">
               <table className="w-full min-w-[36rem] text-sm">
+                <caption className="sr-only">Métricas lado a lado</caption>
                 <thead>
                   <tr>
                     <th className="w-56" />
@@ -320,12 +321,17 @@ function GroupedSpending({ deputies, spending, year }: GroupedSpendingProps) {
                 {deputies.map((d, i) => {
                   const value = byDeputy.get(d.id)?.porCategoria.find((x) => x.id === id)?.total ?? 0;
                   return (
-                    <div key={d.id} className="flex items-center gap-2">
-                      <div className="h-3 flex-1 rounded-sm bg-slate-100 dark:bg-slate-800">
+                    // The deputy's name beside each bar: the series color is never the only cue (WCAG 1.4.1). On a phone the
+                    // name and the value share a line above the bar.
+                    <div
+                      key={d.id}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_10rem]"
+                    >
+                      <span className="text-xs leading-tight">{deputyName(d)}</span>
+                      <div className="col-span-2 row-start-2 h-3 rounded-sm bg-slate-100 sm:col-span-1 sm:col-start-2 sm:row-start-1 dark:bg-slate-800">
                         <div className={`h-full rounded-sm ${SERIES[i]}`} style={{ width: `${(value / max) * 100}%` }} />
                       </div>
-                      <span className="w-40 shrink-0 text-right text-xs whitespace-nowrap tabular-nums">
-                        <span className="sr-only">{d.nome}: </span>
+                      <span className="text-right text-xs whitespace-nowrap tabular-nums sm:col-start-3">
                         <span className="font-medium">{compactCurrency(value)}</span>
                         {totalOf(d.id) > 0 && <span className="muted"> · {percentage((value / totalOf(d.id)) * 100, 0)}</span>}
                       </span>
