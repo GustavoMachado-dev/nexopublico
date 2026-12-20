@@ -9,7 +9,7 @@
  */
 import { Form, redirect } from "react-router";
 import type { Route } from "./+types/data";
-import { SubmitButton, CodeField, EmailField, PasswordField, AccountMessage } from "~/components/account";
+import { SubmitButton, CodeField, EmailField, PasswordField, AccountMessage, useErrorFocus, verificationCode } from "~/components/account";
 import { PageMeta } from "~/components/sharing";
 import { IconDownload } from "~/components/icons";
 import { Section } from "~/components/ui";
@@ -36,7 +36,7 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionReply
   const { token } = await requireUser(request);
   const f = await readForm(request);
   const { ip } = requestOrigin(request);
-  const code = field(f, "codigo").trim();
+  const code = verificationCode(field(f, "codigo"));
   switch (field(f, "intencao")) {
     case "trocar-email": {
       const newEmail = field(f, "novoEmail");
@@ -66,6 +66,8 @@ export default function AccountData({ actionData }: Route.ComponentProps) {
   const r = actionData as ActionReply | undefined;
   const email = r?.section === "email" ? r : undefined;
   const deletion = r?.section === "deletion" ? r : undefined;
+  const emailForm = useErrorFocus(email, !!email?.error);
+  const deletionForm = useErrorFocus(deletion, !!deletion?.error);
 
   return (
     <>
@@ -76,18 +78,19 @@ export default function AccountData({ actionData }: Route.ComponentProps) {
           {email?.step === "done" ? (
             <AccountMessage tone="warning">E-mail alterado para {email.newEmail}.</AccountMessage>
           ) : email?.step === "code" ? (
-            <Form method="post" className="flex max-w-md flex-col gap-4">
+            <Form method="post" className="flex max-w-md flex-col gap-4" ref={emailForm}>
               <AccountMessage tone="warning">Código de verificação enviado para {email.newEmail}.</AccountMessage>
               {email.error && <AccountMessage tone="error">{email.error}</AccountMessage>}
               <input type="hidden" name="intencao" value="confirmar-email" />
               <input type="hidden" name="novoEmail" value={email.newEmail} />
-              <CodeField />
+              {/* The form changed under the button just pressed: the focus goes to the field to fill in. */}
+              <CodeField autoFocus={!email.error} />
               <div>
                 <SubmitButton>Confirmar</SubmitButton>
               </div>
             </Form>
           ) : (
-            <Form method="post" className="flex max-w-md flex-col gap-4">
+            <Form method="post" className="flex max-w-md flex-col gap-4" ref={emailForm}>
               {email?.error && <AccountMessage tone="error">{email.error}</AccountMessage>}
               <input type="hidden" name="intencao" value="trocar-email" />
               <EmailField name="novoEmail" label="Novo e-mail" value={email?.newEmail} />
@@ -107,17 +110,17 @@ export default function AccountData({ actionData }: Route.ComponentProps) {
 
         <Section title="Excluir conta" description="Exclui permanentemente a conta e os dados associados.">
           {deletion?.step === "code" ? (
-            <Form method="post" className="flex max-w-md flex-col gap-4">
+            <Form method="post" className="flex max-w-md flex-col gap-4" ref={deletionForm}>
               <AccountMessage tone="warning">Código de verificação enviado para o e-mail da conta.</AccountMessage>
               {deletion.error && <AccountMessage tone="error">{deletion.error}</AccountMessage>}
               <input type="hidden" name="intencao" value="confirmar-exclusao" />
-              <CodeField />
+              <CodeField autoFocus={!deletion.error} />
               <div>
                 <SubmitButton danger>Excluir conta</SubmitButton>
               </div>
             </Form>
           ) : (
-            <Form method="post" className="flex max-w-md flex-col gap-4">
+            <Form method="post" className="flex max-w-md flex-col gap-4" ref={deletionForm}>
               {deletion?.error && <AccountMessage tone="error">{deletion.error}</AccountMessage>}
               <input type="hidden" name="intencao" value="excluir" />
               <PasswordField label="Senha atual" />

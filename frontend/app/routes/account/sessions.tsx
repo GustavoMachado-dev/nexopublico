@@ -104,7 +104,9 @@ export default function Sessions({ loaderData, actionData }: Route.ComponentProp
                 ) : (
                   <Form method="post">
                     <input type="hidden" name="id" value={s.id} />
-                    <SubmitButton danger>Desconectar</SubmitButton>
+                    <SubmitButton danger label={`Desconectar ${s.descricao ?? "navegador não identificado"}, conectado desde ${instant(s.criadaEm)}`}>
+                      Desconectar
+                    </SubmitButton>
                   </Form>
                 )}
               </li>

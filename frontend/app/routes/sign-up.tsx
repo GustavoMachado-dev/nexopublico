@@ -9,6 +9,7 @@
  * @layer presentation
  * @route /cadastro
  */
+import { useEffect } from "react";
 import { Form, Link, redirect } from "react-router";
 import type { Route } from "./+types/sign-up";
 import {
@@ -20,7 +21,10 @@ import {
   ProfileFields,
   AccountCard,
   AccountMessage,
+  useErrorFocus,
+  verificationCode,
 } from "~/components/account";
+import { focusHeading } from "~/components/states";
 import { PageMeta } from "~/components/sharing";
 import { HumanCheck } from "~/components/turnstile";
 import {
@@ -57,7 +61,11 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionReply
   const f = await readForm(request);
   const email = field(f, "email");
   if (field(f, "intencao") === "confirmar") {
-    const r = await callAccount<OpenSession>("/cadastro/confirmar", { email, codigo: field(f, "codigo").trim(), ...requestOrigin(request) });
+    const r = await callAccount<OpenSession>("/cadastro/confirmar", {
+      email,
+      codigo: verificationCode(field(f, "codigo")),
+      ...requestOrigin(request),
+    });
     if (!r.ok) return { step: "code", email, error: problemMessage(r.problem) };
     return redirect("/conta?aviso=bem-vindo", { headers: { "Set-Cookie": sessionCookie(r.data.sessao) } });
   }
@@ -84,6 +92,7 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionReply
 
 export default function Registration({ actionData, loaderData }: Route.ComponentProps) {
   const r = actionData as ActionReply | undefined;
+  const form = useErrorFocus(r, r?.step === "details" && !!r.error);
   if (r?.step === "code") return <ConfirmEmail r={r} />;
   const errors: Record<string, string> = r?.field && r.error ? { [r.field]: r.error } : {};
   const generalError = r?.error && !(r.field && FIELDS_WITH_ERROR.has(r.field)) ? r.error : null;
@@ -105,7 +114,7 @@ export default function Registration({ actionData, loaderData }: Route.Component
           </p>
         }
       >
-        <Form method="post" className="flex flex-col gap-6">
+        <Form method="post" className="flex flex-col gap-6" ref={form}>
           {generalError && <AccountMessage tone="error">{generalError}</AccountMessage>}
           {r?.error && !generalError && <AccountMessage tone="error">Verifique o campo indicado.</AccountMessage>}
 
@@ -143,6 +152,12 @@ interface ConfirmEmailProps {
 }
 
 function ConfirmEmail({ r }: ConfirmEmailProps) {
+  const form = useErrorFocus(r, !!r.error);
+  // A new step on the same address: the focus goes to its title.
+  useEffect(() => {
+    if (!r.error) focusHeading();
+  }, [r]);
+
   return (
     <>
       <PageMeta title="Confirmação de e-mail" index={false} />
@@ -179,7 +194,7 @@ function ConfirmEmail({ r }: ConfirmEmailProps) {
           </p>
         }
       >
-        <Form method="post" className="flex flex-col gap-4">
+        <Form method="post" className="flex flex-col gap-4" ref={form}>
           {r.error && (
             <AccountMessage tone="error">{r.error} Confira se é o código da mensagem mais recente: um novo pedido troca o código.</AccountMessage>
           )}

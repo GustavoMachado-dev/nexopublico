@@ -155,7 +155,9 @@ function FollowedEntry({ item: i }: FollowedEntryProps) {
         <Form method="post" className="shrink-0">
           <input type="hidden" name="tipo" value={i.tipo} />
           <input type="hidden" name="alvo" value={i.alvo} />
-          <SubmitButton danger>Deixar de seguir</SubmitButton>
+          <SubmitButton danger label={`Deixar de seguir ${i.nome ?? kind(i)}`}>
+            Deixar de seguir
+          </SubmitButton>
         </Form>
       </header>
 

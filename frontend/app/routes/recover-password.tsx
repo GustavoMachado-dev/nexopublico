@@ -7,9 +7,20 @@
  * @layer presentation
  * @route /recuperar-senha
  */
+import { useEffect } from "react";
 import { Form, Link, redirect } from "react-router";
 import type { Route } from "./+types/recover-password";
-import { SubmitButton, CodeField, EmailField, PasswordField, AccountCard, AccountMessage } from "~/components/account";
+import {
+  SubmitButton,
+  CodeField,
+  EmailField,
+  PasswordField,
+  AccountCard,
+  AccountMessage,
+  useErrorFocus,
+  verificationCode,
+} from "~/components/account";
+import { focusHeading } from "~/components/states";
 import { PageMeta } from "~/components/sharing";
 import { HumanCheck } from "~/components/turnstile";
 import {
@@ -24,7 +35,8 @@ import {
 } from "~/lib/account.server";
 import { passedTurnstile, turnstileSiteKey, TURNSTILE_ERROR } from "~/lib/turnstile.server";
 
-type ActionReply = { step: "email" | "code"; email: string; error?: string };
+/** `code` and `field` only when the new passwords differ: the typed code stays, and the confirmation is marked. */
+type ActionReply = { step: "email" | "code"; email: string; error?: string; code?: string; field?: "senha2" };
 
 export function loader() {
   requireAccounts();
@@ -38,8 +50,9 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionReply
   const email = field(f, "email");
   if (field(f, "intencao") === "confirmar") {
     const newPasswordValue = field(f, "senha");
-    if (newPasswordValue !== field(f, "senha2")) return { step: "code", email, error: "As duas senhas não são iguais." };
-    const r = await callAccount("/senha/recuperar/confirmar", { email, codigo: field(f, "codigo").trim(), novaSenha: newPasswordValue });
+    const code = verificationCode(field(f, "codigo"));
+    if (newPasswordValue !== field(f, "senha2")) return { step: "code", email, code, field: "senha2", error: "As duas senhas não são iguais." };
+    const r = await callAccount("/senha/recuperar/confirmar", { email, codigo: code, novaSenha: newPasswordValue });
     if (!r.ok) return { step: "code", email, error: problemMessage(r.problem) };
     return redirect("/entrar?aviso=senha-trocada", { headers: { "Set-Cookie": clearedSessionCookie() } });
   }
@@ -51,6 +64,11 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionReply
 
 export default function RecoverPassword({ actionData, loaderData }: Route.ComponentProps) {
   const r = actionData as ActionReply | undefined;
+  const form = useErrorFocus(r, !!r?.error);
+  // Moving on to the code step: the focus goes to its title.
+  useEffect(() => {
+    if (r?.step === "code" && !r.error) focusHeading();
+  }, [r]);
 
   return (
     <>
@@ -73,13 +91,13 @@ export default function RecoverPassword({ actionData, loaderData }: Route.Compon
             </p>
           }
         >
-          <Form method="post" className="flex flex-col gap-4">
-            {r.error && <AccountMessage tone="error">{r.error}</AccountMessage>}
+          <Form method="post" className="flex flex-col gap-4" ref={form}>
+            {r.error && !r.field && <AccountMessage tone="error">{r.error}</AccountMessage>}
             <input type="hidden" name="intencao" value="confirmar" />
             <input type="hidden" name="email" value={r.email} />
-            <CodeField />
+            <CodeField value={r.code} />
             <PasswordField label="Nova senha" newOne />
-            <PasswordField name="senha2" label="Confirmar nova senha" newOne />
+            <PasswordField name="senha2" label="Confirmar nova senha" newOne error={r.field === "senha2" ? r.error : undefined} />
             <div>
               <SubmitButton>Salvar nova senha</SubmitButton>
             </div>
@@ -98,7 +116,7 @@ export default function RecoverPassword({ actionData, loaderData }: Route.Compon
             </p>
           }
         >
-          <Form method="post" className="flex flex-col gap-4">
+          <Form method="post" className="flex flex-col gap-4" ref={form}>
             {r?.error && <AccountMessage tone="error">{r.error}</AccountMessage>}
             <EmailField value={r?.email} />
             <HumanCheck siteKey={loaderData?.turnstileKey ?? null} />
