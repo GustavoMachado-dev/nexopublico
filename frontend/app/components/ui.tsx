@@ -5,8 +5,10 @@
  * @module ~/components/ui
  * @layer presentation
  */
-import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router";
+import { useHydrated } from "~/lib/use-hydrated";
 import { DEFINITIONS, type MetricKey, type Definition } from "~/lib/metrics";
 import { number, percentage } from "~/lib/format";
 import type { Indicator, VotingOutcome } from "~/types/common";
@@ -66,7 +68,9 @@ export function PageTitle({ title, description, overline, actions, goBack }: Pag
       <PageBar goBack={parent} actions={actions} />
       <div className="mb-6 min-w-0">
         {overline && <div className="label mb-1">{overline}</div>}
-        <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">{title}</h1>
+        <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+          {title}
+        </h1>
         {description && <div className="muted mt-3 max-w-3xl text-pretty">{description}</div>}
       </div>
     </>
@@ -124,87 +128,127 @@ interface HowWeCalculateProps {
   period?: string;
 }
 
-/** "Como é calculado" (how it is calculated) button that opens a panel with the definition, source and caveats. */
+/**
+ * "Como é calculado" (how it is calculated) button that opens a modal dialog with the definition, source and caveats.
+ * The dialog is rendered at the end of <body>, never inside the heading, table header or paragraph that holds the
+ * button. Without JavaScript, the button is a link to the methodology.
+ */
 export function HowWeCalculate({ metric, period }: HowWeCalculateProps) {
   const def: Definition = typeof metric === "string" ? DEFINITIONS[metric] : metric;
   const id = useId().replace(/:/g, "");
+  const hydrated = useHydrated();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  // p-1 around the 16 px icon: a 24 px target; the negative margin keeps the surrounding text where it was.
+  const triggerClass =
+    "-m-0.5 inline-flex rounded-full p-1 align-middle text-slate-500 hover:text-accent-600 dark:text-slate-400 dark:hover:text-accent-300";
+  const name = <span className="sr-only">Como é calculado: {def.title}</span>;
+
+  if (!hydrated) {
+    return (
+      <Link to="/sobre#metodologia" className={triggerClass} title="Como é calculado">
+        <IconInfo className="size-4" />
+        {name}
+      </Link>
+    );
+  }
 
   return (
     <>
       <button
+        ref={trigger}
         type="button"
-        popoverTarget={`como-${id}`}
-        className="rounded-full p-0.5 text-slate-400 hover:text-accent-600 dark:hover:text-accent-300"
+        aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+        className={triggerClass}
         title="Como é calculado"
       >
         <IconInfo className="size-4" />
-        <span className="sr-only">Como é calculado: {def.title}</span>
+        {name}
       </button>
-      <div
-        id={`como-${id}`}
-        popover="auto"
-        role="dialog"
-        aria-labelledby={`como-${id}-titulo`}
-        className="help w-[min(34rem,100vw)] sm:w-[min(34rem,calc(100vw-2rem))]"
-      >
-        <header className="flex items-start gap-3 px-6 pt-6">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900/60 dark:text-brand-300">
-            <IconInfo className="size-4.5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="label">Como é calculado</div>
-            <h3 id={`como-${id}-titulo`} className="mt-0.5 text-lg leading-snug font-semibold text-balance">
-              {def.title}
-            </h3>
-          </div>
-          <button
-            type="button"
-            popoverTarget={`como-${id}`}
-            popoverTargetAction="hide"
-            className="-mt-1 -mr-2 rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-          >
-            <IconClose className="size-4" />
-            <span className="sr-only">Fechar</span>
-          </button>
-        </header>
-
-        <div className="space-y-4 px-6 pt-3 pb-6">
-          <p className="text-[0.9375rem] leading-relaxed text-pretty">{def.definition}</p>
-
-          <dl className="grid gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 text-sm dark:border-slate-700 dark:bg-slate-700">
-            {period && (
-              <div className="grid gap-0.5 bg-slate-50 px-3 py-2 sm:grid-cols-[6rem_1fr] sm:gap-3 dark:bg-slate-900">
-                <dt className="muted font-medium">Período</dt>
-                <dd>{period}</dd>
-              </div>
-            )}
-            <div className="grid gap-0.5 bg-slate-50 px-3 py-2 sm:grid-cols-[6rem_1fr] sm:gap-3 dark:bg-slate-900">
-              <dt className="muted font-medium">Fonte</dt>
-              <dd className="text-pretty">{def.source}</dd>
+      {createPortal(
+        <dialog
+          ref={dialog}
+          aria-labelledby={`como-${id}-titulo`}
+          // The portal still bubbles React events to the button's ancestors (e.g. a sortable table header): stopped here.
+          onClick={(e) => {
+            e.stopPropagation();
+            // A click on the backdrop lands on the dialog itself (it has no padding): closes, like a popover.
+            if (e.target === e.currentTarget) e.currentTarget.close();
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+          onClose={() => trigger.current?.focus()}
+          className={[
+            "m-auto max-h-[calc(100dvh-2rem)] w-full max-w-none overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 sm:w-[min(34rem,calc(100vw-2rem))]",
+            "shadow-[0_24px_48px_-12px_rgb(15_23_42/0.28),0_0_0_1px_rgb(15_23_42/0.04)] backdrop:bg-slate-900/45 backdrop:backdrop-blur-[3px]",
+            "dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100",
+            // Phone: a sheet attached to the bottom of the screen.
+            "max-sm:mx-0 max-sm:mt-auto max-sm:mb-0 max-sm:max-h-[85dvh] max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0",
+            // Enter and exit: rises 8 px and fades in; display and overlay are discrete so the exit animates too.
+            "translate-y-2 scale-98 opacity-0 transition-[opacity,translate,scale,display,overlay] transition-discrete duration-200 ease-out",
+            "open:translate-y-0 open:scale-100 open:opacity-100 starting:open:translate-y-2 starting:open:scale-98 starting:open:opacity-0 motion-reduce:transition-none",
+          ].join(" ")}
+        >
+          <header className="flex items-start gap-3 px-6 pt-6">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900/60 dark:text-brand-300">
+              <IconInfo className="size-4.5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="label">Como é calculado</div>
+              <h2 id={`como-${id}-titulo`} className="mt-0.5 text-lg leading-snug font-semibold text-balance">
+                {def.title}
+              </h2>
             </div>
-          </dl>
+            {/* First focusable element: showModal() puts focus here. */}
+            <button
+              type="button"
+              onClick={() => dialog.current?.close()}
+              className="-mt-1 -mr-2 rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+            >
+              <IconClose className="size-4" />
+              <span className="sr-only">Fechar</span>
+            </button>
+          </header>
 
-          {def.caveats && def.caveats.length > 0 && (
-            <section className="rounded-lg border-l-4 border-amber-400 bg-amber-50 py-2.5 pr-3 pl-3 text-sm text-amber-950 dark:border-amber-500 dark:bg-amber-950/40 dark:text-amber-100">
-              <h4 className="flex items-center gap-1.5 font-semibold">
-                <IconAlert className="size-3.5" /> Ressalvas
-              </h4>
-              <ul className="mt-1.5 list-disc space-y-1 pl-5 leading-snug marker:text-amber-500">
-                {def.caveats.map((r) => (
-                  <li key={r}>{r}</li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </div>
+          <div className="space-y-4 px-6 pt-3 pb-6">
+            <p className="text-[0.9375rem] leading-relaxed text-pretty">{def.definition}</p>
 
-        <footer className="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/80 px-6 py-3 text-sm dark:border-slate-700 dark:bg-slate-950/40">
-          <span className="muted">Regras de todas as métricas</span>
-          <Link to="/sobre#metodologia" className="link inline-flex items-center gap-1">
-            Metodologia <IconArrow className="size-3.5" />
-          </Link>
-        </footer>
-      </div>
+            <dl className="grid gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 text-sm dark:border-slate-700 dark:bg-slate-700">
+              {period && (
+                <div className="grid gap-0.5 bg-slate-50 px-3 py-2 sm:grid-cols-[6rem_1fr] sm:gap-3 dark:bg-slate-900">
+                  <dt className="muted font-medium">Período</dt>
+                  <dd>{period}</dd>
+                </div>
+              )}
+              <div className="grid gap-0.5 bg-slate-50 px-3 py-2 sm:grid-cols-[6rem_1fr] sm:gap-3 dark:bg-slate-900">
+                <dt className="muted font-medium">Fonte</dt>
+                <dd className="text-pretty">{def.source}</dd>
+              </div>
+            </dl>
+
+            {def.caveats && def.caveats.length > 0 && (
+              <section className="rounded-lg border-l-4 border-amber-400 bg-amber-50 py-2.5 pr-3 pl-3 text-sm text-amber-950 dark:border-amber-500 dark:bg-amber-950/40 dark:text-amber-100">
+                <h3 className="flex items-center gap-1.5 font-semibold">
+                  <IconAlert className="size-3.5" /> Ressalvas
+                </h3>
+                <ul className="mt-1.5 list-disc space-y-1 pl-5 leading-snug marker:text-amber-500">
+                  {def.caveats.map((r) => (
+                    <li key={r}>{r}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+
+          <footer className="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/80 px-6 py-3 text-sm dark:border-slate-700 dark:bg-slate-950/40">
+            <span className="muted">Regras de todas as métricas</span>
+            <Link to="/sobre#metodologia" className="link inline-flex items-center gap-1">
+              Metodologia <IconArrow className="size-3.5" />
+            </Link>
+          </footer>
+        </dialog>,
+        document.body,
+      )}
     </>
   );
 }
@@ -367,9 +411,16 @@ interface CopyTextProps {
   className?: string;
 }
 
+/**
+ * Announcer of the ActionsMenu around a CopyText: the menu closes right after the click, hiding the button's own
+ * feedback, so the confirmation is read from a live region outside the menu.
+ */
+const MenuAnnouncer = createContext<((message: string) => void) | null>(null);
+
 /** Copy button. Without `value`, copies the page's address. */
 export function CopyText({ value, text = "Copiar link desta pesquisa", copied: copiedText = "Link copiado", className = "btn" }: CopyTextProps) {
   const [copied, setCopied] = useState(false);
+  const announce = useContext(MenuAnnouncer);
 
   return (
     <button
@@ -377,13 +428,14 @@ export function CopyText({ value, text = "Copiar link desta pesquisa", copied: c
       className={className}
       onClick={async () => {
         if (await (value == null ? copyAddress() : copyText(value))) {
+          announce?.(copiedText);
           setCopied(true);
           setTimeout(() => setCopied(false), 2000);
         }
       }}
     >
       <IconCopy />
-      <span aria-live="polite">{copied ? copiedText : text}</span>
+      <span aria-live={announce ? undefined : "polite"}>{copied ? copiedText : text}</span>
     </button>
   );
 }
@@ -402,16 +454,28 @@ interface ActionsMenuProps {
 
 /**
  * "⋯" menu with a page's secondary actions. A <details>: opens without JavaScript; with it, closes on an outside
- * click, on Esc and after an item is chosen.
+ * click, on Esc and after an item is chosen. Focus inside the menu when it closes goes back to its button.
  */
 export function ActionsMenu({ children, label = "Mais ações" }: ActionsMenuProps) {
   const menu = useRef<HTMLDetailsElement>(null);
+  const button = useRef<HTMLElement>(null);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (!message) return;
+    const t = setTimeout(() => setMessage(""), 2500);
+    return () => clearTimeout(t);
+  }, [message]);
+
   useEffect(() => {
     const close = (e: Event) => {
       const m = menu.current;
       if (!m?.open) return;
       const target = e.target as Element;
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !m.contains(target) || target.closest("a, button")) m.open = false;
+      if (e instanceof KeyboardEvent ? e.key !== "Escape" : m.contains(target) && !target.closest("a, button")) return;
+      const focusInside = m.contains(document.activeElement);
+      m.open = false;
+      if (focusInside) button.current?.focus();
     };
     document.addEventListener("click", close);
     document.addEventListener("keydown", close);
@@ -422,20 +486,27 @@ export function ActionsMenu({ children, label = "Mais ações" }: ActionsMenuPro
   }, []);
 
   return (
-    <details ref={menu} className="relative">
-      <summary className="btn list-none px-2 [&::-webkit-details-marker]:hidden" title={label}>
-        <IconPlus />
-        <span className="sr-only">{label}</span>
-      </summary>
-      <div className="absolute top-full right-0 z-30 mt-1 flex w-64 flex-col gap-0.5 rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-        {children}
-      </div>
-    </details>
+    <>
+      <details ref={menu} className="relative">
+        <summary ref={button} className="btn list-none px-2 [&::-webkit-details-marker]:hidden" title={label}>
+          <IconPlus />
+          <span className="sr-only">{label}</span>
+        </summary>
+        <div className="absolute top-full right-0 z-30 mt-1 flex w-64 flex-col gap-0.5 rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+          <MenuAnnouncer.Provider value={setMessage}>{children}</MenuAnnouncer.Provider>
+        </div>
+      </details>
+      <span role="status" className="sr-only">
+        {message}
+      </span>
+    </>
   );
 }
 
 interface TabsProps {
   vertical?: boolean;
+  /** Name of the tab navigation, saying what the tabs are about (e.g. "Seções do deputado"). */
+  label?: string;
   tabs: { href: string; title: string; active: boolean; icon?: ComponentType<SVGProps<SVGSVGElement>> }[];
 }
 
@@ -443,10 +514,10 @@ interface TabsProps {
  * Tabs as links (each tab is its own URL, so they work without JavaScript and can be shared). Navigation between
  * sibling pages. vertical: a column list (side menu) instead of the underlined row.
  */
-export function Tabs({ tabs, vertical = false }: TabsProps) {
+export function Tabs({ tabs, vertical = false, label = "Abas" }: TabsProps) {
   if (vertical) {
     return (
-      <nav aria-label="Abas">
+      <nav aria-label={label}>
         <ul className="card flex flex-col gap-0.5 p-1.5">
           {tabs.map((a) => (
             <li key={a.href}>
@@ -472,7 +543,7 @@ export function Tabs({ tabs, vertical = false }: TabsProps) {
 
   return (
     <nav
-      aria-label="Abas"
+      aria-label={label}
       className="-mx-3 overflow-x-auto px-3 [mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]"
     >
       <ul className="flex gap-1 border-b border-slate-200 dark:border-slate-700">
@@ -507,8 +578,7 @@ export function Skeleton({ className = "" }: SkeletonProps) {
   return (
     <div
       aria-hidden="true"
-      className={`rounded-lg bg-slate-200 dark:bg-slate-800 ${className}`}
-      style={{ animation: "pulse-opacity 1.5s ease-in-out infinite" }}
+      className={`animate-[pulse-opacity_1.5s_ease-in-out_infinite] rounded-lg bg-slate-200 motion-reduce:animate-none dark:bg-slate-800 ${className}`}
     />
   );
 }
@@ -529,7 +599,7 @@ export function CollapsibleText({ text, rows = 3 }: CollapsibleTextProps) {
     <div>
       <p className={`text-sm whitespace-pre-line ${!isOpen && lengthy ? clamp : ""}`}>{text}</p>
       {lengthy && (
-        <button type="button" className="link mt-1 text-sm" onClick={() => setIsOpen((a) => !a)}>
+        <button type="button" aria-expanded={isOpen} className="link mt-1 text-sm" onClick={() => setIsOpen((a) => !a)}>
           {isOpen ? "Mostrar menos" : "Mostrar tudo"}
         </button>
       )}
