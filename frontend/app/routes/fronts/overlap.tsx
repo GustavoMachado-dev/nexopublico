@@ -201,8 +201,9 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
             <div className="mb-3">
               <SequentialScale label="Índice de Jaccard" min={min} max={max} color={(v) => heatColor(heat(v))} format={index} />
             </div>
-            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela com rolagem lateral">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Mapa de calor">
               <table className="border-separate border-spacing-0.5 text-xs">
+                <caption className="sr-only">Mapa de calor: índice de Jaccard e membros em comum de cada par de frentes</caption>
                 <thead>
                   <tr>
                     <th />
@@ -237,7 +238,19 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
                                 : `Abaixo de ${index(min)}`
                             }
                           >
-                            {pair ? index(pair.jaccard) : <span className="muted">·</span>}
+                            {pair ? (
+                              <>
+                                {index(pair.jaccard)}
+                                <span className="sr-only">, {number(pair.membrosEmComum)} em comum</span>
+                              </>
+                            ) : (
+                              <>
+                                <span className="muted" aria-hidden="true">
+                                  ·
+                                </span>
+                                <span className="sr-only">abaixo de {index(min)}</span>
+                              </>
+                            )}
                           </td>
                         );
                       })}

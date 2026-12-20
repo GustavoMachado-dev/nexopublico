@@ -6,7 +6,7 @@
  * @module ~/components/analyses
  * @layer presentation
  */
-import { useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { decimal, fraction, deputyName, number, partyState } from "~/lib/format";
 import { MARGIN, WIDE_FRAME, narrowFrame, nearestPoint, type Frame } from "~/lib/proximity";
@@ -86,6 +86,17 @@ export function ScatterMap({ map, grouping, hiddenItems, highlighted, acronyms }
   const selected = selectedId == null ? null : (byId.get(selectedId) ?? null);
   // Hiding a group in the legend also hides its selected point.
   const chosen = selected && visible(selected) ? selected : null;
+  const tooltipOpen = focus != null;
+
+  // Escape dismisses the hover tooltip without moving the pointer (WCAG 1.4.13).
+  useEffect(() => {
+    if (!tooltipOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFocusId(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [tooltipOpen]);
 
   function nearest(e: { clientX: number; clientY: number }, touch: boolean) {
     const matrix = svg.current?.getScreenCTM();
@@ -148,15 +159,16 @@ export function ScatterMap({ map, grouping, hiddenItems, highlighted, acronyms }
   const description =
     `Dispersão com ${number(map.deputados)} deputados e ${number(map.votacoes)} votações. ` +
     `Eixo 1 mostra ${fraction(map.varianciaX)} da variação; eixo 2, ${fraction(map.varianciaY)}. ` +
-    "A tabela abaixo traz os mesmos dados em texto.";
+    "A seção “Os mesmos dados em lista”, mais abaixo, traz cada deputado em texto.";
   const share = (axis: 1 | 2) => `${fraction(axis === 1 ? map.varianciaX : map.varianciaY)} da variação`;
   const [across, upright] = frame.transposed ? ([2, 1] as const) : ([1, 2] as const);
   // On a phone one line would cross the dense middle of the map: the name and the share go on two short lines.
   const axisName = (axis: 1 | 2) => (narrow ? [`Eixo ${axis}`, share(axis)] : [`Eixo ${axis} · ${share(axis)}`]);
   // The box takes the size of each frame from CSS, before hydration: the switch to the portrait frame on a phone
-  // then redraws the map without pushing the rest of the page down.
+  // then redraws the map without pushing the rest of the page down. The 36rem floor keeps the map legible when the
+  // viewport is short (zoomed in or a landscape phone); the 100% cap keeps it inside the card.
   const box = {
-    "--wide-width": `min(100%, calc((100svh - 15rem) * ${WIDE_FRAME.width / WIDE_FRAME.height}))`,
+    "--wide-width": `min(100%, max(36rem, calc((100svh - 15rem) * ${WIDE_FRAME.width / WIDE_FRAME.height})))`,
     "--narrow-ratio": `${portrait.width} / ${portrait.height}`,
   } as CSSProperties;
   const chosenGroup = chosen && groupOf(chosen);
@@ -244,7 +256,7 @@ export function ScatterMap({ map, grouping, hiddenItems, highlighted, acronyms }
         {chosen ? (
           <>
             <div className="min-w-0 flex-1">
-              <div className="truncate font-semibold">{deputyName(chosen.deputado)}</div>
+              <div className="font-semibold">{deputyName(chosen.deputado)}</div>
               <div className="muted text-xs tabular-nums">
                 {[
                   partyState(chosen.deputado) || "Partido não informado",
@@ -289,7 +301,7 @@ export function GroupLegend({ grouping, hiddenItems, toggle }: GroupLegendProps)
               type="button"
               aria-pressed={enabled}
               onClick={() => toggle(g.indice)}
-              className={`chip gap-2 py-1 ${enabled ? "" : "opacity-50 line-through"}`}
+              className={`chip gap-2 py-1 ${enabled ? "" : "text-slate-500 line-through dark:text-slate-400"}`}
             >
               <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true">
                 <Mark shape={def.shape} x={8} y={8} r={6} className={def.fill} />
@@ -572,8 +584,9 @@ export function GroupsTable({ map, grouping }: GroupsTableProps) {
   const medoidName = (id: number) => map.pontos.find((p) => p.deputado.id === id)?.deputado;
 
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela com rolagem lateral">
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Os ${a.k} grupos`}>
       <table className="w-full text-sm font-stretch-semi-condensed">
+        <caption className="sr-only">Os {a.k} grupos</caption>
         <thead>
           <tr className="muted border-b border-slate-200 text-left align-bottom dark:border-slate-700">
             <th className="py-2 pr-3 font-medium">Grupo</th>
@@ -640,8 +653,9 @@ export function PartiesTable({ map, grouping }: PartiesTableProps) {
   });
 
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela com rolagem lateral">
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Partidos no mapa">
       <table className="w-full text-sm font-stretch-semi-condensed">
+        <caption className="sr-only">Partidos no mapa</caption>
         <thead>
           <tr className="muted border-b border-slate-200 text-left align-bottom dark:border-slate-700">
             <th className="py-2 pr-3 font-medium">Partido</th>
