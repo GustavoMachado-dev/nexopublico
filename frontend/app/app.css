@@ -78,6 +78,8 @@
 @layer base {
   html {
     @apply text-slate-900 antialiased;
+    /* Anchors and focused elements stop below the sticky header and page bar (WCAG 2.4.11). */
+    scroll-padding-top: calc(7.5rem + env(safe-area-inset-top));
     /* Background one shade below the white of the cards: borders and shadows need contrast to separate the blocks. */
     background: linear-gradient(180deg, #e3f1e8 0%, #ebf1f7 45%, #f5f4ea 100%) fixed;
     /* Outline of labels drawn over charts (the chart's background color). */
@@ -212,10 +214,22 @@
     }
   }
 
+  @media (width >= 64rem) {
+    html {
+      scroll-padding-top: 4.5rem;
+    }
+  }
+
+  /* Reduced motion: no animations, transitions or smooth scrolling anywhere (WCAG 2.3.3). */
   @media (prefers-reduced-motion: reduce) {
-    [popover]:not([data-dropdown]),
-    [popover]:not([data-dropdown])::backdrop {
-      transition: none;
+    *,
+    *::before,
+    *::after,
+    *::backdrop {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
   }
 }

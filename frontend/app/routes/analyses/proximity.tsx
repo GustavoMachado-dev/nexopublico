@@ -189,7 +189,11 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
               <li>As siglas marcam a posição média dos deputados de cada partido com pelo menos 6 deputados no mapa.</li>
               <li>
                 Passe o mouse sobre um ponto para ver o deputado; clique para abrir o perfil. Na tela de toque, toque perto de um ponto para ver o
-                deputado e o link para o perfil.
+                deputado e o link para o perfil. Pelo teclado ou leitor de tela, use a{" "}
+                <a href="#lista" className="link">
+                  lista mais abaixo
+                </a>
+                .
               </li>
               <li>No celular, o mapa pode ficar de pé, com o eixo 1 na vertical; a escala continua a mesma nos dois eixos.</li>
             </ul>
@@ -267,7 +271,11 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
         </div>
       </Section>
 
-      <Section title="Os mesmos dados em lista" description="Deputados por partido, com a posição no mapa e o grupo.">
+      <Section
+        id="lista"
+        title="Os mesmos dados em lista"
+        description="Deputados por partido, com a posição no mapa, as votações de cada um e o grupo."
+      >
         <details ref={list} onToggle={(e) => setListOpen(e.currentTarget.open)}>
           <summary className="link cursor-pointer text-sm">Mostrar a lista ({number(map.pontos.length)} deputados)</summary>
           <div className="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -285,7 +293,7 @@ export default function Proximity({ loaderData }: Route.ComponentProps) {
                             {deputyName(p.deputado)}
                           </Link>{" "}
                           <span className="muted text-xs tabular-nums">
-                            ({decimal(p.x, 2)}; {decimal(p.y, 2)})
+                            ({decimal(p.x, 2)}; {decimal(p.y, 2)}) · {number(p.votacoes)} votações
                           </span>
                           {grouping != null && (
                             <span className="muted ml-1 text-xs">

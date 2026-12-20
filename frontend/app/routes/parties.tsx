@@ -5,13 +5,13 @@
  * @layer presentation
  * @route /partidos
  */
-import { Link, useSearchParams } from "react-router";
+import { Form, Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/parties";
 import { Empty } from "~/components/states";
 import { IndexBar } from "~/components/charts";
 import { ExportCsv, Table, type Column } from "~/components/table";
 import { HowWeCalculate, Section, PageTitle, IndicatorValue } from "~/components/ui";
-import { QuickFilter } from "~/components/filters";
+import { QuickFilter, SelectField, SortField } from "~/components/filters";
 import { listParties } from "~/server/parties.server";
 import { withCache } from "~/lib/client-cache";
 import { index, compactCurrency, number } from "~/lib/format";
@@ -36,6 +36,15 @@ const ORDERS: Record<string, (p: Party) => number | string> = {
   alinhamento: (p) => p.alinhamentoGoverno.percentual ?? -1,
   gastoMedio: (p) => p.gastoMedioPorDeputado ?? -1,
 };
+
+/** Options of the "Ordenar por" field shown with the cards (below md), where the table headers are not visible. */
+const SORTINGS = [
+  { value: "bancada", text: "Bancada" },
+  { value: "sigla", text: "Sigla" },
+  { value: "coesao", text: "Coesão média" },
+  { value: "alinhamento", text: "Alinhamento com o governo" },
+  { value: "gastoMedio", text: "Gasto médio por deputado" },
+];
 
 const columns: Column<Party>[] = [
   {
@@ -121,7 +130,17 @@ export default function Parties({ loaderData }: Route.ComponentProps) {
         {parties.length === 0 ? (
           <Empty title="Sem partidos nesta legislatura" suggestion={null} />
         ) : (
-          <Table items={sorted} columns={columns} rowKey={(p) => p.id} sorting={{ field, order }} caption="Partidos" />
+          <>
+            <Form method="get" preventScrollReset className="mb-3 flex flex-wrap items-end gap-3 md:hidden">
+              {search.get("legislatura") && <input type="hidden" name="legislatura" value={search.get("legislatura")!} />}
+              <SelectField name="ordenarPor" label="Ordenar por" value={field} options={SORTINGS} all={null} />
+              <SortField current={order} alphabetical={field === "sigla"} />
+              <noscript>
+                <button className="btn">Ordenar</button>
+              </noscript>
+            </Form>
+            <Table items={sorted} columns={columns} rowKey={(p) => p.id} sorting={{ field, order }} caption="Partidos" />
+          </>
         )}
       </Section>
       <HowToCite
