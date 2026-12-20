@@ -11,7 +11,7 @@ import type { Route } from "./+types/overlap";
 import { Empty } from "~/components/states";
 import { Alternation, QuickFilter } from "~/components/filters";
 import { HorizontalBars, SequentialScale } from "~/components/charts";
-import { heatColor, heatText } from "~/lib/colors";
+import { HEAT_TEXT, heatColor } from "~/lib/colors";
 import { HowWeCalculate, SummaryNumber, Section } from "~/components/ui";
 import { fetchFrontOverlap } from "~/server/analyses.server";
 import { references } from "~/server/references.server";
@@ -230,7 +230,7 @@ export default function FrontOverlap({ loaderData }: Route.ComponentProps) {
                           <td
                             key={column.id}
                             className="h-10 w-12 rounded text-center tabular-nums"
-                            style={pair ? { backgroundColor: heatColor(heat(pair.jaccard)), color: heatText(heat(pair.jaccard)) } : undefined}
+                            style={pair ? { backgroundColor: heatColor(heat(pair.jaccard)), color: HEAT_TEXT } : undefined}
                             title={
                               pair
                                 ? `${line.titulo} × ${column.titulo}: Jaccard ${index(pair.jaccard)}, ${number(pair.membrosEmComum)} em comum, ${fraction(containment(pair), 0)} da menor na maior`

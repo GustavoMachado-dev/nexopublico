@@ -35,9 +35,9 @@ interface VotingScoreboardProps {
  */
 export function VotingScoreboard({ score }: VotingScoreboardProps) {
   const slices = [
-    { label: "Sim", value: score.sim, text: "text-white" },
+    { label: "Sim", value: score.sim, text: "text-white dark:text-slate-950" },
     { label: "Não", value: score.nao, text: "text-slate-950" },
-    { label: "Abstenção", value: score.abstencao, text: "text-white" },
+    { label: "Abstenção", value: score.abstencao, text: "text-white dark:text-slate-950" },
     { label: "Obstrução", value: score.obstrucao, text: "text-slate-950" },
   ] as const;
   const total = slices.reduce((s, f) => s + f.value, 0);

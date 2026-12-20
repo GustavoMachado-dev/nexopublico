@@ -199,7 +199,7 @@ export function Pagination({ page }: PaginationProps) {
                 aria-current={p === current ? "page" : undefined}
                 className={`min-w-9 rounded-lg px-2 py-1.5 text-center tabular-nums ${
                   p === current
-                    ? "bg-accent-700 font-semibold text-white dark:bg-accent-500 dark:text-slate-950"
+                    ? "bg-accent-700 font-semibold text-white dark:bg-accent-400 dark:text-slate-950"
                     : "hover:bg-slate-100 dark:hover:bg-slate-800"
                 }`}
               >
