@@ -7,10 +7,12 @@
  */
 import { Form, Link, Outlet } from "react-router";
 import type { Route } from "./+types/layout";
-import { PageMeta } from "~/components/sharing";
 import { requirePanelEnabled, hasPanelSession } from "~/lib/panel.server";
 
-/** Without the site frame (sidebar, header, footer): the admin panel is an isolated area. */
+/**
+ * Without the site frame (sidebar, header, footer): the admin panel is an isolated area. Each page sets its own title
+ * (a second one here would be the one the browser shows).
+ */
 export const handle = { frame: false };
 
 /** No admin panel page is cached: they are private to the admin. */
@@ -26,7 +28,6 @@ export async function loader({ request }: Route.LoaderArgs) {
 export default function PanelLayout({ loaderData }: Route.ComponentProps) {
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <PageMeta title="Painel de administração" index={false} />
       <div className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-8 px-4 py-6 sm:px-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <Link to="/painel" className="flex items-center gap-2.5">

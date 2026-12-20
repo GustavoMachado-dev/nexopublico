@@ -107,7 +107,8 @@ interface LegalTableProps {
 /** Table in a legal document (data, purposes, retention periods, processors). */
 export function LegalTable({ columns, rows }: LegalTableProps) {
   return (
-    <div className="-mx-1 overflow-x-auto px-1 sm:ml-12">
+    // Focusable region: on a narrow screen the table scrolls sideways, also with the keyboard.
+    <div className="-mx-1 overflow-x-auto px-1 sm:ml-12" role="region" tabIndex={0} aria-label={`Tabela com rolagem lateral: ${columns.join(", ")}`}>
       <table className="w-full min-w-[560px] border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-slate-300 dark:border-slate-700">

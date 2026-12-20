@@ -135,12 +135,18 @@ export function BaseDataset({ dataset: c, publicApi }: BaseDatasetProps) {
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <a href={`${publicApi}${latest.url}`} className="btn-primary" download>
+            {/* The name says what the file is, also on phones, where the size is not shown. */}
+            <a
+              href={`${publicApi}${latest.url}`}
+              className="btn-primary"
+              download
+              aria-label={`Baixar ${latest.ano}: ${c.titulo}, CSV comprimido, ${bytes(latest.bytes)}`}
+            >
               <IconDownload /> Baixar {latest.ano}
               {/* On phones the size goes away so that both buttons fit on one line; the list by year has it. */}
               <span className="font-normal tabular-nums opacity-80 max-sm:hidden">· {bytes(latest.bytes)}</span>
             </a>
-            <a href={`${publicApi}${c.dicionario}`} className="btn">
+            <a href={`${publicApi}${c.dicionario}`} className="btn" aria-label={`Pacote de dados de ${c.titulo} (JSON)`}>
               <IconDocument /> Pacote de dados
             </a>
             <span className="flex flex-wrap gap-1.5">
@@ -171,7 +177,12 @@ export function BaseDataset({ dataset: c, publicApi }: BaseDatasetProps) {
                   <span className="muted min-w-0 flex-1 text-xs tabular-nums">
                     {bytes(a.bytes)} · {number(a.linhas)} linhas · {instant(a.geradaEm).slice(0, 10)}
                   </span>
-                  <a href={`${publicApi}${a.url}`} className="btn" download aria-label={`Baixar CSV de ${a.ano}`}>
+                  <a
+                    href={`${publicApi}${a.url}`}
+                    className="btn"
+                    download
+                    aria-label={`Baixar CSV de ${a.ano}: ${c.titulo}, comprimido, ${bytes(a.bytes)}`}
+                  >
                     CSV
                   </a>
                   {a.origens.length > 0 && (
@@ -213,7 +224,7 @@ export function BaseDataset({ dataset: c, publicApi }: BaseDatasetProps) {
             className="overflow-x-auto border-t border-slate-200 dark:border-slate-700"
             tabIndex={0}
             role="region"
-            aria-label="Tabela com rolagem lateral"
+            aria-label={`Dicionário de dados de ${c.titulo}, tabela com rolagem lateral`}
           >
             <table className="w-full text-sm">
               <thead>
@@ -244,7 +255,7 @@ export function BaseDataset({ dataset: c, publicApi }: BaseDatasetProps) {
           </div>
           <p className="muted border-t border-slate-200 px-3 py-2.5 text-xs dark:border-slate-700">
             <a href={`${publicApi}${c.dicionario}`} className="link inline-flex items-center gap-1">
-              <IconDocument className="size-3.5" /> datapackage.json
+              <IconDocument className="size-3.5" /> datapackage.json<span className="sr-only"> de {c.titulo}</span>
             </a>{" "}
             · o mesmo dicionário em formato legível por máquina (Frictionless Data Package)
           </p>

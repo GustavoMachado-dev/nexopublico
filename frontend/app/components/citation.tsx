@@ -90,7 +90,7 @@ export function HowToCite({ title, resources, years, effective }: HowToCiteProps
           {citation.loads.length === 0 ? (
             <p className="muted mt-1">A situação das cargas está indisponível agora.</p>
           ) : (
-            <div className="mt-1.5 overflow-x-auto">
+            <div className="mt-1.5 overflow-x-auto" role="region" tabIndex={0} aria-label="Origem dos dados, tabela com rolagem lateral">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="muted border-b border-slate-200 text-left dark:border-slate-700">

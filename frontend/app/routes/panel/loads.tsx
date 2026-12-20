@@ -229,7 +229,15 @@ function Execution({ task }: ExecutionProps) {
           {finished} de {total} etapas · {pct}%
         </span>
       </div>
-      <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800">
+      <div
+        className="h-1.5 w-full bg-slate-100 dark:bg-slate-800"
+        role="progressbar"
+        aria-label={`Progresso: ${task.descricao}`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+        aria-valuetext={`${finished} de ${total} etapas`}
+      >
         <div className="h-full bg-brand-600 transition-all dark:bg-brand-400" style={{ width: `${pct}%` }} />
       </div>
       <ol className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -272,7 +280,7 @@ function Pending({ tasks }: PendingProps) {
             <Form method="post">
               <input type="hidden" name="intent" value="cancelar" />
               <input type="hidden" name="id" value={t.id} />
-              <button type="submit" className="btn text-xs">
+              <button type="submit" className="btn text-xs" aria-label={`Cancelar ${t.descricao}`}>
                 Cancelar
               </button>
             </Form>
@@ -411,7 +419,11 @@ function Notice({ tone, children }: NoticeProps) {
       ? "bg-brand-50 text-brand-800 dark:bg-brand-950/60 dark:text-brand-200"
       : "bg-red-50 text-red-800 dark:bg-red-950/60 dark:text-red-200";
 
-  return <p className={`rounded-lg px-3 py-2 text-sm ${color}`}>{children}</p>;
+  return (
+    <p role={tone === "error" ? "alert" : "status"} className={`rounded-lg px-3 py-2 text-sm ${color}`}>
+      {children}
+    </p>
+  );
 }
 
 // ---- Tones, labels, formatting ----
