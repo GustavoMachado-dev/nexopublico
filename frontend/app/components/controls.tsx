@@ -130,6 +130,9 @@ interface SingleSelectProps {
   visibleLabel?: boolean;
   /** Without JavaScript, requires a choice before submitting (the `all` option becomes a prompt). */
   required?: boolean;
+  /** Marks the control invalid and points to the error message (id), for form validation. */
+  invalid?: boolean;
+  describedBy?: string;
   className?: string;
 }
 
@@ -152,6 +155,8 @@ export function SingleSelect({
   arrangement = "column",
   visibleLabel = true,
   required = false,
+  invalid = false,
+  describedBy,
   className = "",
 }: SingleSelectProps) {
   const id = useId();
@@ -177,6 +182,8 @@ export function SingleSelect({
           name={name}
           value={current}
           required={required}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
           onChange={(e) => {
             setCurrent(e.target.value);
             onValueChange?.(e.target.value, e.currentTarget.form);
@@ -207,6 +214,9 @@ export function SingleSelect({
       rootClass={rootClass}
       labelClass={arrangement === "row" && visibleLabel ? "muted" : labelClass}
       fieldClass={fieldClass}
+      required={required}
+      invalid={invalid}
+      describedBy={describedBy}
       choose={(v, form) => {
         setCurrent(v);
         onValueChange?.(v, form);
@@ -228,6 +238,9 @@ interface DropdownProps {
   rootClass: string;
   labelClass: string;
   fieldClass: string;
+  required: boolean;
+  invalid: boolean;
+  describedBy?: string;
   choose: (value: string, form: HTMLFormElement | null) => void;
 }
 
@@ -244,6 +257,9 @@ function Dropdown({
   rootClass,
   labelClass,
   fieldClass,
+  required,
+  invalid,
+  describedBy,
   choose,
 }: DropdownProps) {
   const { isOpen, open, close, toggle, trigger, panel, position: place } = usePanel();
@@ -373,6 +389,9 @@ function Dropdown({
         aria-expanded={isOpen}
         aria-controls={isOpen ? listId : undefined}
         aria-labelledby={`${labelId} ${valueId}`}
+        aria-required={required || undefined}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         onClick={toggle}
         onKeyDown={(e) => {
           if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
@@ -845,7 +864,12 @@ function Month({ first, today, start, rangeEnd, focus, previous, nextItem, choos
       {/* A group, not a grid: there are no rows and cells, and each day button carries its full date. */}
       <div className="grid grid-cols-7 gap-y-0.5" role="group" aria-label={`${MONTHS[month - 1]} de ${year}`}>
         {INITIALS.map((s, i) => (
-          <span key={i} title={DAYS[i]} aria-hidden="true" className="grid h-6 place-items-center text-[11px] font-semibold text-slate-400">
+          <span
+            key={i}
+            title={DAYS[i]}
+            aria-hidden="true"
+            className="grid h-6 place-items-center text-[0.6875rem] font-semibold text-slate-500 dark:text-slate-400"
+          >
             {s}
           </span>
         ))}

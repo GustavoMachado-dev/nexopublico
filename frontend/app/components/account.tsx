@@ -321,10 +321,11 @@ export function ProfileFields({ values, errors = {} }: ProfileFieldsProps) {
             label="UF de residência"
             all="Selecione"
             required
+            invalid={!!errors.uf}
+            describedBy={errors.uf ? `${id}-uf-erro` : undefined}
             value={values?.uf ?? ""}
             options={STATES.map((u) => ({ value: u.acronym, text: u.name, detail: u.acronym }))}
           />
-          {/* Focusable (useErrorFocus) because the select itself cannot be marked invalid. */}
           {errors.uf && (
             <p id={`${id}-uf-erro`} data-field-error tabIndex={-1} className="text-xs font-medium text-red-700 dark:text-red-300">
               {errors.uf}

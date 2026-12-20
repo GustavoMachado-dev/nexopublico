@@ -60,7 +60,7 @@ export function HowToCite({ title, resources, years, effective }: HowToCiteProps
           <p className="muted mt-0.5 text-xs">Com os filtros e os valores padrão desta consulta, para mostrar o mesmo recorte depois.</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <code className="min-w-0 rounded bg-slate-100 px-2 py-1 break-all dark:bg-slate-800">{citation.link}</code>
-            <CopyText value={citation.link} text="Copiar" copied="Copiado" className="btn text-xs" />
+            <CopyText value={citation.link} text="Copiar" label="Copiar link permanente" copied="Copiado" className="btn text-xs" />
           </div>
         </div>
 
@@ -69,7 +69,7 @@ export function HowToCite({ title, resources, years, effective }: HowToCiteProps
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-medium">{f.name}</h3>
               <div className="flex gap-2">
-                <CopyText value={f.text} text="Copiar" copied="Copiado" className="btn text-xs" />
+                <CopyText value={f.text} text="Copiar" label={`Copiar citação ${f.name}`} copied="Copiado" className="btn text-xs" />
                 {f.name === "BibTeX" && (
                   <button
                     type="button"
