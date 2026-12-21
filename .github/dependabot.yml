@@ -1,3 +1,6 @@
+# Minor and patch updates arrive grouped, one pull request per ecosystem and week. Major versions are deliberate
+# decisions (LTS runtimes: Java 21, Node 24, PostgreSQL 18; TypeScript and tooling majors), so they are ignored here
+# and upgraded by hand.
 version: 2
 updates:
   - package-ecosystem: "maven"
@@ -5,26 +8,52 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       spring:
         patterns: ["org.springframework*"]
+      maven-minor-and-patch:
+        update-types: ["minor", "patch"]
+
   - package-ecosystem: "npm"
     directory: "/frontend"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
+      # react and react-dom must always have the same version.
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
       react-router:
         patterns: ["react-router", "@react-router/*"]
+      npm-minor-and-patch:
+        update-types: ["minor", "patch"]
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      actions:
+        patterns: ["*"]
+
   - package-ecosystem: "docker"
     directories: ["/backend", "/frontend"]
     schedule:
       interval: "weekly"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: "docker-compose"
     directory: "/backend/implantacao"
     schedule:
       interval: "weekly"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
