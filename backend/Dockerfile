@@ -1,7 +1,7 @@
 # Production image of the backend. Tests do not run here (they need the embedded Postgres); CI runs them first
 # with ./mvnw verify.
 
-FROM eclipse-temurin:21.0.13.1_2-jdk-noble AS build
+FROM eclipse-temurin:24.0.2_12-jdk-noble AS build
 WORKDIR /build
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
@@ -10,7 +10,7 @@ COPY src src
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -q -B -DskipTests package \
     && java -Djarmode=tools -jar target/nexopublico-*.jar extract --layers --launcher --destination extraido
 
-FROM eclipse-temurin:21.0.13.1_2-jre-noble
+FROM eclipse-temurin:24.0.2_12-jre-noble
 RUN useradd --system --uid 10001 --home-dir /app nexo \
     && mkdir -p /dados/bruto /dados/exportacao && chown nexo /dados/bruto /dados/exportacao
 WORKDIR /app
