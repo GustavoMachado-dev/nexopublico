@@ -68,7 +68,8 @@ app/
 ├── redirects/     old addresses that moved: a 301 redirect, no page
 ├── components/    UI components by domain
 ├── core/          contracts (ports/) and pure primitives (concurrency/); imports nothing outside core/
-├── infra/         adapters: backend HTTP gateway, structured logger, request context, telemetry, composition root
+├── infra/         adapters: backend HTTP gateway, structured logger, request context, telemetry, production HTTP
+│                  server, composition root
 ├── lib/           functions and hooks; *.server.ts runs only on the server
 ├── server/        use cases by domain; they reach the API only through the BackendGateway contract
 └── types/         API response types
@@ -85,8 +86,11 @@ table with all of them is in [`README.pt-BR.md`](README.pt-BR.md#variáveis-de-a
 
 Built from the `Dockerfile`: Node 24 on Alpine, production dependencies only, started with `node` directly as the
 unprivileged `node` user. `node --import` loads the OpenTelemetry SDK (`app/infra/telemetry/`) before the server; it
-exports traces and metrics over OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. The production Compose file, the Caddyfile and the update script live in
-[`backend/implantacao/`](../backend/implantacao).
+exports traces and metrics over OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. The server is our own
+(`app/infra/server/`, Express with `@react-router/express`) instead of `react-router-serve`, whose access log wrote
+every URL with its query string: it logs one JSON record per request with the path only (no query, IP, User-Agent or
+headers), leaves compression to Caddy and closes on the SIGTERM of `docker stop`. The production Compose file, the
+Caddyfile and the update script live in [`backend/implantacao/`](../backend/implantacao).
 
 ## License
 

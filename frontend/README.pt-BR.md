@@ -31,8 +31,8 @@ app/
 ├── core/         Contratos (ports/: BackendGateway, Logger) e primitivas puras (concurrency/: Semaphore,
 │                 ExpiringPromiseCache; singleton.ts). Não importa nada de fora de core/ (verificado pelo lint).
 ├── infra/        Adaptadores: gateway HTTP do backend com bulkheads, logger estruturado, contexto da requisição
-│                 (X-Request-Id), telemetria (telemetry/: OpenTelemetry) e container.server.ts, a raiz de composição
-│                 com os singletons do processo.
+│                 (X-Request-Id), telemetria (telemetry/: OpenTelemetry), o servidor HTTP de produção (server/) e
+│                 container.server.ts, a raiz de composição com os singletons do processo.
 ├── lib/          Funções e hooks sem interface. *.server.ts só roda no servidor.
 ├── server/       Casos de uso por domínio (*.server.ts): dependem só do contrato BackendGateway.
 └── types/        Tipos das respostas da API, por domínio.
@@ -82,7 +82,10 @@ app/
 - **Logs:** pelo `logger` de `infra/container.server.ts` (contrato `Logger`), nunca `console.*` (verificado pelo
   lint). Evento estável no formato `dominio.o_que_aconteceu` mais campos, sem dados pessoais; uma linha JSON por
   registro em produção, com o `request_id` da requisição e, com a telemetria ligada, o `trace_id` e o `span_id`. O
-  mesmo id volta na resposta (`X-Request-Id`) e vai ao backend em toda chamada.
+  mesmo id volta na resposta (`X-Request-Id`) e vai ao backend em toda chamada. O servidor HTTP escreve um registro
+  `http.request` por requisição (método, caminho sem a query string, status, duração em ms e `request_id`), nunca IP,
+  User-Agent, cookies, cabeçalhos ou query string; arquivos estáticos, `/assets/` e o healthcheck (`/robots.txt`)
+  ficam de fora.
 - **Telemetria (OpenTelemetry):** `infra/telemetry/`. O `Dockerfile` carrega `register.server.ts` com
   `node --import` antes do servidor; sem `OTEL_EXPORTER_OTLP_ENDPOINT` nada é carregado nem exportado. Traces (span de
   servidor com o nome do template da rota, dado pelo middleware da raiz, e span de cada `fetch` ao backend, que leva o
@@ -127,6 +130,7 @@ Lidas em `app/lib/config.server.ts`. Em produção, os valores vêm de `backend/
 | `NEXO_API_ESPERA_MS`                                            | Espera máxima por uma vaga no bulkhead antes de responder 503                                                                                                                                                        | `10000`                                         |
 | `NEXO_LOG_NIVEL`                                                | Nível mínimo do log: `debug`, `info`, `warn` ou `error`                                                                                                                                                              | `info`                                          |
 | `NEXO_LOG_FORMATO`                                              | `json` (uma linha por registro) ou `texto`                                                                                                                                                                           | `json` em produção, `texto` fora dela           |
+| `PORT` / `HOST`                                                 | Porta e interface em que o servidor do site escuta. Lidas em `infra/server/`, não em `config.server.ts`                                                                                                              | `3000` / todas as interfaces                    |
 | `NEXO_REPOSITORIO_URL`                                          | Link do repositório no rodapé                                                                                                                                                                                        | sem: link oculto                                |
 | `NEXO_EMAIL_PRIVACIDADE`                                        | Contato de privacidade nos Termos de uso e na Política de privacidade                                                                                                                                                | `privacidade@nexopublico.app.br`                |
 | `NEXO_CONTAS`                                                   | `true` liga as páginas de conta (`/entrar`, `/cadastro`, `/conta`...); exige `NEXO_INTERNO_SENHA`, as contas ligadas no backend e, em produção, `NEXO_SITE_URL`                                                      | `false`: as páginas respondem 404               |
@@ -157,5 +161,9 @@ das cargas em [`backend/docs/cargas.md`](../backend/docs/cargas.md).
 ## Implantação
 
 Imagem pelo `Dockerfile`: Node 24 no Alpine, só dependências de produção, com o usuário sem privilégios `node`. O
+servidor é próprio, no lugar do `react-router-serve` (que registrava toda URL com a query string): o Node roda
+direto `infra/server/start.server.ts` (Express com `@react-router/express`), depois de carregar a telemetria com
+`node --import`. Ele serve `/assets/` com cache imutável de um ano e o resto do build do cliente, desliga o
+`X-Powered-By`, não comprime (o Caddy já comprime com zstd/gzip) e fecha com o SIGTERM do `docker stop`. O
 `compose.yaml`, o `Caddyfile` e o script de atualização do servidor (`atualizar.sh`) ficam em
 [`backend/implantacao/`](../backend/implantacao).
