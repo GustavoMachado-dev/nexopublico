@@ -191,7 +191,7 @@ function clauses(contact: string): Clause[] {
                 ["Sendinblue SAS, sob o nome comercial Brevo", "Envio de e-mails transacionais", "União Europeia (França)"],
                 [
                   "Cloudflare, Inc.",
-                  "Resolução de nomes (DNS), proteção de rede, entrega de conteúdo, verificação contra robôs nos formulários de cadastro e de recuperação de senha (Turnstile, quando ativada), encaminhamento de e-mails e armazenamento de cópias de segurança cifradas",
+                  "Resolução de nomes (DNS), proteção de rede, entrega de conteúdo, verificação contra robôs nos formulários de cadastro e de recuperação de senha (Turnstile, quando ativada) e encaminhamento de e-mails",
                   "Estados Unidos e rede global",
                 ],
               ]}
@@ -205,7 +205,7 @@ function clauses(contact: string): Clause[] {
       id: "transferencia",
       title: "Transferência internacional",
       items: [
-        "Em razão da localização dos Operadores indicados na cláusula 7, a hospedagem ocorre no Brasil, mas parte dos dados pessoais é tratada fora do País, na União Europeia (envio de e-mails) e nos Estados Unidos e na rede global do Cloudflare (DNS, proteção de rede, entrega de conteúdo e cópias de segurança).",
+        "Em razão da localização dos Operadores indicados na cláusula 7, a hospedagem ocorre no Brasil, mas parte dos dados pessoais é tratada fora do País, na União Europeia (envio de e-mails) e nos Estados Unidos e na rede global do Cloudflare (DNS, proteção de rede e entrega de conteúdo).",
         "A transferência internacional é realizada com fundamento no art. 33, II, “b”, da LGPD, mediante a adoção das cláusulas-padrão contratuais aprovadas pela Resolução CD/ANPD nº 19/2024 (Regulamento de Transferência Internacional de Dados), que asseguram nível de proteção compatível com a legislação brasileira.",
       ],
     },
@@ -271,7 +271,6 @@ function clauses(contact: string): Clause[] {
                 "verificação de senhas expostas em vazamentos públicos, sem transmissão da senha ou de dado que permita identificá-la;",
                 "limitação de tentativas de autenticação e de solicitações de códigos;",
                 "segregação dos dados de contas em relação aos demais dados da Plataforma e restrição de acesso administrativo;",
-                "cifragem das cópias de segurança armazenadas fora do servidor principal;",
                 "retenção da menor quantidade possível de dados e registros, eliminados ao término da finalidade, nos termos do art. 13, § 2º, do Decreto nº 8.771/2016.",
               ]}
             />

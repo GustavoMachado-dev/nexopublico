@@ -66,7 +66,7 @@ A single server with Docker Compose (Postgres, backend, frontend, Caddy) behind 
 | **DNS, edge TLS, CDN, protection** | Cloudflare | cache and rate-limit rules |
 | **Transactional email** (codes, notices) | SMTP service (D-2) | the service's daily quota: the code keeps a configurable cap below it (2.4) |
 | **Receiving email** (privacy channel) | Cloudflare Email Routing: `privacidade@` forwarded to the maintainer's inbox | only receives and forwards |
-| **Off-server backup** | Daily `pg_dump -Fc`, copied to Cloudflare R2 through `rclone crypt` (D-3) | 14 days kept on the server and on R2 |
+| **Backup** | Daily `pg_dump -Fc` on the server, in a folder readable only by root (D-3) | 14 days kept; lost with the server's disk |
 | **Images** | Built on the server (`docker compose build`, one at a time) | building uses the server's memory |
 
 With the years 2008 to 2026 loaded, the disk holds about 16 GB (database, Chamber files and Docker images).
@@ -403,9 +403,9 @@ their table (`conta.relatorio`, described in the former subsection 6.8) and V16 
 
 | Id | Decision | Choice | Consequence |
 |---|---|---|---|
-| D-1 | Server | A single x86 KVM VPS in Brazil (Hostear) | one machine runs everything (2.1); daily off-server backup and a documented restore |
+| D-1 | Server | A single x86 KVM VPS in Brazil (Hostear) | one machine runs everything (2.1); daily backup and a documented restore |
 | D-2 | Email service | Brevo, over SMTP | daily cap in the code (2.4); switching services means changing the SMTP variables |
-| D-3 | Off-server backup | Cloudflare R2 | `rclone` with `crypt`; DNS and backup with the same provider |
+| D-3 | Backup | On the server only (Cloudflare R2 dropped on 2026-12-21: it asks for a card) | no extra provider; the Chamber's data reloads in hours, but visits and accounts would be lost with the disk |
 | D-4 | 6-digit code | only at registration and for recovery, email change and deletion | sign-in without a second factor: limits per account and per IP, rejection of leaked passwords and a list of sessions that can be ended (2.5, 3.1) |
 | D-7 | Inactive accounts | deleted after 12 months without sign-in, with a warning 30 days before | people who use the site only in election periods may lose their account between cycles |
 
