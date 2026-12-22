@@ -68,7 +68,7 @@ app/
 ├── redirects/     old addresses that moved: a 301 redirect, no page
 ├── components/    UI components by domain
 ├── core/          contracts (ports/) and pure primitives (concurrency/); imports nothing outside core/
-├── infra/         adapters: backend HTTP gateway, structured logger, request context, composition root
+├── infra/         adapters: backend HTTP gateway, structured logger, request context, telemetry, composition root
 ├── lib/           functions and hooks; *.server.ts runs only on the server
 ├── server/        use cases by domain; they reach the API only through the BackendGateway contract
 └── types/         API response types
@@ -84,7 +84,8 @@ table with all of them is in [`README.pt-BR.md`](README.pt-BR.md#variáveis-de-a
 ## Deployment
 
 Built from the `Dockerfile`: Node 24 on Alpine, production dependencies only, started with `node` directly as the
-unprivileged `node` user. The production Compose file, the Caddyfile and the update script live in
+unprivileged `node` user. `node --import` loads the OpenTelemetry SDK (`app/infra/telemetry/`) before the server; it
+exports traces and metrics over OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. The production Compose file, the Caddyfile and the update script live in
 [`backend/implantacao/`](../backend/implantacao).
 
 ## License
