@@ -8,23 +8,23 @@
 import { useLocation, useRouteLoaderData } from "react-router";
 import { IconFeed } from "./icons";
 import type { loader as rootLoader } from "~/root";
-import { SECTIONS, altText, type Preview } from "~/lib/sharing";
+import { SECTIONS, altText, previewFile, type Preview } from "~/lib/sharing";
 
 const SITE = "NexoPúblico";
 
-/** Preview image (`/imagens/:tipo/:id.png`), with the parameters that define its content and its alt text. */
+/** Preview image (`/imagens/:tipo/:id-vN.png`, see PREVIEW_LAYOUT), with the parameters that define its content and its alt text. */
 export type PreviewImage = { path: string; parameters?: Record<string, string | number | null | undefined>; alt: string };
 
 /** Preview image of an item, built from the same `Preview` that generates the image on the server. */
 export function previewImage(kind: string, id: string | number, preview: Preview, parameters?: PreviewImage["parameters"]): PreviewImage {
-  return { path: `/imagens/${kind}/${id}.png`, parameters, alt: altText(preview) };
+  return { path: `/imagens/${kind}/${previewFile(id)}`, parameters, alt: altText(preview) };
 }
 
 /** Image of the path's section (first segment; "/" is the home page), for pages without an image of their own. */
 function sectionImage(pathname: string): PreviewImage | null {
   const section = pathname.split("/")[1] || "inicio";
   const s = SECTIONS[section];
-  return s ? { path: `/imagens/secao/${section}.png`, alt: `${s.title}. ${s.text}` } : null;
+  return s ? { path: `/imagens/secao/${previewFile(section)}`, alt: `${s.title}. ${s.text}` } : null;
 }
 
 interface PageMetaProps {

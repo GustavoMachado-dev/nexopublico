@@ -15,6 +15,15 @@ import type { PartyDetail } from "~/types/parties";
 import type { LegislativeProposalDetail } from "~/types/proposals";
 import type { VotingEventDetail } from "~/types/voting";
 
+/**
+ * Layout version of the preview images, carried in their file name (`204554-v2.png`). Raise it when the image
+ * template changes: platforms such as LinkedIn keep an image by its URL, so only a new name makes them fetch it again.
+ */
+export const PREVIEW_LAYOUT = 2;
+
+/** File name of an item's preview image in the current layout. */
+export const previewFile = (id: string | number) => `${id}-v${PREVIEW_LAYOUT}.png`;
+
 /** Labeled value in a preview image ("Gasto em 2024: R$ …"), with an optional reference. */
 export type PreviewLine = { label: string; value: string; reference?: string };
 
