@@ -24,6 +24,17 @@ x-comum: &comum
   security_opt:
     - no-new-privileges:true
 
+# Observabilidade (README, seção "Observabilidade"): traces e métricas do backend e do frontend por OTLP, com as
+# variáveis padrão do OpenTelemetry, lidas pelos dois. Endpoint vazio: nenhum dos dois envia nada nem tenta conectar.
+# O nome do serviço fica em cada um.
+x-otel: &otel
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+  OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}
+  OTEL_RESOURCE_ATTRIBUTES: ${OTEL_RESOURCE_ATTRIBUTES:-deployment.environment=production}
+  OTEL_TRACES_SAMPLER: ${OTEL_TRACES_SAMPLER:-parentbased_traceidratio}
+  OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-0.2}
+
 # Memória: servidor de 3,7 GiB com 2 GiB de swap. Tetos (mem_limit): Postgres e backend 1,5 GiB cada, frontend
 # 384 MiB por réplica (pico medido: 171 MiB), Caddy 256 MiB. Somam mais que a RAM porque não são atingidos ao mesmo
 # tempo; servem para que um serviço descontrolado não tome a memória dos outros.
@@ -116,6 +127,10 @@ services:
       # Limpeza do cache do Cloudflare ao fim de cada carga (README, seção "Cache na borda"). Sem os dois, desligada.
       NEXO_CLOUDFLARE_ZONA: ${NEXO_CLOUDFLARE_ZONA:-}
       NEXO_CLOUDFLARE_TOKEN: ${NEXO_CLOUDFLARE_TOKEN:-}
+      # Logs em JSON (com trace_id, span_id e request_id), para buscar uma requisição nos logs do Docker.
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      <<: *otel
+      OTEL_SERVICE_NAME: nexopublico-backend
     # Arquivos da Câmara (bruto) e base para download: num volume do Docker ou, com NEXO_PASTA_BRUTO e
     # NEXO_PASTA_EXPORTACAO, numa pasta escolhida do servidor (README, seção "Pasta dos arquivos").
     volumes:
@@ -167,6 +182,8 @@ services:
       NEXO_TURNSTILE_CHAVE: ${NEXO_TURNSTILE_CHAVE:-}
       NEXO_TURNSTILE_SEGREDO: ${NEXO_TURNSTILE_SEGREDO:-}
       NEXO_CACHE_BORDA: ${NEXO_CACHE_BORDA:-0}
+      <<: *otel
+      OTEL_SERVICE_NAME: nexopublico-frontend
     # Processos iguais atrás do Caddy, que manda cada visitante sempre ao mesmo (Caddyfile).
     deploy:
       replicas: ${NEXO_FRONTEND_REPLICAS:-2}

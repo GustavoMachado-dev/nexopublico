@@ -243,3 +243,27 @@ Nenhum destes passos é necessário para o site funcionar.
 | Incorporação | Uma página HTML com o código de "Incorporar este gráfico" | Gráfico exibido; a altura se ajusta |
 
 **Licença.** A base para download e as imagens declaram CC BY 4.0, com a Câmara dos Deputados como fonte. Antes de divulgar a base, confira os termos de uso dos Dados Abertos da Câmara.
+
+## 11. Observabilidade
+
+Backend e frontend enviam traces e métricas por OTLP (OpenTelemetry) ao Grafana Cloud. Os logs ficam no Docker, em JSON (`docker compose logs backend`), com `trace_id`, `span_id` e `request_id`: o mesmo id de requisição aparece no log do Caddy, do frontend e do backend.
+
+**O que vai.** Traces: cada página começa no frontend e segue para o backend (cabeçalho `traceparent`), com as consultas SQL feitas dentro de cada requisição. Métricas: duração e contagem das requisições por rota (o modelo, como `/api/deputados/{id}`, nunca o endereço com valores), método e status; memória e threads da JVM e o pool de conexões; e as cargas (`nexopublico.data.load*`: duração, linhas lidas e gravadas e resultado por tipo de carga, falhas do reparo automático). A fração de páginas com trace é `OTEL_TRACES_SAMPLER_ARG` (0.2: 20%).
+
+**Para ligar.** No Grafana Cloud, *Connections → OpenTelemetry (OTLP)*: gere um token e anote o Instance ID. No servidor, calcule a credencial:
+
+```sh
+printf '%s' '<instanceId>:<token>' | base64 -w0
+```
+
+No `.env`, com o resultado no lugar de `<base64>`:
+
+```sh
+OTEL_EXPORTER_OTLP_ENDPOINT=https://otlp-gateway-prod-sa-east-1.grafana.net/otlp
+OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic <base64>"
+```
+
+Depois, `docker compose up -d --wait`. Para desligar, esvazie `OTEL_EXPORTER_OTLP_ENDPOINT`: sem ele, nada é enviado.
+
+**O que nunca vai** (LGPD; a política de privacidade promete o IP do visitante só em memória): IP do cliente (`X-Real-IP`, `X-Forwarded-For`, `CF-Connecting-IP`), user agent, cookies, `Authorization`, cabeçalhos `X-Nexo-*`, corpos de requisição, e-mails, tokens, query strings, valores das consultas SQL e mensagens de exceção. O backend remove esses atributos antes de exportar (`infrastructure/observability/TelemetryPrivacy`, provado em `TelemetryPrivacyTest`), e o Caddy descarta o `traceparent` vindo de fora, para que um visitante não escolha o trace.
+
