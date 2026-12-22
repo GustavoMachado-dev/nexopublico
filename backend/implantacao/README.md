@@ -174,31 +174,20 @@ Copiar o conteúdo dos volumes antigos é opcional: 30 segundos depois de subir 
 
 ## 7. Backup
 
-Tudo o que vem da Câmara pode ser recarregado (em horas); a contagem de visitas só existe no banco.
+Tudo o que vem da Câmara pode ser recarregado (em horas); a contagem de visitas e as contas de usuário só existem no banco.
 
-**Diário, no servidor, guardando 14 dias:**
+**Diário, no servidor, guardando 14 dias.** O dump é gravado em `dump.part` e só vira `.dump` quando o `pg_dump` termina sem erro: um dump interrompido não entra na rotação. A pasta fica só para o root, porque os dumps trazem os e-mails e os hashes de senha das contas. Não há cópia fora do servidor: a perda do disco leva os backups junto.
 ```sh
-sudo mkdir -p /srv/nexopublico/backups
-echo '15 3 * * * root cd /srv/nexopublico/nexopublico/backend/implantacao && docker compose exec -T postgres pg_dump -U nexopublico -Fc nexopublico > /srv/nexopublico/backups/nexopublico-$(date +\%F).dump && find /srv/nexopublico/backups -name "*.dump" -mtime +14 -delete' | sudo tee /etc/cron.d/nexopublico-backup
+sudo install -d -m 700 /srv/nexopublico/backups
+echo '15 3 * * * root cd /srv/nexopublico/nexopublico/backend/implantacao && docker compose exec -T postgres pg_dump -U nexopublico -Fc nexopublico > /srv/nexopublico/backups/dump.part && mv /srv/nexopublico/backups/dump.part /srv/nexopublico/backups/nexopublico-$(date +\%F).dump && find /srv/nexopublico/backups -name "*.dump" -mtime +14 -delete' | sudo tee /etc/cron.d/nexopublico-backup
 ```
 
-**Cópia cifrada no Cloudflare R2**, contra a perda do servidor:
-1. *R2 Object Storage*: crie o bucket `nexopublico-backups`. Em *Manage API tokens*, um token *Object Read & Write* só desse bucket; anote *Access Key ID*, *Secret Access Key* e *Account ID*.
-2. No servidor, instale o `rclone` 1.59 ou mais novo e crie os remotos. Os valores são pedidos no terminal; no segundo, cifre os nomes e deixe o `rclone` gerar as duas senhas. **Guarde as senhas do `crypt` fora do servidor**: sem elas o backup não pode ser lido.
-
-```sh
-sudo rclone config create r2 s3 provider=Cloudflare env_auth=false acl=private no_check_bucket=true \
-  endpoint=https://<ACCOUNT_ID>.r2.cloudflarestorage.com --all
-sudo rclone config create r2cifrado crypt remote=r2:nexopublico-backups/pg --all
-echo '45 3 * * * root rclone copy /srv/nexopublico/backups r2cifrado: --include "*.dump" && rclone delete r2cifrado: --min-age 14d' | sudo tee /etc/cron.d/nexopublico-backup-r2
-```
-
-3. Teste a leitura da cópia uma vez: `sudo rclone copy r2cifrado:nexopublico-<data>.dump /tmp/teste/` e `docker compose exec -T postgres pg_restore --list < /tmp/teste/nexopublico-<data>.dump | head`.
+Para conferir que um dump pode ser lido: `sudo sh -c 'docker compose exec -T postgres pg_restore --list < /srv/nexopublico/backups/nexopublico-<data>.dump' | head`.
 
 **Restauração** (como `postgres`: a extensão `pg_stat_statements` pertence ao superusuário, e o dono de cada objeto vem do próprio dump):
 ```sh
 docker compose stop backend frontend
-docker compose exec -T postgres pg_restore -U postgres -d nexopublico --clean --if-exists < arquivo.dump
+sudo sh -c 'docker compose exec -T postgres pg_restore -U postgres -d nexopublico --clean --if-exists < /srv/nexopublico/backups/nexopublico-<data>.dump'
 docker compose start backend frontend
 ```
 
