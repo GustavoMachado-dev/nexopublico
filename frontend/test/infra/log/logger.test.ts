@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LogLevel } from "~/core/ports/logger";
-import { createLogger, type LoggerOptions } from "~/infra/log/logger.server";
+import { createLogger, loggerSettings, type LoggerOptions } from "~/infra/log/logger.server";
 
 function capture(options: Partial<LoggerOptions> = {}) {
   const lines: { level: LogLevel; line: string }[] = [];
@@ -67,5 +67,19 @@ describe("createLogger", () => {
     const { logger, lines } = capture({ format: "text" });
     logger.warn("config.site_url_missing", { effect: "no sitemap" });
     expect(lines[0].line).toBe("12:00:00.000 WARN  [app] config.site_url_missing effect=no sitemap");
+  });
+});
+
+describe("loggerSettings", () => {
+  it("reads the level and the format, JSON by default only in production", () => {
+    expect(loggerSettings({ NODE_ENV: "production" })).toEqual({ level: "info", format: "json" });
+    expect(loggerSettings({})).toEqual({ level: "info", format: "text" });
+    expect(loggerSettings({ NEXO_LOG_NIVEL: "debug", NEXO_LOG_FORMATO: "json" })).toEqual({ level: "debug", format: "json" });
+    expect(loggerSettings({ NODE_ENV: "production", NEXO_LOG_FORMATO: "texto" }).format).toBe("text");
+  });
+
+  it("ignores a level it does not know", () => {
+    expect(loggerSettings({ NEXO_LOG_NIVEL: "verbose" }).level).toBe("info");
+    expect(loggerSettings({ NEXO_LOG_NIVEL: "toString" }).level).toBe("info");
   });
 });

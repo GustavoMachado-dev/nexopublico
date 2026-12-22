@@ -6,9 +6,7 @@
  * @module ~/lib/config.server
  * @layer infra
  */
-import type { LogLevel } from "~/core/ports/logger";
-
-const LOG_LEVELS: readonly LogLevel[] = ["debug", "info", "warn", "error"];
+import { loggerSettings } from "~/infra/log/logger.server";
 
 function positive(value: string | undefined, fallback: number): number {
   const n = Number(value);
@@ -50,10 +48,7 @@ const panelSecret = panelPassword(process.env.NEXO_PAINEL_SENHA);
  */
 export const config = {
   /** Application log (infra/log): minimum level and format. JSON lines in production, readable text otherwise. */
-  log: {
-    level: (LOG_LEVELS as readonly string[]).includes(process.env.NEXO_LOG_NIVEL ?? "") ? (process.env.NEXO_LOG_NIVEL as LogLevel) : "info",
-    format: (process.env.NEXO_LOG_FORMATO ?? (process.env.NODE_ENV === "production" ? "json" : "texto")) === "json" ? "json" : "text",
-  } as { level: LogLevel; format: "json" | "text" },
+  log: loggerSettings(process.env),
   /**
    * Backend address and the limits of the calls this server makes to it (infra/backend). `concurrency` is the
    * bulkhead for the visitors' calls: above it, calls wait up to `waitMs` for a free slot and then answer 503.

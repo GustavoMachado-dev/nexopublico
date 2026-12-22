@@ -27,6 +27,25 @@ export interface LoggerOptions {
   clock?: () => Date;
 }
 
+/**
+ * Level and format read from the environment, shared by the application's logger (lib/config.server) and the site
+ * server's (infra/server/start.server), which runs outside the build.
+ *
+ * @param env - Process environment, or the variables a test passes.
+ * @returns `info` unless NEXO_LOG_NIVEL names a level; JSON in production unless NEXO_LOG_FORMATO is `texto`, text
+ * elsewhere unless it is `json`.
+ * @env NEXO_LOG_NIVEL
+ * @env NEXO_LOG_FORMATO
+ * @env NODE_ENV
+ */
+export function loggerSettings(env: Readonly<Record<string, string | undefined>>): Pick<LoggerOptions, "level" | "format"> {
+  const level = env.NEXO_LOG_NIVEL ?? "";
+  return {
+    level: Object.hasOwn(ORDER, level) ? (level as LogLevel) : "info",
+    format: (env.NEXO_LOG_FORMATO ?? (env.NODE_ENV === "production" ? "json" : "texto")) === "json" ? "json" : "text",
+  };
+}
+
 /** stderr for warn and error, stdout for the rest: the split container runtimes expect. */
 export const consoleSink: LogSink = (level, line) => {
   if (level === "error" || level === "warn") console.error(line);
