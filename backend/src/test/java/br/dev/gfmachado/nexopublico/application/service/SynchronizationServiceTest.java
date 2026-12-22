@@ -1,6 +1,7 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
 import br.dev.gfmachado.nexopublico.application.dto.DataLoadResultDTO;
+import br.dev.gfmachado.nexopublico.application.port.DataLoadMetricsPort;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.LoadYearUsecase;
 import br.dev.gfmachado.nexopublico.core.model.DatasetExport;
 import br.dev.gfmachado.nexopublico.core.model.ExportDataset;
@@ -11,6 +12,7 @@ import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -25,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Cache invalidation around the bulk loads, with small fakes in place of the use cases: the read caches and the edge
- * are cleared only after work that wrote data, or that failed midway.
+ * are cleared only after work that wrote data, or that failed midway. Every data load is reported to the metrics.
  */
 class SynchronizationServiceTest {
 
@@ -35,6 +37,7 @@ class SynchronizationServiceTest {
     private final AtomicInteger purges = new AtomicInteger();
     private Supplier<List<DataLoadResultDTO>> yearLoad = List::of;
     private List<DatasetExport> repaired = List.of();
+    private final List<String> measured = new ArrayList<>();
     private SynchronizationService synchronization;
 
     @BeforeEach
@@ -68,7 +71,23 @@ class SynchronizationServiceTest {
             null,
             exports,
             caches,
-            purges::incrementAndGet
+            purges::incrementAndGet,
+            new DataLoadMetricsPort() {
+                @Override
+                public void loadFinished(DataLoadQueue.Kind kind, List<DataLoadResultDTO> steps, Duration duration) {
+                    measured.add(kind + " " + steps.size() + " passos");
+                }
+
+                @Override
+                public void loadFailed(DataLoadQueue.Kind kind, Duration duration) {
+                    measured.add(kind + " falhou");
+                }
+
+                @Override
+                public void repairFailed(DataLoadQueue.Kind kind) {
+                    throw new UnsupportedOperationException();
+                }
+            }
         );
 
         cache().put("chave", "valor");
@@ -141,6 +160,19 @@ class SynchronizationServiceTest {
         assertThat(cache().get("chave")).isNull();
         assertThat(purges).hasValue(1);
         assertThat(synchronization.inProgress()).isFalse();
+        assertThat(measured).containsExactly("ANO falhou");
+    }
+
+    @Test
+    void loadReportsItsStepsToTheMetrics() {
+        yearLoad = () -> List.of(
+            DataLoadResultDTO.unchanged("proposicoes", YEAR, Duration.ZERO),
+            DataLoadResultDTO.completed(1, "eventos", YEAR, 10, 10, 0, Duration.ZERO)
+        );
+
+        synchronization.loadYear(YEAR, false);
+
+        assertThat(measured).containsExactly("ANO 2 passos");
     }
 
     @Test

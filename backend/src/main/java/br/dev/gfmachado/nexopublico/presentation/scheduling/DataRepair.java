@@ -1,6 +1,8 @@
 package br.dev.gfmachado.nexopublico.presentation.scheduling;
 
 import br.dev.gfmachado.nexopublico.application.dto.DataLoadResultDTO;
+import br.dev.gfmachado.nexopublico.application.port.DataLoadMetricsPort;
+import br.dev.gfmachado.nexopublico.application.service.DataLoadQueue;
 import br.dev.gfmachado.nexopublico.application.service.SynchronizationService;
 import br.dev.gfmachado.nexopublico.core.rule.ChamberCalendar;
 import br.dev.gfmachado.nexopublico.core.rule.DataCoverage;
@@ -27,7 +29,8 @@ import java.util.function.Supplier;
  *
  * An item that keeps failing (a Chamber outage, a file not published yet or rejected) waits longer after each
  * failure: {@link #RETRY}, then twice that, up to {@link #MAX_WAIT}. Each attempt downloads the files again and
- * clears the caches, so a lasting failure must not repeat every hour.
+ * clears the caches, so a lasting failure must not repeat every hour. Each failed attempt (the load threw or a step
+ * failed) is also counted in the metrics (DataLoadMetricsPort), so a lasting failure shows without reading the logs.
  * Enabled with the automatic data loads (nexopublico.agendamento.habilitado), so it does not download data in
  * development.
  *
@@ -55,6 +58,9 @@ public class DataRepair {
 
     private final SynchronizationService synchronization;
 
+    /** Counter of the failed attempts. */
+    private final DataLoadMetricsPort metrics;
+
     /** Source of today's date and of the attempt times. */
     private final Clock clock;
 
@@ -64,9 +70,10 @@ public class DataRepair {
     /** Attempts of each item so far, for the growing wait. */
     private final Map<String, Integer> tries = new HashMap<>();
 
-    /** Uses the synchronization service to find and load what is missing. */
-    public DataRepair(SynchronizationService synchronization, Clock clock) {
+    /** Uses the synchronization service to find and load what is missing, and the metrics to count failures. */
+    public DataRepair(SynchronizationService synchronization, DataLoadMetricsPort metrics, Clock clock) {
         this.synchronization = synchronization;
+        this.metrics = metrics;
         this.clock = clock;
     }
 
@@ -80,10 +87,24 @@ public class DataRepair {
 
         // Reference data first: the annual files refer to its terms, deputies and bodies.
         for (int term : gap.terms()) {
-            if (attempt("legislatura " + term, now, () -> synchronization.loadRegistries(term, false))) return;
+            boolean usedUp = attempt(
+                DataLoadQueue.Kind.REFERENCE_DATA,
+                "legislatura " + term,
+                now,
+                () -> synchronization.loadRegistries(term, false)
+            );
+
+            if (usedUp) return;
         }
         for (int year : gap.years()) {
-            if (attempt("ano " + year, now, () -> synchronization.loadYear(year, false))) return;
+            boolean usedUp = attempt(
+                DataLoadQueue.Kind.YEAR,
+                "ano " + year,
+                now,
+                () -> synchronization.loadYear(year, false)
+            );
+
+            if (usedUp) return;
         }
     }
 
@@ -91,9 +112,15 @@ public class DataRepair {
      * Loads the item unless its wait is not over. Whether it worked shows in the next round: a loaded item is no
      * longer missing, and one still missing waits {@link #RETRY} times 2^(attempts - 1), up to {@link #MAX_WAIT}.
      *
+     * @param kind kind of data load of the item, for the failure counter
      * @return whether this round is used up (the item ran, failed or found another data load in progress)
      */
-    private boolean attempt(String item, Instant now, Supplier<List<DataLoadResultDTO>> load) {
+    private boolean attempt(
+        DataLoadQueue.Kind kind,
+        String item,
+        Instant now,
+        Supplier<List<DataLoadResultDTO>> load
+    ) {
         Instant next = nextAttempt.get(item);
         if (next != null && next.isAfter(now)) return false;
 
@@ -113,6 +140,10 @@ public class DataRepair {
                 .filter(r -> r.situation() == DataLoadResultDTO.Situation.FAILED)
                 .count();
 
+            if (failures > 0) {
+                metrics.repairFailed(kind);
+            }
+
             log.warn(
                 "Data repair ({}): the item was missing; {} steps, {} failures",
                 item,
@@ -125,6 +156,7 @@ public class DataRepair {
             tries.merge(item, -1, Integer::sum);
             log.info("Data repair ({}) postponed: a data load is in progress", item);
         } catch (RuntimeException e) {
+            metrics.repairFailed(kind);
             log.error("Data repair ({}) failed", item, e);
         }
         return true;

@@ -1,6 +1,8 @@
 package br.dev.gfmachado.nexopublico.presentation.scheduling;
 
 import br.dev.gfmachado.nexopublico.application.dto.DataLoadResultDTO;
+import br.dev.gfmachado.nexopublico.application.port.DataLoadMetricsPort;
+import br.dev.gfmachado.nexopublico.application.service.DataLoadQueue;
 import br.dev.gfmachado.nexopublico.application.service.SynchronizationService;
 import br.dev.gfmachado.nexopublico.core.rule.DataCoverage;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,11 +34,13 @@ class DataRepairTest {
     private final List<LocalDate> askedDays = new ArrayList<>();
     private DataCoverage.Gap gap = new DataCoverage.Gap(List.of(), List.of());
     private Supplier<List<DataLoadResultDTO>> outcome = List::of;
+    private final List<DataLoadQueue.Kind> repairFailures = new ArrayList<>();
     private DataRepair repair;
 
     @BeforeEach
     void setUp() {
         SynchronizationService synchronization = new SynchronizationService(
+            null,
             null,
             null,
             null,
@@ -67,7 +71,22 @@ class DataRepairTest {
             }
         };
 
-        repair = new DataRepair(synchronization, clock);
+        DataLoadMetricsPort metrics = new DataLoadMetricsPort() {
+            @Override
+            public void loadFinished(DataLoadQueue.Kind kind, List<DataLoadResultDTO> steps, Duration duration) {
+            }
+
+            @Override
+            public void loadFailed(DataLoadQueue.Kind kind, Duration duration) {
+            }
+
+            @Override
+            public void repairFailed(DataLoadQueue.Kind kind) {
+                repairFailures.add(kind);
+            }
+        };
+
+        repair = new DataRepair(synchronization, metrics, clock);
     }
 
     @Test
@@ -145,6 +164,7 @@ class DataRepairTest {
         clock.advance(SECOND);
         repair.repair();
         assertThat(loads).hasSize(3);
+        assertThat(repairFailures).isEmpty();
     }
 
     @Test
@@ -158,6 +178,25 @@ class DataRepairTest {
         assertThatNoException().isThrownBy(repair::repair);
 
         assertThat(loads).containsExactly("ano 2026");
+        assertThat(repairFailures).containsExactly(DataLoadQueue.Kind.YEAR);
+    }
+
+    @Test
+    void failedStepCountsAsARepairFailure() {
+        gap = new DataCoverage.Gap(List.of(57), List.of());
+        outcome = () -> List.of(
+            DataLoadResultDTO.failed(
+                null,
+                "deputados",
+                57,
+                Duration.ZERO,
+                "HTTP 503"
+            )
+        );
+
+        repair.repair();
+
+        assertThat(repairFailures).containsExactly(DataLoadQueue.Kind.REFERENCE_DATA);
     }
 
     /** Clock fixed at an instant the test moves forward. */

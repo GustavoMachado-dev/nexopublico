@@ -1,6 +1,7 @@
 package br.dev.gfmachado.nexopublico.application.service;
 
 import br.dev.gfmachado.nexopublico.application.dto.DataLoadResultDTO;
+import br.dev.gfmachado.nexopublico.application.port.DataLoadMetricsPort;
 import br.dev.gfmachado.nexopublico.core.model.ExportDataset;
 import br.dev.gfmachado.nexopublico.core.model.DatasetExport;
 import br.dev.gfmachado.nexopublico.application.usecases.cases.synchronization.LoadYearUsecase;
@@ -30,7 +31,9 @@ import java.util.function.Supplier;
  * Coordinates bulk data loads and export generation. Each use case defines
  * the transactions for its steps. An instance-level lock protects bulk work
  * and the subsequent invalidation of read caches, which only happens when the
- * work wrote data (or failed midway).
+ * work wrote data (or failed midway). Every data load, whoever started it (the
+ * schedules, the data repair or the admin queue), reports its duration, outcome
+ * and rows to DataLoadMetricsPort.
  */
 @Service
 public class SynchronizationService {
@@ -53,9 +56,10 @@ public class SynchronizationService {
     private final DatasetExportService exports;
     private final CacheManager caches;
     private final EdgeCachePort edge;
+    private final DataLoadMetricsPort metrics;
     private final ReentrantLock loading = new ReentrantLock();
 
-    /** Receives the use cases, export service, cache manager and the edge cache. */
+    /** Receives the use cases, export service, cache manager, the edge cache and the data load metrics. */
     public SynchronizationService(
         LoadReferenceDataUsecase registrations,
         LoadYearUsecase year,
@@ -66,7 +70,8 @@ public class SynchronizationService {
         FindMissingDataUsecase missing,
         DatasetExportService exports,
         CacheManager caches,
-        EdgeCachePort edge
+        EdgeCachePort edge,
+        DataLoadMetricsPort metrics
     ) {
         this.exports = exports;
         this.queue = queue;
@@ -78,6 +83,7 @@ public class SynchronizationService {
         this.summaries = summaries;
         this.caches = caches;
         this.edge = edge;
+        this.metrics = metrics;
     }
 
     /**
@@ -91,12 +97,15 @@ public class SynchronizationService {
     /** Loads reference data and reports progress at each step. */
     public List<DataLoadResultDTO> loadRegistries(int term, boolean force, Consumer<DataLoadResultDTO> progress) {
         return exclusive(
-            () -> registrations.execute(
-                new LoadReferenceDataUsecase.Input(
-                    term,
-                    force
-                ),
-                progress
+            () -> measured(
+                DataLoadQueue.Kind.REFERENCE_DATA,
+                () -> registrations.execute(
+                    new LoadReferenceDataUsecase.Input(
+                        term,
+                        force
+                    ),
+                    progress
+                )
             ),
             SynchronizationService::anyCompleted
         );
@@ -114,12 +123,15 @@ public class SynchronizationService {
     public List<DataLoadResultDTO> loadYear(int year, boolean force, Consumer<DataLoadResultDTO> progress) {
         return exclusive(
             () -> {
-                List<DataLoadResultDTO> results = this.year.execute(
-                    new LoadYearUsecase.Input(
-                        year,
-                        force
-                    ),
-                    progress
+                List<DataLoadResultDTO> results = measured(
+                    DataLoadQueue.Kind.YEAR,
+                    () -> this.year.execute(
+                        new LoadYearUsecase.Input(
+                            year,
+                            force
+                        ),
+                        progress
+                    )
                 );
                 generateExportsIfCompleted(year, results);
                 return results;
@@ -150,13 +162,22 @@ public class SynchronizationService {
         boolean force,
         Consumer<DataLoadResultDTO> progress
     ) {
+        DataLoadQueue.Kind kind = switch (group) {
+            case PROPOSALS -> DataLoadQueue.Kind.PROPOSALS;
+            case EVENTS -> DataLoadQueue.Kind.EVENTS;
+            case VOTING_EVENTS -> DataLoadQueue.Kind.VOTING_EVENTS;
+        };
+
         return exclusive(
             () -> {
-                List<DataLoadResultDTO> results = this.year.executeGroup(
-                    year,
-                    group,
-                    force,
-                    progress
+                List<DataLoadResultDTO> results = measured(
+                    kind,
+                    () -> this.year.executeGroup(
+                        year,
+                        group,
+                        force,
+                        progress
+                    )
                 );
                 generateExportsIfCompleted(year, results);
                 return results;
@@ -188,10 +209,13 @@ public class SynchronizationService {
     public DataLoadResultDTO loadExpenses(int year, boolean force) {
         return exclusive(
             () -> {
-                DataLoadResultDTO r = expenses.execute(
-                    new LoadYearExpensesUsecase.Input(
-                        year,
-                        force
+                DataLoadResultDTO r = measuredStep(
+                    DataLoadQueue.Kind.EXPENSES,
+                    () -> expenses.execute(
+                        new LoadYearExpensesUsecase.Input(
+                            year,
+                            force
+                        )
                     )
                 );
                 if (completed(r)) {
@@ -213,7 +237,10 @@ public class SynchronizationService {
     public DataLoadResultDTO recalculateSummaries(int year) {
         return exclusive(
             () -> {
-                DataLoadResultDTO r = summaries.execute(year);
+                DataLoadResultDTO r = measuredStep(
+                    DataLoadQueue.Kind.SUMMARIES,
+                    () -> summaries.execute(year)
+                );
                 if (completed(r)) {
                     exports.generate(
                         year,
@@ -247,6 +274,30 @@ public class SynchronizationService {
             exports::repair,
             SynchronizationService::regenerated
         );
+    }
+
+    /**
+     * Runs a data load of the kind and reports it to the metrics: its steps when it returns, the failure when it
+     * throws (the exception goes on to the caller).
+     */
+    private List<DataLoadResultDTO> measured(DataLoadQueue.Kind kind, Supplier<List<DataLoadResultDTO>> load) {
+        long start = System.nanoTime();
+
+        try {
+            List<DataLoadResultDTO> steps = load.get();
+            Duration took = Duration.ofNanos(System.nanoTime() - start);
+            metrics.loadFinished(kind, steps, took);
+            return steps;
+        } catch (RuntimeException e) {
+            Duration took = Duration.ofNanos(System.nanoTime() - start);
+            metrics.loadFailed(kind, took);
+            throw e;
+        }
+    }
+
+    /** Same as measured, for a data load made of a single step. */
+    private DataLoadResultDTO measuredStep(DataLoadQueue.Kind kind, Supplier<DataLoadResultDTO> load) {
+        return measured(kind, () -> List.of(load.get())).getFirst();
     }
 
     /** Checks whether a load result reports completion. */
