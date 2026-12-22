@@ -15,6 +15,7 @@ import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import satori from "satori";
 import { Semaphore, SemaphoreTimeoutError } from "~/core/concurrency/semaphore";
 import { singleton } from "~/core/singleton";
+import logo from "./preview-logo.png?inline";
 import type { Preview } from "./sharing";
 
 /** Width of the preview images (Open Graph), in pixels. */
@@ -25,7 +26,7 @@ const MAX_CACHE = 300;
 const CONCURRENT = 2;
 const WAIT_MS = 2000;
 
-const COLOR = { text: "#0f172a", soft: "#475569", faint: "#64748b", accent: "#1d4ed8", line: "#dbeafe" };
+const COLOR = { text: "#0f172a", soft: "#475569", faint: "#64748b", line: "#dbeafe" };
 
 /** No render slot became free within WAIT_MS: the route answers 503 with Retry-After. */
 export class ServerBusy extends Error {}
@@ -107,7 +108,7 @@ interface ModelProps {
   footer: string;
 }
 
-/** Common frame: brand and overline, title, optional text, up to three numbers and the footer with the source. */
+/** Common frame: logo and overline, title, optional text, up to three numbers and the footer with the source. */
 function Model({ preview, footer }: ModelProps) {
   const lengthy = preview.title.length > 55;
 
@@ -127,9 +128,9 @@ function Model({ preview, footer }: ModelProps) {
       }}
     >
       <div style={{ display: "flex", flexDirection: "column" }}>
-        <div style={{ display: "flex", alignItems: "baseline", fontSize: 26 }}>
-          <span style={{ color: COLOR.accent, fontWeight: 700 }}>NexoPúblico</span>
-          <span style={{ color: COLOR.soft, marginLeft: 18 }}>{preview.overline}</span>
+        <div style={{ display: "flex", alignItems: "center", fontSize: 26 }}>
+          <img src={logo} width={260} height={60} />
+          {preview.overline && <span style={{ color: COLOR.soft, marginLeft: 28 }}>{preview.overline}</span>}
         </div>
         <div style={{ display: "flex", marginTop: 26, fontSize: lengthy ? 48 : 62, fontWeight: 700, lineHeight: 1.12 }}>{preview.title}</div>
         {preview.text && (

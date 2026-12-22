@@ -20,7 +20,7 @@ export type PreviewLine = { label: string; value: string; reference?: string };
 
 /** Content of a preview image: overline, title, text and labeled values. */
 export type Preview = {
-  /** Line above the title: page kind and period. */
+  /** Line above the title, beside the logo: page kind and period; empty on section pages. */
   overline: string;
   title: string;
   /** Optional paragraph (summary/ementa, section description). */
@@ -205,5 +205,5 @@ export const SECTIONS: Record<string, { title: string; text: string }> = {
  */
 export function sectionPreview(section: string): Preview | null {
   const s = SECTIONS[section];
-  return s ? { overline: "NexoPúblico", title: s.title, text: s.text, rows: [] } : null;
+  return s ? { overline: "", title: s.title, text: s.text, rows: [] } : null;
 }
