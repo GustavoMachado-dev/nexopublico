@@ -250,20 +250,30 @@ Backend e frontend enviam traces e métricas por OTLP (OpenTelemetry) ao Grafana
 
 **O que vai.** Traces: cada página começa no frontend e segue para o backend (cabeçalho `traceparent`), com as consultas SQL feitas dentro de cada requisição. Métricas: duração e contagem das requisições por rota (o modelo, como `/api/deputados/{id}`, nunca o endereço com valores), método e status; memória e threads da JVM e o pool de conexões; e as cargas (`nexopublico.data.load*`: duração, linhas lidas e gravadas e resultado por tipo de carga, falhas do reparo automático). A fração de páginas com trace é `OTEL_TRACES_SAMPLER_ARG` (0.2: 20%).
 
-**Para ligar.** No Grafana Cloud, *Connections → OpenTelemetry (OTLP)*: gere um token e anote o Instance ID. No servidor, calcule a credencial:
+**Para ligar.** No Grafana Cloud (grafana.com → *My Account* → o stack → bloco *OpenTelemetry* → *Configure*), o assistente cria um token e mostra a linha `OTEL_EXPORTER_OTLP_HEADERS` já pronta. No servidor, cole o valor dela (o que vem depois do primeiro `=`) quando o `read` pedir; ele não aparece na tela nem fica no histórico:
 
 ```sh
-printf '%s' '<instanceId>:<token>' | base64 -w0
+read -rsp "Headers: " OTH; echo; OTH=${OTH//\"/}
+sed -i '/^OTEL_EXPORTER_OTLP_\(ENDPOINT\|HEADERS\)=/d' .env
+printf 'OTEL_EXPORTER_OTLP_ENDPOINT=%s\nOTEL_EXPORTER_OTLP_HEADERS="%s"\n' "https://otlp-gateway-prod-sa-east-1.grafana.net/otlp" "$OTH" >> .env
+unset OTH
+docker compose up -d --wait
 ```
 
-No `.env`, com o resultado no lugar de `<base64>`:
+Se o assistente mostrar só o token, o cabeçalho é `Authorization=Basic%20` seguido de `base64 -w0` de `<instanceId>:<token>`; o Instance ID é o número no fim do endereço da página do stack (`.../stacks/<número>`). Para desligar, esvazie `OTEL_EXPORTER_OTLP_ENDPOINT`: sem ele, nada é enviado.
 
-```sh
-OTEL_EXPORTER_OTLP_ENDPOINT=https://otlp-gateway-prod-sa-east-1.grafana.net/otlp
-OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic <base64>"
-```
+**Dashboard.** `observabilidade/dashboard-nexopublico.json`: no Grafana, *Dashboards → New → Import → Upload dashboard JSON file*. Visão geral (páginas por minuto, erros 5xx, tempo das páginas, cargas das últimas 26 h), site, API e banco, e cargas de dados.
 
-Depois, `docker compose up -d --wait`. Para desligar, esvazie `OTEL_EXPORTER_OTLP_ENDPOINT`: sem ele, nada é enviado.
+**Alertas.** `observabilidade/alertas-grafana.json` é a exportação das regras (pasta *NexoPúblico*, grupo `nexopublico`, avaliado a cada minuto), com aviso pelo ponto de contato de e-mail. Sem dados, cada regra fica normal: madrugada sem visitas não dispara.
+
+| Regra | Dispara quando | Por quê |
+|---|---|---|
+| Site com erros | mais de 5% das páginas em 5xx por 10 min | `or vector(0)` mantém a razão em zero quando não há nenhum 5xx |
+| Site lento | p95 das páginas acima de 3 s por 10 min | sem tráfego o quantil é NaN e a regra não dispara |
+| Reparo automático falhando | 3 falhas ou mais em 6 h | uma falha isolada (portal da Câmara fora) é normal: o reparo tenta de novo |
+| Carga diária não rodou | nenhuma carga concluída em 26 h, por 30 min | a diária roda às 05:30; 26 h dão folga para uma carga demorada. Criar só depois da primeira carga com a telemetria ligada |
+
+Mudou uma regra no Grafana: exporte de novo (*Alert rules → Export*) e substitua o arquivo.
 
 **O que nunca vai** (LGPD; a política de privacidade promete o IP do visitante só em memória): IP do cliente (`X-Real-IP`, `X-Forwarded-For`, `CF-Connecting-IP`), user agent, cookies, `Authorization`, cabeçalhos `X-Nexo-*`, corpos de requisição, e-mails, tokens, query strings, valores das consultas SQL e mensagens de exceção. O backend remove esses atributos antes de exportar (`infrastructure/observability/TelemetryPrivacy`, provado em `TelemetryPrivacyTest`), e o Caddy descarta o `traceparent` vindo de fora, para que um visitante não escolha o trace.
 
