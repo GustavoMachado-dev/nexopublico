@@ -119,7 +119,7 @@ describe("the telemetry pipeline", () => {
     // Required again once the SDK runs: this require is the one the instrumentation hooks to patch node:http.
     createRequire(import.meta.url)("node:http");
     backend = await startBackend(received);
-    // The site's server as react-router-serve runs it: the root middleware names the span, a loader logs and calls
+    // A stand-in for the site server (infra/server): the root middleware names the span, a loader logs and calls
     // the backend with the internal credential and the visitor's IP.
     site = await listen(
       http.createServer(async (_request: IncomingMessage, response: ServerResponse) => {
