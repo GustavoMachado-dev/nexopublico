@@ -12,14 +12,15 @@
  */
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { createRequestHandler } from "@react-router/express";
 import type { ServerBuild } from "react-router";
 import { createLogger, loggerSettings } from "../log/logger.server.ts";
 import { traceFields } from "../telemetry/trace-context.server.ts";
 import { closeOnSignals, createSiteApp, listenPort } from "./site-server.server.ts";
 
-// Before the build is imported: React picks its production code from NODE_ENV when it loads.
+// React picks its production code from NODE_ENV when it first loads, so @react-router/express (which loads React)
+// and the build are imported only after it is set: a static import would run before this line.
 process.env.NODE_ENV ??= "production";
+const { createRequestHandler } = await import("@react-router/express");
 
 const logger = createLogger({ ...loggerSettings(process.env), context: traceFields });
 const serverLog = logger.child("server");
