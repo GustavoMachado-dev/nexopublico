@@ -96,7 +96,6 @@ services:
       NEXO_DB_URL: jdbc:postgresql://postgres:5432/nexopublico
       NEXO_DB_USER: nexopublico_app
       NEXO_DB_PASSWORD: ${NEXO_DB_APP_PASSWORD}
-      # Migrações (Flyway) com o dono do esquema; o resto da aplicação, com nexopublico_app.
       SPRING_FLYWAY_USER: nexopublico
       SPRING_FLYWAY_PASSWORD: ${NEXO_DB_PASSWORD}
       NEXO_ADMIN_PASSWORD: ${NEXO_ADMIN_PASSWORD:?defina NEXO_ADMIN_PASSWORD no .env}
@@ -104,7 +103,6 @@ services:
       # O Caddy sobrescreve este cabeçalho em toda requisição, e o backend não tem porta pública.
       NEXO_CABECALHO_IP: X-Real-IP
       NEXO_AGENDAMENTO: ${NEXO_AGENDAMENTO:-true}
-      # Contas de usuário (contas-email.md). Desligadas por padrão.
       NEXO_CONTAS: ${NEXO_CONTAS:-false}
       NEXO_SEGREDO_CODIGOS: ${NEXO_SEGREDO_CODIGOS:-}
       NEXO_EMAIL_REMETENTE: ${NEXO_EMAIL_REMETENTE:-}
@@ -166,10 +164,8 @@ services:
       # interna. Sem NEXO_PAINEL_SENHA, /painel responde 404 e a credencial de /admin nem chega ao frontend.
       NEXO_PAINEL_SENHA: ${NEXO_PAINEL_SENHA:-}
       NEXO_ADMIN_PASSWORD: ${NEXO_PAINEL_SENHA:+${NEXO_ADMIN_PASSWORD}}
-      # Cloudflare Turnstile no cadastro e na recuperação de senha: liga só com as duas chaves.
       NEXO_TURNSTILE_CHAVE: ${NEXO_TURNSTILE_CHAVE:-}
       NEXO_TURNSTILE_SEGREDO: ${NEXO_TURNSTILE_SEGREDO:-}
-      # Segundos que o Cloudflare pode guardar cada página pública (README, seção "Cache na borda"). 0: desligado.
       NEXO_CACHE_BORDA: ${NEXO_CACHE_BORDA:-0}
     # Processos iguais atrás do Caddy, que manda cada visitante sempre ao mesmo (Caddyfile).
     deploy:
@@ -202,7 +198,6 @@ services:
       retries: 3
     environment:
       NEXO_DOMINIO: ${NEXO_DOMINIO}
-      # IPs ou faixas que podem abrir /painel, separados por espaço. Vazio: ninguém de fora.
       NEXO_PAINEL_IPS: ${NEXO_PAINEL_IPS:-127.0.0.1/32}
     # Só 443: o Cloudflare redireciona HTTP para HTTPS na borda e fala com a origem em HTTPS. Só em IPv4: em IPv6, o
     # Docker entrega a conexão pelo docker-proxy, e o Caddy a veria vindo da rede interna, sem confiar no

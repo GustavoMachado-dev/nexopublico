@@ -69,7 +69,7 @@ try {
     exit 1
 }
 
-# Review: uma linha por recurso. As cargas (POST) trazem 'situacao'; o historico (GET) traz 'status'.
+# As cargas (POST) trazem 'situacao'; o historico (GET) traz 'status'.
 $itens = @($resp)
 $campo = if ($itens.Count -gt 0) { @('situacao','status') | Where-Object { $itens[0].PSObject.Properties.Name -contains $_ } | Select-Object -First 1 }
 if ($campo) {

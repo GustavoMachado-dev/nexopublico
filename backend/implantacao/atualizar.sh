@@ -16,7 +16,6 @@ cd "$IMPLANTACAO"
 forcar=false
 [ "${1:-}" = "--forcar" ] && forcar=true
 
-# Valor de uma variável do .env, sem aspas em volta. Vazio se ausente.
 env_valor() {
   local v
   v=$(grep -E "^$1=" .env | tail -n 1 | cut -d= -f2- | tr -d '\r') || true
@@ -29,7 +28,6 @@ antes=$(git -C "$REPO" rev-parse HEAD)
 git -C "$REPO" pull --ff-only
 depois=$(git -C "$REPO" rev-parse HEAD)
 
-# Pasta mudou entre os dois commits: o diff só olha o que veio no pull.
 mudou() { [ "$antes" != "$depois" ] && ! git -C "$REPO" diff --quiet "$antes" "$depois" -- "$@"; }
 
 backend_mudou=false; frontend_mudou=false; caddy_mudou=false
@@ -46,7 +44,6 @@ fi
 if $backend_mudou || $forcar; then docker compose build backend; fi
 if $frontend_mudou || $forcar; then docker compose build frontend; fi
 
-# Recria só os serviços cuja imagem ou configuração mudou, e espera todos ficarem saudáveis.
 docker compose up -d --wait --wait-timeout 300
 
 # O Caddyfile é montado como arquivo: o Caddy só lê a versão nova ao reiniciar.
