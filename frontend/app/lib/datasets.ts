@@ -92,3 +92,30 @@ export function checksums(dataset: string, files: { ano: number; sha256: string 
     .map((a) => `${a.sha256}  ${downloadName(dataset, a.ano)}`)
     .join("\n");
 }
+
+/** Piece of a dataset note: plain text, or a column name or literal value written between backticks. */
+export interface NotePart {
+  text: string;
+  code: boolean;
+}
+
+/**
+ * Splits a dataset note at its backticks (the catalog marks column names and literal values as `code`, the same
+ * markup the data package description accepts as CommonMark). An unpaired backtick stays as text.
+ *
+ * @param note - One of the dataset's `observacoes`.
+ */
+export function noteParts(note: string): NotePart[] {
+  return note
+    .split(/(`[^`]+`)/)
+    .filter((piece) => piece !== "")
+    .map((piece) =>
+      piece.length > 2 && piece.startsWith("`") && piece.endsWith("`") ? { text: piece.slice(1, -1), code: true } : { text: piece, code: false },
+    );
+}
+
+/** A dataset note as plain text, without the backticks, for places that show no markup (schema.org description). */
+export const plainNote = (note: string) =>
+  noteParts(note)
+    .map((part) => part.text)
+    .join("");

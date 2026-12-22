@@ -2,7 +2,7 @@
   "titulo": "Votos nominais",
   "descricao": "Voto de cada deputado em cada votação nominal do ano, com o partido na data e a orientação do Governo.",
   "observacoes": [
-    "A orientação do partido não é repetida aqui porque a Câmara a publica por bancada, e partidos em bloco seguem a orientação do bloco; ela está no conjunto orientacoes."
+    "A orientação do partido não vem aqui: a Câmara a publica por bancada, e partidos em bloco seguem a orientação do bloco. Ela está em Orientações de bancada (`orientacoes`)."
   ],
   "campos": [
     {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checksums, downloadName, filesSummary, latestFile, pageCatalog } from "~/lib/datasets";
+import { checksums, downloadName, filesSummary, latestFile, noteParts, pageCatalog, plainNote } from "~/lib/datasets";
 import type { DataCatalog, DataFile, FileOrigin } from "~/types/data";
 
 const origin = (cargaId: number, recurso: string, ano: number | null, origem: string | null): FileOrigin => ({
@@ -108,5 +108,28 @@ describe("checksums", () => {
         { ano: 2024, sha256: "bb" },
       ]),
     ).toBe("bb  nexopublico-votos-2024.csv.gz\naa  nexopublico-votos-2023.csv.gz");
+  });
+});
+
+describe("noteParts", () => {
+  it("marks the text between backticks as code and keeps the rest as text", () => {
+    expect(noteParts("`ano` e `mes` são a competência")).toEqual([
+      { text: "ano", code: true },
+      { text: " e ", code: false },
+      { text: "mes", code: true },
+      { text: " são a competência", code: false },
+    ]);
+    expect(noteParts("começam com `=` ou `@`.")).toEqual([
+      { text: "começam com ", code: false },
+      { text: "=", code: true },
+      { text: " ou ", code: false },
+      { text: "@", code: true },
+      { text: ".", code: false },
+    ]);
+  });
+
+  it("leaves an unpaired backtick as text, and plainNote drops only the paired ones", () => {
+    expect(noteParts("um ` solto")).toEqual([{ text: "um ` solto", code: false }]);
+    expect(plainNote("`deputado_id` vem vazio, e um ` solto fica")).toBe("deputado_id vem vazio, e um ` solto fica");
   });
 });

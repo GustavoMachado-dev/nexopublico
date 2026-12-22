@@ -1,8 +1,8 @@
 {
   "titulo": "Orientações de bancada",
-  "descricao": "Orientações publicadas pela Câmara para cada votação do ano: partidos, blocos e lideranças (Governo, Maioria, Minoria, Oposição).",
+  "descricao": "Orientação de voto publicada pela Câmara em cada votação do ano, por partido, bloco ou liderança (Governo, Maioria, Minoria, Oposição).",
   "observacoes": [
-    "Um bloco aparece pela sigla do bloco, sem partido; a composição dos blocos não está neste conjunto."
+    "Quando a bancada é um bloco, `bancada` traz a sigla do bloco e `partido` fica vazio. A composição dos blocos não está neste conjunto."
   ],
   "campos": [
     {

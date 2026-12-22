@@ -1,9 +1,9 @@
 {
   "titulo": "Votações",
-  "descricao": "Votações da Câmara no ano (data da votação), nominais e simbólicas, com órgão, objeto, resultado e placar registrados.",
+  "descricao": "Votações da Câmara no ano (pela data da votação), nominais e simbólicas, com órgão, objeto, resultado e placar.",
   "observacoes": [
-    "Votações simbólicas não têm voto individual: o placar é zero.",
-    "Campos de texto são reproduzidos como a Câmara os publica; alguns começam com = + - ou @. Em planilhas, importe-os como texto para que não sejam interpretados como fórmula."
+    "Votações simbólicas (`nominal` falso) não têm voto individual: `votos_sim`, `votos_nao` e `votos_outros` ficam em zero.",
+    "Os textos vêm exatamente como a Câmara publica, e alguns começam com `=`, `+`, `-` ou `@`. Na planilha, importe essas colunas como texto para que não sejam lidas como fórmula."
   ],
   "campos": [
     {

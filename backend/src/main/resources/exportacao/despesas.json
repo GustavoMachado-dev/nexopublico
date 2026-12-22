@@ -1,11 +1,11 @@
 {
   "titulo": "Despesas da cota parlamentar",
-  "descricao": "Lançamentos da Cota para o Exercício da Atividade Parlamentar no ano de competência, com deputado, categoria, fornecedor e valores.",
+  "descricao": "Cada lançamento da Cota para o Exercício da Atividade Parlamentar (CEAP) no ano de competência: deputado, categoria, fornecedor e valores.",
   "observacoes": [
-    "ano e mes são a competência do lançamento na cota; data_documento é a data do documento fiscal, que pode ser de outro mês.",
-    "Lançamentos de lideranças partidárias não têm deputado (deputado_id vazio).",
-    "Documento de fornecedor pessoa física (CPF) sai mascarado: ***.456.789-**.",
-    "Campos de texto são reproduzidos como a Câmara os publica; alguns começam com = + - ou @. Em planilhas, importe-os como texto para que não sejam interpretados como fórmula."
+    "`ano` e `mes` são a competência do lançamento; `data_documento` é a data do documento fiscal e pode cair em outro mês.",
+    "Lançamentos das lideranças partidárias não têm deputado: `deputado_id` vem vazio.",
+    "O CPF de fornecedor pessoa física vem mascarado, no formato `***.456.789-**`.",
+    "Os textos vêm exatamente como a Câmara publica, e alguns começam com `=`, `+`, `-` ou `@`. Na planilha, importe essas colunas como texto para que não sejam lidas como fórmula."
   ],
   "campos": [
     {

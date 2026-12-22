@@ -1,10 +1,10 @@
 {
   "titulo": "Proposições",
-  "descricao": "Proposições do ano (ano do número da proposição) na base do NexoPúblico, com situação, órgão atual, temas e deputados autores.",
+  "descricao": "Proposições do ano carregadas no NexoPúblico, pelo ano do número (como em PL 1234/2025), com situação, órgão atual, temas e deputados autores.",
   "observacoes": [
-    "Inclui todos os tipos carregados (projetos, requerimentos, emendas...).",
-    "autores_deputados lista só autores que são deputados, separados por |, na ordem de autoria; autores institucionais (Executivo, comissões) ficam de fora.",
-    "Campos de texto são reproduzidos como a Câmara os publica; alguns começam com = + - ou @. Em planilhas, importe-os como texto para que não sejam interpretados como fórmula."
+    "Inclui todos os tipos carregados: projetos, requerimentos, emendas e outros.",
+    "`autores_deputados` lista só os autores que são deputados, na ordem de autoria e separados por `|`. Autores institucionais, como o Executivo e as comissões, ficam de fora.",
+    "Os textos vêm exatamente como a Câmara publica, e alguns começam com `=`, `+`, `-` ou `@`. Na planilha, importe essas colunas como texto para que não sejam lidas como fórmula."
   ],
   "campos": [
     {

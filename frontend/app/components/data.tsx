@@ -6,10 +6,20 @@
  * @layer presentation
  */
 import { bytes, instant, number } from "~/lib/format";
-import { checksums, downloadName, filesSummary, latestFile, type PageCatalog, type PageDataset, type SourceFile } from "~/lib/datasets";
+import {
+  checksums,
+  downloadName,
+  filesSummary,
+  latestFile,
+  noteParts,
+  plainNote,
+  type PageCatalog,
+  type PageDataset,
+  type SourceFile,
+} from "~/lib/datasets";
 import { resourceName } from "~/lib/resources";
 import { externalLink } from "~/lib/url";
-import { IconDownload, IconChevron, IconDocument, IconArrow } from "./icons";
+import { IconDownload, IconChevron, IconDocument, IconArrow, IconInfo } from "./icons";
 import { CopyText, Section } from "./ui";
 
 interface BaseSummaryProps {
@@ -104,6 +114,41 @@ function SourceFiles({ origins }: SourceFilesProps) {
   });
 }
 
+interface DatasetNotesProps {
+  dataset: string;
+  notes: string[];
+}
+
+/** What to know before using a dataset, with column names and literal values shown as code, as in the dictionary. */
+function DatasetNotes({ dataset, notes }: DatasetNotesProps) {
+  const heading = `notas-${dataset}`;
+  return (
+    <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-900/40">
+      <h3 id={heading} className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-slate-600 uppercase dark:text-slate-300">
+        <IconInfo className="text-accent-600 dark:text-accent-400" /> Antes de usar
+      </h3>
+      <ul className="space-y-1.5" aria-labelledby={heading}>
+        {notes.map((note) => (
+          <li key={note} className="flex gap-2">
+            <span aria-hidden="true" className="mt-[0.5625rem] size-1.5 shrink-0 rounded-full bg-accent-500" />
+            <span>
+              {noteParts(note).map((part, i) =>
+                part.code ? (
+                  <code key={i} className="rounded bg-slate-200/70 px-1 py-px font-mono text-xs dark:bg-slate-800">
+                    {part.text}
+                  </code>
+                ) : (
+                  part.text
+                ),
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 interface BaseDatasetProps {
   dataset: PageDataset;
   publicApi: string;
@@ -122,13 +167,7 @@ export function BaseDataset({ dataset: c, publicApi }: BaseDatasetProps) {
 
   return (
     <Section id={c.conjunto} className="scroll-mt-24" title={c.titulo} description={c.descricao}>
-      {c.observacoes.length > 0 && (
-        <ul className="mb-4 space-y-1 rounded-lg border-l-4 border-accent-300 bg-accent-50/70 py-2 pr-3 pl-4 text-sm dark:border-accent-700 dark:bg-accent-950/30">
-          {c.observacoes.map((o) => (
-            <li key={o}>{o}</li>
-          ))}
-        </ul>
-      )}
+      {c.observacoes.length > 0 && <DatasetNotes dataset={c.conjunto} notes={c.observacoes} />}
 
       {latest == null ? (
         <p className="muted text-sm">Ainda sem arquivos.</p>
@@ -290,7 +329,7 @@ export function StructuredData({ catalog, siteUrl, publicApi }: StructuredDataPr
         "@context": "https://schema.org",
         "@type": "Dataset",
         name: `${c.titulo} — NexoPúblico`,
-        description: `${c.descricao} ${c.observacoes.join(" ")}`.slice(0, 5000),
+        description: `${c.descricao} ${c.observacoes.map(plainNote).join(" ")}`.slice(0, 5000),
         url: `${siteUrl}/dados#${c.conjunto}`,
         license: catalog.licenca.url,
         isAccessibleForFree: true,

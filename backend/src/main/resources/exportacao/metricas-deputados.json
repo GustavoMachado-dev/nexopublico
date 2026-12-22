@@ -1,12 +1,12 @@
 {
   "titulo": "Métricas por deputado e ano",
-  "descricao": "Gasto da cota, presença em votações nominais do Plenário, fidelidade partidária, alinhamento com o governo, presença em reuniões e produção legislativa de cada deputado no ano, com numeradores e denominadores. São os valores que o site soma por legislatura.",
+  "descricao": "Indicadores de cada deputado no ano, com numerador e denominador: gasto da cota, presença em votações nominais do Plenário, fidelidade partidária, alinhamento com o governo, presença em reuniões e produção legislativa. O site soma esses valores por legislatura.",
   "observacoes": [
-    "Presença em votações = votos_registrados / votacoes_em_exercicio. Denominador: votações nominais do Plenário ocorridas em dias em que o deputado estava em exercício.",
-    "Fidelidade partidária = votos_fieis_ao_partido / votos_com_orientacao_partido; alinhamento com o governo = votos_alinhados_ao_governo / votos_com_orientacao_governo. Só entram votações com orientação Sim ou Não; a orientação de blocos é atribuída aos partidos que os compõem.",
-    "Presença em reuniões = presencas_em_reunioes / reunioes_como_membro, nas reuniões dos órgãos de que o deputado era membro.",
-    "Partido e UF são os do último mandato iniciado até 31 de dezembro do ano.",
-    "Um valor incomum não indica irregularidade."
+    "Presença em votações = `votos_registrados` ÷ `votacoes_em_exercicio`. O denominador conta as votações nominais do Plenário em dias em que o deputado estava em exercício.",
+    "Fidelidade partidária = `votos_fieis_ao_partido` ÷ `votos_com_orientacao_partido`; alinhamento com o governo = `votos_alinhados_ao_governo` ÷ `votos_com_orientacao_governo`. Só contam orientações Sim ou Não, e a orientação de um bloco vale para os partidos que o compõem.",
+    "Presença em reuniões = `presencas_em_reunioes` ÷ `reunioes_como_membro`, nas reuniões dos órgãos de que o deputado era membro.",
+    "`partido_fim_do_ano` e `uf_fim_do_ano` vêm do último mandato iniciado até 31 de dezembro do ano.",
+    "Um valor fora do comum não indica irregularidade."
   ],
   "campos": [
     {
