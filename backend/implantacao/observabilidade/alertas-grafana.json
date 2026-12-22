@@ -257,7 +257,7 @@
               "datasourceUid": "grafanacloud-prom",
               "model": {
                 "editorMode": "code",
-                "expr": "(sum(increase(nexopublico_data_load_milliseconds_count{outcome=~\"completed|no_changes\"}[26h])) or vector(0))",
+                "expr": "(sum(increase(nexopublico_data_load_milliseconds_count{outcome=~\"completed|no_changes\"}[26h])) or vector(0)) and on() (sum(count_over_time(nexopublico_data_load_milliseconds_count[7d])) > 0)",
                 "instant": true,
                 "intervalMs": 1000,
                 "legendFormat": "__auto",

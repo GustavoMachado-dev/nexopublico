@@ -271,9 +271,17 @@ Se o assistente mostrar só o token, o cabeçalho é `Authorization=Basic%20` se
 | Site com erros | mais de 5% das páginas em 5xx por 10 min | `or vector(0)` mantém a razão em zero quando não há nenhum 5xx |
 | Site lento | p95 das páginas acima de 3 s por 10 min | sem tráfego o quantil é NaN e a regra não dispara |
 | Reparo automático falhando | 3 falhas ou mais em 6 h | uma falha isolada (portal da Câmara fora) é normal: o reparo tenta de novo |
-| Carga diária não rodou | nenhuma carga concluída em 26 h, por 30 min | a diária roda às 05:30; 26 h dão folga para uma carga demorada. Criar só depois da primeira carga com a telemetria ligada |
+| Carga diária não rodou | nenhuma carga concluída em 26 h, por 30 min | a diária roda às 05:30; 26 h dão folga para uma carga demorada. Só vale depois da primeira carga registrada (`count_over_time` de 7 dias): antes, fica sem dados, e não há alarme falso |
 
-Mudou uma regra no Grafana: exporte de novo (*Alert rules → Export*) e substitua o arquivo.
+Para criar ou recriar as regras a partir do arquivo, crie no Grafana um token de service account com papel Editor (*Administration → Users and access → Service accounts*) e, no servidor:
+
+```sh
+read -rsp "Token: " GRAFANA_TOKEN; echo; export GRAFANA_TOKEN
+python3 observabilidade/importar-alertas.py https://<stack>.grafana.net
+unset GRAFANA_TOKEN
+```
+
+O script grava o grupo inteiro pela API de provisionamento e deixa as regras editáveis na interface; `--simular` mostra o que seria enviado. Apague o token depois. Mudou uma regra no Grafana: exporte de novo (*Alert rules → Export*) e substitua o arquivo.
 
 **Monitor de disponibilidade.** Os alertas acima dependem das métricas do próprio servidor: com ele fora do ar, elas param e nada dispara. O Synthetic Monitoring do Grafana testa o site de fora, a cada minuto, de São Paulo (check *Site (origem)*, tipo API Endpoint, com alerta de falha). O Cloudflare guarda a página inicial por até 1 h e a API por até 4 h, e um teste simples seguiria verde com a origem caída; por isso o check manda o cabeçalho `Cookie: __Host-nexo_sessao=sintetico`, que a regra de cache das páginas não guarda (seção 3), e o pedido chega ao Caddy, ao frontend e ao backend. Ele também exige SSL e o texto `NexoP.blico` na resposta (*Invert match*). O cookie inválido é tratado como visitante anônimo e não conta visita (a contagem depende de JavaScript). Um check por minuto de um local usa cerca de 43 mil das 100 mil execuções mensais do plano gratuito.
 
