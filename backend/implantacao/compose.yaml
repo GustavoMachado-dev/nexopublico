@@ -188,7 +188,7 @@ services:
     deploy:
       replicas: ${NEXO_FRONTEND_REPLICAS:-2}
     mem_limit: 384m
-    # robots.txt não consulta o backend: mede só se o processo responde. Cada verificação vira uma linha de log.
+    # robots.txt não consulta o backend: mede só se o processo responde.
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/robots.txt"]
       interval: 30s
