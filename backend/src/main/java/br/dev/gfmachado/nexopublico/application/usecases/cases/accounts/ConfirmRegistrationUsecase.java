@@ -17,7 +17,8 @@ import java.time.ZoneOffset;
 /**
  * Confirms a pending registration, creates the account and opens a session.
  * Invalid codes, expired registrations and exhausted attempts use the same
- * InvalidCodeException.
+ * InvalidCodeException. Every check counts one attempt, so a registration accepts at most
+ * {@value AccountCodes#ATTEMPTS} checks, even under concurrent requests.
  */
 @Component
 public class ConfirmRegistrationUsecase implements Usecase<ConfirmRegistrationUsecase.Input, AccountSessions.OpenSession> {
@@ -47,7 +48,7 @@ public class ConfirmRegistrationUsecase implements Usecase<ConfirmRegistrationUs
         this.parameters = parameters;
     }
 
-    /** Counts a code mismatch and creates the account after a successful match. */
+    /** Claims an attempt, checks the code and creates the account after a successful match. */
     @Override
     public AccountSessions.OpenSession execute(Input p) {
         String key = (NormalizedEmail.from(p.email())
@@ -57,6 +58,11 @@ public class ConfirmRegistrationUsecase implements Usecase<ConfirmRegistrationUs
 
         PendingRegistrationPort.Pending pending = requireActivePending(key);
 
+        // The attempt is claimed in the database before the check: parallel requests cannot go past the limit.
+        if (!pendingCount.claimAttempt(key, AccountCodes.ATTEMPTS)) {
+            throw new InvalidCodeException();
+        }
+
         boolean matches = VerificationCode.matches(
             pending.codeHash(),
             parameters.codesSecret(),
@@ -65,7 +71,6 @@ public class ConfirmRegistrationUsecase implements Usecase<ConfirmRegistrationUs
             p.code()
         );
         if (!matches) {
-            pendingCount.countAttempt(key);
             throw new InvalidCodeException();
         }
 
@@ -85,18 +90,13 @@ public class ConfirmRegistrationUsecase implements Usecase<ConfirmRegistrationUs
         return sessions.open(user, p.userAgent());
     }
 
-    /** Requires a pending registration whose expiration and attempt limit allow verification. */
+    /** Requires a pending registration that has not expired. */
     private PendingRegistrationPort.Pending requireActivePending(String key) {
-        PendingRegistrationPort.Pending pending = pendingCount.find(key)
+        return pendingCount.find(key)
             .filter(
                 x -> x.expiresAt().isAfter(
                     OffsetDateTime.now(ZoneOffset.UTC)
                 )
             ).orElseThrow(InvalidCodeException::new);
-
-        if (pending.attempts() >= AccountCodes.ATTEMPTS) {
-            throw new InvalidCodeException();
-        }
-        return pending;
     }
 }

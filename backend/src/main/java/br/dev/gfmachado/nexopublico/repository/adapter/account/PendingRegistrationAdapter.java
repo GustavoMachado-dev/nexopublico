@@ -84,10 +84,14 @@ public class PendingRegistrationAdapter implements PendingRegistrationPort {
     }
 
     @Override
-    public void countAttempt(String emailKey) {
-        jdbc.sql("UPDATE conta.cadastro_pendente SET tentativas = tentativas + 1 WHERE email = :c")
-            .param("c", emailKey)
-        .update();
+    public boolean claimAttempt(String emailKey, int limit) {
+        return jdbc.sql("""
+                        UPDATE conta.cadastro_pendente SET tentativas = tentativas + 1
+                         WHERE email = :c AND tentativas < :limite
+                    """)
+                    .param("c", emailKey)
+                    .param("limite", limit)
+        .update() == 1;
     }
 
     @Override

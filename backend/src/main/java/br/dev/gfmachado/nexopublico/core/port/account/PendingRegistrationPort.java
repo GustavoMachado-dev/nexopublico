@@ -16,7 +16,13 @@ public interface PendingRegistrationPort {
 
     Optional<Pending> find(String emailKey);
 
-    void countAttempt(String emailKey);
+    /**
+     * Counts one attempt on the registration while it has fewer than {@code limit} attempts. The check and the
+     * increment are a single statement, so concurrent attempts cannot go past the limit.
+     *
+     * @return false when the registration is gone or out of attempts
+     */
+    boolean claimAttempt(String emailKey, int limit);
 
     void delete(String emailKey);
 
