@@ -12,8 +12,31 @@ class AllowanceRawMapperTest {
 
     private static CotaArquivoRaw line(String ideCadastro, String stateCode, String party, String cnpj, String date,
                                         String value, String url) {
-        return new CotaArquivoRaw(ideCadastro, "Fulano de Tal", stateCode, party, "COMBUSTÍVEIS E LUBRIFICANTES.",
+        return new CotaArquivoRaw(ideCadastro, "Fulano de Tal", stateCode, party, "COMBUSTÍVEIS E LUBRIFICANTES.", "3",
                 "Auto Posto Exemplo", cnpj, date, "123", value, "0", value, "7", "2024", "0", url);
+    }
+
+    /** Row with the given subquota and amounts, without disallowance. */
+    private static CotaArquivoRaw amounts(String subquota, String document, String net) {
+        return new CotaArquivoRaw(
+                "1",
+                "Fulano de Tal",
+                "SP",
+                "PT",
+                "COMBUSTÍVEIS E LUBRIFICANTES.",
+                subquota,
+                "Auto Posto Exemplo",
+                "1",
+                "2026-12-17T00:00:00",
+                "123",
+                document,
+                "0",
+                net,
+                "12",
+                "2026",
+                "0",
+                ""
+        );
     }
 
     @Test
@@ -52,5 +75,20 @@ class AllowanceRawMapperTest {
         assertThat(AllowanceRawMapper.cents("0.1")).isEqualTo(10);
         assertThat(AllowanceRawMapper.cents("184428")).isEqualTo(18_442_800);
         assertThat(AllowanceRawMapper.cents("19.995")).isEqualTo(2_000);
+    }
+
+    @Test
+    void negatedNetAmountOfAPositiveDocumentIsCorrected() {
+        assertThat(AllowanceRawMapper.netAmount(amounts("3", "176.01", "-176.01"))).isEqualTo(17_601);
+    }
+
+    @Test
+    void reversalKeepsItsSign() {
+        assertThat(AllowanceRawMapper.netAmount(amounts("3", "-2113.91", "-2113.91"))).isEqualTo(-211_391);
+    }
+
+    @Test
+    void housingComplementKeepsItsSign() {
+        assertThat(AllowanceRawMapper.netAmount(amounts("40", "2500", "-2500"))).isEqualTo(-250_000);
     }
 }

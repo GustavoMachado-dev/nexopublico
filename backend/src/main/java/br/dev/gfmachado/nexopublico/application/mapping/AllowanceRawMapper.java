@@ -15,7 +15,13 @@ public final class AllowanceRawMapper {
      * Stored in controle.carga to identify data loads that require reprocessing.
      * Increment this version whenever a conversion rule changes.
      */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
+
+    /**
+     * Subquota of the housing allowance complement (Complementação do auxílio-moradia), which the Chamber published
+     * with a negative net amount up to 2024.
+     */
+    static final String HOUSING_COMPLEMENT = "40";
 
     /** Prevents direct instantiation of the mapper. */
     private AllowanceRawMapper() {}
@@ -42,13 +48,28 @@ public final class AllowanceRawMapper {
                 trimToNull(raw.txtNumero()),
                 cents(raw.vlrDocumento()),
                 cents(raw.vlrGlosa()),
-                cents(raw.vlrLiquido()),
+                netAmount(raw),
                 parseRequiredInt(raw.numAno()),
                 parseRequiredInt(raw.numMes()),
                 empty(raw.numParcela()) ? 0 : parseRequiredInt(raw.numParcela()),
                 trimToNull(raw.urlDocumento())
             )
         );
+    }
+
+    /**
+     * Net amount in cents. From 2026 on, the Chamber publishes most entries with the net amount negated (document of
+     * 176.01, no disallowance, net amount of -176.01), in the file as in the API, so a positive document with a
+     * negative net amount takes its absolute value. Two cases keep the sign: reversals, whose document amount is
+     * negative too, and the housing allowance complement, published as negative before 2026.
+     */
+    static long netAmount(CotaArquivoRaw raw) {
+        long net = cents(raw.vlrLiquido());
+        boolean negated = net < 0
+            && cents(raw.vlrDocumento()) > 0
+            && !HOUSING_COMPLEMENT.equals(trimToNull(raw.numSubCota()));
+
+        return negated ? -net : net;
     }
 
     /**

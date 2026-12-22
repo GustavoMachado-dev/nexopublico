@@ -12,6 +12,9 @@ package br.dev.gfmachado.nexopublico.infrastructure.chamber.files;
  *   - datEmissao in the format "2024-02-07T00:00:00", sometimes empty; urlDocumento sometimes empty.
  *   - txtCNPJCPF comes formatted ("085.324.290/0013-1"); sgUF is "NA" on leadership rows.
  *   - There is no unique natural key: (ideDocumento, numParcela) repeats.
+ *
+ * Observed in the 2026 file: most entries come with vlrLiquido negated (vlrDocumento "176.01", vlrGlosa "0",
+ * vlrLiquido "-176.01"), also in the API; airline tickets do not (see AllowanceRawMapper.netAmount).
  */
 public record CotaArquivoRaw(
         String ideCadastro,
@@ -19,6 +22,7 @@ public record CotaArquivoRaw(
         String sgUF,
         String sgPartido,
         String txtDescricao,
+        String numSubCota,
         String txtFornecedor,
         String txtCNPJCPF,
         String datEmissao,

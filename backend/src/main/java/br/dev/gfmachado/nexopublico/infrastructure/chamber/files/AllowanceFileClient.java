@@ -110,6 +110,7 @@ public class AllowanceFileClient {
                 field(r, column, "sgUF"),
                 field(r, column, "sgPartido"),
                 field(r, column, "txtDescricao"),
+                field(r, column, "numSubCota"),
                 field(r, column, "txtFornecedor"),
                 field(r, column, "txtCNPJCPF"),
                 field(r, column, "datEmissao"),
@@ -125,7 +126,7 @@ public class AllowanceFileClient {
 
     /** Columns of the allowance file that the data load uses (those of {@link #toRaw}). */
     static final List<String> COLUMNS = List.of("ideCadastro", "txNomeParlamentar", "sgUF", "sgPartido", "txtDescricao",
-            "txtFornecedor", "txtCNPJCPF", "datEmissao", "txtNumero", "vlrDocumento", "vlrGlosa", "vlrLiquido", "numMes",
+            "numSubCota", "txtFornecedor", "txtCNPJCPF", "datEmissao", "txtNumero", "vlrDocumento", "vlrGlosa", "vlrLiquido", "numMes",
             "numAno", "numParcela", "urlDocumento");
 
     private static String field(List<String> registryEntry, Map<String, Integer> column, String name) {
