@@ -928,22 +928,98 @@
       "description": "Uso de CPU do processo do backend e do servidor inteiro."
     },
     {
+      "type": "bargauge",
+      "title": "Acerto dos caches (última hora)",
+      "id": 19,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 37
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (cache) (rate(cache_gets_total{job=\"nexopublico-backend\",result=\"hit\"}[1h])) / (sum by (cache) (rate(cache_gets_total{job=\"nexopublico-backend\"}[1h])) > 0)",
+          "legendFormat": "{{cache}}",
+          "range": false,
+          "instant": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.5
+              },
+              {
+                "color": "green",
+                "value": 0.8
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "minVizHeight": 16,
+        "maxVizHeight": 24,
+        "namePlacement": "left",
+        "sizing": "manual"
+      },
+      "description": "Fração das leituras atendidas pelo cache em memória, por cache, só dos que foram lidos na última hora. Os caches são limpos ao fim de cada carga, então a fração cai logo depois de uma carga e sobe com o uso."
+    },
+    {
       "type": "row",
       "title": "Cargas de dados",
-      "id": 19,
+      "id": 20,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 37
+        "y": 46
       },
       "panels": []
     },
     {
       "type": "timeseries",
       "title": "Cargas por tipo e resultado",
-      "id": 20,
+      "id": 21,
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -952,7 +1028,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 38
+        "y": 47
       },
       "targets": [
         {
@@ -998,7 +1074,7 @@
     {
       "type": "timeseries",
       "title": "Duração média das cargas",
-      "id": 21,
+      "id": 22,
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1007,7 +1083,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 38
+        "y": 47
       },
       "targets": [
         {
@@ -1049,7 +1125,7 @@
     {
       "type": "timeseries",
       "title": "Linhas gravadas",
-      "id": 22,
+      "id": 23,
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1058,7 +1134,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 46
+        "y": 55
       },
       "targets": [
         {
@@ -1103,7 +1179,7 @@
     {
       "type": "timeseries",
       "title": "Falhas do reparo automático",
-      "id": 23,
+      "id": 24,
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1112,7 +1188,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 46
+        "y": 55
       },
       "targets": [
         {

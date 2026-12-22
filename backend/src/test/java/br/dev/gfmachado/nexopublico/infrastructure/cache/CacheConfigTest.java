@@ -21,6 +21,18 @@ class CacheConfigTest {
     }
 
     @Test
+    void eachCacheRecordsHitsAndMisses() {
+        CacheConfig.CAPS.keySet().forEach(name -> {
+            Cache<Object, Object> nativeCache = ((CaffeineCache) manager.getCache(name)).getNativeCache();
+            nativeCache.getIfPresent("ausente");
+            nativeCache.put("presente", 1);
+            nativeCache.getIfPresent("presente");
+            assertThat(nativeCache.stats().missCount()).as(name).isEqualTo(1);
+            assertThat(nativeCache.stats().hitCount()).as(name).isEqualTo(1);
+        });
+    }
+
+    @Test
     void unregisteredNameDoesNotCreateCache() {
         assertThat(manager.getCache("inventado")).isNull();
     }

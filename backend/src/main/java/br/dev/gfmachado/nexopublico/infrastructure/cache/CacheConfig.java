@@ -71,10 +71,12 @@ public class CacheConfig {
         return manager;
     }
 
+    /** Hit and miss counts (recordStats) become the cache.gets metric, read by the dashboard's hit rate panel. */
     private static Cache<Object, Object> createCaffeineCache(int maximumEntries) {
         return Caffeine.newBuilder()
                 .maximumSize(maximumEntries)
                 .expireAfterWrite(VALIDITY)
+                .recordStats()
                 .build();
     }
 }

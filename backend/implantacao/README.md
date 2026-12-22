@@ -262,7 +262,7 @@ docker compose up -d --wait
 
 Se o assistente mostrar só o token, o cabeçalho é `Authorization=Basic%20` seguido de `base64 -w0` de `<instanceId>:<token>`; o Instance ID é o número no fim do endereço da página do stack (`.../stacks/<número>`). Para desligar, esvazie `OTEL_EXPORTER_OTLP_ENDPOINT`: sem ele, nada é enviado.
 
-**Dashboard.** `observabilidade/dashboard-nexopublico.json`: no Grafana, *Dashboards → New → Import → Upload dashboard JSON file*. Visão geral (páginas por minuto, erros 5xx, tempo das páginas, cargas das últimas 26 h), site, API e banco, e cargas de dados.
+**Dashboard.** `observabilidade/dashboard-nexopublico.json`: no Grafana, *Dashboards → New → Import → Upload dashboard JSON file*. Visão geral (páginas por minuto, erros 5xx, tempo das páginas, cargas das últimas 26 h), site, API e banco (com o acerto de cada cache em memória), e cargas de dados. Atualizado o arquivo, importe de novo por cima (mesmo uid).
 
 **Alertas.** `observabilidade/alertas-grafana.json` é a exportação das regras (pasta *NexoPúblico*, grupo `nexopublico`, avaliado a cada minuto), com aviso pelo ponto de contato de e-mail. Sem dados, cada regra fica normal: madrugada sem visitas não dispara.
 
