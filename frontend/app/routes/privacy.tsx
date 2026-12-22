@@ -188,7 +188,11 @@ function clauses(contact: string): Clause[] {
               columns={["Operador", "Atividade", "Localização"]}
               rows={[
                 ["Hostear Brasil LTDA (CNPJ 60.969.014/0001-40)", "Hospedagem da aplicação e do banco de dados", "Brasil (São Paulo)"],
-                ["Sendinblue SAS, sob o nome comercial Brevo", "Envio de e-mails transacionais", "União Europeia (França)"],
+                [
+                  "Sendinblue SAS, sob o nome comercial Brevo",
+                  "Envio de e-mails transacionais, somente quando as contas de usuário estiverem ativadas",
+                  "União Europeia (França)",
+                ],
                 [
                   "Cloudflare, Inc.",
                   "Resolução de nomes (DNS), proteção de rede, entrega de conteúdo, verificação contra robôs nos formulários de cadastro e de recuperação de senha (Turnstile, quando ativada) e encaminhamento de e-mails",
@@ -205,8 +209,8 @@ function clauses(contact: string): Clause[] {
       id: "transferencia",
       title: "Transferência internacional",
       items: [
-        "Em razão da localização dos Operadores indicados na cláusula 7, a hospedagem ocorre no Brasil, mas parte dos dados pessoais é tratada fora do País, na União Europeia (envio de e-mails) e nos Estados Unidos e na rede global do Cloudflare (DNS, proteção de rede e entrega de conteúdo).",
-        "A transferência internacional é realizada com fundamento no art. 33, II, “b”, da LGPD, mediante a adoção das cláusulas-padrão contratuais aprovadas pela Resolução CD/ANPD nº 19/2024 (Regulamento de Transferência Internacional de Dados), que asseguram nível de proteção compatível com a legislação brasileira.",
+        "A hospedagem ocorre no Brasil. O Cloudflare, Inc., que presta os serviços de DNS, proteção de rede e entrega de conteúdo, trata dados de navegação, como o endereço IP, nos Estados Unidos e em sua rede global. Quando as contas de usuário estiverem ativadas, o envio de e-mails transacionais pela Brevo ocorre na União Europeia.",
+        "Essas transferências internacionais, regidas pelo art. 33 da LGPD, são indispensáveis para o funcionamento e a segurança da Plataforma e estão sujeitas aos acordos de tratamento de dados (Data Processing Addendum) dos Operadores, que lhes impõem obrigações de confidencialidade, segurança, limitação de finalidade e apoio ao atendimento dos direitos dos titulares.",
       ],
     },
     {

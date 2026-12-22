@@ -12,7 +12,7 @@ public deployment (`NEXO_CONTAS=false`); the documents are published anyway, bec
 
 | Item | Value | Where |
 |---|---|---|
-| Version of both documents | `2026-12-21` | `core/rule/PrivacyPolicy.VERSION` (backend) and `TERMS_VERSION` in `app/lib/terms.ts` (frontend) |
+| Version of both documents | `2026-12-22` | `core/rule/PrivacyPolicy.VERSION` (backend) and `TERMS_VERSION` in `app/lib/terms.ts` (frontend) |
 | Record of acceptance | accepted version and its date and time, per account | `conta.usuario.aceite_versao` and `aceite_em` (V11) |
 
 **How to change a document:**
@@ -58,7 +58,7 @@ resolutions, against secondary sources (law firms), because the full text was no
 | Access logs (Marco Civil, art. 15) | Does not apply: the controller is a natural person without economic purposes | Art. 15 applies to legal entities with economic purposes; court orders and precautionary requests (§§ 1º and 2º) remain possible. |
 | Data minimization (Decreto 8.771/2016, art. 13, § 2º) | Shortest possible retention; visitors' IPs only in memory | Retention periods in section 4 |
 | Third-party personal data published by the Chamber | Processed for transparency and social oversight (LGPD, art. 7º, §§ 3º and 7º; LAI) | Suppliers with a CPF (individual taxpayer ID) left out of the sitemap, previews and feeds, pages not indexed, and CPF masked in downloads (decision D-4 of [`spec-circulacao.md`](spec-circulacao.md)) |
-| International transfer | Art. 33, II, "b": standard clauses of Res. 19/2024 | Pending confirmation in the processors' contracts (section 6) |
+| International transfer | Art. 33, under the processors' data processing addenda (Cloudflare DPA 6.4; Brevo only with accounts on) | The standard clauses of Res. 19/2024 are not claimed: Cloudflare's DPA has only the EU clauses (section 6) |
 | Venue | The user's domicile | Favorable to the user and compatible with the CDC |
 | Publication of audience statistics and usage metrics | Only groups with 5 accounts or more, smaller ones added up under "Outros" (Others); a feature used by fewer than 5 accounts is not published | `QueryPublicUsageUsecase.MIN`, `PublishedGroups`, `AccountFeatureUsage` |
 
@@ -78,7 +78,7 @@ Every statement must remain true. When changing the code below, review the text.
 | Statistics by state, age band and usage profile only for groups of 5 or more; smaller groups under "Outros"; features used by fewer than 5 accounts not published (5) | `QueryPublicUsageUsecase`, `PublishedGroups`; `GET /api/sobre/publico` |
 | Accounts only from age 18; an account found to break the rule is removed (6) | `ProfilePolicy.MIN_AGE` and `MIN_AGE` in `app/lib/profile.ts` reject a younger date of birth; removal after a false declaration is a manual action |
 | Processors: Hostear Brasil LTDA (Brazil), Sendinblue SAS / Brevo (France), Cloudflare, Inc. (USA and global network), including Turnstile when enabled (7) | Decisions D-1 to D-3 of [`spec-contas-ia-infra.md`](spec-contas-ia-infra.md); `implantacao/` |
-| International transfer under standard contractual clauses (8) | Not yet confirmed in the contracts (section 6) |
+| International transfer described without claiming the ANPD standard clauses (8) | Cloudflare DPA 6.4 (checked 2026-12-22: EU clauses only, no Brazil annex) |
 | Only cookie: `__Host-nexo_sessao`, 30 days, renewed on use, removed on sign-out; theme and text size kept only in the browser (9) | `app/lib/account.server.ts`; `AccountSessions.VALIDITY`, `ValidateSessionUsecase`; `localStorage` in `components/layout.tsx` and `components/account.tsx` |
 | Unconfirmed registration and codes: up to 24 h; sessions: 7 days after ending or expiring; IP of attempts: 1 day; sending logs: 90 days, unlinked on deletion (10) | `CleanUpAccountsUsecase`, run daily at 04:30 by `AccountCleanup`; `ON DELETE SET NULL` on `conta.envio_email` (V9) |
 | Followed items and keys: until removed by the user or the account is deleted; revoked keys kept until deletion (10) | `ON DELETE CASCADE` in V12 and V14; `revogada_em` |
@@ -115,7 +115,7 @@ Every statement must remain true. When changing the code below, review the text.
 ## 6. Legal open items
 
 - legal review of both documents before enabling accounts in production;
-- confirm that the data processing agreements of Brevo and Cloudflare incorporate the standard clauses of Res. CD/ANPD
-  19/2024, or sign them (Hostear is in Brazil: no international transfer); until then, clause 8 of the Policy does not
-  match the facts;
+- the Policy no longer claims the standard clauses of Res. CD/ANPD 19/2024 (Cloudflare's DPA 6.4 has only the EU
+  clauses); to claim art. 33, II, "b", sign the ANPD clauses with Cloudflare (and Brevo, before enabling accounts), or
+  wait for them to add the clauses to their addenda (Hostear is in Brazil: no international transfer);
 - keep the simplified record of processing operations (Res. CD/ANPD 2/2022).
