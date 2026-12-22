@@ -34,7 +34,7 @@ export default function Data({ loaderData }: Route.ComponentProps) {
     <>
       <PageMeta
         title="Base para download"
-        description="Conjuntos completos em CSV, um arquivo por ano, com dicionário de dados, hash SHA-256 e as cargas da Câmara de origem. Licença CC BY 4.0."
+        description="Conjuntos completos em CSV, um arquivo por ano, com dicionário de dados, hash SHA-256 e as cargas da Câmara de origem. Dados públicos da Câmara; tratamento do NexoPúblico sob CC BY 4.0."
       />
       {root?.siteUrl && <StructuredData catalog={catalog} siteUrl={root.siteUrl} publicApi={publicApi} />}
       <PageTitle
@@ -81,7 +81,8 @@ export default function Data({ loaderData }: Route.ComponentProps) {
               <a href={catalog.licenca.url} className="chip mr-1 font-semibold" rel="noreferrer">
                 CC BY 4.0
               </a>{" "}
-              Reuso livre, com atribuição ao NexoPúblico e à Câmara dos Deputados como fonte.
+              para a organização, o tratamento e o dicionário de dados do NexoPúblico, com atribuição ao NexoPúblico e à Câmara dos Deputados. Os
+              dados de origem são públicos e podem ser reproduzidos livremente, desde que citada a fonte &ldquo;Câmara dos Deputados&rdquo;.
             </p>
             <p className="mt-3 text-sm leading-relaxed">
               Dados de origem:{" "}

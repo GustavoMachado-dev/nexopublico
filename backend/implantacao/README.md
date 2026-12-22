@@ -242,7 +242,7 @@ Nenhum destes passos é necessário para o site funcionar.
 | Feeds | https://validator.w3.org/feed/ em `/feeds/votacoes.xml` | Atom válido |
 | Incorporação | Uma página HTML com o código de "Incorporar este gráfico" | Gráfico exibido; a altura se ajusta |
 
-**Licença.** A base para download e as imagens declaram CC BY 4.0, com a Câmara dos Deputados como fonte. Antes de divulgar a base, confira os termos de uso dos Dados Abertos da Câmara.
+**Licença.** Os dados da Câmara são de domínio público: os termos gerais do portal permitem reproduzi-los, inclusive com fins comerciais, desde que citada a fonte "Câmara dos Deputados" (www2.camara.leg.br, *Termo de uso e política de privacidade*). O CC BY 4.0 da base para download, das imagens e dos gráficos cobre só o trabalho do NexoPúblico: a organização, o tratamento, o dicionário de dados e as métricas.
 
 ## 11. Observabilidade
 

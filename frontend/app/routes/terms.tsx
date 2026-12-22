@@ -121,8 +121,9 @@ function clauses(contact: string): Clause[] {
       items: [
         "A API pública e os arquivos para download estão sujeitos a limites técnicos de utilização, que podem ser alterados para preservar a estabilidade da Plataforma.",
         <>
-          A Base processada pode ser reproduzida, distribuída e adaptada nos termos da licença Creative Commons Atribuição 4.0 Internacional (CC BY
-          4.0), mediante atribuição ao NexoPúblico e à Fonte, na forma indicada em{" "}
+          Os dados da Fonte são públicos e podem ser reproduzidos livremente, desde que citada a Câmara dos Deputados. A organização, o tratamento e o
+          dicionário de dados da Base processada, obra do NexoPúblico, podem ser reproduzidos, distribuídos e adaptados nos termos da licença Creative
+          Commons Atribuição 4.0 Internacional (CC BY 4.0), mediante atribuição ao NexoPúblico e à Fonte, na forma indicada em{" "}
           <Link to="/dados" className="link">
             Downloads
           </Link>
