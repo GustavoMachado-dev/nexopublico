@@ -40,7 +40,7 @@ flowchart LR
 - **Security in layers:** Argon2id, HMAC verification codes, same-origin checks, rate limits, least-privilege
   database roles, admin routes never exposed at the edge, an origin that accepts only Cloudflare with
   Authenticated Origin Pulls.
-- **Tested:** 395 backend tests (unit and integration against an embedded PostgreSQL) and 243 frontend tests
+- **Tested:** 412 backend tests (unit and integration against an embedded PostgreSQL) and 285 frontend tests
   (Vitest), counted in December 2026. CI runs them on every push and pull request to `main` that touches the
   folder.
 
@@ -63,6 +63,19 @@ npm run dev
 
 The backend README explains the database setup and the first data load; the production guide is
 [`backend/implantacao/README.md`](backend/implantacao/README.md) (in Portuguese).
+
+## Origin and acknowledgments
+
+NexoPúblico began as a class assignment. In the second semester of 2025, in the course Data Collection,
+Preparation and Analysis (Coleta, Preparação e Análise de Dados) taught by Prof. Lucas R. C. Pessuto at PUCRS,
+Gustavo Machado, Vicente Piltcher and Murilo Scheffel built a Health Engagement Index from the Chamber's open data
+and crossed it with the parliamentary allowance expenses
+([CPAD-TF-EXTENSIONISTA](https://github.com/GustavoMachado-dev/CPAD-TF-EXTENSIONISTA)). Vicente and Murilo took
+part in that class project only: a few weeks after the presentation, Gustavo started NexoPúblico and has developed
+it alone since.
+
+Thanks to Prof. Pessuto for the assignment that started it all, and for the lesson behind every metric on the site:
+an indicator is only worth something when you can explain how it was built.
 
 ## License
 
