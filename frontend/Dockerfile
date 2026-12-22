@@ -17,8 +17,11 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev
 COPY --from=build /app/build ./build
+# OpenTelemetry bootstrap, run by Node itself (type stripping): it must load before the server modules, so it is not
+# part of the build. Without OTEL_EXPORTER_OTLP_ENDPOINT it does nothing (app/infra/telemetry/register.server.ts).
+COPY app/infra/telemetry/register.server.ts app/infra/telemetry/environment.server.ts app/infra/telemetry/sdk.server.ts ./telemetry/
 ENV NODE_ENV=production
 # Unprivileged user of the official image; the copied files stay owned by root and read-only.
 USER node
 # Node directly, without npm in between: Docker's stop signal reaches the server, which exits at once.
-CMD ["node", "node_modules/.bin/react-router-serve", "./build/server/index.js"]
+CMD ["node", "--import", "./telemetry/register.server.ts", "node_modules/.bin/react-router-serve", "./build/server/index.js"]

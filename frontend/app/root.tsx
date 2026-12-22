@@ -27,6 +27,7 @@ import { countVisit } from "./lib/visits.server";
 import { cacheAtEdge } from "./lib/edge-cache.server";
 import { VisitBeacon } from "./components/visit-beacon";
 import { withRequestContext } from "./infra/request-context.server";
+import { nameServerSpan } from "./infra/telemetry/trace-context.server";
 import { keepSession, requestUser } from "./lib/account.server";
 import { limitPages, rejectIfLimited } from "./lib/rate-limit.server";
 import { missingReferences } from "./lib/use-references";
@@ -47,13 +48,15 @@ export const links: Route.LinksFunction = () => [
 ];
 
 /**
- * Request context first (infra/request-context.server.ts): everything after it — loaders, backend calls, logs —
- * shares the request id. Then the per-visitor page limit (lib/rate-limit.server.ts) and visit counting for every page
+ * The trace's server span takes the route template as its name first (infra/telemetry/trace-context.server.ts). Then
+ * the request context (infra/request-context.server.ts): everything after it — loaders, backend calls, logs — shares
+ * the request id. Then the per-visitor page limit (lib/rate-limit.server.ts) and visit counting for every page
  * served (lib/visits.server.ts). The rejection (429) is thrown after counting, which only counts 200 responses. With a
  * session cookie, the response becomes private and the cookie is renewed or deleted (lib/account.server.ts); that
  * middleware wraps the cache policy (lib/edge-cache.server.ts), so a personal page is never public.
  */
 export const middleware: Route.MiddlewareFunction[] = [
+  ({ pattern }) => nameServerSpan(pattern),
   ({ request }, nextOne) => withRequestContext(request, nextOne),
   ({ request }, nextOne) => keepSession(request, nextOne),
   ({ request }, nextOne) => cacheAtEdge(request, nextOne),
