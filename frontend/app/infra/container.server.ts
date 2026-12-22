@@ -17,9 +17,11 @@ import { HttpBackend } from "./backend/http-backend.server";
 import { visitorIp } from "./http/visitor.server";
 import { createLogger } from "./log/logger.server";
 import { currentRequestId } from "./request-context.server";
+import { traceFields } from "./telemetry/trace-context.server";
 
 /**
- * The application logger (process singleton), with the request id of the ambient context in every record.
+ * The application logger (process singleton). Every record of a request carries its request_id and, with telemetry
+ * on, the trace_id and span_id that link it to the trace.
  *
  * @env NEXO_LOG_NIVEL
  * @env NEXO_LOG_FORMATO
@@ -30,7 +32,7 @@ export const logger: Logger = singleton("logger", () =>
     format: config.log.format,
     context: () => {
       const requestId = currentRequestId();
-      return requestId ? { requestId } : undefined;
+      return { ...(requestId ? { request_id: requestId } : {}), ...traceFields() };
     },
   }),
 );

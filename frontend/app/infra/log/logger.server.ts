@@ -2,8 +2,9 @@
  * Structured logger (adapter of the Logger port). One record per line: JSON in production, so the container's log
  * collector can filter by field without a parser of its own; aligned text in development, for reading.
  *
- * Record shape: { ts, level, scope, event, requestId?, ...fields }. The request id comes from the ambient context
- * (infra/request-context.server) at write time, so code that logs does not pass it around.
+ * Record shape: { ts, level, scope, event, request_id?, trace_id?, span_id?, ...fields }. The request id and the trace
+ * identifiers come from the ambient context (infra/request-context.server, infra/telemetry/trace-context.server) at
+ * write time, so code that logs does not pass them around.
  *
  * @module ~/infra/log/logger.server
  * @layer infra
@@ -19,7 +20,7 @@ export type LogSink = (level: LogLevel, line: string) => void;
 export interface LoggerOptions {
   level: LogLevel;
   format: "json" | "text";
-  /** Fields of the ambient context (the request id), read when each record is written. */
+  /** Fields of the ambient context (request id, trace identifiers), read when each record is written. */
   context?: () => LogFields | undefined;
   /** Destination of the lines; the console by default. Tests pass their own. */
   sink?: LogSink;
