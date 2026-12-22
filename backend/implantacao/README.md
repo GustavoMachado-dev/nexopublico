@@ -88,7 +88,7 @@ Confira com `sudo iptables -n -L NEXO-CF`: uma linha `RETURN` por faixa e, por �
 
 **SSL/TLS.**
 1. *SSL/TLS → Overview*: **Full (strict)**.
-2. *SSL/TLS → Origin Server*: crie um certificado de origem para o domínio e `*.` do domínio, em PEM. Salve o certificado em `certs/origem.pem` e a chave em `certs/origem.key` (pasta `certs` dentro de `backend/implantacao`, fora do Git).
+2. *SSL/TLS → Origin Server*: crie um certificado de origem para o domínio e para `*.<domínio>`, em PEM. Salve o certificado em `certs/origem.pem` e a chave em `certs/origem.key` (pasta `certs` dentro de `backend/implantacao`, fora do Git).
 3. `sudo chown -R root:root certs && sudo chmod 700 certs && sudo chmod 600 certs/origem.key && sudo chmod 644 certs/origem.pem`. O Caddy roda como root sem a capacidade de ler arquivos de outro dono (`cap_drop`): com a pasta de outro usuário, ele não sobe e o site fica com erro 521.
 4. *SSL/TLS → Edge Certificates*: ligue **Always Use HTTPS**. O servidor não expõe a porta 80.
 
@@ -136,7 +136,7 @@ Preencha seguindo os comentários de `.env.exemplo`, que é a referência de cad
 
 ## 5. Subir
 
-Antes, na máquina de desenvolvimento, rode `./mvnw test` em `backend/`: a imagem é construída sem os testes, que dependem do Postgres embutido.
+Antes, na máquina de desenvolvimento, rode `./mvnw verify` em `backend/` e `npm test` em `frontend/`: as imagens são construídas sem os testes (os do backend dependem do Postgres embutido), e o push para o servidor não passa pela CI.
 
 ```sh
 docker compose build backend && docker compose build frontend   # um por vez, pela memória
@@ -149,7 +149,7 @@ Na primeira subida, o Postgres roda `postgres/01-papeis.sh`: cria `nexopublico` 
 
 ## 6. Cargas
 
-Não há primeira carga manual: com `NEXO_AGENDAMENTO=true`, o reparo automático (`DataRepair`, a cada 2 minutos) carrega, um item por vez, o que falta no banco: primeiro os cadastros de cada legislatura desde a de 2008, depois os anos de 2008 até o corrente, do mais novo ao mais antigo. Um servidor novo se reconstrói em algumas horas. Depois, no horário de Brasília, a carga diária (05:30) atualiza o ano corrente (em janeiro, também o anterior) e a semanal (domingo, 04:00) os cadastros da legislatura atual. Detalhes em [`cargas.md`](../docs/cargas.md).
+Não há primeira carga manual: com `NEXO_AGENDAMENTO=true`, o reparo automático (`DataRepair`, a cada 2 minutos) carrega, um item por vez, o que falta no banco: primeiro os cadastros de cada legislatura desde a que estava em curso em 2008, depois os anos de 2008 até o corrente, do mais novo ao mais antigo. Um servidor novo se reconstrói em algumas horas. Depois, no horário de Brasília, a carga diária (05:30) atualiza o ano corrente (em janeiro, também o anterior) e a semanal (domingo, 04:00) os cadastros da legislatura atual. Detalhes em [`cargas.md`](../docs/cargas.md).
 
 Cargas manuais usam o `/admin`, alcançável só pelo próprio servidor. Da sua máquina, abra um túnel e use, na pasta `backend/implantacao` da sua cópia, `carga.sh` (ou `carga.ps1` no Windows), que lê a senha de `NEXO_ADMIN_PASSWORD`:
 
