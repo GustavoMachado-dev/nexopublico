@@ -70,12 +70,13 @@ NexoPúblico began as a class assignment. In the second semester of 2025, in the
 Preparation and Analysis (Coleta, Preparação e Análise de Dados) taught by Prof. Lucas R. C. Pessuto at PUCRS,
 Gustavo Machado, Vicente Piltcher and Murilo Scheffel built a Health Engagement Index from the Chamber's open data
 and crossed it with the parliamentary allowance expenses
-([CPAD-TF-EXTENSIONISTA](https://github.com/GustavoMachado-dev/CPAD-TF-EXTENSIONISTA)). Vicente and Murilo took
-part in that class project only: a few weeks after the presentation, Gustavo started NexoPúblico and has developed
-it alone since.
+([CPAD-TF-EXTENSIONISTA](https://github.com/GustavoMachado-dev/CPAD-TF-EXTENSIONISTA)). A few weeks after the
+presentation, Gustavo started the first drafts and took NexoPúblico on as a project to continue independently, to
+apply what was learned in the course and also in full-stack development. The code began to take shape in October 2026.
 
-Thanks to Prof. Pessuto for the assignment that started it all, and for the lesson behind every metric on the site:
-an indicator is only worth something when you can explain how it was built.
+Thanks to Prof. Lucas Pessuto for the assignment that started it all, and for the lesson behind every metric on the
+site: an indicator is only worth something when you can explain how it was built. Thanks also to Vicente and Murilo
+for the partnership in the class project.
 
 ## License
 
