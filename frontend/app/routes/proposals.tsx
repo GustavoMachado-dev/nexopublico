@@ -79,7 +79,8 @@ const columns: Column<LegislativeProposal>[] = [
     className: "hidden lg:table-cell",
     cell: (p) => (
       <div className="max-w-56">
-        <div>{p.situacao ?? "—"}</div>
+        {/* The Chamber leaves recently filed proposals without a situation until the first dispatch. */}
+        {p.situacao ? <div>{p.situacao}</div> : <div className="muted">Sem situação informada</div>}
         {p.orgaoAtual && <div className="muted text-xs">{p.orgaoAtual}</div>}
       </div>
     ),
