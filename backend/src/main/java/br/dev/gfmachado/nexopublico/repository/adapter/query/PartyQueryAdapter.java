@@ -26,7 +26,8 @@ public class PartyQueryAdapter implements PartyQueryPort {
                 -- 'Fim de Mandato' é o estado terminal de quem concluiu o mandato: numa legislatura encerrada,
                 -- é a situação do registro mais recente de cada deputado (não há mais 'Exercício'). Contá-lo
                 -- mantém a bancada das legislaturas atuais (que não têm 'Fim de Mandato') e preenche as passadas.
-                SELECT partido_id, count(*) FILTER (WHERE situacao IN ('Exercício', 'Fim de Mandato')) AS n
+                -- 'Convocado' é o suplente no lugar do titular: também em exercício.
+                SELECT partido_id, count(*) FILTER (WHERE situacao IN ('Exercício', 'Convocado', 'Fim de Mandato')) AS n
                   FROM atual GROUP BY partido_id
             ), coesao AS (
                 SELECT vp.partido_id, avg(abs(vp.sim - vp.nao)::float8 / (vp.sim + vp.nao)) AS rice
@@ -101,7 +102,7 @@ public class PartyQueryAdapter implements PartyQueryPort {
                            JOIN core.deputado d ON d.id = a.deputado_id
                            JOIN core.partido p  ON p.id = a.partido_id
                           WHERE p.id_camara = :id
-                          ORDER BY a.situacao = 'Exercício' DESC, d.nome_parlamentar
+                          ORDER BY a.situacao IN ('Exercício', 'Convocado') DESC, d.nome_parlamentar
                         """)
                         .param("leg", term)
                         .param("id", id)
@@ -146,7 +147,7 @@ public class PartyQueryAdapter implements PartyQueryPort {
                         SELECT mes::date, (
                                  SELECT count(DISTINCT m.deputado_id) FROM core.deputado_mandato m
                                   WHERE m.partido_id = (SELECT id FROM core.partido WHERE id_camara = :id)
-                                    AND m.situacao = 'Exercício'
+                                    AND m.situacao IN ('Exercício', 'Convocado')
                                     AND mes::date BETWEEN m.inicio AND COALESCE(m.fim, 'infinity'::date))
                           FROM core.legislatura l,
                                generate_series(date_trunc('month', l.data_inicio) + interval '1 month',

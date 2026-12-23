@@ -72,7 +72,7 @@ public class DeputyQueryAdapter implements DeputyQueryPort {
                AND (CAST(:partido AS text) IS NULL OR upper(p.sigla) = upper(:partido))
                AND (CAST(:uf AS text) IS NULL OR a.uf = upper(:uf))
                AND (CAST(:sexo AS text) IS NULL OR d.sexo = upper(:sexo))
-               AND (CAST(:exercicio AS boolean) IS NULL OR (a.situacao = 'Exercício') = :exercicio)
+               AND (CAST(:exercicio AS boolean) IS NULL OR (a.situacao IN ('Exercício', 'Convocado')) = :exercicio)
             """;
 
     private final JdbcClient jdbc;

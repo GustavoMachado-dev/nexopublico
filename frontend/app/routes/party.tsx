@@ -7,7 +7,7 @@
  */
 import { useState } from "react";
 import type { Route } from "./+types/party";
-import { DeputyLink } from "~/components/deputy";
+import { DeputyLink, IN_OFFICE } from "~/components/deputy";
 import { SeriesLine } from "~/components/charts";
 import { MetricCard, Section, Badge, PageTitle, IndicatorValue, indicatorBase } from "~/components/ui";
 import { fetchParty } from "~/server/parties.server";
@@ -34,8 +34,8 @@ export default function PartyPage({ loaderData }: Route.ComponentProps) {
   const { legislaturas: terms } = useReferences();
   const p = d.partido;
   const [showAll, setShowAll] = useState(false);
-  const inOffice = d.membros.filter((m) => m.situacao === "Exercício");
-  const others = d.membros.filter((m) => m.situacao !== "Exercício");
+  const inOffice = d.membros.filter((m) => IN_OFFICE.has(m.situacao ?? ""));
+  const others = d.membros.filter((m) => !IN_OFFICE.has(m.situacao ?? ""));
   const period = `${d.legislatura}ª legislatura`;
   const preview = partyPreview(d);
 

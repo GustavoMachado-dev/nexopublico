@@ -89,6 +89,9 @@ export function DeputyLink({ deputy, showParty = true }: DeputyLinkProps) {
   );
 }
 
+/** Mandate situations in office: the holder ("Exercício") and the substitute called in their place ("Convocado"). */
+export const IN_OFFICE: ReadonlySet<string> = new Set(["Exercício", "Convocado"]);
+
 /** No expense entries and no voting events in the period: no number to show (zero would be a nonexistent measure). */
 export function outOfOffice(d: DeputyListing) {
   return d.metricas.lancamentos === 0 && d.metricas.presencaVotacoes.percentual == null;

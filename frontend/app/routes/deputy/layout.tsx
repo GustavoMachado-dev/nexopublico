@@ -9,7 +9,7 @@ import { Suspense } from "react";
 import { Await, Link, Outlet, useLocation, useRouteLoaderData, useSearchParams, type ShouldRevalidateFunctionArgs } from "react-router";
 import type { loader as rootLoader } from "~/root";
 import type { Route } from "./+types/layout";
-import { Avatar } from "~/components/deputy";
+import { Avatar, IN_OFFICE } from "~/components/deputy";
 import { IconActivity, IconCompare, IconExternal, IconSpending, IconProposals, IconTrajectory, IconVotingEvents } from "~/components/icons";
 import { QuickFilter } from "~/components/filters";
 import { Tabs, PageBar, MetricCard, CopyText, Skeleton, ActionsMenu, Badge, IndicatorValue, indicatorBase } from "~/components/ui";
@@ -139,7 +139,7 @@ export default function Deputy({ loaderData }: Route.ComponentProps) {
                   {mandate.partido ?? "Sem partido"} · {mandate.uf}
                 </span>
               )}
-              {mandate?.situacao && <Badge tone={mandate.situacao === "Exercício" ? "accent" : "neutral"}>{mandate.situacao}</Badge>}
+              {mandate?.situacao && <Badge tone={IN_OFFICE.has(mandate.situacao) ? "accent" : "neutral"}>{mandate.situacao}</Badge>}
               {mandate?.condicao && <Badge>{mandate.condicao}</Badge>}
               {p.falecimento && <Badge>Falecido em {data(p.falecimento)}</Badge>}
             </div>
